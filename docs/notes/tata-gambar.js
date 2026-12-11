@@ -21,11 +21,11 @@
    Penyimpanan tetap lewat atribut figur data-gw/gr/ga/gb → meta blok
    {w,rot,align,zb} (elToBlock). Gambar lama tanpa atribut tetap 100%. */
 
-import { docEl, kunciKeyboard } from './editor/caret.js?v=20261211231802';
-import { refresh } from './editor/cleanup.js?v=20261211231802';
-import { snap } from './editor/history.js?v=20261211231802';
-import { modeBacaBerlaku } from './mode-baca.js?v=20261211231802';
-import { t as tr } from '../core/i18n.js?v=20261211231802';
+import { docEl, kunciKeyboard } from './editor/caret.js?v=20261211234926';
+import { refresh } from './editor/cleanup.js?v=20261211234926';
+import { snap } from './editor/history.js?v=20261211234926';
+import { modeBacaBerlaku } from './mode-baca.js?v=20261211234926';
+import { t as tr } from '../core/i18n.js?v=20261211234926';
 
 let pilih = null;      /* figur yang dipilih */
 let geser = null;      /* gesture aktif (ukuran/pindah/putar) */
@@ -129,6 +129,7 @@ function mbarHtml(t) {
     ` title="${tr('Tautan gambar')}" aria-pressed="${adaTautan}">${tr('Tautan')}</button>` +
     `<button type="button" class="mb-chip" data-mocr title="${tr('Baca teks gambar (OCR) agar bisa dicari')}">${tr('Baca teks')}</button>` +
     `<button type="button" class="mb-chip" data-mscan title="${tr('Perjelas dokumen / papan tulis')}">${tr('Pindai')}</button>` +
+    `<button type="button" class="mb-chip" data-mfoto title="${tr('Edit di Studio Foto')}">${tr('Edit')}</button>` +
     `<button type="button" class="mb-chip" data-msketch title="${tr('Coret / anotasi gambar')}">${tr('Coret')}</button>` +
     `<button type="button" class="mb-chip mb-ganti" data-mganti` +
     ` title="${tr('Ganti gambar (posisi & ukuran tetap)')}" aria-label="${tr('Ganti gambar')}">${GANTI}</button>`;
@@ -229,7 +230,7 @@ function bukaPilihGanti() {
     const f = inp.files && inp.files[0];
     inp.remove();
     if (!f) return;
-    import('./editor/image.js?v=20261211231802')
+    import('./editor/image.js?v=20261211234926')
       .then(async m => {
         await m.gantiGambar(fig, f);
         const t = baca();
@@ -620,13 +621,13 @@ export function bindTataGambar() {
     const mlink = e.target.closest('[data-mlink]');
     if (mlink && pilih) {
       const figTautan = pilih;
-      import('./tautan-gambar.js?v=20261211231802').then(m => m.bukaDialogTautanGambar(figTautan));
+      import('./tautan-gambar.js?v=20261211234926').then(m => m.bukaDialogTautanGambar(figTautan));
       return;
     }
     const mocr = e.target.closest('[data-mocr]');
     if (mocr && pilih) {
       const figOcr = pilih;
-      import('./ocr/gambar.js?v=20261211231802').then(m => m.bacaTeksGambar(figOcr));
+      import('./ocr/gambar.js?v=20261211234926').then(m => m.bacaTeksGambar(figOcr));
       return;
     }
     const mscan = e.target.closest('[data-mscan]');
@@ -634,14 +635,54 @@ export function bindTataGambar() {
       const fTarget = pilih;
       const skrg = fTarget.getAttribute('data-scan') || '';
       const modeBerikut = skrg === '' ? 'bw' : skrg === 'bw' ? 'kontras' : 'asli';
-      import('./editor/sketsa.js?v=20261211231802').then(m => m.terapkanFilterPindai(fTarget, modeBerikut));
+      import('./editor/sketsa.js?v=20261211234926').then(m => m.terapkanFilterPindai(fTarget, modeBerikut));
+      return;
+    }
+    const mfoto = e.target.closest('[data-mfoto]');
+    if (mfoto && pilih) {
+      const fTarget = pilih;
+      const img = fTarget.querySelector('img[data-blob]');
+      const blobIdLama = img?.getAttribute('data-blob') || '';
+      const altNama = (img?.getAttribute('alt') || 'foto-catatan') + '.jpg';
+      deseleksi();
+      if (blobIdLama) {
+        Promise.all([
+          import('../core/blobs.js?v=20261211234926'),
+          import('../core/store.js?v=20261211234926'),
+          import('../core/autosave.js?v=20261211234926'),
+          import('../foto/index.js?v=20261211234926'),
+        ]).then(async ([blobs, store, auto, foto]) => {
+          const blob = await blobs.ambilBlob(blobIdLama);
+          if (!blob) return;
+          const noteId = store.state.openId;
+          await foto.bukaFotoDariCatatan({
+            blob,
+            nama: altNama,
+            onTerapkan: async blobBaru => {
+              const idBaru = 'ft_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+              await blobs.simpanBlob(idBaru, blobBaru);
+              const n = store.state.notes.find(x => x.id === noteId);
+              if (n && Array.isArray(n.blocks)) {
+                for (const blk of n.blocks) {
+                  if (blk && blk.type === 'image' && blk.blob === blobIdLama) {
+                    blk.blob = idBaru;
+                    break;
+                  }
+                }
+                n.updated = Date.now();
+                auto.save();
+              }
+            },
+          });
+        }).catch(() => {});
+      }
       return;
     }
     const msketch = e.target.closest('[data-msketch]');
     if (msketch && pilih) {
       const fTarget = pilih;
       deseleksi();
-      import('./editor/sketsa.js?v=20261211231802').then(m => m.bukaStudioSketsa(fTarget));
+      import('./editor/sketsa.js?v=20261211234926').then(m => m.bukaStudioSketsa(fTarget));
       return;
     }
     const deg = e.target.closest('[data-mdeg]');

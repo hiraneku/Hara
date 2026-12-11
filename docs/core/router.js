@@ -1,6 +1,6 @@
 /* Perpindahan layar. Modul mendaftarkan view-nya lewat registerViews(). */
-import { t as tr } from './i18n.js?v=20261211231802';
-import { aturGulir } from './scroll.js?v=20261211231802';
+import { t as tr } from './i18n.js?v=20261211234926';
+import { aturGulir } from './scroll.js?v=20261211234926';
 
 const views  = {};
 const titles = {};
@@ -26,6 +26,7 @@ export function registerViews(map, titleMap, indukMap) {
 }
 
 const MUSIK_LAYAR = ['musik', 'musik-set', 'musik-daftar', 'musik-pustaka', 'musik-efek', 'musik-effect', 'musik-eq', 'musik-visual', 'musik-antrean', 'musik-pintar', 'musik-riwayat'];
+const FOTO_LAYAR = ['foto'];
 /* Persiapan ujian (C8): tiga layar dengan tombol kembali, tanpa navigasi bawah. */
 const UJIAN_LAYAR = ['ujian', 'ujian-ruang', 'ujian-latihan'];
 
@@ -36,7 +37,7 @@ const saudara = (a, b) => akar(a) === akar(b);
 export const adaInduk = () => !!(induk[cur] && views[induk[cur]]);
 
 const LAYAR_DETAIL = new Set(['editor', 'kunci']);
-const LAYAR_ALAT = new Set(['set', 'musik', 'renamer', 'ujian', 'dashboard']);
+const LAYAR_ALAT = new Set(['set', 'musik', 'foto', 'renamer', 'ujian', 'dashboard']);
 const TR_KELAS = ['tr-maju', 'tr-balik', 'tr-tab'];
 
 let sudahRenderPertama = false;
@@ -138,7 +139,7 @@ export function go(v, opsi = {}) {
   const isEd = v === 'editor';
   /* layar kunci (D19) tampil seperti editor: tanpa nav bawah & fab,
      dengan panah kembali — jalannya cuma dua: buka PIN atau kembali */
-  const pakaiEd = isEd || v === 'kunci' || MUSIK_LAYAR.includes(v) || UJIAN_LAYAR.includes(v);
+  const pakaiEd = isEd || v === 'kunci' || MUSIK_LAYAR.includes(v) || FOTO_LAYAR.includes(v) || UJIAN_LAYAR.includes(v);
   /* panah kembali ikut tampil di halaman yang tidak ada di nav bawah
      (Pengaturan) supaya selalu ada jalan keluar */
   const pakaiBack = pakaiEd || v === 'set';

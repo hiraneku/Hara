@@ -15,7 +15,7 @@
 
    Di browser, HTML diurai di dalam <template>: tidak memuat gambar dan tidak menjalankan skrip. */
 
-import { tautanAman } from './url-aman.js?v=20261211231802';
+import { tautanAman } from './url-aman.js?v=20261211234926';
 
 const TAG_BUANG = new Set([
   'script', 'style', 'iframe', 'frame', 'frameset', 'object', 'embed', 'applet',
