@@ -114,6 +114,14 @@ if [ "${GITHUB_REF:-}" = "refs/heads/arena/4c22176a-hara" ] && [ -n "${GH_TOKEN:
   gh release upload "$TAG" "$OUT/Hara.apk" --clobber
 fi
 
+if [ "${GITHUB_REF:-}" = "refs/heads/arena/64023162-hara" ] && [ -n "${GH_TOKEN:-}" ]; then
+  TAG=apk-arena-64023162
+  APK_NOTE="APK dari branch Arena, commit ${GITHUB_SHA::7} (run #${GITHUB_RUN_NUMBER})."
+  gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "Hara APK (Arena terbaru)" --notes "$APK_NOTE"
+  gh release edit "$TAG" --notes "$APK_NOTE" --prerelease
+  gh release upload "$TAG" "$OUT/Hara.apk" --clobber
+fi
+
 if [ "${GITHUB_REF:-}" = "refs/heads/arena/c3f71ef0-hara" ] && [ -n "${GH_TOKEN:-}" ]; then
   NOTE="Dibangun dari commit ${GITHUB_SHA::7} (run #${GITHUB_RUN_NUMBER}). Dipakai APK untuk pembaruan isi di dalam aplikasi."
 

@@ -18,14 +18,14 @@
    • hilang saat sorotan menguncup, saat menggulir, pindah layar,
      jendela berubah ukuran, atau Escape. */
 
-import { docEl, sel } from './caret.js?v=20261105210000';
-import { cur, onAfterRender, onBeforeLeave } from '../../core/router.js?v=20261105210000';
-import { jalankan } from '../bar/render.js?v=20261105210000';
-import { openPop } from '../menus/pop.js?v=20261105210000';
-import { warnaMenu } from '../menus/warna.js?v=20261105210000';
-import { kartuBuatMenu } from '../kartu.js?v=20261105210000';
-import { bukaMenuUbah, tanganiKlikUbah } from './ubah-seleksi.js?v=20261105210000';
-import { t as tr } from '../../core/i18n.js?v=20261105210000';
+import { docEl, sel } from './caret.js?v=20261211110940';
+import { cur, onAfterRender, onBeforeLeave } from '../../core/router.js?v=20261211110940';
+import { jalankan } from '../bar/render.js?v=20261211110940';
+import { openPop } from '../menus/pop.js?v=20261211110940';
+import { warnaMenu } from '../menus/warna.js?v=20261211110940';
+import { kartuBuatMenu } from '../kartu.js?v=20261211110940';
+import { bukaMenuUbah, tanganiKlikUbah } from './ubah-seleksi.js?v=20261211110940';
+import { t as tr } from '../../core/i18n.js?v=20261211110940';
 
 const JEDA = 90;          /* ms — selectionchange datang beruntun */
 const LUANG = 8;          /* px jarak bilah dari sorotan / tepi layar */
@@ -170,16 +170,20 @@ export function bindBilahTeks() {
   };
   document.addEventListener('click', tanganiKlikUbah);
   document.addEventListener('selectionchange', () => {
+    if (cur !== 'editor') return;
     laporkanSeleksiNative(!!sorotanAktif());
     clearTimeout(timer);
     timer = setTimeout(segarkanBilahTeks, JEDA);
   });
   /* menyorot dengan tetikus: seleksi selesai saat tombol dilepas */
-  document.addEventListener('pointerup', () => setTimeout(segarkanBilahTeks, 10), true);
+  document.addEventListener('pointerup', () => {
+    if (cur !== 'editor') return;
+    setTimeout(segarkanBilahTeks, 10);
+  }, true);
   document.addEventListener('keyup', e => {
     if (cur === 'editor' && (e.shiftKey || e.key === 'Shift')) setTimeout(segarkanBilahTeks, 10);
   });
-  document.addEventListener('scroll', sembunyikanBilahTeks, true);
+  document.addEventListener('scroll', sembunyikanBilahTeks, { capture: true, passive: true });
   window.addEventListener('resize', sembunyikanBilahTeks);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') sembunyikanBilahTeks(); });
   /* layar berganti / catatan ditutup → bilah tidak boleh menggantung */

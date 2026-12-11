@@ -50,19 +50,32 @@ function posisiGulir(target) {
   return target.scrollTop || 0;
 }
 
+function editorAktif() {
+  const mech = document.getElementById('mech');
+  return !!(mech && mech.classList.contains('on'));
+}
+
 export function pasangPerilakuBar() {
   if (terpasang) return;
   terpasang = true;
 
   document.addEventListener('focusin', () => {
+    if (!editorAktif()) return;
     sembunyiGulir = false;            /* fokus baru = pengguna mau menulis lagi */
     perbarui();
   });
-  document.addEventListener('focusout', () => setTimeout(perbarui, 0));
+  document.addEventListener('focusout', () => {
+    if (!editorAktif()) return;
+    setTimeout(perbarui, 0);
+  });
 
-  document.addEventListener('input', () => { ketikTerakhir = Date.now(); }, true);
+  document.addEventListener('input', () => {
+    if (!editorAktif()) return;
+    ketikTerakhir = Date.now();
+  }, true);
 
   document.addEventListener('scroll', e => {
+    if (!editorAktif()) return;
     const t = e.target;
     if (t !== lastTarget) { lastTarget = t; lastY = posisiGulir(t); return; }
     const y = posisiGulir(t);
@@ -78,9 +91,11 @@ export function pasangPerilakuBar() {
 
   /* menu ··· / popup dibuka atau ditutup: ikuti keadaannya */
   const pop = document.getElementById('pop');
-  if (pop && window.MutationObserver) new window.MutationObserver(perbarui).observe(pop, { attributes: true, attributeFilter: ['class'] });
+  if (pop && window.MutationObserver) new window.MutationObserver(() => {
+    if (editorAktif()) perbarui();
+  }).observe(pop, { attributes: true, attributeFilter: ['class'] });
 
-  window.addEventListener('resize', perbarui);
+  window.addEventListener('resize', () => { if (editorAktif()) perbarui(); });
   perbarui();
 }
 

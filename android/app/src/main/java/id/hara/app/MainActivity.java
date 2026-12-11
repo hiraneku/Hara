@@ -5,6 +5,7 @@ import android.view.ActionMode;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.SubMenu;
+import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import com.getcapacitor.Bridge;
@@ -40,9 +41,15 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         Bridge bridge = getBridge();
         if (bridge != null && bridge.getWebView() != null) {
+            WebView webView = bridge.getWebView();
+            /* Hilangkan glow overscroll dan scrollbar kaku bawaan WebView agar
+               gulir terasa bersih dan konsisten dengan animasi UI Hara. */
+            webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            webView.setVerticalScrollBarEnabled(false);
+            webView.setHorizontalScrollBarEnabled(false);
             /* Interface ini hanya menyampaikan status seleksi; tidak menyediakan
                akses data/native action kepada JavaScript halaman. */
-            bridge.getWebView().addJavascriptInterface(new HaraSelectionBridge(), "HaraNative");
+            webView.addJavascriptInterface(new HaraSelectionBridge(), "HaraNative");
         }
     }
 

@@ -17,12 +17,12 @@
    sedangPilih) dan tombol semat kecil di baris disembunyikan (CSS):
    semuanya lewat bilah mini supaya tidak ada aksi yang salah sasaran. */
 
-import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261105210000';
-import { idDaftarNotes } from './views/list.js?v=20261105210000';
-import { toast } from '../core/toast.js?v=20261105210000';
-import { getar } from './bar/prefs.js?v=20261105210000';
-import { t as tr } from '../core/i18n.js?v=20261105210000';
-import { findNote, hapusBanyakDariList, sematBanyak, arsipBanyak } from './model.js?v=20261105210000';
+import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261211110940';
+import { idDaftarNotes } from './views/list.js?v=20261211110940';
+import { toast } from '../core/toast.js?v=20261211110940';
+import { getar } from './bar/prefs.js?v=20261211110940';
+import { t as tr } from '../core/i18n.js?v=20261211110940';
+import { findNote, hapusBanyakDariList, sematBanyak, arsipBanyak } from './model.js?v=20261211110940';
 
 const TAHAN = 480;        /* ms menahan sebelum mode pilih menyala */
 const GESER_BATAL = 10;   /* px — lebih dari ini dianggap scroll/sapuan */
@@ -275,7 +275,7 @@ export function bindPilih() {
   }, true);
   document.addEventListener('pointerup', batal, true);
   document.addEventListener('pointercancel', batal, true);
-  document.addEventListener('scroll', batal, true);
+  document.addEventListener('scroll', batal, { capture: true, passive: true });
   window.addEventListener('blur', batal);
 
   /* Escape = selesai memilih */

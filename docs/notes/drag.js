@@ -6,8 +6,8 @@
    seleksi teks. Simpanan memakai urutan DOM, jadi urutan baru otomatis
    ikut tersimpan. */
 
-import { renumber } from './editor/blocks.js?v=20261105210000';
-import { saveSoon } from './editor/cleanup.js?v=20261105210000';
+import { renumber } from './editor/blocks.js?v=20261211110940';
+import { saveSoon } from './editor/cleanup.js?v=20261211110940';
 
 let aktif = null;
 

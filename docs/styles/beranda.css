@@ -44,15 +44,16 @@ body.layar-beranda .page { padding: 0; max-width: none; }
 
 .bh-ico { width: 4.6vw; height: 4.6vw; flex: none; }
 
-/* Kartu kaca. */
+/* Kartu kaca. Blur diringankan (8px) dan contain dipasang agar gulir di WebView Android tetap 60fps. */
 .bh-kartu {
   position: relative;
   border: 1px solid var(--bh-garis);
   border-radius: 7vw;
-  background: rgba(12, 14, 13, .3);
-  -webkit-backdrop-filter: blur(12px) saturate(120%);
-  backdrop-filter: blur(12px) saturate(120%);
+  background: rgba(12, 14, 13, .34);
+  -webkit-backdrop-filter: blur(8px) saturate(115%);
+  backdrop-filter: blur(8px) saturate(115%);
   box-shadow: 0 2vw 6vw rgba(0, 0, 0, .25);
+  contain: layout style;
 }
 
 /* ── atas: sapaan kiri, cuaca kanan ── */
@@ -106,7 +107,12 @@ body.layar-beranda .page { padding: 0; max-width: none; }
 .bh-lokasi { display: flex; align-items: center; gap: 1vw; font-size: 1.8vw; color: var(--bh-redup); }
 .bh-lokasi .bh-ico { width: 2.4vw; height: 2.4vw; }
 
-.bh-cuaca:active, .bh-quote:active, .bh-alat-item:active { transform: scale(.96); }
+.bh-cuaca, .bh-quote, .bh-alat-item {
+  transition: transform .14s var(--ease-out), background-color .16s var(--ease-out), opacity .16s var(--ease-out);
+}
+.bh-cuaca:active, .bh-quote:active, .bh-alat-item:active { transform: scale(.95); }
+#bh-quote.bh-quote-ganti { animation: bh-q-fade 220ms var(--ease-out) both; }
+@keyframes bh-q-fade { from { opacity: 0; transform: translate3d(0, 4px, 0); } to { opacity: 1; transform: none; } }
 
 /* ── bilah alat: lima kotak; Catatan & Pengingat aktif; sisanya belum aktif ── */
 .bh-alat {
@@ -130,7 +136,7 @@ body.layar-beranda .page { padding: 0; max-width: none; }
 .bh-alat-item.aktif .bh-alat-ikon { color: var(--bh-aksen); }
 
 /* Ringkasan agenda Beranda — preferensi lokal dan tombol minimal 44 px. */
-.bh-kalender{margin-top:clamp(14px,3.4vw,20px);padding:clamp(12px,3vw,16px);border:1px solid var(--bh-garis);border-radius:clamp(14px,4vw,20px);background:rgba(12,14,13,.42);color:var(--bh-teks);backdrop-filter:blur(10px)}
+.bh-kalender{margin-top:clamp(14px,3.4vw,20px);padding:clamp(12px,3vw,16px);border:1px solid var(--bh-garis);border-radius:clamp(14px,4vw,20px);background:rgba(12,14,13,.44);color:var(--bh-teks);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);contain:layout style}
 .bh-kalender-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:9px;border-bottom:1px solid var(--bh-garis)}
 .bh-kalender-head>div{display:flex;flex-direction:column;gap:3px;min-width:0}
 .bh-kalender-head b{font-size:clamp(13px,3.4vw,16px);line-height:1.2}

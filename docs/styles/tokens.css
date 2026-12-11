@@ -10,6 +10,8 @@
   --shadow-pop:0 4px 16px rgba(28,27,24,.08);
   --shadow-modal:0 16px 48px rgba(28,27,24,.16);
   --ease:cubic-bezier(.2,.6,.2,1);
+  --ease-out:cubic-bezier(.22,1,.36,1);
+  --dur-fast:140ms; --dur-mid:210ms; --dur-slow:260ms;
   --sans:'Inter',system-ui,sans-serif; --serif:'Instrument Serif',Georgia,serif;
   --mono:'JetBrains Mono',ui-monospace,monospace;
 }

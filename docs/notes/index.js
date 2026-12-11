@@ -1,94 +1,94 @@
 /* Modul Catatan — mendaftarkan diri ke core.
    Pola yang sama nanti dipakai tools/reminder dan tools/tasks. */
-import { registerViews, onBeforeLeave, onAfterRender, cur, go } from '../core/router.js?v=20261105210000';
-import { bukaJendelaLog, setLogAktif, logAktif } from './log-ketik.js?v=20261105210000';
-import { notesView, pasangMuatLebih, tambahBatasDaftar } from './views/list.js?v=20261105210000';
-import { berandaView } from '../home/beranda.js?v=20261113231200';
-import { editorView } from './views/editor.js?v=20261105210000';
+import { registerViews, onBeforeLeave, onAfterRender, cur, go } from '../core/router.js?v=20261211110940';
+import { bukaJendelaLog, setLogAktif, logAktif } from './log-ketik.js?v=20261211110940';
+import { notesView, pasangMuatLebih, tambahBatasDaftar } from './views/list.js?v=20261211110940';
+import { berandaView } from '../home/beranda.js?v=20261211110940';
+import { editorView } from './views/editor.js?v=20261211110940';
 import { miscViews, renderHasilCari, daftarTagHtml, setSaringTag, muatMutuGambar,
-         setKueriCari } from './views/misc.js?v=20261105210000';
+         setKueriCari } from './views/misc.js?v=20261211110940';
 import { tugasView, reminderView, tundaTodo, geserKalender, unduhIcs, imporIcs, toggleTodoDariDaftar,
          ubahLapisanKalender, ubahTampilanKalender, cariKalender, pilihBulanKalender, pilihTanggalTahun,
          bukaEditAcara, hapusAcaraKalender, simpanAcaraKalender, pindahAcaraKalender, isiPratinjauAcaraCepat,
-         simpanBlokJadwal, hapusBlokJadwal, kecualikanKejadianKalender, terapkanTemplatAcara } from './views/tugas.js?v=20261113232100';
-import { bindEditor } from './editor/events.js?v=20261105210000';
-import { aturPasangan } from './editor/pasangan.js?v=20261105210000';
-import { aturModeTempel } from './editor/tempel-mode.js?v=20261105210000';
-import { aturSaranTugas } from './editor/auto-tugas.js?v=20261105210000';
-import { renderBar }  from './bar/render.js?v=20261105210000';
-import { pasangPerilakuBar, kembalikanBarKeAwal } from './bar/perilaku.js?v=20261105210000';
-import { bindPop, closeAll, openPop } from './menus/pop.js?v=20261105210000';
+         simpanBlokJadwal, hapusBlokJadwal, kecualikanKejadianKalender, terapkanTemplatAcara } from './views/tugas.js?v=20261211110940';
+import { bindEditor } from './editor/events.js?v=20261211110940';
+import { aturPasangan } from './editor/pasangan.js?v=20261211110940';
+import { aturModeTempel } from './editor/tempel-mode.js?v=20261211110940';
+import { aturSaranTugas } from './editor/auto-tugas.js?v=20261211110940';
+import { renderBar }  from './bar/render.js?v=20261211110940';
+import { pasangPerilakuBar, kembalikanBarKeAwal } from './bar/perilaku.js?v=20261211110940';
+import { bindPop, closeAll, openPop } from './menus/pop.js?v=20261211110940';
 import { saveNow, updateCount, syncBtns, bacaEditor, tulisKeCatatan, saveSoon }
-  from './editor/cleanup.js?v=20261105210000';
+  from './editor/cleanup.js?v=20261211110940';
 import { konfigurasi, onStatus, flush, reset as resetAutosave, STATUS, cobaUlang,
          adaPerubahanTertunda }
-  from '../core/autosave.js?v=20261105210000';
-import { bacaDraf, hapusDraf } from '../core/recovery.js?v=20261105210000';
-import { toast } from '../core/toast.js?v=20261105210000';
-import { togglePengingatKalender, setPengingatDariKontrol, tanganiAksiBanner } from './kalender-pengingat.js?v=20261113232100';
-import { esc } from '../core/dom.js?v=20261105210000';
-import { blocksToDom, domToBlocks, touch } from './note-model.js?v=20261105210000';
-import { renumber, pastikanKolomAkhir } from './editor/blocks.js?v=20261105210000';
-import { pending, sticky, mati } from './editor/marks.js?v=20261105210000';
-import { docEl, caretEnd } from './editor/caret.js?v=20261105210000';
-import { resetHistory, pulihkanRiwayat } from './editor/history.js?v=20261105210000';
-import { pasangGambar, hapusGambar, bersihkanBlobYatim, pasangThumbDaftar } from './editor/image.js?v=20261105210000';
-import { bebaskanUrl, pakaiRuang, ukuranTerbaca } from '../core/blobs.js?v=20261105210000';
-import { BISA_SEMBUNYI, MAKS_SEMATAN, prefs, tersembunyi, tersemat, toggleTampil, toggleSematan, setGetar } from './bar/prefs.js?v=20261105210000';
-import { renderBar as gambarBar } from './bar/render.js?v=20261105210000';
-import { state, sinkronWelcome } from '../core/store.js?v=20261105210000';
-import { labelMode, toggle as toggleTema, setAk } from '../core/theme.js?v=20261105210000';
+  from '../core/autosave.js?v=20261211110940';
+import { bacaDraf, hapusDraf } from '../core/recovery.js?v=20261211110940';
+import { toast } from '../core/toast.js?v=20261211110940';
+import { togglePengingatKalender, setPengingatDariKontrol, tanganiAksiBanner } from './kalender-pengingat.js?v=20261211110940';
+import { esc } from '../core/dom.js?v=20261211110940';
+import { blocksToDom, domToBlocks, touch } from './note-model.js?v=20261211110940';
+import { renumber, pastikanKolomAkhir } from './editor/blocks.js?v=20261211110940';
+import { pending, sticky, mati } from './editor/marks.js?v=20261211110940';
+import { docEl, caretEnd } from './editor/caret.js?v=20261211110940';
+import { resetHistory, pulihkanRiwayat } from './editor/history.js?v=20261211110940';
+import { pasangGambar, hapusGambar, bersihkanBlobYatim, pasangThumbDaftar } from './editor/image.js?v=20261211110940';
+import { bebaskanUrl, pakaiRuang, ukuranTerbaca } from '../core/blobs.js?v=20261211110940';
+import { BISA_SEMBUNYI, MAKS_SEMATAN, prefs, tersembunyi, tersemat, toggleTampil, toggleSematan, setGetar } from './bar/prefs.js?v=20261211110940';
+import { renderBar as gambarBar } from './bar/render.js?v=20261211110940';
+import { state, sinkronWelcome } from '../core/store.js?v=20261211110940';
+import { labelMode, toggle as toggleTema, setAk } from '../core/theme.js?v=20261211110940';
 import { purgeSampahOtomatis, pulihkanSampah, hapusPermanen, buatNoteBerjudul, openNote,
          sematDariList, hapusNoteDariList, arsipNoteId }
-  from './model.js?v=20261105210000';
-import { toggleModeBaca, sinkronModeBaca, modeBacaBerlaku } from './mode-baca.js?v=20261105210000';
+  from './model.js?v=20261211110940';
+import { toggleModeBaca, sinkronModeBaca, modeBacaBerlaku } from './mode-baca.js?v=20261211110940';
 import { bindBacaPlus, terapkanUkuranLayar, tutupCari, matikanZen }
-  from './baca-plus.js?v=20261105210000';
-import { bindDaftarIsi } from './daftar-isi.js?v=20261105210000';
-import { bindCariGanti } from './cari-ganti.js?v=20261105210000';
-import { bindSaringan } from './saringan.js?v=20261105210000';
-import { bindSinkronisasi } from './sinkronisasi-ui.js?v=20261105210000';
-import { bindAturan } from './aturan.js?v=20261105210000';
-import { dashboardView, bindDashboard } from './dashboard.js?v=20261105210000';
-import { bindEkstensiApi } from './ekstensi-ui.js?v=20261105210000';
-import { bindKolaborasiUI } from './kolaborasi-ui.js?v=20261105210000';
-import { bindKilasBalik } from './kilas-balik.js?v=20261105210000';
-import { bindLipatBagian } from './lipat-bagian.js?v=20261105210000';
-import { setUrut, menuUrut, namaUrut } from './urut.js?v=20261105210000';
-import { bukaJurnalHari, bukaJurnalTanggal, navigasiJurnal } from './harian.js?v=20261105210000';
-import { layarKunciView, bindKunci, punyaKunci, terlihat as catatanTerlihat } from './kunci.js?v=20261105210000';
-import { bindSwipe } from './swipe.js?v=20261105210000';
-import { bindPilih } from './pilih.js?v=20261105210000';
-import { bindBilahTeks } from './editor/bilah-teks.js?v=20261105210000';
-import { bindVaultTools, bukaPemeriksaanVault, bukaPusatLampiran } from './vault-tools-ui.js?v=20261105210000';
-import { bindTape } from './editor/tape.js?v=20261105210000';
-import { bindBlokModern, tampilkanPillWikilink, pasangAudio } from './editor/blok-modern.js?v=20261105210000';
-import { bindBlokGenerasiBaru } from './editor/blok-generasi-baru.js?v=20261105210000';
+  from './baca-plus.js?v=20261211110940';
+import { bindDaftarIsi } from './daftar-isi.js?v=20261211110940';
+import { bindCariGanti } from './cari-ganti.js?v=20261211110940';
+import { bindSaringan } from './saringan.js?v=20261211110940';
+import { bindSinkronisasi } from './sinkronisasi-ui.js?v=20261211110940';
+import { bindAturan } from './aturan.js?v=20261211110940';
+import { dashboardView, bindDashboard } from './dashboard.js?v=20261211110940';
+import { bindEkstensiApi } from './ekstensi-ui.js?v=20261211110940';
+import { bindKolaborasiUI } from './kolaborasi-ui.js?v=20261211110940';
+import { bindKilasBalik } from './kilas-balik.js?v=20261211110940';
+import { bindLipatBagian } from './lipat-bagian.js?v=20261211110940';
+import { setUrut, menuUrut, namaUrut } from './urut.js?v=20261211110940';
+import { bukaJurnalHari, bukaJurnalTanggal, navigasiJurnal } from './harian.js?v=20261211110940';
+import { layarKunciView, bindKunci, punyaKunci, terlihat as catatanTerlihat } from './kunci.js?v=20261211110940';
+import { bindSwipe } from './swipe.js?v=20261211110940';
+import { bindPilih } from './pilih.js?v=20261211110940';
+import { bindBilahTeks } from './editor/bilah-teks.js?v=20261211110940';
+import { bindVaultTools, bukaPemeriksaanVault, bukaPusatLampiran } from './vault-tools-ui.js?v=20261211110940';
+import { bindTape } from './editor/tape.js?v=20261211110940';
+import { bindBlokModern, tampilkanPillWikilink, pasangAudio } from './editor/blok-modern.js?v=20261211110940';
+import { bindBlokGenerasiBaru } from './editor/blok-generasi-baru.js?v=20261211110940';
 import {
   bindNavigasiFokus, pulihkanPosisiGulir, perbaruiGarisProgresBaca, terapkanFokusDOM, sinkronSampulDOM,
-} from './navigasi-fokus.js?v=20261105210000';
-import { bindHamoji } from './hamoji.js?v=20261105210000';
-import { pasangPratinjauTautan } from './pratinjau-tautan.js?v=20261105210000';
-import { setRuangAktif, ruangAktif, tambahRuang, hapusRuang, toggleModeTampilDaftar } from './ruang.js?v=20261105210000';
-import { bukaCadanganTerenkripsiDialog, pilihCadanganTerenkripsiUntukPulih, bukaTabelProperti } from './fitur-lanjutan-ui.js?v=20261105210000';
-import { bukaStatistik } from './statistik-ui.js?v=20261105210000';
-import { bindTagWarna } from './tagwarna.js?v=20261105210000';
-import { bindGaleri } from './galeri.js?v=20261105210000';
-import { menuTemplat, terapkanTemplat, hapusTemplat, formIsianTemplat } from './templat.js?v=20261105210000';
-import { pasangSeret } from './drag.js?v=20261105210000';
-import { muatPanels, tautkanSebutan, setLangkahGraf } from './panels.js?v=20261105210000';
-import { bindTataGambar, bersihkanPilihanGambar } from './tata-gambar.js?v=20261105210000';
-import { setTag, stt } from './views/data.js?v=20261105210000';
-import { simpanRiwayat, hapusRiwayat } from './cari.js?v=20261105210000';
-import { aturMutu, opsiMutu } from './mutu-gambar.js?v=20261105210000';
-import { aturProp, hapusProp, namaProp, barisProps, KET_PROP, contohProp } from './meta-ui.js?v=20261105210000';
-import { cariJudul, judulSpan, bagianSpan, tandaiTautan, sasaranPdfSpan } from './wikilink.js?v=20261105210000';
-import { lompatKe, bukaSasaranTautan, bukaPdfSasaran } from './lompat-tautan.js?v=20261105210000';
-import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261113232100';
-import { ujianViews, ujianTitles, ujianInduk, pasangUjian } from './ujian.js?v=20261105210000';
+} from './navigasi-fokus.js?v=20261211110940';
+import { bindHamoji } from './hamoji.js?v=20261211110940';
+import { pasangPratinjauTautan } from './pratinjau-tautan.js?v=20261211110940';
+import { setRuangAktif, ruangAktif, tambahRuang, hapusRuang, toggleModeTampilDaftar } from './ruang.js?v=20261211110940';
+import { bukaCadanganTerenkripsiDialog, pilihCadanganTerenkripsiUntukPulih, bukaTabelProperti } from './fitur-lanjutan-ui.js?v=20261211110940';
+import { bukaStatistik } from './statistik-ui.js?v=20261211110940';
+import { bindTagWarna } from './tagwarna.js?v=20261211110940';
+import { bindGaleri } from './galeri.js?v=20261211110940';
+import { menuTemplat, terapkanTemplat, hapusTemplat, formIsianTemplat } from './templat.js?v=20261211110940';
+import { pasangSeret } from './drag.js?v=20261211110940';
+import { muatPanels, tautkanSebutan, setLangkahGraf } from './panels.js?v=20261211110940';
+import { bindTataGambar, bersihkanPilihanGambar } from './tata-gambar.js?v=20261211110940';
+import { setTag, stt } from './views/data.js?v=20261211110940';
+import { simpanRiwayat, hapusRiwayat } from './cari.js?v=20261211110940';
+import { aturMutu, opsiMutu } from './mutu-gambar.js?v=20261211110940';
+import { aturProp, hapusProp, namaProp, barisProps, KET_PROP, contohProp } from './meta-ui.js?v=20261211110940';
+import { cariJudul, judulSpan, bagianSpan, tandaiTautan, sasaranPdfSpan } from './wikilink.js?v=20261211110940';
+import { lompatKe, bukaSasaranTautan, bukaPdfSasaran } from './lompat-tautan.js?v=20261211110940';
+import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261211110940';
+import { ujianViews, ujianTitles, ujianInduk, pasangUjian } from './ujian.js?v=20261211110940';
 import { cadanganJson, eksporVaultMarkdown, markdownDariCatatan, namaBerkasAman,
          unduh, buatZip, siapImpor, terapkanImpor }
-  from './data-io.js?v=20261113230100';
+  from './data-io.js?v=20261211110940';
 
 /* Halaman Pengaturan: daftar kontrol bar + saklar getar + ruang terpakai. */
 function isiPengaturan() {

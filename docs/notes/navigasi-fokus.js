@@ -5,21 +5,21 @@
  * #14 Bar Pindah Cepat Catatan Terakhir (Recent Notes 1-Jempol) + Peta Jaringan Sentuh Layar Penuh
  */
 
-import { state, save } from '../core/store.js?v=20261105210000';
-import { cur, go } from '../core/router.js?v=20261105210000';
-import { docEl, curBlock } from './editor/caret.js?v=20261105210000';
-import { updateCount } from './editor/cleanup.js?v=20261105210000';
-import { touch } from './note-model.js?v=20261105210000';
-import { openNote } from './model.js?v=20261105210000';
-import { terlihat } from './kunci.js?v=20261105210000';
-import { modeBacaBerlaku } from './mode-baca.js?v=20261105210000';
-import { daftarRuang } from './ruang.js?v=20261105210000';
-import { pisahTautan } from './wikilink.js?v=20261105210000';
-import { openPop, closeAll } from './menus/pop.js?v=20261105210000';
-import { flush } from '../core/autosave.js?v=20261105210000';
-import { toast } from '../core/toast.js?v=20261105210000';
-import { esc } from '../core/dom.js?v=20261105210000';
-import { t as tr } from '../core/i18n.js?v=20261105210000';
+import { state, save } from '../core/store.js?v=20261211110940';
+import { cur, go, onBeforeLeave } from '../core/router.js?v=20261211110940';
+import { docEl, curBlock } from './editor/caret.js?v=20261211110940';
+import { updateCount } from './editor/cleanup.js?v=20261211110940';
+import { touch } from './note-model.js?v=20261211110940';
+import { openNote } from './model.js?v=20261211110940';
+import { terlihat } from './kunci.js?v=20261211110940';
+import { modeBacaBerlaku } from './mode-baca.js?v=20261211110940';
+import { daftarRuang } from './ruang.js?v=20261211110940';
+import { pisahTautan } from './wikilink.js?v=20261211110940';
+import { openPop, closeAll } from './menus/pop.js?v=20261211110940';
+import { flush } from '../core/autosave.js?v=20261211110940';
+import { toast } from '../core/toast.js?v=20261211110940';
+import { esc } from '../core/dom.js?v=20261211110940';
+import { t as tr } from '../core/i18n.js?v=20261211110940';
 
 const KUNCI_RECENT = 'hara.v1.recentNotes';
 const KUNCI_SCROLL = 'hara.v1.scrollPos';
@@ -132,9 +132,20 @@ export function bukaDialogFokusMenulis(jangkar) {
 }
 
 /* ════════ #13 GARIS PROGRES BACA + SCROLL MEMORY + SAMPUL CATATAN ════════ */
+let _scrollCache = null;
+let _scrollSimpanTimer = null;
+let _scrollTertunda = null;
+
 function bacaPetaScroll() {
-  try { return JSON.parse(localStorage.getItem(KUNCI_SCROLL) || '{}') || {}; }
-  catch { return {}; }
+  if (_scrollCache) return _scrollCache;
+  try { _scrollCache = JSON.parse(localStorage.getItem(KUNCI_SCROLL) || '{}') || {}; }
+  catch { _scrollCache = {}; }
+  return _scrollCache;
+}
+
+function tulisPetaScroll() {
+  if (!_scrollCache) return;
+  try { localStorage.setItem(KUNCI_SCROLL, JSON.stringify(_scrollCache)); } catch {}
 }
 
 export function simpanPosisiGulir(noteId, posisiY) {
@@ -144,7 +155,29 @@ export function simpanPosisiGulir(noteId, posisiY) {
   /* Batasi 40 catatan terakhir agar localStorage tetap super ramping */
   const kunci = Object.keys(peta);
   if (kunci.length > 40) delete peta[kunci[0]];
-  try { localStorage.setItem(KUNCI_SCROLL, JSON.stringify(peta)); } catch {}
+  tulisPetaScroll();
+}
+
+function jadwalSimpanGulir(noteId, posisiY) {
+  if (!noteId) return;
+  const peta = bacaPetaScroll();
+  peta[noteId] = Math.max(0, Math.round(Number(posisiY) || 0));
+  const kunci = Object.keys(peta);
+  if (kunci.length > 40) delete peta[kunci[0]];
+  _scrollTertunda = true;
+  clearTimeout(_scrollSimpanTimer);
+  _scrollSimpanTimer = setTimeout(() => {
+    _scrollTertunda = false;
+    tulisPetaScroll();
+  }, 250);
+  if (typeof _scrollSimpanTimer.unref === 'function') _scrollSimpanTimer.unref();
+}
+
+function flushSimpanGulir() {
+  if (!_scrollTertunda) return;
+  clearTimeout(_scrollSimpanTimer);
+  _scrollTertunda = false;
+  tulisPetaScroll();
 }
 
 export function ambilPosisiGulir(noteId) {
@@ -182,7 +215,7 @@ export function perbaruiGarisProgresBaca() {
   const y = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
   const persen = Math.max(0, Math.min(100, Math.round((y / tinggiDok) * 100)));
   const isi = document.getElementById('baca-progres-isi');
-  if (isi) isi.style.width = `${persen}%`;
+  if (isi) isi.style.transform = `scaleX(${persen / 100})`;
   return persen;
 }
 
@@ -431,15 +464,24 @@ export function bukaGrafInteraktif() {
 }
 
 let _navTerpasang = false;
+let _progresRaf = 0;
 export function bindNavigasiFokus() {
   if (_navTerpasang) return;
   _navTerpasang = true;
 
-  window.addEventListener('scroll', () => {
+  const tanganiGulir = () => {
     if (cur !== 'editor') return;
-    if (state.openId) simpanPosisiGulir(state.openId, window.scrollY || document.documentElement.scrollTop || 0);
-    perbaruiGarisProgresBaca();
-  }, { passive: true });
+    if (state.openId) jadwalSimpanGulir(state.openId, window.scrollY || document.documentElement.scrollTop || 0);
+    if (!modeBacaBerlaku() || _progresRaf) return;
+    const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : fn => setTimeout(fn, 16);
+    _progresRaf = raf(() => {
+      _progresRaf = 0;
+      perbaruiGarisProgresBaca();
+    });
+  };
+  window.addEventListener('scroll', tanganiGulir, { passive: true });
+  onBeforeLeave(flushSimpanGulir);
+  window.addEventListener('pagehide', flushSimpanGulir);
 
   document.addEventListener('selectionchange', () => {
     if (_fokus.dim && cur === 'editor') terapkanFokusDOM();

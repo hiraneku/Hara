@@ -1,5 +1,5 @@
 /* Perpindahan layar. Modul mendaftarkan view-nya lewat registerViews(). */
-import { t as tr } from './i18n.js?v=20261105210000';
+import { t as tr } from './i18n.js?v=20261211110940';
 
 const views  = {};
 const titles = {};
@@ -34,12 +34,90 @@ const saudara = (a, b) => akar(a) === akar(b);
 /* Apakah layar sekarang punya induk (dipakai tombol panah kembali). */
 export const adaInduk = () => !!(induk[cur] && views[induk[cur]]);
 
+const LAYAR_DETAIL = new Set(['editor', 'kunci']);
+const LAYAR_ALAT = new Set(['set', 'musik', 'renamer', 'ujian', 'dashboard']);
+const TR_KELAS = ['tr-maju', 'tr-balik', 'tr-tab'];
+
+let sudahRenderPertama = false;
+let timerTransisi = null;
+let timerJudul = null;
+
+function adalahLeluhur(calon, anak) {
+  let k = induk[anak];
+  let batas = 0;
+  while (k && batas++ < 10) {
+    if (k === calon) return true;
+    k = induk[k];
+  }
+  return false;
+}
+
+/* Tentukan arah transisi antar layar agar perpindahan terasa alami:
+   - maju  : masuk ke layar anak/cucu, editor, kunci, atau alat dari Beranda
+   - balik : kembali ke induk/leluhur, pulang ke Beranda, atau keluar dari editor/alat
+   - tab   : pindah antar layar sejajar (Catatan ↔ Tugas ↔ Reminder ↔ Cari) */
+export function arahTransisi(dari, ke, opsi = {}) {
+  if (opsi.arah === 'maju' || opsi.arah === 'balik' || opsi.arah === 'tab') return opsi.arah;
+  if (!dari || dari === ke) return null;
+  if (adalahLeluhur(dari, ke)) return 'maju';
+  if (adalahLeluhur(ke, dari)) return 'balik';
+  if (LAYAR_DETAIL.has(ke)) return 'maju';
+  if (LAYAR_DETAIL.has(dari)) return 'balik';
+  if (dari === 'home') return 'maju';
+  if (ke === 'home') return 'balik';
+  if (LAYAR_ALAT.has(ke) && !LAYAR_ALAT.has(dari)) return 'maju';
+  if (LAYAR_ALAT.has(dari) && !LAYAR_ALAT.has(ke)) return 'balik';
+  return 'tab';
+}
+
+function terapkanAnimasiLayar(w, arah) {
+  if (!w || !w.classList) return;
+  clearTimeout(timerTransisi);
+  w.classList.remove(...TR_KELAS);
+  if (!arah) return;
+  const kelas = 'tr-' + arah;
+  /* Paksa restart animasi bila transisi dipicu beruntun cepat. */
+  void w.offsetWidth;
+  w.classList.add(kelas);
+  const bersihkan = () => {
+    clearTimeout(timerTransisi);
+    w.classList.remove(kelas);
+  };
+  w.addEventListener('animationend', e => {
+    if (e.target && e.target.parentElement === w) bersihkan();
+  }, { once: true });
+  timerTransisi = setTimeout(bersihkan, 280);
+  if (typeof timerTransisi.unref === 'function') timerTransisi.unref();
+}
+
+function terapkanAnimasiJudul(elJudul, teksBaru, berubah) {
+  if (!elJudul) return;
+  const teksLama = elJudul.textContent;
+  elJudul.textContent = teksBaru;
+  if (!berubah || !teksBaru || teksBaru === teksLama || !elJudul.classList) return;
+  clearTimeout(timerJudul);
+  elJudul.classList.remove('tr-judul');
+  void elJudul.offsetWidth;
+  elJudul.classList.add('tr-judul');
+  const bersihkan = () => {
+    clearTimeout(timerJudul);
+    elJudul.classList.remove('tr-judul');
+  };
+  elJudul.addEventListener('animationend', bersihkan, { once: true });
+  timerJudul = setTimeout(bersihkan, 220);
+  if (typeof timerJudul.unref === 'function') timerJudul.unref();
+}
+
 /* opsi.segar: gambar ulang layar yang SAMA tanpa mengusik keadaannya —
    onBeforeLeave tidak dijalankan (mode pilih & sejenisnya tetap hidup) dan
    posisi gulir dipulihkan ke opsi.gulir. Dipakai untuk memuat baris daftar
    berikutnya (P3). */
 export function go(v, opsi = {}) {
   if (!views[v]) return;
+  const dari = cur;
+  const layarBerubah = sudahRenderPertama && !opsi.segar && !opsi.tanpaAnimasi && v !== dari;
+  const arah = layarBerubah ? arahTransisi(dari, v, opsi) : null;
+
   if (!opsi.segar) {
     beforeLeave.forEach(fn => { try { fn(cur, v); } catch (e) {} });
     if (v !== cur && !saudara(v, cur)) sebelumnya = cur;
@@ -49,10 +127,12 @@ export function go(v, opsi = {}) {
   const w = document.getElementById('wrap');
   w.innerHTML = views[v]();
   w.scrollTop = opsi.segar ? (opsi.gulir || 0) : 0;
+  terapkanAnimasiLayar(w, arah);
+
   /* Judul layar disimpan sebagai kunci bahasa Indonesia (id) dan
      diterjemahkan saat digambar — mengganti bahasa lalu render ulang
      (go ke layar yang sama) langsung menyegarkan judulnya. */
-  document.getElementById('title').textContent = titles[v] ? tr(titles[v]) : '';
+  terapkanAnimasiJudul(document.getElementById('title'), titles[v] ? tr(titles[v]) : '', layarBerubah);
 
   const isEd = v === 'editor';
   /* layar kunci (D19) tampil seperti editor: tanpa nav bawah & fab,
@@ -73,13 +153,14 @@ export function go(v, opsi = {}) {
   document.querySelectorAll('.nav-i,.bnav button')
     .forEach(b => b.classList.toggle('on', b.dataset.go === v));
 
+  sudahRenderPertama = true;
   afterRender.forEach(fn => { try { fn(v); } catch (e) {} });
 }
 
 /* Pulang ke layar sebelum layar sekarang (dipakai tombol Kembali). */
 export function kembali() {
-  if (adaInduk()) return go(induk[cur]);
-  go(sebelumnya && views[sebelumnya] ? sebelumnya : 'home');
+  if (adaInduk()) return go(induk[cur], { arah: 'balik' });
+  go(sebelumnya && views[sebelumnya] ? sebelumnya : 'home', { arah: 'balik' });
 }
 
 /* Dipanggil setelah layar digambar — modul menyiapkan kursor, bar, dsb. */

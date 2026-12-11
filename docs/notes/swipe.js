@@ -18,7 +18,7 @@
    jsdom tidak punya PointerEvent — suite menguji tombol aksi
    (data-sw-*) langsung dan tidak menguji pointer gesture. */
 
-import { sedangPilih } from './pilih.js?v=20261105210000';
+import { sedangPilih } from './pilih.js?v=20261211110940';
 
 const AMBANG_MULAI = 10;    /* px gerak sebelum dianggap sapuan */
 const AMBANG_BUKA = -92;    /* px: lewat ini = terbuka penuh */
@@ -69,17 +69,19 @@ export function bindSwipe() {
       if (Math.abs(dx) < AMBANG_MULAI && Math.abs(dy) < AMBANG_MULAI) return;
       if (Math.abs(dy) > Math.abs(dx) * 1.4) { geser = null; return; }  /* vertikal: scroll */
       geser.mulai = true;
+      geser.srow.classList.add('swiping');
     }
     let p = geser.cur + (geser.tutup ? dx : dx);
     if (p > 0) p = 0;
     if (p < BUKA) p = BUKA;
     geser.srow.querySelector('.srow-b').style.transform = `translateX(${p}px)`;
-  }, true);
+  }, { capture: true, passive: true });
 
   const selesaikan = () => {
     if (!geser) return;
     const g = geser;
     geser = null;
+    g.srow.classList.remove('swiping');
     const lapis = g.srow.querySelector('.srow-b');
     let akhir = 0;
     if (g.mulai) {
@@ -118,6 +120,12 @@ export function bindSwipe() {
   }, true);
 
   /* sapuan lain menutup baris yang terbuka */
-  document.addEventListener('scroll', () => { geser = null; }, true);
+  document.addEventListener('scroll', () => {
+    if (geser) {
+      geser.srow.classList.remove('swiping');
+      geser.srow.querySelector('.srow-b').style.transform = '';
+      geser = null;
+    }
+  }, { capture: true, passive: true });
 }
 
