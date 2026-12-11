@@ -2,17 +2,17 @@
    pengaturan, dan kontrol sistem (layar kunci). Menjaga urutan: simpan posisi
    lagu lama sebelum berpindah, lalu muat lagu baru. */
 
-import { toast } from '../core/toast.js?v=20261211142857';
-import { t as tr } from '../core/i18n.js?v=20261211142857';
-import * as M from './mesin.js?v=20261211142857';
-import * as S from './simpan.js?v=20261211142857';
-import { namaDariBerkas, kemungkinanAudio } from './logika.js?v=20261211142857';
-import { ambilSampul, pembacaBlob } from './sampul.js?v=20261211142857';
-import * as D from './daftar.js?v=20261211142857';
-import * as T from './tidur.js?v=20261211142857';
-import { ambilSet, ubahSet } from './set.js?v=20261211142857';
-import { pindaiAudioPerangkat, pustakaPerangkatTersedia, statusPustakaPerangkat } from './perangkat.js?v=20261211142857';
-import { pilihBerikut, urutkanAcak } from './mode.js?v=20261211142857';
+import { toast } from '../core/toast.js?v=20261211144503';
+import { t as tr } from '../core/i18n.js?v=20261211144503';
+import * as M from './mesin.js?v=20261211144503';
+import * as S from './simpan.js?v=20261211144503';
+import { namaDariBerkas, kemungkinanAudio } from './logika.js?v=20261211144503';
+import { ambilSampul, pembacaBlob } from './sampul.js?v=20261211144503';
+import * as D from './daftar.js?v=20261211144503';
+import * as T from './tidur.js?v=20261211144503';
+import { ambilSet, ubahSet } from './set.js?v=20261211144503';
+import { pindaiAudioPerangkat, pustakaPerangkatTersedia, statusPustakaPerangkat } from './perangkat.js?v=20261211144503';
+import { pilihBerikut, urutkanAcak } from './mode.js?v=20261211144503';
 
 let pindaiPerangkatAktif = null;
 export const bisaPindaiPustakaPerangkat = () => pustakaPerangkatTersedia();
@@ -52,20 +52,68 @@ function urutanPutar() {
   return antrean.map(id => S.laguById(id)).filter(Boolean);
 }
 
-/* Antrean pengguna (mode ulang "antrean"): lagu yang ditambahkan lewat tombol Antre. */
-let antreanPengguna = [];
+/* Antrean pengguna (mode ulang "antrean"): lagu yang ditambahkan lewat tombol Antre.
+   Disimpan ke localStorage agar tetap terjaga saat aplikasi ditutup/dibuka lagi. */
+const KUNCI_ANTREAN = 'hara.v1.musik.antrean';
+
+function muatAntreanDariSimpan() {
+  try {
+    const raw = localStorage.getItem(KUNCI_ANTREAN);
+    const arr = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(arr)) return [];
+    const unik = [...new Set(arr.filter(x => typeof x === 'string' && x))];
+    const adaLagu = S.daftarLagu().length > 0;
+    return adaLagu ? unik.filter(id => S.laguById(id)) : unik;
+  } catch {
+    return [];
+  }
+}
+
+function simpanAntrean() {
+  try { localStorage.setItem(KUNCI_ANTREAN, JSON.stringify(antreanPengguna)); } catch {}
+}
+
+let antreanPengguna = muatAntreanDariSimpan();
+
+export function muatUlangAntreanTersimpan() {
+  antreanPengguna = muatAntreanDariSimpan();
+  return antreanPengguna.slice();
+}
+
 export function toggleAntrean(id) {
   const i = antreanPengguna.indexOf(id);
   if (i >= 0) antreanPengguna.splice(i, 1);
   else if (S.laguById(id)) antreanPengguna.push(id);
+  simpanAntrean();
   batalRencana();
   return i < 0;
 }
-export function antreanLagu() { return antreanPengguna.slice(); }
-export function hapusDariAntrean(id) { const n = antreanPengguna.length; antreanPengguna = antreanPengguna.filter(x => x !== id); if (n !== antreanPengguna.length) batalRencana(); return n !== antreanPengguna.length; }
-export function pindahAntrean(indeks, arah) { const tujuan = indeks + arah; if (indeks < 0 || tujuan < 0 || indeks >= antreanPengguna.length || tujuan >= antreanPengguna.length) return false; [antreanPengguna[indeks], antreanPengguna[tujuan]] = [antreanPengguna[tujuan], antreanPengguna[indeks]]; batalRencana(); return true; }
+export function antreanLagu() {
+  if (S.daftarLagu().length > 0) {
+    const sah = antreanPengguna.filter(id => S.laguById(id));
+    if (sah.length !== antreanPengguna.length) {
+      antreanPengguna = sah;
+      simpanAntrean();
+    }
+  }
+  return antreanPengguna.slice();
+}
+export function hapusDariAntrean(id) {
+  const n = antreanPengguna.length;
+  antreanPengguna = antreanPengguna.filter(x => x !== id);
+  if (n !== antreanPengguna.length) { simpanAntrean(); batalRencana(); }
+  return n !== antreanPengguna.length;
+}
+export function pindahAntrean(indeks, arah) {
+  const tujuan = indeks + arah;
+  if (indeks < 0 || tujuan < 0 || indeks >= antreanPengguna.length || tujuan >= antreanPengguna.length) return false;
+  [antreanPengguna[indeks], antreanPengguna[tujuan]] = [antreanPengguna[tujuan], antreanPengguna[indeks]];
+  simpanAntrean();
+  batalRencana();
+  return true;
+}
 export function jumlahDaftarAktif() { return urutanPutar().length; }
-export function kosongkanAntrean() { antreanPengguna = []; batalRencana(); }
+export function kosongkanAntrean() { antreanPengguna = []; simpanAntrean(); batalRencana(); }
 
 /* Riwayat lagu yang sudah diputar (untuk tombol sebelumnya pada mode acak dan
    untuk smart shuffle). Batas 50 entri. */
@@ -243,7 +291,7 @@ async function pindahKe(r, cf) {
       if (siap && M.idBerikut() === r.id && komitPudar(r, cf.detik, x)) return;
     }
   }
-  if (r.dariAntrean) antreanPengguna.shift();
+  if (r.dariAntrean) { antreanPengguna.shift(); simpanAntrean(); }
   dorongRiwayat(k.id);
   await mainkanLagu(r.id);
 }
@@ -254,7 +302,7 @@ function komitPudar(r, detik, x) {
   S.simpanAtur(k.id, { tempo: k.tempo, pitch: k.pitch, loop: k.loop, posisi: 0 });
   if (!M.mulaiPudarKeBerikut(detik)) return false;
   T.tidurSelesaiLagu();
-  if (r.dariAntrean) antreanPengguna.shift();
+  if (r.dariAntrean) { antreanPengguna.shift(); simpanAntrean(); }
   dorongRiwayat(k.id);
   S.tandaiTerakhir(r.id);
   if (!x.sampulDiperiksa) {
@@ -297,6 +345,7 @@ export async function imporBerkas(files) {
   if (daftar.length === 0) return 0;
   let masuk = 0, gagal = 0;
   let pertama = null;
+  const antreanSampul = [];
   toast(tr('Mengimpor lagu…'));
   for (const f of daftar) {
     if (!kemungkinanAudio({ name: f.name, type: f.type })) { gagal++; continue; }
@@ -305,7 +354,7 @@ export async function imporBerkas(files) {
       const rekaman = await S.tambahLagu(f, { nama: namaDariBerkas(f.name), durasi, lokasi: String(f.webkitRelativePath || ''), namaBerkas: f.name });
       masuk++;
       if (!pertama) pertama = rekaman.id;
-      await ekstrakSampul(f, rekaman.id);
+      antreanSampul.push({ berkas: f, id: rekaman.id });
     } catch (e) {
       gagal++;
     }
@@ -313,6 +362,16 @@ export async function imporBerkas(files) {
   if (masuk > 0 && !M.keadaan().id && pertama) {
     /* Belum ada lagu yang dimuat: siapkan lagu pertama yang baru diimpor (tanpa diputar). */
     await mainkanLagu(pertama, { putar: false });
+  }
+  /* Ekstraksi sampul dijalankan non-blocking per batch kecil agar impor banyak file tetap responsif. */
+  if (antreanSampul.length) {
+    void (async () => {
+      let adaBaru = false;
+      for (const item of antreanSampul) {
+        if (await ekstrakSampul(item.berkas, item.id)) adaBaru = true;
+      }
+      if (adaBaru) M.beritahu('sampul');
+    })();
   }
   if (masuk > 0) toast(tr('{n} lagu ditambahkan', { n: masuk }));
   if (gagal > 0) toast(tr('{n} berkas dilewati (bukan audio yang didukung)', { n: gagal }));
@@ -336,6 +395,7 @@ export async function hapusLagu(id) {
   }
   if (M.keadaan().id === id) M.lepas();
   if (antrean) antrean = antrean.filter(x => x !== id);
+  hapusDariAntrean(id);
   D.lepasLaguDariSemua(id);
   try {
     await S.hapusLagu(id);
@@ -351,7 +411,7 @@ export async function hapusSemuaLagu() {
   let gagal = 0;
   for (const x of S.daftarLagu()) {
     if (x.sumber === 'perangkat') continue; // Lagu asli tidak dihapus dari penyimpanan HP.
-    try { await S.hapusLagu(x.id); D.lepasLaguDariSemua(x.id); } catch (e) { gagal++; }
+    try { await S.hapusLagu(x.id); hapusDariAntrean(x.id); D.lepasLaguDariSemua(x.id); } catch (e) { gagal++; }
   }
   toast(gagal ? tr('Sebagian lagu gagal dihapus') : tr('Semua lagu Hara dihapus; berkas di HP tetap ada'));
 }

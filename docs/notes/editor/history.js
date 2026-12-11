@@ -9,8 +9,8 @@
    offset karakter). Offset dipakai, bukan objek Range, karena Range
    langsung basi begitu innerHTML ditulis ulang. */
 
-import { docEl, sel, caretEnd } from './caret.js?v=20261211142857';
-import { simpanKvSoon, muatKv } from '../../core/riwayat-sesi.js?v=20261211142857';
+import { docEl, sel, caretEnd } from './caret.js?v=20261211144503';
+import { simpanKvSoon, muatKv } from '../../core/riwayat-sesi.js?v=20261211144503';
 
 const LIMIT = 100;      /* cukup dalam, tetap ringan */
 const JEDA  = 500;      /* ms — ketikan beruntun digabung jadi satu langkah */

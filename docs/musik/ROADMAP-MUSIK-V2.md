@@ -1,0 +1,52 @@
+# Roadmap Peningkatan & Perbaikan Fitur Musik (Musik V2)
+
+Dokumen ini mencatat hasil audit menyeluruh modul **Musik** (`docs/musik/`, 36 berkas JS ~5.742 LOC, `docs/styles/musik.css`, integrasi native Android `MusicControlsPlugin` / `MusicPlaybackService` / `AudioLibraryPlugin`, i18n, dan 12 suite uji) serta pelacakan progres implementasi untuk setiap bagian.
+
+---
+
+## Bagian A — Hal-Hal yang Perlu Diperbaiki
+
+### A1. Bug & Celah Audio / DSP, Performa Pemutar & Persistensi *(Selesai)*
+- [x] **A1.1 Anti-klik / anti-"pop" pada peralihan efek DSP** (`docs/musik/efek-dsp.js`): tambahkan pemudaran cepat (*de-click ramp*, `DECLICK_DETIK = 0.015s`) pada gain keluar saat `sambungUlangHalus()` memutus dan menyambung ulang rantai efek ketika audio sedang berjalan.
+- [x] **A1.2 *Equal-power crossfade* & stabilitas timer transisi / sleep fade** (`docs/musik/logika.js`, `docs/musik/mesin.js`): gunakan kurva *equal-power* (`kurvaCrossfade` `cos`/`sin`) agar tidak ada penurunan volume di tengah transisi, serta tambahkan pengawal batas waktu berbasis jam dinding (`periksaPudarSelesai()` pada tick timer & `pulihkanAudioLatar()`) agar pembersihan deck & sleep fade tetap tuntas walau `setTimeout` di-throttle OS saat layar mati.
+- [x] **A1.3 Optimasi CPU & DOM pada layar pemutar** (`docs/musik/layar.js`): cache hasil `parseLrc()` per lagu (`ambilBarisLrc`), cache ukuran kanvas waveform (`ukurKanvasGel`) agar bebas *forced reflow* `getBoundingClientRect()` tiap 200 ms, lewati render ulang kanvas bila posisi piksel tak berubah, dan pisahkan fast-path tick `waktu` dari pembaruan penuh.
+- [x] **A1.4 Pratinjau posisi real-time saat menyeret seek bar di lagu belum dimuat** (`docs/musik/layar.js`): `pratinjauPosisiSeek()` menggeser knob, garis kemajuan, dan tampilan waktu secara instan mengikuti jari saat menyeret seek bar meski audio belum selesai di-decode, lalu seek saat dilepas.
+- [x] **A1.5 Persistensi antrean pengguna (`antreanPengguna`) ke `localStorage`** (`docs/musik/aksi.js`): simpan dan pulihkan antrean lintas sesi (`hara.v1.musik.antrean`), serta bersihkan otomatis ID lagu yang sudah dihapus.
+- [x] **A1.6 Perlindungan metadata manual saat rescan MediaStore & impor sampul lebih responsif** (`docs/musik/simpan.js`, `docs/musik/layar.js`, `docs/musik/aksi.js`): tandai `metaKustom: true` saat pengguna mengedit judul/artis/album agar pemindaian ulang Android tidak menimpanya; ekstraksi sampul saat impor massal dilakukan non-blocking.
+- [x] **A1.7 Ketangguhan pemuatan IR Convolution Reverb + status pemuatan/galat** (`docs/musik/efek-dsp.js`, `docs/musik/efek-layar.js`): fallback URL lokal Capacitor/Web (`fetchIrDenganFallback`), hapus cache promise gagal agar bisa dicoba ulang (*retry*), serta tampilkan status pemuatan/galat IR (`hara:musik-ir`) dan tombol **Coba muat ulang IR** di panel Convolution.
+
+### A2. Bug & Kelemahan Native Android
+- [ ] **A2.1 Notifikasi MediaStyle resmi Android + tombol kontrol** (`android/app/src/main/java/id/hara/app/MusicPlaybackService.java`, `MusicControlsPlugin.java`): hubungkan `MediaSession.Token` ke `Notification.MediaStyle` dengan aksi Prev / Play-Pause / Next.
+- [ ] **A2.2 Artwork / sampul pada notifikasi Android & MediaSession browser** (`docs/musik/kontrol-notif.js`, `docs/musik/mesin.js`, `MusicControlsPlugin.java`).
+- [ ] **A2.3 True Audio Ducking untuk `AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK`** (`docs/musik/kontrol-notif.js`, `docs/musik/mesin.js`): kecilkan volume sementara (~25%) saat notifikasi/navigasi singkat, lalu pulihkan halus saat `gain` alih-alih langsung pause.
+- [ ] **A2.4 Filter audio pendek & folder pada MediaStore Android** (`AudioLibraryPlugin.java`, `docs/musik/pengaturan.js`, `docs/musik/perangkat.js`): opsi menyaring audio pendek (< 10–30 detik) dan folder tertentu.
+
+### A3. Bug UI, Tema Terang, Aksesibilitas & i18n
+- [ ] **A3.1 Perbaikan kontras Tema Terang (`docs/styles/musik.css`, `docs/musik/layar.js`)**: hilangkan warna gelap/putih hardcode (`WARNA_REDUP`, `.mus-jalur`, `.mus-ikon-btn`, `.mus-peringatan`, `.mus-knob-bulat`) dengan token warna adaptif Light/Dark mode.
+- [ ] **A3.2 Tampilkan sampul asli (`data-sampul-id`) di Pustaka Lengkap, Antrean, dan Riwayat** (`pustaka-layar.js`, `antrean-layar.js`, `riwayat-layar.js`).
+- [ ] **A3.3 Perapian kepadatan layar Pemutar Utama di HP** (`layar.js`, `musik.css`): jadikan informasi teknis limiter/normalisasi ringkas dan tata kontrol sekunder lebih lega.
+- [ ] **A3.4 Perbaiki pencarian di Pustaka Lengkap pada mode kelompok (`Album`/`Artis`/`Folder`)** (`pustaka-layar.js`): sembunyikan heading grup yang seluruh barisnya tidak cocok dengan kueri.
+- [ ] **A3.5 Kelengkapan terjemahan EN & JA untuk seluruh ~254 string modul Musik** (`docs/core/bahasa-en.js`, `docs/core/bahasa-ja.js`).
+- [ ] **A3.6 Dukungan daftar besar (batching / virtualisasi) di Pustaka Lengkap & Detail Playlist** (`pustaka-layar.js`, `daftar-layar.js`).
+- [ ] **A3.7 Seragamkan versi worker ekspor (`docs/musik/ekspor.js`)** agar tidak menyimpan cap `?v=` lama yang tertinggal.
+
+---
+
+## Bagian B — Hal-Hal yang Bisa Diperbagus / Ditingkatkan
+
+1. **B1. Mini-Player Mengambang Global (Sticky Now-Playing Bar)** lintas layar (Catatan, Beranda, Kalender, Renamer).
+2. **B2. Tata Letak Pemutar Modern & Terorganisir** dengan tab/laci alat sekunder agar *above the fold* rapi di 1 layar HP.
+3. **B3. Lirik LRC Multi-Baris Tersinkronisasi & Interaktif** (auto-scroll, sorot baris aktif, ketuk baris untuk seek, serta tempel/edit lirik langsung).
+4. **B4. Latar Atmosfer Dinamis (*Ambient Backdrop*)** lembut dari sampul album yang aman di Light & Dark mode.
+5. **B5. Tombol Favorit 1-Ketuk Langsung di Layar Pemutar Utama**.
+6. **B6. Aktifkan Fitur Visualizer** (Bars, Osiloskop Wave, Cincin Radial) via `AnalyserNode` on-demand (0 CPU saat tidak dibuka).
+7. **B7. Volume Aplikasi Independen, Stereo Balance (L/R), dan Mode Audio Mono**.
+8. **B8. Opsi Transisi Gapless** untuk album live/konsep tanpa jeda antar trek.
+9. **B9. Preset Efek Siap Pakai, Reset Per-Efek, dan Master Bypass (A/B Compare)** di layar Effect.
+10. **B10. Auto-Preamp Anti-Clipping & Bandingkan A/B** di layar Ekualiser.
+11. **B11. Fine-Tuning Loop A–B (`±0,5s`) & Navigasi Penanda Posisi di Waveform**.
+12. **B12. Antrean "Putar Berikutnya" (*Play Next*) & Drag-to-Reorder** pada Antrean dan Playlist.
+13. **B13. Filter Durasi Minimum & Pilihan Folder Pemindaian MediaStore Android**.
+14. **B14. Statistik Mendengarkan Lebih Informatif** (Top Lagu, Total Durasi Mendengarkan, hapus 1 entri riwayat).
+15. **B15. Code-Splitting / Lazy-Load Sub-Layar Sekunder Musik** untuk mempercepat cold start aplikasi.
+16. **B16. Integrasi Musik ↔ Catatan ("Catat Momen Ini")** untuk menyalin/menyisipkan cap waktu lagu ke catatan aktif.

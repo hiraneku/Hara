@@ -7,12 +7,12 @@
  * transparan (bisa digeser, diperbesar/diperkecil, dan diputar di atas catatan).
  */
 
-import { openPop } from './menus/pop.js?v=20261211142857';
-import { WARNA_UMUM } from './menus/warna.js?v=20261211142857';
-import { normalizeWarna } from './editor/warna.js?v=20261211142857';
-import { esc } from '../core/dom.js?v=20261211142857';
-import { toast } from '../core/toast.js?v=20261211142857';
-import { t as tr } from '../core/i18n.js?v=20261211142857';
+import { openPop } from './menus/pop.js?v=20261211144503';
+import { WARNA_UMUM } from './menus/warna.js?v=20261211144503';
+import { normalizeWarna } from './editor/warna.js?v=20261211144503';
+import { esc } from '../core/dom.js?v=20261211144503';
+import { toast } from '../core/toast.js?v=20261211144503';
+import { t as tr } from '../core/i18n.js?v=20261211144503';
 
 export const KANVAS_UKUR = 256;
 const MAKS_UNDO = 25;

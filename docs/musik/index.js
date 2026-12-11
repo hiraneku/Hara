@@ -2,25 +2,25 @@
    menghubungkan event mesin ke penyimpanan dan layar, serta memasang kontrol
    layar kunci. Dipasang dari app.js seperti modul lain. */
 
-import { registerViews, cur, go, onAfterRender } from '../core/router.js?v=20261211142857';
-import * as M from './mesin.js?v=20261211142857';
-import * as A from './aksi.js?v=20261211142857';
-import { musikView, pasangLayar, segarkanLayar } from './layar.js?v=20261211142857';
-import { pengaturanView, pasangPengaturan } from './pengaturan.js?v=20261211142857';
-import { daftarView, pasangDaftar } from './daftar-layar.js?v=20261211142857';
-import { eqView, pasangEq, terapkanEqTersimpan } from './eq-layar.js?v=20261211142857';
-import { efekView, effectView, pasangEfek } from './efek-layar.js?v=20261211142857';
-import { terapkanEfekTersimpan } from './efek.js?v=20261211142857';
-import { pustakaView, pasangPustakaLagu } from './pustaka-layar.js?v=20261211142857';
-import { pasangKontrolNotifikasi, sinkronkanKontrolNotifikasi } from './kontrol-notif.js?v=20261211142857';
-import * as S from './simpan.js?v=20261211142857';
-import { ambilSet } from './set.js?v=20261211142857';
-import { segarkanKartuMusik } from './kartu.js?v=20261211142857';
-import { segarSampul } from './sampul-dom.js?v=20261211142857';
-import { antreanView, pasangAntrean } from './antrean-layar.js?v=20261211142857';
-import { pintarView, pasangPintar } from './pintar-layar.js?v=20261211142857';
-import { riwayatView, pasangRiwayat } from './riwayat-layar.js?v=20261211142857';
-import * as R from './riwayat.js?v=20261211142857';
+import { registerViews, cur, go, onAfterRender } from '../core/router.js?v=20261211144503';
+import * as M from './mesin.js?v=20261211144503';
+import * as A from './aksi.js?v=20261211144503';
+import { musikView, pasangLayar, segarkanLayar } from './layar.js?v=20261211144503';
+import { pengaturanView, pasangPengaturan } from './pengaturan.js?v=20261211144503';
+import { daftarView, pasangDaftar } from './daftar-layar.js?v=20261211144503';
+import { eqView, pasangEq, terapkanEqTersimpan } from './eq-layar.js?v=20261211144503';
+import { efekView, effectView, pasangEfek } from './efek-layar.js?v=20261211144503';
+import { terapkanEfekTersimpan } from './efek.js?v=20261211144503';
+import { pustakaView, pasangPustakaLagu } from './pustaka-layar.js?v=20261211144503';
+import { pasangKontrolNotifikasi, sinkronkanKontrolNotifikasi } from './kontrol-notif.js?v=20261211144503';
+import * as S from './simpan.js?v=20261211144503';
+import { ambilSet } from './set.js?v=20261211144503';
+import { segarkanKartuMusik } from './kartu.js?v=20261211144503';
+import { segarSampul } from './sampul-dom.js?v=20261211144503';
+import { antreanView, pasangAntrean } from './antrean-layar.js?v=20261211144503';
+import { pintarView, pasangPintar } from './pintar-layar.js?v=20261211144503';
+import { riwayatView, pasangRiwayat } from './riwayat-layar.js?v=20261211144503';
+import * as R from './riwayat.js?v=20261211144503';
 
 let simpanTimer = null;
 let posisiTerakhirSimpan = 0;

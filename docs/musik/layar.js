@@ -3,19 +3,19 @@
    pustaka lagu. Keadaan audio ada di mesin.js; layar ini hanya menampilkan dan
    meneruskan aksi. */
 
-import { cur, go, onAfterRender } from '../core/router.js?v=20261211142857';
-import { esc } from '../core/dom.js?v=20261211142857';
-import { t as tr } from '../core/i18n.js?v=20261211142857';
-import { toast } from '../core/toast.js?v=20261211142857';
-import * as M from './mesin.js?v=20261211142857';
-import * as S from './simpan.js?v=20261211142857';
-import * as L from './logika.js?v=20261211142857';
-import * as A from './aksi.js?v=20261211142857';
-import { ikon } from './ikon.js?v=20261211142857';
-import { bukaDaftarSemua } from './daftar-layar.js?v=20261211142857';
-import { segarSampul } from './sampul-dom.js?v=20261211142857';
-import { ambilSet } from './set.js?v=20261211142857';
-import { parseLrc, lirikAktif } from './lirik.js?v=20261211142857';
+import { cur, go, onAfterRender } from '../core/router.js?v=20261211144503';
+import { esc } from '../core/dom.js?v=20261211144503';
+import { t as tr } from '../core/i18n.js?v=20261211144503';
+import { toast } from '../core/toast.js?v=20261211144503';
+import * as M from './mesin.js?v=20261211144503';
+import * as S from './simpan.js?v=20261211144503';
+import * as L from './logika.js?v=20261211144503';
+import * as A from './aksi.js?v=20261211144503';
+import { ikon } from './ikon.js?v=20261211144503';
+import { bukaDaftarSemua } from './daftar-layar.js?v=20261211144503';
+import { segarSampul } from './sampul-dom.js?v=20261211144503';
+import { ambilSet } from './set.js?v=20261211144503';
+import { parseLrc, lirikAktif } from './lirik.js?v=20261211144503';
 
 /* Label tombol mode pemutar (urutan siklus sama dengan logika.js). */
 const LABEL_ACAK = {
@@ -35,8 +35,21 @@ let hapusSiap = null;
 let hapusTimer = null;
 let seretGel = false;
 let seretTerakhir = 0;
+let seretPosisi = null;
 let ro = null;
 let kunciPustaka = '';
+let gelUkuran = { w: 0, h: 0 };
+let gelRenderKunci = '';
+let lrcCache = { id: '', raw: '', baris: [] };
+
+/* Cache hasil parseLrc per lagu agar tick 200 ms tidak mem-parse ulang 5×/detik. */
+export function ambilBarisLrc(id, raw) {
+  const teks = String(raw || '');
+  if (lrcCache.id === id && lrcCache.raw === teks) return lrcCache.baris;
+  const baris = teks ? parseLrc(teks) : [];
+  lrcCache = { id: id || '', raw: teks, baris };
+  return baris;
+}
 
 /* Lagu yang ditampilkan + nilai kontrolnya. Kalau lagu belum dimuat di mesin,
    nilai diambil dari pengaturan tersimpan. */
@@ -141,7 +154,7 @@ function pemutarHtml(v) {
     </div>
     <p id="mus-pintasan" class="mus-sr-only">${tr('Pintasan keyboard: Spasi putar atau jeda, panah kiri dan kanan mundur atau maju 5 detik, N lagu berikutnya, P lagu sebelumnya.')}</p>
     ${modeHtml()}
-    <section class="mus-lirik" aria-label="${tr('Lirik lokal')}" aria-live="polite"><p data-mus-lirik>${esc(lirikAktif(parseLrc(v.sel.lirikLrc || ''), v.posisi)?.teks || (v.sel.lirikLrc ? tr('Lirik akan muncul saat diputar.') : tr('Lirik lokal belum ditambahkan.')))}</p><button type="button" class="mus-chip mus-chip-hantu" data-mus="lirik-impor">${ikon('plus')}<span>${tr(v.sel.lirikLrc ? 'Ganti berkas LRC' : 'Muat berkas LRC')}</span></button>${v.sel.lirikLrc ? `<button type="button" class="mus-chip mus-chip-hantu" data-mus="lirik-hapus">${tr('Hapus lirik')}</button>` : ''}</section>
+    <section class="mus-lirik" aria-label="${tr('Lirik lokal')}" aria-live="polite"><p data-mus-lirik>${esc(lirikAktif(ambilBarisLrc(v.sel.id, v.sel.lirikLrc), v.posisi)?.teks || (v.sel.lirikLrc ? tr('Lirik akan muncul saat diputar.') : tr('Lirik lokal belum ditambahkan.')))}</p><button type="button" class="mus-chip mus-chip-hantu" data-mus="lirik-impor">${ikon('plus')}<span>${tr(v.sel.lirikLrc ? 'Ganti berkas LRC' : 'Muat berkas LRC')}</span></button>${v.sel.lirikLrc ? `<button type="button" class="mus-chip mus-chip-hantu" data-mus="lirik-hapus">${tr('Hapus lirik')}</button>` : ''}</section>
     ${penandaHtml(v.sel)}
     ${metadataHtml(v.sel)}
     <div class="mus-loop" role="group" aria-label="${tr('Loop A-B')}">
@@ -291,7 +304,8 @@ function render() {
   if (cur === 'musik') go('musik', { segar: true });
 }
 
-/* Dipanggil dari onMesin: lagu baru → render penuh; selainnya cukup perbarui DOM. */
+/* Dipanggil dari onMesin: lagu baru → render penuh; tick waktu → jalur cepat
+   ringan (tanpa menyentuh slider tempo/pitch/loop/pustaka 5×/detik). */
 export function segarkanLayar(jenis) {
   if (cur !== 'musik') return;
   const adaDOM = !!document.querySelector('.mus-pemutar:not(.mus-pemutar-kosong)');
@@ -299,11 +313,21 @@ export function segarkanLayar(jenis) {
   if (jenis === 'lagu' || adaDOM !== !!v.sel) { render(); return; }
   if (!v.sel) return;
 
-  set('[data-mus-out="judul"]', v.sel.nama);
-  set('[data-mus-out="posisi"]', L.formatWaktu(v.posisi));
-  set('[data-mus-out="sisa"]', `−${L.formatWaktu(Math.max(0, v.durasi - v.posisi))}`);
-  set('[data-mus-out="sub"]', subLagu(v));
+  const posisiTampil = seretGel && seretPosisi !== null ? seretPosisi : v.posisi;
+  set('[data-mus-out="posisi"]', L.formatWaktu(posisiTampil));
+  set('[data-mus-out="sisa"]', `−${L.formatWaktu(Math.max(0, v.durasi - posisiTampil))}`);
   set('[data-mus-out="limiter"]', v.limiterDb < -1 ? `${tr('Pembatas puncak bekerja')} · ${Math.abs(v.limiterDb).toFixed(1)} dB` : tr('Pembatas puncak siaga'));
+
+  const aktifLirik = lirikAktif(ambilBarisLrc(v.sel.id, v.sel.lirikLrc), posisiTampil);
+  set('[data-mus-lirik]', aktifLirik?.teks || (v.sel.lirikLrc ? tr('Lirik akan muncul saat diputar.') : tr('Lirik lokal belum ditambahkan.')));
+
+  if (jenis === 'waktu') {
+    gambarGel({ ...v, posisi: posisiTampil });
+    return;
+  }
+
+  set('[data-mus-out="judul"]', v.sel.nama);
+  set('[data-mus-out="sub"]', subLagu(v));
   set('[data-mus-out="normalisasi"]', ambilSet().normalisasiKenyaringan ? `${tr('Normalisasi')} ${v.levelNormalisasiDb > 0 ? '+' : ''}${v.levelNormalisasiDb.toFixed(1)} dB` : tr('Normalisasi mati'));
   set('[data-mus-out="tempoNilai"]', persenTeks(v.tempo));
   set('[data-mus-out="pitchNilai"]', L.labelPitch(v.pitch));
@@ -358,9 +382,7 @@ export function segarkanLayar(jenis) {
     }
   }
 
-  gambarGel(v);
-  const aktifLirik = lirikAktif(parseLrc(v.sel.lirikLrc || ''), v.posisi);
-  set('[data-mus-lirik]', aktifLirik?.teks || (v.sel.lirikLrc ? tr('Lirik akan muncul saat diputar.') : tr('Lirik lokal belum ditambahkan.')));
+  gambarGel({ ...v, posisi: posisiTampil });
 }
 
 /* Seek bar: posisi, isian, rentang loop, dan penanda A/B. Waveform digambar
@@ -402,11 +424,23 @@ function gambarGel(v) {
   g.setAttribute('aria-valuetext', L.formatWaktu(v.posisi));
 }
 
-function gambarWaveform(cv, v, kemajuan) {
+function ukurKanvasGel(cv) {
   const r = cv.getBoundingClientRect();
-  const w = Math.max(1, Math.floor(r.width));
-  const h = Math.max(1, Math.floor(r.height));
+  gelUkuran = { w: Math.max(1, Math.floor(r.width)), h: Math.max(1, Math.floor(r.height)) };
+  gelRenderKunci = '';
+}
+
+function gambarWaveform(cv, v, kemajuan) {
+  if (!gelUkuran.w || !gelUkuran.h) ukurKanvasGel(cv);
+  const w = gelUkuran.w || 1;
+  const h = gelUkuran.h || 1;
   const dpr = self.devicePixelRatio || 1;
+  const puncak = v.terpasang ? M.puncakAktif(JUMLAH_BAR) : null;
+  const barAktif = Math.floor(kemajuan * JUMLAH_BAR);
+  const kunciBaru = `${v.sel?.id || ''}|${w}x${h}@${dpr}|${puncak ? 1 : 0}|${barAktif}`;
+  if (kunciBaru === gelRenderKunci) return;
+  gelRenderKunci = kunciBaru;
+
   if (cv.width !== Math.floor(w * dpr) || cv.height !== Math.floor(h * dpr)) {
     cv.width = Math.floor(w * dpr);
     cv.height = Math.floor(h * dpr);
@@ -415,7 +449,6 @@ function gambarWaveform(cv, v, kemajuan) {
   if (!c) return;
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.clearRect(0, 0, w, h);
-  const puncak = v.terpasang ? M.puncakAktif(JUMLAH_BAR) : null;
   const bw = w / JUMLAH_BAR;
   for (let i = 0; i < JUMLAH_BAR; i++) {
     const nilai = puncak ? puncak[i] : 0.18;
@@ -489,9 +522,17 @@ export function pasangLayar() {
 
 function sesudahRender() {
   const g = document.querySelector('[data-mus-gel]');
+  const cv = g && g.querySelector('canvas');
   if (ro) ro.disconnect();
+  gelUkuran = { w: 0, h: 0 };
+  gelRenderKunci = '';
+  if (cv) ukurKanvasGel(cv);
   if (g && typeof ResizeObserver !== 'undefined') {
-    ro = new ResizeObserver(() => gambarGel(tampilan()));
+    ro = new ResizeObserver(() => {
+      const c = g.querySelector('canvas');
+      if (c) ukurKanvasGel(c);
+      gambarGel(tampilan());
+    });
     ro.observe(g);
   }
   kunciPustaka = '';
@@ -533,7 +574,7 @@ function onClick(e) {
       const v = tampilan(); if (!v.sel) return;
       const nilai = key => document.querySelector(`[data-mus-meta="${key}"]`)?.value.trim() || '';
       const nama = nilai('nama'); if (!nama) { toast(tr('Judul lagu tidak boleh kosong')); return; }
-      S.perbaruiLagu(v.sel.id, { nama, artis: nilai('artis'), album: nilai('album') }); M.beritahu('metadata');
+      S.perbaruiLagu(v.sel.id, { nama, artis: nilai('artis'), album: nilai('album'), metaKustom: true }); M.beritahu('metadata');
       toast(tr('Detail lagu disimpan')); render(); return;
     }
     case 'sampul-pilih': document.querySelector('[data-mus-cover]')?.click(); return;
@@ -696,6 +737,15 @@ function posisiDariKlik(clientX, g) {
   return x * d;
 }
 
+function pratinjauPosisiSeek(pos) {
+  const v = tampilan();
+  if (!v.sel || !(v.durasi > 0)) return;
+  const p = L.klampPosisi(pos, v.durasi);
+  set('[data-mus-out="posisi"]', L.formatWaktu(p));
+  set('[data-mus-out="sisa"]', `−${L.formatWaktu(Math.max(0, v.durasi - p))}`);
+  gambarGel({ ...v, posisi: p });
+}
+
 function onGelDown(e) {
   if (cur !== 'musik') return;
   const g = e.target.closest && e.target.closest('[data-mus-gel]');
@@ -703,6 +753,8 @@ function onGelDown(e) {
   seretGel = true;
   try { g.setPointerCapture(e.pointerId); } catch (err) { /* abaikan */ }
   const pos = posisiDariKlik(e.clientX, g);
+  seretPosisi = pos;
+  pratinjauPosisiSeek(pos);
   seekDenganMuat(pos);
   seretTerakhir = Date.now();
 }
@@ -711,17 +763,27 @@ function onGelMove(e) {
   if (!seretGel) return;
   const g = document.querySelector('[data-mus-gel]');
   if (!g) return;
+  const pos = posisiDariKlik(e.clientX, g);
+  seretPosisi = pos;
+  pratinjauPosisiSeek(pos);
   const kini = Date.now();
-  if (kini - seretTerakhir < 60) return;   /* batasi seek saat menyeret */
+  if (kini - seretTerakhir < 60) return;   /* batasi seek audio saat menyeret */
   seretTerakhir = kini;
-  if (M.keadaan().durasi) M.seek(posisiDariKlik(e.clientX, g));
+  if (M.keadaan().durasi) M.seek(pos);
 }
 
 function onGelUp(e) {
   if (!seretGel) return;
   seretGel = false;
   const g = document.querySelector('[data-mus-gel]');
-  if (g && M.keadaan().durasi) M.seek(posisiDariKlik(e.clientX, g));
+  const target = g && typeof e.clientX === 'number' && Number.isFinite(e.clientX) && e.clientX > 0
+    ? posisiDariKlik(e.clientX, g)
+    : seretPosisi;
+  seretPosisi = null;
+  if (target !== null && target !== undefined) {
+    if (M.keadaan().durasi) M.seek(target);
+    else seekDenganMuat(target);
+  }
 }
 
 function onKey(e) {

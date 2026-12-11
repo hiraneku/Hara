@@ -396,6 +396,21 @@ export function namaDaftarValid(s) {
   return t || null;
 }
 
+/* Kurva equal-power crossfade (cos/sin) agar total daya audio (cos² + sin² = 1)
+   tetap rata di tengah transisi tanpa drop volume. */
+export function kurvaCrossfade(arah, skala = 1, langkah = 32) {
+  const n = Math.max(2, Math.round(Number(langkah) || 32));
+  const s = Math.max(0, Number(skala) || 0);
+  const kurva = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1);
+    kurva[i] = arah === 'keluar'
+      ? s * Math.cos(t * Math.PI * 0.5)
+      : s * Math.sin(t * Math.PI * 0.5);
+  }
+  return kurva;
+}
+
 /* Bersihkan data daftar putar dari penyimpanan. */
 export function normalisasiDaftarPutar(raw) {
   if (!Array.isArray(raw)) return [];

@@ -9,13 +9,13 @@
 
    Modul ini tidak menyentuh penyimpanan. Perubahan diumumkan lewat dengar(). */
 
-import { PitchShifter } from '../vendor/soundtouch/soundtouch.js?v=20261211142857';
-import { buatRantaiEfek } from './efek-dsp.js?v=20261211142857';
+import { PitchShifter } from '../vendor/soundtouch/soundtouch.js?v=20261211144503';
+import { buatRantaiEfek } from './efek-dsp.js?v=20261211144503';
 import {
   klampTempo, klampPitch, klampPosisi, loopBerikutnya, tandaiLoop,
   sahkanLoop, puncakGelombang, LOOP_KOSONG, LOMPAT_DETIK,
-  EQ_FREKUENSI, EQ_AWAL, normalisasiEq, gainNormalisasi,
-} from './logika.js?v=20261211142857';
+  EQ_FREKUENSI, EQ_AWAL, normalisasiEq, gainNormalisasi, kurvaCrossfade,
+} from './logika.js?v=20261211144503';
 
 const pendengar = new Set();
 /* Umumkan perubahan dari luar mesin (mis. sampul baru tersedia). */
@@ -52,6 +52,7 @@ let berikut = null;              /* deck berikutnya yang sudah dimuat (crossfade
 let tokenBerikut = 0;
 let memudar = [];                /* deck keluar yang masih memudar */
 let tokenPudar = 0;              /* membatalkan pemudaran sleep timer */
+let tidurPudar = null;           /* { g, selesaiMs } pengawal wall-clock sleep fade */
 const cacheGelombang = new Map(); /* id → puncak, hanya di memori */
 
 export const didukung = () => !!(self.AudioContext || self.webkitAudioContext);
@@ -195,6 +196,7 @@ function lepasShifter() {
   batalkanBerikut();
   lepasMemudar();
   tokenPudar++;
+  tidurPudar = null;
   if (deckAktif) deckAktif.aktif = false;
   deckAktif = null;
   if (shifter) {
@@ -248,9 +250,46 @@ function lepasMemudar() {
   memudar.slice().forEach(lepasSatuMemudar);
 }
 
+function terapkanKurvaGain(param, arah, skala, t, durasiDetik) {
+  param.cancelScheduledValues(t);
+  const d = Math.max(0.05, Number(durasiDetik) || 0.5);
+  if (typeof param.setValueCurveAtTime === 'function') {
+    try {
+      param.setValueCurveAtTime(kurvaCrossfade(arah, skala, 32), t, d);
+      return;
+    } catch {}
+  }
+  param.setValueAtTime(arah === 'keluar' ? skala : 0, t);
+  param.linearRampToValueAtTime(arah === 'keluar' ? 0 : skala, t + d);
+}
+
+function selesaikanTidurPudar() {
+  if (!tidurPudar) return;
+  const { g } = tidurPudar;
+  tidurPudar = null;
+  if (g !== tokenPudar) return;
+  jeda();
+  if (pudarAktif && ctx) {
+    pudarAktif.gain.cancelScheduledValues(ctx.currentTime);
+    pudarAktif.gain.setValueAtTime(deckAktif?.level || 1, ctx.currentTime);
+  }
+}
+
+function periksaPudarSelesai() {
+  const kini = Date.now();
+  if (memudar.length) {
+    memudar.slice().forEach(k => {
+      if (k.selesaiMs && kini >= k.selesaiMs) lepasSatuMemudar(k);
+    });
+  }
+  if (tidurPudar && kini >= tidurPudar.selesaiMs) {
+    selesaikanTidurPudar();
+  }
+}
+
 function mulaiTimer() {
   if (timer) return;
-  timer = setInterval(() => { kirim('waktu'); aturPosisiSistem(); }, 200);
+  timer = setInterval(() => { periksaPudarSelesai(); kirim('waktu'); aturPosisiSistem(); }, 200);
 }
 function hentikanTimer() {
   if (timer) { clearInterval(timer); timer = null; }
@@ -328,6 +367,7 @@ export async function putar() {
   if (c.state === 'suspended') await c.resume();
   if (!shifter) return false;              /* bisa lepas saat menunggu resume */
   tokenPudar++;                            /* batalkan pemudaran sleep timer yang tertunda */
+  tidurPudar = null;
   if (pudarAktif) {
     pudarAktif.gain.cancelScheduledValues(c.currentTime);
     pudarAktif.gain.setValueAtTime(deckAktif?.level || 1, c.currentTime);
@@ -345,6 +385,7 @@ export function jeda() {
   if (!shifter || status !== 'putar') return;
   hentikanElemenSistem();
   tokenPudar++;
+  tidurPudar = null;
   lepasMemudar();
   try { shifter.disconnect(); } catch (e) { /* abaikan */ }
   status = 'jeda';
@@ -409,17 +450,12 @@ export function pudarSementara(detik = 10) {
   if (!shifter || status !== 'putar' || !pudarAktif || !ctx) return false;
   const g = ++tokenPudar;
   const t = ctx.currentTime;
-  pudarAktif.gain.cancelScheduledValues(t);
-  pudarAktif.gain.setValueAtTime(pudarAktif.gain.value, t);
-  pudarAktif.gain.linearRampToValueAtTime(0, t + detik);
+  const d = Math.max(0.1, Number(detik) || 10);
+  terapkanKurvaGain(pudarAktif.gain, 'keluar', pudarAktif.gain.value, t, d);
+  tidurPudar = { g, selesaiMs: Date.now() + d * 1000 };
   setTimeout(() => {
-    if (g !== tokenPudar) return;
-    jeda();
-    if (pudarAktif && ctx) {
-      pudarAktif.gain.cancelScheduledValues(ctx.currentTime);
-      pudarAktif.gain.setValueAtTime(deckAktif?.level || 1, ctx.currentTime);
-    }
-  }, detik * 1000);
+    if (tidurPudar && tidurPudar.g === g) selesaikanTidurPudar();
+  }, d * 1000 + 20);
   return true;
 }
 
@@ -464,21 +500,17 @@ export function mulaiPudarKeBerikut(detik) {
   berikut = null;
   tokenPudar++;
 
-  /* Keluar: pemudar lagu lama turun ke 0, lalu lepas. */
-  const keluar = { shifter, pudar: pudarAktif, deck: deckAktif };
+  /* Keluar: pemudar lagu lama turun dengan kurva equal-power ke 0, lalu lepas. */
+  const keluar = { shifter, pudar: pudarAktif, deck: deckAktif, selesaiMs: Date.now() + d * 1000 + 250 };
   deckAktif.aktif = false;
   if (pudarAktif) {
-    pudarAktif.gain.cancelScheduledValues(t);
-    pudarAktif.gain.setValueAtTime(pudarAktif.gain.value, t);
-    pudarAktif.gain.linearRampToValueAtTime(0, t + d);
+    terapkanKurvaGain(pudarAktif.gain, 'keluar', pudarAktif.gain.value, t, d);
   }
   memudar.push(keluar);
   setTimeout(() => lepasSatuMemudar(keluar), d * 1000 + 300);
 
-  /* Masuk: pemudar lagu baru naik dari 0 ke 1. */
-  b.pudar.gain.cancelScheduledValues(t);
-  b.pudar.gain.setValueAtTime(0, t);
-  b.pudar.gain.linearRampToValueAtTime(b.level, t + d);
+  /* Masuk: pemudar lagu baru naik dengan kurva equal-power dari 0 ke level target. */
+  terapkanKurvaGain(b.pudar.gain, 'masuk', b.level, t, d);
   b.shifter.connect(b.pudar);
   b.aktif = true;
 
@@ -605,6 +637,7 @@ function aturPosisiSistem() {
 
 /* Pemulihan setelah WebView kembali fokus; gagal diam-diam bila OS belum memberi izin audio. */
 export async function pulihkanAudioLatar() {
+  periksaPudarSelesai();
   if (status !== 'putar' || !ctx || ctx.state === 'running') return true;
   try { await ctx.resume(); return ctx.state === 'running'; } catch { return false; }
 }

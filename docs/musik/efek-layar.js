@@ -3,12 +3,13 @@
    - Effect: view 'musik-effect', tujuh efek dalam satu kategori (Spatial & Ambience).
    - Visualizer: disiapkan sebagai pilihan, belum berfungsi ("Segera hadir"). */
 
-import { cur, go } from '../core/router.js?v=20261211142857';
-import { t as tr } from '../core/i18n.js?v=20261211142857';
-import { esc } from '../core/dom.js?v=20261211142857';
-import { ikon } from './ikon.js?v=20261211142857';
-import { EFEK, EFEK_KATEGORI, efekById, semuaParam, formatNilai } from './efek-data.js?v=20261211142857';
-import { ambilEfek, ubahEfek } from './efek.js?v=20261211142857';
+import { cur, go } from '../core/router.js?v=20261211144503';
+import { t as tr } from '../core/i18n.js?v=20261211144503';
+import { esc } from '../core/dom.js?v=20261211144503';
+import { ikon } from './ikon.js?v=20261211144503';
+import { EFEK, EFEK_KATEGORI, efekById, semuaParam, formatNilai } from './efek-data.js?v=20261211144503';
+import { ambilEfek, ubahEfek, terapkanEfekTersimpan } from './efek.js?v=20261211144503';
+import { statusIr } from './efek-dsp.js?v=20261211144503';
 
 const PILIHAN = [
   { id: 'eq', judul: 'Ekualiser', sub: '10 pita, preamp, dan preset', ikon: 'eq', tersedia: true },
@@ -50,6 +51,21 @@ function kontrolHtml(efek, p, param) {
   </div>`;
 }
 
+function statusIrHtml(efek, st) {
+  if (efek.id !== 'konvolusi' || !st.aktif) return '';
+  const ir = statusIr();
+  if (ir.status === 'memuat') {
+    return `<p class="mus-catatan" role="status" data-fx-ir-status>${tr('Memuat respons ruangan (IR)…')}</p>`;
+  }
+  if (ir.status === 'gagal') {
+    return `<div class="mus-fx-ir-galat" role="alert" data-fx-ir-status>
+      <p class="mus-peringatan">${tr('Respons ruangan gagal dimuat; suara asli tetap diputar.')}</p>
+      <button type="button" class="mus-chip" data-fx="coba-ir" data-id="konvolusi">${tr('Coba muat ulang IR')}</button>
+    </div>`;
+  }
+  return '';
+}
+
 function barisHtml(efek, st) {
   const buka = TERBUKA.has(efek.id);
   const utama = efek.utama.map(p => kontrolHtml(efek, st.p, p)).join('');
@@ -62,7 +78,7 @@ function barisHtml(efek, st) {
       <button type="button" class="mus-saklar${st.aktif ? ' on' : ''}" role="switch" aria-checked="${st.aktif}" aria-label="${esc(efek.nama)}" data-fx="aktif" data-id="${esc(efek.id)}"><span></span></button>
       <button type="button" class="mus-fx-panah${buka ? ' buka' : ''}" aria-expanded="${buka}" aria-label="${esc(tr('Atur'))} ${esc(efek.nama)}" data-fx="buka" data-id="${esc(efek.id)}">${ikon('chev')}</button>
     </div>
-    ${buka ? `<div class="mus-fx-panel">${utama}${lanjutan}</div>` : ''}
+    ${buka ? `<div class="mus-fx-panel">${statusIrHtml(efek, st)}${utama}${lanjutan}</div>` : ''}
   </div>`;
 }
 
@@ -106,6 +122,8 @@ function onClick(e) {
     ubahEfek(id, { aktif: !ambilEfek()[id].aktif });
   } else if (b.dataset.fx === 'buka') {
     if (TERBUKA.has(id)) TERBUKA.delete(id); else TERBUKA.add(id);
+  } else if (b.dataset.fx === 'coba-ir') {
+    terapkanEfekTersimpan();
   } else {
     return;
   }
@@ -137,4 +155,7 @@ export function pasangEfek() {
   });
   document.addEventListener('click', onClick);
   document.addEventListener('input', onInput);
+  document.addEventListener('hara:musik-ir', () => {
+    if (cur === 'musik-effect') go('musik-effect', { segar: true });
+  });
 }

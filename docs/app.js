@@ -1,31 +1,31 @@
 /* Titik masuk Hara. Daftarkan modul di sini. */
-import { load, state } from './core/store.js?v=20261211142857';
-import { go, onAfterRender, kembali, cur, adaInduk } from './core/router.js?v=20261211142857';
-import { toast } from './core/toast.js?v=20261211142857';
-import { mulaiPengingatKalender } from './notes/kalender-pengingat.js?v=20261211142857';
-import { mulaiPembaruan } from './core/pembaruan.js?v=20261211142857';
-import { mulaiBeranda } from './home/beranda.js?v=20261211142857';
-import { terapkan as terapkanTema, toggle as toggleTema } from './core/theme.js?v=20261211142857';
-import { initPalette, daftarkanSumber, bukaPalette } from './core/palette.js?v=20261211142857';
-import { daftarkanGrupFitur } from './core/menu-fitur.js?v=20261211142857';
-import { buatRingkasan, buatTinjauan, itemPintar } from './notes/pintar-aksi.js?v=20261211142857';
-import { notesModule } from './notes/index.js?v=20261211142857';
-import { renamerModule, unduhLogRenamerCsv, renamerAlatCtx } from './renamer/index.js?v=20261211142857';
-import { musikModule } from './musik/index.js?v=20261211142857';
-import { sumberTugasTerbuka } from './notes/tugas-sumber.js?v=20261211142857';
+import { load, state } from './core/store.js?v=20261211144503';
+import { go, onAfterRender, kembali, cur, adaInduk } from './core/router.js?v=20261211144503';
+import { toast } from './core/toast.js?v=20261211144503';
+import { mulaiPengingatKalender } from './notes/kalender-pengingat.js?v=20261211144503';
+import { mulaiPembaruan } from './core/pembaruan.js?v=20261211144503';
+import { mulaiBeranda } from './home/beranda.js?v=20261211144503';
+import { terapkan as terapkanTema, toggle as toggleTema } from './core/theme.js?v=20261211144503';
+import { initPalette, daftarkanSumber, bukaPalette } from './core/palette.js?v=20261211144503';
+import { daftarkanGrupFitur } from './core/menu-fitur.js?v=20261211144503';
+import { buatRingkasan, buatTinjauan, itemPintar } from './notes/pintar-aksi.js?v=20261211144503';
+import { notesModule } from './notes/index.js?v=20261211144503';
+import { renamerModule, unduhLogRenamerCsv, renamerAlatCtx } from './renamer/index.js?v=20261211144503';
+import { musikModule } from './musik/index.js?v=20261211144503';
+import { sumberTugasTerbuka } from './notes/tugas-sumber.js?v=20261211144503';
 import { newNote, delNote, openNote, pinNote, arsipNote, duplikatNote }
-  from './notes/model.js?v=20261211142857';
-import { bukaJurnalHari } from './notes/harian.js?v=20261211142857';
-import { menuCatatan } from './notes/menus/note-menu.js?v=20261211142857';
-import { openPop, closeAll, penambatAdalah } from './notes/menus/pop.js?v=20261211142857';
-import { toggleBelajar, jalankanBelajarPalet } from './notes/belajar-jembatan.js?v=20261211142857';
-import { bukaDialogSampulCatatan, bukaGrafInteraktif } from './notes/navigasi-fokus.js?v=20261211142857';
-import { panelKunciCatatan, terlihat, kunciUlangSekarang } from './notes/kunci.js?v=20261211142857';
+  from './notes/model.js?v=20261211144503';
+import { bukaJurnalHari } from './notes/harian.js?v=20261211144503';
+import { menuCatatan } from './notes/menus/note-menu.js?v=20261211144503';
+import { openPop, closeAll, penambatAdalah } from './notes/menus/pop.js?v=20261211144503';
+import { toggleBelajar, jalankanBelajarPalet } from './notes/belajar-jembatan.js?v=20261211144503';
+import { bukaDialogSampulCatatan, bukaGrafInteraktif } from './notes/navigasi-fokus.js?v=20261211144503';
+import { panelKunciCatatan, terlihat, kunciUlangSekarang } from './notes/kunci.js?v=20261211144503';
 import {
   muatStatistik, muatFokus, muatAmbience, muatFiturLanjutan, muatAlatCerdas,
   muatShare, muatTemplat, muatKertas, muatCariGanti, muatInfoCatatan, muatRenamerAlat,
-} from './notes/lazy-loader.js?v=20261211142857';
-import { t as tr, setBahasa, bahasaSekarang } from './core/i18n.js?v=20261211142857';
+} from './notes/lazy-loader.js?v=20261211144503';
+import { t as tr, setBahasa, bahasaSekarang } from './core/i18n.js?v=20261211144503';
 
 const MODULES = [notesModule, renamerModule, musikModule];
 
@@ -83,7 +83,7 @@ daftarkanSumber(() => [
   { id: 'graf-jaringan', label: tr('Peta jaringan catatan'), hint: tr('Alat'), cari: 'graf graph jaringan peta wikilink', jalan: () => bukaGrafInteraktif() },
   { id: 'log-csv', label: tr('Unduh log ganti nama (CSV)'), hint: tr('Alat'), cari: 'riwayat rename export excel', jalan: () => unduhLogRenamerCsv() },
   { id: 'stat', label: tr('Statistik & heatmap'), hint: tr('Alat'), cari: 'heatmap jurnal tugas grafik', jalan: () => muatStatistik().then(m => m.bukaStatistik()) },
-  { id: 'pintasan', label: tr('Pintasan keyboard'), hint: tr('Bantuan'), cari: 'shortcut keyboard tombol hotkey panduan', jalan: () => import('./notes/pintasan.js?v=20261211142857').then(m => m.bukaPanduanPintasan()) },
+  { id: 'pintasan', label: tr('Pintasan keyboard'), hint: tr('Bantuan'), cari: 'shortcut keyboard tombol hotkey panduan', jalan: () => import('./notes/pintasan.js?v=20261211144503').then(m => m.bukaPanduanPintasan()) },
   { id: 'theme', label: tr('Ganti tema terang / gelap'), hint: tr('Aksi'), cari: 'dark light mode', jalan: () => toggleTema() },
 ]);
 daftarkanSumber(() => state.notes
@@ -219,7 +219,7 @@ document.addEventListener('click', e => {
       const n = state.notes.find(x => x.id === state.openId);
       const judul = (n && n.title && String(n.title).trim()) || tr('Catatan Hara');
       setTimeout(() => {
-        import('./core/android-bridge.js?v=20261211142857')
+        import('./core/android-bridge.js?v=20261211144503')
           .then(m => m.eksporPdfNative(judul))
           .catch(() => { try { window.print(); } catch {} });
       }, 60);
@@ -242,7 +242,7 @@ document.addEventListener('click', e => {
       return;
     }
     else if (a === 'aturan') {
-      import('./notes/aturan.js?v=20261211142857').then(m => m.bukaPanelAturan && m.bukaPanelAturan());
+      import('./notes/aturan.js?v=20261211144503').then(m => m.bukaPanelAturan && m.bukaPanelAturan());
       return;
     }
     else if (a === 'tenggat-tugas') { jalankanLanjutan('jadikanBarisTenggatTugas'); return; }

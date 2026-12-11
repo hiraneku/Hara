@@ -7,9 +7,9 @@
 
    Lagu tetap ada setelah aplikasi ditutup dan dibuka lagi. */
 
-import { normalisasiAtur, ATUR_AWAL } from './logika.js?v=20261211142857';
-import { ambilSet } from './set.js?v=20261211142857';
-import { berkasAudioPerangkat } from './perangkat.js?v=20261211142857';
+import { normalisasiAtur, ATUR_AWAL } from './logika.js?v=20261211144503';
+import { ambilSet } from './set.js?v=20261211144503';
+import { berkasAudioPerangkat } from './perangkat.js?v=20261211144503';
 
 const DB = 'hara-musik';
 const TOKO = 'berkas';
@@ -93,19 +93,20 @@ export function sinkronkanLaguPerangkat(daftar) {
     if (!raw || raw.id == null || typeof raw.uri !== 'string' || !raw.uri.startsWith('content://')) return null;
     const id = 'android-audio:' + String(raw.id);
     const sblm = lama.get(id);
+    const kustom = !!sblm?.metaKustom;
     const namaBerkas = String(raw.displayName || raw.title || 'audio');
     return {
       ...(sblm || {}),
       id,
-      nama: String(raw.title || namaBerkas),
+      nama: kustom && sblm.nama ? String(sblm.nama) : String(raw.title || namaBerkas),
       namaBerkas,
       durasi: Math.max(0, Number(raw.duration) || 0) / 1000,
       ukuran: Math.max(0, Number(raw.size) || 0),
       tipe: String(raw.mimeType || 'audio/*'),
       uri: raw.uri,
       sumber: 'perangkat',
-      artis: String(raw.artist || ''),
-      album: String(raw.album || ''),
+      artis: kustom ? String(sblm.artis || '') : String(raw.artist || ''),
+      album: kustom ? String(sblm.album || '') : String(raw.album || ''),
       lokasi: String(raw.location || ''),
       ditambahkan: sblm?.ditambahkan || (Number(raw.dateAdded) > 0 ? Number(raw.dateAdded) * 1000 : Date.now()),
       terakhirMain: sblm?.terakhirMain || 0,

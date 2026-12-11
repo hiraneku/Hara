@@ -5,7 +5,7 @@
    Catatan: hanya untuk pemutaran. Ekspor tidak memakai modul ini.
    Belum diuji di perangkat: butuh AudioContext sungguhan. */
 
-import { EFEK, IR_RUANG } from './efek-data.js?v=20261211142857';
+import { EFEK, IR_RUANG } from './efek-data.js?v=20261211144503';
 
 const RAMP = 0.05; // detik, untuk perubahan parameter halus
 /* Web Audio menyatakan Q lowpass/highpass dalam dB, bukan angka linear.
@@ -309,23 +309,62 @@ function bangunPantulan(c, { reg }) {
    energi total tiap IR diatur ke IR_ENERGI_TARGET, sehingga semua ruangan terdengar setara
    (sekitar -8 dB pada wet 100%, dekat dengan Reverb algoritmik). */
 const IR_ENERGI_TARGET = 0.6;
+export const DECLICK_DETIK = 0.015;
 
-function muatIr(c, id) {
+let _statusIr = { ruang: '', status: 'siap', pesan: '' };
+export function statusIr() { return { ..._statusIr }; }
+
+function kabarkanStatusIr(ruang, status, pesan = '') {
+  _statusIr = { ruang: ruang || '', status, pesan };
+  if (typeof document !== 'undefined' && typeof CustomEvent !== 'undefined') {
+    try { document.dispatchEvent(new CustomEvent('hara:musik-ir', { detail: { ..._statusIr } })); } catch {}
+  }
+}
+
+export function resetCacheIr(c) {
+  if (c) IR_CACHE.delete(c);
+}
+
+async function fetchIrDenganFallback(file) {
+  const kandidat = [];
+  try { kandidat.push(new URL('./ir/' + file, import.meta.url).href); } catch {}
+  kandidat.push('./musik/ir/' + file, 'musik/ir/' + file);
+  let galatTerakhir = null;
+  for (const url of kandidat) {
+    try {
+      const res = await fetch(url);
+      if (res && res.ok) return await res.arrayBuffer();
+      galatTerakhir = new Error('IR tidak ditemukan: ' + file);
+    } catch (err) {
+      galatTerakhir = err;
+    }
+  }
+  throw galatTerakhir || new Error('IR tidak ditemukan: ' + file);
+}
+
+export function muatIr(c, id) {
   let peta = IR_CACHE.get(c);
   if (!peta) { peta = new Map(); IR_CACHE.set(c, peta); }
   if (!peta.has(id)) {
     const r = IR_RUANG.find(x => x.id === id) || IR_RUANG[0];
-    const url = new URL('./ir/' + r.file, import.meta.url);
-    peta.set(id, fetch(url).then(res => {
-      if (!res.ok) throw new Error('IR tidak ditemukan: ' + r.file);
-      return res.arrayBuffer();
-    }).then(buf => c.decodeAudioData(buf)).then(buffer => {
-      let energi = 0;
-      for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
-        for (const v of buffer.getChannelData(ch)) energi += v * v;
-      }
-      return { buffer, skala: energi > 0 ? Math.sqrt(IR_ENERGI_TARGET / energi) : 0 };
-    }));
+    kabarkanStatusIr(r.id, 'memuat');
+    const janji = fetchIrDenganFallback(r.file)
+      .then(buf => c.decodeAudioData(buf))
+      .then(buffer => {
+        let energi = 0;
+        for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+          for (const v of buffer.getChannelData(ch)) energi += v * v;
+        }
+        kabarkanStatusIr(r.id, 'siap');
+        return { buffer, skala: energi > 0 ? Math.sqrt(IR_ENERGI_TARGET / energi) : 0 };
+      })
+      .catch(err => {
+        /* Hapus cache promise gagal agar percobaan ulang (retry) bisa berhasil nanti. */
+        if (peta.get(id) === janji) peta.delete(id);
+        kabarkanStatusIr(r.id, 'gagal', err?.message || 'Gagal memuat IR');
+        throw err;
+      });
+    peta.set(id, janji);
   }
   return peta.get(id);
 }
@@ -365,7 +404,7 @@ function bangunKonvolusi(c, { reg }) {
       terapkanGain();
       lebar.atur(p.lebar / 100, 0);
       atur(wet.gain, p.wet / 100, c);
-      if (p.ruang !== ruangSekarang) {
+      if (p.ruang !== ruangSekarang || _statusIr.status === 'gagal') {
         ruangSekarang = p.ruang;
         const t = ++token;
         muatIr(c, p.ruang)
@@ -381,7 +420,7 @@ function bangunKonvolusi(c, { reg }) {
             skalaIr = skala;
             terapkanGain();
           })
-          .catch(() => { /* IR gagal dimuat: efek diam, audio asli tetap terdengar */ });
+          .catch(() => { /* status gagal sudah dikabarkan via hara:musik-ir; audio asli tetap terdengar */ });
       }
     },
   };
@@ -413,29 +452,80 @@ function lepasInstans(inst) {
 
 /* Rantai efek. masuk dan keluar adalah GainNode milik mesin.
    atur(set) menerima keadaan efek ({ id: { aktif, p } }) dan menyambung ulang
-   hanya jika daftar efek aktif berubah. */
+   hanya jika daftar efek aktif berubah. Saat audio berjalan, pemutusan/penyambungan
+   dibungkus ramp anti-klik (DECLICK_DETIK) agar tidak terdengar bunyi "pop". */
 export function buatRantaiEfek(c, masuk, keluar) {
   const aktif = new Map(); // id -> instans (hanya efek yang sedang aktif)
   let urutanSekarang = null; // null = belum pernah disambung (kosong pun harus disambung)
+  let tokenSambung = 0;
+  let timerSambung = null;
 
-  function sambungUlang(urutan) {
+  function sambungUlangSinkron(urutan) {
     masuk.disconnect();
-    for (const inst of aktif.values()) inst.out.disconnect();
+    for (const inst of aktif.values()) {
+      try { inst.out.disconnect(); } catch {}
+    }
     let prev = masuk;
     for (const id of urutan) {
       const inst = aktif.get(id);
+      if (!inst) continue;
       prev.connect(inst.in);
       prev = inst.out;
     }
     prev.connect(keluar);
   }
 
+  function sambungUlangHalus(urutan, lepasDaftar) {
+    const perluRamp = urutanSekarang !== null
+      && c && c.state === 'running'
+      && keluar && keluar.gain
+      && typeof keluar.gain.linearRampToValueAtTime === 'function';
+
+    const selesaikan = () => {
+      sambungUlangSinkron(urutan);
+      for (const inst of lepasDaftar) lepasInstans(inst);
+    };
+
+    if (!perluRamp) {
+      selesaikan();
+      return;
+    }
+
+    const t = ++tokenSambung;
+    if (timerSambung) { clearTimeout(timerSambung); timerSambung = null; }
+    const now = c.currentTime || 0;
+    try {
+      keluar.gain.cancelScheduledValues(now);
+      keluar.gain.setValueAtTime(keluar.gain.value, now);
+      keluar.gain.linearRampToValueAtTime(0.0001, now + DECLICK_DETIK);
+    } catch {
+      selesaikan();
+      return;
+    }
+
+    timerSambung = setTimeout(() => {
+      timerSambung = null;
+      if (t !== tokenSambung) {
+        for (const inst of lepasDaftar) lepasInstans(inst);
+        return;
+      }
+      selesaikan();
+      const now2 = c.currentTime || 0;
+      try {
+        keluar.gain.cancelScheduledValues(now2);
+        keluar.gain.setValueAtTime(0.0001, now2);
+        keluar.gain.linearRampToValueAtTime(1, now2 + DECLICK_DETIK);
+      } catch {}
+    }, Math.ceil(DECLICK_DETIK * 1000) + 2);
+  }
+
   return {
     atur(set) {
       const urutan = EFEK.filter(e => set?.[e.id]?.aktif).map(e => e.id);
+      const lepasDaftar = [];
       for (const id of [...aktif.keys()]) {
         if (!urutan.includes(id)) {
-          lepasInstans(aktif.get(id));
+          lepasDaftar.push(aktif.get(id));
           aktif.delete(id);
         }
       }
@@ -453,12 +543,16 @@ export function buatRantaiEfek(c, masuk, keluar) {
       }
       const kunci = urutan.join(',');
       if (kunci !== urutanSekarang) {
-        sambungUlang(urutan);
+        sambungUlangHalus(urutan, lepasDaftar);
         urutanSekarang = kunci;
+      } else if (lepasDaftar.length) {
+        for (const inst of lepasDaftar) lepasInstans(inst);
       }
     },
     /* Lepas semua node (dipanggil saat konteks ditutup). */
     lepas() {
+      tokenSambung++;
+      if (timerSambung) { clearTimeout(timerSambung); timerSambung = null; }
       for (const inst of aktif.values()) lepasInstans(inst);
       aktif.clear();
       urutanSekarang = null;
