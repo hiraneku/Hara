@@ -2134,4 +2134,13 @@ export const EN = {
   'Waktu dengar': 'Listening time',
   'Momen lagu dicatat di catatan baru': 'Track moment saved to a new note',
   'Momen lagu ditambahkan ke catatan': 'Track moment added to note',
+  'Sinkronisasi waktu lirik': 'Lyric timing sync',
+  'Sinkron LRC': 'LRC sync',
+  'Percepat lirik 0,2 detik': 'Shift lyrics earlier by 0.2s',
+  'Reset offset lirik ke 0': 'Reset lyric offset to 0',
+  'Perlambat lirik 0,2 detik': 'Shift lyrics later by 0.2s',
+  'Akhir lagu': 'End of track',
+  'Akhir daftar': 'End of queue',
+  'Sleep timer cepat': 'Quick sleep timer',
+  'Sleep timer dibatalkan': 'Sleep timer canceled',
 };

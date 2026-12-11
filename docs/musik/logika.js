@@ -198,6 +198,47 @@ export function buatTeksMomenLagu(lagu, posisiDetik = 0) {
   return artis ? `🎵 ${judul} — ${artis} (${cap})` : `🎵 ${judul} (${cap})`;
 }
 
+/* C5: Offset sinkronisasi lirik LRC per lagu (-15..+15 detik, langkah 0,2s). */
+export const LIRIK_OFFSET_MIN = -15;
+export const LIRIK_OFFSET_MAKS = 15;
+export function klampOffsetLirik(detik) {
+  const n = Number(detik);
+  if (!Number.isFinite(n)) return 0;
+  const k = Math.max(LIRIK_OFFSET_MIN, Math.min(LIRIK_OFFSET_MAKS, n));
+  const b = Math.round(k * 10) / 10;
+  return b === 0 ? 0 : b;
+}
+
+/* C4: Kompresi puncak gelombang (Float32Array 0..1 -> base64 1 byte/bin) agar
+   cache waveform 240 bin hanya ~320 byte per lagu dan bisa tampil instan 0 ms. */
+export function kompresGelombang(arr) {
+  if (!arr || !arr.length) return '';
+  const n = Math.min(320, arr.length);
+  let bin = '';
+  for (let i = 0; i < n; i++) {
+    const v = Math.max(0, Math.min(1, Number(arr[i]) || 0));
+    bin += String.fromCharCode(Math.round(v * 255));
+  }
+  if (typeof btoa === 'function') return btoa(bin);
+  if (typeof Buffer !== 'undefined') return Buffer.from(bin, 'binary').toString('base64');
+  return '';
+}
+
+export function dekompresGelombang(b64) {
+  if (typeof b64 !== 'string' || !b64) return null;
+  try {
+    const bin = typeof atob === 'function'
+      ? atob(b64)
+      : (typeof Buffer !== 'undefined' ? Buffer.from(b64, 'base64').toString('binary') : '');
+    if (!bin) return null;
+    const out = new Float32Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i) / 255;
+    return out;
+  } catch {
+    return null;
+  }
+}
+
 /* Fine-tuning titik loop A atau B sebesar delta detik (mis. ±0,5 s) sambil
    memastikan A selalu < B minimal 0,5 detik dan tetap di dalam durasi lagu. */
 export function geserLoop(loop, titik, delta, durasi) {

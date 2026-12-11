@@ -2,18 +2,18 @@
    Menyisipkan cap waktu lagu aktif ke catatan yang sedang terbuka (atau membuat
    catatan baru "Momen Musik" bila belum ada catatan aktif) & menyalin ke clipboard. */
 
-import { esc } from '../core/dom.js?v=20261211160312';
-import { go } from '../core/router.js?v=20261211160312';
-import { toast } from '../core/toast.js?v=20261211160312';
-import { t as tr } from '../core/i18n.js?v=20261211160312';
-import { buatTeksMomenLagu } from './logika.js?v=20261211160312';
+import { esc } from '../core/dom.js?v=20261211161658';
+import { go } from '../core/router.js?v=20261211161658';
+import { toast } from '../core/toast.js?v=20261211161658';
+import { t as tr } from '../core/i18n.js?v=20261211161658';
+import { buatTeksMomenLagu } from './logika.js?v=20261211161658';
 
 export async function catatMomenLagu(lagu, posisiDetik = 0) {
   if (!lagu) return null;
   const teks = buatTeksMomenLagu(lagu, posisiDetik);
   const [{ state, save }, { makeNote, makeBlock, touch }] = await Promise.all([
-    import('../core/store.js?v=20261211160312'),
-    import('../notes/note-model.js?v=20261211160312'),
+    import('../core/store.js?v=20261211161658'),
+    import('../notes/note-model.js?v=20261211161658'),
   ]);
 
   let catatan = state.notes.find(n => n.id === state.openId && !n.deletedAt);

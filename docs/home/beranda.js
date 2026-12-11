@@ -2,14 +2,14 @@
    kartu musik (lagu terakhir diputar), dan bilah alat
    (Catatan & Pengingat). Dipasang sebagai tampilan layar 'home'. */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261211160312';
-import { cur, go, onAfterRender } from '../core/router.js?v=20261211160312';
-import { bukaMenuFitur, pasangMenuFitur } from './menu-fitur.js?v=20261211160312';
-import { toast } from '../core/toast.js?v=20261211160312';
-import { namaSekarang, setNama } from './nama.js?v=20261211160312';
-import { kartuMusikHtml } from '../musik/kartu.js?v=20261211160312';
-import { togglePutarMusik } from '../musik/index.js?v=20261211160312';
-import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261211160312';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261211161658';
+import { cur, go, onAfterRender } from '../core/router.js?v=20261211161658';
+import { bukaMenuFitur, pasangMenuFitur } from './menu-fitur.js?v=20261211161658';
+import { toast } from '../core/toast.js?v=20261211161658';
+import { namaSekarang, setNama } from './nama.js?v=20261211161658';
+import { kartuMusikHtml } from '../musik/kartu.js?v=20261211161658';
+import { togglePutarMusik } from '../musik/index.js?v=20261211161658';
+import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261211161658';
 
 const escHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 

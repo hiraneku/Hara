@@ -2101,4 +2101,13 @@ export const JA = {
   'Waktu dengar': '再生時間',
   'Momen lagu dicatat di catatan baru': '新しいノートに曲の瞬間を記録しました',
   'Momen lagu ditambahkan ke catatan': 'ノートに曲の瞬間を追加しました',
+  'Sinkronisasi waktu lirik': '歌詞タイミング調整',
+  'Sinkron LRC': 'LRC調整',
+  'Percepat lirik 0,2 detik': '歌詞を0.2秒早める',
+  'Reset offset lirik ke 0': '歌詞オフセットを0に戻す',
+  'Perlambat lirik 0,2 detik': '歌詞を0.2秒遅らせる',
+  'Akhir lagu': '曲の終了後',
+  'Akhir daftar': 'リスト終了後',
+  'Sleep timer cepat': 'クイックスリープタイマー',
+  'Sleep timer dibatalkan': 'スリープタイマーを解除しました',
 };

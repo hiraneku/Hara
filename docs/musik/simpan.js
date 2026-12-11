@@ -7,9 +7,9 @@
 
    Lagu tetap ada setelah aplikasi ditutup dan dibuka lagi. */
 
-import { normalisasiAtur, ATUR_AWAL, saringLaguPerangkat } from './logika.js?v=20261211160312';
-import { ambilSet } from './set.js?v=20261211160312';
-import { berkasAudioPerangkat } from './perangkat.js?v=20261211160312';
+import { normalisasiAtur, ATUR_AWAL, saringLaguPerangkat, kompresGelombang, dekompresGelombang } from './logika.js?v=20261211161658';
+import { ambilSet } from './set.js?v=20261211161658';
+import { berkasAudioPerangkat } from './perangkat.js?v=20261211161658';
 
 const DB = 'hara-musik';
 const TOKO = 'berkas';
@@ -279,12 +279,65 @@ export function lupakanSampulUrl(id) {
   dataUrlSampulCache.delete(id);
 }
 
+const KUNCI_GELOMBANG = 'hara.v1.musik.gelombang';
+const MAKS_CACHE_GEL = 150;
+let cacheGelRaw = null;
+const cacheGelMem = new Map();
+
+function muatGelRaw() {
+  if (cacheGelRaw) return cacheGelRaw;
+  try {
+    const raw = JSON.parse(localStorage.getItem(KUNCI_GELOMBANG) || 'null');
+    cacheGelRaw = raw && typeof raw === 'object' ? raw : {};
+  } catch {
+    cacheGelRaw = {};
+  }
+  return cacheGelRaw;
+}
+
+function simpanGelRaw() {
+  try { localStorage.setItem(KUNCI_GELOMBANG, JSON.stringify(muatGelRaw())); } catch {}
+}
+
+/* C4: Cache waveform persisten (~320 byte/lagu, LRU maks. 150 lagu) agar
+   waveform langsung tampil instan (0 ms) sebelum audio selesai di-decode. */
+export function simpanGelombang(id, puncak) {
+  if (!id || !puncak || !puncak.length) return false;
+  const b64 = kompresGelombang(puncak);
+  if (!b64) return false;
+  const raw = muatGelRaw();
+  delete raw[id];
+  raw[id] = b64;
+  const keys = Object.keys(raw);
+  while (keys.length > MAKS_CACHE_GEL) delete raw[keys.shift()];
+  cacheGelMem.set(id, puncak instanceof Float32Array ? puncak : Float32Array.from(puncak));
+  simpanGelRaw();
+  return true;
+}
+
+export function ambilGelombang(id) {
+  if (!id) return null;
+  if (cacheGelMem.has(id)) return cacheGelMem.get(id);
+  const b64 = muatGelRaw()[id];
+  if (!b64) return null;
+  const arr = dekompresGelombang(b64);
+  if (arr) cacheGelMem.set(id, arr);
+  return arr;
+}
+
+export function hapusGelombang(id) {
+  cacheGelMem.delete(id);
+  const raw = muatGelRaw();
+  if (id in raw) { delete raw[id]; simpanGelRaw(); }
+}
+
 export async function hapusLagu(id) {
   /* Lagu MediaStore milik pengguna tidak dihapus dari berkas HP lewat Hara. */
   if (laguById(id)?.sumber === 'perangkat') return false;
   await tx('readwrite', s => s.delete(id));
   try { await tx('readwrite', s => s.delete(awalanSampul + id)); } catch (e) { /* sampul tak ada */ }
   lupakanSampulUrl(id);
+  hapusGelombang(id);
   meta.lagu = meta.lagu.filter(x => x.id !== id);
   if (meta.terakhirId === id) meta.terakhirId = null;
   simpanMeta();

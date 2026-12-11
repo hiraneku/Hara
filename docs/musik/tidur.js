@@ -5,14 +5,15 @@
    Keadaan timer hanya di memori (tidak disimpan ulang setelah aplikasi ditutup).
    Pilihan terakhir (mode dan menit) disimpan di pengaturan Musik. */
 
-import * as M from './mesin.js?v=20261211160312';
-import { TIDUR_MENIT_MAKS } from './logika.js?v=20261211160312';
+import * as M from './mesin.js?v=20261211161658';
+import { TIDUR_MENIT_MAKS } from './logika.js?v=20261211161658';
 
 export const FADE_TIDUR_DETIK = 10;
 
 let st = kosong();
 let timers = [];
 let setelahBerubah = null;
+const pendengarTidur = new Set();
 
 function kosong() {
   return { aktif: false, mode: 'waktu', akhir: 0, hitung: 0, panjang: 0 };
@@ -20,7 +21,18 @@ function kosong() {
 
 /* Callback saat keadaan timer berubah (mis. habis), agar layar bisa diperbarui. */
 export function saatTidurBerubah(fn) { setelahBerubah = fn; }
-function umumkan() { if (setelahBerubah) { try { setelahBerubah(); } catch (e) { /* abaikan */ } } }
+export function dengarTidur(fn) {
+  if (typeof fn === 'function') pendengarTidur.add(fn);
+  return () => pendengarTidur.delete(fn);
+}
+export function sisaTidurDetik() {
+  if (!st.aktif || st.mode !== 'waktu') return 0;
+  return Math.max(0, Math.ceil((st.akhir - Date.now()) / 1000));
+}
+function umumkan() {
+  if (setelahBerubah) { try { setelahBerubah(); } catch (e) { /* abaikan */ } }
+  for (const fn of pendengarTidur) { try { fn(tidurInfo()); } catch (e) { /* abaikan */ } }
+}
 
 function hentikanTimer() {
   timers.forEach(clearTimeout);

@@ -41,6 +41,7 @@ const JALUR = {
   pindahAtas: '<path d="m6 14 6-6 6 6"/>',
   pindahBawah: '<path d="m6 10 6 6 6-6"/>',
   catatan: '<path d="M14 3.5H7a2.5 2.5 0 0 0-2.5 2.5v12A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5V9z"/><path d="M14 3.5V9h5.5"/><path d="M8.5 13h7M8.5 16.5h4.5"/>',
+  jam: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
 };
 
 export function ikon(nama, kelas = '') {

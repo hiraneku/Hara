@@ -2,20 +2,22 @@
    Tampil otomatis lintas layar (Beranda, Catatan, Kalender, Renamer, dll) saat
    ada lagu aktif di pemutar dan pengguna berada di luar layar modul Musik. */
 
-import { cur, go } from '../core/router.js?v=20261211160312';
-import { esc } from '../core/dom.js?v=20261211160312';
-import { t as tr } from '../core/i18n.js?v=20261211160312';
-import * as M from './mesin.js?v=20261211160312';
-import * as S from './simpan.js?v=20261211160312';
-import * as A from './aksi.js?v=20261211160312';
-import { formatWaktu } from './logika.js?v=20261211160312';
-import { ikon } from './ikon.js?v=20261211160312';
-import { segarSampul } from './sampul-dom.js?v=20261211160312';
+import { cur, go } from '../core/router.js?v=20261211161658';
+import { esc } from '../core/dom.js?v=20261211161658';
+import { t as tr } from '../core/i18n.js?v=20261211161658';
+import * as M from './mesin.js?v=20261211161658';
+import * as S from './simpan.js?v=20261211161658';
+import * as A from './aksi.js?v=20261211161658';
+import { formatWaktu } from './logika.js?v=20261211161658';
+import { ikon } from './ikon.js?v=20261211161658';
+import { segarSampul } from './sampul-dom.js?v=20261211161658';
 
 let el = null;
 let ditutupId = '';
 let terakhirRenderKunci = '';
 let terpasang = false;
+let swipeMini = null;
+let blokirKlikSampai = 0;
 
 function diLayarMusik(layar = cur) {
   return String(layar || '').startsWith('musik');
@@ -117,6 +119,7 @@ export function segarkanMiniPlayer(jenis = 'render') {
 }
 
 function onClick(e) {
+  if (Date.now() < blokirKlikSampai) return;
   const b = e.target.closest?.('[data-mini]');
   if (!b) return;
   switch (b.dataset.mini) {
@@ -138,9 +141,65 @@ function onClick(e) {
   }
 }
 
+/* C2: Gestur swipe Mini-Player (kiri = Berikutnya, kanan = Sebelumnya, bawah = Tutup). */
+function resetSwipeMini() {
+  if (!el) return;
+  el.classList.remove('mus-mini-seret');
+  el.style.removeProperty('--mini-dx');
+  el.style.removeProperty('--mini-dy');
+  swipeMini = null;
+}
+
+function onPointerDown(e) {
+  if (!el || el.hidden || !el.contains(e.target)) return;
+  if (e.target.closest?.('.mus-mini-aksi')) return;
+  if (typeof e.button === 'number' && e.button !== 0) return;
+  swipeMini = { id: e.pointerId, x0: Number(e.clientX) || 0, y0: Number(e.clientY) || 0, dx: 0, dy: 0, gerak: false };
+}
+
+function onPointerMove(e) {
+  if (!swipeMini || !el) return;
+  if (swipeMini.id !== undefined && e.pointerId !== undefined && e.pointerId !== swipeMini.id) return;
+  const dx = (Number(e.clientX) || 0) - swipeMini.x0;
+  const dy = (Number(e.clientY) || 0) - swipeMini.y0;
+  swipeMini.dx = dx;
+  swipeMini.dy = dy;
+  if (!swipeMini.gerak && (Math.abs(dx) > 10 || dy > 10)) {
+    swipeMini.gerak = true;
+    el.classList.add('mus-mini-seret');
+  }
+  if (!swipeMini.gerak) return;
+  if (Math.abs(dx) >= Math.abs(dy)) {
+    el.style.setProperty('--mini-dx', `${Math.max(-90, Math.min(90, Math.round(dx * 0.7)))}px`);
+    el.style.setProperty('--mini-dy', '0px');
+  } else if (dy > 0) {
+    el.style.setProperty('--mini-dx', '0px');
+    el.style.setProperty('--mini-dy', `${Math.min(72, Math.round(dy * 0.8))}px`);
+  }
+}
+
+function onPointerUp(e) {
+  if (!swipeMini) return;
+  if (swipeMini.id !== undefined && e.pointerId !== undefined && e.pointerId !== swipeMini.id) return;
+  const { dx, dy, gerak } = swipeMini;
+  resetSwipeMini();
+  if (!gerak) return;
+  if (dy > 34 && dy > Math.abs(dx)) {
+    blokirKlikSampai = Date.now() + 260;
+    tutupMiniPlayer();
+  } else if (Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy)) {
+    blokirKlikSampai = Date.now() + 260;
+    A.gantiLagu(dx < 0 ? 1 : -1);
+  }
+}
+
 export function pasangMiniPlayer() {
   if (terpasang) return;
   terpasang = true;
   document.addEventListener('click', onClick);
+  document.addEventListener('pointerdown', onPointerDown);
+  document.addEventListener('pointermove', onPointerMove);
+  document.addEventListener('pointerup', onPointerUp);
+  document.addEventListener('pointercancel', resetSwipeMini);
   segarkanMiniPlayer('init');
 }

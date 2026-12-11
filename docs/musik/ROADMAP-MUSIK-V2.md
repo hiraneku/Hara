@@ -55,3 +55,26 @@ Dokumen ini mencatat hasil audit menyeluruh modul **Musik** (`docs/musik/`, 36 b
 - [x] **B14. Statistik Mendengarkan Lebih Informatif** (`docs/musik/riwayat.js`, `docs/musik/riwayat-layar.js`, `docs/musik/index.js`, `docs/styles/musik.css`): kartu ringkasan (Total Putar, Lagu Unik, Waktu Dengar `formatDurasiRingkas`), daftar *Paling sering diputar* (Top 5), dan tombol hapus 1 entri riwayat (`hapusEntriRiwayat`).
 - [x] **B15. Code-Splitting / Lazy-Load Sub-Layar Sekunder Musik** (`docs/musik/index.js`, `docs/musik/pintar-layar.js`, `docs/musik/antrean-layar.js`, `docs/musik/riwayat-layar.js`): sub-layar `musik-visual`, `musik-antrean`, `musik-pintar`, dan `musik-riwayat` dimuat on-demand via dynamic `import()` + cache memori (`pramuatSubLayarMusik`, `statusSubLayarMusik`).
 - [x] **B16. Integrasi Musik ↔ Catatan ("Catat Momen Ini")** (`docs/musik/logika.js`, `docs/musik/momen-catatan.js`, `docs/musik/layar.js`, `docs/musik/ikon.js`): tombol *Catat momen* di pemutar utama menyisipkan `🎵 Judul — Artis (MM:SS)` ke catatan aktif (atau membuat catatan *Momen Musik* baru), menyalin ke clipboard, dan menampilkan aksi *Buka catatan*.
+
+---
+
+## Bagian C — Polish HP, Practice Suite & Skala Besar
+
+### Gelombang C-I — Pengalaman HP & Kualitas Harian *(Selesai)*
+- [x] **C1. Touch Drag-to-Reorder Nyata (Pointer Events)** (`docs/musik/seret-urut.js`, `docs/musik/antrean-layar.js`, `docs/musik/daftar-layar.js`, `docs/styles/musik.css`): utilitas seret berbasis *Pointer Events* pada pegangan `⋮⋮` (`touch-action: none`) yang bekerja mulus di layar sentuh Android/iOS sekaligus desktop.
+- [x] **C2. Gestur Swipe Sampul Pemutar & Mini-Player** (`docs/musik/layar.js`, `docs/musik/mini-player.js`, `docs/styles/musik.css`): swipe kiri/kanan pada sampul album dan Mini-Player untuk ganti lagu (*Next/Prev*), serta swipe ke bawah pada Mini-Player untuk menutup sementara.
+- [x] **C3. Akses Cepat Sleep Timer di Pemutar Utama** (`docs/musik/tidur.js`, `docs/musik/layar.js`, `docs/musik/ikon.js`, `docs/styles/musik.css`): tombol jam dengan hitung mundur *live* (`14:32` / *Akhir lagu*) dan panel pilihan cepat (`15m`, `30m`, `45m`, `60m`, *Akhir lagu*, *Batalkan*) langsung di pemutar utama.
+- [x] **C4. Cache Waveform Persisten (Instan 0 ms)** (`docs/musik/logika.js`, `docs/musik/simpan.js`, `docs/musik/layar.js`, `docs/musik/index.js`): kompresi puncak gelombang base64 (`~320 byte/lagu`, LRU maks. 150 lagu) agar waveform langsung tampil instan sebelum audio selesai di-decode.
+- [x] **C5. Offset Sinkronisasi Lirik LRC (`±0,2s`) per Lagu** (`docs/musik/logika.js`, `docs/musik/layar.js`, `docs/styles/musik.css`): penyesuaian offset per lagu (`−0.2s`, reset `0.0s`, `+0.2s`, rentang `±15s`) yang otomatis diterapkan pada sorotan real-time maupun klik baris lirik.
+
+### Gelombang C-II — Practice Suite & Integrasi 2-Arah *(Berikutnya)*
+- [ ] **C6. Simpan Banyak Segmen Loop A–B Bernama per Lagu** (mis. *"Reff @ 80%"*, *"Solo @ 75%"*).
+- [ ] **C7. Speed Trainer Bertahap pada Loop A–B** (naikkan tempo otomatis tiap beberapa putaran hingga target).
+- [ ] **C8. Mode Layar Penuh Lirik / Fokus + *Screen Wake Lock***.
+- [ ] **C9. Integrasi 2-Arah Catatan → Musik** (ketuk cap waktu lagu di dalam Catatan langsung lompat ke detik lagu tersebut).
+
+### Gelombang C-III — Skala Besar, Keamanan Data & Arsitektur
+- [ ] **C10. Cadangan & Pulihkan Data Musik (Ekspor/Impor JSON)** untuk playlist, favorit, penanda, lirik, preset EQ, & riwayat.
+- [ ] **C11. Pilih Banyak (*Multi-Select*) & Filter Lanjutan di Pustaka Lengkap**.
+- [ ] **C12. Jalur Hemat RAM (Streaming Fallback)** untuk berkas audio panjang (>15 menit / podcast / FLAC besar).
+- [ ] **C13. Pemecahan `docs/musik/layar.js` menjadi sub-modul terstruktur** (waveform, lirik UI, transport).
