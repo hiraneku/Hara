@@ -1,9 +1,9 @@
-import { esc } from '../core/dom.js?v=20261211110940';
-import { toast } from '../core/toast.js?v=20261211110940';
-import { t as tr } from '../core/i18n.js?v=20261211110940';
-import { openPop, closeAll } from './menus/pop.js?v=20261211110940';
-import { sheet, shField, shAksi } from './sheet.js?v=20261211110940';
-import { buatKlienSinkronisasi } from '../core/sinkronisasi-klien.js?v=20261211110940';
+import { esc } from '../core/dom.js?v=20261211114152';
+import { toast } from '../core/toast.js?v=20261211114152';
+import { t as tr } from '../core/i18n.js?v=20261211114152';
+import { openPop, closeAll } from './menus/pop.js?v=20261211114152';
+import { sheet, shField, shAksi, konfirmasiSheet } from './sheet.js?v=20261211114152';
+import { buatKlienSinkronisasi } from '../core/sinkronisasi-klien.js?v=20261211114152';
 
 const klien = buatKlienSinkronisasi();
 let sibuk = false;
@@ -47,7 +47,12 @@ async function jalankan() {
     const hasil = await klien.mulai({ endpoint, kredensial, frasa });
     if (hasil.status === 'konflik') { bukaKonflik(hasil.konflik); return; }
     if (hasil.status === 'remote-hilang') {
-      const yakin = typeof window !== 'undefined' && window.confirm(tr('Snapshot WebDAV yang pernah disinkronkan kini tidak ditemukan. Buat ulang dari data perangkat ini?'));
+      const yakin = await konfirmasiSheet({
+        ikon: 'i-warn',
+        judul: tr('Snapshot WebDAV tidak ditemukan'),
+        pesan: tr('Snapshot WebDAV yang pernah disinkronkan kini tidak ditemukan. Buat ulang dari data perangkat ini?'),
+        teksOk: tr('Buat ulang'),
+      });
       if (!yakin) { toast(tr('Tidak ada data yang diubah.')); return; }
       const ulang = await klien.mulai({ endpoint, kredensial, frasa, paksaBuatUlang: true });
       if (ulang.status === 'remote-berubah') { bukaForm(tr('Data WebDAV berubah saat sinkronisasi. Coba lagi agar perubahan terbaru dibaca dulu.')); return; }

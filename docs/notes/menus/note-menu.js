@@ -1,79 +1,136 @@
-/* Menu "···" di header editor: aksi untuk catatan yang sedang dibuka.
-   Isi mengikuti keadaan catatan (label Sematkan/Lepas, Arsipkan/
-   Kembalikan). Aksi dijalankan lewat delegasi klik global di app.js
-   dengan atribut data-note-act. */
-import { state } from '../../core/store.js?v=20261211110940';
-import { esc } from '../../core/dom.js?v=20261211110940';
-import { punyaKunci, terbukaSesi } from '../kunci.js?v=20261211110940';
-import { belajarAktif } from '../belajar-materi.js?v=20261211110940';
-import { t as tr } from '../../core/i18n.js?v=20261211110940';
+/* Menu "···" di header editor: lembar bawah terstruktur (.sh) untuk
+   catatan yang sedang dibuka.
+
+   Dirancang dengan hierarki yang cepat dipindai:
+   • Baris aksi cepat 4 ikon di atas (Sematkan, Bagikan, Kunci, Duplikat)
+   • Kendali baca & fokus kompak (A−/A+, Cari, Ganti, Daftar isi, Fokus, Zen)
+   • Kelompok aksi terpisah (Tampilan & Organisasi, Alat & Produktivitas,
+     Ekspor & Riwayat, serta Arsip & Hapus)
+
+   Aksi dijalankan lewat delegasi klik global di app.js (`data-note-act`)
+   dan baca-plus.js / navigasi-fokus.js (`data-et` + `data-pop-baca`). */
+import { state } from '../../core/store.js?v=20261211114152';
+import { esc } from '../../core/dom.js?v=20261211114152';
+import { punyaKunci, terbukaSesi } from '../kunci.js?v=20261211114152';
+import { belajarAktif } from '../belajar-materi.js?v=20261211114152';
+import { namaRuangUntuk } from '../ruang.js?v=20261211114152';
+import { sheet } from '../sheet.js?v=20261211114152';
+import { t as tr } from '../../core/i18n.js?v=20261211114152';
+
+const item = (act, ikon, label, { danger = false, pressed = null } = {}) =>
+  `<button type="button" class="pop-i nm-i${danger ? ' pop-danger' : ''}" data-note-act="${act}"` +
+  `${pressed === null ? '' : ` aria-pressed="${pressed ? 'true' : 'false'}"`}>` +
+  `<svg class="ico" aria-hidden="true"><use href="#${ikon}"/></svg><span>${esc(label)}</span></button>`;
 
 export function menuCatatan() {
   const n = state.notes.find(x => x.id === state.openId);
   if (!n) return `<div class="pop-h">${tr('Catatan')}</div>`;
 
-  const judul = esc(n.title || tr('Tanpa judul'));
-  const sedangTerbukaPin = punyaKunci(n) && terbukaSesi(n.id);
-  /* P1: kendali baca pindah ke sini di layar sempit (tidak ada lagi baris
-     A−/A+ di atas judul). Ketuk → menu ditutup, lalu aksinya dijalankan
-     oleh penangan data-et (baca-plus.js / navigasi-fokus.js). */
-  return `<div class="pop-h">${tr('Kendali baca')}</div>
-  <button class="pop-i" data-et="kecil" data-pop-baca>
-    <span class="pop-ab" aria-hidden="true">A−</span>${tr('Perkecil teks bacaan')}</button>
-  <button class="pop-i" data-et="besar" data-pop-baca>
-    <span class="pop-ab" aria-hidden="true">A+</span>${tr('Perbesar teks bacaan')}</button>
-  <button class="pop-i" data-et="cari" data-pop-baca>
-    <svg class="ico"><use href="#i-search"/></svg>${tr('Cari di dalam catatan')}</button>
-  <button class="pop-i" data-et="ganti" data-pop-baca>
-    <svg class="ico"><use href="#i-rename"/></svg>${tr('Cari & ganti')}</button>
-  <button class="pop-i" data-et="dafis" data-pop-baca>
-    <svg class="ico"><use href="#i-list"/></svg>${tr('Daftar isi — lompat ke heading')}</button>
-  <button class="pop-i" data-et="fokus-tulis" data-pop-baca>
-    <svg class="ico"><use href="#i-target"/></svg>${tr('Mode fokus menulis & target kata')}</button>
-  <button class="pop-i" data-et="zen" data-pop-baca>
-    <svg class="ico"><use href="#i-zen"/></svg>${tr('Mode fokus — sembunyikan semua kecuali catatan')}</button>
-  <div class="pop-h">${tr('Aksi catatan')}</div>
-  <p class="pop-note">${judul}</p>
-  <button class="pop-i" data-note-act="pin">
-    <svg class="ico"><use href="#i-pin"/></svg>${n.pinned ? tr('Lepas sematan') : tr('Sematkan')}</button>
-  <button class="pop-i" data-note-act="sampul">
-    <svg class="ico"><use href="#i-drop"/></svg>${tr('Sampul catatan…')}</button>
-  <button class="pop-i" data-note-act="kertas">
-    <svg class="ico"><use href="#i-note"/></svg>${tr('Latar kertas…')}</button>
-  <button class="pop-i" data-note-act="ruang">
-    <svg class="ico"><use href="#i-arch"/></svg>${tr('Pindahkan ke ruang…')}</button>
-  <button class="pop-i" data-note-act="arsip">
-    <svg class="ico"><use href="#i-arch"/></svg>${n.archived ? tr('Kembalikan dari arsip') : tr('Arsipkan')}</button>
-  <button class="pop-i" data-note-act="duplikat">
-    <svg class="ico"><use href="#i-copy"/></svg>${tr('Duplikat')}</button>
-  ${sedangTerbukaPin ? `<button class="pop-i" data-note-act="kunci-ulang">
-    <svg class="ico"><use href="#i-lock"/></svg>${tr('Kunci lagi sekarang')}</button>` : ''}
-  <button class="pop-i" data-note-act="kunci">
-    <svg class="ico"><use href="#i-lock"/></svg>${punyaKunci(n) ? tr('Ganti / buka kunci') : tr('Kunci catatan…')}</button>
-  <button class="pop-i" data-note-act="ekspor">
-    <svg class="ico"><use href="#i-dl"/></svg>${tr('Ekspor .md')}</button>
-  <button class="pop-i" data-note-act="bagi">
-    <svg class="ico"><use href="#i-share"/></svg>${tr('Bagikan / salin…')}</button>
-  <button class="pop-i" data-note-act="kartu-gambar">
-    <svg class="ico"><use href="#i-img"/></svg>${tr('Kartu gambar & HTML…')}</button>
-  <button class="pop-i" data-note-act="info">
-    <svg class="ico"><use href="#i-info"/></svg>${tr('Info catatan')}</button>
-  <button class="pop-i" data-note-act="reset-todo">
-    <svg class="ico"><use href="#i-check2"/></svg>${tr('Reset semua centang To-do')}</button>
-  <button class="pop-i" data-note-act="tts">
-    <svg class="ico"><use href="#i-bulb"/></svg>${tr('Baca keras (TTS)')}</button>
-  <button class="pop-i" data-note-act="tenggat-tugas">
-    <svg class="ico"><use href="#i-check2"/></svg>${tr('Ubah baris bertenggat jadi tugas')}</button>
-  <button class="pop-i" data-note-act="versi">
-    <svg class="ico"><use href="#i-undo"/></svg>${tr('Riwayat versi lokal…')}</button>
-  <button class="pop-i" data-note-act="belajar" aria-pressed="${belajarAktif() ? 'true' : 'false'}">
-    <svg class="ico"><use href="#i-book"/></svg>${tr('Mode belajar: materi dan catatan')}</button>
-  <button class="pop-i" data-note-act="cetak">
-    <svg class="ico"><use href="#i-print"/></svg>${tr('Cetak / PDF…')}</button>
-  <button class="pop-i" data-note-act="tpl">
-    <svg class="ico"><use href="#i-copy"/></svg>${tr('Simpan sebagai templat…')}</button>
-  <button class="pop-i" data-note-act="remind">
-    <svg class="ico"><use href="#i-bell"/></svg>${tr('Jadikan pengingat')}</button>
-  <button class="pop-i pop-danger" data-note-act="hapus">
-    <svg class="ico"><use href="#i-trash"/></svg>${tr('Hapus — masuk sampah dulu')}</button>`;
+  const judul = n.title || tr('Tanpa judul');
+  const terkunci = punyaKunci(n);
+  const sedangTerbukaPin = terkunci && terbukaSesi(n.id);
+  const ruang = n.folderId ? namaRuangUntuk(n.folderId) : '';
+  const meta = [
+    ruang,
+    n.pinned ? tr('Disematkan') : '',
+    terkunci ? tr('Terkunci') : '',
+    n.archived ? tr('Diarsipkan') : '',
+  ].filter(Boolean);
+
+  const quick = `<div class="nm-quick" role="group" aria-label="${esc(tr('Aksi cepat'))}">
+    <button type="button" class="nm-q${n.pinned ? ' on' : ''}" data-note-act="pin" aria-pressed="${n.pinned ? 'true' : 'false'}">
+      <svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg>
+      <span>${esc(n.pinned ? tr('Lepas sematan') : tr('Sematkan'))}</span>
+    </button>
+    <button type="button" class="nm-q" data-note-act="bagi">
+      <svg class="ico" aria-hidden="true"><use href="#i-share"/></svg>
+      <span>${esc(tr('Bagikan'))}</span>
+    </button>
+    <button type="button" class="nm-q${terkunci ? ' on' : ''}" data-note-act="kunci" aria-pressed="${terkunci ? 'true' : 'false'}" title="${esc(terkunci ? tr('Ganti / buka kunci') : tr('Kunci catatan…'))}">
+      <svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>
+      <span>${esc(terkunci ? tr('Ganti / buka kunci') : tr('Kunci catatan…'))}</span>
+    </button>
+    <button type="button" class="nm-q" data-note-act="duplikat">
+      <svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>
+      <span>${esc(tr('Duplikat'))}</span>
+    </button>
+  </div>`;
+
+  /* P1: kendali baca tetap tersedia dari menu ··· (kecil/besar/cari/ganti/dafis/fokus/zen). */
+  const baca = `<section class="nm-sec">
+    <div class="nm-sec-h">${esc(tr('Kendali baca'))}</div>
+    <div class="nm-read-top">
+      <button type="button" class="nm-sz" data-et="kecil" data-pop-baca aria-label="${esc(tr('Perkecil teks bacaan'))}">
+        <span class="pop-ab" aria-hidden="true">A−</span><span>${esc(tr('Perkecil'))}</span>
+      </button>
+      <button type="button" class="nm-sz" data-et="besar" data-pop-baca aria-label="${esc(tr('Perbesar teks bacaan'))}">
+        <span class="pop-ab" aria-hidden="true">A+</span><span>${esc(tr('Perbesar'))}</span>
+      </button>
+    </div>
+    <div class="nm-read-grid">
+      <button type="button" class="nm-pill" data-et="cari" data-pop-baca>
+        <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><span>${esc(tr('Cari'))}</span>
+      </button>
+      <button type="button" class="nm-pill" data-et="ganti" data-pop-baca>
+        <svg class="ico" aria-hidden="true"><use href="#i-replace"/></svg><span>${esc(tr('Cari & ganti'))}</span>
+      </button>
+      <button type="button" class="nm-pill" data-et="dafis" data-pop-baca>
+        <svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><span>${esc(tr('Daftar isi'))}</span>
+      </button>
+      <button type="button" class="nm-pill" data-et="fokus-tulis" data-pop-baca>
+        <svg class="ico" aria-hidden="true"><use href="#i-target"/></svg><span>${esc(tr('Fokus tulis'))}</span>
+      </button>
+      <button type="button" class="nm-pill" data-et="zen" data-pop-baca>
+        <svg class="ico" aria-hidden="true"><use href="#i-zen"/></svg><span>${esc(tr('Mode fokus'))}</span>
+      </button>
+    </div>
+  </section>`;
+
+  const tampilan = `<section class="nm-sec">
+    <div class="nm-sec-h">${esc(tr('Tampilan & organisasi'))}</div>
+    <div class="nm-grp">
+      ${item('sampul', 'i-drop', tr('Sampul catatan…'))}
+      ${item('kertas', 'i-note', tr('Latar kertas…'))}
+      ${item('ruang', 'i-arch', tr('Pindahkan ke ruang…'))}
+      ${item('belajar', 'i-book', tr('Mode belajar: materi dan catatan'), { pressed: belajarAktif() })}
+      ${sedangTerbukaPin ? item('kunci-ulang', 'i-lock', tr('Kunci lagi sekarang')) : ''}
+    </div>
+  </section>`;
+
+  const alat = `<section class="nm-sec">
+    <div class="nm-sec-h">${esc(tr('Alat & produktivitas'))}</div>
+    <div class="nm-grp">
+      ${item('tts', 'i-volume', tr('Baca keras (TTS)'))}
+      ${item('remind', 'i-bell', tr('Jadikan pengingat'))}
+      ${item('tenggat-tugas', 'i-check2', tr('Ubah baris bertenggat jadi tugas'))}
+      ${item('reset-todo', 'i-check2', tr('Reset semua centang To-do'))}
+      ${item('tpl', 'i-tpl', tr('Simpan sebagai templat…'))}
+    </div>
+  </section>`;
+
+  const ekspor = `<section class="nm-sec">
+    <div class="nm-sec-h">${esc(tr('Ekspor, riwayat & info'))}</div>
+    <div class="nm-grp">
+      ${item('ekspor', 'i-dl', tr('Ekspor .md'))}
+      ${item('kartu-gambar', 'i-img', tr('Kartu gambar & HTML…'))}
+      ${item('cetak', 'i-print', tr('Cetak / PDF…'))}
+      ${item('versi', 'i-history', tr('Riwayat versi lokal…'))}
+      ${item('info', 'i-info', tr('Info catatan'))}
+    </div>
+  </section>`;
+
+  const kelola = `<section class="nm-sec">
+    <div class="nm-grp">
+      ${item('arsip', 'i-arch', n.archived ? tr('Kembalikan dari arsip') : tr('Arsipkan'))}
+      ${item('hapus', 'i-trash', tr('Hapus — masuk sampah dulu'), { danger: true })}
+    </div>
+  </section>`;
+
+  return sheet({
+    ikon: 'i-note',
+    judul,
+    catatan: meta.length ? esc(meta.join(' · ')) : esc(tr('Aksi catatan')),
+    isi: quick + baca + tampilan + alat + ekspor + kelola,
+    kelas: 'nm-sheet',
+  });
 }

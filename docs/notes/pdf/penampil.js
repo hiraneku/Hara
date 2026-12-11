@@ -12,29 +12,30 @@
    POSISI di susunan; `srcSekarang(s)` memberi nomor halaman asli (0 = kosong).
    Anotasi selalu diindeks per halaman asli. */
 
-import { muatPdfJs, OPSI_WASM_PDFJS } from './muat-pdfjs.js?v=20261211110940';
+import { muatPdfJs, OPSI_WASM_PDFJS } from './muat-pdfjs.js?v=20261211114152';
+import { inputSheet, infoSheet } from '../sheet.js?v=20261211114152';
 import {
   ZOOM_BAWAAN, zoomBerikut, zoomSebelumnya, halamanBerikut, halamanSebelumnya,
   halamanTerjepit, skalaPasLebar,
-} from './logika.js?v=20261211110940';
+} from './logika.js?v=20261211114152';
 import {
   WARNA_ANOT, anotasiHalaman, batalTerakhirHalaman, buatAnotasi, tambahAnotasi,
   titikTernormal, MAKS_TEKS_KOMENTAR,
-} from './anotasi.js?v=20261211110940';
-import { muatAnotasi, simpanAnotasi } from './anotasi-simpan.js?v=20261211110940';
+} from './anotasi.js?v=20261211114152';
+import { muatAnotasi, simpanAnotasi } from './anotasi-simpan.js?v=20261211114152';
 import {
   asliUrut, gandakanPos, hapusPos, pindahPos, posisiSrc, sisipKosongSetelah, srcDi, srcTerdekat, susunanAwal,
-} from './susunan.js?v=20261211110940';
-import { muatSusunan, simpanSusunan } from './susunan-simpan.js?v=20261211110940';
+} from './susunan.js?v=20261211114152';
+import { muatSusunan, simpanSusunan } from './susunan-simpan.js?v=20261211114152';
 import {
   bangunIndeks, daftarKomentar, hasilBerikut, hasilSebelumnya, kumpulkanHasil, normalisasiCari,
-} from './cari-pdf.js?v=20261211110940';
-import { tulisPdfGambar, gambarAnotasiKanvas } from './ekspor-pdf.js?v=20261211110940';
-import { kenali } from '../ocr/mesin.js?v=20261211110940';
-import { muatOcrPdf, simpanOcrPdf } from '../ocr/ocr-simpan.js?v=20261211110940';
-import { SISI_OCR, MAKS_HURUF_LAPISAN_SEDIKIT, hitungHuruf, perluOcr, gabungLapisanOcr } from '../ocr/ocr-teks.js?v=20261211110940';
-import { esc } from '../../core/dom.js?v=20261211110940';
-import { t as tr } from '../../core/i18n.js?v=20261211110940';
+} from './cari-pdf.js?v=20261211114152';
+import { tulisPdfGambar, gambarAnotasiKanvas } from './ekspor-pdf.js?v=20261211114152';
+import { kenali } from '../ocr/mesin.js?v=20261211114152';
+import { muatOcrPdf, simpanOcrPdf } from '../ocr/ocr-simpan.js?v=20261211114152';
+import { SISI_OCR, MAKS_HURUF_LAPISAN_SEDIKIT, hitungHuruf, perluOcr, gabungLapisanOcr } from '../ocr/ocr-teks.js?v=20261211114152';
+import { esc } from '../../core/dom.js?v=20261211114152';
+import { t as tr } from '../../core/i18n.js?v=20261211114152';
 
 let aktif = null;   /* sesi penampil yang sedang terbuka (satu saja) */
 
@@ -792,9 +793,17 @@ function pasangPenunjukAnot(s, svg) {
     if (!p) return;
     e.preventDefault();
     if (s.alat === 'komentar') {
-      const teks = (window.prompt(tr('Tulis komentar'), '') || '').trim().slice(0, MAKS_TEKS_KOMENTAR);
-      if (!teks) return;
-      tambahAnotDanSimpan(s, buatAnotasi('komentar', src, { x: p.x, y: p.y, teks }));
+      void inputSheet({
+        ikon: 'i-pen',
+        judul: tr('Tulis komentar'),
+        placeholder: tr('Catatan singkat untuk titik ini…'),
+        maxlength: MAKS_TEKS_KOMENTAR,
+        teksOk: tr('Tambahkan'),
+      }).then(hasil => {
+        const teks = String(hasil || '').trim().slice(0, MAKS_TEKS_KOMENTAR);
+        if (!teks) return;
+        tambahAnotDanSimpan(s, buatAnotasi('komentar', src, { x: p.x, y: p.y, teks }));
+      });
       return;
     }
     g = { jenis: s.alat, p0: p, p1: p, pts: [p], halaman: src };
@@ -837,7 +846,13 @@ function pasangPenunjukAnot(s, svg) {
   svg.addEventListener('click', e => {
     if (s.alat) return;
     const t = e.target.closest ? e.target.closest('.komen') : null;
-    if (t) window.alert(t.getAttribute('data-teks'));
+    if (t) {
+      void infoSheet({
+        ikon: 'i-info',
+        judul: tr('Komentar halaman'),
+        pesan: t.getAttribute('data-teks') || '',
+      });
+    }
   });
 }
 

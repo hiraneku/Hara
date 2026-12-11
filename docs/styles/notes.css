@@ -3151,3 +3151,131 @@ button.uj-baris-item:hover{background:var(--sunken)}
 .kal-notif-tutup{position:absolute;right:8px;top:8px;width:40px;height:40px;border:0;border-radius:8px;background:transparent;color:var(--text);font-size:24px;cursor:pointer}
 .kal-notif-banner :focus-visible,.kal-pengingat-prefs :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:420px){.kal-notif-actions{display:grid;grid-template-columns:1fr}.kal-notif-actions .btn{width:100%}.kal-notif-banner{padding-inline:12px 46px}.kal-notif-jam{grid-template-columns:1fr}}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Gelombang 1 — Catatan V2:
+   • Menu catatan terstruktur (.nm-sheet) dengan aksi cepat & kelompok
+   • Dialog lembar mandiri (.sh-dlg-wrap) pengganti prompt/confirm/alert
+   • Strip atas editor ringkas (.ed-top-row)
+   • Pencarian cepat inline (.nq-bar), kartu to-do lipat (.todo-card),
+     dan multi-select / aksi cepat pada kartu Mode Grid
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── Menu catatan terstruktur (.nm-sheet) ── */
+.nm-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:2px 0 14px}
+.nm-q{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  min-height:66px;padding:9px 6px;border-radius:14px;background:var(--sunken);border:1px solid transparent;
+  color:var(--text);font-size:11.5px;font-weight:500;line-height:1.2;text-align:center;cursor:pointer;
+  touch-action:manipulation;transition:background-color .14s var(--ease-out),border-color .14s var(--ease-out),transform .12s var(--ease-out)}
+.nm-q .ico{width:19px;height:19px;color:var(--muted)}
+.nm-q span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm-q:hover{border-color:var(--border-strong)}
+.nm-q:active{transform:scale(.96)}
+.nm-q.on{background:var(--accent-weak);border-color:color-mix(in srgb,var(--accent) 32%,transparent);color:var(--accent)}
+.nm-q.on .ico{color:var(--accent)}
+
+.nm-sec{margin:0 0 13px}
+.nm-sec:last-child{margin-bottom:2px}
+.nm-sec-h{font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--faint);padding:0 4px 6px}
+.nm-read-top{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.nm-sz{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;
+  padding:0 12px;border-radius:12px;background:var(--sunken);border:1px solid transparent;
+  color:var(--text);font-size:13px;font-weight:500;cursor:pointer;touch-action:manipulation;
+  transition:background-color .14s var(--ease-out),border-color .14s var(--ease-out),transform .12s var(--ease-out)}
+.nm-sz:hover{border-color:var(--border-strong)}
+.nm-sz:active{transform:scale(.97)}
+.nm-read-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:6px}
+.nm-pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;
+  padding:0 10px;border-radius:11px;background:var(--sunken);border:1px solid transparent;
+  color:var(--text);font-size:12.5px;font-weight:500;cursor:pointer;touch-action:manipulation;
+  transition:background-color .14s var(--ease-out),border-color .14s var(--ease-out),transform .12s var(--ease-out)}
+.nm-pill .ico{width:15px;height:15px;color:var(--faint);flex:none}
+.nm-pill:hover{border-color:var(--border-strong)}
+.nm-pill:active{transform:scale(.97)}
+
+.nm-grp{background:var(--sunken);border-radius:14px;overflow:hidden;border:1px solid var(--border)}
+#pop .nm-grp .nm-i{padding:11px 13px;border-radius:0;border-bottom:1px solid var(--border);
+  font-size:14px;background:transparent}
+#pop .nm-grp .nm-i:last-child{border-bottom:none}
+#pop .nm-grp .nm-i:hover{background:color-mix(in srgb,var(--surface) 60%,transparent)}
+#pop .nm-grp .nm-i[aria-pressed="true"]{background:var(--accent-weak);color:var(--accent)}
+#pop .nm-grp .nm-i[aria-pressed="true"] .ico{color:var(--accent)}
+
+/* ── Dialog lembar mandiri (.sh-dlg-wrap) — di atas PDF viewer & popup ── */
+.sh-dlg-wrap{position:fixed;inset:0;z-index:320;display:flex;align-items:flex-end;justify-content:center;
+  padding:0;pointer-events:auto}
+.sh-dlg-scrim{position:fixed;inset:0;background:rgba(16,15,12,.42);
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  animation:scrim-masuk .18s var(--ease-out) both}
+.sh-dlg{position:relative;z-index:1;margin:auto 0 0;animation:sh-muncul .24s var(--ease-out) both}
+@media(min-width:681px){
+  .sh-dlg-wrap{align-items:center;padding:24px}
+  .sh-dlg{margin:auto;animation:sh-muncul-t .18s var(--ease-out) both}
+}
+.sh-dlg-msg{margin:2px 2px 12px;font-size:14px;line-height:1.55;color:var(--text)}
+.sh-dlg-det{margin:0 2px 12px;padding:10px 12px;border-radius:12px;background:var(--sunken);
+  border:1px solid var(--border);font-size:12.5px;line-height:1.55;color:var(--muted);
+  white-space:pre-line;max-height:180px;overflow-y:auto}
+.sh-btn.danger{flex:1.35;background:var(--danger);color:#fff}
+
+/* ── Bagian atas editor yang ringkas & tenang (.ed-top-row) ── */
+.ed-top-row{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:0 0 6px;min-height:0}
+.ed-top-row.has-rec{justify-content:space-between}
+.ed-top-row .recent-bar{flex:1;min-width:0;padding:0;margin:0}
+.ed-top-row .ed-aksi{flex:none;margin:0;padding:0}
+.ed .qk-strip{padding:4px 0 8px;margin-bottom:6px}
+.ed .qk-btn{height:34px;min-width:38px;padding:0 10px;border-radius:10px;font-size:12.5px}
+@media(max-width:680px){
+  .ed-top-row:not(.has-rec){display:none}
+  .ed-top-row.has-rec{margin:0 0 8px}
+}
+@media print{
+  .ed-top-row{display:none!important}
+}
+
+/* ── Pencarian cepat inline pada daftar catatan (.nq-bar) ── */
+.nq-bar{display:flex;align-items:center;gap:6px;height:40px;padding:0 6px 0 12px;margin:0 0 12px;
+  border-radius:12px;background:var(--surface);border:1px solid var(--border);
+  transition:border-color .15s var(--ease-out),box-shadow .15s var(--ease-out)}
+.nq-bar:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-weak)}
+.nq-ico{width:16px;height:16px;color:var(--faint);flex:none}
+.nq-bar:focus-within .nq-ico{color:var(--accent)}
+.nq-in{flex:1;min-width:0;height:100%;border:0;background:none;color:var(--text);font:inherit;
+  font-size:14px;outline:none}
+.nq-in::placeholder{color:var(--faint)}
+.nq-in::-webkit-search-cancel-button{-webkit-appearance:none}
+.nq-x,.nq-adv{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;
+  color:var(--faint);flex:none;cursor:pointer;touch-action:manipulation;
+  transition:background-color .12s var(--ease-out),color .12s var(--ease-out)}
+.nq-x[hidden]{display:none!important}
+.nq-x:hover,.nq-adv:hover{background:var(--sunken);color:var(--text)}
+.nq-x .ico,.nq-adv .ico{width:15px;height:15px}
+
+/* ── Kartu To-Do "Belum selesai" yang bisa dilipat (.todo-card) ── */
+.todo-card{margin:0 0 12px;border:1px solid var(--border);border-radius:14px;background:var(--surface);overflow:hidden}
+.todo-hd{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;background:transparent;
+  color:var(--text);text-align:left;cursor:pointer;touch-action:manipulation;
+  transition:background-color .14s var(--ease-out)}
+.todo-hd:hover{background:var(--sunken)}
+.todo-hd-ico{width:30px;height:30px;border-radius:9px;background:var(--accent-weak);color:var(--accent);
+  display:grid;place-items:center;flex:none}
+.todo-hd-ico .ico{width:16px;height:16px}
+.todo-hd-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.todo-hd-top{display:flex;align-items:center;gap:7px}
+.todo-hd-t{font-size:13.5px;font-weight:600;color:var(--text)}
+.todo-prev{font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.todo-card.open .todo-prev{display:none}
+.todo-chev{width:16px;height:16px;color:var(--faint);flex:none;transition:transform .2s var(--ease-out)}
+.todo-card.open .todo-chev{transform:rotate(180deg);color:var(--accent)}
+.todo-body{border:0;border-top:1px solid var(--border);border-radius:0;box-shadow:none;margin:0}
+.todo-body[hidden]{display:none!important}
+
+/* ── Mode Grid: multi-select & kartu rapi ── */
+.card.card-grid .row{position:relative}
+.card.card-grid .row .row-m{margin-top:auto;padding-top:4px;font-size:11.5px;color:var(--faint)}
+.card.card-grid .row .pinx{position:absolute;top:10px;right:10px}
+.card.card-grid .row .pilih-ck{position:absolute;top:10px;right:10px;margin:0}
+.card.card-grid .row.picked{border-color:var(--accent);background:var(--accent-weak)}
+body.sedang-pilih .card.card-grid .row .pinx{display:none}
+

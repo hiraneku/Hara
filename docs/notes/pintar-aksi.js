@@ -8,18 +8,19 @@
    • Ringkasan TIDAK dibuat dari catatan terkunci, karena hasilnya menjadi catatan baru
      yang tidak terkunci — isi catatan terkunci akan bocor. */
 
-import { state, save } from '../core/store.js?v=20261211110940';
-import { makeNote, makeBlock, plainText } from './note-model.js?v=20261211110940';
-import { toast } from '../core/toast.js?v=20261211110940';
-import { go } from '../core/router.js?v=20261211110940';
-import { flush } from '../core/autosave.js?v=20261211110940';
-import { esc } from '../core/dom.js?v=20261211110940';
-import { t as tr } from '../core/i18n.js?v=20261211110940';
-import { terlihat, punyaKunci } from './kunci.js?v=20261211110940';
-import { findNote, openNote } from './model.js?v=20261211110940';
-import { sinkronTag, semuaTag } from './tags.js?v=20261211110940';
-import { catatanSerupa, saranTag, ringkasan, tinjauanMingguan } from './pintar.js?v=20261211110940';
-import { uraiTugas } from './pengingat.js?v=20261211110940';
+import { state, save } from '../core/store.js?v=20261211114152';
+import { makeNote, makeBlock, plainText } from './note-model.js?v=20261211114152';
+import { toast } from '../core/toast.js?v=20261211114152';
+import { go } from '../core/router.js?v=20261211114152';
+import { flush } from '../core/autosave.js?v=20261211114152';
+import { esc } from '../core/dom.js?v=20261211114152';
+import { t as tr } from '../core/i18n.js?v=20261211114152';
+import { terlihat, punyaKunci } from './kunci.js?v=20261211114152';
+import { findNote, openNote } from './model.js?v=20261211114152';
+import { sinkronTag, semuaTag } from './tags.js?v=20261211114152';
+import { catatanSerupa, saranTag, ringkasan, tinjauanMingguan } from './pintar.js?v=20261211114152';
+import { uraiTugas } from './pengingat.js?v=20261211114152';
+import { inputSheet } from './sheet.js?v=20261211114152';
 
 /* Catatan yang boleh dipakai fitur pintar: aktif, tidak diarsip, tidak di sampah,
    dan terlihat (tidak terkunci, atau sudah dibuka di sesi ini). */
@@ -110,11 +111,16 @@ export function buatTinjauan() {
 
 /* Tangkap cepat: satu kalimat → catatan baru berisi to-do. Tenggat diurai dari
    kalimat yang sama (mis. "besok 15.00 bayar listrik"), jadi muncul di Tugas. */
-export function tangkapCepatTugas() {
-  const teks = typeof window !== 'undefined' && window.prompt
-    ? window.prompt(tr('Tulis tugas, mis. "besok 15.00 bayar listrik"'), '') : null;
+export async function tangkapCepatTugas() {
+  const teks = await inputSheet({
+    ikon: 'i-check2',
+    judul: tr('Tangkap cepat: tugas bertenggat'),
+    pesan: tr('Tulis tugas lengkap dengan waktu bila perlu — tenggat diurai otomatis.'),
+    placeholder: tr('Tulis tugas, mis. "besok 15.00 bayar listrik"'),
+    teksOk: tr('Buat tugas'),
+  });
   const bersih = String(teks || '').trim();
-  if (!bersih) return;
+  if (!bersih) return false;
   const urai = uraiTugas(bersih);
   buatCatatanBaru({
     judul: bersih,
@@ -122,6 +128,7 @@ export function tangkapCepatTugas() {
     pesan: urai ? tr('Tugas dibuat · {t}', { t: urai.teks + (urai.jam ? ' ' + urai.jam : '') })
                 : tr('Tugas dibuat (tanpa tenggat)'),
   });
+  return true;
 }
 
 /* ── sumber palette ── */

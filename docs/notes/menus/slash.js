@@ -3,8 +3,8 @@
    Hanya blok dasar; command lanjutan sengaja tidak dimasukkan.
    Bisa difilter dengan mengetik, dipilih lewat sentuh maupun papan ketik. */
 
-import { esc } from '../../core/dom.js?v=20261211110940';
-import { t as tr } from '../../core/i18n.js?v=20261211110940';
+import { esc } from '../../core/dom.js?v=20261211114152';
+import { t as tr } from '../../core/i18n.js?v=20261211114152';
 
 /* [ikon, nama, pintasan markdown, aksi, kata kunci pencarian] */
 export const SLASH = [
@@ -20,12 +20,12 @@ export const SLASH = [
   ['i-minus',  'Pembatas',         '---',     'hr',      'pembatas divider garis pemisah line'],
   ['i-img',    'Gambar',           '',        'img',     'gambar image foto sisip photo picture'],
   ['i-chev',   'Bagian lipat',     '',        'toggle',  'toggle lipat accordion buka tutup details'],
-  ['i-tpl',    'Tabel',            '| |',     'table',   'tabel table kolom baris grid data'],
-  ['i-bell',   'Memo suara',       '',        'audio',    'suara audio rekam voice memo mikrofon'],
+  ['i-table',  'Tabel',            '| |',     'table',   'tabel table kolom baris grid data'],
+  ['i-mic',    'Memo suara',       '',        'audio',    'suara audio rekam voice memo mikrofon'],
   ['i-pen',    'Sketsa & coretan', '',        'sketch',   'sketsa coretan gambar tangan tanda tangan draw sketch canvas'],
   ['i-sigma',  'Rumus matematika', '$$',      'math',     'rumus matematika math latex pecahan akar equation'],
   ['i-link2',  'Kartu tautan',     '',        'bookmark', 'bookmark kartu tautan link url web'],
-  ['i-dl',     'Lampiran berkas',  '',        'file',     'lampiran berkas file pdf dokumen attachment'],
+  ['i-clip',   'Lampiran berkas',  '',        'file',     'lampiran berkas file pdf dokumen attachment'],
   /* aksi cepat tambahan (B13) — bukan blok, tapi jalan pintas yang
      dipakai tanpa keluar dari alur ketikan */
   ['i-cal',    'Tanggal hari ini', '',        'date',    'tanggal hari ini now date waktu today'],

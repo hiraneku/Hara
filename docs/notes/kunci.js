@@ -18,23 +18,48 @@
    dimuat dinamis supaya tidak ada lingkaran impor (row/tags → kunci →
    menus/pop → bar/render → menus/tag → tags). */
 
-import { state } from '../core/store.js?v=20261211110940';
-import { toast } from '../core/toast.js?v=20261211110940';
-import { go, cur } from '../core/router.js?v=20261211110940';
-import { t as tr } from '../core/i18n.js?v=20261211110940';
+import { state } from '../core/store.js?v=20261211114152';
+import { toast } from '../core/toast.js?v=20261211114152';
+import { go, cur } from '../core/router.js?v=20261211114152';
+import { t as tr } from '../core/i18n.js?v=20261211114152';
 
 const KEY_REG = 'hara.v1.kunci';
 const KEY_FP = 'hara.v1.kunci.fp';      /* credential sidik jari per catatan */
 
+/* Cache memori untuk mencegah JSON.parse(localStorage) ribuan kali saat
+   render daftar/pencarian/to-do. Disinkronkan terhadap string mentah
+   sehingga perubahan dari luar (tab lain / uji) langsung terbaca. */
+let _petaRaw;
+let _petaCache = {};
+let _petaIds = new Set();
+
 function bacaPeta() {
   try {
     const raw = localStorage.getItem(KEY_REG);
+    if (raw === _petaRaw) return _petaCache;
     const o = raw ? JSON.parse(raw) : {};
-    return (o && typeof o === 'object') ? o : {};
-  } catch (e) { return {}; }
+    _petaCache = (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+    _petaIds = new Set(Object.keys(_petaCache));
+    _petaRaw = raw;
+    return _petaCache;
+  } catch (e) {
+    _petaRaw = undefined;
+    _petaCache = {};
+    _petaIds = new Set();
+    return _petaCache;
+  }
 }
 function tulisPeta(peta) {
-  try { localStorage.setItem(KEY_REG, JSON.stringify(peta)); } catch (e) {}
+  const salin = { ...peta };
+  try {
+    const raw = JSON.stringify(salin);
+    localStorage.setItem(KEY_REG, raw);
+    _petaRaw = raw;
+    _petaCache = salin;
+    _petaIds = new Set(Object.keys(salin));
+  } catch (e) {
+    _petaRaw = undefined;
+  }
 }
 
 /* kunci sesi: catatan yang sudah dibuka benar di sesi ini — tidak
@@ -65,9 +90,12 @@ async function hash(pin, garam) {
   return (h1 >>> 0).toString(16) + (h2 >>> 0).toString(16);
 }
 
-/* apakah catatan punya kunci terpasang */
-export const punyaKunci = n =>
-  !!(n && n.id) && Object.prototype.hasOwnProperty.call(bacaPeta(), n.id);
+/* apakah catatan punya kunci terpasang (O(1) dengan cache memori) */
+export const punyaKunci = n => {
+  if (!(n && n.id)) return false;
+  bacaPeta();
+  return _petaIds.has(n.id);
+};
 
 export function bukaSesi(id) { sesiTerbuka.add(id); }
 export const terbukaSesi = id => sesiTerbuka.has(id);
@@ -93,7 +121,7 @@ export async function pasangKunci(id, pin) {
   if (!valid) return false;
   const garam = acak(8);
   const h = await hash(String(pin), garam);
-  const peta = bacaPeta();
+  const peta = { ...bacaPeta() };
   peta[id] = { s: garam, h };
   tulisPeta(peta);
   return true;
@@ -109,7 +137,11 @@ export async function cocokPin(id, pin) {
 
 export function lepasKunci(id) {
   const peta = bacaPeta();
-  if (peta[id]) { delete peta[id]; tulisPeta(peta); }
+  if (peta[id]) {
+    const baru = { ...peta };
+    delete baru[id];
+    tulisPeta(baru);
+  }
   hapusCred(id);
 }
 
@@ -131,28 +163,49 @@ function dariB64url(s) {
 }
 const credKunci = id => 'hara:' + id;
 
-export function credTerdaftar(id) {
+let _fpRaw;
+let _fpCache = {};
+
+function bacaFpPeta() {
   try {
     const raw = localStorage.getItem(KEY_FP);
+    if (raw === _fpRaw) return _fpCache;
     const o = raw ? JSON.parse(raw) : {};
-    return (o && typeof o === 'object' && o[credKunci(id)]) || null;
-  } catch (e) { return null; }
+    _fpCache = (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+    _fpRaw = raw;
+    return _fpCache;
+  } catch (e) {
+    _fpRaw = undefined;
+    _fpCache = {};
+    return _fpCache;
+  }
+}
+
+export function credTerdaftar(id) {
+  return bacaFpPeta()[credKunci(id)] || null;
 }
 function simpanCred(id, cred) {
   try {
-    const raw = localStorage.getItem(KEY_FP);
-    const o = raw ? JSON.parse(raw) : {};
+    const o = { ...bacaFpPeta() };
     o[credKunci(id)] = cred;
-    localStorage.setItem(KEY_FP, JSON.stringify(o));
-  } catch (e) {}
+    const raw = JSON.stringify(o);
+    localStorage.setItem(KEY_FP, raw);
+    _fpRaw = raw;
+    _fpCache = o;
+  } catch (e) { _fpRaw = undefined; }
 }
 function hapusCred(id) {
   try {
-    const raw = localStorage.getItem(KEY_FP);
-    const o = raw ? JSON.parse(raw) : {};
-    delete o[credKunci(id)];
-    localStorage.setItem(KEY_FP, JSON.stringify(o));
-  } catch (e) {}
+    const lama = bacaFpPeta();
+    const k = credKunci(id);
+    if (!Object.prototype.hasOwnProperty.call(lama, k)) return;
+    const o = { ...lama };
+    delete o[k];
+    const raw = JSON.stringify(o);
+    localStorage.setItem(KEY_FP, raw);
+    _fpRaw = raw;
+    _fpCache = o;
+  } catch (e) { _fpRaw = undefined; }
 }
 
 function tantangan() {
@@ -251,7 +304,7 @@ export const layarKunciView = () => {
 
 /* Panel popup: pasang PIN baru (dari menu ··· catatan). */
 export async function panelPasangPin(anchor) {
-  const { openPop } = await import('./menus/pop.js?v=20261211110940');
+  const { openPop } = await import('./menus/pop.js?v=20261211114152');
   const n = state.notes.find(x => x.id === state.openId);
   if (!n) return;
   const dukung = sidikDidukung();
@@ -276,7 +329,7 @@ export async function panelPasangPin(anchor) {
 
 /* Panel popup: kelola kunci (saat catatan terbuka di sesi ini). */
 export async function panelKelolaKunci(anchor) {
-  const { openPop } = await import('./menus/pop.js?v=20261211110940');
+  const { openPop } = await import('./menus/pop.js?v=20261211114152');
   const n = state.notes.find(x => x.id === state.openId);
   if (!n) return;
   const adaFp = credTerdaftar(n.id);
@@ -294,7 +347,7 @@ export async function panelKelolaKunci(anchor) {
 
 /* Panel verifikasi (PIN / sidik jari) sebelum ganti/lepas kunci. */
 async function panelVerifikasi(id, mode, anchor) {
-  const { openPop } = await import('./menus/pop.js?v=20261211110940');
+  const { openPop } = await import('./menus/pop.js?v=20261211114152');
   const adaFp = credTerdaftar(id);
   const judul = mode === 'ganti' ? tr('Ganti PIN') : tr('Buka kunci catatan');
   const jangkar = anchor || document.getElementById('dots') ||
@@ -316,7 +369,7 @@ async function panelVerifikasi(id, mode, anchor) {
 
 /* Panel: tetapkan PIN baru setelah verifikasi berhasil (ganti / lupa). */
 async function panelPinBaru(id, judul, keterangan, jangkar) {
-  const { openPop } = await import('./menus/pop.js?v=20261211110940');
+  const { openPop } = await import('./menus/pop.js?v=20261211114152');
   openPop(`<div class="pop-h">${judul}</div>
     ${keterangan ? `<p class="pop-note">${keterangan}</p>` : ''}
     <label class="pin-lbl" for="pg1">${tr('PIN baru (1–4 digit)')}</label>
@@ -462,7 +515,7 @@ async function alurLupaPin(jangkar) {
 }
 
 async function pasangDariPanel() {
-  const { closeAll } = await import('./menus/pop.js?v=20261211110940');
+  const { closeAll } = await import('./menus/pop.js?v=20261211114152');
   const p = document.getElementById('pop');
   const a1 = p && p.querySelector('#pp1');
   const a2 = p && p.querySelector('#pp2');
@@ -490,7 +543,7 @@ async function pasangDariPanel() {
 
 /* verifikasi (panel kelola) dengan PIN */
 async function verifPinPanel(k) {
-  const { closeAll } = await import('./menus/pop.js?v=20261211110940');
+  const { closeAll } = await import('./menus/pop.js?v=20261211114152');
   const p = document.getElementById('pop');
   const inp = p && p.querySelector('#pv');
   const err = p && p.querySelector('[data-pin-err]');
@@ -509,7 +562,7 @@ async function verifPinPanel(k) {
 
 /* verifikasi (panel kelola) dengan sidik jari */
 async function verifSidik(k) {
-  const { closeAll } = await import('./menus/pop.js?v=20261211110940');
+  const { closeAll } = await import('./menus/pop.js?v=20261211114152');
   toast(tr('Verifikasi sidik jari perangkat…'));
   const ok = await cobaSidik(k.id);
   if (!ok) { toast(tr('Sidik jari tidak cocok / dibatalkan')); return; }
@@ -525,7 +578,7 @@ async function verifSidik(k) {
 
 /* simpan PIN baru dari popup (ganti PIN / lupa PIN) */
 async function simpanPinBaru() {
-  const { closeAll } = await import('./menus/pop.js?v=20261211110940');
+  const { closeAll } = await import('./menus/pop.js?v=20261211114152');
   const p = document.getElementById('pop');
   const a1 = p && p.querySelector('#pg1');
   const a2 = p && p.querySelector('#pg2');

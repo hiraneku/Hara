@@ -5,23 +5,24 @@
    layar ini tidak pernah bisa berbeda dari catatan aslinya. Matriks dan
    kalender hanya membaca; ekspor/impor ICS memakai ics.js. */
 
-import { state, save } from '../../core/store.js?v=20261211110940';
-import { kejadianAcaraPadaTanggal, labelWaktuAcara, normalisasiAcara, timestampDariDinding } from '../kalender-acara-murni.js?v=20261211110940';
-import { benturanJadwal, normalisasiBlokJadwal, ringkasanPekan, tafsirAcaraCepat } from '../kalender-produktivitas-murni.js?v=20261211110940';
-import { esc } from '../../core/dom.js?v=20261211110940';
-import { tugasMendatang, tenggatHariIni, tenggatTodo, sisaWaktu, chipTenggat, jadwalUlang, ulangSetelahCentang, uraiTugas } from '../pengingat.js?v=20261211110940';
-import { kuadranTugas, jatuhPada } from '../kalender.js?v=20261211110940';
-import { bangunIcs, uraiIcs, barisTodoDariAcara } from '../ics.js?v=20261211110940';
-import { rowFor } from './row.js?v=20261211110940';
-import { terlihat } from '../kunci.js?v=20261211110940';
-import { t as tr, bahasaSekarang } from '../../core/i18n.js?v=20261211110940';
-import { hariBerjurnal } from '../jurnal-tanggal.js?v=20261211110940';
-import { toast } from '../../core/toast.js?v=20261211110940';
-import { htmlPengaturanPengingat } from '../kalender-pengingat.js?v=20261211110940';
-import { touch, makeNote } from '../note-model.js?v=20261211110940';
-import { go, cur } from '../../core/router.js?v=20261211110940';
-import { flush } from '../../core/autosave.js?v=20261211110940';
-import { openNote } from '../model.js?v=20261211110940';
+import { state, save } from '../../core/store.js?v=20261211114152';
+import { kejadianAcaraPadaTanggal, labelWaktuAcara, normalisasiAcara, timestampDariDinding } from '../kalender-acara-murni.js?v=20261211114152';
+import { benturanJadwal, normalisasiBlokJadwal, ringkasanPekan, tafsirAcaraCepat } from '../kalender-produktivitas-murni.js?v=20261211114152';
+import { esc } from '../../core/dom.js?v=20261211114152';
+import { tugasMendatang, tenggatHariIni, tenggatTodo, sisaWaktu, chipTenggat, jadwalUlang, ulangSetelahCentang, uraiTugas } from '../pengingat.js?v=20261211114152';
+import { kuadranTugas, jatuhPada } from '../kalender.js?v=20261211114152';
+import { bangunIcs, uraiIcs, barisTodoDariAcara } from '../ics.js?v=20261211114152';
+import { rowFor } from './row.js?v=20261211114152';
+import { terlihat } from '../kunci.js?v=20261211114152';
+import { t as tr, bahasaSekarang } from '../../core/i18n.js?v=20261211114152';
+import { hariBerjurnal } from '../jurnal-tanggal.js?v=20261211114152';
+import { toast } from '../../core/toast.js?v=20261211114152';
+import { htmlPengaturanPengingat } from '../kalender-pengingat.js?v=20261211114152';
+import { touch, makeNote } from '../note-model.js?v=20261211114152';
+import { go, cur } from '../../core/router.js?v=20261211114152';
+import { flush } from '../../core/autosave.js?v=20261211114152';
+import { openNote } from '../model.js?v=20261211114152';
+import { konfirmasiSheet } from '../sheet.js?v=20261211114152';
 
 const aktif = () => state.notes.filter(n => !n.archived && !n.deletedAt && terlihat(n));
 const awalHari = ms => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
@@ -83,7 +84,7 @@ export function bukaEditAcara(id) {
   if (cur === 'task') go('task');
 };
 
-export function pindahAcaraKalender(id, targetMs) {
+export async function pindahAcaraKalender(id, targetMs) {
   const index=state.acaraKalender.findIndex(a=>a.id===id), asal=state.acaraKalender[index];
   if(!asal||!Number.isFinite(Number(targetMs)))return false;
   const target=isoHari(Number(targetMs)), awal=asal.sepanjangHari?asal.tanggalMulai:bagianZona(asal.mulai,asal.zonaWaktu).tanggal;
@@ -98,19 +99,35 @@ export function pindahAcaraKalender(id, targetMs) {
     baru.selesai=timestampDariDinding(geserIso(b.tanggal),b.jam,asal.zonaWaktu);
     if(baru.mulai===null||baru.selesai===null)return toast(tr('Waktu acara tidak valid pada tanggal tujuan'));
   }
-  if(!window.confirm(`${tr('Pindahkan acara')} “${asal.judul}” ke ${judulTanggal(Number(targetMs),{day:'numeric',month:'long',year:'numeric'})}?`))return false;
-  baru.diubah=Date.now();state.acaraKalender[index]=baru;save();if(cur==='task')go('task');
-  toast(tr('Acara dipindahkan'),{label:tr('Urungkan'),cb:()=>{state.acaraKalender[index]=asal;save();if(cur==='task')go('task');}});
+  const ok=await konfirmasiSheet({
+    ikon:'i-cal',
+    judul:tr('Pindahkan acara'),
+    pesan:`${tr('Pindahkan acara')} “${asal.judul}” ke ${judulTanggal(Number(targetMs),{day:'numeric',month:'long',year:'numeric'})}?`,
+    teksOk:tr('Pindahkan'),
+  });
+  if(!ok)return false;
+  const curIdx=state.acaraKalender.findIndex(a=>a.id===id);
+  if(curIdx<0)return false;
+  baru.diubah=Date.now();state.acaraKalender[curIdx]=baru;save();if(cur==='task')go('task');
+  toast(tr('Acara dipindahkan'),{label:tr('Urungkan'),cb:()=>{const i=state.acaraKalender.findIndex(a=>a.id===id);if(i>=0){state.acaraKalender[i]=asal;save();if(cur==='task')go('task');}}});
   return true;
 }
 
-export function kecualikanKejadianKalender(id,tanggal) {
+export async function kecualikanKejadianKalender(id,tanggal) {
   const i=state.acaraKalender.findIndex(a=>a.id===id),asal=state.acaraKalender[i];
   if(!asal?.pengulangan||!/^\d{4}-\d{2}-\d{2}$/.test(String(tanggal)))return false;
   const daftar=[...(asal.pengulangan.kecuali||[])];if(daftar.includes(tanggal))return false;
-  if(!window.confirm(`${tr('Lewati kejadian ini')} “${asal.judul}” pada ${tanggal}?`))return false;
-  state.acaraKalender[i]={...asal,pengulangan:{...asal.pengulangan,kecuali:[...daftar,tanggal]}};save();if(cur==='task')go('task');
-  toast(tr('Kejadian dilewati'),{label:tr('Urungkan'),cb:()=>{state.acaraKalender[i]=asal;save();if(cur==='task')go('task');}});return true;
+  const ok=await konfirmasiSheet({
+    ikon:'i-cal',
+    judul:tr('Lewati kejadian ini'),
+    pesan:`${tr('Lewati kejadian ini')} “${asal.judul}” pada ${tanggal}?`,
+    teksOk:tr('Lewati'),
+  });
+  if(!ok)return false;
+  const curIdx=state.acaraKalender.findIndex(a=>a.id===id);
+  if(curIdx<0)return false;
+  state.acaraKalender[curIdx]={...asal,pengulangan:{...asal.pengulangan,kecuali:[...daftar,tanggal]}};save();if(cur==='task')go('task');
+  toast(tr('Kejadian dilewati'),{label:tr('Urungkan'),cb:()=>{const k=state.acaraKalender.findIndex(a=>a.id===id);if(k>=0){state.acaraKalender[k]=asal;save();if(cur==='task')go('task');}}});return true;
 }
 
 export function hapusAcaraKalender(id) {
@@ -401,7 +418,7 @@ const formBlokJadwalHtml = daftar => {
     <button class="btn btn-pri" type="submit">${tr('Simpan blok jadwal')}</button>
   </form></details>`;
 };
-export function simpanBlokJadwal(form) {
+export async function simpanBlokJadwal(form) {
   const data=new FormData(form),tipe=data.get('tipe'),zonaWaktu=String(data.get('zonaWaktu')||zonaLokal());
   const mulai=timestampDariDinding(data.get('tanggalMulai'),data.get('jamMulai'),zonaWaktu),selesai=timestampDariDinding(data.get('tanggalAkhir'),data.get('jamAkhir'),zonaWaktu);
   let source={};
@@ -415,7 +432,17 @@ export function simpanBlokJadwal(form) {
   const blok=normalisasiBlokJadwal({tipe,judul:source.judul,mulai,selesai,zonaWaktu,...(tipe==='tugas'?{noteId:source.noteId,blockId:source.blockId}:{})});
   if(!blok){toast(tr('Periksa judul, tugas, tanggal, dan rentang waktu blok'));return false;}
   const benturan=benturanJadwal({mulai:blok.mulai,selesai:blok.selesai,zonaWaktu:blok.zonaWaktu},{acara:state.acaraKalender||[],blok:state.blokKalender||[]});
-  if(benturan.length){const sebab=benturan.slice(0,5).map(x=>`• ${x.judul} (${new Date(x.mulai).toLocaleTimeString(localeKalender(),{hour:'2-digit',minute:'2-digit'})})`).join('\n');if(!window.confirm(`${tr('Benturan jadwal ditemukan')}\n${sebab}\n${tr('Tidak ada agenda yang dipindahkan otomatis. Tetap simpan blok ini?')}`))return false;}
+  if(benturan.length){
+    const sebab=benturan.slice(0,5).map(x=>`• ${x.judul} (${new Date(x.mulai).toLocaleTimeString(localeKalender(),{hour:'2-digit',minute:'2-digit'})})`).join('\n');
+    const ok=await konfirmasiSheet({
+      ikon:'i-warn',
+      judul:tr('Benturan jadwal ditemukan'),
+      pesan:tr('Tidak ada agenda yang dipindahkan otomatis. Tetap simpan blok ini?'),
+      detail:sebab,
+      teksOk:tr('Tetap simpan'),
+    });
+    if(!ok)return false;
+  }
   state.blokKalender=state.blokKalender||[];state.blokKalender.push(blok);save();if(cur==='task')go('task');toast(tr('Blok jadwal disimpan'));return true;
 }
 export function hapusBlokJadwal(id) {

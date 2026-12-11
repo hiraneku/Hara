@@ -15,25 +15,44 @@
      plus Lipat semua / Buka semua;
    - di Mode Baca, mengetuk area chevron di kiri heading juga melipat. */
 
-import { state } from '../core/store.js?v=20261211110940';
-import { onAfterRender, cur } from '../core/router.js?v=20261211110940';
-import { docEl } from './editor/caret.js?v=20261211110940';
-import { modeBacaBerlaku } from './mode-baca.js?v=20261211110940';
+import { state } from '../core/store.js?v=20261211114152';
+import { onAfterRender, cur } from '../core/router.js?v=20261211114152';
+import { docEl } from './editor/caret.js?v=20261211114152';
+import { modeBacaBerlaku } from './mode-baca.js?v=20261211114152';
 
 const KUNCI = 'hara.lipat.v1';
 const MAKS_CATATAN = 300;
 const MAKS_HEADING = 200;
 
+let _lipatRaw;
+let _lipatCache = {};
+
 function bacaPeta() {
   try {
-    const v = JSON.parse(localStorage.getItem(KUNCI) || '{}');
-    return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
-  } catch (e) { return {}; }
+    const raw = localStorage.getItem(KUNCI);
+    if (raw === _lipatRaw) return _lipatCache;
+    const v = raw ? JSON.parse(raw) : {};
+    _lipatCache = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+    _lipatRaw = raw;
+    return _lipatCache;
+  } catch (e) {
+    _lipatRaw = undefined;
+    _lipatCache = {};
+    return _lipatCache;
+  }
 }
 
 function tulisPeta(peta) {
-  try { localStorage.setItem(KUNCI, JSON.stringify(peta)); }
-  catch (e) { /* mode privat: lipatan hanya berlaku selama sesi */ }
+  const salin = { ...peta };
+  try {
+    const raw = JSON.stringify(salin);
+    localStorage.setItem(KUNCI, raw);
+    _lipatRaw = raw;
+    _lipatCache = salin;
+  } catch (e) {
+    /* mode privat: lipatan hanya berlaku selama sesi */
+    _lipatRaw = undefined;
+  }
 }
 
 export function daftarLipat(noteId = state.openId) {
@@ -44,7 +63,7 @@ export function daftarLipat(noteId = state.openId) {
 
 export function setIdTerlipat(noteId, ids) {
   if (!noteId) return;
-  const peta = bacaPeta();
+  const peta = { ...bacaPeta() };
   const bersih = Array.from(new Set((Array.isArray(ids) ? ids : []).filter(x => typeof x === 'string' && x)))
     .slice(0, MAKS_HEADING);
   if (bersih.length) peta[noteId] = bersih;

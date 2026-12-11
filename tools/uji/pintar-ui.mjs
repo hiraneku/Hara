@@ -70,22 +70,25 @@ oke('S2c tag tidak ditulis ke catatan terkunci', !(s2c.tagsManual||[]).length);
 aksi.tambahTagManual('s2b',s2b.tagsManual[0]);
 oke('S2d tag ganda tidak ditambahkan dua kali', s2b.tagsManual.length===1);
 
-/* S3 · tangkap cepat (palette) */
-const promptAsli=w.prompt;
-w.prompt=()=> 'besok jam 3 sore rapat tim';
+/* S3 · tangkap cepat (palette → dialog lembar .sh tanpa window.prompt) */
 siapkan([mkNote('s3a','Lain','isi')],'s3a');
-cari('pintar-tangkap').jalan();
-w.prompt=promptAsli;
+const pTangkap = cari('pintar-tangkap').jalan();
+await sleep(10);
+const dlgIn = d.querySelector('.sh-dlg-wrap [data-dlg-in]');
+oke('S3a0 tangkap cepat membuka dialog lembar .sh (bukan window.prompt)', !!dlgIn);
+if (dlgIn) { dlgIn.value = 'besok jam 3 sore rapat tim'; klik(d.querySelector('.sh-dlg-wrap [data-dlg-ok]')); }
+await pTangkap;
 await sleep(20);
 const baru=state.notes[0];
 const todo=baru && (baru.blocks||[]).find(b=>b.type==='todo');
 oke('S3a tangkap cepat membuat catatan dengan to-do', !!todo && /rapat tim/.test(todo.content||''), JSON.stringify(baru&&baru.blocks));
 oke('S3b toast menampilkan jam 15:00', /15:00/.test(d.getElementById('toast')?.textContent||''), d.getElementById('toast')?.textContent);
-w.prompt=()=>null;
 const jumlahSebelum=state.notes.length;
-cari('pintar-tangkap').jalan();
-w.prompt=promptAsli;
-oke('S3c batal (prompt null) tidak membuat catatan', state.notes.length===jumlahSebelum);
+const pBatal = cari('pintar-tangkap').jalan();
+await sleep(10);
+klik(d.querySelector('.sh-dlg-wrap [data-dlg-batal]'));
+await pBatal;
+oke('S3c batal dialog tidak membuat catatan', state.notes.length===jumlahSebelum);
 
 /* S4 · tinjauan mingguan */
 siapkan([

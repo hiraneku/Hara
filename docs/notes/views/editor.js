@@ -1,16 +1,16 @@
 /* Layar editor: judul, properti yang bisa disunting, isi catatan, dan
    panel data (tautan/backlink/mention/graph) di bawahnya. */
-import { state } from '../../core/store.js?v=20261211110940';
-import { findNote } from '../model.js?v=20261211110940';
-import { esc } from '../../core/dom.js?v=20261211110940';
-import { blocksToDom, kelasKertasNote, gayaKertasNote } from '../note-model.js?v=20261211110940';
-import { barisProps } from '../meta-ui.js?v=20261211110940';
-import { t as tr } from '../../core/i18n.js?v=20261211110940';
-import { renderStickersHtml } from '../hamoji.js?v=20261211110940';
-import { renderQuickKeysHtml } from '../editor/blok-generasi-baru.js?v=20261211110940';
-import { renderBarCatatanTerakhirHtml, catatRiwayatBuka, cssSampul } from '../navigasi-fokus.js?v=20261211110940';
-import { belajarBuka, belajarTutup } from '../belajar-materi.js?v=20261211110940';
-import { jurnalBarHtml } from '../harian.js?v=20261211110940';
+import { state } from '../../core/store.js?v=20261211114152';
+import { findNote } from '../model.js?v=20261211114152';
+import { esc } from '../../core/dom.js?v=20261211114152';
+import { blocksToDom, kelasKertasNote, gayaKertasNote } from '../note-model.js?v=20261211114152';
+import { barisProps } from '../meta-ui.js?v=20261211114152';
+import { t as tr } from '../../core/i18n.js?v=20261211114152';
+import { renderStickersHtml } from '../hamoji.js?v=20261211114152';
+import { renderQuickKeysHtml } from '../editor/blok-generasi-baru.js?v=20261211114152';
+import { renderBarCatatanTerakhirHtml, catatRiwayatBuka, cssSampul } from '../navigasi-fokus.js?v=20261211114152';
+import { belajarBuka, belajarTutup } from '../belajar-materi.js?v=20261211114152';
+import { jurnalBarHtml } from '../harian.js?v=20261211114152';
 
 export function editorView() {
 const n=findNote(state.openId)||state.notes[0];
@@ -24,21 +24,23 @@ const n=findNote(state.openId)||state.notes[0];
  const body=`<div class="ed-doc${kelasKertasDoc ? ' ' + kelasKertasDoc : ''}"${gayaKertasDoc ? ` style="${gayaKertasDoc}"` : ''} contenteditable="true" spellcheck="false"
    data-ph="${tr('Mulai menulis. Coba ketik **tebal** atau # judul')}">${inner}</div>`;
  const bgSampul = n.cover ? cssSampul(n.cover) : '';
+ const recentHtml = renderBarCatatanTerakhirHtml();
  return `${belajarBuka()}<div class="ed">
-  ${renderBarCatatanTerakhirHtml()}
-  <div class="ed-cover" id="ed-cover"${bgSampul ? ` style="background:${bgSampul}"` : ' hidden'}></div>
-  <div class="ed-aksi" id="ed-aksi-isi" role="group" aria-label="${tr('Kendali baca')}">
-    <button type="button" class="ea-b" data-et="kecil" aria-label="${tr('Perkecil teks bacaan')}" title="${tr('Perkecil teks bacaan')}">A−</button>
-    <span class="ea-v" id="ed-ukur" aria-hidden="true">16px</span>
-    <button type="button" class="ea-b" data-et="besar" aria-label="${tr('Perbesar teks bacaan')}" title="${tr('Perbesar teks bacaan')}">A+</button>
-    <span class="ea-sep" aria-hidden="true"></span>
-    <button type="button" class="ea-b ea-ico et-cari" data-et="cari" aria-label="${tr('Cari di dalam catatan')}" title="${tr('Cari di dalam catatan (mode baca)')}"><svg class="ico"><use href="#i-search"/></svg></button>
-    <button type="button" class="ea-b ea-ico" data-et="ganti" aria-label="${tr('Cari & ganti')}" title="${tr('Cari & ganti')}"><svg class="ico"><use href="#i-rename"/></svg></button>
-    <button type="button" class="ea-b ea-ico" data-et="dafis" aria-label="${tr('Daftar isi catatan')}" title="${tr('Daftar isi — lompat ke heading')}"><svg class="ico"><use href="#i-list"/></svg></button>
-    <button type="button" class="ea-b ea-ico" data-et="fokus-tulis" aria-label="${tr('Mode fokus menulis & target kata')}" title="${tr('Mode fokus menulis & target kata')}"><svg class="ico"><use href="#i-target"/></svg></button>
-    <button type="button" class="ea-b ea-ico" data-et="zen" aria-label="${tr('Mode fokus')}" aria-pressed="false" title="${tr('Mode fokus — sembunyikan semua kecuali catatan')}"><svg class="ico"><use href="#i-zen"/></svg></button>
+  <div class="ed-top-row${recentHtml ? ' has-rec' : ''}">
+    ${recentHtml}
+    <div class="ed-aksi" id="ed-aksi-isi" role="group" aria-label="${tr('Kendali baca')}">
+      <button type="button" class="ea-b" data-et="kecil" aria-label="${tr('Perkecil teks bacaan')}" title="${tr('Perkecil teks bacaan')}">A−</button>
+      <span class="ea-v" id="ed-ukur" aria-hidden="true">16px</span>
+      <button type="button" class="ea-b" data-et="besar" aria-label="${tr('Perbesar teks bacaan')}" title="${tr('Perbesar teks bacaan')}">A+</button>
+      <span class="ea-sep" aria-hidden="true"></span>
+      <button type="button" class="ea-b ea-ico et-cari" data-et="cari" aria-label="${tr('Cari di dalam catatan')}" title="${tr('Cari di dalam catatan (mode baca)')}"><svg class="ico"><use href="#i-search"/></svg></button>
+      <button type="button" class="ea-b ea-ico" data-et="ganti" aria-label="${tr('Cari & ganti')}" title="${tr('Cari & ganti')}"><svg class="ico"><use href="#i-replace"/></svg></button>
+      <button type="button" class="ea-b ea-ico" data-et="dafis" aria-label="${tr('Daftar isi catatan')}" title="${tr('Daftar isi — lompat ke heading')}"><svg class="ico"><use href="#i-list"/></svg></button>
+      <button type="button" class="ea-b ea-ico" data-et="fokus-tulis" aria-label="${tr('Mode fokus menulis & target kata')}" title="${tr('Mode fokus menulis & target kata')}"><svg class="ico"><use href="#i-target"/></svg></button>
+      <button type="button" class="ea-b ea-ico" data-et="zen" aria-label="${tr('Mode fokus')}" aria-pressed="false" title="${tr('Mode fokus — sembunyikan semua kecuali catatan')}"><svg class="ico"><use href="#i-zen"/></svg></button>
+    </div>
   </div>
-  ${renderQuickKeysHtml()}
+  <div class="ed-cover" id="ed-cover"${bgSampul ? ` style="background:${bgSampul}"` : ' hidden'}></div>
   ${jurnalBarHtml(n)}
   <input class="ed-t" value="${esc(n.title)}" placeholder="${tr('Judul')}"
     aria-label="${tr('Judul catatan')}">
@@ -46,6 +48,7 @@ const n=findNote(state.openId)||state.notes[0];
     ${barisProps(n,'pv')}
     <button type="button" class="prop-add" data-prop-add>+ ${tr('properti')}</button>
   </div>
+  ${renderQuickKeysHtml()}
   <div class="blocks">
     ${body}
     <div class="hamoji-stickers-layer" id="hamoji-stickers-layer">

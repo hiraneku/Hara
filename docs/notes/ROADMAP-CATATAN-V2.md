@@ -1,0 +1,75 @@
+# Roadmap Peningkatan Fitur Catatan (Notes V2)
+
+Dokumen ini mencatat hasil audit menyeluruh modul **Catatan** (`docs/notes/`, ~33.893 LOC) lintas 6 aspek utama beserta rencana implementasi bertahap dalam **4 Gelombang**, agar setiap peningkatan terdokumentasi rapi, terukur, dan selaras dengan `docs/ARSITEKTUR.md` serta `docs/DESIGN.md`.
+
+---
+
+## Ringkasan 6 Aspek Audit
+
+1. **UX & Discoverability**
+   - Menu `···` catatan (`menus/note-menu.js`) memuat 29 item datar dalam satu daftar panjang → perlu direstrukturisasi menjadi bottom sheet `.sh` dengan baris aksi cepat (Quick Actions) dan pengelompokan jelas.
+   - Bagian atas editor (`views/editor.js`) dapat menumpuk hingga 5–6 bar di atas judul → perlu konsolidasi strip utilitas agar ruang tulis lega dan tenang.
+   - Daftar catatan (`views/list.js`) menampilkan kartu to-do `Belum selesai` terbuka penuh yang mendorong catatan jauh ke bawah, belum ada pencarian cepat inline, dan mode Grid belum mendukung pilih-banyak (`Pilih`).
+   - Masih tersisa pemanggilan dialog native `window.prompt` / `window.confirm` / `window.alert` di `pdf/penampil.js`, `pintar-aksi.js`, `sinkronisasi-ui.js`, `views/tugas.js`, dan `ekstensi-api.js` (memblokir thread & terasa kaku di Android WebView).
+   - Ketidaksesuaian ikon di beberapa titik (`slash.js` Memo suara pakai `#i-bell`, `note-menu.js` TTS pakai `#i-bulb` & Templat pakai `#i-copy`, sidebar/sheet Musik pakai `#i-note`).
+   - Fitur pintar lokal (`pintar-aksi.js`, dikte, aturan otomatis, dashboard) masih tersembunyi di Command Palette.
+
+2. **Performa & Startup**
+   - `kunci.js` (`punyaKunci`, `terlihat`, `terkunciAktif`, `credTerdaftar`) melakukan `JSON.parse(localStorage.getItem(...))` sinkron di setiap pengecekan per catatan (ribuan parse per render pada ratusan catatan); pola serupa ada di `lipat-bagian.js` dan `aturan.js`.
+   - `views/list.js` menghitung jumlah catatan per ruang dengan kompleksitas $O(\text{ruang} \times \text{catatan})$ serta mem-parse HTML to-do berulang di setiap render.
+   - `notes/index.js` mengimpor statis ~50 modul sekunder berat (`hamoji.js`, `hamoji-gambar.js`, `sketsa.js`, `pdf/penampil.js`, `data-io.js`, `belajar-materi.js`, `ujian.js`, `dashboard.js`, sinkronisasi/kolaborasi/statistik) sehingga menambah waktu boot awal di Android WebView.
+   - Daftar panjang memakai load-more 40 baris, belum virtualisasi penuh untuk ribuan catatan.
+
+3. **Keamanan & Privasi**
+   - `kunci.js` saat ini baru berupa kunci antarmuka (isi tetap tersimpan polos di IndexedDB). Perlu integrasi enkripsi AES-GCM-256 (`core/kunci-data.js`), KDF PBKDF2 untuk PIN/frasa, pembatasan percobaan salah (rate limit), kunci pemulihan, dan kunci otomatis saat idle / `visibilitychange`.
+
+4. **Mekanika Editor**
+   - Tabel ramah layar sentuh (`editor/blok-modern.js`), sorotan sintaksis & tombol salin blok kode yang lebih baik, live-preview + keypad simbol rumus matematika (`editor/blok-generasi-baru.js`), transklusi blok inline `![[Judul#^id]]`, drag-and-drop sentuh dengan garis jatuh & haptik, navigasi keyboard penuh, dan pratinjau draf pemulihan crash.
+
+5. **Media, PDF, OCR & Belajar**
+   - Sketsa vektor yang bisa diedit ulang + tekanan stylus (`editor/sketsa.js`).
+   - Memo suara dengan waveform, kecepatan putar, timestamp, dan catatan transkrip (`editor/perekam-suara.js`).
+   - Penampil PDF dengan gulir vertikal kontinu & pinch-to-zoom (`pdf/penampil.js`).
+   - Pengindeksan teks hasil OCR ke pencarian global.
+   - Penjadwalan Spaced Repetition (SRS) ringan untuk flashcard & ujian (`kartu.js`, `ujian.js`).
+   - Penambatan stiker Hamoji ke `data-bid` blok agar posisi stabil di berbagai lebar layar (`hamoji.js`).
+
+6. **Pencarian, Organisasi & Integrasi Native Android**
+   - Lompat langsung & sorot blok yang cocok dari hasil pencarian; chip filter satu ketuk.
+   - Ganti nama / gabung tag massal & dukungan tag bersarang (`#kerja/proyek`).
+   - Pengelola pohon ruang/folder, sunting inline di Kanban & tabel properti.
+   - Android `ACTION_SEND` Share Sheet, sinkronisasi WebDAV via `CapacitorHttp` di Android, ekspor PDF native, dan pemecahan berkas monolitik (`index.js`, `hamoji.js`, `sketsa.js`, `blok-*.js`).
+
+---
+
+## Rencana 4 Gelombang
+
+### Gelombang 1 — Pondasi UX, Performa Cepat & Konsistensi UI *(Bagian Pertama — Selesai)*
+- [x] **1.1 Cache `localStorage` hot-path**: in-memory cache bervalidasi di `docs/notes/kunci.js` (`punyaKunci`, `credTerdaftar`), `docs/notes/lipat-bagian.js`, dan `docs/notes/aturan.js` — hilangkan `JSON.parse` berulang di loop render.
+- [x] **1.2 Optimasi `docs/notes/views/list.js`**: ubah hitungan jumlah catatan per ruang dari $O(R \times N)$ menjadi $O(N + R \cdot \text{depth})$, dan memoize ekstraksi teks polos `belumSelesai`.
+- [x] **1.3 Restrukturisasi Menu `···` (`docs/notes/menus/note-menu.js`)**: ubah 29 item datar menjadi bottom sheet `.sh` dengan baris Aksi Cepat 4 ikon di atas, kontrol ukuran/baca kompak, dan kelompok terstruktur (Tampilan & Organisasi, Alat & Produktivitas, Ekspor & Riwayat, Arsip & Hapus).
+- [x] **1.4 Merapikan Bagian Atas Editor (`docs/notes/views/editor.js`)**: konsolidasikan `.recent-bar` & `.ed-aksi` dalam satu baris strip atas yang tenang di layar lebar, rampingkan header & letakkan `.qk-strip` lebih harmonis di dekat area tulis.
+- [x] **1.5 Merapikan Daftar Catatan (`docs/notes/views/list.js`, `row.js`, `index.js`)**:
+  - Kartu to-do `Belum selesai` dibuat **collapsible** (ringkas default dengan lencana jumlah + pratinjau tugas pertama, status buka/tutup tersimpan).
+  - Tambahkan **pencarian cepat inline** (`#notes-q`) yang memfilter daftar secara instan tanpa melompatkan kursor dan tetap menghormati catatan terkunci.
+  - Aktifkan dukungan **Pilih banyak** (`Pilih`) & tata letak aksi cepat yang rapi di **Mode Grid**.
+- [x] **1.6 Ganti semua `prompt` / `confirm` / `alert` native**: tambahkan helper overlay sheet `.sh` (`konfirmasiSheet`, `inputSheet`, `infoSheet`) di `docs/notes/sheet.js` (`z-index` di atas PDF viewer & popup) dan migrasikan `pdf/penampil.js`, `pintar-aksi.js`, `sinkronisasi-ui.js`, `views/tugas.js`, dan `ekstensi-api.js` (dengan fallback Node headless untuk tes unit murni).
+- [x] **1.7 Perbaiki ikon tidak cocok**: `#i-mic` (Memo suara), `#i-table` (Tabel), `#i-clip` (Lampiran), `#i-volume` (TTS), `#i-tpl` (Simpan sebagai templat), `#i-history` (Riwayat versi), `#i-replace` (Cari & ganti), dan `#i-music` (Musik di sidebar & sheet).
+
+### Gelombang 2 — Code-Splitting & Startup Cepat
+- [ ] Lazy-load modul sekunder berat dari `docs/notes/index.js` memakai dynamic `import()` (`hamoji.js`, `hamoji-gambar.js`, `sketsa.js`, `pdf/penampil.js`, `data-io.js`, `belajar-materi.js`, `ujian.js`, `dashboard.js`, `sinkronisasi-ui.js`, `kolaborasi-ui.js`, `statistik.js`).
+- [ ] Pecah modul monolitik (`notes/index.js`, `hamoji.js`, `sketsa.js`) menjadi modul terfokus.
+- [ ] Virtualisasi jendela (windowed rendering) untuk daftar dengan >200 catatan.
+
+### Gelombang 3 — Kedalaman Editor, Media, PDF & Belajar
+- [ ] Sketsa vektor yang bisa disunting ulang + sensitivitas tekanan stylus (`editor/sketsa.js`).
+- [ ] Live preview + keypad simbol matematika yang lebih kaya (`editor/blok-generasi-baru.js`).
+- [ ] Penampil PDF gulir kontinu vertikal + pinch-to-zoom (`pdf/penampil.js`).
+- [ ] Indeksasi hasil OCR ke pencarian global + lompat & sorot blok cocok dari hasil cari.
+- [ ] Penjadwalan SRS ringan di flashcard & persiapan ujian (`kartu.js`, `ujian.js`).
+- [ ] Peningkatan tabel mobile, blok kode (bahasa/highlight), memo suara (waveform/timestamp), dan penambatan stiker Hamoji ke `data-bid`.
+
+### Gelombang 4 — Keamanan Nyata, Organisasi Lanjut & Native Android
+- [ ] Enkripsi isi catatan terkunci menggunakan AES-GCM-256 (`core/kunci-data.js`), PBKDF2, rate limit, recovery key, dan auto-lock saat idle / berpindah aplikasi.
+- [ ] Ganti nama / gabung tag massal, tag bersarang (`#induk/anak`), pengelola pohon ruang, dan sunting inline Kanban/tabel properti.
+- [ ] Integrasi Android Share Sheet (`ACTION_SEND`), WebDAV via `CapacitorHttp` di Android, dan ekspor PDF native.

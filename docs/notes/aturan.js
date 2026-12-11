@@ -1,16 +1,34 @@
-import { state, save, onAfterSave } from '../core/store.js?v=20261211110940';
-import { bacaKv, tulisKv } from '../core/db-catatan.js?v=20261211110940';
-import { terlihat } from './kunci.js?v=20261211110940';
-import { t as tr } from '../core/i18n.js?v=20261211110940';
-import { esc } from '../core/dom.js?v=20261211110940';
-import { openPop } from './menus/pop.js?v=20261211110940';
-import { sheet, shAksi } from './sheet.js?v=20261211110940';
-import { normalisasiAturan, semuaTugasSelesai, pratinjauAturan, terapkanPratinjau, urungkanAturan } from './aturan-murni.js?v=20261211110940';
+import { state, save, onAfterSave } from '../core/store.js?v=20261211114152';
+import { bacaKv, tulisKv } from '../core/db-catatan.js?v=20261211114152';
+import { terlihat } from './kunci.js?v=20261211114152';
+import { t as tr } from '../core/i18n.js?v=20261211114152';
+import { esc } from '../core/dom.js?v=20261211114152';
+import { openPop } from './menus/pop.js?v=20261211114152';
+import { sheet, shAksi } from './sheet.js?v=20261211114152';
+import { normalisasiAturan, semuaTugasSelesai, pratinjauAturan, terapkanPratinjau, urungkanAturan } from './aturan-murni.js?v=20261211114152';
 
 const KEY = 'hara.rules.n7.v1', LOG = 'hara.rules.log.v1', BATAS_LOG = 50;
 let aktif = false, guard = false, seen = new Map(), pending = null;
-const bacaRules = () => { try { return normalisasiAturan(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch { return []; } };
-const simpanRules = x => { try { localStorage.setItem(KEY, JSON.stringify(normalisasiAturan(x))); return true; } catch { return false; } };
+let _rulesRaw, _rulesCache = [];
+const bacaRules = () => {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw === _rulesRaw) return _rulesCache;
+    _rulesCache = normalisasiAturan(JSON.parse(raw || '[]'));
+    _rulesRaw = raw;
+    return _rulesCache;
+  } catch { _rulesRaw = undefined; _rulesCache = []; return _rulesCache; }
+};
+const simpanRules = x => {
+  try {
+    const norm = normalisasiAturan(x);
+    const raw = JSON.stringify(norm);
+    localStorage.setItem(KEY, raw);
+    _rulesRaw = raw;
+    _rulesCache = norm;
+    return true;
+  } catch { _rulesRaw = undefined; return false; }
+};
 async function bacaLog() { try { const x = await bacaKv(LOG); return Array.isArray(x) ? x : []; } catch { return []; } }
 async function tulisLog(log) { try { await tulisKv(LOG, log.slice(0, BATAS_LOG)); } catch {} }
 const idBaru = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);

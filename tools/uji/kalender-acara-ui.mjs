@@ -99,8 +99,10 @@ noteUji.blocks[0].meta.checked=true;const blokTersimpanId=state.blokKalender[0].
 check('menyelesaikan tugas mempertahankan dan menandai riwayat blok',state.blokKalender.length===1&&state.blokKalender[0].id===blokTersimpanId&&d.querySelector('.kal-blok')?.textContent.includes('blok tetap tersimpan'));
 const fFokus=d.querySelector('[data-kal-blok-form]');fFokus.querySelector('[name=tipe]').value='fokus';fFokus.querySelector('[name=judul]').value='Focus conflict';
 fFokus.querySelector('[name=tanggalMulai]').value=iso;fFokus.querySelector('[name=tanggalAkhir]').value=iso;fFokus.querySelector('[name=jamMulai]').value='10:30';fFokus.querySelector('[name=jamAkhir]').value='11:00';fFokus.querySelector('[name=zonaWaktu]').value='Asia/Makassar';
-let konfirmasiBenturan='';w.confirm=msg=>{konfirmasiBenturan=msg;return true;};const acaraMulaiSebelum=state.acaraKalender[0].mulai;
-fFokus.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await sleep();
+const acaraMulaiSebelum=state.acaraKalender[0].mulai;
+fFokus.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await sleep(20);
+const konfirmasiBenturan=d.querySelector('.sh-dlg-wrap')?.textContent||'';
+klik(d.querySelector('.sh-dlg-wrap [data-dlg-ok]'));await sleep(20);
 check('konflik dijelaskan sebelum simpan dan tidak memindahkan acara otomatis',konfirmasiBenturan.includes('Design review')&&konfirmasiBenturan.includes('Tidak ada agenda yang dipindahkan otomatis')&&state.acaraKalender[0].mulai===acaraMulaiSebelum&&state.blokKalender.some(b=>b.tipe==='fokus'));
 klik(d.querySelector('[data-kal-mode="minggu"]'));await sleep();
 check('tampilan minggu memuat ringkasan agenda, blok belum terjadwal, dan benturan',!!d.querySelector('.kal-ringkasan-pekan')&&d.querySelector('.kal-ringkasan-pekan').textContent.includes('Ringkasan pekan'));
@@ -132,10 +134,10 @@ const modelAcara = await import(`${root}/docs/notes/kalender-acara-murni.js?v=20
 const hariTarget = [...d.querySelectorAll('[data-kal-drop]')].map(x=>Number(x.dataset.kalDrop)).find(ms=>ms>Number(d.querySelector('.kal-pilih')?.dataset.kalHari));
 const isoTarget = `${new Date(hariTarget).getFullYear()}-${String(new Date(hariTarget).getMonth()+1).padStart(2,'0')}-${String(new Date(hariTarget).getDate()).padStart(2,'0')}`;
 const isoSebelum = `${new Date(Date.now()).getFullYear()}-${String(new Date(Date.now()).getMonth()+1).padStart(2,'0')}-${String(new Date(Date.now()).getDate()).padStart(2,'0')}`;
-w.confirm=()=>true;
 const transfer={value:'',effectAllowed:'',dropEffect:'',setData(_k,v){this.value=v;},getData(){return this.value;}};
 const drag=(type,target)=>{const ev=new w.Event(type,{bubbles:true,cancelable:true});Object.defineProperty(ev,'dataTransfer',{value:transfer});target.dispatchEvent(ev);};
-drag('dragstart',d.querySelector(`[data-kal-seret="${id}"]`));drag('dragover',d.querySelector(`[data-kal-drop="${hariTarget}"]`));drag('drop',d.querySelector(`[data-kal-drop="${hariTarget}"]`));await sleep();
+drag('dragstart',d.querySelector(`[data-kal-seret="${id}"]`));drag('dragover',d.querySelector(`[data-kal-drop="${hariTarget}"]`));drag('drop',d.querySelector(`[data-kal-drop="${hariTarget}"]`));await sleep(20);
+klik(d.querySelector('.sh-dlg-wrap [data-dlg-ok]'));await sleep(20);
 check('seret-lepas acara meminta konfirmasi lalu memindahkan tanggal', modelAcara.acaraPadaTanggal(state.acaraKalender[0],isoTarget));
 klik(d.querySelector('#toast .toast-a'));await sleep();
 check('pindah acara menyediakan aksi urungkan', modelAcara.acaraPadaTanggal(state.acaraKalender[0],isoSebelum));
@@ -156,7 +158,8 @@ const pilihUlang=d.querySelector('[data-kal-tanggal]');pilihUlang.value='2026-07
 const hariDua=d.querySelectorAll('.kal-hari-agenda'),jul6=[...hariDua].find(x=>x.querySelector('[data-kal-hari]')?.dataset.kalHari===String(new Date(2026,6,6).getTime())),isoJul2=String(new Date(2026,6,2).getTime());
 check('agenda menampilkan kejadian ulang pada hari terpilih, bukan sisa pekan dasar',!!jul6?.querySelector('.kal-acara-teks')&&!([...hariDua].some(x=>x.querySelector('[data-kal-hari]')?.dataset.kalHari===isoJul2)));
 check('kejadian ulang tidak terseret sebagai rangkaian utuh secara tidak sengaja',!jul6?.querySelector('[data-kal-seret]')&&!!jul6?.querySelector('[data-kal-kecualikan]'));
-klik(jul6?.querySelector('[data-kal-kecualikan]'));await sleep();
+klik(jul6?.querySelector('[data-kal-kecualikan]'));await sleep(20);
+klik(d.querySelector('.sh-dlg-wrap [data-dlg-ok]'));await sleep(20);
 check('melewati satu kejadian menambahkan tanggal pengecualian tanpa menghapus seri',state.acaraKalender[0].pengulangan.kecuali.includes('2026-07-06')&&!modelAcara.acaraPadaTanggal(state.acaraKalender[0],'2026-07-06')&&state.acaraKalender[0].id==='weekly-ui');
 klik(d.querySelector('#toast .toast-a'));await sleep();
 check('pengecualian satu kejadian dapat diurungkan',!state.acaraKalender[0].pengulangan.kecuali.includes('2026-07-06')&&modelAcara.acaraPadaTanggal(state.acaraKalender[0],'2026-07-06'));

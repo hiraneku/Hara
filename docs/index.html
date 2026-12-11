@@ -7,13 +7,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600&family=Instrument+Serif&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles/tokens.css?v=20261211110940">
-<link rel="stylesheet" href="./styles/base.css?v=20261211110940">
-<link rel="stylesheet" href="./styles/shell.css?v=20261211110940">
-<link rel="stylesheet" href="./styles/notes.css?v=20261211110940">
-<link rel="stylesheet" href="./styles/renamer.css?v=20261211110940">
-<link rel="stylesheet" href="./styles/beranda.css?v=20261211110940">
-<link rel="stylesheet" href="./styles/musik.css?v=20261211110940">
+<link rel="stylesheet" href="./styles/tokens.css?v=20261211114152">
+<link rel="stylesheet" href="./styles/base.css?v=20261211114152">
+<link rel="stylesheet" href="./styles/shell.css?v=20261211114152">
+<link rel="stylesheet" href="./styles/notes.css?v=20261211114152">
+<link rel="stylesheet" href="./styles/renamer.css?v=20261211114152">
+<link rel="stylesheet" href="./styles/beranda.css?v=20261211114152">
+<link rel="stylesheet" href="./styles/musik.css?v=20261211114152">
 </head>
 <body>
 <svg style="display:none">
@@ -105,6 +105,8 @@
 <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6L19 12z"/></symbol>
 <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
 <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/></symbol>
+<symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.8a9 9 0 0 1 0 12.4"/></symbol>
+<symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></symbol>
 </svg>
 
 <div class="app">
@@ -115,7 +117,7 @@
   <button class="nav-i" data-go="rem"><svg class="ico"><use href="#i-bell"/></svg><span data-i18n="Reminder">Reminder</span></button>
   <button class="nav-i" data-go="task"><svg class="ico"><use href="#i-check2"/></svg><span data-i18n="Tugas">Tugas</span></button>
   <button class="nav-i" data-go="renamer"><svg class="ico"><use href="#i-rename"/></svg><span data-i18n="Ganti Nama">Ganti Nama</span></button>
-  <button class="nav-i" data-go="musik"><svg class="ico"><use href="#i-note"/></svg><span data-i18n="Musik">Musik</span></button>
+  <button class="nav-i" data-go="musik"><svg class="ico"><use href="#i-music"/></svg><span data-i18n="Musik">Musik</span></button>
   <div class="nav-sep"></div>
   <button class="nav-i" data-go="search"><svg class="ico"><use href="#i-search"/></svg><span data-i18n="Cari">Cari</span></button>
   <button class="nav-i" data-go="tags"><svg class="ico"><use href="#i-tag"/></svg><span data-i18n="Tag">Tag</span></button>
@@ -149,7 +151,7 @@
   <button class="sheet-i" data-aksi-cepat="fokus"><svg class="ico" style="color:var(--accent)"><use href="#i-clock"/></svg><span data-i18n="Timer fokus">Timer fokus</span></button>
   <button class="sheet-i" data-aksi-cepat="suara"><svg class="ico" style="color:var(--accent)"><use href="#i-music"/></svg><span data-i18n="Suara latar">Suara latar</span></button>
   <button class="sheet-i" data-aksi-cepat="ujian"><svg class="ico" style="color:var(--accent)"><use href="#i-book"/></svg><span data-i18n="Persiapan ujian">Persiapan ujian</span></button>
-  <button class="sheet-i" data-go="musik"><svg class="ico" style="color:var(--accent)"><use href="#i-note"/></svg><span data-i18n="Musik">Musik</span></button>
+  <button class="sheet-i" data-go="musik"><svg class="ico" style="color:var(--accent)"><use href="#i-music"/></svg><span data-i18n="Musik">Musik</span></button>
   <button class="sheet-i" data-go="renamer"><svg class="ico" style="color:var(--accent)"><use href="#i-rename"/></svg><span data-i18n="Ganti Nama Massal">Ganti Nama Massal</span></button>
 </div>
 
@@ -171,6 +173,6 @@
   <button data-go="search"><svg class="ico"><use href="#i-search"/></svg><span data-i18n="Cari">Cari</span></button>
 </nav>
 
-<script type="module" src="./app.js?v=20261211110940"></script>
+<script type="module" src="./app.js?v=20261211114152"></script>
 </body>
 </html>

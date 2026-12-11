@@ -41,7 +41,14 @@ export async function pratinjauAksiEkstensi(extensionId, actionId, notes, noteId
 export async function konfirmasiAksiEkstensi(preview){
  const payload=preview&&issuedPreviews.get(preview);if(!payload)throw new Error('Preview is invalid or already used.');
  const ext=registry.get(preview.extensionId),name=ext?.manifest.name||preview.extensionId;
- const ok=typeof globalThis.confirm==='function'&&globalThis.confirm(`${name} requests ${payload.operations.length} change(s) to ${payload.selected.length} selected note(s). Apply this preview?`);
+ const msg=`${name} requests ${payload.operations.length} change(s) to ${payload.selected.length} selected note(s). Apply this preview?`;
+ let ok=false;
+ if(typeof document!=='undefined'&&document.body){
+   const { konfirmasiSheet }=await import('./sheet.js?v=20261211114152');
+   ok=await konfirmasiSheet({ ikon:'i-warn', judul:name, pesan:msg, teksOk:'Apply' });
+ } else if(typeof globalThis.confirm==='function'){
+   ok=!!globalThis.confirm(msg);
+ }
  if(!ok)return null;const token=Object.freeze({});confirmations.set(token,preview);return token;
 }
 export function terapkanAksiEkstensi(preview, notes, confirmation){

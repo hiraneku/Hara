@@ -2,31 +2,64 @@
 
    Catatan diarsipkan TIDAK tampil di sini (ada di layar Arsip), catatan
    yang dihapus ada di Sampah. Daftar utama bisa difilter per tag lewat
-   chip tag (klik tag di mana pun = buka daftar dengan filter itu). */
-import { state } from '../../core/store.js?v=20261211110940';
-import { esc, tglHari } from '../../core/dom.js?v=20261211110940';
-import { rowFor } from './row.js?v=20261211110940';
-import { stt } from './data.js?v=20261211110940';
-import { tagDariIsi } from '../tags.js?v=20261211110940';
-import { urutkanCatatan, namaUrut, urutSekarang } from '../urut.js?v=20261211110940';
-import { judulJurnalHari } from '../harian.js?v=20261211110940';
-import { terlihat } from '../kunci.js?v=20261211110940';
-import { daftarRuang, ruangAktif, turunanRuang, modeTampilDaftar } from '../ruang.js?v=20261211110940';
-import { t as tr } from '../../core/i18n.js?v=20261211110940';
-import { renderSaringanBarHtml, saringCatatan, saringanAktif } from '../saringan.js?v=20261211110940';
-import { renderKilasBalikHtml } from '../kilas-balik.js?v=20261211110940';
+   chip tag (klik tag di mana pun = buka daftar dengan filter itu),
+   per ruang, per saringan, atau langsung lewat kolom pencarian cepat inline. */
+import { state } from '../../core/store.js?v=20261211114152';
+import { esc, tglHari } from '../../core/dom.js?v=20261211114152';
+import { rowFor } from './row.js?v=20261211114152';
+import { stt } from './data.js?v=20261211114152';
+import { tagDariIsi } from '../tags.js?v=20261211114152';
+import { excerptOf } from '../note-model.js?v=20261211114152';
+import { urutkanCatatan, namaUrut, urutSekarang } from '../urut.js?v=20261211114152';
+import { judulJurnalHari } from '../harian.js?v=20261211114152';
+import { terlihat } from '../kunci.js?v=20261211114152';
+import { daftarRuang, ruangAktif, turunanRuang, modeTampilDaftar } from '../ruang.js?v=20261211114152';
+import { t as tr } from '../../core/i18n.js?v=20261211114152';
+import { renderSaringanBarHtml, saringCatatan, saringanAktif } from '../saringan.js?v=20261211114152';
+import { renderKilasBalikHtml } from '../kilas-balik.js?v=20261211114152';
 
-/* ── "Belum selesai": kumpulan todo yang belum dicentang dari semua
-   catatan aktif. Satu ketukan lompat ke catatan & bloknya. ── */
+/* ── Cache ringan pembersihan HTML untuk to-do (mencegah regex ulang) ── */
+const _polosCache = new Map();
+const POLOS_CACHE_MAKS = 600;
+
 function teksPolos(html) {
-  return (html || '')
+  const s = html || '';
+  if (!s) return '';
+  const ada = _polosCache.get(s);
+  if (ada !== undefined) return ada;
+  const hasil = s
     .replace(/<[^>]*>/g, '')
     .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
     .replace(/[\u200b\u00a0]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (_polosCache.size >= POLOS_CACHE_MAKS) _polosCache.clear();
+  _polosCache.set(s, hasil);
+  return hasil;
 }
-const TODO_MAKS = 150;   /* batas tampil — sisanya tetap ada di catatannya */
 
+const TODO_MAKS = 150;   /* batas tampil — sisanya tetap ada di catatannya */
+const KEY_TODO_BUKA = 'hara.v1.todoDaftarBuka';
+let _todoBukaCache = null;
+
+export function todoDaftarTerbuka() {
+  if (_todoBukaCache !== null) return _todoBukaCache;
+  try { _todoBukaCache = localStorage.getItem(KEY_TODO_BUKA) === '1'; }
+  catch { _todoBukaCache = false; }
+  return _todoBukaCache;
+}
+
+export function setTodoDaftarTerbuka(buka) {
+  _todoBukaCache = !!buka;
+  try { localStorage.setItem(KEY_TODO_BUKA, _todoBukaCache ? '1' : '0'); } catch {}
+  return _todoBukaCache;
+}
+
+export function toggleTodoDaftar() {
+  return setTodoDaftarTerbuka(!todoDaftarTerbuka());
+}
+
+/* ── "Belum selesai": kumpulan todo yang belum dicentang dari semua
+   catatan aktif. Satu ketukan lompat ke catatan & bloknya. ── */
 export const belumSelesai = daftar =>
   daftar.filter(n => terlihat(n))
   .map(n => ({
@@ -41,26 +74,61 @@ export const belumSelesai = daftar =>
   .slice(0, 12)
   .flatMap(x => x.items.slice(0, TODO_MAKS).map(i => ({ n: x.n, ...i })));
 
-const kartuTodo = daftar =>
-  `<div class="sec" style="margin-top:6px"><h2>${tr('Belum selesai')}</h2></div>
-  <div class="card">${daftar.map(i => `
-    <div class="trowe-wrap">
-      <button type="button" class="tobox-btn" data-todo-cek="${esc(i.n.id)}" data-todo-bid="${esc(i.bid)}"
-        title="${tr('Tandai selesai')}" aria-label="${tr('Tandai selesai')}">
-        <svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>
-      </button>
-      <button class="row trowe" data-todo-lompat="${i.n.id}" data-todo-bid="${i.bid}"
-        title="${tr('Buka di catatan')} «${esc(i.n.title || tr('Tanpa judul'))}»">
-        <div class="row-b">
-          <div class="row-t">${esc(i.teks)}</div>
-          <div class="row-s">${esc(i.n.title || tr('Tanpa judul'))}</div>
-        </div>
-      </button>
-    </div>`).join('')}
-  </div>`;
+const kartuTodo = daftar => {
+  const buka = todoDaftarTerbuka();
+  const pratinjau = daftar[0]?.teks || '';
+  return `<section class="todo-card${buka ? ' open' : ''}" data-todo-kartu>
+    <button type="button" class="todo-hd" data-todo-lipat aria-expanded="${buka ? 'true' : 'false'}">
+      <span class="todo-hd-ico" aria-hidden="true"><svg class="ico"><use href="#i-check2"/></svg></span>
+      <span class="todo-hd-main">
+        <span class="todo-hd-top">
+          <span class="todo-hd-t">${tr('Belum selesai')}</span>
+          <span class="chip chip-a">${daftar.length}</span>
+        </span>
+        ${pratinjau ? `<span class="todo-prev">${esc(pratinjau)}</span>` : ''}
+      </span>
+      <svg class="ico todo-chev" aria-hidden="true"><use href="#i-chev"/></svg>
+    </button>
+    <div class="card todo-body"${buka ? '' : ' hidden'}>${daftar.map(i => `
+      <div class="trowe-wrap">
+        <button type="button" class="tobox-btn" data-todo-cek="${esc(i.n.id)}" data-todo-bid="${esc(i.bid)}"
+          title="${tr('Tandai selesai')}" aria-label="${tr('Tandai selesai')}">
+          <svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>
+        </button>
+        <button class="row trowe" data-todo-lompat="${i.n.id}" data-todo-bid="${i.bid}"
+          title="${tr('Buka di catatan')} «${esc(i.n.title || tr('Tanpa judul'))}»">
+          <div class="row-b">
+            <div class="row-t">${esc(i.teks)}</div>
+            <div class="row-s">${esc(i.n.title || tr('Tanpa judul'))}</div>
+          </div>
+        </button>
+      </div>`).join('')}
+    </div>
+  </section>`;
+};
 
 /* Catatan yang muncul di daftar utama: belum diarsip & belum dihapus. */
 const aktif = () => state.notes.filter(n => !n.archived && !n.deletedAt);
+
+/* ── Pencarian cepat inline pada layar daftar catatan ── */
+let kueriDaftar = '';
+
+export const kueriDaftarSekarang = () => kueriDaftar;
+export function setKueriDaftar(q) {
+  kueriDaftar = String(q || '').slice(0, 120);
+}
+
+function cocokKueriDaftar(n, kata) {
+  if (!kata.length) return true;
+  /* Catatan terkunci tidak boleh dibocorkan lewat saringan teks cepat */
+  if (!terlihat(n)) return false;
+  const hay = [
+    n.title || '',
+    (n.tags || []).map(t => '#' + t).join(' '),
+    excerptOf(n) || '',
+  ].join(' ').toLowerCase();
+  return kata.every(k => hay.includes(k));
+}
 
 /* cache tag + tag turunan dari isi — filter tidak pernah ketinggalan.
    Untuk catatan terkunci yang belum dibuka di sesi ini, isi tidak
@@ -77,9 +145,10 @@ const overline = teks => `<div class="overline" style="margin:0 0 8px">${teks}</
 
 /* `geser`: baris di daftar penuh (catatan / arsip) mendapat aksi sapuan
    D21; beranda & hasil cari memakai baris polos. */
-const kartu = (daftar, geser) => {
+const kartu = (daftar, geser, sorot) => {
   const isGrid = geser === 'utama' && modeTampilDaftar() === 'grid';
-  return `<div class="card${isGrid ? ' card-grid' : ''}">${daftar.map(n => rowFor(n, isGrid ? null : geser)).join('')}</div>`;
+  const opsi = sorot && sorot.length ? { sorot } : undefined;
+  return `<div class="card${isGrid ? ' card-grid' : ''}">${daftar.map(n => rowFor(n, isGrid ? null : geser, opsi)).join('')}</div>`;
 };
 
 export const homeView = () => {
@@ -134,8 +203,11 @@ export function pasangMuatLebih(onMuat) {
   pengamatMuat.observe(el);
 }
 
-export const notesView = () => {
-  const semuaAktif = aktif();
+/* Bangun bagian isi daftar di bawah ruang-bar & bar pencarian cepat.
+   Dipisah agar ketikan di #notes-q hanya mengganti #notes-body tanpa
+   kehilangan fokus input atau menggambar ulang pill ruang. */
+export function renderIsiDaftarNotes(semuaAktifArg) {
+  const semuaAktif = semuaAktifArg || aktif();
   let daftar = semuaAktif;
   const rg = ruangAktif();
   if (rg) { const ruangTermasuk = turunanRuang(rg); daftar = daftar.filter(n => ruangTermasuk.has(n.folderId)); }
@@ -143,49 +215,33 @@ export const notesView = () => {
   if (tag) daftar = daftar.filter(n => punyaTag(n, tag));
   daftar = saringCatatan(daftar);
   const sfAktif = saringanAktif();
+  const qTrim = kueriDaftar.trim();
+  const kataCari = qTrim ? qTrim.toLowerCase().split(/\s+/).filter(Boolean) : [];
+  if (kataCari.length) daftar = daftar.filter(n => cocokKueriDaftar(n, kataCari));
+
   const diSampah = state.notes.filter(n => n.deletedAt).length;
-  const ruangList = daftarRuang();
   const isGrid = modeTampilDaftar() === 'grid';
 
   const pin = urutkanCatatan(daftar.filter(n => n.pinned));
   const lain = urutkanCatatan(daftar.filter(n => !n.pinned));
 
-  /* batas tampil: reset bila keadaan filter/urut/ruang/tampilan berubah */
-  const kunci = JSON.stringify([rg || '', tag || '', sfAktif || null, urutSekarang(), modeTampilDaftar()]);
+  /* batas tampil: reset bila keadaan filter/urut/ruang/tampilan/kueri berubah */
+  const kunci = JSON.stringify([rg || '', tag || '', sfAktif || null, qTrim, urutSekarang(), modeTampilDaftar()]);
   if (kunci !== kunciBatas) { kunciBatas = kunci; batasDaftar = LANGKAH_DAFTAR; }
   idDaftarPenuh = [...pin, ...lain].map(n => n.id);
   const pinTampil = pin.slice(0, batasDaftar);
   const lainTampil = lain.slice(0, Math.max(0, batasDaftar - pin.length));
   const sisa = daftar.length - pinTampil.length - lainTampil.length;
 
-  return `<div class="page">
-  <div class="ruang-bar" role="tablist" aria-label="${tr('Ruang catatan')}">
-    <button type="button" class="ruang-pill${!rg ? ' on' : ''}" data-ruang-pilih="">
-      <span>${tr('Semua')}</span><span class="ruang-n">${semuaAktif.length}</span>
-    </button>
-    ${(() => {
-      const urut = []; const lihat = new Set();
-      const jalan = (induk, level) => ruangList.filter(x => (x.parentId || null) === induk).forEach(x => {
-        if (lihat.has(x.id)) return; lihat.add(x.id); urut.push({ ruang: x, level }); jalan(x.id, level + 1);
-      });
-      jalan(null, 0); ruangList.forEach(x => { if (!lihat.has(x.id)) { urut.push({ ruang: x, level: 0 }); jalan(x.id, 1); } });
-      return urut.map(({ ruang: r, level }) => {
-        const termasuk = turunanRuang(r.id, ruangList);
-        const jml = semuaAktif.filter(n => termasuk.has(n.folderId)).length;
-        return `<button type="button" class="ruang-pill${rg === r.id ? ' on' : ''}" data-ruang-pilih="${esc(r.id)}" style="--ruang-level:${level}" aria-label="${esc((level ? 'Sub-ruang: ' : '') + r.nama)}">
-          <span>${level ? '↳ ' : ''}${esc(r.nama)}</span><span class="ruang-n">${jml}</span>
-        </button>`;
-      }).join('');
-    })()}
-    <button type="button" class="ruang-pill ruang-add" data-ruang-tambah title="${tr('Buat ruang / folder baru')}">+ ${tr('Ruang')}</button>
-  </div>
-  ${renderSaringanBarHtml()}
-  ${!semuaAktif.length && !tag && !sfAktif
+  const todoList = qTrim ? [] : belumSelesai(daftar);
+
+  return `
+  ${!semuaAktif.length && !tag && !sfAktif && !qTrim
     ? `<div class="empty" style="padding:30px 20px"><h3>${tr('Belum ada catatan')}</h3>
         <p>${tr('Catatan yang kamu tulis akan muncul di sini. Mulai dari yang pertama.')}</p>
         <button class="btn btn-pri" data-act2="new">${tr('Tulis catatan')}</button></div>`
     : ''}
-  ${semuaAktif.length > 0 && !daftar.length && rg && !tag && !sfAktif
+  ${semuaAktif.length > 0 && !daftar.length && rg && !tag && !sfAktif && !qTrim
     ? `<div class="empty" style="padding:26px 20px"><h3>${tr('Ruang ini masih kosong')}</h3>
         <p>${tr('Buka catatan mana pun lalu pilih menu ··· → Pindahkan ke ruang, atau tulis catatan baru di sini.')}</p>
         <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
@@ -200,17 +256,25 @@ export const notesView = () => {
       <button type="button" class="tf-x" data-tag-x aria-label="${tr('Hapus filter tag')}"><svg class="ico"><use href="#i-x"/></svg></button>
     </div>`
     : ''}
-  ${daftar.length === 0 && sfAktif && !tag
+  ${daftar.length === 0 && qTrim
+    ? `<div class="empty" style="padding:28px 20px"><h3>${tr('Tidak ada yang cocok dengan "{q}"', { q: esc(qTrim) })}</h3>
+        <p>${tr('Coba kata kunci lain, atau buka pencarian penuh untuk mencari seluruh isi blok.')}</p>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <button type="button" class="btn btn-sec" data-nq-bersih>${tr('Bersihkan pencarian')}</button>
+          <button type="button" class="btn btn-pri" data-go="search">${tr('Pencarian penuh')}</button>
+        </div></div>`
+    : ''}
+  ${daftar.length === 0 && sfAktif && !tag && !qTrim
     ? `<div class="empty" style="padding:30px 20px"><h3>${tr('Tidak ada catatan untuk koleksi ini')}</h3>
         <p>${tr('Coba kata kunci lain, atau hapus saringan supaya semua catatan tampil lagi.')}</p>
         <button class="btn btn-sec" data-sf-bersih>${tr('Hapus filter saringan')}</button></div>`
     : ''}
-  ${daftar.length === 0 && tag
+  ${daftar.length === 0 && tag && !qTrim
     ? `<div class="empty" style="padding:30px 20px"><h3>${tr('Tidak ada catatan ber-tag ini')}</h3>
         <p>${tr('Tulis #{tag} di catatan mana pun — chip tag di baris daftar menyinkronkannya otomatis.', { tag: esc(tag) })}</p>
         <button class="btn btn-sec" data-act2="new">${tr('Tulis catatan')}</button></div>`
     : ''}
-  ${(() => { const t = belumSelesai(daftar); return t.length ? kartuTodo(t) : ''; })()}
+  ${todoList.length ? kartuTodo(todoList) : ''}
   <div class="list-bar">
     <button type="button" class="urut-chip" data-urut-buka aria-haspopup="menu"
       title="${tr('Urutkan daftar catatan')}"><svg class="ico"><use href="#i-sort"/></svg>${tr('Urut:')}
@@ -222,13 +286,13 @@ export const notesView = () => {
       <svg class="ico"><use href="#i-tpl"/></svg>${tr('Properti')}</button>
     <button type="button" class="urut-chip" data-buka-graf title="${tr('Peta jaringan catatan interaktif')}">
       <svg class="ico"><use href="#i-graph"/></svg>${tr('Graf')}</button>
-    ${daftar.length && !isGrid ? `<button type="button" class="urut-chip" data-pilih-buka
+    ${daftar.length ? `<button type="button" class="urut-chip" data-pilih-buka
       title="${tr('Pilih beberapa catatan — bisa juga dengan menahan satu baris')}">
       <svg class="ico"><use href="#i-check2"/></svg>${tr('Pilih')}</button>` : ''}
   </div>
-  ${renderKilasBalikHtml(daftar)}
-  ${pinTampil.length ? overline(tr('Disematkan')) + kartu(pinTampil, 'utama') : ''}
-  ${lainTampil.length ? (pinTampil.length ? overline(tr('Lainnya')) : '') + kartu(lainTampil, 'utama') : ''}
+  ${qTrim ? '' : renderKilasBalikHtml(daftar)}
+  ${pinTampil.length ? overline(tr('Disematkan')) + kartu(pinTampil, 'utama', kataCari) : ''}
+  ${lainTampil.length ? (pinTampil.length ? overline(tr('Lainnya')) : '') + kartu(lainTampil, 'utama', kataCari) : ''}
   ${sisa > 0 ? `<div class="muat-lebih" data-muat-lebih>
     <button type="button" class="btn btn-sec" data-muat-tombol>${tr('Muat {n} lagi', { n: Math.min(sisa, LANGKAH_DAFTAR) })}</button>
     <span class="muat-n">${tr('{n} dari {t} ditampilkan', { n: daftar.length - sisa, t: daftar.length })}</span>
@@ -241,6 +305,55 @@ export const notesView = () => {
     <span class="sep"></span>
     <button type="button" class="ft-btn" data-go="trash" title="${tr('Catatan yang dihapus — otomatis dibuang setelah 30 hari')}">
       <svg class="ico"><use href="#i-trash"/></svg>${tr('Sampah')}${diSampah ? ' ' + diSampah : ''}</button>
+  </div>`;
+}
+
+export const notesView = () => {
+  const semuaAktif = aktif();
+  const rg = ruangAktif();
+  const ruangList = daftarRuang();
+
+  /* Hitung jumlah catatan per ruang dalam satu lintasan O(N + R*depth) */
+  const hitungPerFolder = new Map();
+  for (const n of semuaAktif) {
+    if (n.folderId) hitungPerFolder.set(n.folderId, (hitungPerFolder.get(n.folderId) || 0) + 1);
+  }
+
+  return `<div class="page">
+  <div class="ruang-bar" role="tablist" aria-label="${tr('Ruang catatan')}">
+    <button type="button" class="ruang-pill${!rg ? ' on' : ''}" data-ruang-pilih="">
+      <span>${tr('Semua')}</span><span class="ruang-n">${semuaAktif.length}</span>
+    </button>
+    ${(() => {
+      const urut = []; const lihat = new Set();
+      const jalan = (induk, level) => ruangList.filter(x => (x.parentId || null) === induk).forEach(x => {
+        if (lihat.has(x.id)) return; lihat.add(x.id); urut.push({ ruang: x, level }); jalan(x.id, level + 1);
+      });
+      jalan(null, 0); ruangList.forEach(x => { if (!lihat.has(x.id)) { urut.push({ ruang: x, level: 0 }); jalan(x.id, 1); } });
+      return urut.map(({ ruang: r, level }) => {
+        const termasuk = turunanRuang(r.id, ruangList);
+        let jml = 0;
+        for (const id of termasuk) jml += hitungPerFolder.get(id) || 0;
+        return `<button type="button" class="ruang-pill${rg === r.id ? ' on' : ''}" data-ruang-pilih="${esc(r.id)}" style="--ruang-level:${level}" aria-label="${esc((level ? 'Sub-ruang: ' : '') + r.nama)}">
+          <span>${level ? '↳ ' : ''}${esc(r.nama)}</span><span class="ruang-n">${jml}</span>
+        </button>`;
+      }).join('');
+    })()}
+    <button type="button" class="ruang-pill ruang-add" data-ruang-tambah title="${tr('Buat ruang / folder baru')}">+ ${tr('Ruang')}</button>
   </div>
+  ${semuaAktif.length ? `<div class="nq-bar" role="search">
+    <svg class="ico nq-ico" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" id="notes-q" class="nq-in" value="${esc(kueriDaftar)}"
+      placeholder="${esc(tr('Saring catatan cepat…'))}" aria-label="${esc(tr('Saring catatan cepat'))}"
+      autocomplete="off" spellcheck="false">
+    <button type="button" class="nq-x" data-nq-bersih aria-label="${esc(tr('Bersihkan pencarian'))}"${kueriDaftar ? '' : ' hidden'}>
+      <svg class="ico"><use href="#i-x"/></svg>
+    </button>
+    <button type="button" class="nq-adv" data-go="search" title="${esc(tr('Pencarian penuh & riwayat'))}" aria-label="${esc(tr('Pencarian penuh'))}">
+      <svg class="ico"><use href="#i-filter"/></svg>
+    </button>
+  </div>` : ''}
+  ${renderSaringanBarHtml()}
+  <div id="notes-body">${renderIsiDaftarNotes(semuaAktif)}</div>
   </div>`;
 };
