@@ -7,95 +7,22 @@
  * #6 Blok Lampiran Berkas Offline (/file — simpan PDF/dokumen ke IndexedDB blobs + unduh/buka)
  */
 
-import { docEl, ensureCaret, caretEnd, curBlock } from './caret.js?v=20261211140230';
-import { makeBlock, blockToHtml, elToBlock, duplicateBlock, newBlockId } from '../note-model.js?v=20261211140230';
-import { setBlock, setCallout, moveBlock, pastikanKolomAkhir, renumber } from './blocks.js?v=20261211140230';
-import { openPop, closeAll } from '../menus/pop.js?v=20261211140230';
-import { refresh, saveNow } from './cleanup.js?v=20261211140230';
-import { snap } from './history.js?v=20261211140230';
-import { simpanBlob, ambilBlob, ukuranTerbaca } from '../../core/blobs.js?v=20261211140230';
-import { state } from '../../core/store.js?v=20261211140230';
-import { modeBacaBerlaku } from '../mode-baca.js?v=20261211140230';
-import { toast } from '../../core/toast.js?v=20261211140230';
-import { esc } from '../../core/dom.js?v=20261211140230';
-import { bersihKutipan, tanggalDiambil, escHtml } from '../tautan-murni.js?v=20261211140230';
-import { t as tr } from '../../core/i18n.js?v=20261211140230';
-import { muatPenampilPdf } from '../lazy-loader.js?v=20261211140230';
-
-const SIMBOL_MATH = {
-  '\\alpha': 'α', '\\beta': 'β', '\\gamma': 'γ', '\\delta': 'δ', '\\epsilon': 'ε',
-  '\\zeta': 'ζ', '\\eta': 'η', '\\theta': 'θ', '\\lambda': 'λ', '\\mu': 'μ',
-  '\\xi': 'ξ', '\\pi': 'π', '\\rho': 'ρ', '\\sigma': 'σ', '\\tau': 'τ',
-  '\\phi': 'φ', '\\psi': 'ψ', '\\omega': 'ω', '\\Gamma': 'Γ', '\\Delta': 'Δ',
-  '\\Lambda': 'Λ', '\\Pi': 'Π', '\\Sigma': '∑', '\\Phi': 'Φ', '\\Psi': 'Ψ',
-  '\\Omega': 'Ω', '\\infty': '∞', '\\pm': '±', '\\mp': '∓', '\\times': '×',
-  '\\cdot': '·', '\\div': '÷', '\\neq': '≠', '\\leq': '≤', '\\geq': '≥',
-  '\\approx': '≈', '\\equiv': '≡', '\\sim': '∼', '\\propto': '∝',
-  '\\rightarrow': '→', '\\leftarrow': '←', '\\to': '→',
-  '\\Rightarrow': '⇒', '\\Leftarrow': '⇐', '\\Leftrightarrow': '⇔',
-  '\\sum': '∑', '\\prod': '∏', '\\int': '∫', '\\oint': '∮', '\\partial': '∂', '\\nabla': '∇',
-  '\\in': '∈', '\\notin': '∉', '\\subset': '⊂', '\\subseteq': '⊆', '\\cup': '∪', '\\cap': '∩',
-  '\\forall': '∀', '\\exists': '∃', '\\therefore': '∴', '\\because': '∵',
-  '\\angle': '∠', '\\perp': '⊥', '\\parallel': '∥', '\\deg': '°',
-  '\\lfloor': '⌊', '\\rfloor': '⌋', '\\lceil': '⌈', '\\rceil': '⌉',
-  '\\lim': 'lim', '\\sin': 'sin', '\\cos': 'cos', '\\tan': 'tan', '\\log': 'log', '\\ln': 'ln',
-};
-
-/** Render ekspresi TeX ringan menjadi HTML tipografi matematika 100% offline & aman XSS. */
-export function renderRumusMatematika(mentah) {
-  let s = esc(String(mentah || '').trim());
-  if (!s) return `<span class="math-empty">${esc(tr('Ketuk untuk mengisi rumus…'))}</span>`;
-
-  /* Teks tegak: \text{...} */
-  s = s.replace(/\\text\{([^{}]*)\}/g, '<span class="math-txt">$1</span>');
-
-  /* Matriks sederhana dengan tanda kurung sesuai jenisnya */
-  s = s.replace(/\\begin\{(p|b|v)?matrix\}([\s\S]*?)\\end\{(?:p|b|v)?matrix\}/g, (_, jenis, isi) => {
-    const baris = isi.trim().split(/\\\\/).map(r =>
-      `<tr>${r.split('&').map(c => `<td>${c.trim()}</td>`).join('')}</tr>`
-    ).join('');
-    const tbl = `<table class="math-mat">${baris}</table>`;
-    if (jenis === 'p') return `<span class="math-delim">(</span>${tbl}<span class="math-delim">)</span>`;
-    if (jenis === 'b') return `<span class="math-delim">[</span>${tbl}<span class="math-delim">]</span>`;
-    if (jenis === 'v') return `<span class="math-delim">|</span>${tbl}<span class="math-delim">|</span>`;
-    return tbl;
-  });
-
-  /* Koefisien binomial: \binom{n}{k} */
-  s = s.replace(/\\binom\{([^{}]+)\}\{([^{}]+)\}/g,
-    '<span class="math-binom"><span class="mb-d">(</span><span class="mb-s"><span>$1</span><span>$2</span></span><span class="mb-d">)</span></span>');
-
-  /* Vektor & garis atas: \vec{x}, \overline{x} */
-  s = s.replace(/\\vec\{([^{}]+)\}/g, '<span class="math-vec">$1</span>');
-  s = s.replace(/\\overline\{([^{}]+)\}/g, '<span class="math-over">$1</span>');
-
-  /* Pangkat & Subskrip lebih dulu agar tidak menyisakan kurung kurawal di dalam akar/pecahan */
-  s = s.replace(/\^\{([^{}]+)\}/g, '<sup>$1</sup>');
-  s = s.replace(/_\{([^{}]+)\}/g, '<sub>$1</sub>');
-  s = s.replace(/\^([a-zA-Z0-9+\-]+)/g, '<sup>$1</sup>');
-  s = s.replace(/_([a-zA-Z0-9+\-]+)/g, '<sub>$1</sub>');
-
-  /* Akar pangkat-n: \sqrt[n]{isi} dan akar kuadrat: \sqrt{isi} */
-  for (let i = 0; i < 2; i++) {
-    s = s.replace(/\\sqrt\[([^\]]+)\]\{([^{}]+)\}/g,
-      '<span class="math-sqrt"><sup class="ms-n">$1</sup><span class="ms-v">√</span><span class="ms-b">$2</span></span>');
-    s = s.replace(/\\sqrt\{([^{}]+)\}/g,
-      '<span class="math-sqrt"><span class="ms-v">√</span><span class="ms-b">$1</span></span>');
-  }
-
-  /* Pecahan bersarang hingga 3 lapis: \frac{pembilang}{penyebut} */
-  for (let i = 0; i < 3; i++) {
-    s = s.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g,
-      '<span class="math-frac"><span class="mf-num">$1</span><span class="mf-den">$2</span></span>');
-  }
-
-  /* Simbol Yunani & operator */
-  const urutKunci = Object.keys(SIMBOL_MATH).sort((a, b) => b.length - a.length);
-  for (const k of urutKunci) {
-    s = s.split(k).join(SIMBOL_MATH[k]);
-  }
-  return s;
-}
+import { docEl, ensureCaret, caretEnd, curBlock } from './caret.js?v=20261211140952';
+import { makeBlock, blockToHtml, elToBlock, duplicateBlock, newBlockId } from '../note-model.js?v=20261211140952';
+import { setBlock, setCallout, moveBlock, pastikanKolomAkhir, renumber } from './blocks.js?v=20261211140952';
+import { openPop, closeAll } from '../menus/pop.js?v=20261211140952';
+import { refresh, saveNow } from './cleanup.js?v=20261211140952';
+import { snap } from './history.js?v=20261211140952';
+import { simpanBlob, ambilBlob, ukuranTerbaca } from '../../core/blobs.js?v=20261211140952';
+import { state } from '../../core/store.js?v=20261211140952';
+import { modeBacaBerlaku } from '../mode-baca.js?v=20261211140952';
+import { toast } from '../../core/toast.js?v=20261211140952';
+import { esc } from '../../core/dom.js?v=20261211140952';
+import { bersihKutipan, tanggalDiambil, escHtml } from '../tautan-murni.js?v=20261211140952';
+import { t as tr } from '../../core/i18n.js?v=20261211140952';
+import { muatPenampilPdf } from '../lazy-loader.js?v=20261211140952';
+import { renderRumusMatematika, KEYPAD_RUMUS_TABS } from './rumus-render.js?v=20261211140952';
+export { renderRumusMatematika };
 
 function sisipElemenBlok(blk) {
   const d = docEl();
@@ -132,52 +59,8 @@ export function insertMathBlock(expr = 'E = mc^{2}') {
 
 export function bukaDialogRumus(elExisting = null) {
   const nilaiAwal = elExisting ? (elExisting.getAttribute('data-expr') || '') : '';
-  const KATEGORI = {
-    aljabar: [
-      ['\\frac{}{}', 'a/b'],
-      ['\\sqrt{}', '√x'],
-      ['\\sqrt[3]{}', '∛x'],
-      ['^{2}', 'x²'],
-      ['_{i}', 'xᵢ'],
-      ['\\pm ', '±'],
-      ['\\times ', '×'],
-      ['\\div ', '÷'],
-      ['\\leq ', '≤'],
-      ['\\geq ', '≥'],
-      ['\\neq ', '≠'],
-      ['\\approx ', '≈'],
-    ],
-    kalkulus: [
-      ['\\sum_{i=1}^{n}', '∑'],
-      ['\\prod_{i=1}^{n}', '∏'],
-      ['\\int_{a}^{b}', '∫'],
-      ['\\lim_{x \\to 0}', 'lim'],
-      ['\\partial ', '∂'],
-      ['\\nabla ', '∇'],
-      ['\\infty', '∞'],
-      ['\\Rightarrow ', '⇒'],
-      ['\\Leftrightarrow ', '⇔'],
-      ['\\in ', '∈'],
-      ['\\forall ', '∀'],
-      ['\\therefore ', '∴'],
-    ],
-    yunani: [
-      ['\\alpha', 'α'],
-      ['\\beta', 'β'],
-      ['\\gamma', 'γ'],
-      ['\\theta', 'θ'],
-      ['\\lambda', 'λ'],
-      ['\\pi', 'π'],
-      ['\\sigma', 'σ'],
-      ['\\Delta', 'Δ'],
-      ['\\Omega', 'Ω'],
-      ['\\vec{}', 'v⃗'],
-      ['\\binom{n}{k}', '(n/k)'],
-      ['\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}', '[M]'],
-    ],
-  };
   let katAktif = 'aljabar';
-  const renderTombolKat = kat => (KATEGORI[kat] || KATEGORI.aljabar).map(([ins, lbl]) =>
+  const renderTombolKat = kat => (KEYPAD_RUMUS_TABS[kat] || KEYPAD_RUMUS_TABS.aljabar).map(([ins, lbl]) =>
     `<button type="button" class="math-kbtn" data-math-ins="${esc(ins)}">${esc(lbl)}</button>`
   ).join('');
 
@@ -664,10 +547,10 @@ export function bindBlokGenerasiBaru() {
       const k = qk.dataset.qk;
       if (k === 'jam') sisipCapJamSekarang();
       else if (k === 'calc') {
-        import('../alat-cerdas.js?v=20261211140230').then(m => m.cobaHitungInlineSekarang(true));
+        import('../alat-cerdas.js?v=20261211140952').then(m => m.cobaHitungInlineSekarang(true));
       }
       else if (k === 'teks') {
-        import('../alat-cerdas.js?v=20261211140230').then(m => m.bukaAlatTeksPintar());
+        import('../alat-cerdas.js?v=20261211140952').then(m => m.bukaAlatTeksPintar());
       }
       else if (k === 'blok') bukaMenuAksiBlok();
     }

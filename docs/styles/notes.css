@@ -3413,5 +3413,25 @@ body.sedang-pilih .card.card-grid .row .pinx{display:none}
 .cari-op-chip:hover{border-color:var(--accent);color:var(--text)}
 .cari-op-chip.on{background:var(--accent-weak);border-color:var(--accent);color:var(--accent);font-weight:600}
 
+/* ════════ GELOMBANG 6: TOMBOL KE ATAS & PANDUAN PINTASAN KEYBOARD ════════ */
+.ed-top-btn{position:fixed;right:18px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:66;
+  width:42px;height:42px;border-radius:999px;display:grid;place-items:center;
+  background:var(--surface);color:var(--text);border:1px solid var(--border-strong);
+  box-shadow:0 6px 18px rgba(0,0,0,.16);cursor:pointer;touch-action:manipulation;
+  transition:transform .16s var(--ease-out),background-color .14s var(--ease-out)}
+.ed-top-btn[hidden]{display:none!important}
+.ed-top-btn:hover{background:var(--accent-weak);color:var(--accent);border-color:var(--accent)}
+.ed-top-btn:active{transform:scale(.92)}
+@media print{.ed-top-btn{display:none!important}}
+
+.kb-help-sec{margin:0 0 14px}
+.kb-help-h{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--faint);margin:0 0 6px 2px}
+.kb-help-row{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:8px 10px;border-radius:10px;background:var(--sunken);margin-bottom:5px;font-size:13px}
+.kb-key{flex:none;padding:3px 8px;border-radius:7px;border:1px solid var(--border-strong);
+  background:var(--surface);font-family:var(--mono);font-size:11.5px;color:var(--text);white-space:nowrap}
+
+
 
 

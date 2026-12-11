@@ -12,250 +12,36 @@
  *    - Pembaruan warna langsung (live update) ke stiker yang sedang dipilih di kanvas
  */
 
-import { state } from '../core/store.js?v=20261211140230';
-import { touch } from './note-model.js?v=20261211140230';
-import { saveSoon } from './editor/cleanup.js?v=20261211140230';
-import { openPop, closeAll } from './menus/pop.js?v=20261211140230';
-import { esc } from '../core/dom.js?v=20261211140230';
-import { toast } from '../core/toast.js?v=20261211140230';
-import { t as tr } from '../core/i18n.js?v=20261211140230';
-import { ensureCaret, sel, docEl } from './editor/caret.js?v=20261211140230';
-import { refresh } from './editor/cleanup.js?v=20261211140230';
-import { normalizeWarna, hslKeRgb } from './editor/warna.js?v=20261211140230';
-import { WARNA_UMUM, hexKeHsl, hslKeHex } from './menus/warna.js?v=20261211140230';
-import { bukaStudioGambar } from './hamoji-gambar.js?v=20261211140230';
+import { state } from '../core/store.js?v=20261211140952';
+import { touch } from './note-model.js?v=20261211140952';
+import { saveSoon } from './editor/cleanup.js?v=20261211140952';
+import { openPop, closeAll } from './menus/pop.js?v=20261211140952';
+import { esc } from '../core/dom.js?v=20261211140952';
+import { toast } from '../core/toast.js?v=20261211140952';
+import { t as tr } from '../core/i18n.js?v=20261211140952';
+import { ensureCaret, sel, docEl } from './editor/caret.js?v=20261211140952';
+import { refresh } from './editor/cleanup.js?v=20261211140952';
+import { normalizeWarna, hslKeRgb } from './editor/warna.js?v=20261211140952';
+import { WARNA_UMUM, hexKeHsl, hslKeHex } from './menus/warna.js?v=20261211140952';
+import { bukaStudioGambar } from './hamoji-gambar.js?v=20261211140952';
 
 const STORAGE_MODE_KEY = 'hara.hamoji.mode';
 import {
   muatCustomHamoji, setDaftarCustomHamoji,
   hitungJangkarStiker, ukurBlokEditor, selaraskanPosisiStiker,
-} from './hamoji-ringan.js?v=20261211140230';
+} from './hamoji-ringan.js?v=20261211140952';
 export { muatCustomHamoji, setDaftarCustomHamoji };
 const STORAGE_CUSTOM_KEY = 'hara.hamoji.custom';
 const STORAGE_COLOR_KEY = 'hara.hamoji.color';
 
-/* ── Pustaka Vektor SVG Moji Kustom Orisinal (40 Varian Persis Gambar Referensi Pinterest) ── */
-export const HAMOJI_STICKER_SVGS = {
-  // Baris 1
-  // 1. (♡ v ♡)
-  c1: `<svg viewBox="0 0 88 32" class="hamoji-svg-stk"><text x="8" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 28 22 C 20 16 20 10.5 24 9 C 26.5 8 28 10 28 10 C 28 10 29.5 8 32 9 C 36 10.5 36 16 28 22 Z" fill="none" stroke="#ff3b69" stroke-width="2" stroke-linejoin="round"/><path d="M 40.5 16 L 44 21 L 47.5 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 60 22 C 52 16 52 10.5 56 9 C 58.5 8 60 10 60 10 C 60 10 61.5 8 64 9 C 68 10.5 68 16 60 22 Z" fill="none" stroke="#ff3b69" stroke-width="2" stroke-linejoin="round"/><text x="80" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 2. (≥ ∇ ≤)
-  c2: `<svg viewBox="0 0 88 32" class="hamoji-svg-stk"><text x="8" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 22 10.5 L 34 15.5 L 22 20.5 M 22 23.5 L 34 23.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 38 14 L 50 14 L 44 22 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M 66 10.5 L 54 15.5 L 66 20.5 M 54 23.5 L 66 23.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="80" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 3. (♡ ‾́ 3 ‾́ ♡)
-  c3: `<svg viewBox="0 0 104 32" class="hamoji-svg-stk"><text x="7" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 19 22 C 14.5 18 14.5 13.5 17 12 C 18.5 11 19 12.5 19 12.5 C 19 12.5 19.5 11 21 12 C 23.5 13.5 23.5 18 19 22 Z" fill="#ff69b4"/><path d="M 27 13 L 40 13 M 36 11 L 39 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M 48 11.5 Q 55 11.5 55 15.5 Q 52 16 50 16 Q 52 16 55 16.5 Q 55 20.5 48 20.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M 64 13 L 77 13 M 73 11 L 76 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M 85 22 C 80.5 18 80.5 13.5 83 12 C 84.5 11 85 12.5 85 12.5 C 85 12.5 85.5 11 87 12 C 89.5 13.5 89.5 18 85 22 Z" fill="#ff69b4"/><text x="97" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 4. (> ω <)
-  c4: `<svg viewBox="0 0 88 32" class="hamoji-svg-stk"><text x="8" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 22 10 L 32 15 L 22 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 36 15.5 Q 36 21.5 40 21.5 Q 44 21.5 44 17.5 Q 44 21.5 48 21.5 Q 52 21.5 52 15.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M 66 10 L 56 15 L 66 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><text x="80" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 5. ( ˚ ▱ ˚ )
-  c5: `<svg viewBox="0 0 96 32" class="hamoji-svg-stk"><text x="7" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><ellipse cx="19" cy="18" rx="5" ry="3.5" fill="rgba(255, 105, 180, 0.75)"/><circle cx="31" cy="15" r="3" fill="currentColor"/><path d="M 42 12.5 L 54 12.5 L 53 21.5 L 41 21.5 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="65" cy="15" r="3" fill="currentColor"/><ellipse cx="77" cy="18" rx="5" ry="3.5" fill="rgba(255, 105, 180, 0.75)"/><text x="89" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // Baris 2
-  // 6. (// ˆ ▽ ˆ //)
-  c6: `<svg viewBox="0 0 104 32" class="hamoji-svg-stk"><text x="7" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 17 21 L 20 13 M 22 21 L 25 13" stroke="#ff69b4" stroke-width="2" stroke-linecap="round"/><path d="M 30 17 Q 36 9 42 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 46 14.5 L 58 14.5 L 52 23 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M 62 17 Q 68 9 74 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 83 21 L 86 13 M 88 21 L 91 13" stroke="#ff69b4" stroke-width="2" stroke-linecap="round"/><text x="97" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 7. (^ ‿ ^)
-  c7: `<svg viewBox="0 0 88 32" class="hamoji-svg-stk"><text x="8" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 22 17 L 28 11 L 34 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 37 17 Q 44 24 51 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 54 17 L 60 11 L 66 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><text x="80" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 8. (^ --- ^)
-  c8: `<svg viewBox="0 0 92 32" class="hamoji-svg-stk"><text x="8" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 22 17 L 28 11 L 34 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 38 17.5 L 42.5 17.5 M 44.5 17.5 L 49 17.5 M 51 17.5 L 55.5 17.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 58 17 L 64 11 L 70 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><text x="84" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 9. (♡ ₃ ♡)
-  c9: `<svg viewBox="0 0 88 32" class="hamoji-svg-stk"><text x="8" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 28 22 C 20 16 20 10.5 24 9 C 26.5 8 28 10 28 10 C 28 10 29.5 8 32 9 C 36 10.5 36 16 28 22 Z" fill="none" stroke="#ff3b69" stroke-width="2" stroke-linejoin="round"/><path d="M 41 13 Q 46.5 13 46.5 16 Q 44 16.5 42 16.5 Q 44 16.5 46.5 17 Q 46.5 20.5 41 20.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M 60 22 C 52 16 52 10.5 56 9 C 58.5 8 60 10 60 10 C 60 10 61.5 8 64 9 C 68 10.5 68 16 60 22 Z" fill="none" stroke="#ff3b69" stroke-width="2" stroke-linejoin="round"/><text x="80" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 10. (> 👅 <)
-  c10: `<svg viewBox="0 0 88 32" class="hamoji-svg-stk"><text x="8" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 21 10 L 31 15 L 21 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 37 15 Q 44 20 51 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M 40.5 16.5 Q 40.5 24.5 44 24.5 Q 47.5 24.5 47.5 16.5 Z" fill="#ff5376" stroke="currentColor" stroke-width="1.6"/><path d="M 67 10 L 57 15 L 67 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><text x="80" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // Baris 3
-  // 11. ( blush > ‿ < blush )
-  c11: `<svg viewBox="0 0 96 32" class="hamoji-svg-stk"><text x="7" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><ellipse cx="19" cy="18" rx="5" ry="3.5" fill="rgba(255, 105, 180, 0.75)"/><path d="M 26 10 L 36 15 L 26 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 41 16.5 Q 48 23 55 16.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M 70 10 L 60 15 L 70 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="77" cy="18" rx="5" ry="3.5" fill="rgba(255, 105, 180, 0.75)"/><text x="89" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 12. (^ ӧ ^)
-  c12: `<svg viewBox="0 0 88 32" class="hamoji-svg-stk"><text x="8" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 22 17 L 28 11 L 34 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="44" cy="18.5" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="41.5" cy="11.5" r="1.2" fill="currentColor"/><circle cx="46.5" cy="11.5" r="1.2" fill="currentColor"/><path d="M 54 17 L 60 11 L 66 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><text x="80" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 13. (♡„ 3 ♡)
-  c13: `<svg viewBox="0 0 92 32" class="hamoji-svg-stk"><text x="8" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 26 22 C 18 16 18 10.5 22 9 C 24.5 8 26 10 26 10 C 26 10 27.5 8 30 9 C 34 10.5 34 16 26 22 Z" fill="none" stroke="#ff3b69" stroke-width="2" stroke-linejoin="round"/><path d="M 34.5 19 L 33 24 M 38 19 L 36.5 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M 44 11.5 Q 51 11.5 51 15.5 Q 48 16 46 16 Q 48 16 51 16.5 Q 51 20.5 44 20.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M 66 22 C 58 16 58 10.5 62 9 C 64.5 8 66 10 66 10 C 66 10 67.5 8 70 9 C 74 10.5 74 16 66 22 Z" fill="none" stroke="#ff3b69" stroke-width="2" stroke-linejoin="round"/><text x="84" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 14. (* ^ ᴗ ^ *)
-  c14: `<svg viewBox="0 0 96 32" class="hamoji-svg-stk"><text x="7" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 19 10 Q 19 16 24 16 Q 19 16 19 22 Q 19 16 14 16 Q 19 16 19 10 Z" fill="#f59e0b"/><path d="M 27 17 L 33 11 L 39 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 43 16 Q 48 22 53 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M 57 17 L 63 11 L 69 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 77 10 Q 77 16 82 16 Q 77 16 77 22 Q 77 16 72 16 Q 77 16 77 10 Z" fill="#f59e0b"/><text x="89" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 15. (♡ ∇ ♡)
-  c15: `<svg viewBox="0 0 88 32" class="hamoji-svg-stk"><text x="8" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 28 22 C 20 16 20 10.5 24 9 C 26.5 8 28 10 28 10 C 28 10 29.5 8 32 9 C 36 10.5 36 16 28 22 Z" fill="none" stroke="#ff3b69" stroke-width="2" stroke-linejoin="round"/><path d="M 38 14 L 50 14 L 44 22 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M 60 22 C 52 16 52 10.5 56 9 C 58.5 8 60 10 60 10 C 60 10 61.5 8 64 9 C 68 10.5 68 16 60 22 Z" fill="none" stroke="#ff3b69" stroke-width="2" stroke-linejoin="round"/><text x="80" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // Baris 4
-  // 16. (= ^ ‿ ^ =)
-  c16: `<svg viewBox="0 0 104 32" class="hamoji-svg-stk"><text x="7" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 14 13.5 L 24 13.5 M 14 18.5 L 24 18.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M 30 17 L 36 11 L 42 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 45 16.5 Q 52 23.5 59 16.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 62 17 L 68 11 L 74 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 80 13.5 L 90 13.5 M 80 18.5 L 90 18.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><text x="97" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 17. ( ˆ(oo)ˆ )
-  c17: `<svg viewBox="0 0 96 32" class="hamoji-svg-stk"><text x="7" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 20 17 L 26 11 L 32 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="48" cy="17" rx="12" ry="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="44" cy="17" r="1.8" fill="currentColor"/><circle cx="52" cy="17" r="1.8" fill="currentColor"/><path d="M 64 17 L 70 11 L 76 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><text x="89" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 18. (;; - . -)
-  c18: `<svg viewBox="0 0 92 32" class="hamoji-svg-stk"><text x="7" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 17 12 C 15 9 15 6.5 17 5 C 19 6.5 19 9 17 12 Z M 23 17 C 21 14 21 11.5 23 10 C 25 11.5 25 14 23 17 Z" fill="#38bdf8"/><path d="M 30 15 L 42 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="51" cy="18" r="1.8" fill="currentColor"/><path d="M 60 15 L 72 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><text x="85" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 19. (˘ ▱ ˘)
-  c19: `<svg viewBox="0 0 88 32" class="hamoji-svg-stk"><text x="8" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 21 12.5 Q 27 18.5 33 12.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 38 12.5 L 50 12.5 L 49 21.5 L 37 21.5 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M 55 12.5 Q 61 18.5 67 12.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><text x="80" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 20. (- _ - ;)
-  c20: `<svg viewBox="0 0 88 32" class="hamoji-svg-stk"><text x="8" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 20 14 L 32 14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 37 20 L 51 20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 56 14 L 68 14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 73 17 C 71 14 71 11.5 73 9.5 C 75 11.5 75 14 73 17 Z" fill="#38bdf8"/><text x="80" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // Baris 5
-  // 21. 💨 (˘ ▽ ˘)
-  c21: `<svg viewBox="0 0 104 32" class="hamoji-svg-stk"><path d="M 15 22 Q 10 21 8 18 Q 5 18 5 15 Q 5 12 9 12 Q 10 9 14 10 Q 17 10 17 13 Q 19 14 18 17 Q 17 20 13 20 Z" fill="#94a3b8" opacity="0.85"/><circle cx="5" cy="23" r="1.3" fill="#94a3b8" opacity="0.7"/><text x="24" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 36 12.5 Q 42 18.5 48 12.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 54 14.5 L 66 14.5 L 60 23 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M 72 12.5 Q 78 18.5 84 12.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><text x="96" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 22. (// ㅂ //)
-  c22: `<svg viewBox="0 0 104 32" class="hamoji-svg-stk"><text x="7" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 17 21 L 20 13 M 22 21 L 25 13" stroke="#ff69b4" stroke-width="2" stroke-linecap="round"/><path d="M 30 14 L 42 14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 46 11 L 46 22 L 58 22 L 58 11 M 46 16.5 L 58 16.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 62 14 L 74 14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 83 21 L 86 13 M 88 21 L 91 13" stroke="#ff69b4" stroke-width="2" stroke-linecap="round"/><text x="97" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 23. (- . -)
-  c23: `<svg viewBox="0 0 80 32" class="hamoji-svg-stk"><text x="8" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 18 15 L 30 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="40" cy="18" r="1.8" fill="currentColor"/><path d="M 50 15 L 62 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><text x="72" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 24. ( blush ˘ ω ˘ blush )
-  c24: `<svg viewBox="0 0 96 32" class="hamoji-svg-stk"><text x="7" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><ellipse cx="19" cy="18" rx="5" ry="3.5" fill="rgba(255, 105, 180, 0.75)"/><path d="M 25 11.5 Q 31 17.5 37 11.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 40 15.5 Q 40 21.5 44 21.5 Q 48 21.5 48 17.5 Q 48 21.5 52 21.5 Q 56 21.5 56 15.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M 59 11.5 Q 65 17.5 71 11.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="77" cy="18" rx="5" ry="3.5" fill="rgba(255, 105, 180, 0.75)"/><text x="89" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 25. (˚ ‸ ˚)
-  c25: `<svg viewBox="0 0 88 32" class="hamoji-svg-stk"><text x="8" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 23 9 L 33 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="28" cy="16" r="3" fill="currentColor"/><path d="M 39 21 L 44 16 L 49 21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="60" cy="16" r="3" fill="currentColor"/><path d="M 65 9 L 55 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><text x="80" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // Baris 6
-  // 26. ( blush ˚ ▱ ˚ blush )
-  c26: `<svg viewBox="0 0 96 32" class="hamoji-svg-stk"><text x="7" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><ellipse cx="19" cy="18" rx="5" ry="3.5" fill="rgba(255, 105, 180, 0.75)"/><circle cx="31" cy="15" r="3" fill="currentColor"/><path d="M 42 12.5 L 54 12.5 L 53 21.5 L 41 21.5 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="65" cy="15" r="3" fill="currentColor"/><ellipse cx="77" cy="18" rx="5" ry="3.5" fill="rgba(255, 105, 180, 0.75)"/><text x="89" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 27. (- ‿ - ;;)
-  c27: `<svg viewBox="0 0 92 32" class="hamoji-svg-stk"><text x="7" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 18 15 L 30 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 33 16.5 Q 40 23 47 16.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 50 15 L 62 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 68 13 C 66 10 66 7.5 68 5.5 C 70 7.5 70 10 68 13 Z M 74 18 C 72 15 72 12.5 74 10.5 C 76 12.5 76 15 74 18 Z" fill="#38bdf8"/><text x="85" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 28. (- _ - #)
-  c28: `<svg viewBox="0 0 92 32" class="hamoji-svg-stk"><text x="7" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 18 14 L 30 14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 33 20 L 47 20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 50 14 L 62 14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 67 12.5 L 77 12.5 M 67 17.5 L 77 17.5 M 70 9.5 L 70 20.5 M 74 9.5 L 74 20.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><text x="85" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 29. (- ‿ -)
-  c29: `<svg viewBox="0 0 80 32" class="hamoji-svg-stk"><text x="8" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 18 15 L 30 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 33 16.5 Q 40 23.5 47 16.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 50 15 L 62 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><text x="72" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 30. ( blush ˘ ▽ ˘ blush )
-  c30: `<svg viewBox="0 0 96 32" class="hamoji-svg-stk"><text x="7" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><ellipse cx="19" cy="18" rx="5" ry="3.5" fill="rgba(255, 105, 180, 0.75)"/><path d="M 25 11.5 Q 31 17.5 37 11.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 42 14.5 L 54 14.5 L 48 23 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M 59 11.5 Q 65 17.5 71 11.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="77" cy="18" rx="5" ry="3.5" fill="rgba(255, 105, 180, 0.75)"/><text x="89" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // Baris 7
-  // 31. ( ˘ ‸ ˘ 💢 )
-  c31: `<svg viewBox="0 0 96 32" class="hamoji-svg-stk"><text x="7" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 20 11.5 Q 26 17.5 32 11.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 37 21 L 42 16 L 47 21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 52 11.5 Q 58 17.5 64 11.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 68 10 L 72 10 L 72 6 M 75 6 L 75 10 L 79 10 M 79 13 L 75 13 L 75 17 M 72 17 L 72 13 L 68 13" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round" fill="none"/><text x="89" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 32. (˚ ω ˚)
-  c32: `<svg viewBox="0 0 88 32" class="hamoji-svg-stk"><text x="8" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><circle cx="28" cy="15" r="3" fill="currentColor"/><path d="M 36 15.5 Q 36 21.5 40 21.5 Q 44 21.5 44 17.5 Q 44 21.5 48 21.5 Q 52 21.5 52 15.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="60" cy="15" r="3" fill="currentColor"/><text x="80" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 33. (* ¯ ㅂ ¯ *)
-  c33: `<svg viewBox="0 0 96 32" class="hamoji-svg-stk"><text x="7" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 19 10 Q 19 16 24 16 Q 19 16 19 22 Q 19 16 14 16 Q 19 16 19 10 Z" fill="#f59e0b"/><path d="M 27 13 L 39 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 42 11 L 42 22 L 54 22 L 54 11 M 42 16.5 L 54 16.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 57 13 L 69 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 77 10 Q 77 16 82 16 Q 77 16 77 22 Q 77 16 72 16 Q 77 16 77 10 Z" fill="#f59e0b"/><text x="89" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 34. (> ▱ <)
-  c34: `<svg viewBox="0 0 88 32" class="hamoji-svg-stk"><text x="8" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 21 10 L 31 15 L 21 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 38 12.5 L 50 12.5 L 49 21.5 L 37 21.5 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M 67 10 L 57 15 L 67 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><text x="80" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 35. (T ^ T)
-  c35: `<svg viewBox="0 0 88 32" class="hamoji-svg-stk"><text x="8" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 21 12 L 35 12 M 28 12 L 28 24" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/><path d="M 39 20 L 44 15 L 49 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 53 12 L 67 12 M 60 12 L 60 24" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/><text x="80" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // Baris 8
-  // 36. (‾́ ▱ T)
-  c36: `<svg viewBox="0 0 88 32" class="hamoji-svg-stk"><text x="8" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 21 12.5 L 34 12.5 M 30 10.5 L 33 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M 38 12.5 L 50 12.5 L 49 21.5 L 37 21.5 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M 53 12 L 67 12 M 60 12 L 60 24" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/><text x="80" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 37. (•̀ ω •́)
-  c37: `<svg viewBox="0 0 88 32" class="hamoji-svg-stk"><text x="8" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 21 9 L 33 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="26" cy="16" r="3" fill="currentColor"/><path d="M 36 15.5 Q 36 21.5 40 21.5 Q 44 21.5 44 17.5 Q 44 21.5 48 21.5 Q 52 21.5 52 15.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="62" cy="16" r="3" fill="currentColor"/><path d="M 67 9 L 55 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><text x="80" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 38. (˘ ︵ ˘ 💧)
-  c38: `<svg viewBox="0 0 92 32" class="hamoji-svg-stk"><text x="7" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 18 11.5 Q 24 17.5 30 11.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 34 20 Q 40 14.5 46 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 50 11.5 Q 56 17.5 62 11.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 72 20 C 69 16 69 13.5 72 11 C 75 13.5 75 16 72 20 Z" fill="#38bdf8"/><text x="85" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 39. (T ⁔ T)
-  c39: `<svg viewBox="0 0 88 32" class="hamoji-svg-stk"><text x="8" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 19 12 L 33 12 M 26 12 L 26 24" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/><path d="M 37 21 Q 44 14 51 21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 55 12 L 69 12 M 62 12 L 62 24" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/><text x="80" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text></svg>`,
-
-  // 40. ( / ¯ ㅂ ¯ / )
-  c40: `<svg viewBox="0 0 108 32" class="hamoji-svg-stk"><path d="M 7 24 L 17 8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><text x="25" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">(</text><path d="M 32 13 L 44 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 48 11 L 48 22 L 60 22 L 60 11 M 48 16.5 L 60 16.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M 64 13 L 76 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><text x="83" y="17" text-anchor="middle" dominant-baseline="central" font-size="21" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-weight="400" fill="currentColor">)</text><path d="M 91 24 L 101 8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`,
-
-  // 41. Kelinci Meniup Hati
-  c41: `<svg viewBox="0 0 72 88" class="hamoji-svg-stk hamoji-svg-bunny"><circle cx="34" cy="11" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M 48 15 C 44 11 42 7.5 45 5.5 C 47 4 48.5 5.5 48.5 6 C 48.5 5.5 50 4 52 5.5 C 55 7.5 53 11 48.5 15 Z" fill="currentColor"/><circle cx="36" cy="19" r="1.3" fill="currentColor"/><circle cx="45" cy="24" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="38" cy="30" r="1.3" fill="currentColor"/><path d="M 46 41 C 41 36 39 32 42.5 30 C 44.5 28.5 46.5 30 46.5 30.5 C 46.5 30 48.5 28.5 50.5 30 C 54 32 52 36 46.5 41 Z" fill="currentColor"/><path d="M 32 46.5 L 17 46.5 C 13.5 46.5 13.5 51 17 51 L 33 51" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 32 51.5 L 17 51.5 C 13.5 51.5 13.5 56 17 56 L 33 56" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 32 46.5 L 43 46.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="41.5" cy="51" r="1.9" fill="currentColor"/><path d="M 43 46.5 C 48 49 48 54 45.5 57" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 35 60 L 30 71" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 45 59 L 45 71" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 28 73.5 L 19 73.5 C 15.5 73.5 15.5 78.5 19 78.5 L 26 78.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 26 78.5 L 45 78.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M 45 72.5 L 45 76.5 C 45 79 49 79 49 76.5 L 49 72.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+import {
+  HAMOJI_STICKER_SVGS, CUSTOM_MOJI_TEMPLATES, HAMOJI_CUSTOM_PRESETS,
+  HAMOJI_LIBRARY, HAMOJI_CATEGORIES,
+} from './hamoji-data.js?v=20261211140952';
+export {
+  HAMOJI_STICKER_SVGS, CUSTOM_MOJI_TEMPLATES, HAMOJI_CUSTOM_PRESETS,
+  HAMOJI_LIBRARY, HAMOJI_CATEGORIES,
 };
-
-export const CUSTOM_MOJI_TEMPLATES = {
-  // Baris 1
-  c1: { id: 'c1', name: 'Cinta Berbinar Pink Hati', cat: 'custom', subCat: 'cinta', tags: 'love hati cinta mata pink berbinar', text: '(♡ v ♡)', svg: HAMOJI_STICKER_SVGS.c1 },
-  c2: { id: 'c2', name: 'Sangat Riang', cat: 'custom', subCat: 'senang', tags: 'senang riang tawa delta', text: '(≥ ∇ ≤)', svg: HAMOJI_STICKER_SVGS.c2 },
-  c3: { id: 'c3', name: 'Bersiul Pipi Hati', cat: 'custom', subCat: 'cinta', tags: 'siul santai bibir manis pink hati', text: '(♡ ‾́ 3 ‾́ ♡)', svg: HAMOJI_STICKER_SVGS.c3 },
-  c4: { id: 'c4', name: 'Gemas Riang', cat: 'custom', subCat: 'senang', tags: 'gemas senang imut ceria w', text: '(> ω <)', svg: HAMOJI_STICKER_SVGS.c4 },
-  c5: { id: 'c5', name: 'Senyum Lebar Blush', cat: 'custom', subCat: 'senang', tags: 'senyum tawa riang pipi merah blush', text: '(˚ ▱ ˚)', svg: HAMOJI_STICKER_SVGS.c5 },
-
-  // Baris 2
-  c6: { id: 'c6', name: 'Tertawa Lepas Blush', cat: 'custom', subCat: 'senang', tags: 'tawa tertawa gembira blush garis', text: '(ˆ ▽ ˆ)', svg: HAMOJI_STICKER_SVGS.c6 },
-  c7: { id: 'c7', name: 'Senyum Lembut', cat: 'custom', subCat: 'senang', tags: 'senyum manis damai lembut', text: '(^ ‿ ^)', svg: HAMOJI_STICKER_SVGS.c7 },
-  c8: { id: 'c8', name: 'Mata Garis Tenang', cat: 'custom', subCat: 'senang', tags: 'tenang santai damai strip', text: '(^ --- ^)', svg: HAMOJI_STICKER_SVGS.c8 },
-  c9: { id: 'c9', name: 'Penuh Kasih Pink Hati', cat: 'custom', subCat: 'cinta', tags: 'cinta love hati manis pink', text: '(♡ ₃ ♡)', svg: HAMOJI_STICKER_SVGS.c9 },
-  c10: { id: 'c10', name: 'Gemas Melet Lidah Pink', cat: 'custom', subCat: 'senang', tags: 'gemas imut lidah melet pink', text: '(> 👅 <)', svg: HAMOJI_STICKER_SVGS.c10 },
-
-  // Baris 3
-  c11: { id: 'c11', name: 'Malu Senang Blush', cat: 'custom', subCat: 'senang', tags: 'malu senang imut ceria blush', text: '(> ‿ <)', svg: HAMOJI_STICKER_SVGS.c11 },
-  c12: { id: 'c12', name: 'Polos Bengong', cat: 'custom', subCat: 'ekspresi', tags: 'bengong polos imut lucu o', text: '(^ ӧ ^)', svg: HAMOJI_STICKER_SVGS.c12 },
-  c13: { id: 'c13', name: 'Kecupan Manis Tetes', cat: 'custom', subCat: 'cinta', tags: 'cium love cinta manis tetes', text: '(♡„ 3 ♡)', svg: HAMOJI_STICKER_SVGS.c13 },
-  c14: { id: 'c14', name: 'Pipi Bintang Berseri', cat: 'custom', subCat: 'senang', tags: 'pipi berseri bintang senang sparkle', text: '(* ^ ᴗ ^ *)', svg: HAMOJI_STICKER_SVGS.c14 },
-  c15: { id: 'c15', name: 'Tatapan Kasih Segitiga', cat: 'custom', subCat: 'cinta', tags: 'hati cinta tatapan pink delta', text: '(♡ ∇ ♡)', svg: HAMOJI_STICKER_SVGS.c15 },
-
-  // Baris 4
-  c16: { id: 'c16', name: 'Kucing Ceria Kumis', cat: 'custom', subCat: 'hewan', tags: 'kucing cat meow kumis senyum', text: '(= ^ ‿ ^ =)', svg: HAMOJI_STICKER_SVGS.c16 },
-  c17: { id: 'c17', name: 'Babi Imut Hidung', cat: 'custom', subCat: 'hewan', tags: 'babi pig lucu imut hidung', text: '( ˆ(oo)ˆ )', svg: HAMOJI_STICKER_SVGS.c17 },
-  c18: { id: 'c18', name: 'Canggung Keringat Ganda', cat: 'custom', subCat: 'ekspresi', tags: 'canggung keringat degdegan tetes', text: '(;; - . -)', svg: HAMOJI_STICKER_SVGS.c18 },
-  c19: { id: 'c19', name: 'Tidur Nyenyak', cat: 'custom', subCat: 'ekspresi', tags: 'tidur lelap tenang santai kotak', text: '(˘ ▱ ˘)', svg: HAMOJI_STICKER_SVGS.c19 },
-  c20: { id: 'c20', name: 'Lelah Pasrah Keringat', cat: 'custom', subCat: 'ekspresi', tags: 'capek lelah pasrah keringat tetes', text: '(- _ - ;)', svg: HAMOJI_STICKER_SVGS.c20 },
-
-  // Baris 5
-  c21: { id: 'c21', name: 'Lega Menghela Napas', cat: 'custom', subCat: 'ekspresi', tags: 'lega napas hembus santai angin puff', text: '(˘ ▽ ˘) 💨', svg: HAMOJI_STICKER_SVGS.c21 },
-  c22: { id: 'c22', name: 'Malu Merona Garis', cat: 'custom', subCat: 'senang', tags: 'malu merona blush garis kotak', text: '(// ㅂ //)', svg: HAMOJI_STICKER_SVGS.c22 },
-  c23: { id: 'c23', name: 'Mengantuk Datar', cat: 'custom', subCat: 'ekspresi', tags: 'kantuk ngantuk tidur diam datar', text: '(- . -)', svg: HAMOJI_STICKER_SVGS.c23 },
-  c24: { id: 'c24', name: 'Damai Imut Blush', cat: 'custom', subCat: 'senang', tags: 'damai tenang imut kalem blush w', text: '(˘ ω ˘)', svg: HAMOJI_STICKER_SVGS.c24 },
-  c25: { id: 'c25', name: 'Cemberut Khawatir', cat: 'custom', subCat: 'ekspresi', tags: 'cemberut ngambek halus cemas sedih', text: '(˚ ‸ ˚)', svg: HAMOJI_STICKER_SVGS.c25 },
-
-  // Baris 6
-  c26: { id: 'c26', name: 'Terkejut Riang Blush', cat: 'custom', subCat: 'senang', tags: 'kaget senang terkejut riang blush', text: '(˚ ▱ ˚)', svg: HAMOJI_STICKER_SVGS.c26 },
-  c27: { id: 'c27', name: 'Senyum Pasrah Keringat', cat: 'custom', subCat: 'ekspresi', tags: 'senyum pasrah ikhlas keringat tetes', text: '(- ‿ - ;;)', svg: HAMOJI_STICKER_SVGS.c27 },
-  c28: { id: 'c28', name: 'Kesal Menahan Diri', cat: 'custom', subCat: 'ekspresi', tags: 'kesal marah urat emosi pagar tag', text: '(- _ - #)', svg: HAMOJI_STICKER_SVGS.c28 },
-  c29: { id: 'c29', name: 'Senyum Santai Smug', cat: 'custom', subCat: 'senang', tags: 'senyum santai kalem manis', text: '(- ‿ -)', svg: HAMOJI_STICKER_SVGS.c29 },
-  c30: { id: 'c30', name: 'Puas Bahagia Blush', cat: 'custom', subCat: 'senang', tags: 'puas senang bahagia tawa blush', text: '(˘ ▽ ˘)', svg: HAMOJI_STICKER_SVGS.c30 },
-
-  // Baris 7
-  c31: { id: 'c31', name: 'Kesal Gemas Urat Marah', cat: 'custom', subCat: 'ekspresi', tags: 'kesal marah gemas urat merah', text: '( ˃ ᵤ ˂ 💢 )', svg: HAMOJI_STICKER_SVGS.c31 },
-  c32: { id: 'c32', name: 'Bulat Imut Kucing', cat: 'custom', subCat: 'hewan', tags: 'bulat imut mata titik w kucing', text: '(˚ ω ˚)', svg: HAMOJI_STICKER_SVGS.c32 },
-  c33: { id: 'c33', name: 'Mabuk Kepayang Bintang', cat: 'custom', subCat: 'senang', tags: 'senang santai melayang bintang sparkle', text: '(* ¯ ㅂ ¯ *)', svg: HAMOJI_STICKER_SVGS.c33 },
-  c34: { id: 'c34', name: 'Menjerit Panik', cat: 'custom', subCat: 'ekspresi', tags: 'teriak jerit panik pusing kotak', text: '(> ▱ <)', svg: HAMOJI_STICKER_SVGS.c34 },
-  c35: { id: 'c35', name: 'Menangis Pilu', cat: 'custom', subCat: 'ekspresi', tags: 'sedih nangis airmata sedih t', text: '(T ^ T)', svg: HAMOJI_STICKER_SVGS.c35 },
-
-  // Baris 8
-  c36: { id: 'c36', name: 'Menyerah Menetes Air Mata', cat: 'custom', subCat: 'ekspresi', tags: 'lemas menyerah pasrah nangis tetes', text: '(‾́ ▱ T)', svg: HAMOJI_STICKER_SVGS.c36 },
-  c37: { id: 'c37', name: 'Bertekad Alis Tajam', cat: 'custom', subCat: 'ekspresi', tags: 'fokus tekad tajam alis serius w', text: '(•̀ ω •́)', svg: HAMOJI_STICKER_SVGS.c37 },
-  c38: { id: 'c38', name: 'Cemas Tetes Air Mata', cat: 'custom', subCat: 'ekspresi', tags: 'cemas gugup keringat airmata tetes sedih', text: '(˘ ︵ ˘ 💧)', svg: HAMOJI_STICKER_SVGS.c38 },
-  c39: { id: 'c39', name: 'Menangis Tersedu Lebar', cat: 'custom', subCat: 'ekspresi', tags: 'sedih nangis nangis patah t', text: '(T ⁔ T)', svg: HAMOJI_STICKER_SVGS.c39 },
-  c40: { id: 'c40', name: 'Menari Gembira Bahagia', cat: 'custom', subCat: 'senang', tags: 'joget nari gembira santai riang tangan', text: '( / ¯ ㅂ ¯ / )', svg: HAMOJI_STICKER_SVGS.c40 },
-
-  // Baris 9
-  c41: { id: 'c41', name: 'Kelinci Meniup Hati', cat: 'custom', subCat: 'hewan', tags: 'kelinci bunny kelinci cinta love hati hembus balon hewan pet cute art ascii', text: '       °  ♥\n      ·\n        °\n      ·\n       ♥\n   ⊂⊂ __•)\n      /   |\n   ⊂___u', svg: HAMOJI_STICKER_SVGS.c41 },
-};
-
-/* ── Pustaka Kaomoji Kustom Bawaan (Otentik dari Referensi Gambar Pinterest) ── */
-export const HAMOJI_CUSTOM_PRESETS = Object.keys(CUSTOM_MOJI_TEMPLATES).map(id => {
-  const item = CUSTOM_MOJI_TEMPLATES[id];
-  return {
-    id: item.id,
-    text: item.text,
-    name: item.name,
-    cat: item.cat,
-    subCat: item.subCat,
-    tags: item.tags,
-    svg: item.svg,
-    isCustom: true,
-  };
-});
-
-/* ── Pustaka Utama Hamoji ── */
-export const HAMOJI_LIBRARY = HAMOJI_CUSTOM_PRESETS;
-
-export const HAMOJI_CATEGORIES = [
-  { id: 'semua', label: 'Semua' },
-  { id: 'cinta', label: 'Cinta & Hati' },
-  { id: 'senang', label: 'Senang & Ceria' },
-  { id: 'imut', label: 'Imut & Gemas' },
-  { id: 'ekspresi', label: 'Ekspresi & Reaksi' },
-  { id: 'hewan', label: 'Karakter & Hewan' },
-  { id: 'custom', label: 'Kustom Saya' },
-];
 
 /* ── State Hamoji ── */
 let _currentMode = (function () {
