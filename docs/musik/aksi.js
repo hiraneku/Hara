@@ -2,17 +2,17 @@
    pengaturan, dan kontrol sistem (layar kunci). Menjaga urutan: simpan posisi
    lagu lama sebelum berpindah, lalu muat lagu baru. */
 
-import { toast } from '../core/toast.js?v=20261211155200';
-import { t as tr } from '../core/i18n.js?v=20261211155200';
-import * as M from './mesin.js?v=20261211155200';
-import * as S from './simpan.js?v=20261211155200';
-import { namaDariBerkas, kemungkinanAudio } from './logika.js?v=20261211155200';
-import { ambilSampul, pembacaBlob } from './sampul.js?v=20261211155200';
-import * as D from './daftar.js?v=20261211155200';
-import * as T from './tidur.js?v=20261211155200';
-import { ambilSet, ubahSet } from './set.js?v=20261211155200';
-import { pindaiAudioPerangkat, pustakaPerangkatTersedia, statusPustakaPerangkat } from './perangkat.js?v=20261211155200';
-import { pilihBerikut, urutkanAcak } from './mode.js?v=20261211155200';
+import { toast } from '../core/toast.js?v=20261211160312';
+import { t as tr } from '../core/i18n.js?v=20261211160312';
+import * as M from './mesin.js?v=20261211160312';
+import * as S from './simpan.js?v=20261211160312';
+import { namaDariBerkas, kemungkinanAudio } from './logika.js?v=20261211160312';
+import { ambilSampul, pembacaBlob } from './sampul.js?v=20261211160312';
+import * as D from './daftar.js?v=20261211160312';
+import * as T from './tidur.js?v=20261211160312';
+import { ambilSet, ubahSet } from './set.js?v=20261211160312';
+import { pindaiAudioPerangkat, pustakaPerangkatTersedia, statusPustakaPerangkat } from './perangkat.js?v=20261211160312';
+import { pilihBerikut, urutkanAcak } from './mode.js?v=20261211160312';
 
 let pindaiPerangkatAktif = null;
 export const bisaPindaiPustakaPerangkat = () => pustakaPerangkatTersedia();
@@ -74,6 +74,7 @@ function simpanAntrean() {
 }
 
 let antreanPengguna = muatAntreanDariSimpan();
+let prioritasAntrean = new Set();
 
 export function muatUlangAntreanTersimpan() {
   antreanPengguna = muatAntreanDariSimpan();
@@ -82,11 +83,20 @@ export function muatUlangAntreanTersimpan() {
 
 export function toggleAntrean(id) {
   const i = antreanPengguna.indexOf(id);
-  if (i >= 0) antreanPengguna.splice(i, 1);
+  if (i >= 0) { antreanPengguna.splice(i, 1); prioritasAntrean.delete(id); }
   else if (S.laguById(id)) antreanPengguna.push(id);
   simpanAntrean();
   batalRencana();
   return i < 0;
+}
+/* B12: Sisipkan lagu di paling depan antrean (Putar Berikutnya / Play Next). */
+export function putarBerikutnya(id) {
+  if (!S.laguById(id)) return false;
+  antreanPengguna = [id, ...antreanPengguna.filter(x => x !== id)];
+  prioritasAntrean.add(id);
+  simpanAntrean();
+  batalRencana();
+  return true;
 }
 export function antreanLagu() {
   if (S.daftarLagu().length > 0) {
@@ -101,6 +111,7 @@ export function antreanLagu() {
 export function hapusDariAntrean(id) {
   const n = antreanPengguna.length;
   antreanPengguna = antreanPengguna.filter(x => x !== id);
+  prioritasAntrean.delete(id);
   if (n !== antreanPengguna.length) { simpanAntrean(); batalRencana(); }
   return n !== antreanPengguna.length;
 }
@@ -112,8 +123,18 @@ export function pindahAntrean(indeks, arah) {
   batalRencana();
   return true;
 }
+/* B12: Drag-to-reorder antrean dari indeks `dari` ke `ke`. */
+export function urutkanAntrean(dari, ke) {
+  const n = antreanPengguna.length;
+  if (!Number.isInteger(dari) || !Number.isInteger(ke) || dari < 0 || ke < 0 || dari >= n || ke >= n || dari === ke) return false;
+  const [item] = antreanPengguna.splice(dari, 1);
+  antreanPengguna.splice(ke, 0, item);
+  simpanAntrean();
+  batalRencana();
+  return true;
+}
 export function jumlahDaftarAktif() { return urutanPutar().length; }
-export function kosongkanAntrean() { antreanPengguna = []; simpanAntrean(); batalRencana(); }
+export function kosongkanAntrean() { antreanPengguna = []; prioritasAntrean.clear(); simpanAntrean(); batalRencana(); }
 
 /* Riwayat lagu yang sudah diputar (untuk tombol sebelumnya pada mode acak dan
    untuk smart shuffle). Batas 50 entri. */
@@ -147,6 +168,9 @@ function pilihBerikutSekarang(manual) {
   const set = ambilSet();
   const daftar = urutanPutar().map(x => x.id);
   if (daftar.length === 0) return null;
+  if ((manual || set.ulang !== 'satu') && antreanPengguna.length && prioritasAntrean.has(antreanPengguna[0])) {
+    return { id: antreanPengguna[0], dariAntrean: true };
+  }
   const hasil = pilihBerikut({
     daftar,
     idAktif: M.keadaan().id,

@@ -191,6 +191,13 @@ export function normalisasiSet(raw) {
   };
 }
 
+export function buatTeksMomenLagu(lagu, posisiDetik = 0) {
+  const judul = String(lagu?.nama || 'Musik').trim() || 'Musik';
+  const artis = String(lagu?.artis || '').trim();
+  const cap = formatWaktu(Math.max(0, Number(posisiDetik) || 0));
+  return artis ? `🎵 ${judul} — ${artis} (${cap})` : `🎵 ${judul} (${cap})`;
+}
+
 /* Fine-tuning titik loop A atau B sebesar delta detik (mis. ±0,5 s) sambil
    memastikan A selalu < B minimal 0,5 detik dan tetap di dalam durasi lagu. */
 export function geserLoop(loop, titik, delta, durasi) {

@@ -1,16 +1,16 @@
 /* Layar Daftar Putar (view 'musik-daftar'): daftar semua daftar putar, dan detail
    satu daftar (ganti nama, putar, urutkan, keluarkan, tambah lagu dari pustaka). */
 
-import { cur, go } from '../core/router.js?v=20261211155200';
-import { esc } from '../core/dom.js?v=20261211155200';
-import { t as tr } from '../core/i18n.js?v=20261211155200';
-import { toast } from '../core/toast.js?v=20261211155200';
-import * as S from './simpan.js?v=20261211155200';
-import * as D from './daftar.js?v=20261211155200';
-import * as A from './aksi.js?v=20261211155200';
-import { formatWaktu, pindahItem } from './logika.js?v=20261211155200';
-import { ikon } from './ikon.js?v=20261211155200';
-import * as M3U from './m3u.js?v=20261211155200';
+import { cur, go } from '../core/router.js?v=20261211160312';
+import { esc } from '../core/dom.js?v=20261211160312';
+import { t as tr } from '../core/i18n.js?v=20261211160312';
+import { toast } from '../core/toast.js?v=20261211160312';
+import * as S from './simpan.js?v=20261211160312';
+import * as D from './daftar.js?v=20261211160312';
+import * as A from './aksi.js?v=20261211160312';
+import { formatWaktu, pindahItem } from './logika.js?v=20261211160312';
+import { ikon } from './ikon.js?v=20261211160312';
+import * as M3U from './m3u.js?v=20261211160312';
 
 export const BATAS_HALAMAN_DAFTAR = 100;
 
@@ -65,7 +65,8 @@ function detailHtml(d) {
   const siap = hapusSiap === d.id;
   const laguPotong = lagu.length > batasIsi ? lagu.slice(0, batasIsi) : lagu;
   const sisaIsi = lagu.length - laguPotong.length;
-  const isi = laguPotong.map((x, i) => `<li class="mus-item">
+  const isi = laguPotong.map((x, i) => `<li class="mus-item mus-item-seret" draggable="true" data-dl-baris="${i}" data-dl-daftar="${esc(d.id)}">
+      <span class="mus-drag-handle" aria-hidden="true" title="${tr('Seret untuk mengubah urutan')}">⋮⋮</span>
       <button type="button" class="mus-item-buka" data-dl="putar" data-id="${esc(d.id)}" data-indeks="${i}">
         <span class="mus-thumb-wrap"><span class="mus-thumb" data-sampul-id="${esc(x.id)}"></span></span>
         <span class="mus-item-teks">
@@ -238,8 +239,55 @@ function onKey(e) {
   if (t && t.matches && t.matches('[data-dl-input="nama"]')) { e.preventDefault(); t.blur(); }
 }
 
+let seretDl = { id: null, indeks: -1 };
+
+function onDragStart(e) {
+  if (!aktif()) return;
+  const li = e.target.closest?.('[data-dl-baris]');
+  if (!li) return;
+  seretDl = { id: li.dataset.dlDaftar, indeks: Number(li.dataset.dlBaris) };
+  li.classList.add('seret');
+  try { e.dataTransfer?.setData('text/plain', String(seretDl.indeks)); } catch {}
+}
+
+function onDragOver(e) {
+  if (!aktif() || seretDl.indeks < 0) return;
+  const li = e.target.closest?.('[data-dl-baris]');
+  if (!li || li.dataset.dlDaftar !== seretDl.id) return;
+  e.preventDefault();
+  document.querySelectorAll('[data-dl-baris].tujuan-seret').forEach(el => { if (el !== li) el.classList.remove('tujuan-seret'); });
+  li.classList.add('tujuan-seret');
+}
+
+function onDrop(e) {
+  if (!aktif() || seretDl.indeks < 0) return;
+  const li = e.target.closest?.('[data-dl-baris]');
+  const { id, indeks: dari } = seretDl;
+  seretDl = { id: null, indeks: -1 };
+  document.querySelectorAll('[data-dl-baris].seret, [data-dl-baris].tujuan-seret').forEach(el => el.classList.remove('seret', 'tujuan-seret'));
+  if (!li || li.dataset.dlDaftar !== id) return;
+  e.preventDefault();
+  const ke = Number(li.dataset.dlBaris);
+  const d = D.daftarById(id);
+  if (!d || dari === ke || ke < 0 || ke >= d.lagu.length) return;
+  const arr = d.lagu.slice();
+  const [item] = arr.splice(dari, 1);
+  arr.splice(ke, 0, item);
+  D.urutkanLagu(id, arr);
+  go('musik-daftar', { segar: true });
+}
+
+function onDragEnd() {
+  seretDl = { id: null, indeks: -1 };
+  document.querySelectorAll('[data-dl-baris].seret, [data-dl-baris].tujuan-seret').forEach(el => el.classList.remove('seret', 'tujuan-seret'));
+}
+
 export function pasangDaftar() {
   document.addEventListener('click', onClick);
   document.addEventListener('change', onChange);
   document.addEventListener('keydown', onKey);
+  document.addEventListener('dragstart', onDragStart);
+  document.addEventListener('dragover', onDragOver);
+  document.addEventListener('drop', onDrop);
+  document.addEventListener('dragend', onDragEnd);
 }

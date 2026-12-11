@@ -331,3 +331,23 @@
 }
 .mus-pin-markah:hover, .mus-pin-markah:focus-visible { transform:translateX(-50%) scale(1.35); outline:2px solid var(--mus-aksen); outline-offset:1px; }
 
+/* ── B12 & B14: Drag-to-Reorder Antrean/Playlist & Grid Statistik ── */
+.mus-drag-handle {
+  flex:none; display:inline-grid; place-items:center; width:20px; color:var(--mus-faint);
+  font-size:13px; letter-spacing:-2px; cursor:grab; user-select:none;
+}
+.mus-item-seret:active .mus-drag-handle { cursor:grabbing; }
+.mus-item-seret.seret { opacity:.45; }
+.mus-item-seret.tujuan-seret { outline:2px dashed var(--mus-aksen); outline-offset:-2px; background:var(--mus-aksen-lemah); border-radius:12px; }
+.mus-stat-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-bottom:10px; }
+.mus-stat-sel {
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  padding:10px 8px; border:1px solid var(--mus-garis); border-radius:12px; background:var(--mus-permukaan-btn); text-align:center;
+}
+.mus-stat-sel strong { font-size:17px; font-weight:700; color:var(--mus-teks); font-variant-numeric:tabular-nums; }
+.mus-stat-sel span { font-size:11px; color:var(--mus-redup); }
+.mus-peringkat {
+  flex:none; width:22px; text-align:center; font-size:12px; font-weight:700;
+  color:var(--mus-aksen); font-variant-numeric:tabular-nums;
+}
+

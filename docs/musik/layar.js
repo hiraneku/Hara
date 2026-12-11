@@ -3,19 +3,19 @@
    pustaka lagu. Keadaan audio ada di mesin.js; layar ini hanya menampilkan dan
    meneruskan aksi. */
 
-import { cur, go, onAfterRender } from '../core/router.js?v=20261211155200';
-import { esc } from '../core/dom.js?v=20261211155200';
-import { t as tr } from '../core/i18n.js?v=20261211155200';
-import { toast } from '../core/toast.js?v=20261211155200';
-import * as M from './mesin.js?v=20261211155200';
-import * as S from './simpan.js?v=20261211155200';
-import * as L from './logika.js?v=20261211155200';
-import * as A from './aksi.js?v=20261211155200';
-import { ikon } from './ikon.js?v=20261211155200';
-import { bukaDaftarSemua } from './daftar-layar.js?v=20261211155200';
-import { segarSampul, terapkanAtmosfer, lupakanWarnaAtmosfer } from './sampul-dom.js?v=20261211155200';
-import { ambilSet } from './set.js?v=20261211155200';
-import { parseLrc, barisLirikPolos, lirikAktif } from './lirik.js?v=20261211155200';
+import { cur, go, onAfterRender } from '../core/router.js?v=20261211160312';
+import { esc } from '../core/dom.js?v=20261211160312';
+import { t as tr } from '../core/i18n.js?v=20261211160312';
+import { toast } from '../core/toast.js?v=20261211160312';
+import * as M from './mesin.js?v=20261211160312';
+import * as S from './simpan.js?v=20261211160312';
+import * as L from './logika.js?v=20261211160312';
+import * as A from './aksi.js?v=20261211160312';
+import { ikon } from './ikon.js?v=20261211160312';
+import { bukaDaftarSemua } from './daftar-layar.js?v=20261211160312';
+import { segarSampul, terapkanAtmosfer, lupakanWarnaAtmosfer } from './sampul-dom.js?v=20261211160312';
+import { ambilSet } from './set.js?v=20261211160312';
+import { parseLrc, barisLirikPolos, lirikAktif } from './lirik.js?v=20261211160312';
 
 /* Label tombol mode pemutar (urutan siklus sama dengan logika.js). */
 const LABEL_ACAK = {
@@ -135,7 +135,7 @@ function gelHtml(v) {
 
 function penandaHtml(lagu) {
   const items = (Array.isArray(lagu.penandaPosisi) ? lagu.penandaPosisi : []).map((p, i) => ({ p, i })).sort((a, b) => a.p.detik - b.p.detik);
-  return `<section class="mus-kartu mus-markah" aria-labelledby="mus-h-markah"><header class="mus-kartu-kepala"><div><h3 id="mus-h-markah">${tr('Penanda posisi')}</h3><p class="mus-catatan">${tr('Simpan bagian penting untuk dibuka lagi nanti.')}</p></div><button type="button" class="mus-ikon-btn mus-ikon-kecil" data-mus="penanda-tambah" aria-label="${tr('Tandai posisi saat ini')}" title="${tr('Tandai posisi saat ini')}">${ikon('plus')}</button></header>${items.length ? `<ul class="mus-daftar">${items.map(({p, i}, urut) => `<li class="mus-item"><button type="button" class="mus-item-buka" data-mus="penanda-main" data-waktu="${Number(p.detik)}"><span class="mus-item-teks"><span class="mus-item-judul">${esc(p.nama || tr('Penanda'))}</span><span class="mus-item-sub">${L.formatWaktu(p.detik)}</span></span></button><button type="button" class="mus-ikon-btn mus-ikon-kecil" data-mus="penanda-hapus" data-indeks="${i}" aria-label="${tr('Hapus penanda')} ${urut+1}">${ikon('x')}</button></li>`).join('')}</ul>` : `<p class="mus-kosong-kecil">${tr('Belum ada penanda posisi.')}</p>`}</section>`;
+  return `<section class="mus-kartu mus-markah" aria-labelledby="mus-h-markah"><header class="mus-kartu-kepala"><div><h3 id="mus-h-markah">${tr('Penanda posisi')}</h3><p class="mus-catatan">${tr('Simpan bagian penting untuk dibuka lagi nanti.')}</p></div><div class="mus-pg-inline"><button type="button" class="mus-chip mus-chip-kecil" data-mus="catat-momen" title="${tr('Catat momen lagu ke Catatan')}">${ikon('catatan')}<span>${tr('Catat momen')}</span></button><button type="button" class="mus-ikon-btn mus-ikon-kecil" data-mus="penanda-tambah" aria-label="${tr('Tandai posisi saat ini')}" title="${tr('Tandai posisi saat ini')}">${ikon('plus')}</button></div></header>${items.length ? `<ul class="mus-daftar">${items.map(({p, i}, urut) => `<li class="mus-item"><button type="button" class="mus-item-buka" data-mus="penanda-main" data-waktu="${Number(p.detik)}"><span class="mus-item-teks"><span class="mus-item-judul">${esc(p.nama || tr('Penanda'))}</span><span class="mus-item-sub">${L.formatWaktu(p.detik)}</span></span></button><button type="button" class="mus-ikon-btn mus-ikon-kecil" data-mus="penanda-hapus" data-indeks="${i}" aria-label="${tr('Hapus penanda')} ${urut+1}">${ikon('x')}</button></li>`).join('')}</ul>` : `<p class="mus-kosong-kecil">${tr('Belum ada penanda posisi.')}</p>`}</section>`;
 }
 
 function metadataHtml(lagu) {
@@ -755,6 +755,13 @@ function onClick(e) {
       const v = tampilan(); if (!v.sel) return;
       const list = Array.isArray(v.sel.penandaPosisi) ? v.sel.penandaPosisi.slice() : [];
       list.splice(Number(b.dataset.indeks), 1); S.perbaruiLagu(v.sel.id, { penandaPosisi: list }); render(); return;
+    }
+    case 'catat-momen': {
+      const v = tampilan(); if (!v.sel) return;
+      import('./momen-catatan.js?v=20261211160312')
+        .then(mod => mod.catatMomenLagu(v.sel, v.posisi))
+        .catch(() => toast(tr('Gagal mencatat momen lagu')));
+      return;
     }
     case 'metadata-simpan': {
       const v = tampilan(); if (!v.sel) return;

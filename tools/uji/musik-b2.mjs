@@ -66,13 +66,14 @@ async function uji(nama, fn) {
 
 console.log('Uji Musik Bagian B Gelombang B-II (B6–B11):');
 
-await uji('B6: Visualizer aktif di menu Efek & mendukung mode Bars/Wave/Radial + jeda', () => {
+await uji('B6: Visualizer aktif di menu Efek & mendukung mode Bars/Wave/Radial + jeda', async () => {
   router.go('musik-efek');
   const btnVis = document.querySelector('[data-efek="visual"]');
   assert.ok(btnVis, 'tombol Visualizer harus ada di menu Efek');
   assert.equal(btnVis.disabled, false, 'tombol Visualizer tidak boleh disabled');
 
   btnVis.click();
+  await new Promise(r => setTimeout(r, 20));
   assert.equal(router.cur, 'musik-visual', 'harus membuka view musik-visual');
   assert.ok(document.querySelector('[data-vis-kanvas]'), 'kanvas visualizer harus tampil');
   assert.equal(visMod.visualModeAktif(), 'bars');

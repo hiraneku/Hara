@@ -1,14 +1,15 @@
 /* Pustaka lokal: cari, urut, filter favorit, tandai favorit, tinjau duplikat,
    sampul asli per baris, penyembunyian heading grup kosong, dan batching daftar besar. */
-import { cur, go } from '../core/router.js?v=20261211155200';
-import { esc } from '../core/dom.js?v=20261211155200';
-import { t as tr } from '../core/i18n.js?v=20261211155200';
-import * as S from './simpan.js?v=20261211155200';
-import * as L from './logika.js?v=20261211155200';
-import * as A from './aksi.js?v=20261211155200';
-import { ikon } from './ikon.js?v=20261211155200';
-import { segarSampul } from './sampul-dom.js?v=20261211155200';
-import { detailPustakaPerangkat } from './perangkat.js?v=20261211155200';
+import { cur, go } from '../core/router.js?v=20261211160312';
+import { esc } from '../core/dom.js?v=20261211160312';
+import { t as tr } from '../core/i18n.js?v=20261211160312';
+import { toast } from '../core/toast.js?v=20261211160312';
+import * as S from './simpan.js?v=20261211160312';
+import * as L from './logika.js?v=20261211160312';
+import * as A from './aksi.js?v=20261211160312';
+import { ikon } from './ikon.js?v=20261211160312';
+import { segarSampul } from './sampul-dom.js?v=20261211160312';
+import { detailPustakaPerangkat } from './perangkat.js?v=20261211160312';
 
 export const BATAS_HALAMAN_PUSTAKA = 100;
 
@@ -67,7 +68,7 @@ function daftarTampil() {
 function baris(x) {
   const sub = [x.artis, x.album].filter(Boolean).join(' · ');
   const dalamAntre = A.antreanLagu().includes(x.id);
-  return `<li class="mus-item" data-pustaka-baris data-cari="${esc(kunciCariLagu(x))}"><button type="button" class="mus-item-buka" data-pustaka="pilih" data-id="${esc(x.id)}"><span class="mus-thumb-wrap"><span class="mus-thumb" data-sampul-id="${esc(x.id)}" aria-hidden="true">${ikon('nota')}</span></span><span class="mus-item-teks"><span class="mus-item-judul">${esc(x.nama)}</span><span class="mus-item-sub">${L.formatWaktu(x.durasi)}${sub ? ` · ${esc(sub)}` : ''}${x.lokasi ? ` · ${esc(x.lokasi)}` : ''}</span></span></button><button type="button" class="mus-item-antre${dalamAntre ? ' on' : ''}" data-pustaka="antre" data-id="${esc(x.id)}" aria-pressed="${dalamAntre}" aria-label="${tr('Tambahkan ke antrean')}">${ikon('plus')}</button><button type="button" class="mus-item-antre${x.favorit ? ' on' : ''}" data-pustaka="favorit" data-id="${esc(x.id)}" aria-pressed="${!!x.favorit}" aria-label="${tr(x.favorit ? 'Hapus favorit' : 'Tambah favorit')}">${ikon('bintang')}</button></li>`;
+  return `<li class="mus-item" data-pustaka-baris data-cari="${esc(kunciCariLagu(x))}"><button type="button" class="mus-item-buka" data-pustaka="pilih" data-id="${esc(x.id)}"><span class="mus-thumb-wrap"><span class="mus-thumb" data-sampul-id="${esc(x.id)}" aria-hidden="true">${ikon('nota')}</span></span><span class="mus-item-teks"><span class="mus-item-judul">${esc(x.nama)}</span><span class="mus-item-sub">${L.formatWaktu(x.durasi)}${sub ? ` · ${esc(sub)}` : ''}${x.lokasi ? ` · ${esc(x.lokasi)}` : ''}</span></span></button><button type="button" class="mus-item-antre" data-pustaka="putar-berikut" data-id="${esc(x.id)}" title="${tr('Putar berikutnya')}" aria-label="${tr('Putar berikutnya')}">${ikon('next')}</button><button type="button" class="mus-item-antre${dalamAntre ? ' on' : ''}" data-pustaka="antre" data-id="${esc(x.id)}" aria-pressed="${dalamAntre}" aria-label="${tr('Tambahkan ke antrean')}">${ikon('plus')}</button><button type="button" class="mus-item-antre${x.favorit ? ' on' : ''}" data-pustaka="favorit" data-id="${esc(x.id)}" aria-pressed="${!!x.favorit}" aria-label="${tr(x.favorit ? 'Hapus favorit' : 'Tambah favorit')}">${ikon('bintang')}</button></li>`;
 }
 
 function duplikatHtml() {
@@ -107,6 +108,7 @@ function onClick(e) {
   if (b.dataset.pustaka === 'duplikat') { tunjukDuplikat = !tunjukDuplikat; render(); return; }
   if (b.dataset.pustaka === 'muat-lebih') { batasTampil += BATAS_HALAMAN_PUSTAKA; render(); return; }
   if (b.dataset.pustaka === 'pilih') { A.aturAntrean(null); A.mainkanLagu(b.dataset.id).then(() => go('musik')); return; }
+  if (b.dataset.pustaka === 'putar-berikut') { if (A.putarBerikutnya(b.dataset.id)) toast(tr('Akan diputar berikutnya')); render(); return; }
   if (b.dataset.pustaka === 'antre') { A.toggleAntrean(b.dataset.id); render(); return; }
   if (b.dataset.pustaka === 'favorit') { const x = S.laguById(b.dataset.id); if (x) S.perbaruiLagu(x.id, { favorit: !x.favorit }); render(); }
 }

@@ -49,9 +49,9 @@ Dokumen ini mencatat hasil audit menyeluruh modul **Musik** (`docs/musik/`, 36 b
 - [x] **B10. Auto-Preamp Anti-Clipping & Bandingkan A/B** (`docs/musik/logika.js`, `docs/musik/eq-layar.js`): `hitungPreampOtomatis()` otomatis meredam preamp sebesar boost positif tertinggi + tombol *Bandingkan A/B* bypass EQ tanpa menghapus kurva.
 - [x] **B11. Fine-Tuning Loop A–B (`±0,5s`) & Navigasi Penanda Posisi di Waveform** (`docs/musik/logika.js`, `docs/musik/mesin.js`, `docs/musik/layar.js`, `docs/styles/musik.css`): tombol geser halus `A −0.5s/+0.5s` & `B −0.5s/+0.5s` serta pin penanda posisi `.mus-pin-markah` yang dapat diklik langsung di atas waveform.
 
-### Gelombang B-III — Antrean, Statistik, Performa & Integrasi
-- [ ] **B12. Antrean "Putar Berikutnya" (*Play Next*) & Drag-to-Reorder** pada Antrean dan Playlist.
+### Gelombang B-III — Antrean, Statistik, Performa & Integrasi *(Selesai)*
+- [x] **B12. Antrean "Putar Berikutnya" (*Play Next*) & Drag-to-Reorder** (`docs/musik/aksi.js`, `docs/musik/antrean-layar.js`, `docs/musik/daftar-layar.js`, `docs/musik/pustaka-layar.js`, `docs/styles/musik.css`): `putarBerikutnya()` menyisipkan lagu di urutan paling depan antrean dengan prioritas segera, `urutkanAntrean()` + drag-and-drop baris (`draggable="true"`, `.mus-drag-handle`) di layar Antrean dan Detail Daftar Putar.
 - [x] **B13. Filter Durasi Minimum & Pilihan Folder Pemindaian MediaStore Android** *(sudah tercakup pada A2.4)*.
-- [ ] **B14. Statistik Mendengarkan Lebih Informatif** (Top Lagu, Total Durasi Mendengarkan, hapus 1 entri riwayat).
-- [ ] **B15. Code-Splitting / Lazy-Load Sub-Layar Sekunder Musik** untuk mempercepat cold start aplikasi.
-- [ ] **B16. Integrasi Musik ↔ Catatan ("Catat Momen Ini")** untuk menyalin/menyisipkan cap waktu lagu ke catatan aktif.
+- [x] **B14. Statistik Mendengarkan Lebih Informatif** (`docs/musik/riwayat.js`, `docs/musik/riwayat-layar.js`, `docs/musik/index.js`, `docs/styles/musik.css`): kartu ringkasan (Total Putar, Lagu Unik, Waktu Dengar `formatDurasiRingkas`), daftar *Paling sering diputar* (Top 5), dan tombol hapus 1 entri riwayat (`hapusEntriRiwayat`).
+- [x] **B15. Code-Splitting / Lazy-Load Sub-Layar Sekunder Musik** (`docs/musik/index.js`, `docs/musik/pintar-layar.js`, `docs/musik/antrean-layar.js`, `docs/musik/riwayat-layar.js`): sub-layar `musik-visual`, `musik-antrean`, `musik-pintar`, dan `musik-riwayat` dimuat on-demand via dynamic `import()` + cache memori (`pramuatSubLayarMusik`, `statusSubLayarMusik`).
+- [x] **B16. Integrasi Musik ↔ Catatan ("Catat Momen Ini")** (`docs/musik/logika.js`, `docs/musik/momen-catatan.js`, `docs/musik/layar.js`, `docs/musik/ikon.js`): tombol *Catat momen* di pemutar utama menyisipkan `🎵 Judul — Artis (MM:SS)` ke catatan aktif (atau membuat catatan *Momen Musik* baru), menyalin ke clipboard, dan menampilkan aksi *Buka catatan*.
