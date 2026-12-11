@@ -3,13 +3,13 @@
    - Effect: view 'musik-effect', tujuh efek dalam satu kategori (Spatial & Ambience).
    - Visualizer: disiapkan sebagai pilihan, belum berfungsi ("Segera hadir"). */
 
-import { cur, go } from '../core/router.js?v=20261211144503';
-import { t as tr } from '../core/i18n.js?v=20261211144503';
-import { esc } from '../core/dom.js?v=20261211144503';
-import { ikon } from './ikon.js?v=20261211144503';
-import { EFEK, EFEK_KATEGORI, efekById, semuaParam, formatNilai } from './efek-data.js?v=20261211144503';
-import { ambilEfek, ubahEfek, terapkanEfekTersimpan } from './efek.js?v=20261211144503';
-import { statusIr } from './efek-dsp.js?v=20261211144503';
+import { cur, go } from '../core/router.js?v=20261211145531';
+import { t as tr } from '../core/i18n.js?v=20261211145531';
+import { esc } from '../core/dom.js?v=20261211145531';
+import { ikon } from './ikon.js?v=20261211145531';
+import { EFEK, EFEK_KATEGORI, efekById, semuaParam, formatNilai } from './efek-data.js?v=20261211145531';
+import { ambilEfek, ubahEfek, terapkanEfekTersimpan } from './efek.js?v=20261211145531';
+import { statusIr } from './efek-dsp.js?v=20261211145531';
 
 const PILIHAN = [
   { id: 'eq', judul: 'Ekualiser', sub: '10 pita, preamp, dan preset', ikon: 'eq', tersedia: true },

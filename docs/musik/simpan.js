@@ -7,9 +7,9 @@
 
    Lagu tetap ada setelah aplikasi ditutup dan dibuka lagi. */
 
-import { normalisasiAtur, ATUR_AWAL } from './logika.js?v=20261211144503';
-import { ambilSet } from './set.js?v=20261211144503';
-import { berkasAudioPerangkat } from './perangkat.js?v=20261211144503';
+import { normalisasiAtur, ATUR_AWAL, saringLaguPerangkat } from './logika.js?v=20261211145531';
+import { ambilSet } from './set.js?v=20261211145531';
+import { berkasAudioPerangkat } from './perangkat.js?v=20261211145531';
 
 const DB = 'hara-musik';
 const TOKO = 'berkas';
@@ -79,8 +79,20 @@ function simpanMeta() {
 
 /* Lagu lokal dan semua audio yang baru saja disinkronkan dari MediaStore.
    Track perangkat menggunakan metadata/URI saja, bukan salinan di IndexedDB. */
-export function daftarLagu() {
-  return meta.lagu.slice().sort((a, b) => a.ditambahkan - b.ditambahkan);
+export function daftarLagu({ termasukTersaring = false } = {}) {
+  const urut = meta.lagu.slice().sort((a, b) => a.ditambahkan - b.ditambahkan);
+  if (termasukTersaring) return urut;
+  return saringLaguPerangkat(urut, ambilSet());
+}
+
+export function semuaFolderPerangkat() {
+  const set = new Set();
+  for (const x of meta.lagu) {
+    if (x.sumber !== 'perangkat' || !x.lokasi) continue;
+    const bersih = String(x.lokasi).replace(/\\/g, '/').replace(/\/+$/, '');
+    if (bersih) set.add(bersih);
+  }
+  return [...set].sort((a, b) => a.localeCompare(b));
 }
 
 export function laguById(id) {
@@ -215,8 +227,9 @@ export async function simpanSampul(id, blob) {
   lupakanSampulUrl(id);
 }
 
-/* URL objek untuk sampul (di-cache di memori). null = lagu tanpa sampul. */
+/* URL objek & Data URL untuk sampul (di-cache di memori). null = lagu tanpa sampul. */
 const urlSampulCache = new Map();
+const dataUrlSampulCache = new Map();
 
 export async function urlSampul(id) {
   if (urlSampulCache.has(id)) return urlSampulCache.get(id);
@@ -229,10 +242,41 @@ export async function urlSampul(id) {
   return url;
 }
 
+/* Data URL base64 untuk dikirim ke MediaSession / notifikasi Android native. */
+export async function dataUrlSampul(id) {
+  if (dataUrlSampulCache.has(id)) return dataUrlSampulCache.get(id);
+  const x = laguById(id);
+  if (!x || !x.sampulAda) return null;
+  try {
+    const blob = await tx('readonly', s => s.get(awalanSampul + id));
+    if (!blob || (blob.size && blob.size > 1024 * 1024)) return null;
+    const dataUrl = await new Promise((res, rej) => {
+      if (typeof FileReader !== 'undefined') {
+        const fr = new FileReader();
+        fr.onload = () => res(typeof fr.result === 'string' ? fr.result : null);
+        fr.onerror = () => rej(fr.error);
+        fr.readAsDataURL(blob);
+      } else {
+        blob.arrayBuffer().then(buf => {
+          const b64 = typeof Buffer !== 'undefined'
+            ? Buffer.from(buf).toString('base64')
+            : '';
+          res(b64 ? `data:${blob.type || 'image/jpeg'};base64,${b64}` : null);
+        }, rej);
+      }
+    });
+    if (dataUrl) dataUrlSampulCache.set(id, dataUrl);
+    return dataUrl || null;
+  } catch {
+    return null;
+  }
+}
+
 export function lupakanSampulUrl(id) {
   const url = urlSampulCache.get(id);
   if (url) URL.revokeObjectURL(url);
   urlSampulCache.delete(id);
+  dataUrlSampulCache.delete(id);
 }
 
 export async function hapusLagu(id) {

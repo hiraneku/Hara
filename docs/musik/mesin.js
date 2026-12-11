@@ -9,13 +9,13 @@
 
    Modul ini tidak menyentuh penyimpanan. Perubahan diumumkan lewat dengar(). */
 
-import { PitchShifter } from '../vendor/soundtouch/soundtouch.js?v=20261211144503';
-import { buatRantaiEfek } from './efek-dsp.js?v=20261211144503';
+import { PitchShifter } from '../vendor/soundtouch/soundtouch.js?v=20261211145531';
+import { buatRantaiEfek } from './efek-dsp.js?v=20261211145531';
 import {
   klampTempo, klampPitch, klampPosisi, loopBerikutnya, tandaiLoop,
   sahkanLoop, puncakGelombang, LOOP_KOSONG, LOMPAT_DETIK,
   EQ_FREKUENSI, EQ_AWAL, normalisasiEq, gainNormalisasi, kurvaCrossfade,
-} from './logika.js?v=20261211144503';
+} from './logika.js?v=20261211145531';
 
 const pendengar = new Set();
 /* Umumkan perubahan dari luar mesin (mis. sampul baru tersedia). */
@@ -78,6 +78,9 @@ export function keadaan() {
 export const VOLUME = 1.6;
 let elemenSistem = null;     /* <audio> tersembunyi: agar Android/Chrome menampilkan kontrol media */
 let kompres = null;
+let duckGain = null;         /* GainNode khusus ducking (A2.3) agar notifikasi singkat tidak mem-pause lagu */
+let duckAktif = false;
+let infoSistem = { artis: '', album: '', artwork: '' };
 /* Ekualiser: 10 filter peaking berantai (dibangun saat konteks audio dibuat).
    Preamp = offset gain sebelum pita; Q = lebar pita untuk semua pita. */
 let eqNodes = null;
@@ -152,18 +155,43 @@ function bangunKeluaran(c) {
   efekRantai = buatRantaiEfek(c, efekMasuk, efekKeluar);
   if (efekKeadaan) efekRantai.atur(efekKeadaan);
   terapkanEq();
+  duckGain = c.createGain();
+  duckGain.gain.value = duckAktif ? 0.25 : 1;
+  kompres.connect(duckGain);
   /* Lewat MediaStream ke elemen <audio> supaya dianggap pemutaran media (layar kunci).
      Bila tidak didukung, keluar langsung ke speaker seperti sebelumnya. */
   if (c.createMediaStreamDestination && typeof Audio !== 'undefined') {
     const tujuan = c.createMediaStreamDestination();
-    kompres.connect(tujuan);
+    duckGain.connect(tujuan);
     elemenSistem = new Audio();
     elemenSistem.srcObject = tujuan.stream;
     elemenSistem.setAttribute('playsinline', '');
-    if (!('srcObject' in elemenSistem)) { elemenSistem = null; kompres.connect(c.destination); }
+    if (!('srcObject' in elemenSistem)) { elemenSistem = null; duckGain.connect(c.destination); }
   } else {
-    kompres.connect(c.destination);
+    duckGain.connect(c.destination);
   }
+}
+
+/* True audio ducking (A2.3): kecilkan volume sementara (~25%) saat ada notifikasi
+   atau arahan navigasi singkat, lalu pulihkan halus saat audio focus kembali. */
+export function aturDucking(aktif, faktor = 0.25) {
+  duckAktif = !!aktif;
+  const target = duckAktif ? Math.max(0.05, Math.min(0.8, Number(faktor) || 0.25)) : 1;
+  if (duckGain && ctx) {
+    const t = ctx.currentTime || 0;
+    try {
+      duckGain.gain.cancelScheduledValues(t);
+      duckGain.gain.setValueAtTime(duckGain.gain.value, t);
+      duckGain.gain.linearRampToValueAtTime(target, t + (duckAktif ? 0.12 : 0.25));
+    } catch {
+      duckGain.gain.value = target;
+    }
+  }
+  return duckAktif;
+}
+
+export function sedangDucking() {
+  return duckAktif;
 }
 
 /* Jika elemen gagal diputar, keluarkan audio langsung agar tetap terdengar. */
@@ -173,7 +201,7 @@ function mulaiElemenSistem() {
   const p = elemenSistem.play();
   if (p && typeof p.catch === 'function') {
     p.catch(() => {
-      if (!langsungDipasang && ctx && kompres) { langsungDipasang = true; kompres.connect(ctx.destination); }
+      if (!langsungDipasang && ctx && duckGain) { langsungDipasang = true; duckGain.connect(ctx.destination); }
     });
   }
 }
@@ -614,11 +642,26 @@ export function pasangAksiSistem({ sebelumnya, berikutnya }) {
   }
 }
 
+export function aturInfoSistem(patch = {}) {
+  infoSistem = {
+    artis: typeof patch.artis === 'string' ? patch.artis : infoSistem.artis,
+    album: typeof patch.album === 'string' ? patch.album : infoSistem.album,
+    artwork: typeof patch.artwork === 'string' ? patch.artwork : infoSistem.artwork,
+  };
+  aturMediaSession();
+}
+
 function aturMediaSession() {
   if (androidPunyaMediaSessionNative() || !('mediaSession' in navigator)) return;
   const ms = navigator.mediaSession;
   try {
-    ms.metadata = new MediaMetadata({ title: judulAktif || 'Musik', artist: 'Hara', album: 'Musik' });
+    const meta = {
+      title: judulAktif || 'Musik',
+      artist: infoSistem.artis || 'Hara',
+      album: infoSistem.album || 'Musik',
+    };
+    if (infoSistem.artwork) meta.artwork = [{ src: infoSistem.artwork }];
+    ms.metadata = new MediaMetadata(meta);
     ms.playbackState = status === 'putar' ? 'playing' : 'paused';
   } catch (e) { /* abaikan */ }
 }

@@ -3,15 +3,17 @@
    - Crossfade (saklar dan durasi 1–10 detik).
    Pengaturan disimpan lewat set.js; keadaan sleep timer hanya di memori (tidur.js). */
 
-import { cur, go } from '../core/router.js?v=20261211144503';
-import { t as tr } from '../core/i18n.js?v=20261211144503';
-import { toast } from '../core/toast.js?v=20261211144503';
-import * as M from './mesin.js?v=20261211144503';
-import * as A from './aksi.js?v=20261211144503';
-import * as T from './tidur.js?v=20261211144503';
-import { ambilSet, ubahSet } from './set.js?v=20261211144503';
-import { ikon } from './ikon.js?v=20261211144503';
-import { TIDUR_MODE, TIDUR_PRESET, TIDUR_MENIT_MAKS, CROSSFADE_MIN, CROSSFADE_MAKS } from './logika.js?v=20261211144503';
+import { cur, go } from '../core/router.js?v=20261211145531';
+import { esc } from '../core/dom.js?v=20261211145531';
+import { t as tr } from '../core/i18n.js?v=20261211145531';
+import { toast } from '../core/toast.js?v=20261211145531';
+import * as M from './mesin.js?v=20261211145531';
+import * as A from './aksi.js?v=20261211145531';
+import * as S from './simpan.js?v=20261211145531';
+import * as T from './tidur.js?v=20261211145531';
+import { ambilSet, ubahSet } from './set.js?v=20261211145531';
+import { ikon } from './ikon.js?v=20261211145531';
+import { TIDUR_MODE, TIDUR_PRESET, TIDUR_MENIT_MAKS, CROSSFADE_MIN, CROSSFADE_MAKS, FILTER_DURASI_PRESET } from './logika.js?v=20261211145531';
 
 /* Label singkat agar muat dalam tiga kolom pada layar kecil. */
 const LABEL_TIDUR = { waktu: 'Waktu', lagu: 'Lagu ini', daftar: 'Daftar habis' };
@@ -79,6 +81,28 @@ function kartuCrossfade(set) {
   </section>`;
 }
 
+function kartuFilterPerangkat(set) {
+  const durasiBtn = FILTER_DURASI_PRESET.map(d => {
+    const label = d === 0 ? tr('Semua') : `≥ ${d} ${tr('detik')}`;
+    const on = set.filterDurasiMin === d;
+    return `<button type="button" class="mus-pg-opsi${on ? ' on' : ''}" data-set="filter-durasi" data-nilai="${d}" aria-pressed="${on}">${label}</button>`;
+  }).join('');
+  const folderDaftar = S.semuaFolderPerangkat().slice(0, 8);
+  const saranFolder = folderDaftar.length
+    ? `<p class="mus-pg-desc mus-pg-catatan">${tr('Folder terdeteksi')}: ${esc(folderDaftar.join(', '))}</p>`
+    : '';
+  return `<section class="mus-kartu mus-set-kartu mus-pg-kartu">
+    <h3 class="mus-pg-judul">${tr('Filter pustaka perangkat')}</h3>
+    <p class="mus-pg-desc">${tr('Sembunyikan rekaman suara singkat atau batasi folder yang tampil dari penyimpanan Android.')}</p>
+    <div class="mus-pg-baris mus-pg-baris-label"><span class="mus-pg-label">${tr('Durasi minimum')}</span></div>
+    <div class="mus-pg-grid4" role="group" aria-label="${tr('Durasi minimum')}">${durasiBtn}</div>
+    <div class="mus-pg-baris mus-pg-baris-label"><label class="mus-pg-label" for="mus-filter-folder">${tr('Filter folder')}</label></div>
+    <input id="mus-filter-folder" type="text" class="mus-teks" maxlength="240" value="${esc(set.filterFolder || '')}" data-set-input="filter-folder" placeholder="${tr('Mis. Music, Download atau -WhatsApp, -Notifications')}" aria-label="${tr('Filter folder')}">
+    <p class="mus-pg-desc mus-pg-catatan">${tr('Pisahkan dengan koma. Pakai awalan tanda minus (-) untuk mengecualikan folder; kosongkan untuk semua folder.')}</p>
+    ${saranFolder}
+  </section>`;
+}
+
 export function pengaturanView() {
   const set = ambilSet();
   return `<div class="mus mus-set" data-mus-root>
@@ -91,6 +115,7 @@ export function pengaturanView() {
       ${kartuTidur(set)}
       ${kartuCrossfade(set)}
       <section class="mus-kartu mus-set-kartu mus-pg-kartu"><div class="mus-pg-head"><div><h3 class="mus-pg-judul">${tr('Kenyaringan & pembatas puncak')}</h3><p class="mus-pg-desc">${tr('Normalisasi lokal menyeimbangkan tingkat lagu secara konservatif. Pembatas puncak tetap aktif untuk mengurangi risiko clipping; indikator tampil di pemutar.')}</p></div><button type="button" class="mus-saklar${set.normalisasiKenyaringan ? ' on' : ''}" role="switch" aria-checked="${set.normalisasiKenyaringan}" aria-label="${tr('Normalisasi kenyaringan')}" data-set="normalisasi"><span></span></button></div><p class="mus-pg-desc mus-pg-catatan">${tr('Analisis dilakukan saat lagu dimuat; tidak mengubah berkas asli.')}</p></section>
+      ${kartuFilterPerangkat(set)}
     </div>
   </div>`;
 }
@@ -139,6 +164,11 @@ function onClick(e) {
       segar();
       return;
     }
+    case 'filter-durasi':
+      ubahSet({ filterDurasiMin: Number(b.dataset.nilai) });
+      A.batalRencana();
+      segar();
+      return;
     default:
   }
 }
@@ -156,6 +186,12 @@ function onChange(e) {
   if (t.matches('[data-set-input="cf-detik"]')) {
     const set = ambilSet();
     ubahSet({ crossfade: { aktif: set.crossfade.aktif, detik: Math.round(Number(t.value)) } });
+    segar();
+    return;
+  }
+  if (t.matches('[data-set-input="filter-folder"]')) {
+    ubahSet({ filterFolder: t.value });
+    A.batalRencana();
     segar();
   }
 }

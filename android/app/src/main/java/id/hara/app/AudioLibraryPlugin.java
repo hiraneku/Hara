@@ -187,6 +187,9 @@ public final class AudioLibraryPlugin extends Plugin {
 
     private JSObject buatLagu(String id, Uri uri, String judul, String nama, String artis, String album,
         long durasi, long ukuran, String mime, long ditambah, long albumId, String lokasi) {
+        String albumArtUri = albumId > 0
+            ? ContentUris.withAppendedId(Uri.parse("content://media/external/audio/albumart"), albumId).toString()
+            : "";
         return new JSObject()
             .put("id", id)
             .put("uri", uri.toString())
@@ -199,6 +202,7 @@ public final class AudioLibraryPlugin extends Plugin {
             .put("mimeType", mime)
             .put("dateAdded", ditambah)
             .put("albumId", albumId)
+            .put("albumArtUri", albumArtUri)
             .put("location", lokasi);
     }
 

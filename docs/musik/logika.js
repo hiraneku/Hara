@@ -139,6 +139,8 @@ export function berikutnyaDalam(urutan, nilai) {
 }
 
 /* Pengaturan layar Musik dan mode pemutar. Nilai tak dikenal kembali ke awal. */
+export const FILTER_DURASI_PRESET = Object.freeze([0, 10, 30, 60]);
+
 export const SET_AWAL = Object.freeze({
   lanjutkanPosisi: true,
   normalisasiKenyaringan: false,
@@ -148,6 +150,8 @@ export const SET_AWAL = Object.freeze({
   tidurMode: 'waktu',
   tidurMenit: 30,
   tidurFadeDetik: 10,
+  filterDurasiMin: 0,
+  filterFolder: '',
   crossfade: Object.freeze({ aktif: false, detik: CROSSFADE_AWAL }),
 });
 
@@ -170,11 +174,40 @@ export function normalisasiSet(raw) {
     tidurMode: TIDUR_MODE.includes(r.tidurMode) ? r.tidurMode : SET_AWAL.tidurMode,
     tidurMenit: klampBulat(r.tidurMenit, 1, TIDUR_MENIT_MAKS, SET_AWAL.tidurMenit),
     tidurFadeDetik: klampBulat(r.tidurFadeDetik, 0, 30, SET_AWAL.tidurFadeDetik),
+    filterDurasiMin: klampBulat(r.filterDurasiMin, 0, 600, SET_AWAL.filterDurasiMin),
+    filterFolder: typeof r.filterFolder === 'string' ? r.filterFolder.trim().slice(0, 240) : SET_AWAL.filterFolder,
     crossfade: {
       aktif: typeof cf.aktif === 'boolean' ? cf.aktif : SET_AWAL.crossfade.aktif,
       detik: klampBulat(cf.detik, CROSSFADE_MIN, CROSSFADE_MAKS, SET_AWAL.crossfade.detik),
     },
   };
+}
+
+/* Saring lagu perangkat berdasarkan durasi minimum (detik) dan filter folder
+   (pisah koma; awalan "-" berarti kecualikan folder tersebut, mis. "-WhatsApp, -Notifications").
+   Lagu yang diimpor manual (bukan sumber 'perangkat') tidak ikut disaring. */
+export function saringLaguPerangkat(daftar, set = {}) {
+  const arr = Array.isArray(daftar) ? daftar : [];
+  const minDetik = Math.max(0, Number(set?.filterDurasiMin) || 0);
+  const rawFolder = String(set?.filterFolder || '').trim();
+  if (minDetik <= 0 && !rawFolder) return arr.slice();
+
+  const token = rawFolder
+    ? rawFolder.split(/[,\n;]+/).map(s => s.trim().toLowerCase()).filter(Boolean)
+    : [];
+  const kecualikan = token.filter(t => t.startsWith('-') && t.length > 1).map(t => t.slice(1).trim()).filter(Boolean);
+  const sertakan = token.filter(t => !t.startsWith('-'));
+
+  return arr.filter(x => {
+    if (!x || x.sumber !== 'perangkat') return true;
+    if (minDetik > 0 && Number(x.durasi || 0) < minDetik) return false;
+    if (kecualikan.length || sertakan.length) {
+      const lok = String(x.lokasi || '').replace(/\\/g, '/').toLowerCase();
+      if (kecualikan.some(k => lok.includes(k))) return false;
+      if (sertakan.length && !sertakan.some(k => lok.includes(k))) return false;
+    }
+    return true;
+  });
 }
 
 /* Puncak gelombang untuk waveform: nilai absolut maksimum per bin, dinormalkan

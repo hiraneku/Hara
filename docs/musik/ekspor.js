@@ -4,11 +4,11 @@
      -> 10 pita peaking -> kompresor (node yang sama dengan pemutar) -> tulis berkas.
    Efek bisa dimatikan; bila mati, suara asli dipakai tanpa penguatan. */
 
-import * as S from './simpan.js?v=20261211144503';
-import * as E from './eq.js?v=20261211144503';
-import { VOLUME } from './mesin.js?v=20261211144503';
-import { SAMPEL_HZ, namaEkspor } from './ekspor-dsp.js?v=20261211144503';
-import { EQ_FREKUENSI } from './logika.js?v=20261211144503';
+import * as S from './simpan.js?v=20261211145531';
+import * as E from './eq.js?v=20261211145531';
+import { VOLUME } from './mesin.js?v=20261211145531';
+import { SAMPEL_HZ, namaEkspor } from './ekspor-dsp.js?v=20261211145531';
+import { EQ_FREKUENSI } from './logika.js?v=20261211145531';
 
 export const KBPS_PILIHAN = [128, 192, 320];
 export const FORMAT_PILIHAN = ['wav', 'mp3'];

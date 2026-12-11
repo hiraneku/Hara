@@ -1,9 +1,13 @@
 /* Jembatan MediaSession Android untuk kontrol pada notifikasi/layar kunci.
-   Browser biasa tetap menggunakan navigator.mediaSession dari mesin.js. */
+   Browser biasa tetap menggunakan navigator.mediaSession dari mesin.js.
+   Mendukung true audio ducking (AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) dan
+   pengiriman artwork sampul efisien (hanya saat berubah). */
 let kontrol = null;
 let pendengarTerpasang = false;
 let aksi = {};
 let terjedaFokus = false;
+let sedangDuck = false;
+let lastArtworkKey = '';
 
 function plugin() {
   if (kontrol) return kontrol;
@@ -51,14 +55,32 @@ export function pasangKontrolNotifikasi(callbacks = {}) {
       registrasi?.catch?.(() => { pendengarTerpasang = false; });
       const fokus = p.addListener('audioFocus', event => {
         const keadaan = event?.state;
-        if (keadaan === 'transient' || keadaan === 'duck') {
+        if (keadaan === 'duck') {
+          if (typeof aksi.duck === 'function') {
+            sedangDuck = true;
+            try { aksi.duck(true); } catch {}
+          } else {
+            terjedaFokus = true;
+            try { const hasil = aksi.pause?.(); hasil?.catch?.(() => {}); } catch {}
+          }
+        } else if (keadaan === 'transient') {
           terjedaFokus = true;
           try { const hasil = aksi.pause?.(); hasil?.catch?.(() => {}); } catch {}
-        } else if (keadaan === 'gain' && terjedaFokus) {
+        } else if (keadaan === 'gain') {
+          if (sedangDuck) {
+            sedangDuck = false;
+            try { aksi.duck?.(false); } catch {}
+          }
+          if (terjedaFokus) {
+            terjedaFokus = false;
+            try { const hasil = aksi.play?.(); hasil?.catch?.(() => {}); } catch {}
+          }
+        } else if (['loss', 'denied', 'noisy'].includes(keadaan)) {
           terjedaFokus = false;
-          try { const hasil = aksi.play?.(); hasil?.catch?.(() => {}); } catch {}
-        } else if (['loss', 'duck', 'denied', 'noisy'].includes(keadaan)) {
-          terjedaFokus = false;
+          if (sedangDuck) {
+            sedangDuck = false;
+            try { aksi.duck?.(false); } catch {}
+          }
           try { const hasil = aksi.pause?.(); hasil?.catch?.(() => {}); } catch {}
         }
       });
@@ -71,12 +93,13 @@ export function pasangKontrolNotifikasi(callbacks = {}) {
   return true;
 }
 
-export function sinkronkanKontrolNotifikasi(lagu, keadaan) {
+export function sinkronkanKontrolNotifikasi(lagu, keadaan, opsi = {}) {
   if (!plugin()) return false;
   if (!lagu || !keadaan || keadaan.status === 'kosong' || !keadaan.id) {
+    lastArtworkKey = '';
     return panggil('clear');
   }
-  return panggil('update', {
+  const payload = {
     title: lagu.nama || keadaan.judul || 'Musik',
     artist: lagu.artis || 'Hara',
     album: lagu.album || 'Musik',
@@ -84,5 +107,13 @@ export function sinkronkanKontrolNotifikasi(lagu, keadaan) {
     positionMs: Math.round(Math.max(0, Number(keadaan.posisi) || 0) * 1000),
     playbackRate: Number(keadaan.tempo) || 1,
     state: keadaan.status === 'putar' ? 'playing' : keadaan.status === 'memuat' ? 'buffering' : 'paused',
-  });
+  };
+  if (typeof opsi.artwork === 'string') {
+    const key = `${lagu.id}:${opsi.artwork.length}`;
+    if (key !== lastArtworkKey || opsi.paksaArtwork) {
+      lastArtworkKey = key;
+      payload.artwork = opsi.artwork;
+    }
+  }
+  return panggil('update', payload);
 }

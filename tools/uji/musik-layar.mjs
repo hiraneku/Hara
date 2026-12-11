@@ -117,7 +117,7 @@ oke('seek bar waveform dan bar garis tampil', !!q('[data-mus-gel] canvas') && !!
 q('[data-mus=\"pengaturan\"]').click();
 await tunggu();
 oke('tombol pengaturan membuka Pengaturan Musik', R.cur === 'musik-set' && q('.mus-set-h')?.textContent === 'Pengaturan Musik');
-oke('pengaturan: sleep timer, crossfade, dan normalisasi kenyaringan', document.querySelectorAll('.mus-set-kartu').length === 3 && !!q('[data-set="tidur-mulai"]') && !!q('[data-set="cf-aktif"]') && !!q('[data-set="normalisasi"]'));
+oke('pengaturan: sleep timer, crossfade, normalisasi kenyaringan, dan filter perangkat', document.querySelectorAll('.mus-set-kartu').length === 4 && !!q('[data-set="tidur-mulai"]') && !!q('[data-set="cf-aktif"]') && !!q('[data-set="normalisasi"]') && !!q('[data-set="filter-durasi"]'));
 oke('navigasi bawah tetap disembunyikan di pengaturan', q('#bnav').classList.contains('hide'));
 go('musik');
 await tunggu();

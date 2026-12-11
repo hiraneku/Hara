@@ -2,25 +2,25 @@
    menghubungkan event mesin ke penyimpanan dan layar, serta memasang kontrol
    layar kunci. Dipasang dari app.js seperti modul lain. */
 
-import { registerViews, cur, go, onAfterRender } from '../core/router.js?v=20261211144503';
-import * as M from './mesin.js?v=20261211144503';
-import * as A from './aksi.js?v=20261211144503';
-import { musikView, pasangLayar, segarkanLayar } from './layar.js?v=20261211144503';
-import { pengaturanView, pasangPengaturan } from './pengaturan.js?v=20261211144503';
-import { daftarView, pasangDaftar } from './daftar-layar.js?v=20261211144503';
-import { eqView, pasangEq, terapkanEqTersimpan } from './eq-layar.js?v=20261211144503';
-import { efekView, effectView, pasangEfek } from './efek-layar.js?v=20261211144503';
-import { terapkanEfekTersimpan } from './efek.js?v=20261211144503';
-import { pustakaView, pasangPustakaLagu } from './pustaka-layar.js?v=20261211144503';
-import { pasangKontrolNotifikasi, sinkronkanKontrolNotifikasi } from './kontrol-notif.js?v=20261211144503';
-import * as S from './simpan.js?v=20261211144503';
-import { ambilSet } from './set.js?v=20261211144503';
-import { segarkanKartuMusik } from './kartu.js?v=20261211144503';
-import { segarSampul } from './sampul-dom.js?v=20261211144503';
-import { antreanView, pasangAntrean } from './antrean-layar.js?v=20261211144503';
-import { pintarView, pasangPintar } from './pintar-layar.js?v=20261211144503';
-import { riwayatView, pasangRiwayat } from './riwayat-layar.js?v=20261211144503';
-import * as R from './riwayat.js?v=20261211144503';
+import { registerViews, cur, go, onAfterRender } from '../core/router.js?v=20261211145531';
+import * as M from './mesin.js?v=20261211145531';
+import * as A from './aksi.js?v=20261211145531';
+import { musikView, pasangLayar, segarkanLayar } from './layar.js?v=20261211145531';
+import { pengaturanView, pasangPengaturan } from './pengaturan.js?v=20261211145531';
+import { daftarView, pasangDaftar } from './daftar-layar.js?v=20261211145531';
+import { eqView, pasangEq, terapkanEqTersimpan } from './eq-layar.js?v=20261211145531';
+import { efekView, effectView, pasangEfek } from './efek-layar.js?v=20261211145531';
+import { terapkanEfekTersimpan } from './efek.js?v=20261211145531';
+import { pustakaView, pasangPustakaLagu } from './pustaka-layar.js?v=20261211145531';
+import { pasangKontrolNotifikasi, sinkronkanKontrolNotifikasi } from './kontrol-notif.js?v=20261211145531';
+import * as S from './simpan.js?v=20261211145531';
+import { ambilSet } from './set.js?v=20261211145531';
+import { segarkanKartuMusik } from './kartu.js?v=20261211145531';
+import { segarSampul } from './sampul-dom.js?v=20261211145531';
+import { antreanView, pasangAntrean } from './antrean-layar.js?v=20261211145531';
+import { pintarView, pasangPintar } from './pintar-layar.js?v=20261211145531';
+import { riwayatView, pasangRiwayat } from './riwayat-layar.js?v=20261211145531';
+import * as R from './riwayat.js?v=20261211145531';
 
 let simpanTimer = null;
 let posisiTerakhirSimpan = 0;
@@ -28,13 +28,45 @@ let pindaiTerakhir = 0;
 let pindaiJalan = false;
 let updateKontrolTerakhir = 0;
 let riwayatIdTerakhir = null;
+let sampulNotifId = '';
+let sampulNotifData = '';
+
+function sinkronInfoDanArtwork(lagu, keadaan) {
+  if (!lagu) {
+    sampulNotifId = '';
+    sampulNotifData = '';
+    M.aturInfoSistem({ artis: '', album: '', artwork: '' });
+    return;
+  }
+  M.aturInfoSistem({ artis: lagu.artis || '', album: lagu.album || '', artwork: sampulNotifId === lagu.id ? sampulNotifData : '' });
+  if (!lagu.sampulAda) {
+    sampulNotifId = lagu.id;
+    sampulNotifData = '';
+    sinkronkanKontrolNotifikasi(lagu, keadaan, { artwork: '', paksaArtwork: true });
+    return;
+  }
+  const targetId = lagu.id;
+  S.dataUrlSampul(targetId).then(dataUrl => {
+    const k = M.keadaan();
+    if (k.id !== targetId) return;
+    sampulNotifId = targetId;
+    sampulNotifData = dataUrl || '';
+    M.aturInfoSistem({ artis: lagu.artis || '', album: lagu.album || '', artwork: sampulNotifData });
+    sinkronkanKontrolNotifikasi(S.laguById(targetId), k, { artwork: sampulNotifData, paksaArtwork: true });
+  }).catch(() => {});
+}
 
 function sinkronKontrolSistem(jenis, keadaan) {
   const sekarang = Date.now();
   if (jenis === 'waktu' && sekarang - updateKontrolTerakhir < 1200) return;
-  if (!['lagu', 'status', 'atur', 'waktu', 'metadata'].includes(jenis)) return;
+  if (!['lagu', 'status', 'atur', 'waktu', 'metadata', 'sampul'].includes(jenis)) return;
   updateKontrolTerakhir = sekarang;
-  sinkronkanKontrolNotifikasi(S.laguById(keadaan.id), keadaan);
+  const lagu = S.laguById(keadaan.id);
+  if (jenis === 'lagu' || jenis === 'sampul' || jenis === 'metadata') {
+    sinkronInfoDanArtwork(lagu, keadaan);
+  }
+  const artwork = lagu && sampulNotifId === lagu.id ? sampulNotifData : undefined;
+  sinkronkanKontrolNotifikasi(lagu, keadaan, artwork !== undefined ? { artwork } : {});
 }
 
 function segarkanPustakaPerangkat() {
@@ -102,6 +134,7 @@ export const musikModule = {
     pasangKontrolNotifikasi({
       play: () => M.putar(),
       pause: () => M.jeda(),
+      duck: on => M.aturDucking(on),
       previous: () => A.gantiLagu(-1),
       next: () => A.gantiLagu(1),
       seekTo: positionMs => M.seek(positionMs / 1000),

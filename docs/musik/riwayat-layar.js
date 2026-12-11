@@ -1,11 +1,11 @@
-import { cur, go } from '../core/router.js?v=20261211144503';
-import { esc } from '../core/dom.js?v=20261211144503';
-import { t as tr } from '../core/i18n.js?v=20261211144503';
-import * as S from './simpan.js?v=20261211144503';
-import * as A from './aksi.js?v=20261211144503';
-import * as R from './riwayat.js?v=20261211144503';
-import { formatWaktu } from './logika.js?v=20261211144503';
-import { ikon } from './ikon.js?v=20261211144503';
+import { cur, go } from '../core/router.js?v=20261211145531';
+import { esc } from '../core/dom.js?v=20261211145531';
+import { t as tr } from '../core/i18n.js?v=20261211145531';
+import * as S from './simpan.js?v=20261211145531';
+import * as A from './aksi.js?v=20261211145531';
+import * as R from './riwayat.js?v=20261211145531';
+import { formatWaktu } from './logika.js?v=20261211145531';
+import { ikon } from './ikon.js?v=20261211145531';
 export function riwayatView() {
   const data = R.ambilRiwayat(), stats = R.statistikRiwayat();
   const rows = data.map(x => {
