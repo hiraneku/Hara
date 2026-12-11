@@ -14,9 +14,9 @@
    • pilih "Bawaan" di dalam teks berwarna → karakter berikutnya
      dipecah keluar dari span warna, tanpa membuat span baru. */
 
-import { docEl, sel, curBlock, seleksiDiEditor, ensureCaret } from './caret.js?v=20261211140952';
-import { refresh } from './cleanup.js?v=20261211140952';
-import { bungkusKomposisi } from './komposisi.js?v=20261211140952';
+import { docEl, sel, curBlock, seleksiDiEditor, ensureCaret } from './caret.js?v=20261211142857';
+import { refresh } from './cleanup.js?v=20261211142857';
+import { bungkusKomposisi } from './komposisi.js?v=20261211142857';
 
 /* Normalisasi masukan warna → "#rrggbb", atau null kalau tak dikenal.
    Menerima dengan ramah — biar kolom kode tidak pernah menolak kode yang

@@ -110,3 +110,17 @@ Dokumen ini mencatat hasil audit menyeluruh modul **Catatan** (`docs/notes/`, ~3
 - [x] **6.2 Navigasi keyboard penuh & lembar panduan pintasan** (`docs/notes/pintasan.js`, `docs/notes/index.js`, `docs/app.js`, `docs/styles/notes.css`): dukungan `Alt+↑/↓` (pindah blok aktif), `Ctrl/⌘+Shift+D` (duplikat blok), `Ctrl/⌘+Shift+L` (kunci ulang), `Ctrl/⌘+P` (cetak/PDF native), panah `↑/↓ + Enter` di daftar catatan & pencarian, serta panduan pintasan `Ctrl/⌘+/` / `?` & entri Command Palette.
 - [x] **6.3 Navigasi catatan panjang — tombol melayang Kembali ke atas** (`docs/notes/navigasi-fokus.js`, `docs/styles/notes.css`): `#ed-top-btn` (`harusTampilTombolKeAtas`) muncul otomatis saat menggulir > 420 px di editor dan menggulir halus kembali ke puncak catatan.
 - [x] **6.4 Kelengkapan kamus i18n EN & JA** (`docs/core/bahasa-en.js`, `docs/core/bahasa-ja.js`): menambahkan 61 pasangan terjemahan Bahasa Inggris dan 61 pasangan Bahasa Jepang untuk seluruh fitur Gelombang 1–6.
+
+### Gelombang 7 — Final Polish, Sub-1000 LOC & Audit Kesiapan Rilis *(Bagian Ketujuh / Penutup — Selesai)*
+- [x] **7.1 Aksesibilitas & perbaikan regresi K19 Tabel Properti** (`docs/notes/fitur-lanjutan-ui.js`): menambahkan `<span class="sr-only">` yang tersinkron langsung bersama `<input class="prop-inline-in">` di tiap sel tabel properti agar screen reader & pembacaan teks (`textContent`) menampilkan nilai properti sambil tetap mendukung penyuntingan inline.
+- [x] **7.2 Pemecahan 2 monolit terakhir di atas 1.000 LOC** → **0 berkas > 1.000 LOC di seluruh `docs/notes/`**:
+  - `docs/notes/hamoji.js` (1.095 → **977 LOC**) mengekstrak mesin roda warna HSL ke **`docs/notes/hamoji-roda.js`** dan menyatukan pembacaan gulir ke `bacaGulir()` (`docs/core/scroll.js`).
+  - `docs/notes/pdf/penampil.js` (1.046 → **800 LOC**) mengekstrak seluruh lapisan anotasi SVG & ekspor PDF anotasi ke **`docs/notes/pdf/penampil-anotasi.js`**.
+  - `docs/notes/belajar-materi.js` menyatukan pembacaan gulir ke `bacaGulir()`.
+- [x] **7.3 Audit integritas rilis penuh** (`tools/uji/catatan-gelombang7.mjs`): verifikasi otomatis 0 broken relative imports di seluruh `docs/`, 0 berkas > 1.000 LOC di `docs/notes/`, keseragaman cap `?v=` di seluruh modul, integritas konfigurasi Android Capacitor (`AndroidManifest.xml`, `MainActivity.java`, `capacitor.config.json`), serta 100% lulus seluruh suite regresi (Gelombang 1–7, `fitur-catatan-ui.mjs`, `bagian-d.mjs`, `catatan-modern.mjs`, `catatan-generasi-baru.mjs`, `pdf-penampil.mjs`, `notes-hamoji.mjs`, `p-mobile-daftar.mjs`, `a11y-shell.mjs`, `aturan-ui.mjs`, `cari-peringkat.mjs`, dan `npm run test:cepat`).
+
+---
+
+## Status Penutup Roadmap Notes V2
+
+Seluruh **6 Aspek Audit** dan **7 Gelombang Implementasi** telah selesai 100% dan terverifikasi otomatis tanpa regresi.

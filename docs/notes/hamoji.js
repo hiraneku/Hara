@@ -12,24 +12,26 @@
  *    - Pembaruan warna langsung (live update) ke stiker yang sedang dipilih di kanvas
  */
 
-import { state } from '../core/store.js?v=20261211140952';
-import { touch } from './note-model.js?v=20261211140952';
-import { saveSoon } from './editor/cleanup.js?v=20261211140952';
-import { openPop, closeAll } from './menus/pop.js?v=20261211140952';
-import { esc } from '../core/dom.js?v=20261211140952';
-import { toast } from '../core/toast.js?v=20261211140952';
-import { t as tr } from '../core/i18n.js?v=20261211140952';
-import { ensureCaret, sel, docEl } from './editor/caret.js?v=20261211140952';
-import { refresh } from './editor/cleanup.js?v=20261211140952';
-import { normalizeWarna, hslKeRgb } from './editor/warna.js?v=20261211140952';
-import { WARNA_UMUM, hexKeHsl, hslKeHex } from './menus/warna.js?v=20261211140952';
-import { bukaStudioGambar } from './hamoji-gambar.js?v=20261211140952';
+import { state } from '../core/store.js?v=20261211142857';
+import { touch } from './note-model.js?v=20261211142857';
+import { saveSoon } from './editor/cleanup.js?v=20261211142857';
+import { openPop, closeAll } from './menus/pop.js?v=20261211142857';
+import { esc } from '../core/dom.js?v=20261211142857';
+import { toast } from '../core/toast.js?v=20261211142857';
+import { t as tr } from '../core/i18n.js?v=20261211142857';
+import { ensureCaret, sel, docEl } from './editor/caret.js?v=20261211142857';
+import { refresh } from './editor/cleanup.js?v=20261211142857';
+import { normalizeWarna } from './editor/warna.js?v=20261211142857';
+import { WARNA_UMUM } from './menus/warna.js?v=20261211142857';
+import { bukaStudioGambar } from './hamoji-gambar.js?v=20261211142857';
+import { pasangRodaHamoji as pasangRodaHamojiWidget } from './hamoji-roda.js?v=20261211142857';
+import { bacaGulir } from '../core/scroll.js?v=20261211142857';
 
 const STORAGE_MODE_KEY = 'hara.hamoji.mode';
 import {
   muatCustomHamoji, setDaftarCustomHamoji,
   hitungJangkarStiker, ukurBlokEditor, selaraskanPosisiStiker,
-} from './hamoji-ringan.js?v=20261211140952';
+} from './hamoji-ringan.js?v=20261211142857';
 export { muatCustomHamoji, setDaftarCustomHamoji };
 const STORAGE_CUSTOM_KEY = 'hara.hamoji.custom';
 const STORAGE_COLOR_KEY = 'hara.hamoji.color';
@@ -37,7 +39,7 @@ const STORAGE_COLOR_KEY = 'hara.hamoji.color';
 import {
   HAMOJI_STICKER_SVGS, CUSTOM_MOJI_TEMPLATES, HAMOJI_CUSTOM_PRESETS,
   HAMOJI_LIBRARY, HAMOJI_CATEGORIES,
-} from './hamoji-data.js?v=20261211140952';
+} from './hamoji-data.js?v=20261211142857';
 export {
   HAMOJI_STICKER_SVGS, CUSTOM_MOJI_TEMPLATES, HAMOJI_CUSTOM_PRESETS,
   HAMOJI_LIBRARY, HAMOJI_CATEGORIES,
@@ -250,9 +252,7 @@ export function tambahStikerHamoji(text, color = _currentColor, customId = '') {
     if (found) customId = found.id;
   }
 
-  const scrollTop = (typeof window !== 'undefined' && typeof window.scrollY === 'number' && window.scrollY > 0)
-    ? window.scrollY
-    : ((document.documentElement && document.documentElement.scrollTop) || (document.getElementById('wrap')?.scrollTop) || 0);
+  const scrollTop = bacaGulir();
 
   let startX = 24;
   let startY = Math.max(20, Math.min(scrollTop + 70, 500));
@@ -385,129 +385,11 @@ export function batalkanPilihanStiker() {
 
 /* ── Roda Warna Interaktif Hamoji (Persis Warna Catatan) ── */
 const RODA_PX = 160;
-let hRodaH = 0, hRodaS = 0, hRodaL = 0.55;
-let hDiskCv = null, hDiskL = null, hDiskPx = 0;
-
-function hCakramRoda(l, px) {
-  if (hDiskCv && hDiskL === l && hDiskPx === px) return hDiskCv;
-  const off = document.createElement('canvas');
-  off.width = px; off.height = px;
-  const c2 = off.getContext('2d');
-  if (!c2) return null;
-  const R = px / 2;
-  const img = c2.createImageData(px, px);
-  const dat = img.data;
-  const PI2 = Math.PI * 2;
-  const bulu = Math.max(1, px / RODA_PX);
-  for (let y = 0; y < px; y++) {
-    const dy = y - R + 0.5;
-    for (let x = 0; x < px; x++) {
-      const dx = x - R + 0.5;
-      const d = Math.hypot(dx, dy);
-      if (d > R + bulu) continue;
-      const alfa = d > R - bulu ? Math.max(0, Math.min(1, (R + bulu - d) / (2 * bulu))) : 1;
-      const hue = (Math.atan2(dy, dx) + PI2) % PI2 * 180 / Math.PI;
-      const jenuh = Math.min(1, d / R);
-      const [rr, gg, bb] = hslKeRgb(hue, jenuh, l);
-      const i = (y * px + x) * 4;
-      dat[i] = rr; dat[i + 1] = gg; dat[i + 2] = bb;
-      dat[i + 3] = Math.round(alfa * 255);
-    }
-  }
-  c2.putImageData(img, 0, 0);
-  hDiskCv = off; hDiskL = l; hDiskPx = px;
-  return off;
-}
-
-function hRodaGambar(cv, h, s, l) {
-  const c2 = cv.getContext ? cv.getContext('2d') : null;
-  if (!c2) return;
-  const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
-  const px = Math.max(1, Math.round(RODA_PX * dpr));
-  if (cv.width !== px || cv.height !== px) { cv.width = px; cv.height = px; }
-  const off = hCakramRoda(l, px);
-  if (!off) return;
-  c2.clearRect(0, 0, px, px);
-  c2.drawImage(off, 0, 0);
-  const R = px / 2;
-  const sk = px / RODA_PX;
-  const mr = 6 * sk;
-  const rad = h * Math.PI / 180;
-  const jarak = Math.max(0, Math.min(1, s)) * (R - mr - 2 * sk);
-  const tx = R + Math.cos(rad) * jarak;
-  const ty = R + Math.sin(rad) * jarak;
-  const gores = (r, w, warna) => {
-    c2.lineWidth = w; c2.strokeStyle = warna;
-    c2.beginPath(); c2.arc(tx, ty, r, 0, Math.PI * 2); c2.stroke();
-  };
-  gores(mr, 4 * sk, 'rgba(0,0,0,.55)');
-  gores(mr, 2 * sk, '#fff');
-}
-
+/* ═══════════════════════════════════════════════════════════════════════
+   RENDER RODA WARNA (didelegasikan ke hamoji-roda.js — Gelombang 7)
+   ═══════════════════════════════════════════════════════════════════════ */
 function pasangRodaHamoji() {
-  const cv = document.getElementById('hamoji-roda-w');
-  const g = document.getElementById('hamoji-roda-g');
-  const hex = document.getElementById('hamoji-warna-hex');
-  const chip = document.getElementById('hamoji-warna-chip');
-  if (!cv || !g || !hex) return;
-
-  const hexVal = _currentColor || '#e53935';
-  const awal = hexKeHsl(normalizeWarna(hexVal) || '#e53935');
-  hRodaH = awal[0]; hRodaS = awal[1]; hRodaL = awal[2];
-  if (chip) chip.style.background = hexVal;
-  hex.value = hexVal;
-  g.value = Math.round(hRodaL * 100);
-  hRodaGambar(cv, hRodaH, hRodaS, hRodaL);
-
-  if (cv.dataset.rodaHamoji) return;
-  cv.dataset.rodaHamoji = '1';
-
-  const ambilPosisi = e => {
-    const rc = cv.getBoundingClientRect();
-    if (!rc || !rc.width) return;
-    const dx = (e.clientX || rc.left + rc.width / 2) - (rc.left + rc.width / 2);
-    const dy = (e.clientY || rc.top + rc.height / 2) - (rc.top + rc.height / 2);
-    if (Math.hypot(dx, dy) > rc.width / 2) return;
-    hRodaH = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
-    hRodaS = Math.min(1, Math.hypot(dx, dy) / (rc.width / 2));
-    const newHex = hslKeHex(hRodaH, hRodaS, hRodaL);
-    if (chip) chip.style.background = newHex;
-    hex.value = newHex;
-    hRodaGambar(cv, hRodaH, hRodaS, hRodaL);
-    terapkanWarnaHamoji(newHex);
-  };
-
-  cv.addEventListener('pointerdown', e => {
-    e.preventDefault();
-    ambilPosisi(e);
-    if (cv.setPointerCapture && e.pointerId !== undefined) {
-      try { cv.setPointerCapture(e.pointerId); } catch (err) {}
-    }
-  });
-
-  cv.addEventListener('pointermove', e => {
-    if (e.buttons) ambilPosisi(e);
-  });
-
-  g.addEventListener('input', () => {
-    hRodaL = Number(g.value) / 100;
-    const newHex = hslKeHex(hRodaH, hRodaS, hRodaL);
-    if (chip) chip.style.background = newHex;
-    hex.value = newHex;
-    hRodaGambar(cv, hRodaH, hRodaS, hRodaL);
-    terapkanWarnaHamoji(newHex);
-  });
-
-  hex.addEventListener('input', () => {
-    const c = normalizeWarna(hex.value);
-    if (c) {
-      const [hh, ss, ll] = hexKeHsl(c);
-      hRodaH = hh; hRodaS = ss; hRodaL = ll;
-      if (chip) chip.style.background = c;
-      hRodaGambar(cv, hRodaH, hRodaS, hRodaL);
-      terapkanWarnaHamoji(c);
-    }
-  });
+  pasangRodaHamojiWidget(_currentColor, terapkanWarnaHamoji);
 }
 
 function terapkanWarnaHamoji(hex) {

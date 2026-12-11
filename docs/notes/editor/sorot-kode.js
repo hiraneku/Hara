@@ -1,7 +1,7 @@
 /* Mesin sorotan sintaksis kode ringan 100% offline & aman XSS (diekstrak dari blok-modern.js — Gelombang 6).
    Hanya aktif di Mode Baca agar kursor contenteditable di Mode Tulis 100% murni. */
 
-import { esc } from '../../core/dom.js?v=20261211140952';
+import { esc } from '../../core/dom.js?v=20261211142857';
 
 export const KW_MAP = {
   js: /\b(const|let|var|function|return|if|else|for|while|switch|case|break|continue|async|await|try|catch|throw|new|class|extends|import|export|from|default|typeof|instanceof|true|false|null|undefined)\b/g,
