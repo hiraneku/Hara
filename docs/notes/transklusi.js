@@ -12,9 +12,11 @@
 
    Murni: hanya membaca state. Tidak menulis apa pun. */
 
-import { state } from '../core/store.js?v=20261211135015';
-import { terlihat } from './kunci.js?v=20261211135015';
-import { pisahTautan } from './wikilink.js?v=20261211135015';
+import { state } from '../core/store.js?v=20261211140230';
+import { esc } from '../core/dom.js?v=20261211140230';
+import { t as tr } from '../core/i18n.js?v=20261211140230';
+import { terlihat } from './kunci.js?v=20261211140230';
+import { pisahTautan } from './wikilink.js?v=20261211140230';
 
 /* Teks polos satu blok (tanpa markup), dipangkas. */
 export const teksPolos = b => {
@@ -68,6 +70,60 @@ export function rujukanCatatan(n, notes = state.notes) {
     hasil.push({ bid: b.id, judul: r.judul, ref: r.ref, hasil: selesaikanRujukan(r.judul, r.ref, notes) });
   });
   return hasil;
+}
+
+/**
+ * Gelombang 5 — Transklusi blok inline di Mode Baca.
+ * Saat `baca = true`, blok yang isinya persis `![[Judul#^id]]` menyimpan
+ * markup mentahnya di `dataset.rawTransklusi` dan merender kartu kutipan
+ * sumber langsung di dalam dokumen (tanpa menyentuh caret mode tulis).
+ * Saat `baca = false`, blok dikembalikan utuh ke teks asli `![[Judul#^id]]`.
+ */
+export function terapkanTransklusiInline(doc, baca, notes = state.notes) {
+  if (!doc || !doc.children) return 0;
+  let terpasang = 0;
+  for (const el of Array.from(doc.children)) {
+    if (!el || !el.classList || el.classList.contains('b-code') || el.classList.contains('b-div')) continue;
+    if (!baca) {
+      if (el.dataset && el.dataset.rawTransklusi !== undefined) {
+        el.innerHTML = el.dataset.rawTransklusi;
+        delete el.dataset.rawTransklusi;
+        el.classList.remove('b-trans-wrap');
+      }
+      continue;
+    }
+    const rawHtml = (el.dataset && el.dataset.rawTransklusi !== undefined)
+      ? el.dataset.rawTransklusi
+      : el.innerHTML;
+    const teks = (el.dataset && el.dataset.rawTransklusi !== undefined)
+      ? rawHtml.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
+      : (el.textContent || '').replace(/\s+/g, ' ').trim();
+    const m = RUJUKAN.exec(teks);
+    if (!m) continue;
+    const judul = m[1].trim();
+    const ref = m[2];
+    const res = selesaikanRujukan(judul, ref, notes);
+    if (el.dataset && el.dataset.rawTransklusi === undefined) {
+      el.dataset.rawTransklusi = rawHtml;
+    }
+    el.classList.add('b-trans-wrap');
+    if (res.status === 'ok') {
+      el.innerHTML = `<div class="b-trans" contenteditable="false">` +
+        `<div class="b-trans-isi">${esc(res.teks || tr('(Blok kosong)'))}</div>` +
+        `<button type="button" class="b-trans-src" data-dm-buka="${esc(res.n.id)}" data-dm-bid="${esc(res.blok.id)}">` +
+        `↳ ${esc(res.n.title || tr('Tanpa judul'))} · ^${esc(ref)}</button></div>`;
+    } else if (res.status === 'terkunci') {
+      el.innerHTML = `<div class="b-trans b-trans-lock" contenteditable="false">` +
+        `<div class="b-trans-isi">${esc(tr('Catatan sumber terkunci — buka kunci untuk melihat isi rujukan.'))}</div>` +
+        `<span class="b-trans-src">${esc(judul)} · ^${esc(ref)}</span></div>`;
+    } else {
+      el.innerHTML = `<div class="b-trans b-trans-dead" contenteditable="false">` +
+        `<div class="b-trans-isi">${esc(res.status === 'blok-hilang' ? tr('Blok rujukan tidak ditemukan') : tr('Catatan rujukan tidak ditemukan'))}</div>` +
+        `<span class="b-trans-src">![[${esc(judul)}#^${esc(ref)}]]</span></div>`;
+    }
+    terpasang++;
+  }
+  return terpasang;
 }
 
 /* ── K11 · catatan yatim ── */

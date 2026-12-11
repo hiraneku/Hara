@@ -2,29 +2,30 @@
    penyegaran isi mode baca, properti frontmatter, wikilink, dan panel bawah.
    Diekstrak dari docs/notes/index.js (Gelombang 2). */
 
-import { cur } from '../core/router.js?v=20261211135015';
-import { state } from '../core/store.js?v=20261211135015';
-import { STATUS, cobaUlang } from '../core/autosave.js?v=20261211135015';
-import { bacaDraf, hapusDraf } from '../core/recovery.js?v=20261211135015';
-import { toast } from '../core/toast.js?v=20261211135015';
-import { t as tr } from '../core/i18n.js?v=20261211135015';
-import { blocksToDom, domToBlocks, touch } from './note-model.js?v=20261211135015';
-import { renumber, pastikanKolomAkhir } from './editor/blocks.js?v=20261211135015';
-import { docEl, caretEnd } from './editor/caret.js?v=20261211135015';
-import { saveNow, updateCount, syncBtns, saveSoon } from './editor/cleanup.js?v=20261211135015';
-import { resetHistory, pulihkanRiwayat } from './editor/history.js?v=20261211135015';
-import { pasangGambar, hapusGambar } from './editor/image.js?v=20261211135015';
-import { tampilkanPillWikilink, pasangAudio } from './editor/blok-modern.js?v=20261211135015';
-import { openPop, closeAll } from './menus/pop.js?v=20261211135015';
-import { toggleModeBaca, modeBacaBerlaku } from './mode-baca.js?v=20261211135015';
-import { tutupCari } from './baca-plus.js?v=20261211135015';
-import { bersihkanPilihanGambar } from './tata-gambar.js?v=20261211135015';
-import { punyaKunci } from './kunci.js?v=20261211135015';
-import { buatNoteBerjudul } from './model.js?v=20261211135015';
-import { aturProp, hapusProp, namaProp, barisProps, KET_PROP, contohProp } from './meta-ui.js?v=20261211135015';
-import { cariJudul, judulSpan, bagianSpan, tandaiTautan, sasaranPdfSpan } from './wikilink.js?v=20261211135015';
-import { lompatKe, bukaSasaranTautan, bukaPdfSasaran } from './lompat-tautan.js?v=20261211135015';
-import { muatPanels, tautkanSebutan, setLangkahGraf } from './panels.js?v=20261211135015';
+import { cur } from '../core/router.js?v=20261211140230';
+import { bacaGulir, aturGulir } from '../core/scroll.js?v=20261211140230';
+import { state } from '../core/store.js?v=20261211140230';
+import { STATUS, cobaUlang } from '../core/autosave.js?v=20261211140230';
+import { bacaDraf, hapusDraf } from '../core/recovery.js?v=20261211140230';
+import { toast } from '../core/toast.js?v=20261211140230';
+import { t as tr } from '../core/i18n.js?v=20261211140230';
+import { blocksToDom, domToBlocks, touch } from './note-model.js?v=20261211140230';
+import { renumber, pastikanKolomAkhir } from './editor/blocks.js?v=20261211140230';
+import { docEl, caretEnd } from './editor/caret.js?v=20261211140230';
+import { saveNow, updateCount, syncBtns, saveSoon } from './editor/cleanup.js?v=20261211140230';
+import { resetHistory, pulihkanRiwayat } from './editor/history.js?v=20261211140230';
+import { pasangGambar, hapusGambar } from './editor/image.js?v=20261211140230';
+import { tampilkanPillWikilink, pasangAudio } from './editor/blok-modern.js?v=20261211140230';
+import { openPop, closeAll } from './menus/pop.js?v=20261211140230';
+import { toggleModeBaca, modeBacaBerlaku } from './mode-baca.js?v=20261211140230';
+import { tutupCari } from './baca-plus.js?v=20261211140230';
+import { bersihkanPilihanGambar } from './tata-gambar.js?v=20261211140230';
+import { punyaKunci } from './kunci.js?v=20261211140230';
+import { buatNoteBerjudul } from './model.js?v=20261211140230';
+import { aturProp, hapusProp, namaProp, barisProps, KET_PROP, contohProp } from './meta-ui.js?v=20261211140230';
+import { cariJudul, judulSpan, bagianSpan, tandaiTautan, sasaranPdfSpan } from './wikilink.js?v=20261211140230';
+import { lompatKe, bukaSasaranTautan, bukaPdfSasaran } from './lompat-tautan.js?v=20261211140230';
+import { muatPanels, tautkanSebutan, setLangkahGraf } from './panels.js?v=20261211140230';
 
 /* ════════ INDIKATOR STATUS SIMPAN ════════ */
 export function tampilkanStatus(s) {
@@ -71,9 +72,61 @@ export function tawarkanRecovery() {
   bar.id = 'rec-bar';
   bar.innerHTML =
     `<span class="rec-t">${tr('Ada perubahan yang belum tersimpan.')}</span>
+     <button class="btn btn-sec" data-rec="preview">${tr('Pratinjau')}</button>
      <button class="btn btn-pri" data-rec="restore">${tr('Pulihkan')}</button>
      <button class="btn btn-sec" data-rec="discard">${tr('Buang')}</button>`;
   ed.insertBefore(bar, ed.firstChild);
+}
+
+/** Buat ringkasan perbandingan draf crash vs catatan tersimpan untuk pratinjau aman. */
+export function ringkasanDrafRecovery(draf, catatan) {
+  if (!draf || !catatan) return null;
+  const teksBlok = b => {
+    const raw = String((b && b.content) || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    return raw.length > 100 ? raw.slice(0, 100).trimEnd() + '…' : raw;
+  };
+  const blokDraf = Array.isArray(draf.blocks) ? draf.blocks : [];
+  const blokSimpan = Array.isArray(catatan.blocks) ? catatan.blocks : [];
+  const cuplikan = blokDraf.map(teksBlok).filter(Boolean).slice(0, 4);
+  const judulDraf = typeof draf.title === 'string' ? draf.title : (catatan.title || '');
+  const judulBerubah = judulDraf !== (catatan.title || '');
+  return {
+    judulDraf: judulDraf || tr('Tanpa judul'),
+    judulSimpan: catatan.title || tr('Tanpa judul'),
+    judulBerubah,
+    jumlahBlokDraf: blokDraf.length,
+    jumlahBlokSimpan: blokSimpan.length,
+    waktu: draf.savedAt || draf.at || 0,
+    cuplikan,
+  };
+}
+
+export async function pratinjauDraf() {
+  const n = state.notes.find(x => x.id === state.openId);
+  if (!n) return;
+  const draf = bacaDraf(n.id);
+  const ringkas = ringkasanDrafRecovery(draf, n);
+  if (!ringkas) { tutupBilahRecovery(); return; }
+  const { konfirmasiSheet } = await import('./sheet.js?v=20261211140230');
+  const waktuStr = ringkas.waktu ? new Date(ringkas.waktu).toLocaleString() : '—';
+  const isiCuplikan = ringkas.cuplikan.length
+    ? ringkas.cuplikan.map((c, i) => `${i + 1}. ${c}`).join('\n')
+    : tr('(Draf kosong)');
+  const detail = [
+    `${tr('Waktu draf')}: ${waktuStr}`,
+    `${tr('Judul draf')}: ${ringkas.judulDraf}${ringkas.judulBerubah ? ` (${tr('tersimpan')}: ${ringkas.judulSimpan})` : ''}`,
+    `${tr('Jumlah blok')}: ${ringkas.jumlahBlokDraf} (${tr('tersimpan')}: ${ringkas.jumlahBlokSimpan})`,
+    '',
+    `${tr('Cuplikan isi draf')}:`,
+    isiCuplikan,
+  ].join('\n');
+  const setuju = await konfirmasiSheet({
+    judul: tr('Pratinjau draf pemulihan'),
+    pesan: detail,
+    labelOk: tr('Pulihkan draf'),
+    labelBatal: tr('Tutup'),
+  });
+  if (setuju) pulihkanDraf();
 }
 
 export function pulihkanDraf() {
@@ -110,8 +163,7 @@ export function pulihkanDraf() {
 export function segarkanIsiEditor() {
   const d = docEl();
   if (!d) return;
-  const y = (window.scrollY !== undefined ? window.scrollY
-    : document.documentElement.scrollTop) || 0;
+  const y = bacaGulir();
   const srcLama = {};
   const rasioLama = {};
   Array.from(d.querySelectorAll('img[data-blob]')).forEach(img => {
@@ -138,7 +190,7 @@ export function segarkanIsiEditor() {
   });
   pasangGambar();
   pasangAudio();
-  window.scrollTo(0, y);
+  aturGulir(y);
 }
 
 /* ════════ PROPERTI CATATAN ════════ */
@@ -286,6 +338,7 @@ export function bindEditorLifecycle() {
     if (e.target.closest('[data-retry]')) { cobaUlang(); return; }
     const r = e.target.closest('[data-rec]');
     if (r) {
+      if (r.dataset.rec === 'preview') { pratinjauDraf(); return; }
       if (r.dataset.rec === 'restore') pulihkanDraf();
       else { hapusDraf(); tutupBilahRecovery(); toast(tr('Perubahan dibuang')); }
     }

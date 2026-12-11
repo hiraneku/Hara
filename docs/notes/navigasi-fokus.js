@@ -5,21 +5,22 @@
  * #14 Bar Pindah Cepat Catatan Terakhir (Recent Notes 1-Jempol) + Peta Jaringan Sentuh Layar Penuh
  */
 
-import { state, save } from '../core/store.js?v=20261211135015';
-import { cur, go, onBeforeLeave } from '../core/router.js?v=20261211135015';
-import { docEl, curBlock } from './editor/caret.js?v=20261211135015';
-import { updateCount } from './editor/cleanup.js?v=20261211135015';
-import { touch } from './note-model.js?v=20261211135015';
-import { openNote } from './model.js?v=20261211135015';
-import { terlihat } from './kunci.js?v=20261211135015';
-import { modeBacaBerlaku } from './mode-baca.js?v=20261211135015';
-import { daftarRuang } from './ruang.js?v=20261211135015';
-import { pisahTautan } from './wikilink.js?v=20261211135015';
-import { openPop, closeAll } from './menus/pop.js?v=20261211135015';
-import { flush } from '../core/autosave.js?v=20261211135015';
-import { toast } from '../core/toast.js?v=20261211135015';
-import { esc } from '../core/dom.js?v=20261211135015';
-import { t as tr } from '../core/i18n.js?v=20261211135015';
+import { state, save } from '../core/store.js?v=20261211140230';
+import { cur, go, onBeforeLeave } from '../core/router.js?v=20261211140230';
+import { bacaGulir, aturGulir, pasangPantauGulir } from '../core/scroll.js?v=20261211140230';
+import { docEl, curBlock } from './editor/caret.js?v=20261211140230';
+import { updateCount } from './editor/cleanup.js?v=20261211140230';
+import { touch } from './note-model.js?v=20261211140230';
+import { openNote } from './model.js?v=20261211140230';
+import { terlihat } from './kunci.js?v=20261211140230';
+import { modeBacaBerlaku } from './mode-baca.js?v=20261211140230';
+import { daftarRuang } from './ruang.js?v=20261211140230';
+import { pisahTautan } from './wikilink.js?v=20261211140230';
+import { openPop, closeAll } from './menus/pop.js?v=20261211140230';
+import { flush } from '../core/autosave.js?v=20261211140230';
+import { toast } from '../core/toast.js?v=20261211140230';
+import { esc } from '../core/dom.js?v=20261211140230';
+import { t as tr } from '../core/i18n.js?v=20261211140230';
 
 const KUNCI_RECENT = 'hara.v1.recentNotes';
 const KUNCI_SCROLL = 'hara.v1.scrollPos';
@@ -188,7 +189,7 @@ export function ambilPosisiGulir(noteId) {
 
 export function pulihkanPosisiGulir(noteId = state.openId) {
   const y = ambilPosisiGulir(noteId);
-  if (y > 0) window.scrollTo(0, y);
+  if (y > 0) aturGulir(y);
   perbaruiGarisProgresBaca();
   return y;
 }
@@ -212,7 +213,7 @@ export function perbaruiGarisProgresBaca() {
   bar.hidden = !aktif;
   if (!aktif) return 0;
   const tinggiDok = Math.max(1, (document.documentElement.scrollHeight || 0) - (window.innerHeight || 0));
-  const y = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
+  const y = bacaGulir();
   const persen = Math.max(0, Math.min(100, Math.round((y / tinggiDok) * 100)));
   const isi = document.getElementById('baca-progres-isi');
   if (isi) isi.style.transform = `scaleX(${persen / 100})`;
@@ -471,7 +472,7 @@ export function bindNavigasiFokus() {
 
   const tanganiGulir = () => {
     if (cur !== 'editor') return;
-    if (state.openId) jadwalSimpanGulir(state.openId, window.scrollY || document.documentElement.scrollTop || 0);
+    if (state.openId) jadwalSimpanGulir(state.openId, bacaGulir());
     if (!modeBacaBerlaku() || _progresRaf) return;
     const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : fn => setTimeout(fn, 16);
     _progresRaf = raf(() => {
@@ -479,7 +480,7 @@ export function bindNavigasiFokus() {
       perbaruiGarisProgresBaca();
     });
   };
-  window.addEventListener('scroll', tanganiGulir, { passive: true });
+  pasangPantauGulir(tanganiGulir);
   onBeforeLeave(flushSimpanGulir);
   window.addEventListener('pagehide', flushSimpanGulir);
 

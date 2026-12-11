@@ -44,7 +44,7 @@ export async function konfirmasiAksiEkstensi(preview){
  const msg=`${name} requests ${payload.operations.length} change(s) to ${payload.selected.length} selected note(s). Apply this preview?`;
  let ok=false;
  if(typeof document!=='undefined'&&document.body){
-   const { konfirmasiSheet }=await import('./sheet.js?v=20261211135015');
+   const { konfirmasiSheet }=await import('./sheet.js?v=20261211140230');
    ok=await konfirmasiSheet({ ikon:'i-warn', judul:name, pesan:msg, teksOk:'Apply' });
  } else if(typeof globalThis.confirm==='function'){
    ok=!!globalThis.confirm(msg);

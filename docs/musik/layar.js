@@ -3,19 +3,19 @@
    pustaka lagu. Keadaan audio ada di mesin.js; layar ini hanya menampilkan dan
    meneruskan aksi. */
 
-import { cur, go, onAfterRender } from '../core/router.js?v=20261211135015';
-import { esc } from '../core/dom.js?v=20261211135015';
-import { t as tr } from '../core/i18n.js?v=20261211135015';
-import { toast } from '../core/toast.js?v=20261211135015';
-import * as M from './mesin.js?v=20261211135015';
-import * as S from './simpan.js?v=20261211135015';
-import * as L from './logika.js?v=20261211135015';
-import * as A from './aksi.js?v=20261211135015';
-import { ikon } from './ikon.js?v=20261211135015';
-import { bukaDaftarSemua } from './daftar-layar.js?v=20261211135015';
-import { segarSampul } from './sampul-dom.js?v=20261211135015';
-import { ambilSet } from './set.js?v=20261211135015';
-import { parseLrc, lirikAktif } from './lirik.js?v=20261211135015';
+import { cur, go, onAfterRender } from '../core/router.js?v=20261211140230';
+import { esc } from '../core/dom.js?v=20261211140230';
+import { t as tr } from '../core/i18n.js?v=20261211140230';
+import { toast } from '../core/toast.js?v=20261211140230';
+import * as M from './mesin.js?v=20261211140230';
+import * as S from './simpan.js?v=20261211140230';
+import * as L from './logika.js?v=20261211140230';
+import * as A from './aksi.js?v=20261211140230';
+import { ikon } from './ikon.js?v=20261211140230';
+import { bukaDaftarSemua } from './daftar-layar.js?v=20261211140230';
+import { segarSampul } from './sampul-dom.js?v=20261211140230';
+import { ambilSet } from './set.js?v=20261211140230';
+import { parseLrc, lirikAktif } from './lirik.js?v=20261211140230';
 
 /* Label tombol mode pemutar (urutan siklus sama dengan logika.js). */
 const LABEL_ACAK = {

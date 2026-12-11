@@ -9,13 +9,13 @@
 
    Aksi dijalankan lewat delegasi klik global di app.js (`data-note-act`)
    dan baca-plus.js / navigasi-fokus.js (`data-et` + `data-pop-baca`). */
-import { state } from '../../core/store.js?v=20261211135015';
-import { esc } from '../../core/dom.js?v=20261211135015';
-import { punyaKunci, terbukaSesi } from '../kunci.js?v=20261211135015';
-import { belajarAktif } from '../belajar-jembatan.js?v=20261211135015';
-import { namaRuangUntuk } from '../ruang.js?v=20261211135015';
-import { sheet } from '../sheet.js?v=20261211135015';
-import { t as tr } from '../../core/i18n.js?v=20261211135015';
+import { state } from '../../core/store.js?v=20261211140230';
+import { esc } from '../../core/dom.js?v=20261211140230';
+import { punyaKunci, terbukaSesi } from '../kunci.js?v=20261211140230';
+import { belajarAktif } from '../belajar-jembatan.js?v=20261211140230';
+import { namaRuangUntuk } from '../ruang.js?v=20261211140230';
+import { sheet } from '../sheet.js?v=20261211140230';
+import { t as tr } from '../../core/i18n.js?v=20261211140230';
 
 const item = (act, ikon, label, { danger = false, pressed = null } = {}) =>
   `<button type="button" class="pop-i nm-i${danger ? ' pop-danger' : ''}" data-note-act="${act}"` +
@@ -101,6 +101,9 @@ export function menuCatatan() {
     <div class="nm-sec-h">${esc(tr('Alat & produktivitas'))}</div>
     <div class="nm-grp">
       ${item('tts', 'i-volume', tr('Baca keras (TTS)'))}
+      ${item('dikte', 'i-mic', tr('Dikte suara (catatan baru)'))}
+      ${item('pintar', 'i-bulb', tr('Ringkas catatan (lokal)'))}
+      ${item('aturan', 'i-cog', tr('Otomasi aturan…'))}
       ${item('remind', 'i-bell', tr('Jadikan pengingat'))}
       ${item('tenggat-tugas', 'i-check2', tr('Ubah baris bertenggat jadi tugas'))}
       ${item('reset-todo', 'i-check2', tr('Reset semua centang To-do'))}

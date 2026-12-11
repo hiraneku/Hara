@@ -6,8 +6,9 @@
    - Daftar besar (150 – 5.000+ catatan) hanya mempertahankan ~40–55 node DOM
      di sekitar viewport, menjaga memori rendah dan gulir tetap 60fps di Android. */
 
-import { rowFor } from './views/row.js?v=20261211135015';
-import { pasangThumbDaftar } from './editor/image.js?v=20261211135015';
+import { rowFor } from './views/row.js?v=20261211140230';
+import { pasangThumbDaftar } from './editor/image.js?v=20261211140230';
+import { bacaGulir, pasangPantauGulir } from '../core/scroll.js?v=20261211140230';
 
 export const AMBANG_VIRTUAL = 120;
 const TINGGI_BAWAAN = 76;
@@ -15,7 +16,7 @@ const OVERSCAN = 14;
 const JENDELA_MIN = 28;
 
 let _state = null;   /* { items, geser, opsi, start, end, tinggiBaris } */
-let _wrapEl = null;
+let _lepasPantau = null;
 let _onScroll = null;
 let _rafId = 0;
 
@@ -36,9 +37,8 @@ export function hitungJendelaVirtual(total, scrollTop, offsetKartu, tinggiViewpo
  * Dipanggil oleh views/list.js hanya bila `items.length > AMBANG_VIRTUAL`.
  */
 export function renderKartuVirtualHtml(items, geser, opsi) {
-  const wrap = typeof document !== 'undefined' ? document.getElementById('wrap') : null;
-  const scrollTop = wrap ? wrap.scrollTop : 0;
-  const vp = (wrap && wrap.clientHeight) || (typeof window !== 'undefined' ? window.innerHeight : 760) || 760;
+  const scrollTop = bacaGulir();
+  const vp = (typeof window !== 'undefined' && window.innerHeight) || 760;
   const tinggiBaris = (_state && _state.tinggiBaris) || TINGGI_BAWAAN;
   const { start, end, padAtas, padBawah } = hitungJendelaVirtual(items.length, scrollTop, 0, vp, tinggiBaris);
 
@@ -57,9 +57,8 @@ export function perbaruiJendelaVirtual(paksa = false) {
   const card = document.querySelector('[data-virt-daftar]');
   if (!card) { lepaskanDaftarVirtual(); return false; }
 
-  const wrap = document.getElementById('wrap');
-  const scrollTop = wrap ? wrap.scrollTop : 0;
-  const vp = (wrap && wrap.clientHeight) || (typeof window !== 'undefined' ? window.innerHeight : 760) || 760;
+  const scrollTop = bacaGulir();
+  const vp = (typeof window !== 'undefined' && window.innerHeight) || 760;
 
   /* Ukur tinggi nyata baris pertama bila tersedia di peramban (non-0 di luar jsdom) */
   const firstRow = card.querySelector('.virt-items > .srow');
@@ -69,7 +68,7 @@ export function perbaruiJendelaVirtual(paksa = false) {
   }
 
   let offsetKartu = 0;
-  if (wrap && card.offsetTop) offsetKartu = card.offsetTop;
+  if (card.offsetTop) offsetKartu = card.offsetTop;
 
   const { start, end, padAtas, padBawah } = hitungJendelaVirtual(
     _state.items.length, scrollTop, offsetKartu, vp, _state.tinggiBaris
@@ -100,31 +99,24 @@ export function lepaskanDaftarVirtual() {
     cancelAnimationFrame(_rafId);
     _rafId = 0;
   }
-  if (_wrapEl && _onScroll) {
-    _wrapEl.removeEventListener('scroll', _onScroll);
+  if (_lepasPantau) {
+    _lepasPantau();
+    _lepasPantau = null;
   }
-  _wrapEl = null;
   _onScroll = null;
   _state = null;
 }
 
-/** Pasang listener gulir pasif ke #wrap bila daftar virtual sedang tampil. */
+/** Pasang listener gulir pasif ke window & #wrap bila daftar virtual sedang tampil. */
 export function pasangDaftarVirtual() {
   const card = document.querySelector('[data-virt-daftar]');
   if (!card || !_state) {
-    if (_wrapEl && _onScroll) {
-      _wrapEl.removeEventListener('scroll', _onScroll);
-      _wrapEl = null;
-      _onScroll = null;
-    }
+    if (_lepasPantau) { _lepasPantau(); _lepasPantau = null; }
+    _onScroll = null;
     return;
   }
-  const wrap = document.getElementById('wrap');
-  if (!wrap) return;
-  if (_wrapEl === wrap && _onScroll) return;
+  if (_lepasPantau && _onScroll) return;
 
-  if (_wrapEl && _onScroll) _wrapEl.removeEventListener('scroll', _onScroll);
-  _wrapEl = wrap;
   _onScroll = () => {
     if (_rafId) return;
     if (typeof requestAnimationFrame === 'function') {
@@ -136,5 +128,5 @@ export function pasangDaftarVirtual() {
       perbaruiJendelaVirtual(false);
     }
   };
-  wrap.addEventListener('scroll', _onScroll, { passive: true });
+  _lepasPantau = pasangPantauGulir(_onScroll);
 }

@@ -1,23 +1,23 @@
 /* Layar pendukung modul catatan: cari, tag, sampah, arsip, pengaturan.
    Reminder & Tugas masih menunggu modulnya sendiri (tools/reminder,
    tools/tasks) — tombolnya bilang jujur, tidak pura-pura bekerja. */
-import { state } from '../../core/store.js?v=20261211135015';
-import { logAktif } from '../log-ketik.js?v=20261211135015';
-import { esc, stamp } from '../../core/dom.js?v=20261211135015';
-import { rowFor } from './row.js?v=20261211135015';
-import { semuaTag, tagUntukTampil, pohonTag } from '../tags.js?v=20261211135015';
-import { AK, akSekarang } from '../../core/theme.js?v=20261211135015';
-import { t as tr, bahasaSekarang, DAFTAR_BAHASA } from '../../core/i18n.js?v=20261211135015';
-import { tandaTag, WARNA_TAG } from '../label.js?v=20261211135015';
-import { terlihat, pengaturanAutoLock } from '../kunci.js?v=20261211135015';
-import { pecahKueri, kataSorot, riwayatCari, cariPeringkat, labelOperator, cariBlokCocok } from '../cari.js?v=20261211135015';
-import { petaNamaRuang } from '../ruang.js?v=20261211135015';
-import { PILIHAN, mutuSekarang } from '../mutu-gambar.js?v=20261211135015';
-import { pengaturanPasangan } from '../editor/pasangan.js?v=20261211135015';
-import { modeTempel } from '../editor/tempel-mode.js?v=20261211135015';
-import { saranTugasAktif } from '../editor/auto-tugas.js?v=20261211135015';
-import { namaSekarang } from '../../home/nama.js?v=20261211135015';
-import { renderSimpanSaringanHtml } from '../saringan.js?v=20261211135015';
+import { state } from '../../core/store.js?v=20261211140230';
+import { logAktif } from '../log-ketik.js?v=20261211140230';
+import { esc, stamp } from '../../core/dom.js?v=20261211140230';
+import { rowFor } from './row.js?v=20261211140230';
+import { semuaTag, tagUntukTampil, pohonTag } from '../tags.js?v=20261211140230';
+import { AK, akSekarang } from '../../core/theme.js?v=20261211140230';
+import { t as tr, bahasaSekarang, DAFTAR_BAHASA } from '../../core/i18n.js?v=20261211140230';
+import { tandaTag, WARNA_TAG } from '../label.js?v=20261211140230';
+import { terlihat, pengaturanAutoLock } from '../kunci.js?v=20261211140230';
+import { pecahKueri, kataSorot, riwayatCari, cariPeringkat, labelOperator, cariBlokCocok } from '../cari.js?v=20261211140230';
+import { petaNamaRuang } from '../ruang.js?v=20261211140230';
+import { PILIHAN, mutuSekarang } from '../mutu-gambar.js?v=20261211140230';
+import { pengaturanPasangan } from '../editor/pasangan.js?v=20261211140230';
+import { modeTempel } from '../editor/tempel-mode.js?v=20261211140230';
+import { saranTugasAktif } from '../editor/auto-tugas.js?v=20261211140230';
+import { namaSekarang } from '../../home/nama.js?v=20261211140230';
+import { renderSimpanSaringanHtml } from '../saringan.js?v=20261211140230';
 
 /* Kueri pencarian terakhir — dibawa lintas render ulang layar, supaya
    pindah layar (atau aksi dari hasil cari) tidak menghapus ketikan. */
@@ -151,6 +151,36 @@ export function muatMutuGambar() {
   if (box) box.innerHTML = barisMutuGambar();
 }
 
+export const OPERATOR_CEPAT = [
+  { op: 'has:todo', label: 'To-do' },
+  { op: 'has:image', label: 'Gambar' },
+  { op: 'has:pdf', label: 'PDF' },
+  { op: 'has:ocr', label: 'OCR' },
+  { op: 'has:audio', label: 'Audio' },
+  { op: 'has:link', label: 'Tautan' },
+  { op: 'is:pinned', label: 'Disematkan' },
+];
+
+/** Tambah atau lepas satu operator filter pencarian secara bersih tanpa duplikat. */
+export function toggleOperatorKueri(kueri, op) {
+  const target = String(op || '').trim();
+  if (!target) return String(kueri || '').trim();
+  const low = target.toLowerCase();
+  const bagian = String(kueri || '').trim().split(/\s+/).filter(Boolean);
+  const ada = bagian.some(t => t.toLowerCase() === low);
+  const baru = ada ? bagian.filter(t => t.toLowerCase() !== low) : [...bagian, target];
+  return baru.join(' ');
+}
+
+export function chipFilterCepatHtml(q = '') {
+  const token = new Set(String(q || '').trim().toLowerCase().split(/\s+/).filter(Boolean));
+  return `<div class="cari-op-bar" role="group" aria-label="${esc(tr('Filter cepat pencarian'))}">` +
+    OPERATOR_CEPAT.map(x => {
+      const on = token.has(x.op.toLowerCase());
+      return `<button type="button" class="cari-op-chip${on ? ' on' : ''}" data-cari-op="${esc(x.op)}" aria-pressed="${on}">${esc(tr(x.label))}</button>`;
+    }).join('') + `</div>`;
+}
+
 export const miscViews = {
 
 rem:()=>`<div class="page"><div class="empty"><h3>${tr('Belum ada pengingat')}</h3>
@@ -166,6 +196,7 @@ search:()=>`<div class="page">
     <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
     <input id="cari-in" placeholder="${tr('Cari di judul, isi, dan tag')}" autocomplete="off"
       aria-label="${tr('Cari catatan')}" value="${esc(kueriCari)}"></div>
+  ${chipFilterCepatHtml(kueriCari)}
   ${renderSimpanSaringanHtml()}
   <div id="cari-hasil">${riwayatHtml()}<p class="dm-kosong" style="padding:6px 2px">${tr('Ketik kata kunci untuk mencari di judul, isi, dan tag.')}</p></div>
   <p class="note" style="padding:20px 2px 0">${tr('Pencarian deterministik tanpa AI: semua kata harus cocok (judul, isi, atau tag). Pakai tag:nama, judul:kata, folder:ruang, properti:kunci=nilai, sebelum:/sesudah:, has:pdf|audio|image|todo|link, dan is:pinned|archived|empty. Awali operator dengan - untuk mengecualikan; kutip frasa utuh, mis. judul:"resep kue".')}</p></div>`,

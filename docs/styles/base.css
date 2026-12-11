@@ -8,9 +8,9 @@
   --shadow-pop:0 4px 16px rgba(0,0,0,.35); --shadow-modal:0 16px 48px rgba(0,0,0,.5);
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{overscroll-behavior-y:none}
+html{overflow-y:auto;-webkit-overflow-scrolling:touch}
 body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:15px;
-  line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;min-height:100%}
 button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;text-align:left}
 button,a,[role="button"],input[type="button"],input[type="submit"],summary{touch-action:manipulation}
 input,textarea{font:inherit;color:inherit}

@@ -10,22 +10,23 @@
  * sehingga mesin caret teks utama (`editor/caret.js`) sama sekali tidak terganggu.
  */
 
-import { docEl, curBlock, caretEnd, nearestEditable } from './caret.js?v=20261211135015';
-import { refresh } from './cleanup.js?v=20261211135015';
-import { snap } from './history.js?v=20261211135015';
-import { modeBacaBerlaku } from '../mode-baca.js?v=20261211135015';
-import { cariJudul, judulSpan, bagianSpan, sasaranPdfSpan } from '../wikilink.js?v=20261211135015';
-import { bukaSasaranTautan, bukaPdfSasaran } from '../lompat-tautan.js?v=20261211135015';
-import { simpanBlob, urlUntuk, hapusBlob } from '../../core/blobs.js?v=20261211135015';
-import { newBlockId, blockToHtml, makeBlock, touch, normalisasiTanda, tandaAudioHtml, bacaTandaDom, normalisasiTranskrip, transkripAudioHtml, bacaTranskripDom } from '../note-model.js?v=20261211135015';
-import { state } from '../../core/store.js?v=20261211135015';
-import { simpan } from '../../core/autosave.js?v=20261211135015';
-import { mulaiRekam, hentikanRekam, sedangMerekam, segarkanRekam, tandaiRekam } from './perekam-suara.js?v=20261211135015';
-import { cur, onAfterRender, onBeforeLeave } from '../../core/router.js?v=20261211135015';
-import { esc } from '../../core/dom.js?v=20261211135015';
-import { toast } from '../../core/toast.js?v=20261211135015';
-import { t as tr } from '../../core/i18n.js?v=20261211135015';
-import { urutBaris, lolosSaring, hitungTabel, simpanKeadaanTabel, adalahRumus } from '../tabel-rumus.js?v=20261211135015';
+import { docEl, curBlock, caretEnd, nearestEditable } from './caret.js?v=20261211140230';
+import { refresh } from './cleanup.js?v=20261211140230';
+import { snap } from './history.js?v=20261211140230';
+import { modeBacaBerlaku } from '../mode-baca.js?v=20261211140230';
+import { cariJudul, judulSpan, bagianSpan, sasaranPdfSpan } from '../wikilink.js?v=20261211140230';
+import { bukaSasaranTautan, bukaPdfSasaran } from '../lompat-tautan.js?v=20261211140230';
+import { simpanBlob, urlUntuk, hapusBlob } from '../../core/blobs.js?v=20261211140230';
+import { newBlockId, blockToHtml, makeBlock, touch, normalisasiTanda, tandaAudioHtml, bacaTandaDom, normalisasiTranskrip, transkripAudioHtml, bacaTranskripDom } from '../note-model.js?v=20261211140230';
+import { state } from '../../core/store.js?v=20261211140230';
+import { simpan } from '../../core/autosave.js?v=20261211140230';
+import { mulaiRekam, hentikanRekam, sedangMerekam, segarkanRekam, tandaiRekam } from './perekam-suara.js?v=20261211140230';
+import { cur, onAfterRender, onBeforeLeave } from '../../core/router.js?v=20261211140230';
+import { pasangPantauGulir } from '../../core/scroll.js?v=20261211140230';
+import { esc } from '../../core/dom.js?v=20261211140230';
+import { toast } from '../../core/toast.js?v=20261211140230';
+import { t as tr } from '../../core/i18n.js?v=20261211140230';
+import { urutBaris, lolosSaring, hitungTabel, simpanKeadaanTabel, adalahRumus } from '../tabel-rumus.js?v=20261211140230';
 
 const BAHASA_KODE = ['', 'js', 'ts', 'py', 'html', 'css', 'json', 'bash', 'sql', 'md'];
 
@@ -207,7 +208,7 @@ function memoSelesai(noteId, { blobId, dur, judul, tanda = [] }) {
 }
 
 export async function bukaPerekamMemoSuara(anchor) {
-  const { openPop: bukaPop, closeAll: tutupPop } = await import('../menus/pop.js?v=20261211135015');
+  const { openPop: bukaPop, closeAll: tutupPop } = await import('../menus/pop.js?v=20261211140230');
   if (typeof navigator === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
     toast(tr('Perekam suara tidak tersedia di peramban ini'));
     return;
@@ -869,10 +870,32 @@ export function bindBlokModern() {
     }
   }, true);
 
-  document.getElementById('wrap')?.addEventListener('scroll', () => {
+  pasangPantauGulir(() => {
     if (_codeBar && !_codeBar.hidden && _aktifCodeEl) tampilkanCodeBarUntuk(_aktifCodeEl);
     if (_wlPill && !_wlPill.hidden) _wlPill.hidden = true;
-  }, { passive: true });
+  });
+
+  /* Aksesibilitas keyboard slider waveform audio (ArrowLeft/ArrowRight ±5 dtk, Space play/pause) */
+  document.addEventListener('keydown', e => {
+    const wave = e.target && e.target.closest && e.target.closest('[data-aud-wave]');
+    if (!wave) return;
+    const box = wave.closest('.b-audio');
+    const audio = box && box.querySelector('audio');
+    if (!audio) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      const dur = Number.isFinite(audio.duration) && audio.duration > 0
+        ? audio.duration : (Number(box.getAttribute('data-dur')) || 0);
+      if (!dur) return;
+      e.preventDefault();
+      const delta = e.key === 'ArrowRight' ? 5 : -5;
+      audio.currentTime = Math.max(0, Math.min(dur, (audio.currentTime || 0) + delta));
+      perbaruiWaveformAudio(box, audio.currentTime / dur);
+    } else if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      const btn = box.querySelector('[data-aud-play]');
+      if (btn) btn.click();
+    }
+  });
 
   onAfterRender(() => {
     sembunyikanOverlayModern();

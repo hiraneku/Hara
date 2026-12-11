@@ -1184,7 +1184,7 @@ mark.cari-hl{background:var(--accent-weak);color:inherit;border-radius:3px;
   position: absolute;
   pointer-events: auto;
   user-select: none;
-  touch-action: none;
+  touch-action: pan-y;
   cursor: grab;
   display: inline-flex;
   align-items: center;
@@ -1202,6 +1202,7 @@ mark.cari-hl{background:var(--accent-weak);color:inherit;border-radius:3px;
   outline-offset: 4px;
 }
 .hamoji-sticker.dragging {
+  touch-action: none;
   cursor: grabbing !important;
   outline: 1.5px dashed var(--accent) !important;
   outline-offset: 4px;
@@ -1209,6 +1210,7 @@ mark.cari-hl{background:var(--accent-weak);color:inherit;border-radius:3px;
   z-index: 40 !important;
 }
 .hamoji-sticker.selected {
+  touch-action: none;
   outline: 1.5px dashed var(--accent);
   outline-offset: 4px;
   z-index: 30;
@@ -3382,5 +3384,34 @@ body.sedang-pilih .card.card-grid .row .pinx{display:none}
   .ed-doc{max-width:100%!important;font-size:12pt!important;line-height:1.6!important}
 }
 .card-virt .virt-items > .srow:last-child .row{border-bottom:none}
+
+/* ════════ GELOMBANG 5: DRAG DROP LINE, TRANSKLUSI INLINE & CHIP FILTER CARI ════════ */
+.ed-doc{position:relative}
+.drag-line{position:absolute;left:0;right:0;height:2.5px;border-radius:99px;background:var(--accent);
+  pointer-events:none;z-index:25;box-shadow:0 0 0 2px var(--accent-weak);transform:translateY(-1px)}
+.drag-line::before{content:'';position:absolute;left:-3px;top:-3px;width:8px;height:8px;
+  border-radius:50%;background:var(--accent)}
+
+.b-trans-wrap{padding:4px 0}
+.b-trans{border-left:3px solid var(--accent);background:var(--sunken);border-radius:0 10px 10px 0;
+  padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.b-trans-lock{border-left-color:var(--faint)}
+.b-trans-dead{border-left-color:var(--danger)}
+.b-trans-isi{font-size:14px;line-height:1.55;color:var(--text)}
+.b-trans-lock .b-trans-isi,.b-trans-dead .b-trans-isi{color:var(--muted);font-style:italic}
+.b-trans-src{align-self:flex-start;font-size:11.5px;font-weight:600;color:var(--accent);
+  background:none;border:0;padding:0;cursor:pointer}
+.b-trans-src:hover{text-decoration:underline}
+.b-trans-lock .b-trans-src,.b-trans-dead .b-trans-src{color:var(--faint);cursor:default}
+
+.cari-op-bar{display:flex;gap:6px;overflow-x:auto;padding:8px 0 6px;margin-bottom:4px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cari-op-bar::-webkit-scrollbar{display:none}
+.cari-op-chip{flex:none;height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--border);
+  background:var(--surface);color:var(--muted);font-size:12px;font-weight:500;cursor:pointer;
+  transition:background-color .14s var(--ease-out),color .14s var(--ease-out),border-color .14s var(--ease-out)}
+.cari-op-chip:hover{border-color:var(--accent);color:var(--text)}
+.cari-op-chip.on{background:var(--accent-weak);border-color:var(--accent);color:var(--accent);font-weight:600}
+
 
 

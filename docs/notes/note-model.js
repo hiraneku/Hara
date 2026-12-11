@@ -28,13 +28,13 @@
    reference, undo per-blok, dan sinkronisasi nanti bisa diandalkan. */
 
 /* ── jenis blok yang dikenal ── */
-import { t as tr } from '../core/i18n.js?v=20261211135015';
-import { ukuranTerbaca } from '../core/blobs.js?v=20261211135015';
-import { hitungTabel, lolosSaring, ambilKeadaanTabel, adalahRumus } from './tabel-rumus.js?v=20261211135015';
-import { adalahPdf } from './pdf/logika.js?v=20261211135015';
-import { tautanAman } from './url-aman.js?v=20261211135015';
-import { bersihKutipan, escHtml } from './tautan-murni.js?v=20261211135015';
-import { bersihkanHtmlBlok, PERLU_SARING } from './html-aman.js?v=20261211135015';
+import { t as tr } from '../core/i18n.js?v=20261211140230';
+import { ukuranTerbaca } from '../core/blobs.js?v=20261211140230';
+import { hitungTabel, lolosSaring, ambilKeadaanTabel, adalahRumus } from './tabel-rumus.js?v=20261211140230';
+import { adalahPdf } from './pdf/logika.js?v=20261211140230';
+import { tautanAman } from './url-aman.js?v=20261211140230';
+import { bersihKutipan, escHtml } from './tautan-murni.js?v=20261211140230';
+import { bersihkanHtmlBlok, PERLU_SARING } from './html-aman.js?v=20261211140230';
 
 export const BLOCK_TYPES = [
   'paragraph',
@@ -777,6 +777,8 @@ export function elToBlock(el) {
       content = el.dataset && el.dataset.rawCode !== undefined
         ? String(el.dataset.rawCode).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
         : (el.innerHTML || '');
+    } else if (el.dataset && el.dataset.rawTransklusi !== undefined) {
+      content = el.dataset.rawTransklusi;
     } else {
       content = el.innerHTML || '';
     }

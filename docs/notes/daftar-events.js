@@ -1,35 +1,36 @@
 /* Delegasi interaksi daftar catatan, pencarian, templat (lazy), sampah,
    dan layar Tugas / Kalender. Diekstrak dari docs/notes/index.js (Gelombang 2). */
 
-import { cur, go } from '../core/router.js?v=20261211135015';
-import { toast } from '../core/toast.js?v=20261211135015';
-import { t as tr } from '../core/i18n.js?v=20261211135015';
-import { pasangMuatLebih, tambahBatasDaftar, setKueriDaftar, renderIsiDaftarNotes, toggleTodoDaftar } from './views/list.js?v=20261211135015';
-import { pasangDaftarVirtual } from './daftar-virtual.js?v=20261211135015';
-import { renderHasilCari, daftarTagHtml, setSaringTag, setKueriCari } from './views/misc.js?v=20261211135015';
+import { cur, go } from '../core/router.js?v=20261211140230';
+import { toast } from '../core/toast.js?v=20261211140230';
+import { t as tr } from '../core/i18n.js?v=20261211140230';
+import { pasangMuatLebih, tambahBatasDaftar, setKueriDaftar, renderIsiDaftarNotes, toggleTodoDaftar } from './views/list.js?v=20261211140230';
+import { pasangDaftarVirtual } from './daftar-virtual.js?v=20261211140230';
+import { renderHasilCari, daftarTagHtml, setSaringTag, setKueriCari, toggleOperatorKueri } from './views/misc.js?v=20261211140230';
 import {
   tundaTodo, geserKalender, unduhIcs, imporIcs, toggleTodoDariDaftar,
   ubahLapisanKalender, ubahTampilanKalender, cariKalender, pilihBulanKalender, pilihTanggalTahun,
   bukaEditAcara, hapusAcaraKalender, simpanAcaraKalender, pindahAcaraKalender, isiPratinjauAcaraCepat,
   simpanBlokJadwal, hapusBlokJadwal, kecualikanKejadianKalender, terapkanTemplatAcara,
-} from './views/tugas.js?v=20261211135015';
-import { togglePengingatKalender, setPengingatDariKontrol, tanganiAksiBanner } from './kalender-pengingat.js?v=20261211135015';
-import { openPop, closeAll } from './menus/pop.js?v=20261211135015';
-import { pasangThumbDaftar } from './editor/image.js?v=20261211135015';
-import { pulihkanSampah, hapusPermanen, openNote, sematDariList, hapusNoteDariList, arsipNoteId } from './model.js?v=20261211135015';
-import { setUrut, menuUrut, namaUrut } from './urut.js?v=20261211135015';
-import { bukaJurnalHari, bukaJurnalTanggal, navigasiJurnal } from './harian.js?v=20261211135015';
+} from './views/tugas.js?v=20261211140230';
+import { togglePengingatKalender, setPengingatDariKontrol, tanganiAksiBanner } from './kalender-pengingat.js?v=20261211140230';
+import { openPop, closeAll } from './menus/pop.js?v=20261211140230';
+import { pasangThumbDaftar } from './editor/image.js?v=20261211140230';
+import { pulihkanSampah, hapusPermanen, openNote, sematDariList, hapusNoteDariList, arsipNoteId } from './model.js?v=20261211140230';
+import { setUrut, menuUrut, namaUrut } from './urut.js?v=20261211140230';
+import { bukaJurnalHari, bukaJurnalTanggal, navigasiJurnal } from './harian.js?v=20261211140230';
 import {
   setRuangAktif, ruangAktif, tambahRuang, hapusRuang, toggleModeTampilDaftar,
   pohonRuang, ubahNamaRuang, ubahIndukRuang,
-} from './ruang.js?v=20261211135015';
-import { gantiNamaTagMassal, gabungTagMassal, hapusTagMassal } from './tags.js?v=20261211135015';
-import { inputSheet, konfirmasiSheet } from './sheet.js?v=20261211135015';
-import { esc } from '../core/dom.js?v=20261211135015';
-import { setTag, stt } from './views/data.js?v=20261211135015';
-import { simpanRiwayat, hapusRiwayat } from './cari.js?v=20261211135015';
-import { lompatKe } from './lompat-tautan.js?v=20261211135015';
-import { muatFiturLanjutan, muatStatistik, muatTemplat } from './lazy-loader.js?v=20261211135015';
+} from './ruang.js?v=20261211140230';
+import { gantiNamaTagMassal, gabungTagMassal, hapusTagMassal } from './tags.js?v=20261211140230';
+import { inputSheet, konfirmasiSheet } from './sheet.js?v=20261211140230';
+import { esc } from '../core/dom.js?v=20261211140230';
+import { setTag, stt } from './views/data.js?v=20261211140230';
+import { simpanRiwayat, hapusRiwayat } from './cari.js?v=20261211140230';
+import { lompatKe } from './lompat-tautan.js?v=20261211140230';
+import { muatFiturLanjutan, muatStatistik, muatTemplat } from './lazy-loader.js?v=20261211140230';
+import { bacaGulir, aturGulir } from '../core/scroll.js?v=20261211140230';
 
 let tambatTpl = null;
 let timerYakin = null;
@@ -37,17 +38,15 @@ let timerYakin = null;
 /* P3: tampilkan LANGKAH_DAFTAR baris berikutnya tanpa reset mode pilih/gulir. */
 export function muatLebihDaftar() {
   if (cur !== 'notes') return;
-  const w = document.getElementById('wrap');
-  const y = w ? w.scrollTop : 0;
+  const y = bacaGulir();
   tambahBatasDaftar();
   go('notes', { segar: true, gulir: y });
 }
 
 function segarkanSetelahSapuan() {
-  const w = document.getElementById('wrap');
-  const sblm = w ? w.scrollTop : 0;
+  const sblm = bacaGulir();
   go(cur === 'notes' || cur === 'arsip' ? cur : 'notes');
-  if (w) w.scrollTop = sblm;
+  aturGulir(sblm);
 }
 
 function segarkanIsiDaftarCepat() {
@@ -344,14 +343,13 @@ export function bindDaftarDanKalender() {
       e.preventDefault();
       e.stopImmediatePropagation();
       sematDariList(px.dataset.pinx);
-      const w = document.getElementById('wrap');
-      const sblm = w ? w.scrollTop : 0;
+      const sblm = bacaGulir();
       if (cur === 'search') {
         const ci = document.getElementById('cari-in');
         renderHasilCari(ci ? ci.value : '');
       } else {
         go(cur);
-        if (w) w.scrollTop = sblm;
+        aturGulir(sblm);
       }
       return;
     }
@@ -385,6 +383,21 @@ export function bindDaftarDanKalender() {
 
     if (e.target.closest('[data-muat-tombol]')) { muatLebihDaftar(); return; }
 
+    const cop = e.target.closest('[data-cari-op]');
+    if (cop) {
+      const ci = document.getElementById('cari-in');
+      const baru = toggleOperatorKueri(ci ? ci.value : '', cop.dataset.cariOp);
+      if (ci) { ci.value = baru; ci.focus(); }
+      setKueriCari(baru);
+      const token = new Set(baru.toLowerCase().split(/\s+/).filter(Boolean));
+      document.querySelectorAll('[data-cari-op]').forEach(btn => {
+        const on = token.has((btn.dataset.cariOp || '').toLowerCase());
+        btn.classList.toggle('on', on);
+        btn.setAttribute('aria-pressed', String(on));
+      });
+      renderHasilCari(baru);
+      return;
+    }
     const rx = e.target.closest('[data-cari-riwayat]');
     if (rx) {
       const ci = document.getElementById('cari-in');

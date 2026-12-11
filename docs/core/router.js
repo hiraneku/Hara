@@ -1,5 +1,6 @@
 /* Perpindahan layar. Modul mendaftarkan view-nya lewat registerViews(). */
-import { t as tr } from './i18n.js?v=20261211135015';
+import { t as tr } from './i18n.js?v=20261211140230';
+import { aturGulir } from './scroll.js?v=20261211140230';
 
 const views  = {};
 const titles = {};
@@ -126,7 +127,7 @@ export function go(v, opsi = {}) {
 
   const w = document.getElementById('wrap');
   w.innerHTML = views[v]();
-  w.scrollTop = opsi.segar ? (opsi.gulir || 0) : 0;
+  aturGulir(opsi.segar ? (opsi.gulir || 0) : 0);
   terapkanAnimasiLayar(w, arah);
 
   /* Judul layar disimpan sebagai kunci bahasa Indonesia (id) dan

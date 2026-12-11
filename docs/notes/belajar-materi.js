@@ -17,20 +17,20 @@
      ulang, sehingga jendela mengambang tetap jalan saat mencatat.
    - Iframe tidak didukung: sanitasi membuangnya, dan konten lintas-asal di
      dalamnya tidak bisa dibuka atau di-PiP-kan oleh halaman ini. */
-import { state } from '../core/store.js?v=20261211135015';
-import { go, cur, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261211135015';
-import { t as tr } from '../core/i18n.js?v=20261211135015';
-import { esc } from '../core/dom.js?v=20261211135015';
-import { ambilBlob } from '../core/blobs.js?v=20261211135015';
-import { toast } from '../core/toast.js?v=20261211135015';
-import { saveNow } from './editor/cleanup.js?v=20261211135015';
-import { muatPdfJs, fiturPdfKurang, OPSI_WASM_PDFJS } from './pdf/muat-pdfjs.js?v=20261211135015';
+import { state } from '../core/store.js?v=20261211140230';
+import { go, cur, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261211140230';
+import { t as tr } from '../core/i18n.js?v=20261211140230';
+import { esc } from '../core/dom.js?v=20261211140230';
+import { ambilBlob } from '../core/blobs.js?v=20261211140230';
+import { toast } from '../core/toast.js?v=20261211140230';
+import { saveNow } from './editor/cleanup.js?v=20261211140230';
+import { muatPdfJs, fiturPdfKurang, OPSI_WASM_PDFJS } from './pdf/muat-pdfjs.js?v=20261211140230';
 import { adalahPdf, ZOOM_BAWAAN, zoomBerikut, zoomSebelumnya, halamanBerikut, halamanSebelumnya,
-         skalaPasLebar } from './pdf/logika.js?v=20261211135015';
-import { simpanBlob, hapusBlob } from '../core/blobs.js?v=20261211135015';
-import { sematkanBlokGambar } from './editor/image.js?v=20261211135015';
-import { snap } from './editor/history.js?v=20261211135015';
-import { formatWaktu } from './editor/perekam-suara.js?v=20261211135015';
+         skalaPasLebar } from './pdf/logika.js?v=20261211140230';
+import { simpanBlob, hapusBlob } from '../core/blobs.js?v=20261211140230';
+import { sematkanBlokGambar } from './editor/image.js?v=20261211140230';
+import { snap } from './editor/history.js?v=20261211140230';
+import { formatWaktu } from './editor/perekam-suara.js?v=20261211140230';
 
 const ID_TAHAN = 'belajar-pip-tahan';
 const GALAT_VIDEO = 'Video tidak bisa diputar. Formatnya tidak didukung, sumbernya tidak tersedia, atau dibatasi.';
@@ -153,7 +153,7 @@ export function toggleBelajar(nyala = !aktif) {
   aktif = !!nyala;
   saveNow();
   lepasMateri();
-  go('editor', { segar: true, gulir: document.getElementById('wrap').scrollTop });
+  go('editor', { segar: true, gulir: Math.max(window.scrollY || 0, document.documentElement?.scrollTop || 0, document.getElementById('wrap')?.scrollTop || 0) });
 }
 
 /* Perintah palet: sama dengan toggle, tetapi juga bisa dipanggil dari layar lain
