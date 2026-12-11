@@ -3,20 +3,22 @@
    - Crossfade (saklar dan durasi 1–10 detik).
    Pengaturan disimpan lewat set.js; keadaan sleep timer hanya di memori (tidur.js). */
 
-import { cur, go } from '../core/router.js?v=20261211222522';
-import { esc } from '../core/dom.js?v=20261211222522';
-import { t as tr } from '../core/i18n.js?v=20261211222522';
-import { toast } from '../core/toast.js?v=20261211222522';
-import * as M from './mesin.js?v=20261211222522';
-import * as A from './aksi.js?v=20261211222522';
-import * as S from './simpan.js?v=20261211222522';
-import * as T from './tidur.js?v=20261211222522';
-import { ambilSet, ubahSet } from './set.js?v=20261211222522';
-import { ikon } from './ikon.js?v=20261211222522';
-import { TIDUR_MODE, TIDUR_PRESET, TIDUR_MENIT_MAKS, CROSSFADE_MIN, CROSSFADE_MAKS, FILTER_DURASI_PRESET } from './logika.js?v=20261211222522';
+import { cur, go } from '../core/router.js?v=20261211224246';
+import { esc } from '../core/dom.js?v=20261211224246';
+import { t as tr } from '../core/i18n.js?v=20261211224246';
+import { toast } from '../core/toast.js?v=20261211224246';
+import * as M from './mesin.js?v=20261211224246';
+import * as A from './aksi.js?v=20261211224246';
+import * as S from './simpan.js?v=20261211224246';
+import * as T from './tidur.js?v=20261211224246';
+import { ambilSet, ubahSet } from './set.js?v=20261211224246';
+import { ikon } from './ikon.js?v=20261211224246';
+import { unduhCadanganMusik, pulihkanCadangan } from './cadangan.js?v=20261211224246';
+import { TIDUR_MODE, TIDUR_PRESET, TIDUR_MENIT_MAKS, CROSSFADE_MIN, CROSSFADE_MAKS, FILTER_DURASI_PRESET } from './logika.js?v=20261211224246';
 
 /* Label singkat agar muat dalam tiga kolom pada layar kecil. */
 const LABEL_TIDUR = { waktu: 'Waktu', lagu: 'Lagu ini', daftar: 'Daftar habis' };
+let modeCadangan = 'gabung';
 
 function segar() {
   if (cur === 'musik-set') go('musik-set', { segar: true });
@@ -116,6 +118,13 @@ function kartuKeluaranAudio(set) {
         </div>
         <button type="button" class="mus-saklar${set.audioMono ? ' on' : ''}" role="switch" aria-checked="${set.audioMono}" aria-label="${tr('Mode audio mono')}" data-set="audio-mono"><span></span></button>
       </div>
+      <div class="mus-pg-head mus-pg-baris-label">
+        <div>
+          <h4 class="mus-pg-subjudul">${tr('Mode hemat RAM (audio panjang)')}</h4>
+          <p class="mus-pg-desc">${tr('Putar rekaman panjang (>15 menit) atau berkas besar lewat streaming agar memori tetap ringan.')}</p>
+        </div>
+        <button type="button" class="mus-saklar${set.hematRam ? ' on' : ''}" role="switch" aria-checked="${set.hematRam}" aria-label="${tr('Mode hemat RAM (audio panjang)')}" data-set="hemat-ram"><span></span></button>
+      </div>
     </div>
     <p class="mus-pg-desc mus-pg-catatan">${tr('Analisis dilakukan saat lagu dimuat; tidak mengubah berkas asli.')}</p>
   </section>`;
@@ -143,6 +152,23 @@ function kartuFilterPerangkat(set) {
   </section>`;
 }
 
+function kartuCadanganData() {
+  return `<section class="mus-kartu mus-pg-kartu mus-cadangan-kartu" data-musik-cadangan>
+    <h3 class="mus-pg-judul">${tr('Cadangan & pulihkan data Musik')}</h3>
+    <p class="mus-pg-desc">${tr('Simpan atau pulihkan daftar putar, favorit, lirik, offset LRC, penanda, segmen loop, EQ, efek, dan riwayat dalam satu berkas JSON ringan (tanpa berkas audio).')}</p>
+    <div class="mus-pg-baris mus-pg-baris-label"><span class="mus-pg-label">${tr('Mode pemulihan')}</span></div>
+    <div class="mus-pg-seg mus-pg-seg2" role="group" aria-label="${tr('Mode pemulihan')}">
+      <button type="button" class="mus-pg-opsi${modeCadangan === 'gabung' ? ' on' : ''}" data-set="cadangan-mode" data-nilai="gabung" aria-pressed="${modeCadangan === 'gabung'}">${tr('Gabung')}</button>
+      <button type="button" class="mus-pg-opsi${modeCadangan === 'timpa' ? ' on' : ''}" data-set="cadangan-mode" data-nilai="timpa" aria-pressed="${modeCadangan === 'timpa'}">${tr('Timpa')}</button>
+    </div>
+    <div class="mus-cadangan-aksi">
+      <button type="button" class="mus-pg-tombol utama" data-set="cadangan-ekspor">${ikon('ekspor')}<span>${tr('Ekspor cadangan JSON')}</span></button>
+      <button type="button" class="mus-pg-tombol" data-set="cadangan-impor">${ikon('impor')}<span>${tr('Impor cadangan JSON')}</span></button>
+      <input type="file" accept=".json,application/json" data-set-input="cadangan-berkas" hidden>
+    </div>
+  </section>`;
+}
+
 export function pengaturanView() {
   const set = ambilSet();
   return `<div class="mus mus-set" data-mus-root>
@@ -156,6 +182,7 @@ export function pengaturanView() {
       ${kartuCrossfade(set)}
       ${kartuKeluaranAudio(set)}
       ${kartuFilterPerangkat(set)}
+      ${kartuCadanganData()}
     </div>
   </div>`;
 }
@@ -218,6 +245,25 @@ function onClick(e) {
       segar();
       return;
     }
+    case 'hemat-ram': {
+      ubahSet({ hematRam: !set.hematRam });
+      segar();
+      return;
+    }
+    case 'cadangan-mode': {
+      modeCadangan = b.dataset.nilai === 'timpa' ? 'timpa' : 'gabung';
+      segar();
+      return;
+    }
+    case 'cadangan-ekspor': {
+      unduhCadanganMusik();
+      toast(tr('Cadangan data Musik diekspor'));
+      return;
+    }
+    case 'cadangan-impor': {
+      document.querySelector('[data-set-input="cadangan-berkas"]')?.click();
+      return;
+    }
     case 'balance-reset':
       ubahSet({ balance: 0 });
       M.aturKeluaranAudio({ balance: 0 });
@@ -264,6 +310,21 @@ function onChange(e) {
     ubahSet({ filterFolder: t.value });
     A.batalRencana();
     segar();
+    return;
+  }
+  if (t.matches('[data-set-input="cadangan-berkas"]')) {
+    const berkas = t.files && t.files[0];
+    t.value = '';
+    if (!berkas) return;
+    berkas.text().then(teks => {
+      const hasil = pulihkanCadangan(teks, { mode: modeCadangan });
+      if (!hasil.ok) {
+        toast(tr(hasil.alasan || 'Gagal memulihkan cadangan Musik'));
+        return;
+      }
+      toast(`${tr('Cadangan Musik dipulihkan')} (${hasil.laguCocok} ${tr('lagu')})`);
+      segar();
+    }).catch(() => toast(tr('Gagal membaca berkas cadangan')));
   }
 }
 

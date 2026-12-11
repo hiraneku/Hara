@@ -148,6 +148,7 @@ export const SET_AWAL = Object.freeze({
   balance: 0,
   audioMono: false,
   gapless: false,
+  hematRam: true,
   tempoAwal: TEMPO_RESET,
   acak: 'mati',
   ulang: 'urut',
@@ -176,6 +177,7 @@ export function normalisasiSet(raw) {
     balance: klampBulat(r.balance, -100, 100, SET_AWAL.balance),
     audioMono: typeof r.audioMono === 'boolean' ? r.audioMono : SET_AWAL.audioMono,
     gapless: typeof r.gapless === 'boolean' ? r.gapless : SET_AWAL.gapless,
+    hematRam: typeof r.hematRam === 'boolean' ? r.hematRam : SET_AWAL.hematRam,
     tempoAwal: klampTempo(r.tempoAwal ?? SET_AWAL.tempoAwal),
     acak: MODE_ACAK.includes(r.acak) ? r.acak : SET_AWAL.acak,
     ulang: MODE_ULANG.includes(r.ulang) ? r.ulang : SET_AWAL.ulang,
@@ -626,4 +628,17 @@ export function normalisasiDaftarPutar(raw) {
       nama: namaDaftarValid(x.nama),
       lagu: Array.isArray(x.lagu) ? x.lagu.filter(v => typeof v === 'string').reduce(tambahUnik, []) : [],
     }));
+}
+
+export const PENANDA_MAKS = 50;
+
+/* C12: Ambang jalur hemat RAM (streaming fallback via <audio>) untuk berkas
+   audio panjang (>15 menit) atau berukuran besar (>=24 MB, mis. podcast / FLAC). */
+export const STREAM_DURASI_MIN_DETIK = 900;
+export const STREAM_UKURAN_MIN_BYTE = 24 * 1024 * 1024;
+
+export function harusPakaiStreaming({ durasi = 0, ukuran = 0, paksa = false, matikan = false } = {}) {
+  if (matikan) return false;
+  if (paksa) return true;
+  return Number(durasi) >= STREAM_DURASI_MIN_DETIK || Number(ukuran) >= STREAM_UKURAN_MIN_BYTE;
 }

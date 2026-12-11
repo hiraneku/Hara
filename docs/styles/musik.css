@@ -418,3 +418,31 @@
   color:var(--mus-aksen); font-variant-numeric:tabular-nums;
 }
 
+/* C10–C12: Cadangan JSON, Multi-Select Pustaka, & Pill Hemat RAM */
+.mus-pg-seg2 { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+.mus-cadangan-aksi { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.mus-cadangan-aksi .mus-pg-tombol { flex:1 1 170px; margin-top:0; }
+.mus-pustaka-chip-bar { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; }
+.mus-multi-bar {
+  display:flex; flex-direction:column; gap:8px; padding:10px 12px; margin:8px 0 12px;
+  border:1px solid var(--mus-aksen); border-radius:14px; background:var(--mus-aksen-lemah);
+}
+.mus-multi-info { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:13px; color:var(--mus-teks); }
+.mus-multi-aksi { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+.mus-multi-daftar { display:inline-flex; align-items:center; gap:6px; }
+.mus-multi-daftar select {
+  padding:5px 8px; border-radius:10px; border:1px solid var(--mus-garis);
+  background:var(--mus-permukaan); color:var(--mus-teks); font-size:12.5px; max-width:160px;
+}
+.mus-multi-cek {
+  flex:none; width:20px; height:20px; border-radius:6px; border:1.6px solid var(--mus-garis);
+  display:inline-flex; align-items:center; justify-content:center; background:var(--mus-permukaan);
+  color:#fff; transition:background .12s, border-color .12s;
+}
+.mus-multi-cek.on { background:var(--mus-aksen); border-color:var(--mus-aksen); }
+.mus-multi-cek .mus-ico { width:13px; height:13px; }
+.mus-item-terpilih { background:var(--mus-aksen-lemah); border-radius:12px; }
+.mus-bahaya { color:#c0392b; border-color:rgba(192,57,43,.35); }
+.mus-bahaya.on { background:#c0392b; color:#fff; border-color:#c0392b; }
+.mus-stream-pill { color:var(--mus-aksen); font-weight:600; }
+

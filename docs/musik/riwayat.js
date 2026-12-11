@@ -34,6 +34,37 @@ export function catatPutar(id, waktu = Date.now(), durasi = 0) {
 export function aturRiwayatAktif(aktif) { muat().aktif = !!aktif; simpan(); }
 export function hapusRiwayat() { muat().entri = []; simpan(); }
 
+/* C10: Pulihkan riwayat dari cadangan JSON (gabung atau timpa). */
+export function pulihkanRiwayat(data, mode = 'gabung') {
+  const x = muat();
+  if (!data || typeof data !== 'object') return 0;
+  if (typeof data.aktif === 'boolean') x.aktif = data.aktif;
+  const masuk = Array.isArray(data.entri)
+    ? data.entri
+      .filter(e => e && typeof e.id === 'string' && Number.isFinite(Number(e.waktu)))
+      .map(e => {
+        const o = { id: e.id, waktu: Math.round(Number(e.waktu)) };
+        if (Number.isFinite(Number(e.durasi)) && Number(e.durasi) > 0) o.durasi = Math.round(Number(e.durasi));
+        return o;
+      })
+    : [];
+  if (mode === 'timpa') {
+    x.entri = masuk.sort((a, b) => a.waktu - b.waktu).slice(-MAKS);
+    simpan();
+    return x.entri.length;
+  }
+  const kunciAda = new Set(x.entri.map(e => `${e.id}|${e.waktu}`));
+  let tambah = 0;
+  for (const e of masuk) {
+    const k = `${e.id}|${e.waktu}`;
+    if (!kunciAda.has(k)) { x.entri.push(e); kunciAda.add(k); tambah++; }
+  }
+  x.entri.sort((a, b) => a.waktu - b.waktu);
+  if (x.entri.length > MAKS) x.entri.splice(0, x.entri.length - MAKS);
+  simpan();
+  return tambah;
+}
+
 /* B14: Hapus satu entri riwayat berdasarkan waktu & id. */
 export function hapusEntriRiwayat(waktu, id) {
   const x = muat();

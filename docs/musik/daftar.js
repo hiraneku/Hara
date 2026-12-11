@@ -2,7 +2,7 @@
    lagu tetap di IndexedDB (simpan.js). Lagu yang dihapus dari pustaka otomatis
    dikeluarkan dari semua daftar. */
 
-import { normalisasiDaftarPutar, namaDaftarValid, tambahUnik } from './logika.js?v=20261211222522';
+import { normalisasiDaftarPutar, namaDaftarValid, tambahUnik } from './logika.js?v=20261211224246';
 
 const KUNCI = 'hara.v1.musik.daftar';
 let cache = null;
@@ -86,4 +86,31 @@ export function lepasLaguDariSemua(idLagu) {
     if (d.lagu.includes(idLagu)) { d.lagu = d.lagu.filter(x => x !== idLagu); ubah = true; }
   }
   if (ubah) simpan();
+}
+
+/* C10: Pulihkan daftar putar dari cadangan JSON (gabung atau timpa). */
+export function pulihkanDaftar(daftarMasuk, mode = 'gabung') {
+  const bersih = normalisasiDaftarPutar(daftarMasuk);
+  if (mode === 'timpa') {
+    cache = bersih;
+    simpan();
+    return cache.length;
+  }
+  const ada = muat();
+  const byId = new Map(ada.map(d => [d.id, d]));
+  const byNama = new Map(ada.map(d => [d.nama.toLocaleLowerCase(), d]));
+  let bertambah = 0;
+  for (const item of bersih) {
+    const target = byId.get(item.id) || byNama.get(item.nama.toLocaleLowerCase());
+    if (target) {
+      for (const idLagu of item.lagu) target.lagu = tambahUnik(target.lagu, idLagu);
+    } else {
+      ada.push({ id: item.id, nama: item.nama, lagu: item.lagu.slice() });
+      byId.set(item.id, ada[ada.length - 1]);
+      byNama.set(item.nama.toLocaleLowerCase(), ada[ada.length - 1]);
+      bertambah++;
+    }
+  }
+  simpan();
+  return bertambah;
 }

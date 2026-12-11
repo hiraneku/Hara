@@ -7,21 +7,21 @@
  * #6 Blok Lampiran Berkas Offline (/file — simpan PDF/dokumen ke IndexedDB blobs + unduh/buka)
  */
 
-import { docEl, ensureCaret, caretEnd, curBlock } from './caret.js?v=20261211222522';
-import { makeBlock, blockToHtml, elToBlock, duplicateBlock, newBlockId } from '../note-model.js?v=20261211222522';
-import { setBlock, setCallout, moveBlock, pastikanKolomAkhir, renumber } from './blocks.js?v=20261211222522';
-import { openPop, closeAll } from '../menus/pop.js?v=20261211222522';
-import { refresh, saveNow } from './cleanup.js?v=20261211222522';
-import { snap } from './history.js?v=20261211222522';
-import { simpanBlob, ambilBlob, ukuranTerbaca } from '../../core/blobs.js?v=20261211222522';
-import { state } from '../../core/store.js?v=20261211222522';
-import { modeBacaBerlaku } from '../mode-baca.js?v=20261211222522';
-import { toast } from '../../core/toast.js?v=20261211222522';
-import { esc } from '../../core/dom.js?v=20261211222522';
-import { bersihKutipan, tanggalDiambil, escHtml } from '../tautan-murni.js?v=20261211222522';
-import { t as tr } from '../../core/i18n.js?v=20261211222522';
-import { muatPenampilPdf } from '../lazy-loader.js?v=20261211222522';
-import { renderRumusMatematika, KEYPAD_RUMUS_TABS } from './rumus-render.js?v=20261211222522';
+import { docEl, ensureCaret, caretEnd, curBlock } from './caret.js?v=20261211224246';
+import { makeBlock, blockToHtml, elToBlock, duplicateBlock, newBlockId } from '../note-model.js?v=20261211224246';
+import { setBlock, setCallout, moveBlock, pastikanKolomAkhir, renumber } from './blocks.js?v=20261211224246';
+import { openPop, closeAll } from '../menus/pop.js?v=20261211224246';
+import { refresh, saveNow } from './cleanup.js?v=20261211224246';
+import { snap } from './history.js?v=20261211224246';
+import { simpanBlob, ambilBlob, ukuranTerbaca } from '../../core/blobs.js?v=20261211224246';
+import { state } from '../../core/store.js?v=20261211224246';
+import { modeBacaBerlaku } from '../mode-baca.js?v=20261211224246';
+import { toast } from '../../core/toast.js?v=20261211224246';
+import { esc } from '../../core/dom.js?v=20261211224246';
+import { bersihKutipan, tanggalDiambil, escHtml } from '../tautan-murni.js?v=20261211224246';
+import { t as tr } from '../../core/i18n.js?v=20261211224246';
+import { muatPenampilPdf } from '../lazy-loader.js?v=20261211224246';
+import { renderRumusMatematika, KEYPAD_RUMUS_TABS } from './rumus-render.js?v=20261211224246';
 export { renderRumusMatematika };
 
 function sisipElemenBlok(blk) {
@@ -547,10 +547,10 @@ export function bindBlokGenerasiBaru() {
       const k = qk.dataset.qk;
       if (k === 'jam') sisipCapJamSekarang();
       else if (k === 'calc') {
-        import('../alat-cerdas.js?v=20261211222522').then(m => m.cobaHitungInlineSekarang(true));
+        import('../alat-cerdas.js?v=20261211224246').then(m => m.cobaHitungInlineSekarang(true));
       }
       else if (k === 'teks') {
-        import('../alat-cerdas.js?v=20261211222522').then(m => m.bukaAlatTeksPintar());
+        import('../alat-cerdas.js?v=20261211224246').then(m => m.bukaAlatTeksPintar());
       }
       else if (k === 'blok') bukaMenuAksiBlok();
     }

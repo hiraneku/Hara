@@ -1,7 +1,7 @@
-import { openPop } from './menus/pop.js?v=20261211222522';
-import { esc } from '../core/dom.js?v=20261211222522';
-import { t as tr } from '../core/i18n.js?v=20261211222522';
-import { daftarEkstensi, beriIzinEkstensi, izinEkstensi } from './ekstensi-api.js?v=20261211222522';
+import { openPop } from './menus/pop.js?v=20261211224246';
+import { esc } from '../core/dom.js?v=20261211224246';
+import { t as tr } from '../core/i18n.js?v=20261211224246';
+import { daftarEkstensi, beriIzinEkstensi, izinEkstensi } from './ekstensi-api.js?v=20261211224246';
 function gambarKelolaEkstensi(){
  const items=daftarEkstensi(), saved=izinEkstensi();
  const body=items.length?items.map(x=>`<section class="n11-item"><b>${esc(x.name)}</b><small>${esc(x.id)} · ${esc(x.version||'1')}</small>${x.actions.map(a=>`<div class="n11-action"><span>${esc(a.label)}</span>${a.permissions.map(p=>`<label><input type="checkbox" data-n11-perm="${esc(x.id)}" value="${esc(p)}"${(saved[x.id]||[]).includes(p)?' checked':''}> ${esc(p)}</label>`).join('')}</div>`).join('')}</section>`).join(''):`<p>${tr('Belum ada ekstensi terpasang. Ekstensi harus dibundel bersama aplikasi; tidak ada pemuatan skrip jarak jauh.')}</p>`;
