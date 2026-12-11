@@ -2,45 +2,47 @@
    menghubungkan event mesin ke penyimpanan dan layar, serta memasang kontrol
    layar kunci. Dipasang dari app.js seperti modul lain. */
 
-import { registerViews, cur, go, onAfterRender } from '../core/router.js?v=20261211161658';
-import { t as tr } from '../core/i18n.js?v=20261211161658';
-import * as M from './mesin.js?v=20261211161658';
-import * as A from './aksi.js?v=20261211161658';
-import { musikView, pasangLayar, segarkanLayar } from './layar.js?v=20261211161658';
-import { pengaturanView, pasangPengaturan } from './pengaturan.js?v=20261211161658';
-import { daftarView, pasangDaftar } from './daftar-layar.js?v=20261211161658';
-import { eqView, pasangEq, terapkanEqTersimpan } from './eq-layar.js?v=20261211161658';
-import { efekView, effectView, pasangEfek } from './efek-layar.js?v=20261211161658';
-import { terapkanEfekTersimpan } from './efek.js?v=20261211161658';
-import { pustakaView, pasangPustakaLagu } from './pustaka-layar.js?v=20261211161658';
-import { pasangKontrolNotifikasi, sinkronkanKontrolNotifikasi } from './kontrol-notif.js?v=20261211161658';
-import * as S from './simpan.js?v=20261211161658';
-import { ambilSet } from './set.js?v=20261211161658';
-import { segarkanKartuMusik } from './kartu.js?v=20261211161658';
-import { pasangMiniPlayer, segarkanMiniPlayer } from './mini-player.js?v=20261211161658';
-import { segarSampul } from './sampul-dom.js?v=20261211161658';
-import * as R from './riwayat.js?v=20261211161658';
+import { registerViews, cur, go, onAfterRender } from '../core/router.js?v=20261211222522';
+import { t as tr } from '../core/i18n.js?v=20261211222522';
+import * as M from './mesin.js?v=20261211222522';
+import * as A from './aksi.js?v=20261211222522';
+import { musikView, pasangLayar, segarkanLayar } from './layar.js?v=20261211222522';
+import { pengaturanView, pasangPengaturan } from './pengaturan.js?v=20261211222522';
+import { daftarView, pasangDaftar } from './daftar-layar.js?v=20261211222522';
+import { eqView, pasangEq, terapkanEqTersimpan } from './eq-layar.js?v=20261211222522';
+import { efekView, effectView, pasangEfek } from './efek-layar.js?v=20261211222522';
+import { terapkanEfekTersimpan } from './efek.js?v=20261211222522';
+import { pustakaView, pasangPustakaLagu } from './pustaka-layar.js?v=20261211222522';
+import { pasangKontrolNotifikasi, sinkronkanKontrolNotifikasi } from './kontrol-notif.js?v=20261211222522';
+import * as S from './simpan.js?v=20261211222522';
+import { ambilSet } from './set.js?v=20261211222522';
+import { segarkanKartuMusik } from './kartu.js?v=20261211222522';
+import { pasangMiniPlayer, segarkanMiniPlayer } from './mini-player.js?v=20261211222522';
+import { pasangLirikPenuh, segarkanLirikPenuh } from './lirik-penuh.js?v=20261211222522';
+import { pasangTautanMomenMusik } from './momen-catatan.js?v=20261211222522';
+import { segarSampul } from './sampul-dom.js?v=20261211222522';
+import * as R from './riwayat.js?v=20261211222522';
 
 /* B15: Lazy-load sub-layar sekunder Musik agar cold start aplikasi tetap ringan.
    Modul baru dimuat on-demand saat layar pertama kali dibuka lalu di-cache di memori. */
 const LAZY_SUBLAYAR = {
   'musik-visual': {
-    muat: () => import('./visual-layar.js?v=20261211161658'),
+    muat: () => import('./visual-layar.js?v=20261211222522'),
     view: 'visualView',
     pasang: 'pasangVisual',
   },
   'musik-antrean': {
-    muat: () => import('./antrean-layar.js?v=20261211161658'),
+    muat: () => import('./antrean-layar.js?v=20261211222522'),
     view: 'antreanView',
     pasang: 'pasangAntrean',
   },
   'musik-pintar': {
-    muat: () => import('./pintar-layar.js?v=20261211161658'),
+    muat: () => import('./pintar-layar.js?v=20261211222522'),
     view: 'pintarView',
     pasang: 'pasangPintar',
   },
   'musik-riwayat': {
-    muat: () => import('./riwayat-layar.js?v=20261211161658'),
+    muat: () => import('./riwayat-layar.js?v=20261211222522'),
     view: 'riwayatView',
     pasang: 'pasangRiwayat',
   },
@@ -174,6 +176,7 @@ function onMesin(jenis, k) {
 
   if (cur === 'musik') segarkanLayar(jenis);
   segarkanMiniPlayer(jenis);
+  segarkanLirikPenuh(jenis);
   if (cur === 'home') {
     /* Lagu baru dimuat mengubah kartu beranda (judul & durasi) — render ulang;
        selainnya cukup perbarui angka di kartu. */
@@ -200,6 +203,8 @@ export const musikModule = {
     pasangPengaturan();
     pasangPustakaLagu();
     pasangMiniPlayer();
+    pasangLirikPenuh();
+    pasangTautanMomenMusik();
     pasangKontrolNotifikasi({
       play: () => M.putar(),
       pause: () => M.jeda(),

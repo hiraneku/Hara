@@ -198,6 +198,96 @@ export function buatTeksMomenLagu(lagu, posisiDetik = 0) {
   return artis ? `🎵 ${judul} — ${artis} (${cap})` : `🎵 ${judul} (${cap})`;
 }
 
+/* C6: Simpan banyak segmen Loop A–B bernama per lagu (maks. 20 segmen). */
+export const SEGMEN_LOOP_MAKS = 20;
+
+export function buatSegmenLoop({ id, nama, a, b, tempo = TEMPO_RESET, pitch = 0, durasi = 0 } = {}) {
+  const na = Number(a), nb = Number(b);
+  if (!Number.isFinite(na) || !Number.isFinite(nb) || nb - na < 0.5) return null;
+  const maxD = Number(durasi) > 0 ? Number(durasi) : Math.max(nb, 1);
+  const ka = klampPosisi(na, maxD);
+  const kb = klampPosisi(nb, maxD);
+  if (kb - ka < 0.5) return null;
+  const label = String(nama || '').replace(/\s+/g, ' ').trim().slice(0, 60) || `${formatWaktu(ka)}–${formatWaktu(kb)}`;
+  return {
+    id: typeof id === 'string' && id ? id : 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    nama: label,
+    a: Math.round(ka * 100) / 100,
+    b: Math.round(kb * 100) / 100,
+    tempo: klampTempo(tempo),
+    pitch: klampPitch(pitch),
+  };
+}
+
+export function normalisasiSegmenLoop(daftar, durasi = 0) {
+  if (!Array.isArray(daftar)) return [];
+  const out = [];
+  const sudah = new Set();
+  for (const raw of daftar) {
+    const seg = buatSegmenLoop({ ...raw, durasi });
+    if (!seg || sudah.has(seg.id)) continue;
+    sudah.add(seg.id);
+    out.push(seg);
+    if (out.length >= SEGMEN_LOOP_MAKS) break;
+  }
+  return out;
+}
+
+/* C7: Speed Trainer bertahap pada Loop A–B (mis. 75% -> 100%, +5% tiap 2 putaran). */
+export const SPEED_TRAINER_AWAL = Object.freeze({
+  aktif: false,
+  mulai: 0.75,
+  target: 1.0,
+  langkah: 0.05,
+  setiapPutaran: 2,
+  putaran: 0,
+});
+
+export function normalisasiSpeedTrainer(raw) {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const mulai = klampTempo(r.mulai ?? SPEED_TRAINER_AWAL.mulai);
+  const target = Math.max(mulai, klampTempo(r.target ?? SPEED_TRAINER_AWAL.target));
+  const langkahRaw = Number(r.langkah);
+  const langkah = Number.isFinite(langkahRaw)
+    ? Math.round(Math.max(0.01, Math.min(0.25, langkahRaw)) * 100) / 100
+    : SPEED_TRAINER_AWAL.langkah;
+  const setiapRaw = Number(r.setiapPutaran);
+  const setiapPutaran = Number.isFinite(setiapRaw)
+    ? Math.max(1, Math.min(10, Math.round(setiapRaw)))
+    : SPEED_TRAINER_AWAL.setiapPutaran;
+  const putaranRaw = Number(r.putaran);
+  const putaran = Number.isFinite(putaranRaw) && putaranRaw >= 0 ? Math.floor(putaranRaw) : 0;
+  return {
+    aktif: typeof r.aktif === 'boolean' ? r.aktif : SPEED_TRAINER_AWAL.aktif,
+    mulai,
+    target,
+    langkah,
+    setiapPutaran,
+    putaran,
+  };
+}
+
+export function langkahSpeedTrainer(st, tempoSekarang) {
+  const t = normalisasiSpeedTrainer(st);
+  const curTempo = klampTempo(tempoSekarang);
+  if (!t.aktif) return { trainer: t, tempoBaru: curTempo, naik: false, selesai: false };
+  const putaran = t.putaran + 1;
+  let tempoBaru = curTempo;
+  let naik = false;
+  if (putaran % t.setiapPutaran === 0 && curTempo < t.target - 0.0001) {
+    tempoBaru = Math.min(t.target, Math.round((curTempo + t.langkah) * 100) / 100);
+    tempoBaru = klampTempo(tempoBaru);
+    naik = tempoBaru > curTempo + 0.0001;
+  }
+  const selesai = tempoBaru >= t.target - 0.0001;
+  return {
+    trainer: { ...t, putaran },
+    tempoBaru,
+    naik,
+    selesai,
+  };
+}
+
 /* C5: Offset sinkronisasi lirik LRC per lagu (-15..+15 detik, langkah 0,2s). */
 export const LIRIK_OFFSET_MIN = -15;
 export const LIRIK_OFFSET_MAKS = 15;

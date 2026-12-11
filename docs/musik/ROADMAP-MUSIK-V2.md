@@ -67,13 +67,13 @@ Dokumen ini mencatat hasil audit menyeluruh modul **Musik** (`docs/musik/`, 36 b
 - [x] **C4. Cache Waveform Persisten (Instan 0 ms)** (`docs/musik/logika.js`, `docs/musik/simpan.js`, `docs/musik/layar.js`, `docs/musik/index.js`): kompresi puncak gelombang base64 (`~320 byte/lagu`, LRU maks. 150 lagu) agar waveform langsung tampil instan sebelum audio selesai di-decode.
 - [x] **C5. Offset Sinkronisasi Lirik LRC (`±0,2s`) per Lagu** (`docs/musik/logika.js`, `docs/musik/layar.js`, `docs/styles/musik.css`): penyesuaian offset per lagu (`−0.2s`, reset `0.0s`, `+0.2s`, rentang `±15s`) yang otomatis diterapkan pada sorotan real-time maupun klik baris lirik.
 
-### Gelombang C-II — Practice Suite & Integrasi 2-Arah *(Berikutnya)*
-- [ ] **C6. Simpan Banyak Segmen Loop A–B Bernama per Lagu** (mis. *"Reff @ 80%"*, *"Solo @ 75%"*).
-- [ ] **C7. Speed Trainer Bertahap pada Loop A–B** (naikkan tempo otomatis tiap beberapa putaran hingga target).
-- [ ] **C8. Mode Layar Penuh Lirik / Fokus + *Screen Wake Lock***.
-- [ ] **C9. Integrasi 2-Arah Catatan → Musik** (ketuk cap waktu lagu di dalam Catatan langsung lompat ke detik lagu tersebut).
+### Gelombang C-II — Practice Suite & Integrasi 2-Arah *(Selesai)*
+- [x] **C6. Simpan Banyak Segmen Loop A–B Bernama per Lagu** (`docs/musik/logika.js`, `docs/musik/mesin.js`, `docs/musik/layar.js`, `docs/styles/musik.css`): simpan hingga 20 segmen A–B lengkap dengan rentang `a–b`, `tempo`, & `pitch` per lagu, muat 1-ketuk, dan hapus segmen.
+- [x] **C7. Speed Trainer Bertahap pada Loop A–B** (`docs/musik/logika.js`, `docs/musik/mesin.js`, `docs/musik/layar.js`): `langkahSpeedTrainer()` otomatis menaikkan tempo setiap `N` putaran loop hingga mencapai `target` (konfigurasi Mulai, Target, Langkah, & Interval putaran langsung di kartu Tempo).
+- [x] **C8. Mode Layar Penuh Lirik / Fokus + *Screen Wake Lock*** (`docs/musik/lirik-penuh.js`, `docs/musik/layar.js`, `docs/musik/index.js`, `docs/styles/musik.css`): tampilan lirik besar imersif dengan seek baris, sinkronisasi offset `±0,2s`, kontrol pemutaran, tombol `Esc`, dan `navigator.wakeLock` otomatis.
+- [x] **C9. Integrasi 2-Arah Catatan → Musik** (`docs/musik/momen-catatan.js`, `docs/musik/index.js`, `docs/styles/musik.css`): tautan momen aman (`<a href="#musik-momen" class="mus-momen-tautan" data-musik-id data-musik-detik>`) yang lolos `bersihkanHtmlBlok()` dan membuka layar Musik langsung di detik lagu terkait saat diklik.
 
-### Gelombang C-III — Skala Besar, Keamanan Data & Arsitektur
+### Gelombang C-III — Skala Besar, Keamanan Data & Arsitektur *(Berikutnya)*
 - [ ] **C10. Cadangan & Pulihkan Data Musik (Ekspor/Impor JSON)** untuk playlist, favorit, penanda, lirik, preset EQ, & riwayat.
 - [ ] **C11. Pilih Banyak (*Multi-Select*) & Filter Lanjutan di Pustaka Lengkap**.
 - [ ] **C12. Jalur Hemat RAM (Streaming Fallback)** untuk berkas audio panjang (>15 menit / podcast / FLAC besar).

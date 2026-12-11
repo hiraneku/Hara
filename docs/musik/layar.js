@@ -3,20 +3,21 @@
    pustaka lagu. Keadaan audio ada di mesin.js; layar ini hanya menampilkan dan
    meneruskan aksi. */
 
-import { cur, go, onAfterRender } from '../core/router.js?v=20261211161658';
-import { esc } from '../core/dom.js?v=20261211161658';
-import { t as tr } from '../core/i18n.js?v=20261211161658';
-import { toast } from '../core/toast.js?v=20261211161658';
-import * as M from './mesin.js?v=20261211161658';
-import * as S from './simpan.js?v=20261211161658';
-import * as L from './logika.js?v=20261211161658';
-import * as A from './aksi.js?v=20261211161658';
-import { ikon } from './ikon.js?v=20261211161658';
-import { bukaDaftarSemua } from './daftar-layar.js?v=20261211161658';
-import { segarSampul, terapkanAtmosfer, lupakanWarnaAtmosfer } from './sampul-dom.js?v=20261211161658';
-import { ambilSet } from './set.js?v=20261211161658';
-import * as T from './tidur.js?v=20261211161658';
-import { parseLrc, barisLirikPolos, lirikAktif } from './lirik.js?v=20261211161658';
+import { cur, go, onAfterRender } from '../core/router.js?v=20261211222522';
+import { esc } from '../core/dom.js?v=20261211222522';
+import { t as tr } from '../core/i18n.js?v=20261211222522';
+import { toast } from '../core/toast.js?v=20261211222522';
+import * as M from './mesin.js?v=20261211222522';
+import * as S from './simpan.js?v=20261211222522';
+import * as L from './logika.js?v=20261211222522';
+import * as A from './aksi.js?v=20261211222522';
+import { ikon } from './ikon.js?v=20261211222522';
+import { bukaDaftarSemua } from './daftar-layar.js?v=20261211222522';
+import { segarSampul, terapkanAtmosfer, lupakanWarnaAtmosfer } from './sampul-dom.js?v=20261211222522';
+import { ambilSet } from './set.js?v=20261211222522';
+import * as T from './tidur.js?v=20261211222522';
+import { parseLrc, barisLirikPolos, lirikAktif } from './lirik.js?v=20261211222522';
+import { bukaLirikPenuh } from './lirik-penuh.js?v=20261211222522';
 
 /* Label tombol mode pemutar (urutan siklus sama dengan logika.js). */
 const LABEL_ACAK = {
@@ -139,7 +140,14 @@ function gelHtml(v) {
 
 function penandaHtml(lagu) {
   const items = (Array.isArray(lagu.penandaPosisi) ? lagu.penandaPosisi : []).map((p, i) => ({ p, i })).sort((a, b) => a.p.detik - b.p.detik);
-  return `<section class="mus-kartu mus-markah" aria-labelledby="mus-h-markah"><header class="mus-kartu-kepala"><div><h3 id="mus-h-markah">${tr('Penanda posisi')}</h3><p class="mus-catatan">${tr('Simpan bagian penting untuk dibuka lagi nanti.')}</p></div><div class="mus-pg-inline"><button type="button" class="mus-chip mus-chip-kecil" data-mus="catat-momen" title="${tr('Catat momen lagu ke Catatan')}">${ikon('catatan')}<span>${tr('Catat momen')}</span></button><button type="button" class="mus-ikon-btn mus-ikon-kecil" data-mus="penanda-tambah" aria-label="${tr('Tandai posisi saat ini')}" title="${tr('Tandai posisi saat ini')}">${ikon('plus')}</button></div></header>${items.length ? `<ul class="mus-daftar">${items.map(({p, i}, urut) => `<li class="mus-item"><button type="button" class="mus-item-buka" data-mus="penanda-main" data-waktu="${Number(p.detik)}"><span class="mus-item-teks"><span class="mus-item-judul">${esc(p.nama || tr('Penanda'))}</span><span class="mus-item-sub">${L.formatWaktu(p.detik)}</span></span></button><button type="button" class="mus-ikon-btn mus-ikon-kecil" data-mus="penanda-hapus" data-indeks="${i}" aria-label="${tr('Hapus penanda')} ${urut+1}">${ikon('x')}</button></li>`).join('')}</ul>` : `<p class="mus-kosong-kecil">${tr('Belum ada penanda posisi.')}</p>`}</section>`;
+  const segmen = L.normalisasiSegmenLoop(lagu.segmenLoop, lagu.durasi);
+  const segmenHtml = `<div class="mus-segmen-blok" data-mus-segmen>
+    <h4 class="mus-eq-sub">${tr('Segmen latihan A–B')}</h4>
+    ${segmen.length
+      ? `<ul class="mus-daftar">${segmen.map(s => `<li class="mus-item"><button type="button" class="mus-item-buka" data-mus="segmen-muat" data-segmen-id="${esc(s.id)}"><span class="mus-item-teks"><span class="mus-item-judul">${esc(s.nama)}</span><span class="mus-item-sub">${L.formatWaktu(s.a)}–${L.formatWaktu(s.b)} · ${Math.round(s.tempo * 100)}%${s.pitch ? ` · ${L.labelPitch(s.pitch)}` : ''}</span></span></button><button type="button" class="mus-ikon-btn mus-ikon-kecil" data-mus="segmen-hapus" data-segmen-id="${esc(s.id)}" aria-label="${tr('Hapus segmen')} ${esc(s.nama)}">${ikon('x')}</button></li>`).join('')}</ul>`
+      : `<p class="mus-kosong-kecil">${tr('Tandai A dan B di atas lalu tekan Simpan segmen untuk latihan berulang.')}</p>`}
+  </div>`;
+  return `<section class="mus-kartu mus-markah" aria-labelledby="mus-h-markah"><header class="mus-kartu-kepala"><div><h3 id="mus-h-markah">${tr('Penanda posisi')}</h3><p class="mus-catatan">${tr('Simpan bagian penting untuk dibuka lagi nanti.')}</p></div><div class="mus-pg-inline"><button type="button" class="mus-chip mus-chip-kecil" data-mus="catat-momen" title="${tr('Catat momen lagu ke Catatan')}">${ikon('catatan')}<span>${tr('Catat momen')}</span></button><button type="button" class="mus-ikon-btn mus-ikon-kecil" data-mus="penanda-tambah" aria-label="${tr('Tandai posisi saat ini')}" title="${tr('Tandai posisi saat ini')}">${ikon('plus')}</button></div></header>${items.length ? `<ul class="mus-daftar">${items.map(({p, i}, urut) => `<li class="mus-item"><button type="button" class="mus-item-buka" data-mus="penanda-main" data-waktu="${Number(p.detik)}"><span class="mus-item-teks"><span class="mus-item-judul">${esc(p.nama || tr('Penanda'))}</span><span class="mus-item-sub">${L.formatWaktu(p.detik)}</span></span></button><button type="button" class="mus-ikon-btn mus-ikon-kecil" data-mus="penanda-hapus" data-indeks="${i}" aria-label="${tr('Hapus penanda')} ${urut+1}">${ikon('x')}</button></li>`).join('')}</ul>` : `<p class="mus-kosong-kecil">${tr('Belum ada penanda posisi.')}</p>`}${segmenHtml}</section>`;
 }
 
 function metadataHtml(lagu) {
@@ -189,6 +197,7 @@ function lirikHtml(v) {
   return `<section class="mus-lirik" aria-label="${tr('Lirik lokal')}">
     ${isi}
     <div class="mus-lirik-aksi">
+      ${raw ? `<button type="button" class="mus-chip mus-chip-hantu" data-mus="lirik-penuh">${ikon('penuh')}<span>${tr('Layar penuh')}</span></button>` : ''}
       <button type="button" class="mus-chip mus-chip-hantu" data-mus="lirik-edit">${ikon('plus')}<span>${tr(raw ? 'Edit lirik' : 'Tempel lirik')}</span></button>
       <button type="button" class="mus-chip mus-chip-hantu" data-mus="lirik-impor">${ikon('impor')}<span>${tr(raw ? 'Ganti berkas LRC' : 'Muat berkas LRC')}</span></button>
       ${raw ? `<button type="button" class="mus-chip mus-chip-hantu" data-mus="lirik-hapus">${tr('Hapus lirik')}</button>` : ''}
@@ -267,6 +276,7 @@ function pemutarHtml(v) {
       <button type="button" class="mus-chip mus-chip-kecil" data-mus="loop-geser" data-titik="a" data-delta="0.5" data-mus-out="loopAPlus"${pa ? '' : ' disabled'}>A +0.5s</button>
       <button type="button" class="mus-chip mus-chip-kecil" data-mus="loop-geser" data-titik="b" data-delta="-0.5" data-mus-out="loopBMin"${pb ? '' : ' disabled'}>B −0.5s</button>
       <button type="button" class="mus-chip mus-chip-kecil" data-mus="loop-geser" data-titik="b" data-delta="0.5" data-mus-out="loopBPlus"${pb ? '' : ' disabled'}>B +0.5s</button>
+      <button type="button" class="mus-chip mus-chip-kecil" data-mus="loop-simpan" data-mus-out="loopSimpan"${pa && pb ? '' : ' disabled'}>${ikon('plus')}<span>${tr('Simpan segmen')}</span></button>
     </div>
     ${alatSekunderHtml(v)}
   </article>`;
@@ -308,6 +318,30 @@ function modeHtml(lagu) {
     </div>${panelTidurCepatHtml()}`;
 }
 
+/* C7: Speed Trainer bertahap pada Loop A–B (otomatis menaikkan tempo tiap N putaran). */
+function speedTrainerHtml(v, dis) {
+  const st = M.infoSpeedTrainer();
+  const mulaiOpsi = [0.6, 0.7, 0.75, 0.8];
+  const targetOpsi = [1.0, 1.1, 1.2];
+  const langkahOpsi = [0.05, 0.1];
+  const tiapOpsi = [1, 2, 4];
+  return `<div class="mus-trainer" data-mus-trainer>
+    <div class="mus-baris-saklar">
+      <div>
+        <strong class="mus-trainer-judul">${tr('Speed Trainer (Loop A–B)')}</strong>
+        <p class="mus-catatan">${st.aktif ? `${tr('Putaran')} ${st.putaran} · ${Math.round(st.mulai * 100)}% → ${Math.round(st.target * 100)}% (+${Math.round(st.langkah * 100)}% / ${st.setiapPutaran}×)` : tr('Naikkan tempo otomatis tiap beberapa putaran loop A–B.')}</p>
+      </div>
+      <button type="button" class="mus-saklar${st.aktif ? ' on' : ''}" role="switch" aria-checked="${st.aktif}" aria-label="${tr('Speed Trainer (Loop A–B)')}" data-mus="trainer-toggle"${dis}><span></span></button>
+    </div>
+    <div class="mus-trainer-opsi"${st.aktif ? '' : ' hidden'}>
+      <div class="mus-trainer-baris"><span>${tr('Mulai')}</span><div class="mus-pg-inline">${mulaiOpsi.map(x => `<button type="button" class="mus-chip mus-chip-kecil${Math.abs(st.mulai - x) < 0.005 ? ' on' : ''}" data-mus="trainer-opsi" data-kunci="mulai" data-nilai="${x}">${Math.round(x * 100)}%</button>`).join('')}</div></div>
+      <div class="mus-trainer-baris"><span>${tr('Target')}</span><div class="mus-pg-inline">${targetOpsi.map(x => `<button type="button" class="mus-chip mus-chip-kecil${Math.abs(st.target - x) < 0.005 ? ' on' : ''}" data-mus="trainer-opsi" data-kunci="target" data-nilai="${x}">${Math.round(x * 100)}%</button>`).join('')}</div></div>
+      <div class="mus-trainer-baris"><span>${tr('Naik')}</span><div class="mus-pg-inline">${langkahOpsi.map(x => `<button type="button" class="mus-chip mus-chip-kecil${Math.abs(st.langkah - x) < 0.005 ? ' on' : ''}" data-mus="trainer-opsi" data-kunci="langkah" data-nilai="${x}">+${Math.round(x * 100)}%</button>`).join('')}</div></div>
+      <div class="mus-trainer-baris"><span>${tr('Tiap')}</span><div class="mus-pg-inline">${tiapOpsi.map(x => `<button type="button" class="mus-chip mus-chip-kecil${st.setiapPutaran === x ? ' on' : ''}" data-mus="trainer-opsi" data-kunci="setiapPutaran" data-nilai="${x}">${x}×</button>`).join('')}</div></div>
+    </div>
+  </div>`;
+}
+
 function kontrolHtml(v) {
   const dis = v.sel ? '' : ' disabled';
   const tp = Math.round(L.klampTempo(v.tempo) * 100);
@@ -326,6 +360,7 @@ function kontrolHtml(v) {
     <div class="mus-skala" aria-hidden="true"><span>50%</span><span>100%</span><span>200%</span></div>
     <div class="mus-preset">${preset}</div>
     <button type="button" class="mus-chip mus-chip-hantu mus-chip-lebar" data-mus="tempo-reset"${dis}>${ikon('reset')}<span>${tr('Atur ulang')}</span></button>
+    ${speedTrainerHtml(v, dis)}
   </section>
   <section class="mus-kartu" aria-labelledby="mus-h-nada">
     <header class="mus-kartu-kepala">
@@ -539,10 +574,12 @@ export function segarkanLayar(jenis) {
     const aPlus = halus.querySelector('[data-mus-out="loopAPlus"]');
     const bMin = halus.querySelector('[data-mus-out="loopBMin"]');
     const bPlus = halus.querySelector('[data-mus-out="loopBPlus"]');
+    const simpan = halus.querySelector('[data-mus-out="loopSimpan"]');
     if (aMin) aMin.disabled = !pa;
     if (aPlus) aPlus.disabled = !pa;
     if (bMin) bMin.disabled = !pb;
     if (bPlus) bPlus.disabled = !pb;
+    if (simpan) simpan.disabled = !(pa && pb);
   }
 
   const kunci = `${v.sel.id}|${v.status}|${v.daftar.length}`;
@@ -843,6 +880,9 @@ function onClick(e) {
       render();
       return;
     }
+    case 'lirik-penuh':
+      bukaLirikPenuh();
+      return;
     case 'lirik-seek': {
       const v = tampilan();
       const detik = Number(b.dataset.waktu);
@@ -908,7 +948,7 @@ function onClick(e) {
     }
     case 'catat-momen': {
       const v = tampilan(); if (!v.sel) return;
-      import('./momen-catatan.js?v=20261211161658')
+      import('./momen-catatan.js?v=20261211222522')
         .then(mod => mod.catatMomenLagu(v.sel, v.posisi))
         .catch(() => toast(tr('Gagal mencatat momen lagu')));
       return;
@@ -1011,6 +1051,58 @@ function onClick(e) {
     case 'loop-geser':
       siapkanLalu(() => M.geserTitikLoop(b.dataset.titik, Number(b.dataset.delta)));
       return;
+    case 'loop-simpan': {
+      const v = tampilan();
+      if (!v.sel || v.loop.a === null || v.loop.b === null) return;
+      const daftar = L.normalisasiSegmenLoop(v.sel.segmenLoop, v.durasi);
+      if (daftar.length >= L.SEGMEN_LOOP_MAKS) { toast(tr('Maksimal 20 segmen per lagu')); return; }
+      const seg = L.buatSegmenLoop({
+        nama: `${tr('Segmen')} ${daftar.length + 1}`,
+        a: v.loop.a,
+        b: v.loop.b,
+        tempo: v.tempo,
+        pitch: v.pitch,
+        durasi: v.durasi,
+      });
+      if (!seg) return;
+      daftar.push(seg);
+      S.perbaruiLagu(v.sel.id, { segmenLoop: daftar });
+      tabAktif = 'penanda';
+      toast(tr('Segmen latihan disimpan'));
+      render();
+      return;
+    }
+    case 'segmen-muat': {
+      const v = tampilan(); if (!v.sel) return;
+      const seg = L.normalisasiSegmenLoop(v.sel.segmenLoop, v.durasi).find(s => s.id === b.dataset.segmenId);
+      if (!seg) return;
+      S.simpanAtur(v.sel.id, { tempo: seg.tempo, pitch: seg.pitch, loop: { a: seg.a, b: seg.b, aktif: true }, posisi: seg.a });
+      siapkanLalu(() => M.terapkanSegmenLoop(seg));
+      toast(`${tr('Memuat segmen')}: ${seg.nama}`);
+      render();
+      return;
+    }
+    case 'segmen-hapus': {
+      const v = tampilan(); if (!v.sel) return;
+      const daftar = L.normalisasiSegmenLoop(v.sel.segmenLoop, v.durasi).filter(s => s.id !== b.dataset.segmenId);
+      S.perbaruiLagu(v.sel.id, { segmenLoop: daftar });
+      render();
+      return;
+    }
+    case 'trainer-toggle': {
+      const st = M.infoSpeedTrainer();
+      M.aturSpeedTrainer({ aktif: !st.aktif });
+      render();
+      return;
+    }
+    case 'trainer-opsi': {
+      const kunci = b.dataset.kunci;
+      const nilai = Number(b.dataset.nilai);
+      if (!['mulai', 'target', 'langkah', 'setiapPutaran'].includes(kunci) || !Number.isFinite(nilai)) return;
+      M.aturSpeedTrainer({ [kunci]: nilai });
+      render();
+      return;
+    }
     case 'loop-on': {
       const v = tampilan();
       if (v.loop && v.loop.a !== null && v.loop.b !== null) M.setLoopAktif(!v.loop.aktif);

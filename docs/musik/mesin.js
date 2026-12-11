@@ -9,13 +9,14 @@
 
    Modul ini tidak menyentuh penyimpanan. Perubahan diumumkan lewat dengar(). */
 
-import { PitchShifter } from '../vendor/soundtouch/soundtouch.js?v=20261211161658';
-import { buatRantaiEfek } from './efek-dsp.js?v=20261211161658';
+import { PitchShifter } from '../vendor/soundtouch/soundtouch.js?v=20261211222522';
+import { buatRantaiEfek } from './efek-dsp.js?v=20261211222522';
 import {
   klampTempo, klampPitch, klampPosisi, loopBerikutnya, tandaiLoop, geserLoop,
   sahkanLoop, puncakGelombang, LOOP_KOSONG, LOMPAT_DETIK,
   EQ_FREKUENSI, EQ_AWAL, normalisasiEq, gainNormalisasi, kurvaCrossfade,
-} from './logika.js?v=20261211161658';
+  SPEED_TRAINER_AWAL, normalisasiSpeedTrainer, langkahSpeedTrainer,
+} from './logika.js?v=20261211222522';
 
 const pendengar = new Set();
 /* Umumkan perubahan dari luar mesin (mis. sampul baru tersedia). */
@@ -384,11 +385,51 @@ function hentikanTimer() {
   if (timer) { clearInterval(timer); timer = null; }
 }
 
+let speedTrainer = { ...SPEED_TRAINER_AWAL };
+
+export function infoSpeedTrainer() {
+  return { ...speedTrainer };
+}
+
+export function aturSpeedTrainer(patch = {}) {
+  const sebelumnyaAktif = speedTrainer.aktif;
+  speedTrainer = normalisasiSpeedTrainer({ ...speedTrainer, ...patch });
+  if (speedTrainer.aktif && !sebelumnyaAktif) {
+    speedTrainer.putaran = 0;
+    if (Math.abs(tempo - speedTrainer.mulai) > 0.001) setTempo(speedTrainer.mulai);
+  }
+  kirim('atur');
+  return infoSpeedTrainer();
+}
+
+export function terapkanSegmenLoop(seg) {
+  if (!seg || seg.a == null || seg.b == null) return false;
+  const maxD = durasi > 0 ? durasi : Math.max(Number(seg.b) || 0, 1);
+  loop = sahkanLoop({ a: seg.a, b: seg.b, aktif: true }, maxD);
+  if (seg.tempo !== undefined) setTempo(seg.tempo);
+  if (seg.pitch !== undefined) setPitch(seg.pitch);
+  if (durasi > 0 && loop.a !== null) seek(loop.a);
+  kirim('atur');
+  return true;
+}
+
+export function terapkanLangkahSpeedTrainer() {
+  if (!speedTrainer.aktif) return null;
+  const hasil = langkahSpeedTrainer(speedTrainer, tempo);
+  speedTrainer = hasil.trainer;
+  if (hasil.naik) setTempo(hasil.tempoBaru);
+  else kirim('atur');
+  return hasil;
+}
+
 function onPlay(d) {
   if (!shifter) return;
-  /* Loop: lompat ke A begitu posisi mencapai B. */
+  /* Loop: lompat ke A begitu posisi mencapai B (+ Speed Trainer C7). */
   const lompat = loopBerikutnya(d.timePlayed, loop);
-  if (lompat !== null && durasi > 0) shifter.percentagePlayed = lompat / durasi;
+  if (lompat !== null && durasi > 0) {
+    shifter.percentagePlayed = lompat / durasi;
+    terapkanLangkahSpeedTrainer();
+  }
 }
 
 function selesaiAlami() {

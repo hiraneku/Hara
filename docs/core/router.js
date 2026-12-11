@@ -1,6 +1,6 @@
 /* Perpindahan layar. Modul mendaftarkan view-nya lewat registerViews(). */
-import { t as tr } from './i18n.js?v=20261211161658';
-import { aturGulir } from './scroll.js?v=20261211161658';
+import { t as tr } from './i18n.js?v=20261211222522';
+import { aturGulir } from './scroll.js?v=20261211222522';
 
 const views  = {};
 const titles = {};

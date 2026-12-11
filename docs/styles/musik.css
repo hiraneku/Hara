@@ -358,6 +358,54 @@
   margin:0 0 10px; padding:6px 8px; border-radius:12px; background:var(--mus-permukaan-btn);
 }
 .mus-lirik-offset-label { font-size:11.5px; color:var(--mus-redup); margin-right:2px; }
+
+/* ── C6–C9: Segmen Loop, Speed Trainer, Fullscreen Lirik, & Tautan Momen 2-Arah ── */
+.mus-segmen-blok { margin-top:12px; padding-top:12px; border-top:1px solid var(--mus-garis); }
+.mus-trainer { margin-top:12px; padding-top:12px; border-top:1px solid var(--mus-garis); }
+.mus-trainer-judul { display:block; font-size:13.5px; font-weight:650; color:var(--mus-teks); }
+.mus-trainer-opsi { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+.mus-trainer-baris { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:12.5px; color:var(--mus-redup); }
+
+.mus-lp {
+  position:fixed; inset:0; z-index:210;
+  background:radial-gradient(circle at 50% 18%, hsla(var(--mus-ambient-hue, 145), 42%, 44%, .24), transparent 62%), var(--mus-bg, var(--bg, #f7f6f1));
+  color:var(--mus-teks); display:flex; flex-direction:column;
+}
+.mus-lp[hidden] { display:none!important; }
+.mus-lp-dalam {
+  max-width:720px; width:100%; height:100%; margin:0 auto; padding:18px 18px calc(18px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:14px;
+}
+.mus-lp-atas { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.mus-lp-judul-wrap { min-width:0; }
+.mus-lp-judul { margin:0; font-size:18px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mus-lp-artis { margin:2px 0 0; font-size:13px; color:var(--mus-redup); }
+.mus-lp-wake {
+  padding:4px 9px; border-radius:999px; font-size:11px; font-weight:600;
+  background:var(--mus-aksen-lemah); color:var(--mus-aksen);
+}
+.mus-lp-wake[hidden] { display:none; }
+.mus-lp-badan { flex:1; min-height:0; overflow-y:auto; padding:12px 4px; }
+.mus-lp-daftar { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; }
+.mus-lp-baris {
+  width:100%; padding:10px 12px; border:0; border-radius:14px; background:transparent;
+  color:var(--mus-redup); font-size:20px; line-height:1.45; font-weight:500; text-align:left; cursor:pointer;
+  transition:color .18s ease, background-color .18s ease, transform .18s ease;
+}
+.mus-lp-baris:hover { background:var(--mus-permukaan-btn); color:var(--mus-teks); }
+.mus-lp-baris.aktif { background:var(--mus-aksen-lemah); color:var(--mus-teks); font-size:23px; font-weight:700; }
+.mus-lp-polos p { margin:0 0 12px; font-size:19px; line-height:1.6; color:var(--mus-teks); }
+.mus-lp-kosong { text-align:center; color:var(--mus-redup); margin-top:40px; }
+.mus-lp-bawah { display:flex; flex-direction:column; gap:10px; padding-top:10px; border-top:1px solid var(--mus-garis); }
+.mus-lp-kontrol { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.mus-lp-waktu { font-size:12.5px; color:var(--mus-redup); font-variant-numeric:tabular-nums; }
+
+.mus-momen-tautan {
+  display:inline-flex; align-items:center; gap:4px; padding:2px 9px; border-radius:999px;
+  background:var(--mus-aksen-lemah, rgba(77,119,92,.14)); color:var(--mus-aksen, #4D775C);
+  text-decoration:none; font-weight:600; font-size:.94em; cursor:pointer;
+}
+.mus-momen-tautan:hover { text-decoration:underline; }
 .mus-stat-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-bottom:10px; }
 .mus-stat-sel {
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
