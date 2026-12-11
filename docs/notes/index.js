@@ -7,62 +7,62 @@
    - hamoji-ringan.js    : jembatan ringan Hamoji (lazy-load hamoji.js + hamoji-gambar.js)
    - lazy-loader.js      : pemuatan on-demand semua modul sekunder berat. */
 
-import { registerViews, onBeforeLeave, onAfterRender, cur, go } from '../core/router.js?v=20261211130550';
-import { state } from '../core/store.js?v=20261211130550';
-import { konfigurasi, onStatus, flush, reset as resetAutosave, STATUS, adaPerubahanTertunda } from '../core/autosave.js?v=20261211130550';
-import { toast } from '../core/toast.js?v=20261211130550';
-import { bebaskanUrl } from '../core/blobs.js?v=20261211130550';
-import { t as tr } from '../core/i18n.js?v=20261211130550';
-import { berandaView } from '../home/beranda.js?v=20261211130550';
-import { notesView, pasangMuatLebih } from './views/list.js?v=20261211130550';
-import { editorView } from './views/editor.js?v=20261211130550';
-import { miscViews, renderHasilCari, muatMutuGambar } from './views/misc.js?v=20261211130550';
-import { tugasView, reminderView } from './views/tugas.js?v=20261211130550';
-import { dashboardView, bindDashboard } from './dashboard.js?v=20261211130550';
-import { layarKunciView, bindKunci, punyaKunci } from './kunci.js?v=20261211130550';
-import { bindEditor } from './editor/events.js?v=20261211130550';
-import { renderBar } from './bar/render.js?v=20261211130550';
-import { pasangPerilakuBar, kembalikanBarKeAwal } from './bar/perilaku.js?v=20261211130550';
-import { bindPop, closeAll } from './menus/pop.js?v=20261211130550';
-import { saveNow, updateCount, syncBtns, bacaEditor, tulisKeCatatan } from './editor/cleanup.js?v=20261211130550';
-import { renumber, pastikanKolomAkhir } from './editor/blocks.js?v=20261211130550';
-import { pending, sticky, mati } from './editor/marks.js?v=20261211130550';
-import { docEl, caretEnd } from './editor/caret.js?v=20261211130550';
-import { resetHistory, pulihkanRiwayat } from './editor/history.js?v=20261211130550';
-import { pasangGambar, bersihkanBlobYatim, pasangThumbDaftar } from './editor/image.js?v=20261211130550';
-import { purgeSampahOtomatis } from './model.js?v=20261211130550';
-import { sinkronModeBaca } from './mode-baca.js?v=20261211130550';
-import { bindBacaPlus, terapkanUkuranLayar, tutupCari, matikanZen } from './baca-plus.js?v=20261211130550';
-import { bindDaftarIsi } from './daftar-isi.js?v=20261211130550';
-import { bindSaringan } from './saringan.js?v=20261211130550';
-import { bindAturan } from './aturan.js?v=20261211130550';
-import { bindEkstensiApi } from './ekstensi-ui.js?v=20261211130550';
-import { bindKolaborasiUI } from './kolaborasi-ui.js?v=20261211130550';
-import { bindKilasBalik } from './kilas-balik.js?v=20261211130550';
-import { bindLipatBagian } from './lipat-bagian.js?v=20261211130550';
-import { bindSwipe } from './swipe.js?v=20261211130550';
-import { bindPilih } from './pilih.js?v=20261211130550';
-import { bindBilahTeks } from './editor/bilah-teks.js?v=20261211130550';
-import { bindVaultTools } from './vault-tools-ui.js?v=20261211130550';
-import { bindTape } from './editor/tape.js?v=20261211130550';
-import { bindBlokModern, pasangAudio } from './editor/blok-modern.js?v=20261211130550';
-import { bindBlokGenerasiBaru } from './editor/blok-generasi-baru.js?v=20261211130550';
+import { registerViews, onBeforeLeave, onAfterRender, cur, go } from '../core/router.js?v=20261211132645';
+import { state } from '../core/store.js?v=20261211132645';
+import { konfigurasi, onStatus, flush, reset as resetAutosave, STATUS, adaPerubahanTertunda } from '../core/autosave.js?v=20261211132645';
+import { toast } from '../core/toast.js?v=20261211132645';
+import { bebaskanUrl } from '../core/blobs.js?v=20261211132645';
+import { t as tr } from '../core/i18n.js?v=20261211132645';
+import { berandaView } from '../home/beranda.js?v=20261211132645';
+import { notesView, pasangMuatLebih } from './views/list.js?v=20261211132645';
+import { editorView } from './views/editor.js?v=20261211132645';
+import { miscViews, renderHasilCari, muatMutuGambar } from './views/misc.js?v=20261211132645';
+import { tugasView, reminderView } from './views/tugas.js?v=20261211132645';
+import { dashboardView, bindDashboard } from './dashboard.js?v=20261211132645';
+import { layarKunciView, bindKunci, punyaKunci } from './kunci.js?v=20261211132645';
+import { bindEditor } from './editor/events.js?v=20261211132645';
+import { renderBar } from './bar/render.js?v=20261211132645';
+import { pasangPerilakuBar, kembalikanBarKeAwal } from './bar/perilaku.js?v=20261211132645';
+import { bindPop, closeAll } from './menus/pop.js?v=20261211132645';
+import { saveNow, updateCount, syncBtns, bacaEditor, tulisKeCatatan } from './editor/cleanup.js?v=20261211132645';
+import { renumber, pastikanKolomAkhir } from './editor/blocks.js?v=20261211132645';
+import { pending, sticky, mati } from './editor/marks.js?v=20261211132645';
+import { docEl, caretEnd } from './editor/caret.js?v=20261211132645';
+import { resetHistory, pulihkanRiwayat } from './editor/history.js?v=20261211132645';
+import { pasangGambar, bersihkanBlobYatim, pasangThumbDaftar } from './editor/image.js?v=20261211132645';
+import { purgeSampahOtomatis } from './model.js?v=20261211132645';
+import { sinkronModeBaca } from './mode-baca.js?v=20261211132645';
+import { bindBacaPlus, terapkanUkuranLayar, tutupCari, matikanZen } from './baca-plus.js?v=20261211132645';
+import { bindDaftarIsi } from './daftar-isi.js?v=20261211132645';
+import { bindSaringan } from './saringan.js?v=20261211132645';
+import { bindAturan } from './aturan.js?v=20261211132645';
+import { bindEkstensiApi } from './ekstensi-ui.js?v=20261211132645';
+import { bindKolaborasiUI } from './kolaborasi-ui.js?v=20261211132645';
+import { bindKilasBalik } from './kilas-balik.js?v=20261211132645';
+import { bindLipatBagian } from './lipat-bagian.js?v=20261211132645';
+import { bindSwipe } from './swipe.js?v=20261211132645';
+import { bindPilih } from './pilih.js?v=20261211132645';
+import { bindBilahTeks } from './editor/bilah-teks.js?v=20261211132645';
+import { bindVaultTools } from './vault-tools-ui.js?v=20261211132645';
+import { bindTape } from './editor/tape.js?v=20261211132645';
+import { bindBlokModern, pasangAudio } from './editor/blok-modern.js?v=20261211132645';
+import { bindBlokGenerasiBaru } from './editor/blok-generasi-baru.js?v=20261211132645';
 import {
   bindNavigasiFokus, pulihkanPosisiGulir, perbaruiGarisProgresBaca, terapkanFokusDOM, sinkronSampulDOM,
-} from './navigasi-fokus.js?v=20261211130550';
-import { bindHamojiRingan } from './hamoji-ringan.js?v=20261211130550';
-import { pasangPratinjauTautan } from './pratinjau-tautan.js?v=20261211130550';
-import { bindTagWarna } from './tagwarna.js?v=20261211130550';
-import { bindGaleri } from './galeri.js?v=20261211130550';
-import { pasangSeret } from './drag.js?v=20261211130550';
-import { muatPanels } from './panels.js?v=20261211130550';
-import { bindTataGambar, bersihkanPilihanGambar } from './tata-gambar.js?v=20261211130550';
-import { tandaiTautan } from './wikilink.js?v=20261211130550';
-import { tampilkanStatus, tawarkanRecovery, bindEditorLifecycle } from './editor-lifecycle.js?v=20261211130550';
-import { isiPengaturan, bindPengaturanDanData } from './pengaturan-ui.js?v=20261211130550';
-import { bindDaftarDanKalender, muatLebihDaftar } from './daftar-events.js?v=20261211130550';
-import { pasangDaftarVirtual, lepaskanDaftarVirtual } from './daftar-virtual.js?v=20261211130550';
-import { muatUjian } from './lazy-loader.js?v=20261211130550';
+} from './navigasi-fokus.js?v=20261211132645';
+import { bindHamojiRingan, selaraskanPosisiStiker } from './hamoji-ringan.js?v=20261211132645';
+import { pasangPratinjauTautan } from './pratinjau-tautan.js?v=20261211132645';
+import { bindTagWarna } from './tagwarna.js?v=20261211132645';
+import { bindGaleri } from './galeri.js?v=20261211132645';
+import { pasangSeret } from './drag.js?v=20261211132645';
+import { muatPanels } from './panels.js?v=20261211132645';
+import { bindTataGambar, bersihkanPilihanGambar } from './tata-gambar.js?v=20261211132645';
+import { tandaiTautan } from './wikilink.js?v=20261211132645';
+import { tampilkanStatus, tawarkanRecovery, bindEditorLifecycle } from './editor-lifecycle.js?v=20261211132645';
+import { isiPengaturan, bindPengaturanDanData } from './pengaturan-ui.js?v=20261211132645';
+import { bindDaftarDanKalender, muatLebihDaftar } from './daftar-events.js?v=20261211132645';
+import { pasangDaftarVirtual, lepaskanDaftarVirtual } from './daftar-virtual.js?v=20261211132645';
+import { muatUjian } from './lazy-loader.js?v=20261211132645';
 
 /* Rute lazy untuk Persiapan Ujian (ujian.js + ujian-murni.js ~550 LOC tidak
    dimuat saat startup; dimuat sekali saat pengguna pertama kali membuka Ujian). */
@@ -157,6 +157,13 @@ export const notesModule = {
 
     purgeSampahOtomatis();
 
+    /* Selaraskan posisi stiker terjangkar saat ukuran layar berubah */
+    window.addEventListener('resize', () => {
+      if (cur !== 'editor') return;
+      const n = state.notes.find(x => x.id === state.openId);
+      if (n && Array.isArray(n.stickers) && n.stickers.length) selaraskanPosisiStiker(n.stickers);
+    }, { passive: true });
+
     onBeforeLeave(from => {
       if (from === 'editor') { flush(); resetAutosave(); }
       if (from === 'notes') lepaskanDaftarVirtual();
@@ -199,6 +206,9 @@ export const notesModule = {
       syncBtns();
       pasangGambar();
       pasangAudio();
+      if (cur === 'editor' && nCur && Array.isArray(nCur.stickers) && nCur.stickers.length) {
+        selaraskanPosisiStiker(nCur.stickers);
+      }
       pasangThumbDaftar(document.getElementById('wrap'));
       if (cur === 'notes') {
         pasangMuatLebih(muatLebihDaftar);

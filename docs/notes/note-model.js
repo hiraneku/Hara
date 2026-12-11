@@ -28,13 +28,13 @@
    reference, undo per-blok, dan sinkronisasi nanti bisa diandalkan. */
 
 /* ── jenis blok yang dikenal ── */
-import { t as tr } from '../core/i18n.js?v=20261211130550';
-import { ukuranTerbaca } from '../core/blobs.js?v=20261211130550';
-import { hitungTabel, lolosSaring, ambilKeadaanTabel, adalahRumus } from './tabel-rumus.js?v=20261211130550';
-import { adalahPdf } from './pdf/logika.js?v=20261211130550';
-import { tautanAman } from './url-aman.js?v=20261211130550';
-import { bersihKutipan, escHtml } from './tautan-murni.js?v=20261211130550';
-import { bersihkanHtmlBlok, PERLU_SARING } from './html-aman.js?v=20261211130550';
+import { t as tr } from '../core/i18n.js?v=20261211132645';
+import { ukuranTerbaca } from '../core/blobs.js?v=20261211132645';
+import { hitungTabel, lolosSaring, ambilKeadaanTabel, adalahRumus } from './tabel-rumus.js?v=20261211132645';
+import { adalahPdf } from './pdf/logika.js?v=20261211132645';
+import { tautanAman } from './url-aman.js?v=20261211132645';
+import { bersihKutipan, escHtml } from './tautan-murni.js?v=20261211132645';
+import { bersihkanHtmlBlok, PERLU_SARING } from './html-aman.js?v=20261211132645';
 
 export const BLOCK_TYPES = [
   'paragraph',
@@ -515,6 +515,15 @@ function blockToHtmlMentah(b) {
     const judul = escAttr(meta.title || tr('Memo suara'));
     const dur = Math.max(0, Number(meta.duration) || 0);
     const labelDur = `${String(Math.floor(dur / 60)).padStart(2, '0')}:${String(dur % 60).padStart(2, '0')}`;
+    /* Waveform deterministik 24 batang dari hash blobId (100% offline, bisa diketuk untuk seek) */
+    let h = 2166136261;
+    const seed = String(meta.blobId || meta.title || 'hara');
+    for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); }
+    const bars = Array.from({ length: 24 }, (_, idx) => {
+      const v = Math.abs(Math.imul(h ^ (idx + 1) * 2654435761, 1597334677)) % 100;
+      const pct = 22 + Math.round(v * 0.74);
+      return `<span class="aud-bar" style="height:${pct}%"></span>`;
+    }).join('');
     return `<figure class="b-audio" contenteditable="false" data-blob="${blobId}" data-dur="${dur}"${bid}${ref}>` +
       `<button type="button" class="aud-btn" data-aud-play aria-label="${tr('Putar memo suara')}"><svg class="ico aud-i-play" aria-hidden="true"><use href="#i-play"/></svg><svg class="ico aud-i-pause" aria-hidden="true"><use href="#i-pause"/></svg></button>` +
       `<input type="text" class="aud-title" value="${judul}" aria-label="${tr('Judul memo')}">` +
@@ -522,6 +531,7 @@ function blockToHtmlMentah(b) {
       `<button type="button" class="aud-mark-btn" data-aud-mark title="${tr('Tandai')}" aria-label="${tr('Tandai')}">${tr('Tandai')}</button>` +
       `<button type="button" class="aud-speed" data-aud-speed>1×</button>` +
       `<button type="button" class="aud-del" data-aud-del title="${tr('Hapus')}" aria-label="${tr('Hapus')}"><svg class="ico"><use href="#i-x"/></svg></button>` +
+      `<div class="aud-wave" data-aud-wave role="slider" aria-label="${tr('Posisi putar memo suara')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">${bars}</div>` +
       `<audio preload="metadata"></audio>${tandaAudioHtml(meta.marks)}${transkripAudioHtml(meta.transcript)}${pegangan()}</figure>`;
   }
 
@@ -764,8 +774,12 @@ export function elToBlock(el) {
     if (type === 'code') {
       const lg = el.getAttribute('data-lang');
       if (lg) meta.lang = lg;
+      content = el.dataset && el.dataset.rawCode !== undefined
+        ? String(el.dataset.rawCode).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        : (el.innerHTML || '');
+    } else {
+      content = el.innerHTML || '';
     }
-    content = el.innerHTML || '';
   }
 
   /* Id HARUS berasal dari DOM supaya stabil lintas pembacaan.

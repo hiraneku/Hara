@@ -4,19 +4,19 @@
  * serta fallback SVG/Blob murni agar tetap berjalan mulus di lingkungan uji tanpa GPU canvas).
  */
 
-import { simpanBlob, ambilBlob } from '../../core/blobs.js?v=20261211130550';
-import { toast } from '../../core/toast.js?v=20261211130550';
-import { t as tr } from '../../core/i18n.js?v=20261211130550';
-import { ensureCaret, caretEnd } from './caret.js?v=20261211130550';
-import { makeBlock, blockToHtml } from '../note-model.js?v=20261211130550';
-import { refresh } from './cleanup.js?v=20261211130550';
-import { snap } from './history.js?v=20261211130550';
-import { pasangGambar } from './image.js?v=20261211130550';
-import { pastikanKolomAkhir } from './blocks.js?v=20261211130550';
-import { bacaGoresan, serialGoresan, hitObjek, KANVAS_BATAS, faktorGaya } from './goresan.js?v=20261211130550';
-import { lapisanAwal, bisaDiedit, tambahLapisan, hapusLapisan, pindahLapisan, urutanGambar, urutanRender } from './lapisan.js?v=20261211130550';
-import { daftarPreset, simpanPresetKustom, hapusPresetKustom, MAKS_PRESET_KUSTOM } from './preset-pena.js?v=20261211130550';
-import { kenaliBentuk } from './bentuk.js?v=20261211130550';
+import { simpanBlob, ambilBlob } from '../../core/blobs.js?v=20261211132645';
+import { toast } from '../../core/toast.js?v=20261211132645';
+import { t as tr } from '../../core/i18n.js?v=20261211132645';
+import { ensureCaret, caretEnd } from './caret.js?v=20261211132645';
+import { makeBlock, blockToHtml } from '../note-model.js?v=20261211132645';
+import { refresh } from './cleanup.js?v=20261211132645';
+import { snap } from './history.js?v=20261211132645';
+import { pasangGambar } from './image.js?v=20261211132645';
+import { pastikanKolomAkhir } from './blocks.js?v=20261211132645';
+import { bacaGoresan, serialGoresan, hitObjek, KANVAS_BATAS, faktorGaya, lebarDenganTekanan } from './goresan.js?v=20261211132645';
+import { lapisanAwal, bisaDiedit, tambahLapisan, hapusLapisan, pindahLapisan, urutanGambar, urutanRender } from './lapisan.js?v=20261211132645';
+import { daftarPreset, simpanPresetKustom, hapusPresetKustom, MAKS_PRESET_KUSTOM } from './preset-pena.js?v=20261211132645';
+import { kenaliBentuk } from './bentuk.js?v=20261211132645';
 
 /* A4: berapa lama ujung dibiarkan diam sebelum coretan dikenali sebagai bentuk. */
 const JEDA_TAHAN_MS = 650;
@@ -73,7 +73,17 @@ function svgDariJejak(jejak, latar, w = LEBAR, h = TINGGI) {
     if (!st.pts.length) return '';
     if (st.pts.length === 1) {
       const p = st.pts[0];
-      return `<circle cx="${p.x}" cy="${p.y}" r="${Math.max(2, lebar / 2)}" fill="${st.warna}" opacity="${op}"/>`;
+      const w1 = st.alat === 'pena' ? lebarDenganTekanan(lebar, p.p) : lebar;
+      return `<circle cx="${p.x}" cy="${p.y}" r="${Math.max(2, w1 / 2)}" fill="${st.warna}" opacity="${op}"/>`;
+    }
+    const adaTekanan = st.alat === 'pena' && st.pts.some(p => typeof p.p === 'number');
+    if (adaTekanan) {
+      return st.pts.slice(1).map((p2, idx) => {
+        const p1 = st.pts[idx];
+        const pr = ((typeof p1.p === 'number' ? p1.p : 0.5) + (typeof p2.p === 'number' ? p2.p : 0.5)) / 2;
+        const sw = lebarDenganTekanan(lebar, pr);
+        return `<line x1="${Math.round(p1.x)}" y1="${Math.round(p1.y)}" x2="${Math.round(p2.x)}" y2="${Math.round(p2.y)}" stroke="${st.warna}" stroke-width="${sw}" stroke-linecap="round" opacity="${op}"/>`;
+      }).join('');
     }
     const d = st.pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${Math.round(p.x)} ${Math.round(p.y)}`).join(' ');
     return `<path d="${d}" fill="none" stroke="${st.warna}" stroke-width="${lebar}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`;
@@ -229,9 +239,21 @@ function gambarSatuJejak(ctx, st) {
       Math.abs(b.y - a.y)
     );
   } else if (st.pts.length === 1) {
+    const rTitik = st.alat === 'pena' ? lebarDenganTekanan(ctx.lineWidth, a.p) / 2 : ctx.lineWidth / 2;
     ctx.beginPath();
-    ctx.arc(a.x, a.y, Math.max(1.5, ctx.lineWidth / 2), 0, Math.PI * 2);
+    ctx.arc(a.x, a.y, Math.max(1.5, rTitik), 0, Math.PI * 2);
     ctx.fill();
+  } else if (st.alat === 'pena' && st.pts.some(pt => typeof pt.p === 'number')) {
+    const dasar = ctx.lineWidth;
+    for (let i = 1; i < st.pts.length; i++) {
+      const p0 = st.pts[i - 1], p1 = st.pts[i];
+      const pr = ((typeof p0.p === 'number' ? p0.p : 0.5) + (typeof p1.p === 'number' ? p1.p : 0.5)) / 2;
+      ctx.lineWidth = lebarDenganTekanan(dasar, pr);
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.stroke();
+    }
   } else {
     ctx.beginPath();
     ctx.moveTo(a.x, a.y);
@@ -325,6 +347,7 @@ export function bukaStudioSketsa(figEdit = null) {
   let ukuran = 4;
   /* A3: gaya sapuan pena (tinta, kuas, pensil). Hanya berlaku untuk alat pena. */
   let gaya = 'tinta';
+  let tekananAktif = true;
   let pola = 'titik';
   let latar = 'putih';
   const jejak = [];
@@ -383,6 +406,7 @@ export function bukaStudioSketsa(figEdit = null) {
           <div class="sk-sizes">
             ${[2, 4, 8, 14].map(u => `<button type="button" class="sk-sz${u === 4 ? ' on' : ''}" data-sk-uk="${u}">${u}px</button>`).join('')}
           </div>
+          <button type="button" class="sk-tool on" id="sk-tekanan" aria-pressed="true" title="${tr('Sensitivitas tekanan stylus')}">${tr('Tekanan')}</button>
         </div>
         <div class="sk-row" id="sk-lapisan-baris"></div>
         <div class="sk-row" id="sk-presets-baris"></div>
@@ -770,11 +794,22 @@ export function bukaStudioSketsa(figEdit = null) {
 
   const titikDariEvent = e => {
     const r = cv.getBoundingClientRect();
-    if (!r.width || !r.height) return { x: e.clientX || 120, y: e.clientY || 120 };
-    return {
-      x: ((e.clientX - r.left) / r.width) * kw,
-      y: ((e.clientY - r.top) / r.height) * kh,
-    };
+    const base = (!r.width || !r.height)
+      ? { x: e.clientX || 120, y: e.clientY || 120 }
+      : {
+          x: ((e.clientX - r.left) / r.width) * kw,
+          y: ((e.clientY - r.top) / r.height) * kh,
+        };
+    /* Sensitivitas tekanan stylus (Gelombang 3): catat tekanan nyata dari pen/stylus
+       atau perangkat sentuh bertekanan (e.pressure != 0 && != 0.5 bawaan mouse). */
+    if (tekananAktif && alat === 'pena' && typeof e.pressure === 'number' && Number.isFinite(e.pressure)) {
+      const dariStylus = e.pointerType === 'pen';
+      const bervariasi = e.pressure > 0 && e.pressure !== 0.5;
+      if (dariStylus || bervariasi) {
+        base.p = Math.round(Math.min(1, Math.max(0.08, e.pressure)) * 100) / 100;
+      }
+    }
+    return base;
   };
 
   /* Tekan-tahan lama di Android bisa memunculkan menu konteks dan mengganggu coretan */
@@ -864,6 +899,14 @@ export function bukaStudioSketsa(figEdit = null) {
     }
     if (e.target.closest('#sk-preset-simpan')) { aksiSimpanPreset(); return; }
     if (e.target.closest('#sk-preset-hapus')) { aksiHapusPreset(); return; }
+    const btnTekanan = e.target.closest('#sk-tekanan');
+    if (btnTekanan) {
+      tekananAktif = !tekananAktif;
+      btnTekanan.classList.toggle('on', tekananAktif);
+      btnTekanan.setAttribute('aria-pressed', String(tekananAktif));
+      toast(tekananAktif ? tr('Tekanan stylus aktif') : tr('Tekanan stylus nonaktif'));
+      return;
+    }
     const btnAlat = e.target.closest('[data-sk-alat]');
     if (btnAlat) {
       alat = btnAlat.dataset.skAlat;

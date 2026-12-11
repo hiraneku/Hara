@@ -1,12 +1,12 @@
 /* Saran wikilink dari judul catatan yang sudah ada. Tidak mengubah isi sampai
    pengguna menyetujui; judul catatan terkunci tidak pernah disarankan. */
-import { state } from '../../core/store.js?v=20261211130550';
-import { terlihat } from '../kunci.js?v=20261211130550';
-import { caretEnd } from './caret.js?v=20261211130550';
-import { refresh } from './cleanup.js?v=20261211130550';
-import { snap, undo } from './history.js?v=20261211130550';
-import { toast } from '../../core/toast.js?v=20261211130550';
-import { t as tr } from '../../core/i18n.js?v=20261211130550';
+import { state } from '../../core/store.js?v=20261211132645';
+import { terlihat } from '../kunci.js?v=20261211132645';
+import { caretEnd } from './caret.js?v=20261211132645';
+import { refresh } from './cleanup.js?v=20261211132645';
+import { snap, undo } from './history.js?v=20261211132645';
+import { toast } from '../../core/toast.js?v=20261211132645';
+import { t as tr } from '../../core/i18n.js?v=20261211132645';
 
 export function cocokJudulDiAkhir(teks, idAktif = null) {
   const raw = String(teks || '');

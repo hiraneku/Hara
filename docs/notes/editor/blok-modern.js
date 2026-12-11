@@ -10,22 +10,22 @@
  * sehingga mesin caret teks utama (`editor/caret.js`) sama sekali tidak terganggu.
  */
 
-import { docEl, curBlock, caretEnd, nearestEditable } from './caret.js?v=20261211130550';
-import { refresh } from './cleanup.js?v=20261211130550';
-import { snap } from './history.js?v=20261211130550';
-import { modeBacaBerlaku } from '../mode-baca.js?v=20261211130550';
-import { cariJudul, judulSpan, bagianSpan, sasaranPdfSpan } from '../wikilink.js?v=20261211130550';
-import { bukaSasaranTautan, bukaPdfSasaran } from '../lompat-tautan.js?v=20261211130550';
-import { simpanBlob, urlUntuk, hapusBlob } from '../../core/blobs.js?v=20261211130550';
-import { newBlockId, blockToHtml, makeBlock, touch, normalisasiTanda, tandaAudioHtml, bacaTandaDom, normalisasiTranskrip, transkripAudioHtml, bacaTranskripDom } from '../note-model.js?v=20261211130550';
-import { state } from '../../core/store.js?v=20261211130550';
-import { simpan } from '../../core/autosave.js?v=20261211130550';
-import { mulaiRekam, hentikanRekam, sedangMerekam, segarkanRekam, tandaiRekam } from './perekam-suara.js?v=20261211130550';
-import { cur, onAfterRender, onBeforeLeave } from '../../core/router.js?v=20261211130550';
-import { esc } from '../../core/dom.js?v=20261211130550';
-import { toast } from '../../core/toast.js?v=20261211130550';
-import { t as tr } from '../../core/i18n.js?v=20261211130550';
-import { urutBaris, lolosSaring, hitungTabel, simpanKeadaanTabel, adalahRumus } from '../tabel-rumus.js?v=20261211130550';
+import { docEl, curBlock, caretEnd, nearestEditable } from './caret.js?v=20261211132645';
+import { refresh } from './cleanup.js?v=20261211132645';
+import { snap } from './history.js?v=20261211132645';
+import { modeBacaBerlaku } from '../mode-baca.js?v=20261211132645';
+import { cariJudul, judulSpan, bagianSpan, sasaranPdfSpan } from '../wikilink.js?v=20261211132645';
+import { bukaSasaranTautan, bukaPdfSasaran } from '../lompat-tautan.js?v=20261211132645';
+import { simpanBlob, urlUntuk, hapusBlob } from '../../core/blobs.js?v=20261211132645';
+import { newBlockId, blockToHtml, makeBlock, touch, normalisasiTanda, tandaAudioHtml, bacaTandaDom, normalisasiTranskrip, transkripAudioHtml, bacaTranskripDom } from '../note-model.js?v=20261211132645';
+import { state } from '../../core/store.js?v=20261211132645';
+import { simpan } from '../../core/autosave.js?v=20261211132645';
+import { mulaiRekam, hentikanRekam, sedangMerekam, segarkanRekam, tandaiRekam } from './perekam-suara.js?v=20261211132645';
+import { cur, onAfterRender, onBeforeLeave } from '../../core/router.js?v=20261211132645';
+import { esc } from '../../core/dom.js?v=20261211132645';
+import { toast } from '../../core/toast.js?v=20261211132645';
+import { t as tr } from '../../core/i18n.js?v=20261211132645';
+import { urutBaris, lolosSaring, hitungTabel, simpanKeadaanTabel, adalahRumus } from '../tabel-rumus.js?v=20261211132645';
 
 const BAHASA_KODE = ['', 'js', 'ts', 'py', 'html', 'css', 'json', 'bash', 'sql', 'md'];
 
@@ -207,7 +207,7 @@ function memoSelesai(noteId, { blobId, dur, judul, tanda = [] }) {
 }
 
 export async function bukaPerekamMemoSuara(anchor) {
-  const { openPop: bukaPop, closeAll: tutupPop } = await import('../menus/pop.js?v=20261211130550');
+  const { openPop: bukaPop, closeAll: tutupPop } = await import('../menus/pop.js?v=20261211132645');
   if (typeof navigator === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
     toast(tr('Perekam suara tidak tersedia di peramban ini'));
     return;
@@ -307,6 +307,108 @@ export function sinkronBacaBlokModern() {
   });
   d.querySelectorAll('.b-audio .aud-title').forEach(inp => { inp.readOnly = baca; });
   d.querySelectorAll('.b-audio .aud-mark-teks, .b-audio .aud-trans-teks').forEach(inp => { inp.readOnly = baca; });
+  terapkanSorotKodeBaca(d, baca);
+}
+
+/* ════════ 3b. SOROTAN SINTAKSIS KODE RINGAN OFFLINE (Gelombang 3) ════════
+   Hanya aktif di Mode Baca agar kursor contenteditable di Mode Tulis 100% murni. */
+
+const KW_MAP = {
+  js: /\b(const|let|var|function|return|if|else|for|while|switch|case|break|continue|async|await|try|catch|throw|new|class|extends|import|export|from|default|typeof|instanceof|true|false|null|undefined)\b/g,
+  ts: /\b(const|let|var|function|return|if|else|for|while|switch|case|break|continue|async|await|try|catch|throw|new|class|extends|implements|interface|type|enum|import|export|from|default|readonly|public|private|true|false|null|undefined)\b/g,
+  py: /\b(def|class|return|if|elif|else|for|while|in|not|and|or|import|from|as|try|except|finally|with|yield|lambda|pass|break|continue|async|await|True|False|None)\b/g,
+  sql: /\b(SELECT|FROM|WHERE|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|TABLE|JOIN|LEFT|RIGHT|INNER|ON|GROUP|BY|ORDER|LIMIT|AS|AND|OR|NOT|NULL|DISTINCT|COUNT|SUM|AVG)\b/gi,
+  bash: /\b(if|then|else|fi|for|do|done|while|case|esac|function|export|local|echo|return|exit|cd|git|npm|node)\b/g,
+  css: /\b(display|flex|grid|position|color|background|border|padding|margin|font|width|height|transform|transition|opacity|z-index|important)\b/g,
+  java: /\b(public|private|protected|class|interface|extends|implements|static|final|void|int|long|double|boolean|String|return|if|else|for|while|new|try|catch|import|package|true|false|null)\b/g,
+  go: /\b(package|import|func|return|var|const|type|struct|interface|if|else|for|range|go|defer|chan|map|select|case|default|true|false|nil)\b/g,
+  rust: /\b(fn|let|mut|const|struct|enum|impl|trait|pub|use|mod|match|if|else|for|while|loop|return|async|await|self|Self|true|false|Some|None|Ok|Err)\b/g,
+  cpp: /\b(int|long|double|float|char|bool|void|auto|const|static|struct|class|public|private|return|if|else|for|while|include|namespace|using|std|true|false|nullptr)\b/g,
+};
+
+/** Sorot sintaksis ringan 100% offline & aman XSS untuk blok kode. */
+export function sorotSintaksisKode(teks, lang = '') {
+  const mentah = String(teks ?? '');
+  if (!mentah) return '';
+  const lg = String(lang || '').toLowerCase().trim();
+  const normLg = lg === 'javascript' ? 'js'
+    : lg === 'typescript' ? 'ts'
+    : lg === 'python' ? 'py'
+    : lg === 'sh' || lg === 'shell' ? 'bash'
+    : lg;
+
+  /* Simpan komentar & string di slot sementara ber-kunci huruf agar tidak bentrok dengan regex angka/keyword */
+  const slot = [];
+  const kodeSlot = n => {
+    let x = n, out = '';
+    do { out = String.fromCharCode(65 + (x % 26)) + out; x = Math.floor(x / 26) - 1; } while (x >= 0);
+    return out;
+  };
+  const simpan = (cls, isi) => {
+    const k = kodeSlot(slot.length);
+    slot.push([k, `<span class="${cls}">${esc(isi)}</span>`]);
+    return `\u0000_${k}_\u0001`;
+  };
+
+  let s = mentah;
+  /* Komentar (//..., /*...* /, #... untuk py/bash, --... untuk sql) */
+  if (normLg === 'py' || normLg === 'bash') {
+    s = s.replace(/(#[^\n]*)/g, m => simpan('ck-com', m));
+  } else if (normLg === 'sql') {
+    s = s.replace(/(--[^\n]*)/g, m => simpan('ck-com', m));
+  } else if (normLg === 'html' || normLg === 'xml') {
+    s = s.replace(/(<!--[\s\S]*?-->)/g, m => simpan('ck-com', m));
+  } else {
+    s = s.replace(/(\/\*[\s\S]*?\*\/|\/\/[^\n]*)/g, m => simpan('ck-com', m));
+  }
+  /* String kutip ganda, tunggal, atau backtick */
+  s = s.replace(/(`(?:\\[\s\S]|[^`])*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')/g, m => simpan('ck-str', m));
+
+  /* Escape sisa kode mentah */
+  s = esc(s);
+
+  /* Tag HTML / XML */
+  if (normLg === 'html' || normLg === 'xml') {
+    s = s.replace(/(&lt;\/?)([a-zA-Z][\w:-]*)/g, '$1<span class="ck-kw">$2</span>');
+  } else {
+    const kw = KW_MAP[normLg] || KW_MAP.js;
+    if (normLg !== 'json') {
+      s = s.replace(kw, '<span class="ck-kw">$&</span>');
+    } else {
+      s = s.replace(/\b(true|false|null)\b/g, '<span class="ck-kw">$1</span>');
+    }
+  }
+  /* Angka */
+  s = s.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="ck-num">$1</span>');
+
+  /* Kembalikan slot komentar & string */
+  const petaSlot = new Map(slot);
+  return s.replace(/\u0000_([A-Z]+)_\u0001/g, (_, k) => petaSlot.get(k) || '');
+}
+
+/** Terapkan/cabut syntax highlighting pada semua `.b-code` saat keluar/masuk Mode Baca. */
+export function terapkanSorotKodeBaca(root, aktif) {
+  if (!root || !root.querySelectorAll) return;
+  root.querySelectorAll('.b-code').forEach(el => {
+    if (aktif) {
+      if (el.dataset.rawCode === undefined) {
+        const raw = (el.innerText !== undefined ? el.innerText : el.textContent || '').replace(/\u200b/g, '');
+        el.dataset.rawCode = raw;
+      }
+      const lang = el.getAttribute('data-lang') || '';
+      const peg = el.querySelector('.bh');
+      el.innerHTML = sorotSintaksisKode(el.dataset.rawCode, lang);
+      if (peg) el.appendChild(peg);
+      el.classList.add('code-hl');
+    } else if (el.dataset.rawCode !== undefined) {
+      const raw = el.dataset.rawCode;
+      const peg = el.querySelector('.bh');
+      delete el.dataset.rawCode;
+      el.textContent = raw;
+      if (peg) el.appendChild(peg);
+      el.classList.remove('code-hl');
+    }
+  });
 }
 
 /* ════════ 4. BILAH KODE MENGAMBANG (#code-bar) & 5. PILL SENTUH WIKILINK (#wl-pill) ════════ */
@@ -340,6 +442,7 @@ function pastikanCodeBar() {
     const v = e.target.value;
     if (v) _aktifCodeEl.setAttribute('data-lang', v);
     else _aktifCodeEl.removeAttribute('data-lang');
+    if (modeBacaBerlaku()) terapkanSorotKodeBaca(_aktifCodeEl.parentNode || docEl(), true);
     refresh();
   });
   bar.querySelector('[data-code-copy]').addEventListener('click', async () => {
@@ -441,6 +544,15 @@ export function tampilkanPillWikilink(wlEl) {
   } catch (e) {}
 }
 
+function perbaruiWaveformAudio(box, rasio) {
+  const wave = box && box.querySelector('[data-aud-wave]');
+  if (!wave) return;
+  const bars = wave.querySelectorAll('.aud-bar');
+  const aktifN = Math.round(Math.max(0, Math.min(1, rasio)) * bars.length);
+  bars.forEach((b, i) => b.classList.toggle('on', i < aktifN));
+  wave.setAttribute('aria-valuenow', String(Math.round(Math.max(0, Math.min(1, rasio)) * 100)));
+}
+
 export function bindBlokModern() {
   /* Klik di dalam dokumen editor: toggle lipatan, kontrol tabel, kontrol audio, code bar, wikilink pill */
   document.addEventListener('click', async e => {
@@ -538,10 +650,29 @@ export function bindBlokModern() {
       const box = audSpeed.closest('.b-audio');
       const aud = box && box.querySelector('audio');
       if (!aud) return;
-      const urutan = [1, 1.5, 2];
+      const urutan = [1, 1.25, 1.5, 2, 0.75];
       const next = urutan[(urutan.indexOf(aud.playbackRate) + 1) % urutan.length] || 1;
       aud.playbackRate = next;
       audSpeed.textContent = next + '×';
+      return;
+    }
+
+    /* 3a. Ketuk waveform memo suara untuk melompat ke titik waktu tertentu (Gelombang 3) */
+    const audWave = e.target.closest('[data-aud-wave]');
+    if (audWave) {
+      const box = audWave.closest('.b-audio');
+      const aud = box && box.querySelector('audio');
+      if (!box || !aud) return;
+      if (!aud.getAttribute('src')) await pasangAudio();
+      const rect = audWave.getBoundingClientRect();
+      const rasio = rect.width > 0 ? Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) : 0;
+      const dur = (Number.isFinite(aud.duration) && aud.duration > 0)
+        ? aud.duration
+        : (Number(box.getAttribute('data-dur')) || 0);
+      if (dur > 0) {
+        aud.currentTime = Math.round(rasio * dur * 10) / 10;
+        perbaruiWaveformAudio(box, rasio);
+      }
       return;
     }
 
@@ -718,10 +849,24 @@ export function bindBlokModern() {
     }
   });
 
-  /* Update progress pemutaran audio */
+  /* Update progress pemutaran audio & waveform */
+  document.addEventListener('timeupdate', e => {
+    const aud = e.target;
+    if (!aud || aud.tagName !== 'AUDIO') return;
+    const box = aud.closest && aud.closest('.b-audio');
+    if (!box) return;
+    const dur = (Number.isFinite(aud.duration) && aud.duration > 0)
+      ? aud.duration
+      : (Number(box.getAttribute('data-dur')) || 0);
+    if (dur > 0) perbaruiWaveformAudio(box, (aud.currentTime || 0) / dur);
+  }, true);
+
   document.addEventListener('ended', e => {
     const box = e.target && e.target.closest && e.target.closest('.b-audio');
-    if (box) box.classList.remove('playing');
+    if (box) {
+      box.classList.remove('playing');
+      perbaruiWaveformAudio(box, 0);
+    }
   }, true);
 
   document.getElementById('wrap')?.addEventListener('scroll', () => {

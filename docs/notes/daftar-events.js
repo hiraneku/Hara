@@ -1,29 +1,29 @@
 /* Delegasi interaksi daftar catatan, pencarian, templat (lazy), sampah,
    dan layar Tugas / Kalender. Diekstrak dari docs/notes/index.js (Gelombang 2). */
 
-import { cur, go } from '../core/router.js?v=20261211130550';
-import { toast } from '../core/toast.js?v=20261211130550';
-import { t as tr } from '../core/i18n.js?v=20261211130550';
-import { pasangMuatLebih, tambahBatasDaftar, setKueriDaftar, renderIsiDaftarNotes, toggleTodoDaftar } from './views/list.js?v=20261211130550';
-import { pasangDaftarVirtual } from './daftar-virtual.js?v=20261211130550';
-import { renderHasilCari, daftarTagHtml, setSaringTag, setKueriCari } from './views/misc.js?v=20261211130550';
+import { cur, go } from '../core/router.js?v=20261211132645';
+import { toast } from '../core/toast.js?v=20261211132645';
+import { t as tr } from '../core/i18n.js?v=20261211132645';
+import { pasangMuatLebih, tambahBatasDaftar, setKueriDaftar, renderIsiDaftarNotes, toggleTodoDaftar } from './views/list.js?v=20261211132645';
+import { pasangDaftarVirtual } from './daftar-virtual.js?v=20261211132645';
+import { renderHasilCari, daftarTagHtml, setSaringTag, setKueriCari } from './views/misc.js?v=20261211132645';
 import {
   tundaTodo, geserKalender, unduhIcs, imporIcs, toggleTodoDariDaftar,
   ubahLapisanKalender, ubahTampilanKalender, cariKalender, pilihBulanKalender, pilihTanggalTahun,
   bukaEditAcara, hapusAcaraKalender, simpanAcaraKalender, pindahAcaraKalender, isiPratinjauAcaraCepat,
   simpanBlokJadwal, hapusBlokJadwal, kecualikanKejadianKalender, terapkanTemplatAcara,
-} from './views/tugas.js?v=20261211130550';
-import { togglePengingatKalender, setPengingatDariKontrol, tanganiAksiBanner } from './kalender-pengingat.js?v=20261211130550';
-import { openPop, closeAll } from './menus/pop.js?v=20261211130550';
-import { pasangThumbDaftar } from './editor/image.js?v=20261211130550';
-import { pulihkanSampah, hapusPermanen, openNote, sematDariList, hapusNoteDariList, arsipNoteId } from './model.js?v=20261211130550';
-import { setUrut, menuUrut, namaUrut } from './urut.js?v=20261211130550';
-import { bukaJurnalHari, bukaJurnalTanggal, navigasiJurnal } from './harian.js?v=20261211130550';
-import { setRuangAktif, ruangAktif, tambahRuang, hapusRuang, toggleModeTampilDaftar } from './ruang.js?v=20261211130550';
-import { setTag, stt } from './views/data.js?v=20261211130550';
-import { simpanRiwayat, hapusRiwayat } from './cari.js?v=20261211130550';
-import { lompatKe } from './lompat-tautan.js?v=20261211130550';
-import { muatFiturLanjutan, muatStatistik, muatTemplat } from './lazy-loader.js?v=20261211130550';
+} from './views/tugas.js?v=20261211132645';
+import { togglePengingatKalender, setPengingatDariKontrol, tanganiAksiBanner } from './kalender-pengingat.js?v=20261211132645';
+import { openPop, closeAll } from './menus/pop.js?v=20261211132645';
+import { pasangThumbDaftar } from './editor/image.js?v=20261211132645';
+import { pulihkanSampah, hapusPermanen, openNote, sematDariList, hapusNoteDariList, arsipNoteId } from './model.js?v=20261211132645';
+import { setUrut, menuUrut, namaUrut } from './urut.js?v=20261211132645';
+import { bukaJurnalHari, bukaJurnalTanggal, navigasiJurnal } from './harian.js?v=20261211132645';
+import { setRuangAktif, ruangAktif, tambahRuang, hapusRuang, toggleModeTampilDaftar } from './ruang.js?v=20261211132645';
+import { setTag, stt } from './views/data.js?v=20261211132645';
+import { simpanRiwayat, hapusRiwayat } from './cari.js?v=20261211132645';
+import { lompatKe } from './lompat-tautan.js?v=20261211132645';
+import { muatFiturLanjutan, muatStatistik, muatTemplat } from './lazy-loader.js?v=20261211132645';
 
 let tambatTpl = null;
 let timerYakin = null;
@@ -177,6 +177,15 @@ export function bindDaftarDanKalender() {
     if (td) { lompatKe(td.dataset.todoLompat, td.dataset.todoBid || null); return; }
     const bTunda = e.target.closest('[data-tunda]');
     if (bTunda) { tundaTodo(bTunda.dataset.note, bTunda.dataset.bid, bTunda.dataset.tunda); return; }
+
+    /* Lompat langsung ke blok yang cocok dari hasil pencarian (Gelombang 3) */
+    const ob = e.target.closest('[data-open][data-open-bid]');
+    if (ob && !e.target.closest('[data-pinx],[data-tag]')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      lompatKe(ob.dataset.open, ob.dataset.openBid);
+      return;
+    }
 
     /* jurnal, urut, pin, tag, sampah, sapuan, muat lagi, riwayat cari */
     if (e.target.closest('[data-jurnal-hari]')) { bukaJurnalHari(); return; }

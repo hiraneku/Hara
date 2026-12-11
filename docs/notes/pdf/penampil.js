@@ -12,32 +12,41 @@
    POSISI di susunan; `srcSekarang(s)` memberi nomor halaman asli (0 = kosong).
    Anotasi selalu diindeks per halaman asli. */
 
-import { muatPdfJs, OPSI_WASM_PDFJS } from './muat-pdfjs.js?v=20261211130550';
-import { inputSheet, infoSheet } from '../sheet.js?v=20261211130550';
+import { muatPdfJs, OPSI_WASM_PDFJS } from './muat-pdfjs.js?v=20261211132645';
+import { inputSheet, infoSheet } from '../sheet.js?v=20261211132645';
 import {
   ZOOM_BAWAAN, zoomBerikut, zoomSebelumnya, halamanBerikut, halamanSebelumnya,
   halamanTerjepit, skalaPasLebar,
-} from './logika.js?v=20261211130550';
+} from './logika.js?v=20261211132645';
 import {
   WARNA_ANOT, anotasiHalaman, batalTerakhirHalaman, buatAnotasi, tambahAnotasi,
   titikTernormal, MAKS_TEKS_KOMENTAR,
-} from './anotasi.js?v=20261211130550';
-import { muatAnotasi, simpanAnotasi } from './anotasi-simpan.js?v=20261211130550';
+} from './anotasi.js?v=20261211132645';
+import { muatAnotasi, simpanAnotasi } from './anotasi-simpan.js?v=20261211132645';
 import {
   asliUrut, gandakanPos, hapusPos, pindahPos, posisiSrc, sisipKosongSetelah, srcDi, srcTerdekat, susunanAwal,
-} from './susunan.js?v=20261211130550';
-import { muatSusunan, simpanSusunan } from './susunan-simpan.js?v=20261211130550';
+} from './susunan.js?v=20261211132645';
+import { muatSusunan, simpanSusunan } from './susunan-simpan.js?v=20261211132645';
 import {
   bangunIndeks, daftarKomentar, hasilBerikut, hasilSebelumnya, kumpulkanHasil, normalisasiCari,
-} from './cari-pdf.js?v=20261211130550';
-import { tulisPdfGambar, gambarAnotasiKanvas } from './ekspor-pdf.js?v=20261211130550';
-import { kenali } from '../ocr/mesin.js?v=20261211130550';
-import { muatOcrPdf, simpanOcrPdf } from '../ocr/ocr-simpan.js?v=20261211130550';
-import { SISI_OCR, MAKS_HURUF_LAPISAN_SEDIKIT, hitungHuruf, perluOcr, gabungLapisanOcr } from '../ocr/ocr-teks.js?v=20261211130550';
-import { esc } from '../../core/dom.js?v=20261211130550';
-import { t as tr } from '../../core/i18n.js?v=20261211130550';
+} from './cari-pdf.js?v=20261211132645';
+import { tulisPdfGambar, gambarAnotasiKanvas } from './ekspor-pdf.js?v=20261211132645';
+import { kenali } from '../ocr/mesin.js?v=20261211132645';
+import { muatOcrPdf, simpanOcrPdf } from '../ocr/ocr-simpan.js?v=20261211132645';
+import { SISI_OCR, MAKS_HURUF_LAPISAN_SEDIKIT, hitungHuruf, perluOcr, gabungLapisanOcr } from '../ocr/ocr-teks.js?v=20261211132645';
+import { esc } from '../../core/dom.js?v=20261211132645';
+import { t as tr } from '../../core/i18n.js?v=20261211132645';
 
 let aktif = null;   /* sesi penampil yang sedang terbuka (satu saja) */
+
+/** Hitung skala zoom baru untuk gesture pinch-to-zoom 2 jari (terjepit 0.5x – 3.0x). */
+export function hitungSkalaPinch(zoomAwal, jarakAwal, jarakBaru) {
+  const z0 = Number.isFinite(zoomAwal) && zoomAwal > 0 ? zoomAwal : ZOOM_BAWAAN;
+  if (!Number.isFinite(jarakAwal) || jarakAwal <= 0 || !Number.isFinite(jarakBaru) || jarakBaru <= 0) return z0;
+  const rasio = jarakBaru / jarakAwal;
+  const baru = Math.round(z0 * rasio * 100) / 100;
+  return Math.min(3, Math.max(0.5, baru));
+}
 
 /* Susunan (B2): nomor halaman asli di posisi tampil (0 = halaman kosong), dan jumlah posisi. */
 const srcSekarang = s => srcDi(s.urut, s.halaman);
@@ -55,6 +64,7 @@ export function tutupPenampilPdf() {
   if (!s) return;
   aktif = null;
   try { s.render?.cancel(); } catch {}
+  try { s.obsKontinu?.disconnect(); } catch {}
   lepaskanTugas(s.task);
   document.removeEventListener('keydown', s.kunciTombol, true);
   window.removeEventListener('resize', s.ubahUkuran);
@@ -90,8 +100,100 @@ function segarkanSusun(s) {
   atur('asli', asliUrut(s.urut, s.total));
 }
 
+async function renderSlotKontinu(s, slot, pos) {
+  if (aktif !== s || !s.doc || !s.kontinu || slot.dataset.rendered === '1') return;
+  slot.dataset.rendered = '1';
+  const src = srcDi(s.urut, pos);
+  const page = await s.doc.getPage(src || srcTerdekat(s.urut, pos) || 1);
+  if (aktif !== s || !s.kontinu) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const vp = page.getViewport({ scale: s.zoom * dpr });
+  const cssW = vp.width / dpr, cssH = vp.height / dpr;
+  const kanvas = document.createElement('canvas');
+  kanvas.className = 'pdfv-kanvas';
+  kanvas.width = Math.floor(vp.width);
+  kanvas.height = Math.floor(vp.height);
+  kanvas.style.width = `${cssW}px`;
+  kanvas.style.height = `${cssH}px`;
+  const ctx = kanvas.getContext('2d');
+  if (!ctx) return;
+  const wadah = document.createElement('div');
+  wadah.className = 'pdfv-kwrap';
+  wadah.appendChild(kanvas);
+  slot.style.minHeight = `${Math.round(cssH)}px`;
+  slot.replaceChildren(wadah);
+  if (!src) {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, kanvas.width, kanvas.height);
+    return;
+  }
+  try {
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  } catch (err) {
+    if (err?.name !== 'RenderingCancelledException') slot.dataset.rendered = '0';
+  }
+}
+
+async function tampilkanKontinu(s) {
+  if (aktif !== s || !s.doc) return;
+  s.render?.cancel();
+  try { s.obsKontinu?.disconnect(); } catch {}
+  s.obsKontinu = null;
+
+  const isi = s.overlay.querySelector('[data-pdf-isi]');
+  const refPage = await s.doc.getPage(srcSekarang(s) || 1);
+  if (aktif !== s) return;
+  const v1 = refPage.getViewport({ scale: 1 });
+  if (s.pas) s.zoom = skalaPasLebar(v1.width, isi.clientWidth);
+  labelHalaman(s);
+
+  const estW = Math.round(v1.width * s.zoom);
+  const estH = Math.round(v1.height * s.zoom);
+  const kontainer = document.createElement('div');
+  kontainer.className = 'pdfv-kontinu';
+  kontainer.setAttribute('data-pdf-kontinu-list', '1');
+  const n = jumlahHal(s);
+  const slots = [];
+  for (let pos = 1; pos <= n; pos++) {
+    const slot = document.createElement('div');
+    slot.className = 'pdfv-page-slot';
+    slot.dataset.pdfSlot = String(pos);
+    slot.style.minHeight = `${Math.max(180, estH)}px`;
+    slot.style.minWidth = `${Math.max(160, Math.min(estW, isi.clientWidth || estW))}px`;
+    slot.innerHTML = `<span class="pdfv-slot-no">${pos} / ${n}</span>`;
+    kontainer.appendChild(slot);
+    slots.push(slot);
+  }
+  s.lapisan = null;
+  isi.replaceChildren(kontainer);
+
+  if (typeof IntersectionObserver !== 'undefined') {
+    s.obsKontinu = new IntersectionObserver(entries => {
+      for (const ent of entries) {
+        if (!ent.isIntersecting) continue;
+        const pos = Number(ent.target.dataset.pdfSlot);
+        if (pos) renderSlotKontinu(s, ent.target, pos);
+      }
+    }, { root: isi, rootMargin: '420px 0px' });
+    slots.forEach(sl => s.obsKontinu.observe(sl));
+  }
+
+  /* Render langsung halaman aktif dan tetangganya agar tampil seketika (juga fallback tanpa IO) */
+  const targetIdx = Math.max(0, Math.min(n - 1, s.halaman - 1));
+  for (let i = Math.max(0, targetIdx - 1); i <= Math.min(n - 1, targetIdx + 1); i++) {
+    renderSlotKontinu(s, slots[i], i + 1);
+  }
+  const slotAktif = slots[targetIdx];
+  if (slotAktif && typeof slotAktif.scrollIntoView === 'function' && s.halaman > 1) {
+    slotAktif.scrollIntoView({ block: 'start' });
+  }
+}
+
 async function tampilkanHalaman(s) {
   if (aktif !== s || !s.doc) return;
+  if (s.kontinu) { await tampilkanKontinu(s); return; }
+  try { s.obsKontinu?.disconnect(); } catch {}
+  s.obsKontinu = null;
   s.render?.cancel();
   const src = srcSekarang(s);
   /* Halaman kosong (B2) memakai ukuran halaman asli terdekat. */
@@ -143,6 +245,15 @@ function pindahHalaman(s, nomor) {
   const baru = halamanTerjepit(nomor, jumlahHal(s));
   if (baru === s.halaman) return;
   s.halaman = baru;
+  if (s.kontinu) {
+    labelHalaman(s);
+    const slot = s.overlay.querySelector(`[data-pdf-slot="${baru}"]`);
+    if (slot) {
+      renderSlotKontinu(s, slot, baru);
+      if (typeof slot.scrollIntoView === 'function') slot.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      return;
+    }
+  }
   tampilkanHalaman(s);
 }
 
@@ -150,6 +261,69 @@ function ubahZoom(s, zoom) {
   s.pas = false;
   s.zoom = zoom;
   tampilkanHalaman(s);
+}
+
+function pasangPinchDanScrollKontinu(s, isi) {
+  /* Sinkron nomor halaman aktif saat menggulir di mode kontinu */
+  let rafScroll = 0;
+  isi.addEventListener('scroll', () => {
+    if (!s.kontinu || aktif !== s || rafScroll) return;
+    const jalankan = () => {
+      rafScroll = 0;
+      if (!s.kontinu || aktif !== s) return;
+      const slots = isi.querySelectorAll('[data-pdf-slot]');
+      if (!slots.length) return;
+      const top = isi.scrollTop + Math.min(120, (isi.clientHeight || 400) * 0.25);
+      let cocok = s.halaman;
+      for (const sl of slots) {
+        if (sl.offsetTop <= top) cocok = Number(sl.dataset.pdfSlot) || cocok;
+        else break;
+      }
+      if (cocok !== s.halaman) {
+        s.halaman = cocok;
+        labelHalaman(s);
+      }
+    };
+    if (typeof requestAnimationFrame === 'function') rafScroll = requestAnimationFrame(jalankan);
+    else jalankan();
+  }, { passive: true });
+
+  /* Gesture pinch-to-zoom 2 jari untuk Android & layar sentuh */
+  let pinch = null;
+  const jarak2 = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const targetSkala = () => isi.querySelector('.pdfv-kontinu') || isi.querySelector('.pdfv-kwrap');
+
+  isi.addEventListener('touchstart', e => {
+    if (aktif !== s || !s.doc || !e.touches || e.touches.length !== 2) return;
+    const d0 = jarak2(e.touches);
+    if (d0 < 10) return;
+    pinch = { d0, z0: s.zoom, zAkhir: s.zoom };
+  }, { passive: true });
+
+  isi.addEventListener('touchmove', e => {
+    if (!pinch || aktif !== s || !e.touches || e.touches.length !== 2) return;
+    const d1 = jarak2(e.touches);
+    const zBaru = hitungSkalaPinch(pinch.z0, pinch.d0, d1);
+    pinch.zAkhir = zBaru;
+    const el = targetSkala();
+    if (el) {
+      el.style.transformOrigin = 'top center';
+      el.style.transform = `scale(${(zBaru / pinch.z0).toFixed(3)})`;
+    }
+    const zLbl = s.overlay.querySelector('[data-pdf-zoom]');
+    if (zLbl) zLbl.textContent = `${Math.round(zBaru * 100)}%`;
+  }, { passive: true });
+
+  const selesaiPinch = () => {
+    if (!pinch) return;
+    const { z0, zAkhir } = pinch;
+    pinch = null;
+    const el = targetSkala();
+    if (el) el.style.transform = '';
+    if (Math.abs(zAkhir - z0) >= 0.04) ubahZoom(s, zAkhir);
+  };
+  isi.addEventListener('touchend', selesaiPinch, { passive: true });
+  isi.addEventListener('touchcancel', selesaiPinch, { passive: true });
 }
 
 export async function bukaPenampilPdf(data, nama = 'PDF', opsi = {}) {
@@ -169,6 +343,7 @@ export async function bukaPenampilPdf(data, nama = 'PDF', opsi = {}) {
       <span class="pdfv-zoom" data-pdf-zoom>100%</span>
       <button type="button" class="pdfv-b" data-pdf="besar" aria-label="${esc(tr('Perbesar'))}">+</button>
       <button type="button" class="pdfv-teks" data-pdf="pas">${esc(tr('Pas lebar'))}</button>
+      <button type="button" class="pdfv-teks" data-pdf="kontinu" aria-pressed="false" title="${esc(tr('Mode gulir kontinu vertikal'))}">${esc(tr('Kontinu'))}</button>
       <button type="button" class="pdfv-teks" data-pdf="tutup">${esc(tr('Tutup'))}</button>
     </div>
     <div class="pdfv-bar pdfv-bar2 pdfv-bar-cari">
@@ -204,6 +379,7 @@ export async function bukaPenampilPdf(data, nama = 'PDF', opsi = {}) {
   const s = {
     overlay, doc: null, task: null, render: null,
     halaman: Math.max(1, Math.floor(Number(opsi.halaman)) || 1), total: 0, zoom: ZOOM_BAWAAN, pas: true,
+    kontinu: false, obsKontinu: null,
     kunciTombol: null, ubahUkuran: null,
     blobId: opsi.blobId || null,   /* id blob PDF asli; anotasi disimpan dengan kunci turunannya */
     anot: [],                      /* seluruh anotasi dokumen ini (per halaman asli) */
@@ -266,7 +442,15 @@ export async function bukaPenampilPdf(data, nama = 'PDF', opsi = {}) {
     else if (aksi === 'besar') ubahZoom(s, zoomBerikut(s.zoom));
     else if (aksi === 'kecil') ubahZoom(s, zoomSebelumnya(s.zoom));
     else if (aksi === 'pas') { s.pas = true; tampilkanHalaman(s); }
+    else if (aksi === 'kontinu') {
+      s.kontinu = !s.kontinu;
+      b.classList.toggle('on', s.kontinu);
+      b.setAttribute('aria-pressed', String(s.kontinu));
+      tampilkanHalaman(s);
+    }
   });
+
+  pasangPinchDanScrollKontinu(s, overlay.querySelector('[data-pdf-isi]'));
 
   const kolomCari = overlay.querySelector('[data-pdf-cari-input]');
   kolomCari.addEventListener('keydown', e => {

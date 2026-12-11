@@ -7,18 +7,19 @@
 
    Logika data ada di ujian-murni.js. Tindakan hapus memakai Urungkan di toast, tanpa dialog konfirmasi. */
 
-import { state, save } from '../core/store.js?v=20261211130550';
-import { go, cur } from '../core/router.js?v=20261211130550';
-import { t as tr } from '../core/i18n.js?v=20261211130550';
-import { toast } from '../core/toast.js?v=20261211130550';
-import { esc } from '../core/dom.js?v=20261211130550';
-import { openPop, closeAll } from './menus/pop.js?v=20261211130550';
-import { sheet } from './sheet.js?v=20261211130550';
-import { bukaFokus } from './fokus.js?v=20261211130550';
+import { state, save } from '../core/store.js?v=20261211132645';
+import { go, cur } from '../core/router.js?v=20261211132645';
+import { t as tr } from '../core/i18n.js?v=20261211132645';
+import { toast } from '../core/toast.js?v=20261211132645';
+import { esc } from '../core/dom.js?v=20261211132645';
+import { openPop, closeAll } from './menus/pop.js?v=20261211132645';
+import { sheet } from './sheet.js?v=20261211132645';
+import { bukaFokus } from './fokus.js?v=20261211132645';
 import {
-  buatRuang, tambahMateri, keluarkanMateri, tambahSoal, hapusSoal, catatNilaiSoal,
-  antrianLatihan, langkahAntrean, ringkasSesi, statistikRuang,
-} from './ujian-murni.js?v=20261211130550';
+  buatRuang, tambahMateri, keluarkanMateri, tambahSoal, hapusSoal,
+  catatNilaiSoalSrs, antrianLatihan, antrianLatihanSrs, langkahAntrean,
+  ringkasSesi, statistikRuang, statistikSrsRuang, labelIntervalSrs, soalJatuhTempo,
+} from './ujian-murni.js?v=20261211132645';
 
 /* Keadaan layar (hanya di memori). */
 let aktifId = null;     /* ruang yang dibuka */
@@ -43,9 +44,11 @@ function catatanBisaMateri() {
 function viewDaftar() {
   const kartu = state.ujian.map(r => {
     const s = statistikRuang(r);
+    const srs = statistikSrsRuang(r);
+    const dueBadge = srs.jatuhTempo ? ` · <span class="uj-due">${srs.jatuhTempo} ${esc(tr('jatuh tempo'))}</span>` : '';
     return `<button type="button" class="uj-kartu" data-uj-aksi="buka" data-uj-id="${esc(r.id)}">
         <b>${esc(r.nama)}</b>
-        <small>${s.materi} ${esc(tr('materi'))} · ${s.soal} ${esc(tr('soal'))} · ${esc(tr('Benar'))} ${s.benar} · ${esc(tr('Salah'))} ${s.salah}</small>
+        <small>${s.materi} ${esc(tr('materi'))} · ${s.soal} ${esc(tr('soal'))} · ${esc(tr('Benar'))} ${s.benar} · ${esc(tr('Salah'))} ${s.salah}${dueBadge}</small>
       </button>`;
   }).join('');
   return `<div class="uj-wrap">
@@ -64,6 +67,7 @@ function viewRuang() {
   const r = ruangAktif();
   if (!r) return `<div class="uj-wrap"><p class="uj-kosong">${esc(tr('Ruang tidak ditemukan.'))}</p></div>`;
   const s = statistikRuang(r);
+  const srs = statistikSrsRuang(r);
 
   const materi = r.materi.length
     ? r.materi.map(m => {
@@ -80,19 +84,26 @@ function viewRuang() {
     .map(m => `<option value="${esc(m.id)}">${esc(judulCatatan(m.id, m.judul))}</option>`).join('');
 
   const soal = r.soal.length
-    ? r.soal.map(x => `<div class="uj-soal">
+    ? r.soal.map(x => {
+        const due = soalJatuhTempo(x);
+        const srsInfo = x.intervalDays
+          ? ` · ${due ? tr('Jatuh tempo') : `${tr('Interval')} ${x.intervalDays}h`}`
+          : '';
+        return `<div class="uj-soal">
         <div class="uj-judul"><b>${esc(x.pertanyaan)}</b></div>
         <div class="uj-jawab">${esc(x.jawaban)}</div>
-        <small>${x.sumberId || x.sumberJudul ? esc(judulCatatan(x.sumberId, x.sumberJudul)) + ' · ' : ''}${esc(tr('Benar'))} ${x.benar} · ${esc(tr('Salah'))} ${x.salah}</small>
+        <small>${x.sumberId || x.sumberJudul ? esc(judulCatatan(x.sumberId, x.sumberJudul)) + ' · ' : ''}${esc(tr('Benar'))} ${x.benar} · ${esc(tr('Salah'))} ${x.salah}${esc(srsInfo)}</small>
         <button type="button" class="uj-ghost" data-uj-aksi="hapus-soal" data-uj-id="${esc(x.id)}">${esc(tr('Hapus'))}</button>
-      </div>`).join('')
+      </div>`;
+      }).join('')
     : `<p class="uj-kosong">${esc(tr('Belum ada soal. Tulis pertanyaan dan jawabannya di bawah.'))}</p>`;
 
   return `<div class="uj-wrap">
-      <div class="uj-ringkas">${s.materi} ${esc(tr('materi'))} · ${s.soal} ${esc(tr('soal'))} · ${esc(tr('Benar'))} ${s.benar} · ${esc(tr('Salah'))} ${s.salah}</div>
+      <div class="uj-ringkas">${s.materi} ${esc(tr('materi'))} · ${s.soal} ${esc(tr('soal'))} · ${esc(tr('Jatuh tempo'))} ${srs.jatuhTempo} · ${esc(tr('Dikuasai'))} ${srs.dikuasai}</div>
 
       <div class="uj-aksi-atas">
-        <button type="button" class="btn btn-pri" data-uj-aksi="latihan" ${r.soal.length ? '' : 'disabled'}>${esc(tr('Mulai latihan'))}</button>
+        <button type="button" class="btn btn-pri" data-uj-aksi="latihan-due" ${srs.jatuhTempo ? '' : 'disabled'}>${esc(tr('Latih jatuh tempo'))} (${srs.jatuhTempo})</button>
+        <button type="button" class="btn btn-sec" data-uj-aksi="latihan" ${r.soal.length ? '' : 'disabled'}>${esc(tr('Latih semua'))}</button>
         <button type="button" class="btn btn-sec" data-uj-aksi="timer">${esc(tr('Timer fokus'))}</button>
       </div>
 
@@ -143,8 +154,10 @@ function viewLatihan() {
     ? `<div class="uj-garis">${esc(tr('Jawaban'))}</div><div class="uj-teks">${esc(s.jawaban)}</div>`
     : '';
   const tombol = latihan.balik
-    ? `<button type="button" class="btn btn-sec" data-uj-aksi="latihan-belum">${esc(tr('Belum'))}</button>
-       <button type="button" class="btn btn-pri" data-uj-aksi="latihan-ingat">${esc(tr('Kartu ingat'))}</button>`
+    ? `<button type="button" class="btn btn-sec uj-srs-btn" data-uj-aksi="latihan-belum"><span>${esc(tr('Ulang'))}</span><small>${esc(labelIntervalSrs(s, 'again'))}</small></button>
+       <button type="button" class="btn btn-sec uj-srs-btn" data-uj-aksi="latihan-sulit"><span>${esc(tr('Sulit'))}</span><small>${esc(labelIntervalSrs(s, 'hard'))}</small></button>
+       <button type="button" class="btn btn-pri uj-srs-btn" data-uj-aksi="latihan-ingat"><span>${esc(tr('Ingat'))}</span><small>${esc(labelIntervalSrs(s, 'good'))}</small></button>
+       <button type="button" class="btn btn-pri uj-srs-btn uj-srs-easy" data-uj-aksi="latihan-mudah"><span>${esc(tr('Mudah'))}</span><small>${esc(labelIntervalSrs(s, 'easy'))}</small></button>`
     : `<button type="button" class="btn btn-pri" data-uj-aksi="latihan-balik">${esc(tr('Lihat jawaban'))}</button>`;
   return `<div class="uj-wrap">
       ${info}
@@ -241,10 +254,15 @@ function jalankanHapusRuang() {
   go('ujian', { segar: true });
 }
 
-function mulaiLatihan() {
+function mulaiLatihan(hanyaJatuhTempo = false) {
   const r = ruangAktif();
   if (!r || !r.soal.length) return;
-  latihan = { ruangId: r.id, antrean: antrianLatihan(r), ingat: 0, belum: 0, balik: false };
+  const antrean = hanyaJatuhTempo ? antrianLatihanSrs(r.soal, Date.now(), true) : antrianLatihan(r);
+  if (!antrean.length) {
+    toast(tr('Semua soal belum jatuh tempo.'));
+    return;
+  }
+  latihan = { ruangId: r.id, antrean, ingat: 0, belum: 0, balik: false, modeDue: hanyaJatuhTempo };
   go('ujian-latihan');
 }
 
@@ -254,17 +272,28 @@ function aksiLatihan(a) {
   if (a === 'latihan-ulang') {
     const r = ruangDenganId(latihan.ruangId);
     if (!r) return;
-    latihan = { ruangId: r.id, antrean: antrianLatihan(r), ingat: 0, belum: 0, balik: false };
+    const antrean = latihan.modeDue ? antrianLatihanSrs(r.soal, Date.now(), true) : antrianLatihan(r);
+    latihan = { ruangId: r.id, antrean: antrean.length ? antrean : antrianLatihan(r), ingat: 0, belum: 0, balik: false, modeDue: latihan.modeDue };
   } else if (a === 'latihan-balik') {
     latihan.balik = true;
-  } else if (a === 'latihan-ingat' || a === 'latihan-belum') {
-    const nilai = a === 'latihan-ingat' ? 'ingat' : 'belum';
+  } else if (a === 'latihan-ingat' || a === 'latihan-belum' || a === 'latihan-sulit' || a === 'latihan-mudah') {
+    const petaSrs = {
+      'latihan-belum': 'again',
+      'latihan-sulit': 'hard',
+      'latihan-ingat': 'good',
+      'latihan-mudah': 'easy',
+    };
+    const srsNilai = petaSrs[a];
+    const langkahNilai = srsNilai === 'again' ? 'belum' : 'ingat';
     const r = ruangDenganId(latihan.ruangId);
     const id = latihan.antrean[0];
-    const soal = r && r.soal.find(x => x.id === id);
-    if (soal) { catatNilaiSoal(soal, nilai); save(); }
-    latihan.antrean = langkahAntrean(latihan.antrean, id, nilai);
-    latihan[nilai]++;
+    const idx = r ? r.soal.findIndex(x => x.id === id) : -1;
+    if (r && idx >= 0) {
+      r.soal[idx] = catatNilaiSoalSrs(r.soal[idx], srsNilai);
+      save();
+    }
+    latihan.antrean = langkahAntrean(latihan.antrean, id, langkahNilai);
+    latihan[langkahNilai]++;
     latihan.balik = false;
   }
   go('ujian-latihan', { segar: true });
@@ -341,7 +370,8 @@ export function pasangUjian() {
     if (a === 'tambah-soal') return tambahSoalDariForm();
     if (a === 'hapus-soal') return jalankanHapusSoal(id);
     if (a === 'hapus-ruang') return jalankanHapusRuang();
-    if (a === 'latihan') return mulaiLatihan();
+    if (a === 'latihan') return mulaiLatihan(false);
+    if (a === 'latihan-due') return mulaiLatihan(true);
     if (a === 'timer') return bukaFokus();
     if (a && a.startsWith('latihan-')) return aksiLatihan(a);
   });

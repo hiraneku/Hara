@@ -7,32 +7,38 @@
  * #6 Blok Lampiran Berkas Offline (/file — simpan PDF/dokumen ke IndexedDB blobs + unduh/buka)
  */
 
-import { docEl, ensureCaret, caretEnd, curBlock } from './caret.js?v=20261211130550';
-import { makeBlock, blockToHtml, elToBlock, duplicateBlock, newBlockId } from '../note-model.js?v=20261211130550';
-import { setBlock, setCallout, moveBlock, pastikanKolomAkhir, renumber } from './blocks.js?v=20261211130550';
-import { openPop, closeAll } from '../menus/pop.js?v=20261211130550';
-import { refresh, saveNow } from './cleanup.js?v=20261211130550';
-import { snap } from './history.js?v=20261211130550';
-import { simpanBlob, ambilBlob, ukuranTerbaca } from '../../core/blobs.js?v=20261211130550';
-import { state } from '../../core/store.js?v=20261211130550';
-import { modeBacaBerlaku } from '../mode-baca.js?v=20261211130550';
-import { toast } from '../../core/toast.js?v=20261211130550';
-import { esc } from '../../core/dom.js?v=20261211130550';
-import { bersihKutipan, tanggalDiambil, escHtml } from '../tautan-murni.js?v=20261211130550';
-import { t as tr } from '../../core/i18n.js?v=20261211130550';
-import { muatPenampilPdf } from '../lazy-loader.js?v=20261211130550';
+import { docEl, ensureCaret, caretEnd, curBlock } from './caret.js?v=20261211132645';
+import { makeBlock, blockToHtml, elToBlock, duplicateBlock, newBlockId } from '../note-model.js?v=20261211132645';
+import { setBlock, setCallout, moveBlock, pastikanKolomAkhir, renumber } from './blocks.js?v=20261211132645';
+import { openPop, closeAll } from '../menus/pop.js?v=20261211132645';
+import { refresh, saveNow } from './cleanup.js?v=20261211132645';
+import { snap } from './history.js?v=20261211132645';
+import { simpanBlob, ambilBlob, ukuranTerbaca } from '../../core/blobs.js?v=20261211132645';
+import { state } from '../../core/store.js?v=20261211132645';
+import { modeBacaBerlaku } from '../mode-baca.js?v=20261211132645';
+import { toast } from '../../core/toast.js?v=20261211132645';
+import { esc } from '../../core/dom.js?v=20261211132645';
+import { bersihKutipan, tanggalDiambil, escHtml } from '../tautan-murni.js?v=20261211132645';
+import { t as tr } from '../../core/i18n.js?v=20261211132645';
+import { muatPenampilPdf } from '../lazy-loader.js?v=20261211132645';
 
 const SIMBOL_MATH = {
   '\\alpha': 'α', '\\beta': 'β', '\\gamma': 'γ', '\\delta': 'δ', '\\epsilon': 'ε',
-  '\\theta': 'θ', '\\lambda': 'λ', '\\mu': 'μ', '\\pi': 'π', '\\sigma': 'σ',
-  '\\tau': 'τ', '\\phi': 'φ', '\\omega': 'ω', '\\Delta': 'Δ', '\\Sigma': '∑',
+  '\\zeta': 'ζ', '\\eta': 'η', '\\theta': 'θ', '\\lambda': 'λ', '\\mu': 'μ',
+  '\\xi': 'ξ', '\\pi': 'π', '\\rho': 'ρ', '\\sigma': 'σ', '\\tau': 'τ',
+  '\\phi': 'φ', '\\psi': 'ψ', '\\omega': 'ω', '\\Gamma': 'Γ', '\\Delta': 'Δ',
+  '\\Lambda': 'Λ', '\\Pi': 'Π', '\\Sigma': '∑', '\\Phi': 'Φ', '\\Psi': 'Ψ',
   '\\Omega': 'Ω', '\\infty': '∞', '\\pm': '±', '\\mp': '∓', '\\times': '×',
   '\\cdot': '·', '\\div': '÷', '\\neq': '≠', '\\leq': '≤', '\\geq': '≥',
-  '\\approx': '≈', '\\equiv': '≡', '\\rightarrow': '→', '\\leftarrow': '←',
-  '\\Rightarrow': '⇒', '\\Leftrightarrow': '⇔', '\\sum': '∑', '\\prod': '∏',
-  '\\int': '∫', '\\partial': '∂', '\\nabla': '∇', '\\in': '∈', '\\notin': '∉',
-  '\\subset': '⊂', '\\cup': '∪', '\\cap': '∩', '\\forall': '∀', '\\exists': '∃',
-  '\\therefore': '∴', '\\deg': '°',
+  '\\approx': '≈', '\\equiv': '≡', '\\sim': '∼', '\\propto': '∝',
+  '\\rightarrow': '→', '\\leftarrow': '←', '\\to': '→',
+  '\\Rightarrow': '⇒', '\\Leftarrow': '⇐', '\\Leftrightarrow': '⇔',
+  '\\sum': '∑', '\\prod': '∏', '\\int': '∫', '\\oint': '∮', '\\partial': '∂', '\\nabla': '∇',
+  '\\in': '∈', '\\notin': '∉', '\\subset': '⊂', '\\subseteq': '⊆', '\\cup': '∪', '\\cap': '∩',
+  '\\forall': '∀', '\\exists': '∃', '\\therefore': '∴', '\\because': '∵',
+  '\\angle': '∠', '\\perp': '⊥', '\\parallel': '∥', '\\deg': '°',
+  '\\lfloor': '⌊', '\\rfloor': '⌋', '\\lceil': '⌈', '\\rceil': '⌉',
+  '\\lim': 'lim', '\\sin': 'sin', '\\cos': 'cos', '\\tan': 'tan', '\\log': 'log', '\\ln': 'ln',
 };
 
 /** Render ekspresi TeX ringan menjadi HTML tipografi matematika 100% offline & aman XSS. */
@@ -40,13 +46,28 @@ export function renderRumusMatematika(mentah) {
   let s = esc(String(mentah || '').trim());
   if (!s) return `<span class="math-empty">${esc(tr('Ketuk untuk mengisi rumus…'))}</span>`;
 
-  /* Matriks sederhana: \begin{matrix} a & b \\ c & d \end{matrix} */
-  s = s.replace(/\\begin\{(?:p?b?matrix)\}([\s\S]*?)\\end\{(?:p?b?matrix)\}/g, (_, isi) => {
+  /* Teks tegak: \text{...} */
+  s = s.replace(/\\text\{([^{}]*)\}/g, '<span class="math-txt">$1</span>');
+
+  /* Matriks sederhana dengan tanda kurung sesuai jenisnya */
+  s = s.replace(/\\begin\{(p|b|v)?matrix\}([\s\S]*?)\\end\{(?:p|b|v)?matrix\}/g, (_, jenis, isi) => {
     const baris = isi.trim().split(/\\\\/).map(r =>
       `<tr>${r.split('&').map(c => `<td>${c.trim()}</td>`).join('')}</tr>`
     ).join('');
-    return `<table class="math-mat">${baris}</table>`;
+    const tbl = `<table class="math-mat">${baris}</table>`;
+    if (jenis === 'p') return `<span class="math-delim">(</span>${tbl}<span class="math-delim">)</span>`;
+    if (jenis === 'b') return `<span class="math-delim">[</span>${tbl}<span class="math-delim">]</span>`;
+    if (jenis === 'v') return `<span class="math-delim">|</span>${tbl}<span class="math-delim">|</span>`;
+    return tbl;
   });
+
+  /* Koefisien binomial: \binom{n}{k} */
+  s = s.replace(/\\binom\{([^{}]+)\}\{([^{}]+)\}/g,
+    '<span class="math-binom"><span class="mb-d">(</span><span class="mb-s"><span>$1</span><span>$2</span></span><span class="mb-d">)</span></span>');
+
+  /* Vektor & garis atas: \vec{x}, \overline{x} */
+  s = s.replace(/\\vec\{([^{}]+)\}/g, '<span class="math-vec">$1</span>');
+  s = s.replace(/\\overline\{([^{}]+)\}/g, '<span class="math-over">$1</span>');
 
   /* Pangkat & Subskrip lebih dulu agar tidak menyisakan kurung kurawal di dalam akar/pecahan */
   s = s.replace(/\^\{([^{}]+)\}/g, '<sup>$1</sup>');
@@ -54,8 +75,10 @@ export function renderRumusMatematika(mentah) {
   s = s.replace(/\^([a-zA-Z0-9+\-]+)/g, '<sup>$1</sup>');
   s = s.replace(/_([a-zA-Z0-9+\-]+)/g, '<sub>$1</sub>');
 
-  /* Akar kuadrat: \sqrt{isi} */
+  /* Akar pangkat-n: \sqrt[n]{isi} dan akar kuadrat: \sqrt{isi} */
   for (let i = 0; i < 2; i++) {
+    s = s.replace(/\\sqrt\[([^\]]+)\]\{([^{}]+)\}/g,
+      '<span class="math-sqrt"><sup class="ms-n">$1</sup><span class="ms-v">√</span><span class="ms-b">$2</span></span>');
     s = s.replace(/\\sqrt\{([^{}]+)\}/g,
       '<span class="math-sqrt"><span class="ms-v">√</span><span class="ms-b">$1</span></span>');
   }
@@ -109,27 +132,65 @@ export function insertMathBlock(expr = 'E = mc^{2}') {
 
 export function bukaDialogRumus(elExisting = null) {
   const nilaiAwal = elExisting ? (elExisting.getAttribute('data-expr') || '') : '';
-  const pintas = [
-    ['\\frac{a}{b}', 'a/b'],
-    ['\\sqrt{x}', '√x'],
-    ['^{2}', 'x²'],
-    ['_{i}', 'xᵢ'],
-    ['\\sum_{i=1}^{n}', '∑'],
-    ['\\int_{a}^{b}', '∫'],
-    ['\\pi', 'π'],
-    ['\\Delta', 'Δ'],
-    ['\\leq', '≤'],
-    ['\\geq', '≥'],
-    ['\\neq', '≠'],
-    ['\\Rightarrow', '⇒'],
-  ];
+  const KATEGORI = {
+    aljabar: [
+      ['\\frac{}{}', 'a/b'],
+      ['\\sqrt{}', '√x'],
+      ['\\sqrt[3]{}', '∛x'],
+      ['^{2}', 'x²'],
+      ['_{i}', 'xᵢ'],
+      ['\\pm ', '±'],
+      ['\\times ', '×'],
+      ['\\div ', '÷'],
+      ['\\leq ', '≤'],
+      ['\\geq ', '≥'],
+      ['\\neq ', '≠'],
+      ['\\approx ', '≈'],
+    ],
+    kalkulus: [
+      ['\\sum_{i=1}^{n}', '∑'],
+      ['\\prod_{i=1}^{n}', '∏'],
+      ['\\int_{a}^{b}', '∫'],
+      ['\\lim_{x \\to 0}', 'lim'],
+      ['\\partial ', '∂'],
+      ['\\nabla ', '∇'],
+      ['\\infty', '∞'],
+      ['\\Rightarrow ', '⇒'],
+      ['\\Leftrightarrow ', '⇔'],
+      ['\\in ', '∈'],
+      ['\\forall ', '∀'],
+      ['\\therefore ', '∴'],
+    ],
+    yunani: [
+      ['\\alpha', 'α'],
+      ['\\beta', 'β'],
+      ['\\gamma', 'γ'],
+      ['\\theta', 'θ'],
+      ['\\lambda', 'λ'],
+      ['\\pi', 'π'],
+      ['\\sigma', 'σ'],
+      ['\\Delta', 'Δ'],
+      ['\\Omega', 'Ω'],
+      ['\\vec{}', 'v⃗'],
+      ['\\binom{n}{k}', '(n/k)'],
+      ['\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}', '[M]'],
+    ],
+  };
+  let katAktif = 'aljabar';
+  const renderTombolKat = kat => (KATEGORI[kat] || KATEGORI.aljabar).map(([ins, lbl]) =>
+    `<button type="button" class="math-kbtn" data-math-ins="${esc(ins)}">${esc(lbl)}</button>`
+  ).join('');
+
   const html = `<div class="pop-h">${tr('Rumus Matematika')}</div>
     <div style="padding:8px 12px;display:flex;flex-direction:column;gap:8px">
-      <div class="math-kbar">${pintas.map(([ins, lbl]) =>
-        `<button type="button" class="math-kbtn" data-math-ins="${esc(ins)}">${esc(lbl)}</button>`
-      ).join('')}</div>
+      <div class="math-tabs" role="tablist">
+        <button type="button" class="math-tab on" data-math-kat="aljabar" aria-selected="true">${tr('Aljabar')}</button>
+        <button type="button" class="math-tab" data-math-kat="kalkulus" aria-selected="false">${tr('Kalkulus')}</button>
+        <button type="button" class="math-tab" data-math-kat="yunani" aria-selected="false">${tr('Yunani & Matriks')}</button>
+      </div>
+      <div class="math-kbar" id="math-kbar">${renderTombolKat(katAktif)}</div>
       <textarea class="in" id="math-inp" rows="2" placeholder="\\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}">${esc(nilaiAwal)}</textarea>
-      <div class="b-math math-prev" id="math-prev">${renderRumusMatematika(nilaiAwal || 'x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}')}</div>
+      <div class="b-math math-prev" id="math-prev" aria-live="polite">${renderRumusMatematika(nilaiAwal || 'x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}')}</div>
       <div style="display:flex;gap:8px;justify-content:flex-end">
         ${elExisting ? `<button type="button" class="btn btn-sec" id="math-hapus">${tr('Hapus')}</button>` : ''}
         <button type="button" class="btn btn-sec" id="math-batal">${tr('Batal')}</button>
@@ -140,11 +201,41 @@ export function bukaDialogRumus(elExisting = null) {
   const p = document.getElementById('pop');
   const inp = p?.querySelector('#math-inp');
   const prev = p?.querySelector('#math-prev');
+  const kbar = p?.querySelector('#math-kbar');
+  const segarkanPrev = () => {
+    if (prev) prev.innerHTML = renderRumusMatematika(inp?.value || '');
+  };
+  const simpanRumus = () => {
+    const val = (inp?.value || '').trim();
+    if (!val) { toast(tr('Isi rumus terlebih dahulu')); return; }
+    closeAll();
+    if (elExisting && elExisting.isConnected) {
+      snap();
+      elExisting.setAttribute('data-expr', val);
+      const body = elExisting.querySelector('.math-body');
+      if (body) body.innerHTML = renderRumusMatematika(val);
+      refresh();
+    } else {
+      insertMathBlock(val);
+    }
+  };
   inp?.focus();
-  inp?.addEventListener('input', () => {
-    if (prev) prev.innerHTML = renderRumusMatematika(inp.value);
+  inp?.addEventListener('input', segarkanPrev);
+  inp?.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); simpanRumus(); }
   });
   p?.addEventListener('click', e => {
+    const tab = e.target.closest('[data-math-kat]');
+    if (tab && kbar) {
+      katAktif = tab.dataset.mathKat;
+      p.querySelectorAll('[data-math-kat]').forEach(b => {
+        const on = b.dataset.mathKat === katAktif;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+      kbar.innerHTML = renderTombolKat(katAktif);
+      return;
+    }
     const ins = e.target.closest('[data-math-ins]');
     if (ins && inp) {
       const s = inp.selectionStart ?? inp.value.length;
@@ -152,8 +243,11 @@ export function bukaDialogRumus(elExisting = null) {
       const t = ins.dataset.mathIns;
       inp.value = inp.value.slice(0, s) + t + inp.value.slice(en);
       inp.focus();
-      inp.selectionStart = inp.selectionEnd = s + t.length;
-      if (prev) prev.innerHTML = renderRumusMatematika(inp.value);
+      /* Tempatkan kursor cerdas ke dalam "{}" pertama bila templat kosong */
+      const idxKosong = t.indexOf('{}');
+      const posBaru = idxKosong >= 0 ? s + idxKosong + 1 : s + t.length;
+      inp.selectionStart = inp.selectionEnd = posBaru;
+      segarkanPrev();
       return;
     }
     if (e.target.closest('#math-batal')) { closeAll(); return; }
@@ -165,20 +259,7 @@ export function bukaDialogRumus(elExisting = null) {
       closeAll();
       return;
     }
-    if (e.target.closest('#math-simpan')) {
-      const val = (inp?.value || '').trim();
-      if (!val) { toast(tr('Isi rumus terlebih dahulu')); return; }
-      closeAll();
-      if (elExisting && elExisting.isConnected) {
-        snap();
-        elExisting.setAttribute('data-expr', val);
-        const body = elExisting.querySelector('.math-body');
-        if (body) body.innerHTML = renderRumusMatematika(val);
-        refresh();
-      } else {
-        insertMathBlock(val);
-      }
-    }
+    if (e.target.closest('#math-simpan')) simpanRumus();
   });
 }
 
@@ -583,10 +664,10 @@ export function bindBlokGenerasiBaru() {
       const k = qk.dataset.qk;
       if (k === 'jam') sisipCapJamSekarang();
       else if (k === 'calc') {
-        import('../alat-cerdas.js?v=20261211130550').then(m => m.cobaHitungInlineSekarang(true));
+        import('../alat-cerdas.js?v=20261211132645').then(m => m.cobaHitungInlineSekarang(true));
       }
       else if (k === 'teks') {
-        import('../alat-cerdas.js?v=20261211130550').then(m => m.bukaAlatTeksPintar());
+        import('../alat-cerdas.js?v=20261211132645').then(m => m.bukaAlatTeksPintar());
       }
       else if (k === 'blok') bukaMenuAksiBlok();
     }

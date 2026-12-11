@@ -39,7 +39,7 @@ export function setDaftarCustomHamoji(daftarBaru, gabung = false) {
 export async function muatHamojiPenuh() {
   if (_mod) return _mod;
   if (!_loading) {
-    _loading = import('./hamoji.js?v=20261211130550').then(m => {
+    _loading = import('./hamoji.js?v=20261211132645').then(m => {
       _mod = m;
       if (typeof m.bindHamoji === 'function') m.bindHamoji();
       return m;
@@ -49,6 +49,71 @@ export async function muatHamojiPenuh() {
     });
   }
   return _loading;
+}
+
+/** Hitung jangkar blok `data-bid` terdekat untuk posisi stiker `{ x, y }` (fungsi murni).
+    `daftarBlok` = array `[{ bid, top }]` berurutan dari atas ke bawah. */
+export function hitungJangkarStiker(pos, daftarBlok) {
+  if (!pos || !Array.isArray(daftarBlok) || !daftarBlok.length) return null;
+  const y = Number(pos.y) || 0;
+  let pilih = daftarBlok[0];
+  let jarakMin = Math.abs(y - (pilih.top || 0));
+  for (const b of daftarBlok) {
+    if (!b || !b.bid) continue;
+    const top = Number(b.top) || 0;
+    /* Prioritaskan blok terakhir yang berada di atas atau tepat sejajar stiker */
+    if (top <= y) {
+      pilih = b;
+      jarakMin = y - top;
+    } else if (pilih === daftarBlok[0] && (top - y) < jarakMin) {
+      pilih = b;
+      jarakMin = top - y;
+    }
+  }
+  if (!pilih || !pilih.bid) return null;
+  return {
+    anchorBid: String(pilih.bid),
+    anchorDy: Math.round(y - (Number(pilih.top) || 0)),
+  };
+}
+
+/** Hitung posisi `top` stiker dari jangkar `anchorBid` + `anchorDy` pada tata letak blok saat ini (fungsi murni). */
+export function hitungPosisiStikerTerjangkar(stiker, daftarBlok) {
+  const yFallback = Math.max(0, Number(stiker && stiker.y) || 0);
+  if (!stiker || !stiker.anchorBid || !Array.isArray(daftarBlok) || !daftarBlok.length) {
+    return yFallback;
+  }
+  const blok = daftarBlok.find(b => b && b.bid === stiker.anchorBid);
+  if (!blok) return yFallback;
+  const dy = Number.isFinite(stiker.anchorDy) ? stiker.anchorDy : 0;
+  return Math.max(0, Math.round((Number(blok.top) || 0) + dy));
+}
+
+/** Baca daftar posisi vertikal blok `.ed-doc > [data-bid]` relatif terhadap `.ed`. */
+export function ukurBlokEditor() {
+  const ed = document.querySelector('.ed');
+  const doc = document.getElementById('doc') || document.querySelector('.ed-doc');
+  if (!ed || !doc) return [];
+  const baseTop = doc.offsetTop || 0;
+  return Array.from(doc.querySelectorAll(':scope > [data-bid]')).map(el => ({
+    bid: el.getAttribute('data-bid'),
+    top: baseTop + (el.offsetTop || 0),
+  })).filter(b => !!b.bid);
+}
+
+/** Selaraskan posisi `top` seluruh stiker terjangkar di `#hamoji-stickers-layer` dengan letak blok saat ini. */
+export function selaraskanPosisiStiker(stickers) {
+  const layer = document.getElementById('hamoji-stickers-layer');
+  if (!layer || !Array.isArray(stickers) || !stickers.length) return;
+  const daftarBlok = ukurBlokEditor();
+  if (!daftarBlok.length) return;
+  for (const s of stickers) {
+    if (!s || !s.id || !s.anchorBid) continue;
+    const el = layer.querySelector(`.hamoji-sticker[data-stk-id="${s.id}"]`);
+    if (!el || el.classList.contains('dragging')) continue;
+    const topBaru = hitungPosisiStikerTerjangkar(s, daftarBlok);
+    el.style.top = `${topBaru}px`;
+  }
 }
 
 /**
@@ -68,6 +133,7 @@ export function renderStickersRinganHtml(stickers) {
     const layer = document.getElementById('hamoji-stickers-layer');
     if (layer && typeof m.renderStickersHtml === 'function') {
       layer.innerHTML = m.renderStickersHtml(snap);
+      selaraskanPosisiStiker(snap);
     }
   }).catch(() => {});
   return '';

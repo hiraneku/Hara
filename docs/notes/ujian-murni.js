@@ -8,7 +8,7 @@
 
    Versi awal sengaja tidak memuat layer, tape, atau bank soal bawaan (acuan §1.9). Materi bawaan bukan syarat. */
 
-import { antrianAwal, langkahAntrean, ringkasSesi } from './kartu-murni.js?v=20261211130550';
+import { antrianAwal, langkahAntrean, ringkasSesi, catatNilai } from './kartu-murni.js?v=20261211132645';
 
 export const MAKS_NAMA = 120;     /* karakter, nama ruang */
 export const MAKS_TEKS = 2000;    /* karakter per sisi soal */
@@ -86,7 +86,7 @@ export function normalizeUjian(daftar) {
       const j = pangkas(s.jawaban).slice(0, MAKS_TEKS);
       if (!p || !j) continue;
       soalDilihat.add(s.id);
-      soal.push({
+      const item = {
         id: s.id,
         pertanyaan: p,
         jawaban: j,
@@ -95,7 +95,14 @@ export function normalizeUjian(daftar) {
         dibuat: Number.isFinite(s.dibuat) ? s.dibuat : 0,
         benar: bilangan(s.benar),
         salah: bilangan(s.salah),
-      });
+      };
+      if (typeof s.dueAt === 'number' && Number.isFinite(s.dueAt)) item.dueAt = s.dueAt;
+      if (typeof s.lastReviewed === 'number' && Number.isFinite(s.lastReviewed)) item.lastReviewed = s.lastReviewed;
+      if (typeof s.intervalDays === 'number' && Number.isFinite(s.intervalDays) && s.intervalDays >= 0) item.intervalDays = s.intervalDays;
+      if (typeof s.ease === 'number' && Number.isFinite(s.ease) && s.ease >= 1.3) item.ease = s.ease;
+      if (Number.isInteger(s.repetitions) && s.repetitions >= 0) item.repetitions = s.repetitions;
+      if (Number.isInteger(s.lapses) && s.lapses >= 0) item.lapses = s.lapses;
+      soal.push(item);
       if (soal.length >= MAKS_SOAL) break;
     }
 
@@ -163,4 +170,80 @@ export function statistikRuang(ruang) {
     benar: ruang.soal.reduce((a, s) => a + s.benar, 0),
     salah: ruang.soal.reduce((a, s) => a + s.salah, 0),
   };
+}
+
+/* ── SRS SM-2 ringan untuk soal ujian (Gelombang 3) ──
+   Memakai algoritma SM-2 teruji dari kartu-murni.js dengan 4 tingkat:
+   'again' (ulang/belum), 'hard' (sulit), 'good' (ingat), 'easy' (mudah). */
+
+const ALIAS_SRS = {
+  belum: 'again',
+  ulang: 'again',
+  again: 'again',
+  sulit: 'hard',
+  hard: 'hard',
+  ingat: 'good',
+  good: 'good',
+  mudah: 'easy',
+  easy: 'easy',
+};
+
+/** Apakah soal sudah jatuh tempo untuk diulang (atau belum pernah dijadwalkan). */
+export function soalJatuhTempo(soal, sekarang = Date.now()) {
+  if (!soal || typeof soal !== 'object') return false;
+  return !Number.isFinite(soal.dueAt) || soal.dueAt <= sekarang;
+}
+
+/** Catat nilai SRS SM-2 pada satu soal ujian sekaligus memperbarui penghitung benar/salah. */
+export function catatNilaiSoalSrs(soal, nilai, sekarang = Date.now()) {
+  if (!soal) return soal;
+  const tingkat = ALIAS_SRS[String(nilai || '').toLowerCase()];
+  if (!tingkat) return soal;
+  return catatNilai({ ...soal }, tingkat, sekarang);
+}
+
+/** Antrian latihan berbasis SRS: prioritaskan soal jatuh tempo (paling lama lewat tempo dulu).
+    Jika `hanyaJatuhTempo = false`, soal belum jatuh tempo menyusul di belakang. */
+export function antrianLatihanSrs(daftar, sekarang = Date.now(), hanyaJatuhTempo = true) {
+  if (!Array.isArray(daftar)) return [];
+  const due = [];
+  const nanti = [];
+  for (const s of daftar) {
+    if (!s || !s.id) continue;
+    if (soalJatuhTempo(s, sekarang)) due.push(s);
+    else nanti.push(s);
+  }
+  due.sort((a, b) => (a.dueAt || 0) - (b.dueAt || 0) || (a.dibuat || 0) - (b.dibuat || 0));
+  if (hanyaJatuhTempo) return due.map(s => s.id);
+  nanti.sort((a, b) => (a.dueAt || 0) - (b.dueAt || 0) || (a.dibuat || 0) - (b.dibuat || 0));
+  return [...due, ...nanti].map(s => s.id);
+}
+
+/** Statistik SRS untuk satu ruang ujian. */
+export function statistikSrsRuang(ruang, sekarang = Date.now()) {
+  const daftar = (ruang && Array.isArray(ruang.soal)) ? ruang.soal : [];
+  let jatuhTempo = 0;
+  let dikuasai = 0;
+  let totalEase = 0;
+  for (const s of daftar) {
+    if (soalJatuhTempo(s, sekarang)) jatuhTempo++;
+    if ((s.intervalDays || 0) >= 6 && (s.repetitions || 0) >= 2) dikuasai++;
+    totalEase += (typeof s.ease === 'number' && Number.isFinite(s.ease)) ? s.ease : 2.5;
+  }
+  return {
+    total: daftar.length,
+    jatuhTempo,
+    dikuasai,
+    rataEase: daftar.length ? Math.round((totalEase / daftar.length) * 100) / 100 : 2.5,
+  };
+}
+
+/** Label singkat pratinjau interval berikutnya untuk tombol penilaian SRS (mis. '10m', '1h', '6h'). */
+export function labelIntervalSrs(soal, tingkat, sekarang = Date.now()) {
+  const hasil = catatNilaiSoalSrs(soal || {}, tingkat, sekarang);
+  if (!hasil || typeof hasil.dueAt !== 'number') return '';
+  const diffMnt = Math.max(1, Math.round((hasil.dueAt - sekarang) / 60000));
+  if (diffMnt < 60) return `${diffMnt}m`;
+  const hari = Math.max(1, Math.round(hasil.intervalDays || (diffMnt / 1440)));
+  return `${hari}h`;
 }

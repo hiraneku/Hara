@@ -19,14 +19,14 @@
    tanpa judul asli / cuplikan / tag / thumbnail — hanya penanda gembok.
    excerptOf hanya dipanggil untuk catatan yang boleh dilihat, supaya
    isi tidak bocor lewat teks tersembunyi di DOM. */
-import { esc, stamp } from '../../core/dom.js?v=20261211130550';
-import { excerptOf } from '../note-model.js?v=20261211130550';
-import { tandaUntukCatatan, chipTag } from '../label.js?v=20261211130550';
-import { tagUntukTampil } from '../tags.js?v=20261211130550';
-import { terlihat } from '../kunci.js?v=20261211130550';
-import { sorotHtml } from '../cari.js?v=20261211130550';
-import { namaRuangUntuk } from '../ruang.js?v=20261211130550';
-import { t as tr } from '../../core/i18n.js?v=20261211130550';
+import { esc, stamp } from '../../core/dom.js?v=20261211132645';
+import { excerptOf } from '../note-model.js?v=20261211132645';
+import { tandaUntukCatatan, chipTag } from '../label.js?v=20261211132645';
+import { tagUntukTampil } from '../tags.js?v=20261211132645';
+import { terlihat } from '../kunci.js?v=20261211132645';
+import { sorotHtml } from '../cari.js?v=20261211132645';
+import { namaRuangUntuk } from '../ruang.js?v=20261211132645';
+import { t as tr } from '../../core/i18n.js?v=20261211132645';
 
 /* Miniatur gambar pertama milik catatan; kosong bila tak ada gambar. */
 const thumbOf = n => {
@@ -40,11 +40,16 @@ const thumbOf = n => {
 
 /* Baris polos (button). Dibuat terpisah supaya pembungkus sapuan tidak
    menaruh tombol di dalam tombol. */
-function barisIsi(n, boleh, sorot) {
-  const cuplikan = boleh ? excerptOf(n) : '';
+function barisIsi(n, boleh, sorot, cocokBlok) {
+  const cuplikan = boleh
+    ? (cocokBlok && cocokBlok.cuplikan ? cocokBlok.cuplikan : excerptOf(n))
+    : '';
   /* hasil cari: kata yang cocok ditandai <mark> di judul & cuplikan.
      sorotHtml() meng-escape teksnya sendiri, jadi jalur ini tetap aman. */
   const hl = t => (sorot && sorot.length ? sorotHtml(t, sorot) : esc(t));
+  const ocrBadge = (boleh && cocokBlok && cocokBlok.sumber === 'ocr')
+    ? `<span class="tg-ocr" title="${esc(tr('Ditemukan lewat teks OCR PDF'))}">OCR</span>`
+    : '';
   /* cache tag, atau isi bila cache kosong — chip tetap tampil seperti
      tag di catatan sambutan */
   const tg = boleh ? tagUntukTampil(n) : [];
@@ -52,8 +57,8 @@ function barisIsi(n, boleh, sorot) {
      utama yang tidak memuat catatan terarsip — membingungkan */
   const nmRuang = boleh && n.folderId ? namaRuangUntuk(n.folderId) : '';
   const ruangBadge = nmRuang ? `<span class="tg-ruang">${esc(nmRuang)}</span>` : '';
-  const chips = (!n.archived && (tg.length || nmRuang))
-    ? `<div class="row-tg">${ruangBadge}${tg.slice(0, 3).map(t => {
+  const chips = (!n.archived && (tg.length || nmRuang || ocrBadge))
+    ? `<div class="row-tg">${ocrBadge}${ruangBadge}${tg.slice(0, 3).map(t => {
         const tanda = tandaUntukCatatan(n, t);
         return chipTag(tanda, t);
       }).join('')}
@@ -81,8 +86,10 @@ function barisIsi(n, boleh, sorot) {
    mendapat aksi sapuan; nilai lain (beranda/cari) = baris polos. */
 export const rowFor = (n, geser, opsi) => {
   const boleh = terlihat(n);   /* tanpa kunci, atau kunci dibuka di sesi ini */
-  const isi = barisIsi(n, boleh, opsi && opsi.sorot);
-  const polos = `<button class="row" data-open="${n.id}">${isi}</button>`;
+  const cocokBlok = boleh && opsi ? opsi.cocokBlok : null;
+  const isi = barisIsi(n, boleh, opsi && opsi.sorot, cocokBlok);
+  const bidAttr = cocokBlok && cocokBlok.bid ? ` data-open-bid="${esc(cocokBlok.bid)}"` : '';
+  const polos = `<button class="row" data-open="${n.id}"${bidAttr}>${isi}</button>`;
   if (!geser) return polos;
   if (n.deletedAt) return polos;   /* sampah memakai barisnya sendiri */
 

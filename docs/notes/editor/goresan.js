@@ -17,7 +17,7 @@
  * Koordinat berada di ruang logis kanvas (LEBAR x TINGGI), sama seperti di sketsa.js.
  */
 
-import { bersihkanLapisan, idLapisanValid, lapisanAwal, ID_LAPISAN_DASAR } from './lapisan.js?v=20261211130550';
+import { bersihkanLapisan, idLapisanValid, lapisanAwal, ID_LAPISAN_DASAR } from './lapisan.js?v=20261211132645';
 
 /* v5 (A5): daftar "lapisan" di level sketsa; setiap goresan dan objek punya field "lapisan".
    v4 dan sebelumnya dibaca sebagai satu lapisan bawaan. */
@@ -37,6 +37,15 @@ const FAKTOR_GAYA = {
 /** Pengali lebar dan transparansi untuk gaya sapuan. Dipakai canvas dan SVG agar hasilnya sama. */
 export function faktorGaya(gaya) {
   return FAKTOR_GAYA[gaya] || FAKTOR_GAYA.tinta;
+}
+
+/** Hitung ketebalan goresan berdasarkan sensitivitas tekanan stylus (0.05..1.0).
+    Tekanan 0.5 = lebar normal; ringan (<0.5) menipis hingga ~45%, kuat (1.0) menebal hingga ~158%. */
+export function lebarDenganTekanan(lebarDasar, tekanan) {
+  const d = Math.max(0.5, Number(lebarDasar) || 1);
+  if (typeof tekanan !== 'number' || !Number.isFinite(tekanan)) return d;
+  const p = Math.min(1, Math.max(0.05, tekanan));
+  return Math.round(d * (0.42 + p * 1.16) * 100) / 100;
 }
 export const POLA_GORESAN = ['polos', 'titik', 'garis'];
 
@@ -89,7 +98,12 @@ function bersihkanSatu(st, lebar, tinggi) {
     const x = angkaDalamRentang(p.x, -lebar, 2 * lebar);
     const y = angkaDalamRentang(p.y, -tinggi, 2 * tinggi);
     if (x === null || y === null) continue;
-    pts.push({ x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 });
+    const item = { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
+    if (p.p !== undefined) {
+      const pr = angkaDalamRentang(p.p, 0.05, 1);
+      if (pr !== null) item.p = Math.round(pr * 100) / 100;
+    }
+    pts.push(item);
   }
   return {
     alat: st.alat,

@@ -12,21 +12,24 @@
  *    - Pembaruan warna langsung (live update) ke stiker yang sedang dipilih di kanvas
  */
 
-import { state } from '../core/store.js?v=20261211130550';
-import { touch } from './note-model.js?v=20261211130550';
-import { saveSoon } from './editor/cleanup.js?v=20261211130550';
-import { openPop, closeAll } from './menus/pop.js?v=20261211130550';
-import { esc } from '../core/dom.js?v=20261211130550';
-import { toast } from '../core/toast.js?v=20261211130550';
-import { t as tr } from '../core/i18n.js?v=20261211130550';
-import { ensureCaret, sel, docEl } from './editor/caret.js?v=20261211130550';
-import { refresh } from './editor/cleanup.js?v=20261211130550';
-import { normalizeWarna, hslKeRgb } from './editor/warna.js?v=20261211130550';
-import { WARNA_UMUM, hexKeHsl, hslKeHex } from './menus/warna.js?v=20261211130550';
-import { bukaStudioGambar } from './hamoji-gambar.js?v=20261211130550';
+import { state } from '../core/store.js?v=20261211132645';
+import { touch } from './note-model.js?v=20261211132645';
+import { saveSoon } from './editor/cleanup.js?v=20261211132645';
+import { openPop, closeAll } from './menus/pop.js?v=20261211132645';
+import { esc } from '../core/dom.js?v=20261211132645';
+import { toast } from '../core/toast.js?v=20261211132645';
+import { t as tr } from '../core/i18n.js?v=20261211132645';
+import { ensureCaret, sel, docEl } from './editor/caret.js?v=20261211132645';
+import { refresh } from './editor/cleanup.js?v=20261211132645';
+import { normalizeWarna, hslKeRgb } from './editor/warna.js?v=20261211132645';
+import { WARNA_UMUM, hexKeHsl, hslKeHex } from './menus/warna.js?v=20261211132645';
+import { bukaStudioGambar } from './hamoji-gambar.js?v=20261211132645';
 
 const STORAGE_MODE_KEY = 'hara.hamoji.mode';
-import { muatCustomHamoji, setDaftarCustomHamoji } from './hamoji-ringan.js?v=20261211130550';
+import {
+  muatCustomHamoji, setDaftarCustomHamoji,
+  hitungJangkarStiker, ukurBlokEditor, selaraskanPosisiStiker,
+} from './hamoji-ringan.js?v=20261211132645';
 export { muatCustomHamoji, setDaftarCustomHamoji };
 const STORAGE_CUSTOM_KEY = 'hara.hamoji.custom';
 const STORAGE_COLOR_KEY = 'hara.hamoji.color';
@@ -476,6 +479,7 @@ export function tambahStikerHamoji(text, color = _currentColor, customId = '') {
   const userItem = customId ? muatCustomHamoji().find(u => u.id === customId) : null;
   const isDrawn = !!(userItem && userItem.dataUrl);
 
+  const jangkar = hitungJangkarStiker({ x: startX, y: startY }, ukurBlokEditor());
   const newSticker = {
     id: 'stk_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     text: (text || (userItem && userItem.name) || 'stiker').trim(),
@@ -483,6 +487,7 @@ export function tambahStikerHamoji(text, color = _currentColor, customId = '') {
     ...(isDrawn ? { imgData: userItem.dataUrl } : {}),
     x: startX,
     y: startY,
+    ...(jangkar ? { anchorBid: jangkar.anchorBid, anchorDy: jangkar.anchorDy } : {}),
     size: isDrawn ? 64 : 26,
     color: color || '',
     rot: 0,
@@ -544,8 +549,9 @@ export function renderStickersHtml(stickers) {
     const content = renderCustomMojiHtml(s.customId || s.text, s.text, s.color, s.imgData || '');
     const rot = typeof s.rot === 'number' ? s.rot : 0;
     const pakaiGambar = !!(s.imgData || (s.customId && String(s.customId).startsWith('drawn-')));
+    const bidAttr = s.anchorBid ? ` data-anchor-bid="${esc(s.anchorBid)}"` : '';
     return `
-      <div class="hamoji-sticker${pakaiGambar ? ' is-drawn-stk' : ''}" data-stk-id="${esc(s.id)}" data-custom-id="${esc(s.customId || '')}" style="left:${s.x || 0}px;top:${s.y || 0}px;--stk-size:${s.size || 26}px;--stk-rot:${rot}deg;transform:rotate(${rot}deg);transform-origin:center center;">
+      <div class="hamoji-sticker${pakaiGambar ? ' is-drawn-stk' : ''}" data-stk-id="${esc(s.id)}" data-custom-id="${esc(s.customId || '')}"${bidAttr} style="left:${s.x || 0}px;top:${s.y || 0}px;--stk-size:${s.size || 26}px;--stk-rot:${rot}deg;transform:rotate(${rot}deg);transform-origin:center center;">
         <div class="hamoji-stk-body">
           ${content}
         </div>
@@ -572,6 +578,7 @@ export function sinkronkanStikerLayer(note) {
   const layer = document.getElementById('hamoji-stickers-layer');
   if (layer && note) {
     layer.innerHTML = renderStickersHtml(note.stickers);
+    selaraskanPosisiStiker(note.stickers);
   }
 }
 
@@ -1278,6 +1285,12 @@ export function bindHamoji() {
         if (type === 'move' && currentX !== undefined && currentY !== undefined) {
           target.x = currentX;
           target.y = currentY;
+          const jangkar = hitungJangkarStiker({ x: currentX, y: currentY }, ukurBlokEditor());
+          if (jangkar) {
+            target.anchorBid = jangkar.anchorBid;
+            target.anchorDy = jangkar.anchorDy;
+            el.setAttribute('data-anchor-bid', jangkar.anchorBid);
+          }
         } else if (type === 'resize' && currentSize !== undefined) {
           target.size = currentSize;
         } else if (type === 'rotate' && currentRot !== undefined) {

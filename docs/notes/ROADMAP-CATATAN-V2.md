@@ -66,13 +66,17 @@ Dokumen ini mencatat hasil audit menyeluruh modul **Catatan** (`docs/notes/`, ~3
   - Tambahkan `docs/notes/daftar-virtual.js` (aktif otomatis saat daftar mode List melampaui 120 baris — menjaga kompatibilitas penuh `P3a–P3h` 40/80/120 baris), membatasi node DOM `.srow` di kisaran ~40–60 baris bahkan pada ratusan/ribuan catatan, lengkap dengan throttle `requestAnimationFrame`, `pasangThumbDaftar` on-scroll, dan sinkronisasi Mode Pilih via event `hara:virt-render`.
   - Tambahkan CSS `content-visibility: auto; contain-intrinsic-size: auto 74px;` pada `.srow` untuk mengurangi beban layout/paint pada daftar normal maupun virtual.
 
-### Gelombang 3 — Kedalaman Editor, Media, PDF & Belajar
-- [ ] Sketsa vektor yang bisa disunting ulang + sensitivitas tekanan stylus (`editor/sketsa.js`).
-- [ ] Live preview + keypad simbol matematika yang lebih kaya (`editor/blok-generasi-baru.js`).
-- [ ] Penampil PDF gulir kontinu vertikal + pinch-to-zoom (`pdf/penampil.js`).
-- [ ] Indeksasi hasil OCR ke pencarian global + lompat & sorot blok cocok dari hasil cari.
-- [ ] Penjadwalan SRS ringan di flashcard & persiapan ujian (`kartu.js`, `ujian.js`).
-- [ ] Peningkatan tabel mobile, blok kode (bahasa/highlight), memo suara (waveform/timestamp), dan penambatan stiker Hamoji ke `data-bid`.
+### Gelombang 3 — Kedalaman Editor, Media, PDF & Belajar *(Bagian Ketiga — Selesai)*
+- [x] **3.1 Sketsa vektor & sensitivitas tekanan stylus** (`docs/notes/editor/goresan.js`, `docs/notes/editor/sketsa.js`): dukungan atribut tekanan opsional `p` (`0.05..1.0`, kompatibel penuh dengan goresan lama), helper `lebarDenganTekanan()`, pembacaan `e.pressure` untuk stylus (`pointerType === 'pen'`) + toggle `#sk-tekanan`, dan render ketebalan dinamis pada kanvas serta ekspor SVG.
+- [x] **3.2 Live preview & keypad simbol matematika yang lebih kaya** (`docs/notes/editor/blok-generasi-baru.js`, `docs/styles/notes.css`): 3 tab kategori keypad (`Aljabar`, `Kalkulus`, `Yunani & Matriks`), penempatan kursor otomatis ke dalam `{}` pertama saat menyisipkan templat, pintasan `Ctrl/⌘+Enter`, serta dukungan render offline untuk `\sqrt[n]{x}`, `\binom{n}{k}`, `\vec{v}`, `\overline{x}`, `\text{...}`, matriks berkurung (`pmatrix`/`bmatrix`/`vmatrix`), dan `\lim_{x \to 0}`.
+- [x] **3.3 Penampil PDF gulir kontinu vertikal + pinch-to-zoom** (`docs/notes/pdf/penampil.js`, `docs/styles/notes.css`): tombol toggle `[data-pdf="kontinu"]` dengan slot halaman vertikal lazy-rendered lewat `IntersectionObserver` + sinkron nomor halaman saat digulir, serta gesture pinch-to-zoom 2 jari (`hitungSkalaPinch`, pratinjau skala halus, dan render ulang tajam saat jari dilepas).
+- [x] **3.4 Indeksasi hasil OCR ke pencarian global + lompat & sorot blok cocok** (`docs/notes/ocr/ocr-indeks.js`, `docs/notes/ocr/ocr-simpan.js`, `docs/notes/cari.js`, `docs/notes/views/misc.js`, `docs/notes/views/row.js`, `docs/notes/daftar-events.js`): indeks teks OCR ringan di `localStorage` (`hara.ocr.idx.v1`), integrasi ke `entriDariCatatan()` + operator `has:ocr`, pencarian blok cocok `cariBlokCocok()` lengkap dengan badge `OCR`, dan lompat langsung + sorot `.blk-lompat` lewat `data-open-bid` → `lompatKe()`.
+- [x] **3.5 Penjadwalan SRS SM-2 di Persiapan Ujian** (`docs/notes/ujian-murni.js`, `docs/notes/ujian.js`): `catatNilaiSoalSrs`, `soalJatuhTempo`, `antrianLatihanSrs`, `statistikSrsRuang`, dan `labelIntervalSrs` berbasis algoritma SM-2 (`kartu-murni.js`) dengan pelestarian penuh kontrak lama, tombol **Latih jatuh tempo (N)**, badge jatuh tempo di daftar ruang, dan 4 tombol penilaian (`Ulang`/`Sulit`/`Ingat`/`Mudah`) berpratinjau interval.
+- [x] **3.6 Blok modern & penambatan stiker Hamoji ke `data-bid`** (`docs/notes/editor/blok-modern.js`, `docs/notes/note-model.js`, `docs/notes/hamoji-ringan.js`, `docs/notes/hamoji.js`, `docs/notes/index.js`, `docs/styles/notes.css`):
+  - Sorotan sintaksis kode offline & aman XSS (`sorotSintaksisKode` / `terapkanSorotKodeBaca`) pada Mode Baca tanpa merusak kursor edit atau membocorkan HTML ke `domToBlocks`.
+  - Waveform interaktif 24 batang (`[data-aud-wave]`) pada memo suara dengan klik-untuk-seek, progres pemutaran, serta 5 kecepatan putar (`1×`, `1.25×`, `1.5×`, `2×`, `0.75×`).
+  - Target sentuh tombol tabel mobile ≥ 36px dengan bayangan gulir horizontal.
+  - Penjangkaran stiker Hamoji ke blok `.ed-doc > [data-bid]` terdekat (`anchorBid`, `anchorDy`, `hitungJangkarStiker`, `hitungPosisiStikerTerjangkar`, `selaraskanPosisiStiker`) agar stiker tetap mengikuti blok saat tata letak berubah.
 
 ### Gelombang 4 — Keamanan Nyata, Organisasi Lanjut & Native Android
 - [ ] Enkripsi isi catatan terkunci menggunakan AES-GCM-256 (`core/kunci-data.js`), PBKDF2, rate limit, recovery key, dan auto-lock saat idle / berpindah aplikasi.

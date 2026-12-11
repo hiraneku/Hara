@@ -31,10 +31,11 @@
    sorotan tidak pernah salah tempat karena entitas (&amp;) dihitung
    sebagai teks biasa. */
 
-import { esc } from '../core/dom.js?v=20261211130550';
-import { tagUntukTampil } from './tags.js?v=20261211130550';
-import { plainText } from './note-model.js?v=20261211130550';
-import { peringkat, cocokPersis, kosongKueri } from './cari-inti.js?v=20261211130550';
+import { esc } from '../core/dom.js?v=20261211132645';
+import { tagUntukTampil } from './tags.js?v=20261211132645';
+import { teksOcrCatatan, bacaTeksOcrBlob } from './ocr/ocr-indeks.js?v=20261211132645';
+import { plainText } from './note-model.js?v=20261211132645';
+import { peringkat, cocokPersis, kosongKueri } from './cari-inti.js?v=20261211132645';
 
 const KEY = 'hara.cari.v1';
 const MAKS_RIWAYAT = 6;
@@ -51,7 +52,7 @@ const PREFIX = {
   sebelum: 'sebelum', sesudah: 'sesudah', before: 'sebelum', after: 'sesudah',
   has: 'has', is: 'status',
 };
-const HAS_DIDUKUNG = new Set(['attachment', 'image', 'audio', 'pdf', 'file', 'link', 'todo', 'table', 'bookmark']);
+const HAS_DIDUKUNG = new Set(['attachment', 'image', 'audio', 'pdf', 'file', 'link', 'todo', 'table', 'bookmark', 'ocr']);
 const STATUS_DIDUKUNG = new Set(['pinned', 'archived', 'empty', 'active']);
 
 /* Tanggal "2026-10-24" atau "24/10/2026" → batas ms (awal hari).
@@ -156,8 +157,11 @@ export function catatanCocok(n, k, ctx) {
 export function entriDariCatatan(n, ctx) {
   const namaRuang = ctx && typeof ctx.namaRuang === 'function' ? ctx.namaRuang : null;
   const blocks = Array.isArray(n.blocks) ? n.blocks : [];
-  const teks = plainText(n);
+  const teksAsli = plainText(n);
+  const teksOcr = teksOcrCatatan(n);
+  const teks = teksOcr ? `${teksAsli}\n${teksOcr}` : teksAsli;
   const has = new Set();
+  if (teksOcr) has.add('ocr');
   for (const b of blocks) {
     const meta = b && b.meta || {};
     if (b?.type === 'image') { has.add('image'); has.add('attachment'); }
@@ -186,6 +190,56 @@ export function entriDariCatatan(n, ctx) {
     has: [...has],
     status,
   };
+}
+
+/** Temukan blok pertama pada catatan `n` yang cocok dengan daftar kata pencarian `kata`
+    (termasuk lampiran PDF yang cocok lewat teks OCR). Dipakai untuk melompat & menyorot blok
+    tepat saat pengguna membuka hasil pencarian global (Gelombang 3). */
+export function cariBlokCocok(n, kata) {
+  if (!n || !Array.isArray(n.blocks) || !Array.isArray(kata) || !kata.length) return null;
+  const tokens = kata.map(k => String(k || '').toLowerCase()).filter(Boolean);
+  if (!tokens.length) return null;
+  const cekTeks = t => {
+    const low = String(t || '').toLowerCase();
+    return low && tokens.some(k => low.includes(k));
+  };
+  const bersihkan = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const buatCuplikan = teks => {
+    const bersih = String(teks || '').replace(/\s+/g, ' ').trim();
+    if (!bersih) return '';
+    const low = bersih.toLowerCase();
+    let idx = -1;
+    for (const k of tokens) {
+      const i = low.indexOf(k);
+      if (i >= 0 && (idx < 0 || i < idx)) idx = i;
+    }
+    if (idx < 0) return bersih.slice(0, 120);
+    const mulai = Math.max(0, idx - 32);
+    const potong = bersih.slice(mulai, mulai + 120);
+    return (mulai > 0 ? '…' : '') + potong + (mulai + 120 < bersih.length ? '…' : '');
+  };
+
+  for (const b of n.blocks) {
+    if (!b || !b.id) continue;
+    const isi = [
+      bersihkan(b.content || ''),
+      b.meta?.caption || '',
+      b.meta?.title || '',
+      b.meta?.name || '',
+      b.meta?.expr || '',
+      b.meta?.transcript || '',
+    ].filter(Boolean).join(' ');
+    if (cekTeks(isi)) {
+      return { bid: b.id, sumber: 'blok', cuplikan: buatCuplikan(isi) };
+    }
+    if (b.meta && b.meta.blobId) {
+      const ocr = bacaTeksOcrBlob(b.meta.blobId);
+      if (cekTeks(ocr)) {
+        return { bid: b.id, sumber: 'ocr', cuplikan: buatCuplikan(ocr) };
+      }
+    }
+  }
+  return null;
 }
 
 /* Kata yang layak disorot di judul/cuplikan: kata biasa + nilai operator
