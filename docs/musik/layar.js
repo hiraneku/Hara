@@ -3,19 +3,19 @@
    pustaka lagu. Keadaan audio ada di mesin.js; layar ini hanya menampilkan dan
    meneruskan aksi. */
 
-import { cur, go, onAfterRender } from '../core/router.js?v=20261211145531';
-import { esc } from '../core/dom.js?v=20261211145531';
-import { t as tr } from '../core/i18n.js?v=20261211145531';
-import { toast } from '../core/toast.js?v=20261211145531';
-import * as M from './mesin.js?v=20261211145531';
-import * as S from './simpan.js?v=20261211145531';
-import * as L from './logika.js?v=20261211145531';
-import * as A from './aksi.js?v=20261211145531';
-import { ikon } from './ikon.js?v=20261211145531';
-import { bukaDaftarSemua } from './daftar-layar.js?v=20261211145531';
-import { segarSampul } from './sampul-dom.js?v=20261211145531';
-import { ambilSet } from './set.js?v=20261211145531';
-import { parseLrc, lirikAktif } from './lirik.js?v=20261211145531';
+import { cur, go, onAfterRender } from '../core/router.js?v=20261211150757';
+import { esc } from '../core/dom.js?v=20261211150757';
+import { t as tr } from '../core/i18n.js?v=20261211150757';
+import { toast } from '../core/toast.js?v=20261211150757';
+import * as M from './mesin.js?v=20261211150757';
+import * as S from './simpan.js?v=20261211150757';
+import * as L from './logika.js?v=20261211150757';
+import * as A from './aksi.js?v=20261211150757';
+import { ikon } from './ikon.js?v=20261211150757';
+import { bukaDaftarSemua } from './daftar-layar.js?v=20261211150757';
+import { segarSampul } from './sampul-dom.js?v=20261211150757';
+import { ambilSet } from './set.js?v=20261211150757';
+import { parseLrc, lirikAktif } from './lirik.js?v=20261211150757';
 
 /* Label tombol mode pemutar (urutan siklus sama dengan logika.js). */
 const LABEL_ACAK = {
@@ -28,8 +28,25 @@ const IKON_ULANG = { urut: 'urut', satu: 'satu', semua: 'semua', antrean: 'antre
 const LABEL_ULANG = { urut: 'Play in order', satu: 'Repeat one', semua: 'Repeat all', antrean: 'Queue' };
 
 const JUMLAH_BAR = 160;
-const WARNA_MAIN = '#A9CFA6';
-const WARNA_REDUP = 'rgba(243, 242, 236, .22)';
+const WARNA_MAIN_CADANGAN = '#4D775C';
+const WARNA_REDUP_TERANG = 'rgba(24, 24, 21, .22)';
+const WARNA_REDUP_GELAP = 'rgba(243, 242, 236, .22)';
+
+export function warnaGelombang(root = document.documentElement) {
+  const tema = root?.getAttribute?.('data-theme') === 'dark' ? 'dark' : 'light';
+  let main = tema === 'dark' ? '#A9CFA6' : WARNA_MAIN_CADANGAN;
+  let redup = tema === 'dark' ? WARNA_REDUP_GELAP : WARNA_REDUP_TERANG;
+  if (typeof getComputedStyle === 'function' && root) {
+    try {
+      const cs = getComputedStyle(root);
+      const a = cs.getPropertyValue('--mus-aksen').trim();
+      const r = cs.getPropertyValue('--mus-gel-redup').trim();
+      if (a) main = a;
+      if (r) redup = r;
+    } catch {}
+  }
+  return { tema, main, redup };
+}
 
 let hapusSiap = null;
 let hapusTimer = null;
@@ -138,8 +155,11 @@ function pemutarHtml(v) {
     <div class="mus-judul-blok">
       <h2 class="mus-judul" data-mus-out="judul">${esc(v.sel.nama)}</h2>
       <p class="mus-sub" data-mus-out="sub">${subLagu(v)}</p>
-      <p class="mus-limiter" role="status" aria-live="polite" data-mus-out="limiter">${v.limiterDb < -1 ? `${tr('Pembatas puncak bekerja')} · ${Math.abs(v.limiterDb).toFixed(1)} dB` : tr('Pembatas puncak siaga')}</p>
-      <p class="mus-limiter" data-mus-out="normalisasi">${ambilSet().normalisasiKenyaringan ? `${tr('Normalisasi')} ${v.levelNormalisasiDb > 0 ? '+' : ''}${v.levelNormalisasiDb.toFixed(1)} dB` : tr('Normalisasi mati')}</p>
+      <div class="mus-status-audio">
+        <span class="mus-limiter" role="status" aria-live="polite" data-mus-out="limiter">${v.limiterDb < -1 ? `${tr('Pembatas puncak bekerja')} · ${Math.abs(v.limiterDb).toFixed(1)} dB` : tr('Pembatas puncak siaga')}</span>
+        <span class="mus-status-sep" aria-hidden="true">·</span>
+        <span class="mus-limiter" data-mus-out="normalisasi">${ambilSet().normalisasiKenyaringan ? `${tr('Normalisasi')} ${v.levelNormalisasiDb > 0 ? '+' : ''}${v.levelNormalisasiDb.toFixed(1)} dB` : tr('Normalisasi mati')}</span>
+      </div>
     </div>
     <div class="mus-gel-blok">
       ${gelHtml(v)}
@@ -437,7 +457,8 @@ function gambarWaveform(cv, v, kemajuan) {
   const dpr = self.devicePixelRatio || 1;
   const puncak = v.terpasang ? M.puncakAktif(JUMLAH_BAR) : null;
   const barAktif = Math.floor(kemajuan * JUMLAH_BAR);
-  const kunciBaru = `${v.sel?.id || ''}|${w}x${h}@${dpr}|${puncak ? 1 : 0}|${barAktif}`;
+  const warna = warnaGelombang();
+  const kunciBaru = `${v.sel?.id || ''}|${warna.tema}|${w}x${h}@${dpr}|${puncak ? 1 : 0}|${barAktif}`;
   if (kunciBaru === gelRenderKunci) return;
   gelRenderKunci = kunciBaru;
 
@@ -453,7 +474,7 @@ function gambarWaveform(cv, v, kemajuan) {
   for (let i = 0; i < JUMLAH_BAR; i++) {
     const nilai = puncak ? puncak[i] : 0.18;
     const tinggi = Math.max(2, nilai * h * 0.9);
-    c.fillStyle = (i + 0.5) / JUMLAH_BAR <= kemajuan ? WARNA_MAIN : WARNA_REDUP;
+    c.fillStyle = (i + 0.5) / JUMLAH_BAR <= kemajuan ? warna.main : warna.redup;
     c.fillRect(i * bw + bw * 0.22, (h - tinggi) / 2, Math.max(1, bw * 0.56), tinggi);
   }
 }

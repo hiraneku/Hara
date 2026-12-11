@@ -1,10 +1,10 @@
-import { cur, go } from '../core/router.js?v=20261211145531';
-import { esc } from '../core/dom.js?v=20261211145531';
-import { t as tr } from '../core/i18n.js?v=20261211145531';
-import * as S from './simpan.js?v=20261211145531';
-import * as A from './aksi.js?v=20261211145531';
-import { formatWaktu } from './logika.js?v=20261211145531';
-import { ikon } from './ikon.js?v=20261211145531';
+import { cur, go } from '../core/router.js?v=20261211150757';
+import { esc } from '../core/dom.js?v=20261211150757';
+import { t as tr } from '../core/i18n.js?v=20261211150757';
+import * as S from './simpan.js?v=20261211150757';
+import * as A from './aksi.js?v=20261211150757';
+import { formatWaktu } from './logika.js?v=20261211150757';
+import { ikon } from './ikon.js?v=20261211150757';
 
 export function antreanView() {
   const ids = A.antreanLagu();
@@ -12,7 +12,7 @@ export function antreanView() {
     const x = S.laguById(id);
     if (!x) return '';
     return `<li class="mus-item">
-      <button type="button" class="mus-item-buka" data-antri="play" data-id="${esc(id)}"><span class="mus-thumb-wrap"><span class="mus-thumb">${ikon('nota')}</span></span>
+      <button type="button" class="mus-item-buka" data-antri="play" data-id="${esc(id)}"><span class="mus-thumb-wrap"><span class="mus-thumb" data-sampul-id="${esc(id)}">${ikon('nota')}</span></span>
         <span class="mus-item-teks"><span class="mus-item-judul">${esc(x.nama)}</span><span class="mus-item-sub">${formatWaktu(x.durasi)}</span></span></button>
       <button type="button" class="mus-ikon-btn mus-ikon-kecil" data-antri="up" data-i="${i}" aria-label="${tr('Naikkan')}"${i === 0 ? ' disabled' : ''}>${ikon('pindahAtas')}</button>
       <button type="button" class="mus-ikon-btn mus-ikon-kecil" data-antri="down" data-i="${i}" aria-label="${tr('Turunkan')}"${i === ids.length - 1 ? ' disabled' : ''}>${ikon('pindahBawah')}</button>

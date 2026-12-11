@@ -16,8 +16,10 @@ const VER = process.argv[2] || new Date().toISOString().replace(/\D/g, '').slice
 function berkas(dir, keluar = []) {
   for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, f.name);
-    if (f.isDirectory()) berkas(p, keluar);
-    else if (/\.(js|html)$/.test(f.name)) keluar.push(p);
+    if (f.isDirectory()) {
+      if (f.name === 'vendor') continue;
+      berkas(p, keluar);
+    } else if (/\.(js|html)$/.test(f.name)) keluar.push(p);
   }
   return keluar;
 }
@@ -33,6 +35,10 @@ for (const p of berkas('docs')) {
 
   /* import('./x.js') dinamis */
   s = s.replace(/(import\(\s*['"])(\.[^'"]+?\.js)(\?v=[^'"]*)?(['"]\s*\))/g,
+                (_, a, jalur, __, z) => a + jalur + '?v=' + VER + z);
+
+  /* new URL('./pekerja.js', import.meta.url) untuk Web Worker lokal */
+  s = s.replace(/(new\s+URL\(\s*['"])(\.[^'"]+?\.js)(\?v=[^'"]*)?(['"]\s*,\s*import\.meta\.url\s*\))/g,
                 (_, a, jalur, __, z) => a + jalur + '?v=' + VER + z);
 
   /* <script src> dan <link href> lokal */

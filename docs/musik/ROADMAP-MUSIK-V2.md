@@ -21,14 +21,14 @@ Dokumen ini mencatat hasil audit menyeluruh modul **Musik** (`docs/musik/`, 36 b
 - [x] **A2.3 True Audio Ducking untuk `AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK`** (`docs/musik/kontrol-notif.js`, `docs/musik/mesin.js`, `docs/musik/index.js`, `MusicControlsPlugin.java`): `setWillPauseWhenDucked(false)` pada Android + node `duckGain` di `mesin.js` yang meredupkan volume ke ~25% secara halus (~120 ms) lalu memulihkannya (~250 ms) saat `gain` tanpa mem-pause lagu.
 - [x] **A2.4 Filter audio pendek & folder pada MediaStore Android** (`AudioLibraryPlugin.java`, `docs/musik/logika.js`, `docs/musik/simpan.js`, `docs/musik/pengaturan.js`): opsi durasi minimum (`Semua`, `≥ 10/30/60 detik`) dan filter folder (sertakan / kecualikan dengan awalan `-`) secara real-time non-destruktif terhadap daftar perangkat, plus `albumArtUri` dari MediaStore.
 
-### A3. Bug UI, Tema Terang, Aksesibilitas & i18n
-- [ ] **A3.1 Perbaikan kontras Tema Terang (`docs/styles/musik.css`, `docs/musik/layar.js`)**: hilangkan warna gelap/putih hardcode (`WARNA_REDUP`, `.mus-jalur`, `.mus-ikon-btn`, `.mus-peringatan`, `.mus-knob-bulat`) dengan token warna adaptif Light/Dark mode.
-- [ ] **A3.2 Tampilkan sampul asli (`data-sampul-id`) di Pustaka Lengkap, Antrean, dan Riwayat** (`pustaka-layar.js`, `antrean-layar.js`, `riwayat-layar.js`).
-- [ ] **A3.3 Perapian kepadatan layar Pemutar Utama di HP** (`layar.js`, `musik.css`): jadikan informasi teknis limiter/normalisasi ringkas dan tata kontrol sekunder lebih lega.
-- [ ] **A3.4 Perbaiki pencarian di Pustaka Lengkap pada mode kelompok (`Album`/`Artis`/`Folder`)** (`pustaka-layar.js`): sembunyikan heading grup yang seluruh barisnya tidak cocok dengan kueri.
-- [ ] **A3.5 Kelengkapan terjemahan EN & JA untuk seluruh ~254 string modul Musik** (`docs/core/bahasa-en.js`, `docs/core/bahasa-ja.js`).
-- [ ] **A3.6 Dukungan daftar besar (batching / virtualisasi) di Pustaka Lengkap & Detail Playlist** (`pustaka-layar.js`, `daftar-layar.js`).
-- [ ] **A3.7 Seragamkan versi worker ekspor (`docs/musik/ekspor.js`)** agar tidak menyimpan cap `?v=` lama yang tertinggal.
+### A3. Bug UI, Tema Terang, Aksesibilitas & i18n *(Selesai)*
+- [x] **A3.1 Perbaikan kontras Tema Terang (`docs/styles/musik.css`, `docs/musik/layar.js`)**: mengganti warna gelap/putih hardcode (`WARNA_REDUP`, `.mus-jalur`, `.mus-ikon-btn`, `.mus-peringatan`, `.mus-knob-bulat`, `.mus-saklar`, `.mk-*`) dengan token adaptif Light/Dark mode (`:root` vs `[data-theme=dark]`) dan `warnaGelombang()` dinamis di canvas.
+- [x] **A3.2 Tampilkan sampul asli (`data-sampul-id`) di Pustaka Lengkap, Antrean, dan Riwayat** (`docs/musik/pustaka-layar.js`, `docs/musik/antrean-layar.js`, `docs/musik/riwayat-layar.js`, `docs/styles/musik.css`).
+- [x] **A3.3 Perapian kepadatan layar Pemutar Utama di HP** (`docs/musik/layar.js`, `docs/styles/musik.css`): menggabungkan indikator teknis limiter/normalisasi menjadi 1 baris pill status audio ringkas `.mus-status-audio` serta memperlega proporsi sampul & jarak di `@media(max-width:760px)`.
+- [x] **A3.4 Perbaiki pencarian di Pustaka Lengkap pada mode kelompok (`Album`/`Artis`/`Folder`)** (`docs/musik/pustaka-layar.js`): `saringDomPustaka()` menyembunyikan `.mus-pustaka-grup` yang seluruh barisnya tidak cocok dengan kueri dan memperbarui jumlah cocok per grup.
+- [x] **A3.5 Kelengkapan terjemahan EN & JA untuk seluruh 276 string modul Musik** (`docs/core/bahasa-en.js`, `docs/core/bahasa-ja.js`): 0 string Musik tersisa di EN maupun JA.
+- [x] **A3.6 Dukungan daftar besar (*batching*) di Pustaka Lengkap & Detail Playlist** (`docs/musik/pustaka-layar.js`, `docs/musik/daftar-layar.js`): paginasi bertahap (`BATAS_HALAMAN_PUSTAKA = 100`, `BATAS_HALAMAN_DAFTAR = 100`) dengan tombol **Muat lebih banyak**, indikator jumlah tampil, dan pencarian penuh lintas seluruh daftar.
+- [x] **A3.7 Seragamkan versi worker ekspor (`docs/musik/ekspor.js`, `tools/version.mjs`)**: `tools/version.mjs` kini otomatis memperbarui cap `?v=` pada `new URL('./...js', import.meta.url)` sehingga worker ekspor selalu sinkron.
 
 ---
 

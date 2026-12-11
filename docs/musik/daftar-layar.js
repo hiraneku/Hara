@@ -1,21 +1,25 @@
 /* Layar Daftar Putar (view 'musik-daftar'): daftar semua daftar putar, dan detail
    satu daftar (ganti nama, putar, urutkan, keluarkan, tambah lagu dari pustaka). */
 
-import { cur, go } from '../core/router.js?v=20261211145531';
-import { esc } from '../core/dom.js?v=20261211145531';
-import { t as tr } from '../core/i18n.js?v=20261211145531';
-import { toast } from '../core/toast.js?v=20261211145531';
-import * as S from './simpan.js?v=20261211145531';
-import * as D from './daftar.js?v=20261211145531';
-import * as A from './aksi.js?v=20261211145531';
-import { formatWaktu, pindahItem } from './logika.js?v=20261211145531';
-import { ikon } from './ikon.js?v=20261211145531';
-import * as M3U from './m3u.js?v=20261211145531';
+import { cur, go } from '../core/router.js?v=20261211150757';
+import { esc } from '../core/dom.js?v=20261211150757';
+import { t as tr } from '../core/i18n.js?v=20261211150757';
+import { toast } from '../core/toast.js?v=20261211150757';
+import * as S from './simpan.js?v=20261211150757';
+import * as D from './daftar.js?v=20261211150757';
+import * as A from './aksi.js?v=20261211150757';
+import { formatWaktu, pindahItem } from './logika.js?v=20261211150757';
+import { ikon } from './ikon.js?v=20261211150757';
+import * as M3U from './m3u.js?v=20261211150757';
+
+export const BATAS_HALAMAN_DAFTAR = 100;
 
 let buka = null;          /* id daftar yang sedang dibuka; null = daftar semua */
 let hapusSiap = null;
 let hapusTimer = null;
 let pratinjauM3U = null;
+let batasIsi = BATAS_HALAMAN_DAFTAR;
+let batasTambah = BATAS_HALAMAN_DAFTAR;
 
 function kepala(judul, catatan, ikonNama) {
   return `<header class="mus-set-kepala">
@@ -59,7 +63,9 @@ function detailHtml(d) {
   const lagu = d.lagu.map(id => S.laguById(id)).filter(Boolean);
   const daftarLain = S.daftarLagu().filter(x => !d.lagu.includes(x.id));
   const siap = hapusSiap === d.id;
-  const isi = lagu.map((x, i) => `<li class="mus-item">
+  const laguPotong = lagu.length > batasIsi ? lagu.slice(0, batasIsi) : lagu;
+  const sisaIsi = lagu.length - laguPotong.length;
+  const isi = laguPotong.map((x, i) => `<li class="mus-item">
       <button type="button" class="mus-item-buka" data-dl="putar" data-id="${esc(d.id)}" data-indeks="${i}">
         <span class="mus-thumb-wrap"><span class="mus-thumb" data-sampul-id="${esc(x.id)}"></span></span>
         <span class="mus-item-teks">
@@ -71,7 +77,12 @@ function detailHtml(d) {
       <button type="button" class="mus-ikon-btn mus-ikon-kecil" data-dl="turun" data-id="${esc(d.id)}" data-indeks="${i}" aria-label="${tr('Turunkan')}"${i === lagu.length - 1 ? ' disabled' : ''}>${ikon('pindahBawah')}</button>
       <button type="button" class="mus-ikon-btn mus-ikon-kecil" data-dl="keluarkan" data-id="${esc(d.id)}" data-lagu="${esc(x.id)}" aria-label="${tr('Keluarkan dari daftar')}">${ikon('x')}</button>
     </li>`).join('');
-  const tambah = daftarLain.map(x => `<li class="mus-item">
+  const footerIsi = sisaIsi > 0
+    ? `<div class="mus-batch-footer"><p class="mus-batch-info">${tr('Menampilkan')} ${laguPotong.length} ${tr('dari')} ${lagu.length} ${tr('lagu')}</p><button type="button" class="mus-chip mus-pustaka-lebih" data-dl="muat-isi">${ikon('plus')}<span>${tr('Muat lebih banyak')} (${Math.min(BATAS_HALAMAN_DAFTAR, sisaIsi)})</span></button></div>`
+    : '';
+  const lainPotong = daftarLain.length > batasTambah ? daftarLain.slice(0, batasTambah) : daftarLain;
+  const sisaTambah = daftarLain.length - lainPotong.length;
+  const tambah = lainPotong.map(x => `<li class="mus-item">
       <span class="mus-item-buka mus-item-statis">
         <span class="mus-thumb-wrap"><span class="mus-thumb" data-sampul-id="${esc(x.id)}"></span></span>
         <span class="mus-item-teks">
@@ -81,6 +92,9 @@ function detailHtml(d) {
       </span>
       <button type="button" class="mus-ikon-btn mus-ikon-kecil" data-dl="tambah" data-id="${esc(d.id)}" data-lagu="${esc(x.id)}" aria-label="${tr('Tambahkan ke daftar')}">${ikon('plus')}</button>
     </li>`).join('');
+  const footerTambah = sisaTambah > 0
+    ? `<div class="mus-batch-footer"><p class="mus-batch-info">${tr('Menampilkan')} ${lainPotong.length} ${tr('dari')} ${daftarLain.length} ${tr('lagu')}</p><button type="button" class="mus-chip mus-pustaka-lebih" data-dl="muat-tambah">${ikon('plus')}<span>${tr('Muat lebih banyak')} (${Math.min(BATAS_HALAMAN_DAFTAR, sisaTambah)})</span></button></div>`
+    : '';
   return `<section class="mus-kartu mus-set-kartu">
       <div class="mus-daftar-baru">
         <input type="text" class="mus-teks" maxlength="60" value="${esc(d.nama)}" data-dl-input="nama" data-id="${esc(d.id)}" aria-label="${tr('Nama daftar')}">
@@ -93,16 +107,16 @@ function detailHtml(d) {
     </section>
     <section class="mus-kartu mus-set-kartu">
       <h3 class="mus-set-judul-bagian">${tr('Lagu dalam daftar')}</h3>
-      ${isi ? `<ul class="mus-daftar">${isi}</ul>` : `<p class="mus-kosong-kecil">${tr('Belum ada lagu. Tambahkan dari pustaka di bawah.')}</p>`}
+      ${isi ? `<ul class="mus-daftar">${isi}</ul>${footerIsi}` : `<p class="mus-kosong-kecil">${tr('Belum ada lagu. Tambahkan dari pustaka di bawah.')}</p>`}
     </section>
     <section class="mus-kartu mus-set-kartu">
       <h3 class="mus-set-judul-bagian">${tr('Tambah dari pustaka')}</h3>
-      ${tambah ? `<ul class="mus-daftar">${tambah}</ul>` : `<p class="mus-kosong-kecil">${tr('Semua lagu sudah ada di daftar ini.')}</p>`}
+      ${tambah ? `<ul class="mus-daftar">${tambah}</ul>${footerTambah}` : `<p class="mus-kosong-kecil">${tr('Semua lagu sudah ada di daftar ini.')}</p>`}
     </section>`;
 }
 
 /* Dipanggil tombol Daftar putar di bar Musik: selalu mulai dari daftar semua. */
-export function bukaDaftarSemua() { buka = null; hapusSiap = null; }
+export function bukaDaftarSemua() { buka = null; hapusSiap = null; batasIsi = BATAS_HALAMAN_DAFTAR; batasTambah = BATAS_HALAMAN_DAFTAR; }
 
 export function daftarView() {
   const d = buka ? D.daftarById(buka) : null;
@@ -171,8 +185,10 @@ function onClick(e) {
       matched.forEach(x => D.tambahLagu(idBaru, x.lagu.id));
       pratinjauM3U = null; buka = idBaru; toast(tr('{n} lagu ditambahkan dari M3U', { n: matched.length })); break;
     }
-    case 'buka': buka = id; break;
-    case 'kembali': buka = null; break;
+    case 'buka': buka = id; batasIsi = BATAS_HALAMAN_DAFTAR; batasTambah = BATAS_HALAMAN_DAFTAR; break;
+    case 'kembali': buka = null; batasIsi = BATAS_HALAMAN_DAFTAR; batasTambah = BATAS_HALAMAN_DAFTAR; break;
+    case 'muat-isi': batasIsi += BATAS_HALAMAN_DAFTAR; break;
+    case 'muat-tambah': batasTambah += BATAS_HALAMAN_DAFTAR; break;
     case 'putar': putar(id, indeks); return;
     case 'naik':
     case 'turun': {
