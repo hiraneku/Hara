@@ -313,3 +313,21 @@
   .mus-mini.mus-mini-atas-bnav { bottom:calc(68px + env(safe-area-inset-bottom)); }
   .mus-mini { width:calc(100% - 16px); }
 }
+
+/* ── B6–B11: Visualizer, Keluaran Audio, EQ/Efek A/B, Loop Halus & Pin Waveform ── */
+.mus-vis-kartu { display:flex; flex-direction:column; gap:12px; }
+.mus-vis-kanvas-wrap { width:100%; height:220px; border-radius:14px; overflow:hidden; background:var(--mus-gel-bg, var(--mus-permukaan-btn)); border:1px solid var(--mus-garis); }
+.mus-vis-kanvas { width:100%; height:100%; display:block; }
+.mus-vis-info { margin:0; text-align:center; }
+.mus-pg-pisah { margin-top:14px; padding-top:14px; border-top:1px solid var(--mus-garis); }
+.mus-pg-subjudul { margin:0 0 2px; font-size:14px; font-weight:650; color:var(--mus-teks); }
+.mus-pg-inline { display:inline-flex; align-items:center; gap:8px; }
+.mus-eq-auto-baris { margin-bottom:10px; }
+.mus-loop-halus { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:8px; }
+.mus-pin-markah {
+  position:absolute; top:3px; width:10px; height:10px; padding:0; border:2px solid var(--mus-kartu);
+  border-radius:50%; background:var(--mus-aksen); transform:translateX(-50%); cursor:pointer; z-index:4;
+  box-shadow:0 1px 4px rgba(0,0,0,.25); transition:transform .14s ease;
+}
+.mus-pin-markah:hover, .mus-pin-markah:focus-visible { transform:translateX(-50%) scale(1.35); outline:2px solid var(--mus-aksen); outline-offset:1px; }
+

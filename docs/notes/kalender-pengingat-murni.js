@@ -1,6 +1,6 @@
 /* Logika lokal pengingat acara (Tahap 5). Murni selain pembacaan zona waktu;
    pengiriman notifikasi tetap ditangani pemanggil saat aplikasi berjalan. */
-import { kejadianAcaraPadaTanggal, timestampDariDinding } from './kalender-acara-murni.js?v=20261211153820';
+import { kejadianAcaraPadaTanggal, timestampDariDinding } from './kalender-acara-murni.js?v=20261211155200';
 
 export const PENGINGAT_KUNCI = 'hara.kalender.pengingat.v1';
 export const PENGINGAT_DEFAULT = Object.freeze({

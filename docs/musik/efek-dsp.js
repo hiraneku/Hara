@@ -5,7 +5,7 @@
    Catatan: hanya untuk pemutaran. Ekspor tidak memakai modul ini.
    Belum diuji di perangkat: butuh AudioContext sungguhan. */
 
-import { EFEK, IR_RUANG } from './efek-data.js?v=20261211153820';
+import { EFEK, IR_RUANG } from './efek-data.js?v=20261211155200';
 
 const RAMP = 0.05; // detik, untuk perubahan parameter halus
 /* Web Audio menyatakan Q lowpass/highpass dalam dB, bukan angka linear.
@@ -521,7 +521,7 @@ export function buatRantaiEfek(c, masuk, keluar) {
 
   return {
     atur(set) {
-      const urutan = EFEK.filter(e => set?.[e.id]?.aktif).map(e => e.id);
+      const urutan = set?.bypass ? [] : EFEK.filter(e => set?.[e.id]?.aktif).map(e => e.id);
       const lepasDaftar = [];
       for (const id of [...aktif.keys()]) {
         if (!urutan.includes(id)) {

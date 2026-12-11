@@ -9,13 +9,13 @@
 
    Modul ini tidak menyentuh penyimpanan. Perubahan diumumkan lewat dengar(). */
 
-import { PitchShifter } from '../vendor/soundtouch/soundtouch.js?v=20261211153820';
-import { buatRantaiEfek } from './efek-dsp.js?v=20261211153820';
+import { PitchShifter } from '../vendor/soundtouch/soundtouch.js?v=20261211155200';
+import { buatRantaiEfek } from './efek-dsp.js?v=20261211155200';
 import {
-  klampTempo, klampPitch, klampPosisi, loopBerikutnya, tandaiLoop,
+  klampTempo, klampPitch, klampPosisi, loopBerikutnya, tandaiLoop, geserLoop,
   sahkanLoop, puncakGelombang, LOOP_KOSONG, LOMPAT_DETIK,
   EQ_FREKUENSI, EQ_AWAL, normalisasiEq, gainNormalisasi, kurvaCrossfade,
-} from './logika.js?v=20261211153820';
+} from './logika.js?v=20261211155200';
 
 const pendengar = new Set();
 /* Umumkan perubahan dari luar mesin (mis. sampul baru tersedia). */
@@ -78,8 +78,12 @@ export function keadaan() {
 export const VOLUME = 1.6;
 let elemenSistem = null;     /* <audio> tersembunyi: agar Android/Chrome menampilkan kontrol media */
 let kompres = null;
+let volumeGain = null;       /* B7: Volume aplikasi independen & downmix mono */
+let balancePanner = null;    /* B7: Stereo Balance L/R */
 let duckGain = null;         /* GainNode khusus ducking (A2.3) agar notifikasi singkat tidak mem-pause lagu */
+let analyser = null;         /* B6: AnalyserNode on-demand untuk Visualizer (0 CPU saat tidak dibuka) */
 let duckAktif = false;
+let keluaranAudio = { volumeApp: 100, balance: 0, audioMono: false };
 let infoSistem = { artis: '', album: '', artwork: '' };
 /* Ekualiser: 10 filter peaking berantai (dibangun saat konteks audio dibuat).
    Preamp = offset gain sebelum pita; Q = lebar pita untuk semua pita. */
@@ -155,9 +159,18 @@ function bangunKeluaran(c) {
   efekRantai = buatRantaiEfek(c, efekMasuk, efekKeluar);
   if (efekKeadaan) efekRantai.atur(efekKeadaan);
   terapkanEq();
+  volumeGain = c.createGain();
+  balancePanner = typeof c.createStereoPanner === 'function' ? c.createStereoPanner() : null;
   duckGain = c.createGain();
   duckGain.gain.value = duckAktif ? 0.25 : 1;
-  kompres.connect(duckGain);
+  kompres.connect(volumeGain);
+  if (balancePanner) {
+    volumeGain.connect(balancePanner);
+    balancePanner.connect(duckGain);
+  } else {
+    volumeGain.connect(duckGain);
+  }
+  terapkanKeluaranAudio();
   /* Lewat MediaStream ke elemen <audio> supaya dianggap pemutaran media (layar kunci).
      Bila tidak didukung, keluar langsung ke speaker seperti sebelumnya. */
   if (c.createMediaStreamDestination && typeof Audio !== 'undefined') {
@@ -170,6 +183,54 @@ function bangunKeluaran(c) {
   } else {
     duckGain.connect(c.destination);
   }
+}
+
+function terapkanKeluaranAudio() {
+  const vol = Math.max(0, Math.min(1, keluaranAudio.volumeApp / 100));
+  const pan = Math.max(-1, Math.min(1, keluaranAudio.balance / 100));
+  if (volumeGain) {
+    try {
+      volumeGain.gain.value = vol;
+      volumeGain.channelCount = keluaranAudio.audioMono ? 1 : 2;
+      volumeGain.channelCountMode = keluaranAudio.audioMono ? 'explicit' : 'max';
+    } catch { volumeGain.gain.value = vol; }
+  }
+  if (balancePanner && balancePanner.pan) {
+    try { balancePanner.pan.value = keluaranAudio.audioMono ? 0 : pan; } catch {}
+  }
+}
+
+/* B7: Volume aplikasi (0–100%), Stereo Balance (-100..+100), dan Mode Audio Mono. */
+export function aturKeluaranAudio(patch = {}) {
+  if (patch.volumeApp !== undefined) {
+    const v = Number(patch.volumeApp);
+    if (Number.isFinite(v)) keluaranAudio.volumeApp = Math.round(Math.max(0, Math.min(100, v)));
+  }
+  if (patch.balance !== undefined) {
+    const b = Number(patch.balance);
+    if (Number.isFinite(b)) keluaranAudio.balance = Math.round(Math.max(-100, Math.min(100, b)));
+  }
+  if (typeof patch.audioMono === 'boolean') {
+    keluaranAudio.audioMono = patch.audioMono;
+  }
+  terapkanKeluaranAudio();
+  return { ...keluaranAudio };
+}
+
+export function infoKeluaranAudio() {
+  return { ...keluaranAudio };
+}
+
+/* B6: AnalyserNode on-demand untuk Visualizer (0 CPU saat tidak diminta). */
+export function ambilAnalyser() {
+  if (!ctx || !duckGain || typeof ctx.createAnalyser !== 'function') return null;
+  if (!analyser) {
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    analyser.smoothingTimeConstant = 0.82;
+    duckGain.connect(analyser);
+  }
+  return analyser;
 }
 
 /* True audio ducking (A2.3): kecilkan volume sementara (~25%) saat ada notifikasi
@@ -461,6 +522,13 @@ export function tandai(titik) {
   kirim('atur');
 }
 
+/* B11: Fine-tuning titik loop A atau B sebesar ±delta detik (mis. ±0,5 s). */
+export function geserTitikLoop(titik, delta) {
+  if (!shifter || !(durasi > 0)) return;
+  loop = geserLoop(loop, titik, delta, durasi);
+  kirim('atur');
+}
+
 export function setLoopAktif(on) {
   if (loop.a === null || loop.b === null) return;
   loop = { ...loop, aktif: !!on };
@@ -523,7 +591,7 @@ export function mulaiPudarKeBerikut(detik) {
   if (!berikut || !shifter || !deckAktif || !ctx || status !== 'putar') return false;
   const c = ctx;
   const t = c.currentTime;
-  const d = Math.max(0.5, Number(detik) || 0);
+  const d = Math.max(0.03, Number(detik) || 0);
   const b = berikut;
   berikut = null;
   tokenPudar++;

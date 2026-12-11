@@ -41,13 +41,15 @@ Dokumen ini mencatat hasil audit menyeluruh modul **Musik** (`docs/musik/`, 36 b
 - [x] **B4. Latar Atmosfer Dinamis (*Ambient Backdrop*)** (`docs/musik/sampul-dom.js`, `docs/musik/layar.js`, `docs/styles/musik.css`): ekstraksi rona dominan sampul (dengan cache & fallback deterministik `hueDariId`) untuk aura lembut yang aman kontras di Light & Dark mode.
 - [x] **B5. Tombol Favorit 1-Ketuk Langsung di Layar Pemutar Utama** (`docs/musik/layar.js`, `docs/styles/musik.css`): tombol bintang di baris mode pemutar utama dengan toggle instan & umpan balik toast.
 
-### Gelombang B-II & B-III — Audio, DSP, Visual, Antrean & Integrasi
-- [ ] **B6. Aktifkan Fitur Visualizer** (Bars, Osiloskop Wave, Cincin Radial) via `AnalyserNode` on-demand (0 CPU saat tidak dibuka).
-- [ ] **B7. Volume Aplikasi Independen, Stereo Balance (L/R), dan Mode Audio Mono**.
-- [ ] **B8. Opsi Transisi Gapless** untuk album live/konsep tanpa jeda antar trek.
-- [ ] **B9. Preset Efek Siap Pakai, Reset Per-Efek, dan Master Bypass (A/B Compare)** di layar Effect.
-- [ ] **B10. Auto-Preamp Anti-Clipping & Bandingkan A/B** di layar Ekualiser.
-- [ ] **B11. Fine-Tuning Loop A–B (`±0,5s`) & Navigasi Penanda Posisi di Waveform**.
+### Gelombang B-II — Audio, DSP & Visual *(Selesai)*
+- [x] **B6. Aktifkan Fitur Visualizer** (`docs/musik/visual-layar.js`, `docs/musik/mesin.js`, `docs/musik/efek-layar.js`, `docs/musik/index.js`): mode Spektrum Bar, Osiloskop Gelombang, dan Cincin Radial dengan sensitivitas & jeda via `AnalyserNode` on-demand (0 CPU saat tidak dibuka atau tab disembunyikan).
+- [x] **B7. Volume Aplikasi Independen, Stereo Balance (L/R), dan Mode Audio Mono** (`docs/musik/logika.js`, `docs/musik/mesin.js`, `docs/musik/pengaturan.js`, `docs/musik/index.js`): kontrol `volumeApp` (0–100%), `balance` (-100..+100%), dan `audioMono` pada rantai DSP dan Pengaturan Musik.
+- [x] **B8. Opsi Transisi Gapless** (`docs/musik/logika.js`, `docs/musik/mesin.js`, `docs/musik/aksi.js`, `docs/musik/pengaturan.js`): pre-decode lagu berikutnya 4 detik sebelum habis dan serah-terima mulus 40 ms tanpa jeda saat crossfade mati.
+- [x] **B9. Preset Efek Siap Pakai, Reset Per-Efek, dan Master Bypass (A/B Compare)** (`docs/musik/efek-data.js`, `docs/musik/efek.js`, `docs/musik/efek-dsp.js`, `docs/musik/efek-layar.js`): 5 preset siap pakai (*Mati semua*, *Aula konser*, *Studio lebar*, *Lo-Fi hangat*, *Ruang 3D*), tombol *Reset efek ini* per-efek, dan *Bandingkan A/B* bypass anti-klik.
+- [x] **B10. Auto-Preamp Anti-Clipping & Bandingkan A/B** (`docs/musik/logika.js`, `docs/musik/eq-layar.js`): `hitungPreampOtomatis()` otomatis meredam preamp sebesar boost positif tertinggi + tombol *Bandingkan A/B* bypass EQ tanpa menghapus kurva.
+- [x] **B11. Fine-Tuning Loop A–B (`±0,5s`) & Navigasi Penanda Posisi di Waveform** (`docs/musik/logika.js`, `docs/musik/mesin.js`, `docs/musik/layar.js`, `docs/styles/musik.css`): tombol geser halus `A −0.5s/+0.5s` & `B −0.5s/+0.5s` serta pin penanda posisi `.mus-pin-markah` yang dapat diklik langsung di atas waveform.
+
+### Gelombang B-III — Antrean, Statistik, Performa & Integrasi
 - [ ] **B12. Antrean "Putar Berikutnya" (*Play Next*) & Drag-to-Reorder** pada Antrean dan Playlist.
 - [x] **B13. Filter Durasi Minimum & Pilihan Folder Pemindaian MediaStore Android** *(sudah tercakup pada A2.4)*.
 - [ ] **B14. Statistik Mendengarkan Lebih Informatif** (Top Lagu, Total Durasi Mendengarkan, hapus 1 entri riwayat).

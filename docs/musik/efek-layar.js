@@ -3,18 +3,18 @@
    - Effect: view 'musik-effect', tujuh efek dalam satu kategori (Spatial & Ambience).
    - Visualizer: disiapkan sebagai pilihan, belum berfungsi ("Segera hadir"). */
 
-import { cur, go } from '../core/router.js?v=20261211153820';
-import { t as tr } from '../core/i18n.js?v=20261211153820';
-import { esc } from '../core/dom.js?v=20261211153820';
-import { ikon } from './ikon.js?v=20261211153820';
-import { EFEK, EFEK_KATEGORI, efekById, semuaParam, formatNilai } from './efek-data.js?v=20261211153820';
-import { ambilEfek, ubahEfek, terapkanEfekTersimpan } from './efek.js?v=20261211153820';
-import { statusIr } from './efek-dsp.js?v=20261211153820';
+import { cur, go } from '../core/router.js?v=20261211155200';
+import { t as tr } from '../core/i18n.js?v=20261211155200';
+import { esc } from '../core/dom.js?v=20261211155200';
+import { ikon } from './ikon.js?v=20261211155200';
+import { EFEK, EFEK_KATEGORI, EFEK_PRESET, efekById, semuaParam, formatNilai } from './efek-data.js?v=20261211155200';
+import { ambilEfek, ambilBypassEfek, ubahEfek, resetSatuEfek, terapkanPresetEfek, aturBypassEfek, terapkanEfekTersimpan } from './efek.js?v=20261211155200';
+import { statusIr } from './efek-dsp.js?v=20261211155200';
 
 const PILIHAN = [
   { id: 'eq', judul: 'Ekualiser', sub: '10 pita, preamp, dan preset', ikon: 'eq', tersedia: true },
   { id: 'effect', judul: 'Effect', sub: 'Spatial & Ambience: reverb, echo, delay, dan lainnya', ikon: 'effect', tersedia: true },
-  { id: 'visual', judul: 'Visualizer', sub: 'Tampilan visual yang mengikuti musik', ikon: 'visual', tersedia: false },
+  { id: 'visual', judul: 'Visualizer', sub: 'Tampilan visual yang mengikuti musik', ikon: 'visual', tersedia: true },
 ];
 
 /* Efek yang panelnya sedang terbuka (hanya di memori layar). */
@@ -78,15 +78,17 @@ function barisHtml(efek, st) {
       <button type="button" class="mus-saklar${st.aktif ? ' on' : ''}" role="switch" aria-checked="${st.aktif}" aria-label="${esc(efek.nama)}" data-fx="aktif" data-id="${esc(efek.id)}"><span></span></button>
       <button type="button" class="mus-fx-panah${buka ? ' buka' : ''}" aria-expanded="${buka}" aria-label="${esc(tr('Atur'))} ${esc(efek.nama)}" data-fx="buka" data-id="${esc(efek.id)}">${ikon('chev')}</button>
     </div>
-    ${buka ? `<div class="mus-fx-panel">${statusIrHtml(efek, st)}${utama}${lanjutan}</div>` : ''}
+    ${buka ? `<div class="mus-fx-panel">${statusIrHtml(efek, st)}${utama}${lanjutan}<div class="mus-aksi-baris"><button type="button" class="mus-chip mus-chip-hantu" data-fx="reset-satu" data-id="${esc(efek.id)}">${ikon('reset')}<span>${tr('Reset efek ini')}</span></button></div></div>` : ''}
   </div>`;
 }
 
-/* Layar Effect (view 'musik-effect'): tujuh efek, saklar on/off, dan panel pengaturan. */
+/* Layar Effect (view 'musik-effect'): preset efek, master bypass A/B, tujuh efek, & reset per-efek. */
 export function effectView() {
   const set = ambilEfek();
+  const bypass = ambilBypassEfek();
   const aktifN = EFEK.filter(e => set[e.id].aktif).length;
   const baris = EFEK.map(e => barisHtml(e, set[e.id])).join('');
+  const presetBtns = EFEK_PRESET.map(p => `<button type="button" class="mus-chip" data-fx-preset="${esc(p.id)}">${tr(p.nama)}</button>`).join('');
   return `<div class="mus mus-set" data-mus-root>
     <header class="mus-set-kepala">
       <span class="mus-set-ikon">${ikon('effect')}</span>
@@ -94,10 +96,20 @@ export function effectView() {
       <p class="mus-catatan">${tr('Boleh lebih dari satu efek aktif. Berlaku saat pemutaran.')}</p></div>
     </header>
     <div class="mus-pg">
+      <section class="mus-kartu mus-set-kartu mus-pg-kartu">
+        <div class="mus-pg-head">
+          <div>
+            <h3 class="mus-pg-judul">${tr('Preset efek & bandingkan')}</h3>
+            <p class="mus-pg-desc">${tr('Terapkan kombinasi siap pakai atau nonaktifkan sementara semua efek untuk membandingkan suara asli.')}</p>
+          </div>
+          <button type="button" class="mus-chip${bypass ? ' on' : ''}" data-fx="bypass" aria-pressed="${bypass}">${tr(bypass ? 'Bypass aktif (Asli)' : 'Bandingkan A/B')}</button>
+        </div>
+        <div class="mus-preset">${presetBtns}</div>
+      </section>
       <section class="mus-pg-kartu mus-fx-kartu">
         <div class="mus-fx-kategori">
           <h3 class="mus-pg-judul">${esc(tr(EFEK_KATEGORI.nama))}</h3>
-          <span class="mus-pg-sub">${aktifN} ${tr('aktif')}</span>
+          <span class="mus-pg-sub">${aktifN} ${tr('aktif')}${bypass ? ` · ${tr('Bypass')}` : ''}</span>
         </div>
         <div class="mus-fx-daftar">${baris}</div>
       </section>
@@ -108,6 +120,12 @@ export function effectView() {
 
 function onClick(e) {
   if (cur !== 'musik-effect') return;
+  const preset = e.target.closest('[data-fx-preset]');
+  if (preset) {
+    terapkanPresetEfek(preset.dataset.fxPreset);
+    go('musik-effect', { segar: true });
+    return;
+  }
   const pilih = e.target.closest('[data-fx-pilih]');
   if (pilih) {
     ubahEfek(pilih.dataset.id, { p: { [pilih.dataset.fxPilih]: pilih.dataset.nilai } });
@@ -116,12 +134,19 @@ function onClick(e) {
   }
   const b = e.target.closest('[data-fx]');
   if (!b) return;
+  if (b.dataset.fx === 'bypass') {
+    aturBypassEfek(!ambilBypassEfek());
+    go('musik-effect', { segar: true });
+    return;
+  }
   const id = b.dataset.id;
   if (!efekById(id)) return;
   if (b.dataset.fx === 'aktif') {
     ubahEfek(id, { aktif: !ambilEfek()[id].aktif });
   } else if (b.dataset.fx === 'buka') {
     if (TERBUKA.has(id)) TERBUKA.delete(id); else TERBUKA.add(id);
+  } else if (b.dataset.fx === 'reset-satu') {
+    resetSatuEfek(id);
   } else if (b.dataset.fx === 'coba-ir') {
     terapkanEfekTersimpan();
   } else {
@@ -152,6 +177,7 @@ export function pasangEfek() {
     if (!b || b.disabled) return;
     if (b.dataset.efek === 'eq') go('musik-eq');
     if (b.dataset.efek === 'effect') go('musik-effect');
+    if (b.dataset.efek === 'visual') go('musik-visual');
   });
   document.addEventListener('click', onClick);
   document.addEventListener('input', onInput);

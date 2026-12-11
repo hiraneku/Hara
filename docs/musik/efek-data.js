@@ -103,6 +103,15 @@ export function klampParam(param, x) {
   return Number(Math.min(param.max, Math.max(param.min, bulat)).toFixed(4));
 }
 
+/* Preset siap pakai untuk layar Effect (B9). */
+export const EFEK_PRESET = Object.freeze([
+  { id: 'mati', nama: 'Mati semua', atur: {} },
+  { id: 'konser', nama: 'Aula konser', atur: { reverb: { aktif: true, p: { wet: 42, ukuran: 72, lebar: 100, damping: 45 } }, lebar: { aktif: true, p: { lebar: 135 } } } },
+  { id: 'studio', nama: 'Studio lebar', atur: { pantulan: { aktif: true, p: { wet: 30, jumlah: 6, jarak: 22 } }, lebar: { aktif: true, p: { lebar: 145, bass: 120 } } } },
+  { id: 'lofi', nama: 'Lo-Fi hangat', atur: { reverb: { aktif: true, p: { wet: 28, damping: 75, ukuran: 40 } }, echo: { aktif: true, p: { wet: 22, jeda: 280, umpan: 30, filter: 2200 } } } },
+  { id: 'spasial3d', nama: 'Ruang 3D', atur: { spasial: { aktif: true, p: { arah: 0, jarak: 35, putar: 0.15 } }, lebar: { aktif: true, p: { lebar: 150 } } } },
+]);
+
 /* Keadaan awal: semua efek mati dengan nilai awal masing-masing. */
 export function efekAwal() {
   const hasil = {};
@@ -124,6 +133,28 @@ export function normalisasiEfek(raw) {
     hasil[e.id] = { aktif: typeof r?.aktif === 'boolean' ? r.aktif : false, p };
   }
   return hasil;
+}
+
+/* Reset satu efek kembali ke nilai awal tanpa menyentuh efek lain. */
+export function resetSatuEfekPure(set, id) {
+  const e = efekById(id);
+  if (!e) return normalisasiEfek(set);
+  const base = normalisasiEfek(set);
+  const p = {};
+  for (const param of semuaParam(e)) p[param.id] = param.awal;
+  return normalisasiEfek({ ...base, [id]: { aktif: base[id].aktif, p } });
+}
+
+/* Terapkan preset efek siap pakai (mematikan efek lain agar hasilnya bersih). */
+export function terapkanPresetEfekPure(presetId) {
+  const pr = EFEK_PRESET.find(x => x.id === presetId);
+  const base = efekAwal();
+  if (!pr) return base;
+  for (const [id, cfg] of Object.entries(pr.atur)) {
+    if (!base[id]) continue;
+    base[id] = { aktif: !!cfg.aktif, p: { ...base[id].p, ...(cfg.p || {}) } };
+  }
+  return normalisasiEfek(base);
 }
 
 /* Ubah satu efek: patch { aktif?, p?: { idParam: nilai } }. Mengembalikan keadaan baru. */

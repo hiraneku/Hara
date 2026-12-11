@@ -3,19 +3,19 @@
    pustaka lagu. Keadaan audio ada di mesin.js; layar ini hanya menampilkan dan
    meneruskan aksi. */
 
-import { cur, go, onAfterRender } from '../core/router.js?v=20261211153820';
-import { esc } from '../core/dom.js?v=20261211153820';
-import { t as tr } from '../core/i18n.js?v=20261211153820';
-import { toast } from '../core/toast.js?v=20261211153820';
-import * as M from './mesin.js?v=20261211153820';
-import * as S from './simpan.js?v=20261211153820';
-import * as L from './logika.js?v=20261211153820';
-import * as A from './aksi.js?v=20261211153820';
-import { ikon } from './ikon.js?v=20261211153820';
-import { bukaDaftarSemua } from './daftar-layar.js?v=20261211153820';
-import { segarSampul, terapkanAtmosfer, lupakanWarnaAtmosfer } from './sampul-dom.js?v=20261211153820';
-import { ambilSet } from './set.js?v=20261211153820';
-import { parseLrc, barisLirikPolos, lirikAktif } from './lirik.js?v=20261211153820';
+import { cur, go, onAfterRender } from '../core/router.js?v=20261211155200';
+import { esc } from '../core/dom.js?v=20261211155200';
+import { t as tr } from '../core/i18n.js?v=20261211155200';
+import { toast } from '../core/toast.js?v=20261211155200';
+import * as M from './mesin.js?v=20261211155200';
+import * as S from './simpan.js?v=20261211155200';
+import * as L from './logika.js?v=20261211155200';
+import * as A from './aksi.js?v=20261211155200';
+import { ikon } from './ikon.js?v=20261211155200';
+import { bukaDaftarSemua } from './daftar-layar.js?v=20261211155200';
+import { segarSampul, terapkanAtmosfer, lupakanWarnaAtmosfer } from './sampul-dom.js?v=20261211155200';
+import { ambilSet } from './set.js?v=20261211155200';
+import { parseLrc, barisLirikPolos, lirikAktif } from './lirik.js?v=20261211155200';
 
 /* Label tombol mode pemutar (urutan siklus sama dengan logika.js). */
 const LABEL_ACAK = {
@@ -124,6 +124,10 @@ function gelHtml(v) {
       <span class="mus-knob" data-mus-knob aria-hidden="true"></span>
       <span class="mus-tanda" data-mus-tanda="a" hidden><b>A</b></span>
       <span class="mus-tanda" data-mus-tanda="b" hidden><b>B</b></span>
+      ${(v.durasi > 0 && Array.isArray(v.sel?.penandaPosisi) ? v.sel.penandaPosisi : []).map((p, i) => {
+        const pct = Math.max(0, Math.min(100, (Number(p.detik) / v.durasi) * 100));
+        return `<button type="button" class="mus-pin-markah" data-mus="penanda-main" data-waktu="${Number(p.detik)}" style="left:${pct.toFixed(3)}%" title="${esc(p.nama || tr('Penanda'))} · ${L.formatWaktu(p.detik)}" aria-label="${tr('Lompat ke penanda')} ${i + 1}: ${esc(p.nama || tr('Penanda'))} (${L.formatWaktu(p.detik)})"></button>`;
+      }).join('')}
       <span class="mus-jalur" aria-hidden="true"><span class="mus-isi" data-mus-isi></span></span>
       <span class="mus-knob-bulat" data-mus-knob2 aria-hidden="true"></span>
     </div>`;
@@ -240,6 +244,12 @@ function pemutarHtml(v) {
       <button type="button" class="mus-chip${pa && pb && v.loop.aktif ? ' on' : ''}" data-mus="loop-on" data-mus-out="loopOn"
         aria-pressed="${!!(pa && pb && v.loop.aktif)}"${pa && pb ? '' : ' disabled'}>${ikon('loop')}<span>${tr('Ulangi A–B')}</span></button>
       <button type="button" class="mus-chip mus-chip-hantu" data-mus="loop-reset" data-mus-out="loopReset"${pa || pb ? '' : ' disabled'}>${tr('Hapus A–B')}</button>
+    </div>
+    <div class="mus-loop-halus" data-mus-out="loopHalus" role="group" aria-label="${tr('Geser halus A–B')}"${pa || pb ? '' : ' hidden'}>
+      <button type="button" class="mus-chip mus-chip-kecil" data-mus="loop-geser" data-titik="a" data-delta="-0.5" data-mus-out="loopAMin"${pa ? '' : ' disabled'}>A −0.5s</button>
+      <button type="button" class="mus-chip mus-chip-kecil" data-mus="loop-geser" data-titik="a" data-delta="0.5" data-mus-out="loopAPlus"${pa ? '' : ' disabled'}>A +0.5s</button>
+      <button type="button" class="mus-chip mus-chip-kecil" data-mus="loop-geser" data-titik="b" data-delta="-0.5" data-mus-out="loopBMin"${pb ? '' : ' disabled'}>B −0.5s</button>
+      <button type="button" class="mus-chip mus-chip-kecil" data-mus="loop-geser" data-titik="b" data-delta="0.5" data-mus-out="loopBPlus"${pb ? '' : ' disabled'}>B +0.5s</button>
     </div>
     ${alatSekunderHtml(v)}
   </article>`;
@@ -481,6 +491,18 @@ export function segarkanLayar(jenis) {
   }
   const reset = document.querySelector('[data-mus-out="loopReset"]');
   if (reset) reset.disabled = !(pa || pb);
+  const halus = document.querySelector('[data-mus-out="loopHalus"]');
+  if (halus) {
+    halus.hidden = !(pa || pb);
+    const aMin = halus.querySelector('[data-mus-out="loopAMin"]');
+    const aPlus = halus.querySelector('[data-mus-out="loopAPlus"]');
+    const bMin = halus.querySelector('[data-mus-out="loopBMin"]');
+    const bPlus = halus.querySelector('[data-mus-out="loopBPlus"]');
+    if (aMin) aMin.disabled = !pa;
+    if (aPlus) aPlus.disabled = !pa;
+    if (bMin) bMin.disabled = !pb;
+    if (bPlus) bPlus.disabled = !pb;
+  }
 
   const kunci = `${v.sel.id}|${v.status}|${v.daftar.length}`;
   if (kunci !== kunciPustaka) {
@@ -829,6 +851,9 @@ function onClick(e) {
     case 'loop-b':
       siapkanLalu(() => M.tandai('b'));
       return;
+    case 'loop-geser':
+      siapkanLalu(() => M.geserTitikLoop(b.dataset.titik, Number(b.dataset.delta)));
+      return;
     case 'loop-on': {
       const v = tampilan();
       if (v.loop && v.loop.a !== null && v.loop.b !== null) M.setLoopAktif(!v.loop.aktif);
@@ -912,6 +937,7 @@ function pratinjauPosisiSeek(pos) {
 
 function onGelDown(e) {
   if (cur !== 'musik') return;
+  if (e.target.closest && e.target.closest('.mus-pin-markah')) return;
   const g = e.target.closest && e.target.closest('[data-mus-gel]');
   if (!g) return;
   seretGel = true;

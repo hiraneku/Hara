@@ -1,14 +1,14 @@
 /* Pustaka lokal: cari, urut, filter favorit, tandai favorit, tinjau duplikat,
    sampul asli per baris, penyembunyian heading grup kosong, dan batching daftar besar. */
-import { cur, go } from '../core/router.js?v=20261211153820';
-import { esc } from '../core/dom.js?v=20261211153820';
-import { t as tr } from '../core/i18n.js?v=20261211153820';
-import * as S from './simpan.js?v=20261211153820';
-import * as L from './logika.js?v=20261211153820';
-import * as A from './aksi.js?v=20261211153820';
-import { ikon } from './ikon.js?v=20261211153820';
-import { segarSampul } from './sampul-dom.js?v=20261211153820';
-import { detailPustakaPerangkat } from './perangkat.js?v=20261211153820';
+import { cur, go } from '../core/router.js?v=20261211155200';
+import { esc } from '../core/dom.js?v=20261211155200';
+import { t as tr } from '../core/i18n.js?v=20261211155200';
+import * as S from './simpan.js?v=20261211155200';
+import * as L from './logika.js?v=20261211155200';
+import * as A from './aksi.js?v=20261211155200';
+import { ikon } from './ikon.js?v=20261211155200';
+import { segarSampul } from './sampul-dom.js?v=20261211155200';
+import { detailPustakaPerangkat } from './perangkat.js?v=20261211155200';
 
 export const BATAS_HALAMAN_PUSTAKA = 100;
 

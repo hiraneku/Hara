@@ -3,17 +3,17 @@
    - Crossfade (saklar dan durasi 1–10 detik).
    Pengaturan disimpan lewat set.js; keadaan sleep timer hanya di memori (tidur.js). */
 
-import { cur, go } from '../core/router.js?v=20261211153820';
-import { esc } from '../core/dom.js?v=20261211153820';
-import { t as tr } from '../core/i18n.js?v=20261211153820';
-import { toast } from '../core/toast.js?v=20261211153820';
-import * as M from './mesin.js?v=20261211153820';
-import * as A from './aksi.js?v=20261211153820';
-import * as S from './simpan.js?v=20261211153820';
-import * as T from './tidur.js?v=20261211153820';
-import { ambilSet, ubahSet } from './set.js?v=20261211153820';
-import { ikon } from './ikon.js?v=20261211153820';
-import { TIDUR_MODE, TIDUR_PRESET, TIDUR_MENIT_MAKS, CROSSFADE_MIN, CROSSFADE_MAKS, FILTER_DURASI_PRESET } from './logika.js?v=20261211153820';
+import { cur, go } from '../core/router.js?v=20261211155200';
+import { esc } from '../core/dom.js?v=20261211155200';
+import { t as tr } from '../core/i18n.js?v=20261211155200';
+import { toast } from '../core/toast.js?v=20261211155200';
+import * as M from './mesin.js?v=20261211155200';
+import * as A from './aksi.js?v=20261211155200';
+import * as S from './simpan.js?v=20261211155200';
+import * as T from './tidur.js?v=20261211155200';
+import { ambilSet, ubahSet } from './set.js?v=20261211155200';
+import { ikon } from './ikon.js?v=20261211155200';
+import { TIDUR_MODE, TIDUR_PRESET, TIDUR_MENIT_MAKS, CROSSFADE_MIN, CROSSFADE_MAKS, FILTER_DURASI_PRESET } from './logika.js?v=20261211155200';
 
 /* Label singkat agar muat dalam tiga kolom pada layar kecil. */
 const LABEL_TIDUR = { waktu: 'Waktu', lagu: 'Lagu ini', daftar: 'Daftar habis' };
@@ -77,7 +77,47 @@ function kartuCrossfade(set) {
       <input type="range" class="mus-range" min="${CROSSFADE_MIN}" max="${CROSSFADE_MAKS}" step="1" value="${cf.detik}" data-set-input="cf-detik" aria-label="${tr('Durasi crossfade')}"${cf.aktif ? '' : ' disabled'}>
       <div class="mus-pg-skala"><span>${CROSSFADE_MIN} ${tr('detik')}</span><span>${CROSSFADE_MAKS} ${tr('detik')}</span></div>
     </div>
+    <div class="mus-pg-head mus-pg-pisah">
+      <div>
+        <h4 class="mus-pg-subjudul">${tr('Transisi gapless')}</h4>
+        <p class="mus-pg-desc">${tr('Siapkan trek berikutnya lebih awal agar perpindahan album live tanpa jeda.')}</p>
+      </div>
+      <button type="button" class="mus-saklar${set.gapless ? ' on' : ''}" role="switch" aria-checked="${set.gapless}" aria-label="${tr('Transisi gapless')}" data-set="gapless"><span></span></button>
+    </div>
     <p class="mus-pg-desc mus-pg-catatan">${tr('Berlaku saat pindah ke lagu berikutnya, baik otomatis maupun lewat tombol Berikutnya.')}</p>
+  </section>`;
+}
+
+function labelBalance(v) {
+  const n = Math.round(Number(v) || 0);
+  if (n === 0) return tr('Tengah');
+  return n < 0 ? `${tr('Kiri')} ${Math.abs(n)}%` : `${tr('Kanan')} ${n}%`;
+}
+
+function kartuKeluaranAudio(set) {
+  return `<section class="mus-kartu mus-set-kartu mus-pg-kartu">
+    <div class="mus-pg-head">
+      <div>
+        <h3 class="mus-pg-judul">${tr('Kenyaringan & pembatas puncak')}</h3>
+        <p class="mus-pg-desc">${tr('Normalisasi lokal menyeimbangkan tingkat lagu secara konservatif. Pembatas puncak tetap aktif untuk mengurangi risiko clipping; indikator tampil di pemutar.')}</p>
+      </div>
+      <button type="button" class="mus-saklar${set.normalisasiKenyaringan ? ' on' : ''}" role="switch" aria-checked="${set.normalisasiKenyaringan}" aria-label="${tr('Normalisasi kenyaringan')}" data-set="normalisasi"><span></span></button>
+    </div>
+    <div class="mus-pg-pisah">
+      <div class="mus-pg-baris"><span class="mus-pg-label">${tr('Volume aplikasi')}</span><output class="mus-pg-nilai" data-set-out="volume-app">${set.volumeApp}%</output></div>
+      <input type="range" class="mus-range" min="0" max="100" step="1" value="${set.volumeApp}" data-set-input="volume-app" aria-label="${tr('Volume aplikasi')}">
+      <div class="mus-pg-baris mus-pg-baris-label"><span class="mus-pg-label">${tr('Keseimbangan stereo (L/R)')}</span><div class="mus-pg-inline"><output class="mus-pg-nilai" data-set-out="balance">${labelBalance(set.balance)}</output>${set.balance !== 0 ? `<button type="button" class="mus-chip mus-chip-hantu mus-chip-kecil" data-set="balance-reset">${tr('Tengah')}</button>` : ''}</div></div>
+      <input type="range" class="mus-range" min="-100" max="100" step="1" value="${set.balance}" data-set-input="balance" aria-label="${tr('Keseimbangan stereo (L/R)')}"${set.audioMono ? ' disabled' : ''}>
+      <div class="mus-pg-skala"><span>${tr('Kiri')}</span><span>${tr('Tengah')}</span><span>${tr('Kanan')}</span></div>
+      <div class="mus-pg-head mus-pg-baris-label">
+        <div>
+          <h4 class="mus-pg-subjudul">${tr('Mode audio mono')}</h4>
+          <p class="mus-pg-desc">${tr('Gabungkan kanal kiri dan kanan; berguna saat memakai satu earphone.')}</p>
+        </div>
+        <button type="button" class="mus-saklar${set.audioMono ? ' on' : ''}" role="switch" aria-checked="${set.audioMono}" aria-label="${tr('Mode audio mono')}" data-set="audio-mono"><span></span></button>
+      </div>
+    </div>
+    <p class="mus-pg-desc mus-pg-catatan">${tr('Analisis dilakukan saat lagu dimuat; tidak mengubah berkas asli.')}</p>
   </section>`;
 }
 
@@ -114,7 +154,7 @@ export function pengaturanView() {
     <div class="mus-pg">
       ${kartuTidur(set)}
       ${kartuCrossfade(set)}
-      <section class="mus-kartu mus-set-kartu mus-pg-kartu"><div class="mus-pg-head"><div><h3 class="mus-pg-judul">${tr('Kenyaringan & pembatas puncak')}</h3><p class="mus-pg-desc">${tr('Normalisasi lokal menyeimbangkan tingkat lagu secara konservatif. Pembatas puncak tetap aktif untuk mengurangi risiko clipping; indikator tampil di pemutar.')}</p></div><button type="button" class="mus-saklar${set.normalisasiKenyaringan ? ' on' : ''}" role="switch" aria-checked="${set.normalisasiKenyaringan}" aria-label="${tr('Normalisasi kenyaringan')}" data-set="normalisasi"><span></span></button></div><p class="mus-pg-desc mus-pg-catatan">${tr('Analisis dilakukan saat lagu dimuat; tidak mengubah berkas asli.')}</p></section>
+      ${kartuKeluaranAudio(set)}
       ${kartuFilterPerangkat(set)}
     </div>
   </div>`;
@@ -164,6 +204,25 @@ function onClick(e) {
       segar();
       return;
     }
+    case 'gapless': {
+      const gapless = !set.gapless;
+      ubahSet({ gapless });
+      A.batalRencana();
+      segar();
+      return;
+    }
+    case 'audio-mono': {
+      const audioMono = !set.audioMono;
+      ubahSet({ audioMono });
+      M.aturKeluaranAudio({ audioMono });
+      segar();
+      return;
+    }
+    case 'balance-reset':
+      ubahSet({ balance: 0 });
+      M.aturKeluaranAudio({ balance: 0 });
+      segar();
+      return;
     case 'filter-durasi':
       ubahSet({ filterDurasiMin: Number(b.dataset.nilai) });
       A.batalRencana();
@@ -189,6 +248,18 @@ function onChange(e) {
     segar();
     return;
   }
+  if (t.matches('[data-set-input="volume-app"]')) {
+    const v = ubahSet({ volumeApp: Number(t.value) }).volumeApp;
+    M.aturKeluaranAudio({ volumeApp: v });
+    segar();
+    return;
+  }
+  if (t.matches('[data-set-input="balance"]')) {
+    const b = ubahSet({ balance: Number(t.value) }).balance;
+    M.aturKeluaranAudio({ balance: b });
+    segar();
+    return;
+  }
   if (t.matches('[data-set-input="filter-folder"]')) {
     ubahSet({ filterFolder: t.value });
     A.batalRencana();
@@ -202,6 +273,18 @@ function onInput(e) {
   if (t && t.matches && t.matches('[data-set-input="cf-detik"]')) {
     const out = document.querySelector('[data-set-out="cf-detik"]');
     if (out) out.textContent = `${t.value} ${tr('detik')}`;
+    return;
+  }
+  if (t && t.matches && t.matches('[data-set-input="volume-app"]')) {
+    const out = document.querySelector('[data-set-out="volume-app"]');
+    if (out) out.textContent = `${t.value}%`;
+    M.aturKeluaranAudio({ volumeApp: Number(t.value) });
+    return;
+  }
+  if (t && t.matches && t.matches('[data-set-input="balance"]')) {
+    const out = document.querySelector('[data-set-out="balance"]');
+    if (out) out.textContent = labelBalance(Number(t.value));
+    M.aturKeluaranAudio({ balance: Number(t.value) });
   }
 }
 

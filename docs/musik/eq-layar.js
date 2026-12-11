@@ -2,17 +2,17 @@
    sepuluh pita, preset bawaan dan buatan sendiri, saklar aktif, dan reset.
    Pengaturan bersifat global (satu set untuk semua lagu) dan disimpan lewat eq.js. */
 
-import { cur, go } from '../core/router.js?v=20261211153820';
-import { t as tr } from '../core/i18n.js?v=20261211153820';
-import { toast } from '../core/toast.js?v=20261211153820';
-import { esc } from '../core/dom.js?v=20261211153820';
-import * as M from './mesin.js?v=20261211153820';
-import * as E from './eq.js?v=20261211153820';
+import { cur, go } from '../core/router.js?v=20261211155200';
+import { t as tr } from '../core/i18n.js?v=20261211155200';
+import { toast } from '../core/toast.js?v=20261211155200';
+import { esc } from '../core/dom.js?v=20261211155200';
+import * as M from './mesin.js?v=20261211155200';
+import * as E from './eq.js?v=20261211155200';
 import {
   EQ_FREKUENSI, EQ_MIN, EQ_MAX, EQ_LANGKAH, EQ_Q_MIN, EQ_Q_MAX, EQ_KUSTOM_MAKS, EQ_NAMA_MAKS,
   PRESET_EQ, NAMA_PRESET_EQ, klampEq, klampQ, labelFrekuensi, kurvaEq,
-} from './logika.js?v=20261211153820';
-import { ikon } from './ikon.js?v=20261211153820';
+} from './logika.js?v=20261211155200';
+import { ikon } from './ikon.js?v=20261211155200';
 
 const GRAF_W = 320, GRAF_H = 150, GRAF_DB = 20;
 const GRAF_HZ_MIN = 20, GRAF_HZ_MAX = 20000;
@@ -24,7 +24,7 @@ const fmtQ = v => v.toFixed(1);
 /* Terapkan keadaan EQ ke mesin audio dan simpan. */
 function terapkan(patch) {
   const e = E.ubahEq(patch);
-  M.setEq({ aktif: e.aktif, gain: e.gain, q: e.q, preamp: e.preamp });
+  M.setEq({ aktif: e.aktif && !e.bypass, gain: e.gain, q: e.q, preamp: e.preamp });
   return e;
 }
 
@@ -61,7 +61,7 @@ function kisiGrafik() {
 }
 
 function grafikHtml(e) {
-  return `<div class="mus-eq-grafik${e.aktif ? '' : ' mati'}">
+  return `<div class="mus-eq-grafik${e.aktif && !e.bypass ? '' : ' mati'}">
     <svg viewBox="0 0 ${GRAF_W} ${GRAF_H}" preserveAspectRatio="none" role="img" aria-label="${tr('Grafik respons ekualiser')}">
       ${kisiGrafik()}
       <path class="mus-eq-kurva" d="${jalurGrafik(e)}" data-eq-kurva/>
@@ -108,6 +108,7 @@ function presetHtml(e) {
 export function eqView() {
   const e = E.ambilEq();
   const dis = e.aktif ? '' : ' disabled';
+  const disPreamp = !e.aktif || e.autoPreamp ? ' disabled' : '';
   return `<div class="mus mus-set" data-mus-root>
     <header class="mus-set-kepala">
       <span class="mus-set-ikon">${ikon('eq')}</span>
@@ -117,18 +118,25 @@ export function eqView() {
     <section class="mus-kartu mus-set-kartu">
       <div class="mus-baris-saklar">
         <span>${tr('Ekualiser aktif')}</span>
-        <button type="button" class="mus-saklar${e.aktif ? ' on' : ''}" role="switch" aria-checked="${e.aktif}" data-eq="aktif">
-          <span></span>
-        </button>
+        <div class="mus-pg-inline">
+          <button type="button" class="mus-chip${e.bypass ? ' on' : ''}" data-eq="bypass" aria-pressed="${!!e.bypass}"${dis}>${tr(e.bypass ? 'Bypass aktif (Asli)' : 'Bandingkan A/B')}</button>
+          <button type="button" class="mus-saklar${e.aktif ? ' on' : ''}" role="switch" aria-checked="${e.aktif}" data-eq="aktif">
+            <span></span>
+          </button>
+        </div>
       </div>
       ${grafikHtml(e)}
     </section>
     <section class="mus-kartu mus-set-kartu">
       <h3 class="mus-set-judul-bagian">${tr('Pengaturan utama')}</h3>
+      <div class="mus-baris-saklar mus-eq-auto-baris">
+        <span>${tr('Auto-preamp anti-clipping')}</span>
+        <button type="button" class="mus-saklar${e.autoPreamp ? ' on' : ''}" role="switch" aria-checked="${!!e.autoPreamp}" data-eq="auto-preamp"${dis}><span></span></button>
+      </div>
       <div class="mus-eq-atur">
         <span class="mus-eq-label">${tr('Preamp')}</span>
-        <input type="range" class="mus-eq-geser" min="${EQ_MIN}" max="${EQ_MAX}" step="${EQ_LANGKAH}" value="${e.preamp}" data-eq="preamp" aria-label="${tr('Preamp')}"${dis}>
-        <input type="number" class="mus-eq-angka" min="${EQ_MIN}" max="${EQ_MAX}" step="${EQ_LANGKAH}" value="${e.preamp}" data-eq="preamp-angka" aria-label="${tr('Nilai preamp')}"${dis}>
+        <input type="range" class="mus-eq-geser" min="${EQ_MIN}" max="${EQ_MAX}" step="${EQ_LANGKAH}" value="${e.preamp}" data-eq="preamp" aria-label="${tr('Preamp')}"${disPreamp}>
+        <input type="number" class="mus-eq-angka" min="${EQ_MIN}" max="${EQ_MAX}" step="${EQ_LANGKAH}" value="${e.preamp}" data-eq="preamp-angka" aria-label="${tr('Nilai preamp')}"${disPreamp}>
       </div>
       <div class="mus-eq-atur">
         <span class="mus-eq-label">${tr('Lebar (Q)')}</span>
@@ -160,7 +168,10 @@ function segarGrafik(e) {
   const path = document.querySelector('[data-eq-kurva]');
   if (path) path.setAttribute('d', jalurGrafik(e));
   const g = document.querySelector('.mus-eq-grafik');
-  if (g) g.classList.toggle('mati', !e.aktif);
+  if (g) g.classList.toggle('mati', !(e.aktif && !e.bypass));
+  if (e.autoPreamp) {
+    document.querySelectorAll('[data-eq="preamp"], [data-eq="preamp-angka"]').forEach(el => { el.value = String(e.preamp); });
+  }
 }
 
 function sinkron(t, nilai) {
@@ -221,6 +232,12 @@ function onClick(e) {
     case 'aktif':
       terapkan({ aktif: !e0.aktif });
       break;
+    case 'bypass':
+      terapkan({ bypass: !e0.bypass });
+      break;
+    case 'auto-preamp':
+      terapkan({ autoPreamp: !e0.autoPreamp });
+      break;
     case 'preset':
       terapkan({ gain: PRESET_EQ[b.dataset.nilai] || PRESET_EQ.datar });
       break;
@@ -248,7 +265,7 @@ function onClick(e) {
       break;
     }
     case 'reset':
-      terapkan({ gain: PRESET_EQ.datar, preamp: 0, q: 1, aktif: true });
+      terapkan({ gain: PRESET_EQ.datar, preamp: 0, autoPreamp: false, bypass: false, q: 1, aktif: true });
       break;
     default:
       return;
@@ -265,5 +282,5 @@ export function pasangEq() {
 /* Terapkan EQ tersimpan ke mesin saat aplikasi dibuka (dipanggil dari index.js). */
 export function terapkanEqTersimpan() {
   const e = E.ambilEq();
-  M.setEq({ aktif: e.aktif, gain: e.gain, q: e.q, preamp: e.preamp });
+  M.setEq({ aktif: e.aktif && !e.bypass, gain: e.gain, q: e.q, preamp: e.preamp });
 }

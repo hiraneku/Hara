@@ -2,17 +2,17 @@
    pengaturan, dan kontrol sistem (layar kunci). Menjaga urutan: simpan posisi
    lagu lama sebelum berpindah, lalu muat lagu baru. */
 
-import { toast } from '../core/toast.js?v=20261211153820';
-import { t as tr } from '../core/i18n.js?v=20261211153820';
-import * as M from './mesin.js?v=20261211153820';
-import * as S from './simpan.js?v=20261211153820';
-import { namaDariBerkas, kemungkinanAudio } from './logika.js?v=20261211153820';
-import { ambilSampul, pembacaBlob } from './sampul.js?v=20261211153820';
-import * as D from './daftar.js?v=20261211153820';
-import * as T from './tidur.js?v=20261211153820';
-import { ambilSet, ubahSet } from './set.js?v=20261211153820';
-import { pindaiAudioPerangkat, pustakaPerangkatTersedia, statusPustakaPerangkat } from './perangkat.js?v=20261211153820';
-import { pilihBerikut, urutkanAcak } from './mode.js?v=20261211153820';
+import { toast } from '../core/toast.js?v=20261211155200';
+import { t as tr } from '../core/i18n.js?v=20261211155200';
+import * as M from './mesin.js?v=20261211155200';
+import * as S from './simpan.js?v=20261211155200';
+import { namaDariBerkas, kemungkinanAudio } from './logika.js?v=20261211155200';
+import { ambilSampul, pembacaBlob } from './sampul.js?v=20261211155200';
+import * as D from './daftar.js?v=20261211155200';
+import * as T from './tidur.js?v=20261211155200';
+import { ambilSet, ubahSet } from './set.js?v=20261211155200';
+import { pindaiAudioPerangkat, pustakaPerangkatTersedia, statusPustakaPerangkat } from './perangkat.js?v=20261211155200';
+import { pilihBerikut, urutkanAcak } from './mode.js?v=20261211155200';
 
 let pindaiPerangkatAktif = null;
 export const bisaPindaiPustakaPerangkat = () => pustakaPerangkatTersedia();
@@ -276,6 +276,10 @@ export async function selesaiLagu() {
   const r = rencana || pilihBerikutSekarang(false);
   rencana = null;
   if (!r) return;                              /* mode urut/antrean habis: berhenti */
+  if (ambilSet().gapless && M.idBerikut() === r.id) {
+    const x = S.laguById(r.id);
+    if (x && komitPudar(r, 0.04, x)) return;
+  }
   await pindahKe(r, null);
 }
 
@@ -312,15 +316,18 @@ function komitPudar(r, detik, x) {
 }
 
 /* Dipanggil setiap ketukan posisi (dari mesin). Menyiapkan lagu berikutnya beberapa
-   detik sebelum akhir, lalu memulai crossfade pada detik ke-`fade`. */
+   detik sebelum akhir untuk Crossfade atau Gapless (B8). */
 export function periksaTransisi(k) {
   if (k.status !== 'putar' || !(k.durasi > 0) || !k.id) return;
   const set = ambilSet();
-  if (!set.crossfade.aktif || set.ulang === 'satu') return;
+  const pakaiCrossfade = !!set.crossfade.aktif;
+  const pakaiGapless = !pakaiCrossfade && !!set.gapless;
+  if ((!pakaiCrossfade && !pakaiGapless) || set.ulang === 'satu') return;
   if (!T.tidurMengizinkanTransisi()) return;
   const sisa = k.durasi - k.posisi;
-  const f = set.crossfade.detik;
-  if (!rencana && !sedangSiapkan && sisa <= f + 6) {
+  const f = pakaiCrossfade ? set.crossfade.detik : 0.04;
+  const jendelaSiap = pakaiCrossfade ? f + 6 : 4;
+  if (!rencana && !sedangSiapkan && sisa <= jendelaSiap) {
     const r = pilihBerikutSekarang(false);
     if (!r || r.id === k.id) return;
     rencana = r;
@@ -332,7 +339,8 @@ export function periksaTransisi(k) {
       .finally(() => { sedangSiapkan = false; });
     return;
   }
-  if (rencana && sisa <= f && M.idBerikut() === rencana.id) {
+  const ambangMulai = pakaiCrossfade ? f : 0.12;
+  if (rencana && sisa <= ambangMulai && M.idBerikut() === rencana.id) {
     const r = rencana;
     const x = S.laguById(r.id);
     rencana = null;

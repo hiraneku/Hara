@@ -2,26 +2,27 @@
    menghubungkan event mesin ke penyimpanan dan layar, serta memasang kontrol
    layar kunci. Dipasang dari app.js seperti modul lain. */
 
-import { registerViews, cur, go, onAfterRender } from '../core/router.js?v=20261211153820';
-import * as M from './mesin.js?v=20261211153820';
-import * as A from './aksi.js?v=20261211153820';
-import { musikView, pasangLayar, segarkanLayar } from './layar.js?v=20261211153820';
-import { pengaturanView, pasangPengaturan } from './pengaturan.js?v=20261211153820';
-import { daftarView, pasangDaftar } from './daftar-layar.js?v=20261211153820';
-import { eqView, pasangEq, terapkanEqTersimpan } from './eq-layar.js?v=20261211153820';
-import { efekView, effectView, pasangEfek } from './efek-layar.js?v=20261211153820';
-import { terapkanEfekTersimpan } from './efek.js?v=20261211153820';
-import { pustakaView, pasangPustakaLagu } from './pustaka-layar.js?v=20261211153820';
-import { pasangKontrolNotifikasi, sinkronkanKontrolNotifikasi } from './kontrol-notif.js?v=20261211153820';
-import * as S from './simpan.js?v=20261211153820';
-import { ambilSet } from './set.js?v=20261211153820';
-import { segarkanKartuMusik } from './kartu.js?v=20261211153820';
-import { pasangMiniPlayer, segarkanMiniPlayer } from './mini-player.js?v=20261211153820';
-import { segarSampul } from './sampul-dom.js?v=20261211153820';
-import { antreanView, pasangAntrean } from './antrean-layar.js?v=20261211153820';
-import { pintarView, pasangPintar } from './pintar-layar.js?v=20261211153820';
-import { riwayatView, pasangRiwayat } from './riwayat-layar.js?v=20261211153820';
-import * as R from './riwayat.js?v=20261211153820';
+import { registerViews, cur, go, onAfterRender } from '../core/router.js?v=20261211155200';
+import * as M from './mesin.js?v=20261211155200';
+import * as A from './aksi.js?v=20261211155200';
+import { musikView, pasangLayar, segarkanLayar } from './layar.js?v=20261211155200';
+import { pengaturanView, pasangPengaturan } from './pengaturan.js?v=20261211155200';
+import { daftarView, pasangDaftar } from './daftar-layar.js?v=20261211155200';
+import { eqView, pasangEq, terapkanEqTersimpan } from './eq-layar.js?v=20261211155200';
+import { efekView, effectView, pasangEfek } from './efek-layar.js?v=20261211155200';
+import { visualView, pasangVisual } from './visual-layar.js?v=20261211155200';
+import { terapkanEfekTersimpan } from './efek.js?v=20261211155200';
+import { pustakaView, pasangPustakaLagu } from './pustaka-layar.js?v=20261211155200';
+import { pasangKontrolNotifikasi, sinkronkanKontrolNotifikasi } from './kontrol-notif.js?v=20261211155200';
+import * as S from './simpan.js?v=20261211155200';
+import { ambilSet } from './set.js?v=20261211155200';
+import { segarkanKartuMusik } from './kartu.js?v=20261211155200';
+import { pasangMiniPlayer, segarkanMiniPlayer } from './mini-player.js?v=20261211155200';
+import { segarSampul } from './sampul-dom.js?v=20261211155200';
+import { antreanView, pasangAntrean } from './antrean-layar.js?v=20261211155200';
+import { pintarView, pasangPintar } from './pintar-layar.js?v=20261211155200';
+import { riwayatView, pasangRiwayat } from './riwayat-layar.js?v=20261211155200';
+import * as R from './riwayat.js?v=20261211155200';
 
 let simpanTimer = null;
 let posisiTerakhirSimpan = 0;
@@ -120,14 +121,15 @@ export const musikModule = {
 
   init() {
     registerViews(
-      { musik: musikView, 'musik-set': pengaturanView, 'musik-daftar': daftarView, 'musik-pustaka': pustakaView, 'musik-efek': efekView, 'musik-effect': effectView, 'musik-eq': eqView, 'musik-antrean': antreanView, 'musik-pintar': pintarView, 'musik-riwayat': riwayatView },
-      { musik: 'Musik', 'musik-set': 'Pengaturan Musik', 'musik-daftar': 'Daftar Putar', 'musik-pustaka': 'Pustaka lagu', 'musik-efek': 'Efek & Visual', 'musik-effect': 'Effect', 'musik-eq': 'Ekualiser', 'musik-antrean': 'Antrean', 'musik-pintar': 'Daftar putar pintar', 'musik-riwayat': 'Riwayat & statistik' },
-      { 'musik-set': 'musik', 'musik-daftar': 'musik', 'musik-pustaka': 'musik', 'musik-efek': 'musik', 'musik-effect': 'musik-efek', 'musik-eq': 'musik-efek', 'musik-antrean': 'musik', 'musik-pintar': 'musik-daftar', 'musik-riwayat': 'musik' },
+      { musik: musikView, 'musik-set': pengaturanView, 'musik-daftar': daftarView, 'musik-pustaka': pustakaView, 'musik-efek': efekView, 'musik-effect': effectView, 'musik-eq': eqView, 'musik-visual': visualView, 'musik-antrean': antreanView, 'musik-pintar': pintarView, 'musik-riwayat': riwayatView },
+      { musik: 'Musik', 'musik-set': 'Pengaturan Musik', 'musik-daftar': 'Daftar Putar', 'musik-pustaka': 'Pustaka lagu', 'musik-efek': 'Efek & Visual', 'musik-effect': 'Effect', 'musik-eq': 'Ekualiser', 'musik-visual': 'Visualizer', 'musik-antrean': 'Antrean', 'musik-pintar': 'Daftar putar pintar', 'musik-riwayat': 'Riwayat & statistik' },
+      { 'musik-set': 'musik', 'musik-daftar': 'musik', 'musik-pustaka': 'musik', 'musik-efek': 'musik', 'musik-effect': 'musik-efek', 'musik-eq': 'musik-efek', 'musik-visual': 'musik-efek', 'musik-antrean': 'musik', 'musik-pintar': 'musik-daftar', 'musik-riwayat': 'musik' },
     );
     pasangLayar();
     pasangDaftar();
     pasangEq();
     pasangEfek();
+    pasangVisual();
     pasangPengaturan();
     pasangPustakaLagu();
     pasangAntrean();
@@ -146,7 +148,9 @@ export const musikModule = {
     });
     terapkanEqTersimpan();
     terapkanEfekTersimpan();
-    M.aturNormalisasiKenyaringan(ambilSet().normalisasiKenyaringan);
+    const setAwal = ambilSet();
+    M.aturNormalisasiKenyaringan(setAwal.normalisasiKenyaringan);
+    M.aturKeluaranAudio({ volumeApp: setAwal.volumeApp, balance: setAwal.balance, audioMono: setAwal.audioMono });
     M.dengar(onMesin);
     onAfterRender(layar => {
       segarSampul(document);

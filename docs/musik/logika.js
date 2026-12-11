@@ -144,6 +144,10 @@ export const FILTER_DURASI_PRESET = Object.freeze([0, 10, 30, 60]);
 export const SET_AWAL = Object.freeze({
   lanjutkanPosisi: true,
   normalisasiKenyaringan: false,
+  volumeApp: 100,
+  balance: 0,
+  audioMono: false,
+  gapless: false,
   tempoAwal: TEMPO_RESET,
   acak: 'mati',
   ulang: 'urut',
@@ -168,6 +172,10 @@ export function normalisasiSet(raw) {
     lanjutkanPosisi: typeof r.lanjutkanPosisi === 'boolean'
       ? r.lanjutkanPosisi : SET_AWAL.lanjutkanPosisi,
     normalisasiKenyaringan: typeof r.normalisasiKenyaringan === 'boolean' ? r.normalisasiKenyaringan : SET_AWAL.normalisasiKenyaringan,
+    volumeApp: klampBulat(r.volumeApp, 0, 100, SET_AWAL.volumeApp),
+    balance: klampBulat(r.balance, -100, 100, SET_AWAL.balance),
+    audioMono: typeof r.audioMono === 'boolean' ? r.audioMono : SET_AWAL.audioMono,
+    gapless: typeof r.gapless === 'boolean' ? r.gapless : SET_AWAL.gapless,
     tempoAwal: klampTempo(r.tempoAwal ?? SET_AWAL.tempoAwal),
     acak: MODE_ACAK.includes(r.acak) ? r.acak : SET_AWAL.acak,
     ulang: MODE_ULANG.includes(r.ulang) ? r.ulang : SET_AWAL.ulang,
@@ -181,6 +189,16 @@ export function normalisasiSet(raw) {
       detik: klampBulat(cf.detik, CROSSFADE_MIN, CROSSFADE_MAKS, SET_AWAL.crossfade.detik),
     },
   };
+}
+
+/* Fine-tuning titik loop A atau B sebesar delta detik (mis. ±0,5 s) sambil
+   memastikan A selalu < B minimal 0,5 detik dan tetap di dalam durasi lagu. */
+export function geserLoop(loop, titik, delta, durasi) {
+  const l = { ...LOOP_KOSONG, ...(loop || {}) };
+  const curVal = titik === 'a' ? l.a : l.b;
+  if (curVal === null || curVal === undefined || !(durasi > 0)) return l;
+  const target = klampPosisi(Number(curVal) + Number(delta || 0), durasi);
+  return tandaiLoop(l, titik, target, durasi);
 }
 
 /* Saring lagu perangkat berdasarkan durasi minimum (detik) dan filter folder
@@ -317,7 +335,18 @@ export function klampQ(x) {
   return Math.round(Math.min(EQ_Q_MAX, Math.max(EQ_Q_MIN, n)) * 10) / 10;
 }
 
-export const EQ_AWAL = Object.freeze({ aktif: true, preamp: 0, q: EQ_Q_AWAL, gain: datar, kustom: Object.freeze([]) });
+export const EQ_AWAL = Object.freeze({ aktif: true, preamp: 0, autoPreamp: false, bypass: false, q: EQ_Q_AWAL, gain: datar, kustom: Object.freeze([]) });
+
+/* Preamp otomatis anti-clipping: meredam sebesar puncak boost positif tertinggi. */
+export function hitungPreampOtomatis(gain) {
+  const arr = Array.isArray(gain) ? gain : [];
+  let maks = 0;
+  for (const v of arr) {
+    const n = Number(v);
+    if (Number.isFinite(n) && n > maks) maks = n;
+  }
+  return maks > 0 ? klampEq(-maks) : 0;
+}
 
 export function namaPresetValid(s) {
   const t = String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, EQ_NAMA_MAKS);
@@ -342,11 +371,16 @@ export function normalisasiKustom(raw) {
 
 export function normalisasiEq(raw) {
   const r = raw && typeof raw === 'object' ? raw : {};
+  const gain = normalisasiGain(r.gain);
+  const autoPreamp = typeof r.autoPreamp === 'boolean' ? r.autoPreamp : EQ_AWAL.autoPreamp;
+  const bypass = typeof r.bypass === 'boolean' ? r.bypass : EQ_AWAL.bypass;
   return {
     aktif: typeof r.aktif === 'boolean' ? r.aktif : EQ_AWAL.aktif,
-    preamp: klampEq(r.preamp),
+    autoPreamp,
+    bypass,
+    preamp: autoPreamp ? hitungPreampOtomatis(gain) : klampEq(r.preamp),
     q: klampQ(r.q),
-    gain: normalisasiGain(r.gain),
+    gain,
     kustom: normalisasiKustom(r.kustom),
   };
 }

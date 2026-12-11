@@ -290,7 +290,7 @@ oke('kembali dari Daftar Putar ke Musik', R.cur === 'musik');
 q('[data-mus="eq"]').click();
 await tunggu();
 oke('tombol EQ di Musik membuka menu Efek & Visual', R.cur === 'musik-efek' && document.getElementById('title').textContent === 'Efek & Visual');
-oke('menu Efek: Ekualiser dan Effect aktif, Visualizer belum tersedia', !!q('[data-efek="eq"]') && !!q('[data-efek="effect"]') && q('[data-efek="effect"]')?.disabled === false && q('[data-efek="visual"]')?.disabled === true);
+oke('menu Efek: Ekualiser, Effect, dan Visualizer aktif', !!q('[data-efek="eq"]') && !!q('[data-efek="effect"]') && q('[data-efek="effect"]')?.disabled === false && !!q('[data-efek="visual"]') && q('[data-efek="visual"]')?.disabled === false);
 q('[data-efek="eq"]').click();
 await tunggu();
 oke('Ekualiser dibuka dari menu Efek', R.cur === 'musik-eq');
