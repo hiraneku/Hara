@@ -5,11 +5,11 @@
  * Seluruh penyimpanan catatan utama tetap melewati `core/store.js`.
  */
 
-import { state, save } from '../core/store.js?v=20261211132645';
-import { touch, plainText } from './note-model.js?v=20261211132645';
-import { rencanaPulihRuang } from './ruang-murni.js?v=20261211132645';
-import { punyaKunci } from './kunci.js?v=20261211132645';
-import { bacaKv, tulisKv } from '../core/db-catatan.js?v=20261211132645';
+import { state, save } from '../core/store.js?v=20261211135015';
+import { touch, plainText } from './note-model.js?v=20261211135015';
+import { rencanaPulihRuang } from './ruang-murni.js?v=20261211135015';
+import { punyaKunci } from './kunci.js?v=20261211135015';
+import { bacaKv, tulisKv } from '../core/db-catatan.js?v=20261211135015';
 
 const KUNCI_RUANG = 'hara.v1.ruang';
 const KUNCI_TAMPIL = 'hara.v1.tampilan';
@@ -153,6 +153,55 @@ export function hapusRuang(id) {
   }
   if (_ruangAktif === id) _ruangAktif = null;
   if (berubah) save();
+}
+
+export function ubahNamaRuang(id, namaBaruRaw) {
+  const nama = String(namaBaruRaw || '').trim().slice(0, 32);
+  if (!id || !nama) return false;
+  const list = daftarRuang();
+  const target = list.find(r => r.id === id);
+  if (!target) return false;
+  target.nama = nama;
+  tulisDaftarRuang(list);
+  return true;
+}
+
+/** Ubah induk ruang (`parentIdBaru = null` untuk memindahkan ke akar). Menolak siklus. */
+export function ubahIndukRuang(id, parentIdBaru = null) {
+  if (!id) return false;
+  const list = daftarRuang();
+  const target = list.find(r => r.id === id);
+  if (!target) return false;
+  if (parentIdBaru) {
+    if (!list.some(r => r.id === parentIdBaru)) return false;
+    const keturunan = turunanRuang(id, list);
+    if (keturunan.has(parentIdBaru)) return false; /* anti-siklus */
+    target.parentId = parentIdBaru;
+  } else {
+    delete target.parentId;
+  }
+  tulisDaftarRuang(list);
+  return true;
+}
+
+/** Daftar ruang terurut pohon (DFS) lengkap dengan kedalaman & jalur tampilan. */
+export function pohonRuang(daftar = daftarRuang()) {
+  const byParent = new Map();
+  for (const r of daftar) {
+    const k = r.parentId || '';
+    if (!byParent.has(k)) byParent.set(k, []);
+    byParent.get(k).push(r);
+  }
+  for (const arr of byParent.values()) arr.sort((a, b) => a.nama.localeCompare(b.nama));
+  const out = [];
+  const kunjung = (pid, depth) => {
+    for (const r of (byParent.get(pid) || [])) {
+      out.push({ ...r, kedalaman: depth, jalur: jalurRuang(r.id, daftar) });
+      kunjung(r.id, depth + 1);
+    }
+  };
+  kunjung('', 0);
+  return out;
 }
 
 export function pindahkanCatatanKeRuang(noteId, ruangId) {

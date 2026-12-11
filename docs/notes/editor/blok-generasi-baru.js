@@ -7,20 +7,20 @@
  * #6 Blok Lampiran Berkas Offline (/file — simpan PDF/dokumen ke IndexedDB blobs + unduh/buka)
  */
 
-import { docEl, ensureCaret, caretEnd, curBlock } from './caret.js?v=20261211132645';
-import { makeBlock, blockToHtml, elToBlock, duplicateBlock, newBlockId } from '../note-model.js?v=20261211132645';
-import { setBlock, setCallout, moveBlock, pastikanKolomAkhir, renumber } from './blocks.js?v=20261211132645';
-import { openPop, closeAll } from '../menus/pop.js?v=20261211132645';
-import { refresh, saveNow } from './cleanup.js?v=20261211132645';
-import { snap } from './history.js?v=20261211132645';
-import { simpanBlob, ambilBlob, ukuranTerbaca } from '../../core/blobs.js?v=20261211132645';
-import { state } from '../../core/store.js?v=20261211132645';
-import { modeBacaBerlaku } from '../mode-baca.js?v=20261211132645';
-import { toast } from '../../core/toast.js?v=20261211132645';
-import { esc } from '../../core/dom.js?v=20261211132645';
-import { bersihKutipan, tanggalDiambil, escHtml } from '../tautan-murni.js?v=20261211132645';
-import { t as tr } from '../../core/i18n.js?v=20261211132645';
-import { muatPenampilPdf } from '../lazy-loader.js?v=20261211132645';
+import { docEl, ensureCaret, caretEnd, curBlock } from './caret.js?v=20261211135015';
+import { makeBlock, blockToHtml, elToBlock, duplicateBlock, newBlockId } from '../note-model.js?v=20261211135015';
+import { setBlock, setCallout, moveBlock, pastikanKolomAkhir, renumber } from './blocks.js?v=20261211135015';
+import { openPop, closeAll } from '../menus/pop.js?v=20261211135015';
+import { refresh, saveNow } from './cleanup.js?v=20261211135015';
+import { snap } from './history.js?v=20261211135015';
+import { simpanBlob, ambilBlob, ukuranTerbaca } from '../../core/blobs.js?v=20261211135015';
+import { state } from '../../core/store.js?v=20261211135015';
+import { modeBacaBerlaku } from '../mode-baca.js?v=20261211135015';
+import { toast } from '../../core/toast.js?v=20261211135015';
+import { esc } from '../../core/dom.js?v=20261211135015';
+import { bersihKutipan, tanggalDiambil, escHtml } from '../tautan-murni.js?v=20261211135015';
+import { t as tr } from '../../core/i18n.js?v=20261211135015';
+import { muatPenampilPdf } from '../lazy-loader.js?v=20261211135015';
 
 const SIMBOL_MATH = {
   '\\alpha': 'α', '\\beta': 'β', '\\gamma': 'γ', '\\delta': 'δ', '\\epsilon': 'ε',
@@ -664,10 +664,10 @@ export function bindBlokGenerasiBaru() {
       const k = qk.dataset.qk;
       if (k === 'jam') sisipCapJamSekarang();
       else if (k === 'calc') {
-        import('../alat-cerdas.js?v=20261211132645').then(m => m.cobaHitungInlineSekarang(true));
+        import('../alat-cerdas.js?v=20261211135015').then(m => m.cobaHitungInlineSekarang(true));
       }
       else if (k === 'teks') {
-        import('../alat-cerdas.js?v=20261211132645').then(m => m.bukaAlatTeksPintar());
+        import('../alat-cerdas.js?v=20261211135015').then(m => m.bukaAlatTeksPintar());
       }
       else if (k === 'blok') bukaMenuAksiBlok();
     }

@@ -1,5 +1,5 @@
 /* Perpindahan layar. Modul mendaftarkan view-nya lewat registerViews(). */
-import { t as tr } from './i18n.js?v=20261211132645';
+import { t as tr } from './i18n.js?v=20261211135015';
 
 const views  = {};
 const titles = {};

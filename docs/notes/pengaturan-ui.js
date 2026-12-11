@@ -2,26 +2,26 @@
    Diekstrak dari docs/notes/index.js (Gelombang 2); modul berat (data-io.js,
    fitur-lanjutan-ui.js, sinkronisasi-ui.js) dimuat on-demand lewat lazy-loader. */
 
-import { cur, go } from '../core/router.js?v=20261211132645';
-import { state, sinkronWelcome } from '../core/store.js?v=20261211132645';
-import { esc } from '../core/dom.js?v=20261211132645';
-import { toast } from '../core/toast.js?v=20261211132645';
-import { pakaiRuang, ukuranTerbaca } from '../core/blobs.js?v=20261211132645';
-import { labelMode, toggle as toggleTema, setAk } from '../core/theme.js?v=20261211132645';
-import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261211132645';
-import { BISA_SEMBUNYI, MAKS_SEMATAN, prefs, tersembunyi, tersemat, toggleTampil, toggleSematan, setGetar } from './bar/prefs.js?v=20261211132645';
-import { renderBar as gambarBar } from './bar/render.js?v=20261211132645';
-import { bukaJendelaLog, setLogAktif, logAktif } from './log-ketik.js?v=20261211132645';
-import { aturPasangan } from './editor/pasangan.js?v=20261211132645';
-import { aturModeTempel } from './editor/tempel-mode.js?v=20261211132645';
-import { aturSaranTugas } from './editor/auto-tugas.js?v=20261211132645';
-import { aturMutu, opsiMutu } from './mutu-gambar.js?v=20261211132645';
-import { muatMutuGambar } from './views/misc.js?v=20261211132645';
-import { openPop, closeAll } from './menus/pop.js?v=20261211132645';
-import { punyaKunci, terlihat as catatanTerlihat } from './kunci.js?v=20261211132645';
-import { bukaPemeriksaanVault, bukaPusatLampiran } from './vault-tools-ui.js?v=20261211132645';
-import { namaBerkasAman, unduh } from './berkas-unduh.js?v=20261211132645';
-import { muatDataIo, muatFiturLanjutan, muatSinkronisasi } from './lazy-loader.js?v=20261211132645';
+import { cur, go } from '../core/router.js?v=20261211135015';
+import { state, sinkronWelcome } from '../core/store.js?v=20261211135015';
+import { esc } from '../core/dom.js?v=20261211135015';
+import { toast } from '../core/toast.js?v=20261211135015';
+import { pakaiRuang, ukuranTerbaca } from '../core/blobs.js?v=20261211135015';
+import { labelMode, toggle as toggleTema, setAk } from '../core/theme.js?v=20261211135015';
+import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261211135015';
+import { BISA_SEMBUNYI, MAKS_SEMATAN, prefs, tersembunyi, tersemat, toggleTampil, toggleSematan, setGetar } from './bar/prefs.js?v=20261211135015';
+import { renderBar as gambarBar } from './bar/render.js?v=20261211135015';
+import { bukaJendelaLog, setLogAktif, logAktif } from './log-ketik.js?v=20261211135015';
+import { aturPasangan } from './editor/pasangan.js?v=20261211135015';
+import { aturModeTempel } from './editor/tempel-mode.js?v=20261211135015';
+import { aturSaranTugas } from './editor/auto-tugas.js?v=20261211135015';
+import { aturMutu, opsiMutu } from './mutu-gambar.js?v=20261211135015';
+import { muatMutuGambar } from './views/misc.js?v=20261211135015';
+import { openPop, closeAll } from './menus/pop.js?v=20261211135015';
+import { punyaKunci, terlihat as catatanTerlihat, setPengaturanAutoLock, pengaturanAutoLock } from './kunci.js?v=20261211135015';
+import { bukaPemeriksaanVault, bukaPusatLampiran } from './vault-tools-ui.js?v=20261211135015';
+import { namaBerkasAman, unduh } from './berkas-unduh.js?v=20261211135015';
+import { muatDataIo, muatFiturLanjutan, muatSinkronisasi } from './lazy-loader.js?v=20261211135015';
 
 /* Halaman Pengaturan: daftar kontrol bar + saklar getar + ruang terpakai. */
 export function isiPengaturan() {
@@ -146,10 +146,17 @@ async function terapkanImporTertunda(mode, resolutions = {}) {
 }
 
 export function bindPengaturanDanData() {
-  /* ganti bahasa & mode tempel */
+  /* ganti bahasa, mode tempel, & auto-lock */
   document.addEventListener('change', async e => {
     const mt = e.target.closest('[data-tempel-mode]');
     if (mt) { aturModeTempel(mt.value); return; }
+
+    const al = e.target.closest('[data-autolock-menit]');
+    if (al) {
+      const baru = setPengaturanAutoLock({ menit: Number(al.value) });
+      toast(baru.menit ? tr('Kunci otomatis: {n} menit', { n: baru.menit }) : tr('Kunci otomatis dimatikan'));
+      return;
+    }
 
     const inp = e.target.closest ? e.target.closest('#impor-in') : null;
     if (inp && inp.files && inp.files[0]) {
@@ -213,6 +220,14 @@ export function bindPengaturanDanData() {
       aturSaranTugas(aktif);
       st.classList.toggle('on', aktif);
       st.setAttribute('aria-checked', String(aktif));
+      return;
+    }
+    const alp = e.target.closest('[data-autolock-pindah]');
+    if (alp) {
+      const on = !pengaturanAutoLock().saatPindah;
+      setPengaturanAutoLock({ saatPindah: on });
+      alp.classList.toggle('on', on);
+      alp.setAttribute('aria-checked', String(on));
       return;
     }
     const ap = e.target.closest('[data-pasangan]');

@@ -1,23 +1,23 @@
 /* Layar pendukung modul catatan: cari, tag, sampah, arsip, pengaturan.
    Reminder & Tugas masih menunggu modulnya sendiri (tools/reminder,
    tools/tasks) — tombolnya bilang jujur, tidak pura-pura bekerja. */
-import { state } from '../../core/store.js?v=20261211132645';
-import { logAktif } from '../log-ketik.js?v=20261211132645';
-import { esc, stamp } from '../../core/dom.js?v=20261211132645';
-import { rowFor } from './row.js?v=20261211132645';
-import { semuaTag, tagUntukTampil } from '../tags.js?v=20261211132645';
-import { AK, akSekarang } from '../../core/theme.js?v=20261211132645';
-import { t as tr, bahasaSekarang, DAFTAR_BAHASA } from '../../core/i18n.js?v=20261211132645';
-import { tandaTag, WARNA_TAG } from '../label.js?v=20261211132645';
-import { terlihat } from '../kunci.js?v=20261211132645';
-import { pecahKueri, kataSorot, riwayatCari, cariPeringkat, labelOperator, cariBlokCocok } from '../cari.js?v=20261211132645';
-import { petaNamaRuang } from '../ruang.js?v=20261211132645';
-import { PILIHAN, mutuSekarang } from '../mutu-gambar.js?v=20261211132645';
-import { pengaturanPasangan } from '../editor/pasangan.js?v=20261211132645';
-import { modeTempel } from '../editor/tempel-mode.js?v=20261211132645';
-import { saranTugasAktif } from '../editor/auto-tugas.js?v=20261211132645';
-import { namaSekarang } from '../../home/nama.js?v=20261211132645';
-import { renderSimpanSaringanHtml } from '../saringan.js?v=20261211132645';
+import { state } from '../../core/store.js?v=20261211135015';
+import { logAktif } from '../log-ketik.js?v=20261211135015';
+import { esc, stamp } from '../../core/dom.js?v=20261211135015';
+import { rowFor } from './row.js?v=20261211135015';
+import { semuaTag, tagUntukTampil, pohonTag } from '../tags.js?v=20261211135015';
+import { AK, akSekarang } from '../../core/theme.js?v=20261211135015';
+import { t as tr, bahasaSekarang, DAFTAR_BAHASA } from '../../core/i18n.js?v=20261211135015';
+import { tandaTag, WARNA_TAG } from '../label.js?v=20261211135015';
+import { terlihat, pengaturanAutoLock } from '../kunci.js?v=20261211135015';
+import { pecahKueri, kataSorot, riwayatCari, cariPeringkat, labelOperator, cariBlokCocok } from '../cari.js?v=20261211135015';
+import { petaNamaRuang } from '../ruang.js?v=20261211135015';
+import { PILIHAN, mutuSekarang } from '../mutu-gambar.js?v=20261211135015';
+import { pengaturanPasangan } from '../editor/pasangan.js?v=20261211135015';
+import { modeTempel } from '../editor/tempel-mode.js?v=20261211135015';
+import { saranTugasAktif } from '../editor/auto-tugas.js?v=20261211135015';
+import { namaSekarang } from '../../home/nama.js?v=20261211135015';
+import { renderSimpanSaringanHtml } from '../saringan.js?v=20261211135015';
 
 /* Kueri pencarian terakhir — dibawa lintas render ulang layar, supaya
    pindah layar (atau aksi dari hasil cari) tidak menghapus ketikan. */
@@ -41,16 +41,22 @@ export function daftarTagHtml(q) {
     return `<p class="dm-kosong" style="padding:10px 2px">${
       qq ? tr('Tidak ada tag yang cocok dengan “{q}”.', { q: esc(q) })
          : tr('Belum ada tag')}</p>`;
-  const baris = isi.map(t => {
+  const hier = pohonTag(isi);
+  const baris = hier.map(t => {
     const pemakai = state.notes
       .filter(n => !n.deletedAt && terlihat(n) && tagUntukTampil(n).includes(t.nama))
       .slice(0, 2).map(n => n.title).filter(Boolean);
     const ket = `${tr('{n} catatan', { n: t.jumlah }) }` + (pemakai.length ? ' · ' + pemakai.join(' · ') : '');
-    return `<button class="row" data-tag="${esc(t.nama)}">
-      <span class="tag-dot" data-tt="${tandaTag(t.nama)}" style="--lc:${WARNA_TAG[tandaTag(t.nama)]}"></span>
-      <div class="row-b"><div class="row-t">#${esc(t.nama)}</div>
-      <div class="row-s" style="white-space:normal;line-height:1.45">${esc(ket)}</div></div>
-      <span class="row-m">${t.jumlah}</span></button>`;
+    const indent = t.kedalaman ? ` style="padding-left:${14 + t.kedalaman * 16}px"` : '';
+    const prefix = t.kedalaman ? '↳ ' : '';
+    return `<div class="tag-row-wrap"${indent}>
+      <button class="row" data-tag="${esc(t.nama)}" style="flex:1">
+        <span class="tag-dot" data-tt="${tandaTag(t.nama)}" style="--lc:${WARNA_TAG[tandaTag(t.nama)]}"></span>
+        <div class="row-b"><div class="row-t">${prefix}#${esc(t.nama)}</div>
+        <div class="row-s" style="white-space:normal;line-height:1.45">${esc(ket)}</div></div>
+        <span class="row-m">${t.jumlah}</span></button>
+      <button type="button" class="tag-mgr-btn" data-tag-kelola="${esc(t.nama)}" title="${esc(tr('Kelola tag (ganti nama / gabung / hapus)'))}" aria-label="${esc(tr('Kelola tag'))}">···</button>
+    </div>`;
   }).join('');
   return `<div class="card">${baris}</div>`;
 }
@@ -312,6 +318,24 @@ set:()=>{ const akPilih = akSekarang() || '';
   <div class="sec"><h2>${tr('Gambar')}</h2></div>
   <div class="card" style="margin-bottom:12px" id="mutu-gambar">${barisMutuGambar()}</div>
   <p class="note" style="padding:0 0 24px">${tr('Berlaku untuk gambar yang baru disisipkan; gambar yang sudah ada di catatan tidak diubah. GIF selalu disimpan apa adanya supaya animasinya tidak hilang.')}</p>
+  <div class="sec"><h2>${tr('Keamanan')}</h2></div>
+  <div class="card" style="margin-bottom:24px">
+    ${(() => {
+      const al = pengaturanAutoLock();
+      return `<div class="row"><div class="row-b"><div class="row-t">${tr('Kunci otomatis saat idle')}</div>
+        <div class="row-s">${tr('Kunci kembali catatan ber-PIN setelah tidak aktif')}</div></div>
+        <div class="lang-pilih"><select data-autolock-menit aria-label="${tr('Kunci otomatis saat idle')}">
+          <option value="0"${al.menit === 0 ? ' selected' : ''}>${tr('Mati')}</option>
+          <option value="1"${al.menit === 1 ? ' selected' : ''}>1 ${tr('menit')}</option>
+          <option value="5"${al.menit === 5 ? ' selected' : ''}>5 ${tr('menit')}</option>
+          <option value="15"${al.menit === 15 ? ' selected' : ''}>15 ${tr('menit')}</option>
+          <option value="30"${al.menit === 30 ? ' selected' : ''}>30 ${tr('menit')}</option>
+        </select></div></div>
+      <div class="row"><div class="row-b"><div class="row-t">${tr('Kunci saat pindah aplikasi')}</div>
+        <div class="row-s">${tr('Kunci segera saat berpindah tab atau keluar ke latar belakang')}</div></div>
+        <button type="button" class="sw${al.saatPindah ? ' on' : ''}" data-autolock-pindah role="switch" aria-checked="${al.saatPindah}"><span></span></button></div>`;
+    })()}
+  </div>
   <div class="sec"><h2>${tr('Data')}</h2></div>
   <div class="card">
     <div class="row"><div class="row-b"><div class="row-t">${tr('Kesehatan vault')}</div><div class="row-s">${tr('Temukan judul ganda, catatan kosong, dan wikilink tanpa sasaran tanpa mengubah data.')}</div></div><button type="button" class="btn btn-sec" data-vault-health>${tr('Periksa')}</button></div>

@@ -4,20 +4,20 @@
    yang dihapus ada di Sampah. Daftar utama bisa difilter per tag lewat
    chip tag (klik tag di mana pun = buka daftar dengan filter itu),
    per ruang, per saringan, atau langsung lewat kolom pencarian cepat inline. */
-import { state } from '../../core/store.js?v=20261211132645';
-import { esc, tglHari } from '../../core/dom.js?v=20261211132645';
-import { rowFor } from './row.js?v=20261211132645';
-import { stt } from './data.js?v=20261211132645';
-import { tagDariIsi } from '../tags.js?v=20261211132645';
-import { excerptOf } from '../note-model.js?v=20261211132645';
-import { urutkanCatatan, namaUrut, urutSekarang } from '../urut.js?v=20261211132645';
-import { judulJurnalHari } from '../harian.js?v=20261211132645';
-import { terlihat } from '../kunci.js?v=20261211132645';
-import { daftarRuang, ruangAktif, turunanRuang, modeTampilDaftar } from '../ruang.js?v=20261211132645';
-import { t as tr } from '../../core/i18n.js?v=20261211132645';
-import { renderSaringanBarHtml, saringCatatan, saringanAktif } from '../saringan.js?v=20261211132645';
-import { renderKilasBalikHtml } from '../kilas-balik.js?v=20261211132645';
-import { AMBANG_VIRTUAL, renderKartuVirtualHtml, lepaskanDaftarVirtual } from '../daftar-virtual.js?v=20261211132645';
+import { state } from '../../core/store.js?v=20261211135015';
+import { esc, tglHari } from '../../core/dom.js?v=20261211135015';
+import { rowFor } from './row.js?v=20261211135015';
+import { stt } from './data.js?v=20261211135015';
+import { tagDariIsi, cocokTagHierarki } from '../tags.js?v=20261211135015';
+import { excerptOf } from '../note-model.js?v=20261211135015';
+import { urutkanCatatan, namaUrut, urutSekarang } from '../urut.js?v=20261211135015';
+import { judulJurnalHari } from '../harian.js?v=20261211135015';
+import { terlihat } from '../kunci.js?v=20261211135015';
+import { daftarRuang, ruangAktif, turunanRuang, modeTampilDaftar } from '../ruang.js?v=20261211135015';
+import { t as tr } from '../../core/i18n.js?v=20261211135015';
+import { renderSaringanBarHtml, saringCatatan, saringanAktif } from '../saringan.js?v=20261211135015';
+import { renderKilasBalikHtml } from '../kilas-balik.js?v=20261211135015';
+import { AMBANG_VIRTUAL, renderKartuVirtualHtml, lepaskanDaftarVirtual } from '../daftar-virtual.js?v=20261211135015';
 
 /* ── Cache ringan pembersihan HTML untuk to-do (mencegah regex ulang) ── */
 const _polosCache = new Map();
@@ -136,10 +136,9 @@ function cocokKueriDaftar(n, kata) {
    dibaca: cukup cache `tags`-nya (catatan dikunci setelah tag ditulis,
    jadi cache-nya sudah akurat; isi tetap tak tersentuh). */
 function punyaTag(n, tag) {
-  const t = tag.toLowerCase();
-  if ((n.tags || []).some(x => x.toLowerCase() === t)) return true;
+  if ((n.tags || []).some(x => cocokTagHierarki(x, tag))) return true;
   if (!terlihat(n)) return false;
-  return tagDariIsi(n).some(x => x.toLowerCase() === t);
+  return tagDariIsi(n).some(x => cocokTagHierarki(x, tag));
 }
 
 const overline = teks => `<div class="overline" style="margin:0 0 8px">${teks}</div>`;
@@ -347,6 +346,7 @@ export const notesView = () => {
       }).join('');
     })()}
     <button type="button" class="ruang-pill ruang-add" data-ruang-tambah title="${tr('Buat ruang / folder baru')}">+ ${tr('Ruang')}</button>
+    ${ruangList.length ? `<button type="button" class="ruang-pill ruang-add" data-ruang-kelola title="${tr('Kelola pohon ruang')}">${tr('Kelola')}</button>` : ''}
   </div>
   ${semuaAktif.length ? `<div class="nq-bar" role="search">
     <svg class="ico nq-ico" aria-hidden="true"><use href="#i-search"/></svg>

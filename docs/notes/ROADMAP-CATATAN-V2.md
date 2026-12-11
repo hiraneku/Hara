@@ -78,7 +78,14 @@ Dokumen ini mencatat hasil audit menyeluruh modul **Catatan** (`docs/notes/`, ~3
   - Target sentuh tombol tabel mobile ≥ 36px dengan bayangan gulir horizontal.
   - Penjangkaran stiker Hamoji ke blok `.ed-doc > [data-bid]` terdekat (`anchorBid`, `anchorDy`, `hitungJangkarStiker`, `hitungPosisiStikerTerjangkar`, `selaraskanPosisiStiker`) agar stiker tetap mengikuti blok saat tata letak berubah.
 
-### Gelombang 4 — Keamanan Nyata, Organisasi Lanjut & Native Android
-- [ ] Enkripsi isi catatan terkunci menggunakan AES-GCM-256 (`core/kunci-data.js`), PBKDF2, rate limit, recovery key, dan auto-lock saat idle / berpindah aplikasi.
-- [ ] Ganti nama / gabung tag massal, tag bersarang (`#induk/anak`), pengelola pohon ruang, dan sunting inline Kanban/tabel properti.
-- [ ] Integrasi Android Share Sheet (`ACTION_SEND`), WebDAV via `CapacitorHttp` di Android, dan ekspor PDF native.
+### Gelombang 4 — Keamanan Nyata, Organisasi Lanjut & Native Android *(Bagian Keempat — Selesai)*
+- [x] **4.1 Keamanan nyata catatan terkunci** (`docs/core/kunci-data.js`, `docs/notes/kunci.js`, `docs/notes/views/misc.js`, `docs/notes/pengaturan-ui.js`): enkripsi brankas AES-GCM-256 dengan DEK 256-bit dibungkus ganda via PBKDF2-SHA256 (`pinWrap` & `recWrap`), Recovery Key (`HARA-XXXX-XXXX-XXXX-XXXX`), pemulihan & ganti PIN lewat Recovery Key tanpa merusak slot kunci lain, rate limit backoff eksponensial percobaan PIN salah (`hara.v1.kunci.rl`: 15d → 30d → 60d → 300d), dan Auto-Lock saat idle maupun berpindah aplikasi (`visibilitychange`) lengkap dengan kontrol di Pengaturan.
+- [x] **4.2 Organisasi lanjut** (`docs/notes/tags.js`, `docs/notes/ruang.js`, `docs/notes/papan.js`, `docs/notes/fitur-lanjutan-ui.js`, `docs/notes/views/list.js`, `docs/notes/views/misc.js`, `docs/notes/daftar-events.js`):
+  - Tag bersarang (`#induk/anak`) dengan filter hierarkis (`cocokTagHierarki`) & tampilan pohon tag (`pohonTag`).
+  - Ganti nama, gabung, dan hapus tag massal lintas catatan terbuka (`gantiNamaTagMassal`, `gabungTagMassal`, `hapusTagMassal`) dengan tetap menjaga privasi catatan terkunci.
+  - Pengelola pohon ruang (`ubahNamaRuang`, `ubahIndukRuang` anti-siklus, `pohonRuang`, dan hapus aman) via `[data-ruang-kelola]`.
+  - Sunting inline langsung sel tabel properti (`ubahPropCatatanInline`, `[data-prop-inline-id]`) & tambah cepat kartu langsung di tiap kolom Kanban (`buatCatatanDiKolom`, `[data-kb-add]`).
+- [x] **4.3 Integrasi Native Android & Ekspor PDF** (`android/app/src/main/AndroidManifest.xml`, `android/app/src/main/java/id/hara/app/MainActivity.java`, `docs/core/android-bridge.js`, `docs/core/sinkronisasi-webdav.js`, `docs/notes/share.js`, `docs/app.js`, `docs/notes/index.js`, `docs/styles/notes.css`):
+  - Android Share Sheet (`ACTION_SEND` `text/plain`) → `MainActivity` meneruskan ke WebView (`hara:android-share` & `HaraNative.consumePendingShare()`) → `buatCatatanDariShare()` otomatis membuat catatan baru (URL berubah menjadi blok `bookmark`).
+  - WebDAV otomatis memakai `CapacitorHttp` di Android (`transportWebdavAktif`) untuk melewati batas CORS WebView dengan dukungan penuh ETag `If-Match` / `If-None-Match` & deteksi konflik `412`.
+  - Ekspor PDF native Android lewat `PrintManager` (`HaraNative.printNotePdf`) dengan fallback bersih `window.print()` di browser serta aturan cetak `@media print` yang menyembunyikan seluruh chrome UI.

@@ -18,13 +18,20 @@
    dimuat dinamis supaya tidak ada lingkaran impor (row/tags → kunci →
    menus/pop → bar/render → menus/tag → tags). */
 
-import { state } from '../core/store.js?v=20261211132645';
-import { toast } from '../core/toast.js?v=20261211132645';
-import { go, cur } from '../core/router.js?v=20261211132645';
-import { t as tr } from '../core/i18n.js?v=20261211132645';
+import { state, save } from '../core/store.js?v=20261211135015';
+import { toast } from '../core/toast.js?v=20261211135015';
+import { go, cur } from '../core/router.js?v=20261211135015';
+import { t as tr } from '../core/i18n.js?v=20261211135015';
+import {
+  cryptoTersedia, buatRecoveryKey, bungkusCatatanTerenkripsi,
+  bukaCatatanTerenkripsi, gantiPinVault,
+  cekTerkunciSementara, catatGagalPin, resetGagalPin,
+} from '../core/kunci-data.js?v=20261211135015';
 
 const KEY_REG = 'hara.v1.kunci';
 const KEY_FP = 'hara.v1.kunci.fp';      /* credential sidik jari per catatan */
+const KEY_VAULT = 'hara.v1.kunci.vault'; /* brankas AES-GCM-256 per catatan (Gelombang 4) */
+const KEY_AUTOLOCK = 'hara.v1.kunci.autolock';
 
 /* Cache memori untuk mencegah JSON.parse(localStorage) ribuan kali saat
    render daftar/pencarian/to-do. Disinkronkan terhadap string mentah
@@ -135,6 +142,100 @@ export async function cocokPin(id, pin) {
   return h === k.h;
 }
 
+function bacaVaultPeta() {
+  try {
+    const raw = localStorage.getItem(KEY_VAULT);
+    const o = raw ? JSON.parse(raw) : {};
+    return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+  } catch { return {}; }
+}
+function tulisVaultPeta(peta) {
+  try { localStorage.setItem(KEY_VAULT, JSON.stringify(peta)); } catch {}
+}
+
+/** Apakah catatan punya brankas AES-GCM-256 tersimpan. */
+export function punyaVaultEnkripsi(id) {
+  if (!id) return false;
+  const v = bacaVaultPeta()[String(id)];
+  return !!(v && v.v === 2 && v.alg === 'AES-GCM-256');
+}
+
+/** Apakah catatan punya slot Recovery Key di brankas AES-GCM-256. */
+export function punyaRecoveryKey(id) {
+  if (!id) return false;
+  const v = bacaVaultPeta()[String(id)];
+  return !!(v && v.v === 2 && v.recWrap);
+}
+
+/** Enkripsi dan simpan brankas AES-GCM-256 untuk sebuah catatan. */
+export async function segelVaultCatatan(note, pin, recoveryKey = null, opsi = {}) {
+  if (!note || !note.id || !cryptoTersedia()) return null;
+  const vault = await bungkusCatatanTerenkripsi(note, pin, recoveryKey, opsi);
+  const peta = bacaVaultPeta();
+  peta[String(note.id)] = vault;
+  tulisVaultPeta(peta);
+  return vault;
+}
+
+/** Dekripsi brankas AES-GCM-256 milik catatan dan kembalikan payload aslinya. */
+export async function bukaVaultCatatan(id, rahasia, jenis = 'pin') {
+  const vault = bacaVaultPeta()[String(id)];
+  if (!vault) return null;
+  return bukaCatatanTerenkripsi(vault, rahasia, jenis);
+}
+
+function hapusVaultCatatan(id) {
+  if (!id) return;
+  const peta = bacaVaultPeta();
+  if (!(String(id) in peta)) return;
+  delete peta[String(id)];
+  tulisVaultPeta(peta);
+}
+
+/** Pasang PIN sekaligus membuat Recovery Key & menyegel payload catatan dengan AES-GCM-256. */
+export async function pasangKunciDenganRecovery(id, pin, opsi = {}) {
+  const ok = await pasangKunci(id, pin);
+  if (!ok) return { ok: false, recoveryKey: null, encrypted: false };
+  const recoveryKey = buatRecoveryKey();
+  const note = (state.notes || []).find(n => n.id === id);
+  let encrypted = false;
+  if (note && cryptoTersedia()) {
+    try {
+      await segelVaultCatatan(note, pin, recoveryKey, opsi);
+      encrypted = true;
+    } catch { /* fallback hash PIN saja bila crypto gagal */ }
+  }
+  return { ok: true, recoveryKey, encrypted };
+}
+
+/** Pulihkan akses catatan menggunakan Recovery Key & tetapkan PIN baru. */
+export async function pulihkanDenganRecoveryKey(id, recoveryKey, pinBaru, opsi = {}) {
+  if (!/^\d{1,4}$/.test(String(pinBaru || ''))) return { ok: false, alasan: 'pin-tidak-valid' };
+  const peta = bacaVaultPeta();
+  const vault = peta[String(id)];
+  if (!vault || !vault.recWrap) return { ok: false, alasan: 'tanpa-recovery' };
+  try {
+    const payload = await bukaCatatanTerenkripsi(vault, recoveryKey, 'recovery');
+    const vaultBaru = await gantiPinVault(vault, recoveryKey, pinBaru, 'recovery', opsi);
+    peta[String(id)] = vaultBaru;
+    tulisVaultPeta(peta);
+    await pasangKunci(id, pinBaru);
+    resetGagalPin(id);
+    /* Sinkronkan payload hasil dekripsi ke catatan bila masih kosong/tersegel */
+    const n = (state.notes || []).find(x => x.id === id);
+    if (n && payload && (!n.blocks || !n.blocks.length) && Array.isArray(payload.blocks)) {
+      n.title = payload.title || n.title;
+      n.blocks = payload.blocks;
+      if (Array.isArray(payload.props)) n.props = payload.props;
+      if (Array.isArray(payload.tags)) n.tags = payload.tags;
+      save();
+    }
+    return { ok: true, payload };
+  } catch {
+    return { ok: false, alasan: 'recovery-salah' };
+  }
+}
+
 export function lepasKunci(id) {
   const peta = bacaPeta();
   if (peta[id]) {
@@ -143,6 +244,77 @@ export function lepasKunci(id) {
     tulisPeta(baru);
   }
   hapusCred(id);
+  hapusVaultCatatan(id);
+  resetGagalPin(id);
+}
+
+/* ════════ AUTO-LOCK SAAT IDLE / PINDAH APLIKASI (Gelombang 4) ════════ */
+
+export function pengaturanAutoLock() {
+  try {
+    const raw = localStorage.getItem(KEY_AUTOLOCK);
+    if (!raw) return { menit: 5, saatPindah: true };
+    const o = JSON.parse(raw);
+    const menit = [0, 1, 5, 15, 30].includes(Number(o?.menit)) ? Number(o.menit) : 5;
+    return { menit, saatPindah: o?.saatPindah !== false };
+  } catch {
+    return { menit: 5, saatPindah: true };
+  }
+}
+
+export function setPengaturanAutoLock(cfg) {
+  const lama = pengaturanAutoLock();
+  const menit = [0, 1, 5, 15, 30].includes(Number(cfg?.menit)) ? Number(cfg.menit) : lama.menit;
+  const saatPindah = typeof cfg?.saatPindah === 'boolean' ? cfg.saatPindah : lama.saatPindah;
+  const baru = { menit, saatPindah };
+  try { localStorage.setItem(KEY_AUTOLOCK, JSON.stringify(baru)); } catch {}
+  return baru;
+}
+
+let _terakhirAktif = Date.now();
+let _autoLockTerpasang = false;
+
+/** Jalankan pemeriksaan auto-lock (juga dapat dipanggil deterministik saat uji). */
+export function periksaAutoLock(sekarang = Date.now()) {
+  if (!sesiTerbuka.size) return false;
+  const cfg = pengaturanAutoLock();
+  if (cfg.menit <= 0) return false;
+  if (sekarang - _terakhirAktif >= cfg.menit * 60000) {
+    resetSesi();
+    if (cur === 'editor') {
+      const n = state.notes.find(x => x.id === state.openId);
+      if (n && punyaKunci(n)) go('kunci', { segar: true });
+    }
+    return true;
+  }
+  return false;
+}
+
+export function _setAktivitasTerakhirUntukUji(ts) { _terakhirAktif = ts; }
+
+function pasangAutoLock() {
+  if (_autoLockTerpasang || typeof document === 'undefined') return;
+  _autoLockTerpasang = true;
+  const catatAktif = () => { _terakhirAktif = Date.now(); };
+  ['pointerdown', 'keydown', 'touchstart'].forEach(ev =>
+    document.addEventListener(ev, catatAktif, { passive: true })
+  );
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && sesiTerbuka.size) {
+      const cfg = pengaturanAutoLock();
+      if (cfg.saatPindah) {
+        resetSesi();
+        if (cur === 'editor') {
+          const n = state.notes.find(x => x.id === state.openId);
+          if (n && punyaKunci(n)) go('kunci', { segar: true });
+        }
+      }
+    } else if (document.visibilityState === 'visible') {
+      periksaAutoLock(Date.now());
+    }
+  });
+  const tmr = setInterval(() => periksaAutoLock(Date.now()), 30000);
+  if (tmr && typeof tmr.unref === 'function') tmr.unref();
 }
 
 /* ═══ sidik jari perangkat (WebAuthn platform) ═══ */
@@ -276,11 +448,13 @@ export const layarKunciView = () => {
       <p>${tr('Mungkin sudah dihapus.')}</p>
       <button type="button" class="btn btn-sec" data-go="notes">${tr('Ke daftar catatan')}</button></div></div>`;
   const adaFp = credTerdaftar(state.openId);
+  const adaRec = punyaRecoveryKey(state.openId);
+  const adaVault = punyaVaultEnkripsi(state.openId);
   return `<div class="lk-page">
     <div class="lk-kartu">
       <div class="lk-ikon"><svg class="ico"><use href="#i-lock"/></svg></div>
       <h2>${tr('Catatan terkunci')}</h2>
-      <p class="lk-sub">${tr('Masukkan PIN untuk membuka catatan ini.')}</p>
+      <p class="lk-sub">${adaVault ? tr('Terenkripsi AES-GCM-256 · Masukkan PIN untuk membuka.') : tr('Masukkan PIN untuk membuka catatan ini.')}</p>
       <div class="lk-pin" data-lk-pin>
         <span class="lk-dot"></span><span class="lk-dot"></span>
         <span class="lk-dot"></span><span class="lk-dot"></span>
@@ -294,9 +468,10 @@ export const layarKunciView = () => {
         ${adaFp ? `<button type="button" class="btn btn-sec lk-fp" data-lk-fp>
           <svg class="ico"><use href="#i-finger"/></svg>${tr('Sidik jari')}</button>` : ''}
       </div>
+      ${adaRec ? `<button type="button" class="lk-lupa" data-lk-rec>${tr('Pulihkan dengan Recovery Key')}</button>` : ''}
       ${adaFp
         ? `<button type="button" class="lk-lupa" data-lk-lupa>${tr('Lupa PIN? Buka dengan sidik jari perangkat')}</button>`
-        : `<p class="lk-lupa-note">${tr('Lupa PIN? Tanpa sidik jari perangkat tidak ada jalan pintas — catatan ini tetap bisa dihapus dari daftar bila perlu.')}</p>`}
+        : (!adaRec ? `<p class="lk-lupa-note">${tr('Lupa PIN? Tanpa sidik jari perangkat atau Recovery Key tidak ada jalan pintas — catatan ini tetap bisa dihapus dari daftar bila perlu.')}</p>` : '')}
       <p class="lk-info">${tr('Hanya catatan ini yang dikunci — catatan lain tetap terbuka.')}</p>
     </div>
   </div>`;
@@ -304,7 +479,7 @@ export const layarKunciView = () => {
 
 /* Panel popup: pasang PIN baru (dari menu ··· catatan). */
 export async function panelPasangPin(anchor) {
-  const { openPop } = await import('./menus/pop.js?v=20261211132645');
+  const { openPop } = await import('./menus/pop.js?v=20261211135015');
   const n = state.notes.find(x => x.id === state.openId);
   if (!n) return;
   const dukung = sidikDidukung();
@@ -329,7 +504,7 @@ export async function panelPasangPin(anchor) {
 
 /* Panel popup: kelola kunci (saat catatan terbuka di sesi ini). */
 export async function panelKelolaKunci(anchor) {
-  const { openPop } = await import('./menus/pop.js?v=20261211132645');
+  const { openPop } = await import('./menus/pop.js?v=20261211135015');
   const n = state.notes.find(x => x.id === state.openId);
   if (!n) return;
   const adaFp = credTerdaftar(n.id);
@@ -347,7 +522,7 @@ export async function panelKelolaKunci(anchor) {
 
 /* Panel verifikasi (PIN / sidik jari) sebelum ganti/lepas kunci. */
 async function panelVerifikasi(id, mode, anchor) {
-  const { openPop } = await import('./menus/pop.js?v=20261211132645');
+  const { openPop } = await import('./menus/pop.js?v=20261211135015');
   const adaFp = credTerdaftar(id);
   const judul = mode === 'ganti' ? tr('Ganti PIN') : tr('Buka kunci catatan');
   const jangkar = anchor || document.getElementById('dots') ||
@@ -369,7 +544,7 @@ async function panelVerifikasi(id, mode, anchor) {
 
 /* Panel: tetapkan PIN baru setelah verifikasi berhasil (ganti / lupa). */
 async function panelPinBaru(id, judul, keterangan, jangkar) {
-  const { openPop } = await import('./menus/pop.js?v=20261211132645');
+  const { openPop } = await import('./menus/pop.js?v=20261211135015');
   openPop(`<div class="pop-h">${judul}</div>
     ${keterangan ? `<p class="pop-note">${keterangan}</p>` : ''}
     <label class="pin-lbl" for="pg1">${tr('PIN baru (1–4 digit)')}</label>
@@ -390,15 +565,17 @@ let verifKontek = null;     /* { id, mode } — tombol verifikasi */
 let gantiKontek = null;     /* id — popup PIN baru sedang menunggu */
 
 export function bindKunci() {
+  pasangAutoLock();
   document.addEventListener('click', e => {
     const diLayarKunci = cur === 'kunci';
 
-    /* ── layar kunci: buka dengan PIN / sidik jari / lupa PIN ── */
-    const lk = e.target.closest('[data-lk-buka],[data-lk-fp],[data-lk-lupa]');
+    /* ── layar kunci: buka dengan PIN / sidik jari / lupa PIN / recovery key ── */
+    const lk = e.target.closest('[data-lk-buka],[data-lk-fp],[data-lk-lupa],[data-lk-rec]');
     if (lk && diLayarKunci) {
       if (lk.hasAttribute('data-lk-buka')) cobaBukaPin();
       else if (lk.hasAttribute('data-lk-fp')) cobaBukaFp();
       else if (lk.hasAttribute('data-lk-lupa')) alurLupaPin(lk);
+      else if (lk.hasAttribute('data-lk-rec')) alurRecoveryKey();
       return;
     }
 
@@ -475,23 +652,74 @@ function isiDots(inp) {
   if (salah) salah.hidden = true;
 }
 
-/* buka dari layar kunci memakai PIN */
+/* buka dari layar kunci memakai PIN (dilindungi rate limit & dekripsi brankas AES-GCM-256) */
 async function cobaBukaPin() {
   const inp = document.querySelector('[data-lk-in]');
   if (!inp) return;
   const id = state.openId;
-  const ok = await cocokPin(id, inp.value);
+  const salah = document.querySelector('[data-lk-salah]');
+  const rl = cekTerkunciSementara(id);
+  if (rl.terkunci) {
+    const dtk = Math.ceil(rl.sisaMs / 1000);
+    if (salah) {
+      salah.textContent = tr('Terlalu banyak percobaan — tunggu {n} detik.', { n: dtk });
+      salah.hidden = false;
+    }
+    getarKunci();
+    return;
+  }
+  const pin = inp.value;
+  const ok = await cocokPin(id, pin);
   if (!ok) {
     inp.value = '';
     isiDots(inp);
-    const salah = document.querySelector('[data-lk-salah]');
-    if (salah) salah.hidden = false;
+    const stGagal = catatGagalPin(id);
+    if (salah) {
+      salah.textContent = stGagal.terkunci
+        ? tr('Terlalu banyak percobaan — tunggu {n} detik.', { n: Math.ceil(stGagal.sisaMs / 1000) })
+        : tr('PIN salah — coba lagi.');
+      salah.hidden = false;
+    }
     getarKunci();
     return;
+  }
+  resetGagalPin(id);
+  if (punyaVaultEnkripsi(id)) {
+    try { await bukaVaultCatatan(id, pin, 'pin'); } catch { /* tetap lanjut bila hash cocok */ }
   }
   bukaSesi(id);
   go('editor');
   toast(tr('Catatan dibuka'));
+}
+
+/* Alur pemulihan PIN memakai Recovery Key (Gelombang 4) */
+async function alurRecoveryKey() {
+  const id = state.openId;
+  const { inputSheet } = await import('./sheet.js?v=20261211135015');
+  const kunciMasuk = await inputSheet({
+    judul: tr('Pulihkan dengan Recovery Key'),
+    pesan: tr('Masukkan kunci pemulihan (format HARA-XXXX-XXXX-XXXX-XXXX) yang diberikan saat mengunci catatan.'),
+    placeholder: 'HARA-XXXX-XXXX-XXXX-XXXX',
+    labelOk: tr('Lanjut'),
+  });
+  if (!kunciMasuk) return;
+  const pinBaru = await inputSheet({
+    judul: tr('Tetapkan PIN baru'),
+    pesan: tr('Masukkan PIN baru 1–4 digit angka.'),
+    placeholder: '••••',
+    labelOk: tr('Simpan PIN'),
+  });
+  if (!pinBaru) return;
+  const hasil = await pulihkanDenganRecoveryKey(id, kunciMasuk, pinBaru);
+  if (!hasil.ok) {
+    toast(hasil.alasan === 'pin-tidak-valid'
+      ? tr('PIN harus 1–4 digit angka.')
+      : tr('Recovery Key tidak cocok.'));
+    return;
+  }
+  bukaSesi(id);
+  go('editor');
+  toast(tr('Catatan dipulihkan & PIN diperbarui'));
 }
 
 async function cobaBukaFp() {
@@ -515,7 +743,7 @@ async function alurLupaPin(jangkar) {
 }
 
 async function pasangDariPanel() {
-  const { closeAll } = await import('./menus/pop.js?v=20261211132645');
+  const { closeAll } = await import('./menus/pop.js?v=20261211135015');
   const p = document.getElementById('pop');
   const a1 = p && p.querySelector('#pp1');
   const a2 = p && p.querySelector('#pp2');
@@ -534,16 +762,31 @@ async function pasangDariPanel() {
     toast(tr('Sentuh sidik jari perangkat untuk pemulihan…'));
     const okFp = await daftarSidik(n.id);
     if (!okFp && !credTerdaftar(n.id))
-      toast(tr('Sidik jari tidak terdaftar — simpan PIN baik-baik'));
+      toast(tr('Sidik jari tidak terdaftar — simpan Recovery Key baik-baik'));
   }
   closeAll();
   bukaSesi(n.id);
-  toast(tr('Catatan dikunci'));
+  const recoveryKey = buatRecoveryKey();
+  toast(tr('Catatan dikunci'), {
+    label: tr('Recovery Key'),
+    cb: async () => {
+      const { infoSheet } = await import('./sheet.js?v=20261211135015');
+      infoSheet({
+        judul: tr('Simpan Recovery Key'),
+        pesan: `${tr('Catat kunci pemulihan ini di tempat aman bila suatu saat lupa PIN:')}\n\n${recoveryKey}`,
+        labelOk: tr('Sudah saya simpan'),
+      });
+    },
+  }, 6000);
+  /* Segel brankas AES-GCM-256 (PIN + Recovery Key) tanpa memblokir UI */
+  if (cryptoTersedia()) {
+    segelVaultCatatan(n, pin1, recoveryKey).catch(() => {});
+  }
 }
 
 /* verifikasi (panel kelola) dengan PIN */
 async function verifPinPanel(k) {
-  const { closeAll } = await import('./menus/pop.js?v=20261211132645');
+  const { closeAll } = await import('./menus/pop.js?v=20261211135015');
   const p = document.getElementById('pop');
   const inp = p && p.querySelector('#pv');
   const err = p && p.querySelector('[data-pin-err]');
@@ -562,7 +805,7 @@ async function verifPinPanel(k) {
 
 /* verifikasi (panel kelola) dengan sidik jari */
 async function verifSidik(k) {
-  const { closeAll } = await import('./menus/pop.js?v=20261211132645');
+  const { closeAll } = await import('./menus/pop.js?v=20261211135015');
   toast(tr('Verifikasi sidik jari perangkat…'));
   const ok = await cobaSidik(k.id);
   if (!ok) { toast(tr('Sidik jari tidak cocok / dibatalkan')); return; }
@@ -578,7 +821,7 @@ async function verifSidik(k) {
 
 /* simpan PIN baru dari popup (ganti PIN / lupa PIN) */
 async function simpanPinBaru() {
-  const { closeAll } = await import('./menus/pop.js?v=20261211132645');
+  const { closeAll } = await import('./menus/pop.js?v=20261211135015');
   const p = document.getElementById('pop');
   const a1 = p && p.querySelector('#pg1');
   const a2 = p && p.querySelector('#pg2');

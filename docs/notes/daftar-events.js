@@ -1,29 +1,35 @@
 /* Delegasi interaksi daftar catatan, pencarian, templat (lazy), sampah,
    dan layar Tugas / Kalender. Diekstrak dari docs/notes/index.js (Gelombang 2). */
 
-import { cur, go } from '../core/router.js?v=20261211132645';
-import { toast } from '../core/toast.js?v=20261211132645';
-import { t as tr } from '../core/i18n.js?v=20261211132645';
-import { pasangMuatLebih, tambahBatasDaftar, setKueriDaftar, renderIsiDaftarNotes, toggleTodoDaftar } from './views/list.js?v=20261211132645';
-import { pasangDaftarVirtual } from './daftar-virtual.js?v=20261211132645';
-import { renderHasilCari, daftarTagHtml, setSaringTag, setKueriCari } from './views/misc.js?v=20261211132645';
+import { cur, go } from '../core/router.js?v=20261211135015';
+import { toast } from '../core/toast.js?v=20261211135015';
+import { t as tr } from '../core/i18n.js?v=20261211135015';
+import { pasangMuatLebih, tambahBatasDaftar, setKueriDaftar, renderIsiDaftarNotes, toggleTodoDaftar } from './views/list.js?v=20261211135015';
+import { pasangDaftarVirtual } from './daftar-virtual.js?v=20261211135015';
+import { renderHasilCari, daftarTagHtml, setSaringTag, setKueriCari } from './views/misc.js?v=20261211135015';
 import {
   tundaTodo, geserKalender, unduhIcs, imporIcs, toggleTodoDariDaftar,
   ubahLapisanKalender, ubahTampilanKalender, cariKalender, pilihBulanKalender, pilihTanggalTahun,
   bukaEditAcara, hapusAcaraKalender, simpanAcaraKalender, pindahAcaraKalender, isiPratinjauAcaraCepat,
   simpanBlokJadwal, hapusBlokJadwal, kecualikanKejadianKalender, terapkanTemplatAcara,
-} from './views/tugas.js?v=20261211132645';
-import { togglePengingatKalender, setPengingatDariKontrol, tanganiAksiBanner } from './kalender-pengingat.js?v=20261211132645';
-import { openPop, closeAll } from './menus/pop.js?v=20261211132645';
-import { pasangThumbDaftar } from './editor/image.js?v=20261211132645';
-import { pulihkanSampah, hapusPermanen, openNote, sematDariList, hapusNoteDariList, arsipNoteId } from './model.js?v=20261211132645';
-import { setUrut, menuUrut, namaUrut } from './urut.js?v=20261211132645';
-import { bukaJurnalHari, bukaJurnalTanggal, navigasiJurnal } from './harian.js?v=20261211132645';
-import { setRuangAktif, ruangAktif, tambahRuang, hapusRuang, toggleModeTampilDaftar } from './ruang.js?v=20261211132645';
-import { setTag, stt } from './views/data.js?v=20261211132645';
-import { simpanRiwayat, hapusRiwayat } from './cari.js?v=20261211132645';
-import { lompatKe } from './lompat-tautan.js?v=20261211132645';
-import { muatFiturLanjutan, muatStatistik, muatTemplat } from './lazy-loader.js?v=20261211132645';
+} from './views/tugas.js?v=20261211135015';
+import { togglePengingatKalender, setPengingatDariKontrol, tanganiAksiBanner } from './kalender-pengingat.js?v=20261211135015';
+import { openPop, closeAll } from './menus/pop.js?v=20261211135015';
+import { pasangThumbDaftar } from './editor/image.js?v=20261211135015';
+import { pulihkanSampah, hapusPermanen, openNote, sematDariList, hapusNoteDariList, arsipNoteId } from './model.js?v=20261211135015';
+import { setUrut, menuUrut, namaUrut } from './urut.js?v=20261211135015';
+import { bukaJurnalHari, bukaJurnalTanggal, navigasiJurnal } from './harian.js?v=20261211135015';
+import {
+  setRuangAktif, ruangAktif, tambahRuang, hapusRuang, toggleModeTampilDaftar,
+  pohonRuang, ubahNamaRuang, ubahIndukRuang,
+} from './ruang.js?v=20261211135015';
+import { gantiNamaTagMassal, gabungTagMassal, hapusTagMassal } from './tags.js?v=20261211135015';
+import { inputSheet, konfirmasiSheet } from './sheet.js?v=20261211135015';
+import { esc } from '../core/dom.js?v=20261211135015';
+import { setTag, stt } from './views/data.js?v=20261211135015';
+import { simpanRiwayat, hapusRiwayat } from './cari.js?v=20261211135015';
+import { lompatKe } from './lompat-tautan.js?v=20261211135015';
+import { muatFiturLanjutan, muatStatistik, muatTemplat } from './lazy-loader.js?v=20261211135015';
 
 let tambatTpl = null;
 let timerYakin = null;
@@ -51,6 +57,125 @@ function segarkanIsiDaftarCepat() {
   pasangThumbDaftar(body);
   pasangMuatLebih(muatLebihDaftar);
   pasangDaftarVirtual();
+}
+
+function bukaMenuKelolaTag(namaTag, anchor) {
+  if (!namaTag) return;
+  openPop(`
+    <div class="pop-h">#${esc(namaTag)}</div>
+    <button type="button" class="pop-i" data-tm-aksi="rename" data-tm-tag="${esc(namaTag)}">${esc(tr('Ganti nama tag massal'))}</button>
+    <button type="button" class="pop-i" data-tm-aksi="merge" data-tm-tag="${esc(namaTag)}">${esc(tr('Gabung ke tag lain'))}</button>
+    <button type="button" class="pop-i" data-tm-aksi="delete" data-tm-tag="${esc(namaTag)}" style="color:var(--danger)">${esc(tr('Hapus tag dari semua catatan'))}</button>
+  `, anchor);
+  const pop = document.getElementById('pop');
+  if (!pop) return;
+  const tangani = async e => {
+    const b = e.target.closest('[data-tm-aksi]');
+    if (!b) return;
+    pop.removeEventListener('click', tangani);
+    const aksi = b.dataset.tmAksi;
+    const tag = b.dataset.tmTag;
+    closeAll();
+    if (aksi === 'rename') {
+      const baru = await inputSheet({
+        judul: tr('Ganti nama tag massal'),
+        pesan: tr('Mengubah #{tag} (termasuk sub-tag) di semua catatan terbuka.', { tag }),
+        nilaiAwal: tag,
+        placeholder: 'induk/anak',
+        labelOk: tr('Ubah'),
+      });
+      if (!baru) return;
+      const n = gantiNamaTagMassal(tag, baru);
+      toast(n ? tr('{n} catatan diperbarui', { n }) : tr('Tidak ada perubahan'));
+      if (cur === 'tags') go('tags', { segar: true });
+    } else if (aksi === 'merge') {
+      const tujuan = await inputSheet({
+        judul: tr('Gabung tag'),
+        pesan: tr('Masukkan nama tag tujuan untuk menggabungkan #{tag}.', { tag }),
+        placeholder: 'tag-tujuan',
+        labelOk: tr('Gabung'),
+      });
+      if (!tujuan) return;
+      const n = gabungTagMassal(tag, tujuan);
+      toast(n ? tr('{n} catatan digabungkan', { n }) : tr('Tidak ada perubahan'));
+      if (cur === 'tags') go('tags', { segar: true });
+    } else if (aksi === 'delete') {
+      const ok = await konfirmasiSheet({
+        judul: tr('Hapus tag massal'),
+        pesan: tr('Hapus #{tag} dari semua catatan terbuka? Isi teks lain tidak ikut terhapus.', { tag }),
+        labelOk: tr('Hapus'),
+        bahaya: true,
+      });
+      if (!ok) return;
+      const n = hapusTagMassal(tag, true);
+      toast(n ? tr('Tag dihapus dari {n} catatan', { n }) : tr('Tidak ada perubahan'));
+      if (cur === 'tags') go('tags', { segar: true });
+    }
+  };
+  pop.addEventListener('click', tangani);
+}
+
+function bukaPengelolaRuang() {
+  const daftar = pohonRuang();
+  const opsiInduk = (kecualiId, pilihId) => {
+    const o = [`<option value="">${esc(tr('(Akar — tanpa induk)'))}</option>`];
+    for (const r of daftar) {
+      if (r.id === kecualiId) continue;
+      o.push(`<option value="${esc(r.id)}"${r.id === pilihId ? ' selected' : ''}>${esc(r.jalur)}</option>`);
+    }
+    return o.join('');
+  };
+  const isi = daftar.length
+    ? daftar.map(r => `<div class="rg-mgr-row" data-rgm-id="${esc(r.id)}" style="padding-left:${8 + r.kedalaman * 14}px">
+        <span class="rg-mgr-nm">${r.kedalaman ? '↳ ' : ''}${esc(r.nama)}</span>
+        <select class="rg-mgr-sel" data-rgm-induk="${esc(r.id)}" aria-label="${esc(tr('Induk ruang'))}">${opsiInduk(r.id, r.parentId || '')}</select>
+        <button type="button" class="btn btn-sec" data-rgm-ren="${esc(r.id)}" style="height:30px;padding:0 8px;font-size:12px">${esc(tr('Ubah'))}</button>
+        <button type="button" class="btn btn-sec" data-rgm-del="${esc(r.id)}" style="height:30px;padding:0 8px;font-size:12px;color:var(--danger)">${esc(tr('Hapus'))}</button>
+      </div>`).join('')
+    : `<p class="dm-kosong">${esc(tr('Belum ada ruang.'))}</p>`;
+
+  openPop(`<div class="rn-modal-box" style="max-width:540px;max-height:80vh;overflow:auto">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <h3 class="rn-modal-title">${esc(tr('Kelola pohon ruang'))}</h3>
+        <button type="button" class="iconbtn" data-pop-close style="width:28px;height:28px"><svg class="ico"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="rg-mgr-list">${isi}</div>
+    </div>`);
+  const pop = document.getElementById('pop');
+  if (!pop) return;
+  pop.onchange = e => {
+    const sel = e.target.closest('[data-rgm-induk]');
+    if (!sel) return;
+    const ok = ubahIndukRuang(sel.dataset.rgmInduk, sel.value || null);
+    if (!ok) toast(tr('Tidak bisa memindahkan ruang ke sub-ruangnya sendiri'));
+    else { toast(tr('Struktur ruang diperbarui')); go('notes'); }
+    bukaPengelolaRuang();
+  };
+  pop.onclick = async e => {
+    const ren = e.target.closest('[data-rgm-ren]');
+    if (ren) {
+      const id = ren.dataset.rgmRen;
+      const lama = daftar.find(x => x.id === id);
+      closeAll();
+      const baru = await inputSheet({
+        judul: tr('Ganti nama ruang'),
+        nilaiAwal: lama ? lama.nama : '',
+        labelOk: tr('Simpan'),
+      });
+      if (baru && ubahNamaRuang(id, baru)) {
+        toast(tr('Nama ruang diperbarui'));
+        go('notes');
+      }
+      return;
+    }
+    const del = e.target.closest('[data-rgm-del]');
+    if (del) {
+      hapusRuang(del.dataset.rgmDel);
+      toast(tr('Ruang dihapus (catatan tetap aman)'));
+      go('notes');
+      bukaPengelolaRuang();
+    }
+  };
 }
 
 function hapusDuaKetuk(b) {
@@ -166,6 +291,21 @@ export function bindDaftarDanKalender() {
       hapusRuang(rh.dataset.ruangHapus);
       go('notes');
       toast(tr('Ruang dihapus (catatan tetap aman)'));
+      return;
+    }
+
+    /* Pengelola pohon ruang (Gelombang 4): ganti nama, ubah induk, atau hapus ruang */
+    if (e.target.closest('[data-ruang-kelola]')) {
+      bukaPengelolaRuang();
+      return;
+    }
+
+    /* Kelola tag massal di halaman Tag (Gelombang 4): ganti nama, gabung, hapus */
+    const tk = e.target.closest('[data-tag-kelola]');
+    if (tk) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      bukaMenuKelolaTag(tk.dataset.tagKelola, tk);
       return;
     }
     if (e.target.closest('[data-tampil-toggle]')) { toggleModeTampilDaftar(); go('notes'); return; }

@@ -12,24 +12,24 @@
  *    - Pembaruan warna langsung (live update) ke stiker yang sedang dipilih di kanvas
  */
 
-import { state } from '../core/store.js?v=20261211132645';
-import { touch } from './note-model.js?v=20261211132645';
-import { saveSoon } from './editor/cleanup.js?v=20261211132645';
-import { openPop, closeAll } from './menus/pop.js?v=20261211132645';
-import { esc } from '../core/dom.js?v=20261211132645';
-import { toast } from '../core/toast.js?v=20261211132645';
-import { t as tr } from '../core/i18n.js?v=20261211132645';
-import { ensureCaret, sel, docEl } from './editor/caret.js?v=20261211132645';
-import { refresh } from './editor/cleanup.js?v=20261211132645';
-import { normalizeWarna, hslKeRgb } from './editor/warna.js?v=20261211132645';
-import { WARNA_UMUM, hexKeHsl, hslKeHex } from './menus/warna.js?v=20261211132645';
-import { bukaStudioGambar } from './hamoji-gambar.js?v=20261211132645';
+import { state } from '../core/store.js?v=20261211135015';
+import { touch } from './note-model.js?v=20261211135015';
+import { saveSoon } from './editor/cleanup.js?v=20261211135015';
+import { openPop, closeAll } from './menus/pop.js?v=20261211135015';
+import { esc } from '../core/dom.js?v=20261211135015';
+import { toast } from '../core/toast.js?v=20261211135015';
+import { t as tr } from '../core/i18n.js?v=20261211135015';
+import { ensureCaret, sel, docEl } from './editor/caret.js?v=20261211135015';
+import { refresh } from './editor/cleanup.js?v=20261211135015';
+import { normalizeWarna, hslKeRgb } from './editor/warna.js?v=20261211135015';
+import { WARNA_UMUM, hexKeHsl, hslKeHex } from './menus/warna.js?v=20261211135015';
+import { bukaStudioGambar } from './hamoji-gambar.js?v=20261211135015';
 
 const STORAGE_MODE_KEY = 'hara.hamoji.mode';
 import {
   muatCustomHamoji, setDaftarCustomHamoji,
   hitungJangkarStiker, ukurBlokEditor, selaraskanPosisiStiker,
-} from './hamoji-ringan.js?v=20261211132645';
+} from './hamoji-ringan.js?v=20261211135015';
 export { muatCustomHamoji, setDaftarCustomHamoji };
 const STORAGE_CUSTOM_KEY = 'hara.hamoji.custom';
 const STORAGE_COLOR_KEY = 'hara.hamoji.color';

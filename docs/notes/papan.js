@@ -4,12 +4,12 @@
    hanya membuat HTML dan mengubah properti catatan lewat aturProp; penanganan
    klik ada di pemanggil. Status tampilan (kelompok, bulan, hari terpilih)
    disimpan di sini agar tetap ada saat modal digambar ulang. */
-import { state, save } from '../core/store.js?v=20261211132645';
-import { esc } from '../core/dom.js?v=20261211132645';
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261211132645';
-import { touch } from './note-model.js?v=20261211132645';
-import { aturProp, KET_PROP, namaProp } from './meta-ui.js?v=20261211132645';
-import * as L from './papan-logika.js?v=20261211132645';
+import { state, save } from '../core/store.js?v=20261211135015';
+import { esc } from '../core/dom.js?v=20261211135015';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261211135015';
+import { touch, makeNote } from './note-model.js?v=20261211135015';
+import { aturProp, KET_PROP, namaProp } from './meta-ui.js?v=20261211135015';
+import * as L from './papan-logika.js?v=20261211135015';
 
 const sekarang = new Date();
 const tampilan = {
@@ -59,6 +59,7 @@ export function htmlKanban(aktif) {
       ${kolom.map(c => `<div class="kb-col">
         <div class="kb-head"><span>${esc(label(c))}</span><span class="chip">${c.notes.length}</span></div>
         <div class="kb-list">${c.notes.map(n => kartu(n, c)).join('') || '<span class="kb-empty">—</span>'}</div>
+        <button type="button" class="kb-add-btn" data-kb-add="${esc(k)}" data-kb-val="${esc(c.nilai)}">+ ${esc(tr('Tambah'))}</button>
       </div>`).join('')}
     </div>`;
 }
@@ -71,6 +72,28 @@ export function pindahKeKolom(id, k, nilai) {
   touch(n);
   save();
   return true;
+}
+
+/* Sunting satu properti inline dari Tabel Properti atau Kanban (Gelombang 4). */
+export function ubahPropCatatanInline(id, k, nilai) {
+  const n = state.notes.find(x => x.id === id);
+  if (!n || !k) return false;
+  aturProp(n, k, String(nilai ?? '').trim());
+  touch(n);
+  save();
+  return true;
+}
+
+/* Buat catatan baru langsung di sebuah kolom Kanban (Gelombang 4). */
+export function buatCatatanDiKolom(k, nilai, judulRaw) {
+  const judul = String(judulRaw || '').trim();
+  if (!judul) return null;
+  const n = makeNote({ title: judul });
+  if (k && nilai !== '') aturProp(n, k, String(nilai));
+  state.seq++;
+  state.notes.unshift(n);
+  save();
+  return n;
 }
 
 /* ── Kalender ─────────────────────────────────────────────────────────── */

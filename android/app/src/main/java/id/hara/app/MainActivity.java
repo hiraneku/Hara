@@ -1,6 +1,11 @@
 package id.hara.app;
 
+import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
 import android.view.ActionMode;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -12,6 +17,7 @@ import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
     private static final int MENU_HARA = 0x484152;
@@ -32,6 +38,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     private volatile boolean selectionInsideHaraEditor = false;
+    private volatile String pendingShareJson = null;
     private ActionMode haraSelectionMode;
 
     @Override
@@ -47,16 +54,80 @@ public class MainActivity extends BridgeActivity {
             webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
             webView.setVerticalScrollBarEnabled(false);
             webView.setHorizontalScrollBarEnabled(false);
-            /* Interface ini hanya menyampaikan status seleksi; tidak menyediakan
-               akses data/native action kepada JavaScript halaman. */
+            /* Bridge terbatasi: status seleksi teks, pengambilan share ACTION_SEND,
+               dan cetak PDF native via Android PrintManager. */
             webView.addJavascriptInterface(new HaraSelectionBridge(), "HaraNative");
         }
+        tanganiIntentShare(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        tanganiIntentShare(intent);
+    }
+
+    private void tanganiIntentShare(Intent intent) {
+        if (intent == null) return;
+        String action = intent.getAction();
+        String type = intent.getType();
+        if (!Intent.ACTION_SEND.equals(action) || type == null || !type.startsWith("text/")) return;
+        String text = intent.getStringExtra(Intent.EXTRA_TEXT);
+        String subject = intent.getStringExtra(Intent.EXTRA_SUBJECT);
+        if ((text == null || text.trim().isEmpty()) && (subject == null || subject.trim().isEmpty())) return;
+        try {
+            JSONObject obj = new JSONObject();
+            obj.put("title", subject == null ? "" : subject.trim());
+            obj.put("text", text == null ? "" : text.trim());
+            String json = obj.toString();
+            pendingShareJson = json;
+            kirimShareKeWebView(json);
+        } catch (Exception ignored) {
+            /* abaikan intent malformed */
+        }
+    }
+
+    private void kirimShareKeWebView(String json) {
+        Bridge bridge = getBridge();
+        WebView webView = bridge == null ? null : bridge.getWebView();
+        if (webView == null) return;
+        String quoted = JSONObject.quote(json);
+        webView.post(() -> webView.evaluateJavascript(
+            "(function(){try{var d=JSON.parse(" + quoted + ");" +
+            "window.__haraAndroidShareQueue=window.__haraAndroidShareQueue||[];" +
+            "window.__haraAndroidShareQueue.push(d);" +
+            "window.dispatchEvent(new CustomEvent('hara:android-share',{detail:d}));}catch(e){}})()",
+            null
+        ));
     }
 
     private final class HaraSelectionBridge {
         @JavascriptInterface
         public void setTextSelectionActive(boolean active) {
             selectionInsideHaraEditor = active;
+        }
+
+        @JavascriptInterface
+        public String consumePendingShare() {
+            String out = pendingShareJson;
+            pendingShareJson = null;
+            return out == null ? "" : out;
+        }
+
+        @JavascriptInterface
+        public boolean printNotePdf(String jobTitle) {
+            final String nama = (jobTitle == null || jobTitle.trim().isEmpty()) ? "Catatan Hara" : jobTitle.trim();
+            runOnUiThread(() -> {
+                Bridge bridge = getBridge();
+                WebView webView = bridge == null ? null : bridge.getWebView();
+                if (webView == null) return;
+                PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                if (pm == null) return;
+                PrintDocumentAdapter adapter = webView.createPrintDocumentAdapter(nama);
+                pm.print(nama, adapter, new PrintAttributes.Builder().build());
+            });
+            return true;
         }
     }
 

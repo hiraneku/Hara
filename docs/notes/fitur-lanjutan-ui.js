@@ -8,27 +8,28 @@
  * - Pindah Ruang / Folder & Riwayat Versi Lokal Catatan
  */
 
-import { state, save } from '../core/store.js?v=20261211132645';
-import { go, cur } from '../core/router.js?v=20261211132645';
-import { flush } from '../core/autosave.js?v=20261211132645';
-import { toast } from '../core/toast.js?v=20261211132645';
-import { stamp } from '../core/dom.js?v=20261211132645';
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261211132645';
-import { bacaKeras, hentikanBaca, mulaiDikte, tersediaDikte } from '../core/suara.js?v=20261211132645';
+import { state, save } from '../core/store.js?v=20261211135015';
+import { go, cur } from '../core/router.js?v=20261211135015';
+import { flush } from '../core/autosave.js?v=20261211135015';
+import { toast } from '../core/toast.js?v=20261211135015';
+import { stamp } from '../core/dom.js?v=20261211135015';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261211135015';
+import { bacaKeras, hentikanBaca, mulaiDikte, tersediaDikte } from '../core/suara.js?v=20261211135015';
 export { hentikanBaca };
-import { buatCadanganTerenkripsi, bukaCadanganTerenkripsi, adalahCadanganTerenkripsi, MIN_FRASA } from '../core/enkripsi.js?v=20261211132645';
-import { makeNote, makeBlock, plainText, touch } from './note-model.js?v=20261211132645';
-import { openNote } from './model.js?v=20261211132645';
-import { waktuTenggat } from './pengingat.js?v=20261211132645';
-import { terlihat } from './kunci.js?v=20261211132645';
-import { cadanganJson, siapImporJson, terapkanImporJson, unduh, namaHariIni } from './data-io.js?v=20261211132645';
-import { openPop, closeAll } from './menus/pop.js?v=20261211132645';
-import { htmlKanban, htmlKalender, pindahKeKolom, geserKalender, pilihHariKalender,
-         setKelompok, setKalenderKunci } from './papan.js?v=20261211132645';
+import { buatCadanganTerenkripsi, bukaCadanganTerenkripsi, adalahCadanganTerenkripsi, MIN_FRASA } from '../core/enkripsi.js?v=20261211135015';
+import { makeNote, makeBlock, plainText, touch } from './note-model.js?v=20261211135015';
+import { openNote } from './model.js?v=20261211135015';
+import { waktuTenggat } from './pengingat.js?v=20261211135015';
+import { terlihat } from './kunci.js?v=20261211135015';
+import { cadanganJson, siapImporJson, terapkanImporJson, unduh, namaHariIni } from './data-io.js?v=20261211135015';
+import { openPop, closeAll } from './menus/pop.js?v=20261211135015';
+import { htmlKanban, htmlKalender, pindahKeKolom, ubahPropCatatanInline, buatCatatanDiKolom,
+         geserKalender, pilihHariKalender, setKelompok, setKalenderKunci } from './papan.js?v=20261211135015';
+import { inputSheet } from './sheet.js?v=20261211135015';
 import {
   daftarRuang, jalurRuang, tambahRuang, pindahkanCatatanKeRuang,
   ambilVersiCatatan, pulihkanVersiCatatan, bandingVersiDenganSekarang,
-} from './ruang.js?v=20261211132645';
+} from './ruang.js?v=20261211135015';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KODE_BAHASA = { id: 'id-ID', en: 'en-US', ja: 'ja-JP' };
@@ -170,7 +171,9 @@ export function bukaTabelProperti(modeAwal = '') {
     <td style="padding:7px 8px;border-bottom:1px solid var(--border)"><a href="#" data-buka="${esc(n.id)}" style="color:var(--accent);font-weight:500">${esc(n.title || tr('Tanpa judul'))}</a></td>
     ${kolom.map(k => {
       const p = n.props.find(x => x.k === k);
-      return `<td style="padding:7px 8px;border-bottom:1px solid var(--border)">${esc(p ? p.v : '')}</td>`;
+      return `<td style="padding:4px 6px;border-bottom:1px solid var(--border)">
+        <input type="text" class="prop-inline-in" data-prop-inline-id="${esc(n.id)}" data-prop-inline-k="${esc(k)}" value="${esc(p ? p.v : '')}" aria-label="${esc(k)}">
+      </td>`;
     }).join('')}
   </tr>`).join('');
 
@@ -203,14 +206,35 @@ export function bukaTabelProperti(modeAwal = '') {
   pop.onchange = e => {
     if (e.target.matches('[data-papan-kelompok]')) { setKelompok(e.target.value); bukaTabelProperti('kanban'); }
     else if (e.target.matches('[data-kal-kunci]')) { setKalenderKunci(e.target.value); bukaTabelProperti('kalender'); }
+    else if (e.target.matches('[data-prop-inline-id]')) {
+      const el = e.target;
+      if (ubahPropCatatanInline(el.dataset.propInlineId, el.dataset.propInlineK, el.value)) {
+        toast(tr('Properti diperbarui'));
+      }
+    }
   };
-  pop.onclick = e => {
+  pop.onclick = async e => {
     const modeBtn = e.target.closest('[data-db-mode]');
     if (modeBtn) { bukaTabelProperti(modeBtn.dataset.dbMode); return; }
     const mv = e.target.closest('[data-kb-id]');
     if (mv) {
       /* pindah kolom = ubah satu properti; kolom kosong menghapus nilainya */
       if (pindahKeKolom(mv.dataset.kbId, mv.dataset.kbK || 'status', mv.dataset.kbSt)) {
+        bukaTabelProperti('kanban');
+      }
+      return;
+    }
+    const kbAdd = e.target.closest('[data-kb-add]');
+    if (kbAdd) {
+      const k = kbAdd.dataset.kbAdd || 'status';
+      const val = kbAdd.dataset.kbVal || '';
+      const judul = await inputSheet({
+        judul: tr('Tambah catatan ke kolom'),
+        placeholder: tr('Judul catatan baru…'),
+        labelOk: tr('Buat'),
+      });
+      if (judul && buatCatatanDiKolom(k, val, judul)) {
+        toast(tr('Catatan dibuat'));
         bukaTabelProperti('kanban');
       }
       return;
@@ -464,4 +488,4 @@ export async function bukaPanelVersiCatatan(anchor) {
 /* ───────── K30 · sumber pencarian lintas modul (dipakai palette) ───────── */
 
 /* sumberTugasTerbuka di-re-export dari tugas-sumber.js (ringan untuk palette) */
-export { sumberTugasTerbuka } from './tugas-sumber.js?v=20261211132645';
+export { sumberTugasTerbuka } from './tugas-sumber.js?v=20261211135015';
