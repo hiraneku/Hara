@@ -244,3 +244,72 @@
 @media(max-width:420px) { .mus-metadata-form .mus-aksi-baris { flex-direction:column;align-items:stretch; }.mus-metadata-form .mus-aksi-baris > * { width:100%; } }
 
 .mus-sr-only { position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important; }
+
+/* ── B4: Latar Atmosfer Dinamis lembut (aman di Light & Dark mode) ── */
+.mus-pemutar.mus-ambient-aktif { isolation:isolate; }
+.mus-pemutar.mus-ambient-aktif::before {
+  content:''; position:absolute; inset:-40px -30px auto; height:320px; z-index:-1; pointer-events:none;
+  background:radial-gradient(ellipse 75% 65% at 50% 18%, hsla(var(--mus-ambient-hue, 140), 42%, 52%, .14), transparent 72%);
+  transition:background .45s ease;
+}
+[data-theme=dark] .mus-pemutar.mus-ambient-aktif::before {
+  background:radial-gradient(ellipse 75% 65% at 50% 18%, hsla(var(--mus-ambient-hue, 140), 45%, 54%, .22), transparent 72%);
+}
+.mus-artis-baris { margin:4px 0 0; color:var(--mus-redup); font-size:13.5px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* ── B5: Tombol Favorit 1-Ketuk ── */
+.mus-fav-btn.on { color:var(--mus-aksen); border-color:var(--mus-aksen); background:var(--mus-aksen-lemah); }
+
+/* ── B2: Laci Tab Alat Sekunder (Lirik · Penanda · Detail) ── */
+.mus-alat-sekunder { width:100%; display:flex; flex-direction:column; gap:10px; margin-top:4px; }
+.mus-tab-bar { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; padding:4px; border-radius:14px; background:var(--mus-permukaan-btn); border:1px solid var(--mus-garis); }
+.mus-tab { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:38px; padding:6px 8px; border:0; border-radius:10px; background:transparent; color:var(--mus-redup); font-size:12.5px; font-weight:600; cursor:pointer; transition:background-color .16s ease, color .16s ease; }
+.mus-tab.on { background:var(--mus-kartu); color:var(--mus-teks); box-shadow:0 2px 8px rgba(0,0,0,.08); }
+.mus-tab-badge { display:inline-flex; align-items:center; justify-content:center; min-width:16px; height:16px; padding:0 4px; border-radius:99px; background:var(--mus-aksen-lemah); color:var(--mus-aksen); font-size:10px; font-weight:700; }
+.mus-tab-panel { width:100%; }
+.mus-tab-panel[hidden] { display:none!important; }
+.mus-tab-panel > .mus-kartu { box-shadow:none; }
+
+/* ── B3: Lirik LRC Multi-Baris Interaktif & Editor Langsung ── */
+.mus-lirik-kini { margin:0 0 8px; color:var(--mus-aksen); font-size:13px; font-weight:650; }
+.mus-lirik-daftar { list-style:none; margin:0 0 10px; padding:4px 2px; max-height:220px; overflow-y:auto; display:flex; flex-direction:column; gap:4px; text-align:left; scroll-behavior:smooth; }
+.mus-lirik-baris { width:100%; display:flex; align-items:baseline; gap:10px; padding:7px 10px; border:0; border-radius:10px; background:transparent; color:var(--mus-redup); font-size:13.5px; line-height:1.45; text-align:left; cursor:pointer; transition:background-color .16s ease, color .16s ease; }
+.mus-lirik-baris:hover { background:var(--mus-permukaan-btn); color:var(--mus-teks); }
+.mus-lirik-baris.aktif { background:var(--mus-aksen-lemah); color:var(--mus-teks); font-weight:650; }
+.mus-lirik-cap { flex:none; font-size:11px; color:var(--mus-faint); font-variant-numeric:tabular-nums; }
+.mus-lirik-baris.aktif .mus-lirik-cap { color:var(--mus-aksen); }
+.mus-lirik-teks { flex:1; min-width:0; overflow-wrap:anywhere; }
+.mus-lirik-polos { max-height:220px; overflow-y:auto; text-align:left; margin:0 0 10px; padding:4px 6px; }
+.mus-lirik-polos p { margin:0 0 6px; color:var(--mus-teks); font-size:13.5px; line-height:1.5; }
+.mus-lirik-kosong { margin:0 0 10px; color:var(--mus-redup); font-size:13px; }
+.mus-lirik-aksi { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; }
+.mus-lirik-editor { display:flex; flex-direction:column; gap:10px; margin-bottom:10px; text-align:left; }
+.mus-lirik-area { width:100%; resize:vertical; font-family:var(--mono, ui-monospace, monospace); font-size:12.5px; line-height:1.5; }
+
+/* ── B1: Mini-Player Mengambang Global (Sticky Now-Playing Bar) ── */
+.mus-mini {
+  position:fixed; left:50%; bottom:16px; transform:translateX(-50%); z-index:95;
+  width:min(calc(100% - 20px), 440px); border:1px solid var(--mus-garis); border-radius:18px;
+  background:var(--mus-kartu); color:var(--mus-teks); box-shadow:0 12px 32px rgba(0,0,0,.2);
+  overflow:hidden; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+}
+.mus-mini[hidden] { display:none!important; }
+.mus-mini-bar { display:block; width:100%; height:3px; background:var(--mus-jalur); }
+.mus-mini-bar-isi { display:block; height:100%; background:var(--mus-aksen); transition:width .2s linear; }
+.mus-mini-dalam { display:flex; align-items:center; gap:8px; padding:8px 10px; }
+.mus-mini-buka { display:flex; align-items:center; gap:10px; flex:1; min-width:0; padding:0; border:0; background:transparent; color:inherit; text-align:left; cursor:pointer; }
+.mus-mini-art { width:40px; height:40px; border-radius:10px; }
+.mus-mini-info { display:flex; flex-direction:column; flex:1; min-width:0; gap:2px; }
+.mus-mini-judul { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13.5px; font-weight:650; line-height:1.3; }
+.mus-mini-sub { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--mus-redup); font-size:11px; font-variant-numeric:tabular-nums; }
+.mus-mini-aksi { display:flex; align-items:center; gap:2px; flex:none; }
+.mus-mini-btn { width:36px; height:36px; min-width:36px; display:grid; place-items:center; border:0; border-radius:50%; background:transparent; color:var(--mus-teks); cursor:pointer; }
+.mus-mini-btn .mus-ico { width:17px; height:17px; display:block; }
+.mus-mini-btn:hover { background:var(--mus-permukaan-btn); }
+.mus-mini-play { background:var(--mus-aksen); color:var(--mus-aksen-tua); }
+.mus-mini-play:hover { background:var(--mus-aksen); }
+.mus-mini-x { color:var(--mus-redup); }
+@media(max-width:760px) {
+  .mus-mini.mus-mini-atas-bnav { bottom:calc(68px + env(safe-area-inset-bottom)); }
+  .mus-mini { width:calc(100% - 16px); }
+}

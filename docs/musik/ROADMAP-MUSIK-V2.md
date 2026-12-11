@@ -34,19 +34,22 @@ Dokumen ini mencatat hasil audit menyeluruh modul **Musik** (`docs/musik/`, 36 b
 
 ## Bagian B — Hal-Hal yang Bisa Diperbagus / Ditingkatkan
 
-1. **B1. Mini-Player Mengambang Global (Sticky Now-Playing Bar)** lintas layar (Catatan, Beranda, Kalender, Renamer).
-2. **B2. Tata Letak Pemutar Modern & Terorganisir** dengan tab/laci alat sekunder agar *above the fold* rapi di 1 layar HP.
-3. **B3. Lirik LRC Multi-Baris Tersinkronisasi & Interaktif** (auto-scroll, sorot baris aktif, ketuk baris untuk seek, serta tempel/edit lirik langsung).
-4. **B4. Latar Atmosfer Dinamis (*Ambient Backdrop*)** lembut dari sampul album yang aman di Light & Dark mode.
-5. **B5. Tombol Favorit 1-Ketuk Langsung di Layar Pemutar Utama**.
-6. **B6. Aktifkan Fitur Visualizer** (Bars, Osiloskop Wave, Cincin Radial) via `AnalyserNode` on-demand (0 CPU saat tidak dibuka).
-7. **B7. Volume Aplikasi Independen, Stereo Balance (L/R), dan Mode Audio Mono**.
-8. **B8. Opsi Transisi Gapless** untuk album live/konsep tanpa jeda antar trek.
-9. **B9. Preset Efek Siap Pakai, Reset Per-Efek, dan Master Bypass (A/B Compare)** di layar Effect.
-10. **B10. Auto-Preamp Anti-Clipping & Bandingkan A/B** di layar Ekualiser.
-11. **B11. Fine-Tuning Loop A–B (`±0,5s`) & Navigasi Penanda Posisi di Waveform**.
-12. **B12. Antrean "Putar Berikutnya" (*Play Next*) & Drag-to-Reorder** pada Antrean dan Playlist.
-13. **B13. Filter Durasi Minimum & Pilihan Folder Pemindaian MediaStore Android**.
-14. **B14. Statistik Mendengarkan Lebih Informatif** (Top Lagu, Total Durasi Mendengarkan, hapus 1 entri riwayat).
-15. **B15. Code-Splitting / Lazy-Load Sub-Layar Sekunder Musik** untuk mempercepat cold start aplikasi.
-16. **B16. Integrasi Musik ↔ Catatan ("Catat Momen Ini")** untuk menyalin/menyisipkan cap waktu lagu ke catatan aktif.
+### Gelombang B-I — Pengalaman Pemutar Utama *(Selesai)*
+- [x] **B1. Mini-Player Mengambang Global (Sticky Now-Playing Bar)** (`docs/musik/mini-player.js`, `docs/musik/index.js`, `docs/styles/musik.css`): tampil otomatis lintas layar (Catatan, Beranda, Kalender, Renamer) di atas `#bnav` dengan sampul asli, progress bar real-time, kontrol Prev / Play-Pause / Next, tombol tutup sementara, dan ketuk untuk kembali ke layar Musik.
+- [x] **B2. Tata Letak Pemutar Modern & Terorganisir** (`docs/musik/layar.js`, `docs/styles/musik.css`): tab alat sekunder (`Lirik lokal`, `Penanda`, `Detail`) agar *above the fold* rapi di 1 layar HP.
+- [x] **B3. Lirik LRC Multi-Baris Tersinkronisasi & Interaktif** (`docs/musik/lirik.js`, `docs/musik/layar.js`, `docs/styles/musik.css`): daftar multi-baris LRC dengan sorotan baris aktif, auto-scroll lembut, ketuk baris untuk seek langsung, dukungan lirik teks biasa, serta editor tempel/edit lirik langsung di layar.
+- [x] **B4. Latar Atmosfer Dinamis (*Ambient Backdrop*)** (`docs/musik/sampul-dom.js`, `docs/musik/layar.js`, `docs/styles/musik.css`): ekstraksi rona dominan sampul (dengan cache & fallback deterministik `hueDariId`) untuk aura lembut yang aman kontras di Light & Dark mode.
+- [x] **B5. Tombol Favorit 1-Ketuk Langsung di Layar Pemutar Utama** (`docs/musik/layar.js`, `docs/styles/musik.css`): tombol bintang di baris mode pemutar utama dengan toggle instan & umpan balik toast.
+
+### Gelombang B-II & B-III — Audio, DSP, Visual, Antrean & Integrasi
+- [ ] **B6. Aktifkan Fitur Visualizer** (Bars, Osiloskop Wave, Cincin Radial) via `AnalyserNode` on-demand (0 CPU saat tidak dibuka).
+- [ ] **B7. Volume Aplikasi Independen, Stereo Balance (L/R), dan Mode Audio Mono**.
+- [ ] **B8. Opsi Transisi Gapless** untuk album live/konsep tanpa jeda antar trek.
+- [ ] **B9. Preset Efek Siap Pakai, Reset Per-Efek, dan Master Bypass (A/B Compare)** di layar Effect.
+- [ ] **B10. Auto-Preamp Anti-Clipping & Bandingkan A/B** di layar Ekualiser.
+- [ ] **B11. Fine-Tuning Loop A–B (`±0,5s`) & Navigasi Penanda Posisi di Waveform**.
+- [ ] **B12. Antrean "Putar Berikutnya" (*Play Next*) & Drag-to-Reorder** pada Antrean dan Playlist.
+- [x] **B13. Filter Durasi Minimum & Pilihan Folder Pemindaian MediaStore Android** *(sudah tercakup pada A2.4)*.
+- [ ] **B14. Statistik Mendengarkan Lebih Informatif** (Top Lagu, Total Durasi Mendengarkan, hapus 1 entri riwayat).
+- [ ] **B15. Code-Splitting / Lazy-Load Sub-Layar Sekunder Musik** untuk mempercepat cold start aplikasi.
+- [ ] **B16. Integrasi Musik ↔ Catatan ("Catat Momen Ini")** untuk menyalin/menyisipkan cap waktu lagu ke catatan aktif.

@@ -1,4 +1,5 @@
-/* Lirik LRC lokal. Tidak ada unggahan/jaringan; teks disimpan di metadata lagu. */
+/* Lirik LRC lokal (dan lirik teks biasa). Tidak ada unggahan/jaringan;
+   teks disimpan di metadata lagu. */
 export function parseLrc(teks) {
   const hasil = [];
   const baris = String(teks || '').replace(/^\uFEFF/, '').split(/\r?\n/);
@@ -13,6 +14,23 @@ export function parseLrc(teks) {
     }
   }
   return hasil.sort((a, b) => a.waktu - b.waktu);
+}
+
+/* Pecah lirik teks biasa (tanpa cap waktu LRC) menjadi baris-baris bersih. */
+export function barisLirikPolos(teks) {
+  return String(teks || '')
+    .replace(/^\uFEFF/, '')
+    .split(/\r?\n/)
+    .map(s => s.trim())
+    .filter(Boolean);
+}
+
+export function formatCapLrc(detik) {
+  const d = Math.max(0, Number(detik) || 0);
+  const m = Math.floor(d / 60);
+  const s = Math.floor(d % 60);
+  const cs = Math.floor((d - Math.floor(d)) * 100);
+  return `[${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(cs).padStart(2, '0')}]`;
 }
 
 export function indeksLirikAktif(baris, posisi) {
