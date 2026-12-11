@@ -2,44 +2,26 @@ package id.hara.app;
 
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
 import android.view.ActionMode;
 import android.view.Menu;
-import android.view.MenuItem;
-import android.view.SubMenu;
+import android.view.MenuInflater;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
+import android.widget.PopupMenu;
 import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
-    private static final int MENU_HARA = 0x484152;
-    private static final Map<String, String> SELECTION_ACTIONS = new LinkedHashMap<>();
-    static {
-        SELECTION_ACTIONS.put("Tebal", "b");
-        SELECTION_ACTIONS.put("Miring", "i");
-        SELECTION_ACTIONS.put("Garis bawah", "u");
-        SELECTION_ACTIONS.put("Coret", "strike");
-        SELECTION_ACTIONS.put("Sorot", "hl");
-        SELECTION_ACTIONS.put("Kode inline", "icode");
-        SELECTION_ACTIONS.put("Warna teks", "warna");
-        SELECTION_ACTIONS.put("Tautan web", "link");
-        SELECTION_ACTIONS.put("Tape", "tape");
-        SELECTION_ACTIONS.put("Jadikan kartu", "kartu");
-        SELECTION_ACTIONS.put("Ubah struktur teks", "struktur");
-        SELECTION_ACTIONS.put("Hapus format", "clear");
-    }
-
+    private volatile boolean editorCatatanAktif = false;
     private volatile boolean selectionInsideHaraEditor = false;
     private volatile String pendingShareJson = null;
-    private ActionMode haraSelectionMode;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -54,7 +36,7 @@ public class MainActivity extends BridgeActivity {
             webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
             webView.setVerticalScrollBarEnabled(false);
             webView.setHorizontalScrollBarEnabled(false);
-            /* Bridge terbatasi: status seleksi teks, pengambilan share ACTION_SEND,
+            /* Bridge terbatasi: status editor/seleksi teks, pengambilan share ACTION_SEND,
                dan cetak PDF native via Android PrintManager. */
             webView.addJavascriptInterface(new HaraSelectionBridge(), "HaraNative");
         }
@@ -66,6 +48,10 @@ public class MainActivity extends BridgeActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         tanganiIntentShare(intent);
+    }
+
+    private boolean harusSembunyikanMenuSistem() {
+        return editorCatatanAktif || selectionInsideHaraEditor;
     }
 
     private void tanganiIntentShare(Intent intent) {
@@ -104,6 +90,12 @@ public class MainActivity extends BridgeActivity {
 
     private final class HaraSelectionBridge {
         @JavascriptInterface
+        public void setEditorActive(boolean active) {
+            editorCatatanAktif = active;
+            if (!active) selectionInsideHaraEditor = false;
+        }
+
+        @JavascriptInterface
         public void setTextSelectionActive(boolean active) {
             selectionInsideHaraEditor = active;
         }
@@ -131,58 +123,126 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    /* Di editor catatan (mode tulis), tangani ActionMode dengan SilentActionMode
+       sehingga DecorView Android tidak membuat FloatingToolbar bawaan HP
+       (Potong, Salin, Tempel, Pilih Semua, dll.) yang menimpa #teks-bar Hara,
+       sementara gagang seleksi teks WebView tetap aktif. */
+    @Override
+    public ActionMode onWindowStartingActionMode(ActionMode.Callback callback) {
+        if (harusSembunyikanMenuSistem() && callback != null) {
+            return buatSilentActionMode(callback, ActionMode.TYPE_PRIMARY);
+        }
+        return super.onWindowStartingActionMode(callback);
+    }
+
+    @Override
+    public ActionMode onWindowStartingActionMode(ActionMode.Callback callback, int type) {
+        if (harusSembunyikanMenuSistem() && callback != null) {
+            return buatSilentActionMode(callback, type);
+        }
+        return super.onWindowStartingActionMode(callback, type);
+    }
+
     @Override
     public void onActionModeStarted(ActionMode mode) {
         super.onActionModeStarted(mode);
-        if (!selectionInsideHaraEditor || mode == null || mode == haraSelectionMode) return;
-        Bridge bridge = getBridge();
-        WebView webView = bridge == null ? null : bridge.getWebView();
-        if (webView == null) return;
-
-        haraSelectionMode = mode;
-        /* Menu native asal sengaja tidak dibersihkan: Copy, Select all, Share,
-           Search/Translate, dan tindakan sistem dari WebView tetap tersedia.
-           Aksi Hara dimasukkan dalam satu submenu native—bukan toolbar DOM kedua. */
-        SubMenu hara = mode.getMenu().addSubMenu(Menu.NONE, MENU_HARA, Menu.NONE, "Hara");
-        for (Map.Entry<String, String> action : SELECTION_ACTIONS.entrySet()) {
-            final String namaAksi = action.getValue();
-            hara.add(Menu.NONE, MENU_HARA + hara.size() + 1, Menu.NONE, action.getKey())
-                .setOnMenuItemClickListener(item -> {
-                    jalankanAksiSeleksi(mode, webView, namaAksi);
-                    return true;
-                });
+        if (harusSembunyikanMenuSistem() && mode != null && mode.getMenu() != null) {
+            mode.getMenu().clear();
         }
-        webView.evaluateJavascript(
-            "window.haraSetNativeSelectionToolbar && window.haraSetNativeSelectionToolbar(true)",
-            null
-        );
     }
 
-    private void jalankanAksiSeleksi(ActionMode mode, WebView webView, String action) {
-        /* `action` hanya berasal dari konstanta di atas; tidak ada teks note
-           atau input halaman yang disisipkan ke JavaScript. */
-        webView.evaluateJavascript(
-            "window.haraNativeSelectionAction && window.haraNativeSelectionAction('" + action + "')",
-            result -> {
-                if (haraSelectionMode == mode) mode.finish();
-            }
-        );
+    private ActionMode buatSilentActionMode(ActionMode.Callback callback, int type) {
+        View anchor = getWindow() != null ? getWindow().getDecorView() : null;
+        if (anchor == null) return null;
+        SilentActionMode mode = new SilentActionMode(this, anchor, callback, type);
+        if (callback.onCreateActionMode(mode, mode.getMenu())) {
+            mode.getMenu().clear();
+            return mode;
+        }
+        return null;
     }
 
-    @Override
-    public void onActionModeFinished(ActionMode mode) {
-        if (mode == haraSelectionMode) {
-            haraSelectionMode = null;
-            selectionInsideHaraEditor = false;
-            Bridge bridge = getBridge();
-            WebView webView = bridge == null ? null : bridge.getWebView();
-            if (webView != null) {
-                webView.evaluateJavascript(
-                    "window.haraSetNativeSelectionToolbar && window.haraSetNativeSelectionToolbar(false)",
-                    null
-                );
+    /* ActionMode tanpa UI sistem: menjaga siklus hidup seleksi WebView
+       (onCreateActionMode / onDestroyActionMode) tanpa menampilkan popup bawaan OS. */
+    private static final class SilentActionMode extends ActionMode {
+        private final Context context;
+        private final ActionMode.Callback callback;
+        private final Menu menu;
+        private boolean finished = false;
+        private CharSequence title;
+        private CharSequence subtitle;
+        private View customView;
+
+        SilentActionMode(Context context, View anchor, ActionMode.Callback callback, int type) {
+            this.context = context;
+            this.callback = callback;
+            this.menu = new PopupMenu(context, anchor).getMenu();
+            if (Build.VERSION.SDK_INT >= 23) {
+                setType(type);
             }
         }
-        super.onActionModeFinished(mode);
+
+        @Override
+        public void setTitle(CharSequence title) {
+            this.title = title;
+        }
+
+        @Override
+        public void setTitle(int resId) {
+            this.title = resId == 0 ? null : context.getString(resId);
+        }
+
+        @Override
+        public void setSubtitle(CharSequence subtitle) {
+            this.subtitle = subtitle;
+        }
+
+        @Override
+        public void setSubtitle(int resId) {
+            this.subtitle = resId == 0 ? null : context.getString(resId);
+        }
+
+        @Override
+        public void setCustomView(View view) {
+            this.customView = view;
+        }
+
+        @Override
+        public void invalidate() {
+            menu.clear();
+        }
+
+        @Override
+        public void finish() {
+            if (finished) return;
+            finished = true;
+            menu.clear();
+            callback.onDestroyActionMode(this);
+        }
+
+        @Override
+        public Menu getMenu() {
+            return menu;
+        }
+
+        @Override
+        public CharSequence getTitle() {
+            return title;
+        }
+
+        @Override
+        public CharSequence getSubtitle() {
+            return subtitle;
+        }
+
+        @Override
+        public View getCustomView() {
+            return customView;
+        }
+
+        @Override
+        public MenuInflater getMenuInflater() {
+            return new MenuInflater(context);
+        }
     }
 }

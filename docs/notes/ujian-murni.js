@@ -8,7 +8,7 @@
 
    Versi awal sengaja tidak memuat layer, tape, atau bank soal bawaan (acuan §1.9). Materi bawaan bukan syarat. */
 
-import { antrianAwal, langkahAntrean, ringkasSesi, catatNilai } from './kartu-murni.js?v=20261211224246';
+import { antrianAwal, langkahAntrean, ringkasSesi, catatNilai } from './kartu-murni.js?v=20261211231802';
 
 export const MAKS_NAMA = 120;     /* karakter, nama ruang */
 export const MAKS_TEKS = 2000;    /* karakter per sisi soal */

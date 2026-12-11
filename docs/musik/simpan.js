@@ -7,9 +7,9 @@
 
    Lagu tetap ada setelah aplikasi ditutup dan dibuka lagi. */
 
-import { normalisasiAtur, ATUR_AWAL, saringLaguPerangkat, kompresGelombang, dekompresGelombang } from './logika.js?v=20261211224246';
-import { ambilSet } from './set.js?v=20261211224246';
-import { berkasAudioPerangkat } from './perangkat.js?v=20261211224246';
+import { normalisasiAtur, ATUR_AWAL, saringLaguPerangkat, kompresGelombang, dekompresGelombang } from './logika.js?v=20261211231802';
+import { ambilSet } from './set.js?v=20261211231802';
+import { berkasAudioPerangkat } from './perangkat.js?v=20261211231802';
 
 const DB = 'hara-musik';
 const TOKO = 'berkas';
@@ -58,13 +58,25 @@ async function tx(mode, fn) {
 
 let meta = muatMeta();
 
+function bersihkanTagMeta(s) {
+  const t = String(s || '').trim();
+  if (!t || /^<unknown>$/i.test(t) || /^unknown$/i.test(t)) return '';
+  return t;
+}
+
 function muatMeta() {
   try {
     const s = localStorage.getItem(KUNCI_META);
     const o = s ? JSON.parse(s) : null;
     if (o && Array.isArray(o.lagu)) {
       return {
-        lagu: o.lagu.filter(x => x && typeof x.id === 'string'),
+        lagu: o.lagu
+          .filter(x => x && typeof x.id === 'string')
+          .map(x => {
+            const artis = bersihkanTagMeta(x.artis);
+            const album = bersihkanTagMeta(x.album);
+            return (artis === x.artis && album === x.album) ? x : { ...x, artis, album };
+          }),
         terakhirId: typeof o.terakhirId === 'string' ? o.terakhirId : null,
       };
     }
@@ -117,8 +129,8 @@ export function sinkronkanLaguPerangkat(daftar) {
       tipe: String(raw.mimeType || 'audio/*'),
       uri: raw.uri,
       sumber: 'perangkat',
-      artis: kustom ? String(sblm.artis || '') : String(raw.artist || ''),
-      album: kustom ? String(sblm.album || '') : String(raw.album || ''),
+      artis: kustom ? bersihkanTagMeta(sblm.artis) : bersihkanTagMeta(raw.artist),
+      album: kustom ? bersihkanTagMeta(sblm.album) : bersihkanTagMeta(raw.album),
       lokasi: String(raw.location || ''),
       ditambahkan: sblm?.ditambahkan || (Number(raw.dateAdded) > 0 ? Number(raw.dateAdded) * 1000 : Date.now()),
       terakhirMain: sblm?.terakhirMain || 0,

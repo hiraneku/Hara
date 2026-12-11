@@ -3,7 +3,7 @@
  * Di atas BATAS_WORKER berkas, pipeline dikirim ke Web Worker agar UI tetap responsif.
  * Di bawah itu, atau bila Worker tidak tersedia, dijalankan sinkron.
  */
-import { runPipeline } from './engine.js?v=20261211224246';
+import { runPipeline } from './engine.js?v=20261211231802';
 
 export const BATAS_WORKER = 500;
 let _worker = null;
@@ -14,7 +14,7 @@ function dapatkanWorker() {
   if (_worker !== null) return _worker;
   try {
     if (typeof Worker === 'undefined') { _worker = false; return _worker; }
-    _worker = new Worker(new URL('./pekerja-worker.js?v=20261211224246', import.meta.url), { type: 'module' });
+    _worker = new Worker(new URL('./pekerja-worker.js?v=20261211231802', import.meta.url), { type: 'module' });
     _worker.onmessage = (e) => {
       const p = _tunggu.get(e.data.id);
       if (!p) return;

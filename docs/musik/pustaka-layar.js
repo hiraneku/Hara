@@ -1,17 +1,17 @@
 /* Pustaka lokal: cari, urut, filter lanjutan (C11), pilih banyak / multi-select (C11),
    tandai favorit, tinjau duplikat, sampul asli per baris, penyembunyian heading grup kosong,
    dan batching daftar besar. */
-import { cur, go } from '../core/router.js?v=20261211224246';
-import { esc } from '../core/dom.js?v=20261211224246';
-import { t as tr } from '../core/i18n.js?v=20261211224246';
-import { toast } from '../core/toast.js?v=20261211224246';
-import * as S from './simpan.js?v=20261211224246';
-import * as D from './daftar.js?v=20261211224246';
-import * as L from './logika.js?v=20261211224246';
-import * as A from './aksi.js?v=20261211224246';
-import { ikon } from './ikon.js?v=20261211224246';
-import { segarSampul } from './sampul-dom.js?v=20261211224246';
-import { detailPustakaPerangkat } from './perangkat.js?v=20261211224246';
+import { cur, go } from '../core/router.js?v=20261211231802';
+import { esc } from '../core/dom.js?v=20261211231802';
+import { t as tr } from '../core/i18n.js?v=20261211231802';
+import { toast } from '../core/toast.js?v=20261211231802';
+import * as S from './simpan.js?v=20261211231802';
+import * as D from './daftar.js?v=20261211231802';
+import * as L from './logika.js?v=20261211231802';
+import * as A from './aksi.js?v=20261211231802';
+import { ikon } from './ikon.js?v=20261211231802';
+import { segarSampul } from './sampul-dom.js?v=20261211231802';
+import { detailPustakaPerangkat } from './perangkat.js?v=20261211231802';
 
 export const BATAS_HALAMAN_PUSTAKA = 100;
 
@@ -41,8 +41,10 @@ export function saringLaguPustaka(daftar, opsi = {}) {
     if (f === 'berlirik' && !(typeof (x.lirikLrc ?? x.lirik) === 'string' && String(x.lirikLrc ?? x.lirik).trim())) return false;
     if (f === 'berpenanda' && !((Array.isArray(x.penandaPosisi) && x.penandaPosisi.length > 0) || (Array.isArray(x.penanda) && x.penanda.length > 0) || (Array.isArray(x.segmenLoop) && x.segmenLoop.length > 0))) return false;
     if (f === 'diedit') {
-      const ubahTempo = Number.isFinite(Number(x.tempo)) && Math.abs(Number(x.tempo) - 1) > 0.005;
-      const ubahPitch = Number.isFinite(Number(x.pitch)) && Math.abs(Number(x.pitch)) > 0.005;
+      const tempo = x.atur?.tempo ?? x.tempo;
+      const pitch = x.atur?.pitch ?? x.pitch;
+      const ubahTempo = Number.isFinite(Number(tempo)) && Math.abs(Number(tempo) - 1) > 0.005;
+      const ubahPitch = Number.isFinite(Number(pitch)) && Math.abs(Number(pitch) - 0) > 0.005;
       const ubahOffset = Number.isFinite(Number(x.lirikOffset)) && Math.abs(Number(x.lirikOffset)) > 0.005;
       if (!x.metaKustom && !ubahTempo && !ubahPitch && !ubahOffset) return false;
     }

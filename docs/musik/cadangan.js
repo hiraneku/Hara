@@ -3,17 +3,17 @@
    tempo, pitch, loop), daftar putar, EQ & preset kustom, efek, pengaturan, & riwayat
    tanpa menyertakan blob audio agar ukuran berkas tetap sangat ringan. */
 
-import * as S from './simpan.js?v=20261211224246';
-import * as D from './daftar.js?v=20261211224246';
-import * as EQ from './eq.js?v=20261211224246';
-import * as EF from './efek.js?v=20261211224246';
-import * as R from './riwayat.js?v=20261211224246';
-import * as M from './mesin.js?v=20261211224246';
-import { ambilSet, ubahSet } from './set.js?v=20261211224246';
+import * as S from './simpan.js?v=20261211231802';
+import * as D from './daftar.js?v=20261211231802';
+import * as EQ from './eq.js?v=20261211231802';
+import * as EF from './efek.js?v=20261211231802';
+import * as R from './riwayat.js?v=20261211231802';
+import * as M from './mesin.js?v=20261211231802';
+import { ambilSet, ubahSet } from './set.js?v=20261211231802';
 import {
   normalisasiAtur, normalisasiSegmenLoop, klampOffsetLirik,
   normalisasiEq, EQ_KUSTOM_MAKS, PENANDA_MAKS, SEGMEN_LOOP_MAKS,
-} from './logika.js?v=20261211224246';
+} from './logika.js?v=20261211231802';
 
 export const CADANGAN_JENIS = 'hara-musik-cadangan';
 export const CADANGAN_VERSI = 1;
@@ -25,6 +25,7 @@ function kunciNamaArtis(nama, artis) {
 }
 
 function ringkasLagu(x) {
+  const atur = normalisasiAtur(x.atur || x, x.durasi || 0);
   return {
     id: x.id,
     nama: x.nama || '',
@@ -37,10 +38,11 @@ function ringkasLagu(x) {
     lirikOffset: klampOffsetLirik(x.lirikOffset),
     penandaPosisi: Array.isArray(x.penandaPosisi) ? x.penandaPosisi.slice(0, PENANDA_MAKS) : [],
     segmenLoop: normalisasiSegmenLoop(x.segmenLoop, x.durasi || 36000),
-    tempo: x.tempo,
-    pitch: x.pitch,
-    loop: x.loop,
-    posisi: x.posisi,
+    tempo: atur.tempo,
+    pitch: atur.pitch,
+    loop: atur.loop,
+    posisi: atur.posisi,
+    atur,
   };
 }
 
@@ -169,7 +171,8 @@ export function pulihkanCadangan(masuk, { mode = 'gabung' } = {}) {
       laguCocok++;
       const penandaMasuk = Array.isArray(m.penandaPosisi) ? m.penandaPosisi : m.penanda;
       const lirikMasuk = typeof m.lirikLrc === 'string' ? m.lirikLrc : m.lirik;
-      const aturBersih = normalisasiAtur(m, target.durasi || m.durasi || 0);
+      const aturMasuk = m.atur && typeof m.atur === 'object' ? m.atur : m;
+      const aturBersih = normalisasiAtur(aturMasuk, target.durasi || m.durasi || 0);
       const patch = {
         favorit: timpa ? !!m.favorit : (!!target.favorit || !!m.favorit),
         lirikOffset: timpa
@@ -185,12 +188,6 @@ export function pulihkanCadangan(masuk, { mode = 'gabung' } = {}) {
       if (typeof lirikMasuk === 'string' && (timpa || (!target.lirikLrc && lirikMasuk))) {
         patch.lirikLrc = lirikMasuk;
       }
-      if (timpa) {
-        patch.tempo = aturBersih.tempo;
-        patch.pitch = aturBersih.pitch;
-        patch.loop = aturBersih.loop;
-        patch.posisi = aturBersih.posisi;
-      }
       if (m.metaKustom && (timpa || !target.metaKustom)) {
         if (typeof m.nama === 'string' && m.nama.trim()) patch.nama = m.nama.trim();
         if (typeof m.artis === 'string') patch.artis = m.artis;
@@ -198,6 +195,15 @@ export function pulihkanCadangan(masuk, { mode = 'gabung' } = {}) {
         patch.metaKustom = true;
       }
       S.perbaruiLagu(target.id, patch);
+      const aturLokal = S.aturLagu(target.id);
+      const lokalDefault = Math.abs((aturLokal.tempo ?? 1) - 1) <= 0.005
+        && Math.abs(aturLokal.pitch ?? 0) <= 0.005
+        && !aturLokal.loop?.aktif
+        && aturLokal.loop?.a === null
+        && aturLokal.loop?.b === null;
+      if (timpa || lokalDefault) {
+        S.simpanAtur(target.id, aturBersih);
+      }
     }
   }
 

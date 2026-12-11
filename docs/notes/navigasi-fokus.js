@@ -5,22 +5,22 @@
  * #14 Bar Pindah Cepat Catatan Terakhir (Recent Notes 1-Jempol) + Peta Jaringan Sentuh Layar Penuh
  */
 
-import { state, save } from '../core/store.js?v=20261211224246';
-import { cur, go, onBeforeLeave } from '../core/router.js?v=20261211224246';
-import { bacaGulir, aturGulir, pasangPantauGulir } from '../core/scroll.js?v=20261211224246';
-import { docEl, curBlock } from './editor/caret.js?v=20261211224246';
-import { updateCount } from './editor/cleanup.js?v=20261211224246';
-import { touch } from './note-model.js?v=20261211224246';
-import { openNote } from './model.js?v=20261211224246';
-import { terlihat } from './kunci.js?v=20261211224246';
-import { modeBacaBerlaku } from './mode-baca.js?v=20261211224246';
-import { daftarRuang } from './ruang.js?v=20261211224246';
-import { pisahTautan } from './wikilink.js?v=20261211224246';
-import { openPop, closeAll } from './menus/pop.js?v=20261211224246';
-import { flush } from '../core/autosave.js?v=20261211224246';
-import { toast } from '../core/toast.js?v=20261211224246';
-import { esc } from '../core/dom.js?v=20261211224246';
-import { t as tr } from '../core/i18n.js?v=20261211224246';
+import { state, save } from '../core/store.js?v=20261211231802';
+import { cur, go, onBeforeLeave } from '../core/router.js?v=20261211231802';
+import { bacaGulir, aturGulir, pasangPantauGulir } from '../core/scroll.js?v=20261211231802';
+import { docEl, curBlock } from './editor/caret.js?v=20261211231802';
+import { updateCount } from './editor/cleanup.js?v=20261211231802';
+import { touch } from './note-model.js?v=20261211231802';
+import { openNote } from './model.js?v=20261211231802';
+import { terlihat } from './kunci.js?v=20261211231802';
+import { modeBacaBerlaku } from './mode-baca.js?v=20261211231802';
+import { daftarRuang } from './ruang.js?v=20261211231802';
+import { pisahTautan } from './wikilink.js?v=20261211231802';
+import { openPop, closeAll } from './menus/pop.js?v=20261211231802';
+import { flush } from '../core/autosave.js?v=20261211231802';
+import { toast } from '../core/toast.js?v=20261211231802';
+import { esc } from '../core/dom.js?v=20261211231802';
+import { t as tr } from '../core/i18n.js?v=20261211231802';
 
 const KUNCI_RECENT = 'hara.v1.recentNotes';
 const KUNCI_SCROLL = 'hara.v1.scrollPos';

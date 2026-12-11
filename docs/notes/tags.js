@@ -13,8 +13,8 @@
    tidak ada tag "hantu" yang menetap. Tag manual hanya bisa hilang bila
    field `tagsManual`-nya diubah (tidak ada UI-nya; ia milik impor). */
 
-import { state, save } from '../core/store.js?v=20261211224246';
-import { terlihat } from './kunci.js?v=20261211224246';
+import { state, save } from '../core/store.js?v=20261211231802';
+import { terlihat } from './kunci.js?v=20261211231802';
 
 /* Ambil nama tag dari satu string isi blok (HTML ringan).
    Hanya <span class="tg">#nama</span> yang dihitung — teks "#tag" yang

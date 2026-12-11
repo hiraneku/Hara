@@ -2,15 +2,15 @@
    Tampil otomatis lintas layar (Beranda, Catatan, Kalender, Renamer, dll) saat
    ada lagu aktif di pemutar dan pengguna berada di luar layar modul Musik. */
 
-import { cur, go } from '../core/router.js?v=20261211224246';
-import { esc } from '../core/dom.js?v=20261211224246';
-import { t as tr } from '../core/i18n.js?v=20261211224246';
-import * as M from './mesin.js?v=20261211224246';
-import * as S from './simpan.js?v=20261211224246';
-import * as A from './aksi.js?v=20261211224246';
-import { formatWaktu } from './logika.js?v=20261211224246';
-import { ikon } from './ikon.js?v=20261211224246';
-import { segarSampul } from './sampul-dom.js?v=20261211224246';
+import { cur, go } from '../core/router.js?v=20261211231802';
+import { esc } from '../core/dom.js?v=20261211231802';
+import { t as tr } from '../core/i18n.js?v=20261211231802';
+import * as M from './mesin.js?v=20261211231802';
+import * as S from './simpan.js?v=20261211231802';
+import * as A from './aksi.js?v=20261211231802';
+import { formatWaktu } from './logika.js?v=20261211231802';
+import { ikon } from './ikon.js?v=20261211231802';
+import { segarSampul } from './sampul-dom.js?v=20261211231802';
 
 let el = null;
 let ditutupId = '';
@@ -21,6 +21,28 @@ let blokirKlikSampai = 0;
 
 function diLayarMusik(layar = cur) {
   return String(layar || '').startsWith('musik');
+}
+
+function bersihkanArtis(artis) {
+  const t = String(artis || '').trim();
+  if (!t || /^<unknown>$/i.test(t) || /^unknown$/i.test(t)) return '';
+  return t;
+}
+
+/* Sembunyikan Mini-Player saat pengguna sedang mengetik / keyboard HP terbuka
+   agar tidak menimpa bar mekanik editor catatan atau kolom input. */
+function keyboardAtauKetikAktif() {
+  if (typeof document === 'undefined') return false;
+  const a = document.activeElement;
+  if (a && a !== document.body) {
+    if (a.isContentEditable) return true;
+    if (a.matches?.('textarea, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range]):not([type=file])')) {
+      return true;
+    }
+  }
+  const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+  if (vv && window.innerHeight && vv.height < window.innerHeight - 120) return true;
+  return false;
 }
 
 function pastikanEl() {
@@ -56,7 +78,7 @@ export function segarkanMiniPlayer(jenis = 'render') {
   const lagu = k.id ? S.laguById(k.id) : null;
   const zen = document.body?.classList?.contains('zen');
 
-  if (diLayarMusik() || zen || !lagu || k.status === 'kosong') {
+  if (diLayarMusik() || zen || keyboardAtauKetikAktif() || !lagu || k.status === 'kosong') {
     box.hidden = true;
     if (diLayarMusik() && k.status === 'putar') ditutupId = '';
     return;
@@ -76,7 +98,9 @@ export function segarkanMiniPlayer(jenis = 'render') {
 
   const bnav = document.getElementById('bnav');
   const bnavTampil = !!(bnav && !bnav.classList.contains('hide'));
-  box.classList.toggle('mus-mini-atas-bnav', bnavTampil);
+  const mech = document.getElementById('mech');
+  const mechTampil = !!(mech && mech.classList.contains('on') && !mech.classList.contains('mech-sembunyi'));
+  box.classList.toggle('mus-mini-atas-bnav', bnavTampil || mechTampil);
   box.hidden = false;
 
   const dur = k.durasi || lagu.durasi || 0;
@@ -92,7 +116,8 @@ export function segarkanMiniPlayer(jenis = 'render') {
   }
 
   const putar = k.status === 'putar';
-  const kunci = `${lagu.id}|${putar ? 1 : 0}|${lagu.nama}|${lagu.artis || ''}`;
+  const artisTampil = bersihkanArtis(lagu.artis);
+  const kunci = `${lagu.id}|${putar ? 1 : 0}|${lagu.nama}|${artisTampil}`;
   if (kunci !== terakhirRenderKunci) {
     terakhirRenderKunci = kunci;
     box.innerHTML = `<span class="mus-mini-bar" aria-hidden="true"><span class="mus-mini-bar-isi" data-mini-isi style="width:${pct.toFixed(2)}%"></span></span>
@@ -101,7 +126,7 @@ export function segarkanMiniPlayer(jenis = 'render') {
           <span class="mus-thumb-wrap mus-mini-art"><span class="mus-thumb" data-sampul-id="${esc(lagu.id)}">${ikon('nota')}</span></span>
           <span class="mus-mini-info">
             <span class="mus-mini-judul">${esc(lagu.nama)}</span>
-            <span class="mus-mini-sub">${esc(lagu.artis || tr('Musik'))} · <span data-mini-waktu>${formatWaktu(pos)} / ${formatWaktu(dur)}</span></span>
+            <span class="mus-mini-sub">${esc(artisTampil || tr('Musik'))} · <span data-mini-waktu>${formatWaktu(pos)} / ${formatWaktu(dur)}</span></span>
           </span>
         </button>
         <div class="mus-mini-aksi">
@@ -201,5 +226,9 @@ export function pasangMiniPlayer() {
   document.addEventListener('pointermove', onPointerMove);
   document.addEventListener('pointerup', onPointerUp);
   document.addEventListener('pointercancel', resetSwipeMini);
+  const segarkanFokus = () => segarkanMiniPlayer('layar');
+  document.addEventListener('focusin', segarkanFokus);
+  document.addEventListener('focusout', () => setTimeout(segarkanFokus, 30));
+  window.visualViewport?.addEventListener('resize', segarkanFokus);
   segarkanMiniPlayer('init');
 }

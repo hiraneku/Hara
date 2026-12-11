@@ -185,6 +185,13 @@ public final class AudioLibraryPlugin extends Plugin {
             || file.endsWith(".webm") || file.endsWith(".weba") || file.endsWith(".mka");
     }
 
+    private String bersihkanTag(String s) {
+        if (s == null) return "";
+        String t = s.trim();
+        if (t.isEmpty() || "<unknown>".equalsIgnoreCase(t) || "unknown".equalsIgnoreCase(t)) return "";
+        return t;
+    }
+
     private JSObject buatLagu(String id, Uri uri, String judul, String nama, String artis, String album,
         long durasi, long ukuran, String mime, long ditambah, long albumId, String lokasi) {
         String albumArtUri = albumId > 0
@@ -195,8 +202,8 @@ public final class AudioLibraryPlugin extends Plugin {
             .put("uri", uri.toString())
             .put("title", judul)
             .put("displayName", nama)
-            .put("artist", artis)
-            .put("album", album)
+            .put("artist", bersihkanTag(artis))
+            .put("album", bersihkanTag(album))
             .put("duration", durasi)
             .put("size", ukuran)
             .put("mimeType", mime)

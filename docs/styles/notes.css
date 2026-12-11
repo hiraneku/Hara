@@ -1133,14 +1133,14 @@ mark.cari-hl{background:var(--accent-weak);color:inherit;border-radius:3px;
 /* ════════════ BILAH FORMAT DI ATAS SOROTAN ════════════
    Muncul saat teks di editor disorot. Posisinya diatur JS (fixed),
    jadi bilah tidak ikut tergulir bersama isi. */
-.teks-bar{position:fixed;z-index:55;display:flex;align-items:center;gap:1px;
+.teks-bar{position:fixed;z-index:60;display:flex;align-items:center;gap:1px;
   max-width:calc(100vw - 16px);overflow-x:auto;overscroll-behavior:contain;
   padding:4px;background:var(--surface);border:1px solid var(--border-strong);
   border-radius:999px;box-shadow:var(--shadow-modal)}
 .teks-bar[hidden]{display:none}
-/* Native Android ActionMode menampilkan submenu Hara; cegah bilah floating
-   web muncul kembali ketika selectionchange tertunda. */
-.native-selection-actionmode .teks-bar{display:none!important}
+/* Hilangkan callout sentuh bawaan OS di area editor catatan agar hanya bilah
+   format aplikasi (#teks-bar) yang tampil. */
+.ed:not(.baca) .ed-doc,.ed:not(.baca) .ed-doc *{-webkit-touch-callout:none}
 .tb-i{width:36px;height:36px;flex:none;display:grid;place-items:center;
   border-radius:999px;color:var(--text);font-size:14.5px;line-height:1;
   transition:.12s var(--ease)}
