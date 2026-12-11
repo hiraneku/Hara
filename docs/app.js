@@ -1,43 +1,31 @@
 /* Titik masuk Hara. Daftarkan modul di sini. */
-import { load, state } from './core/store.js?v=20261211114152';
-import { go, onAfterRender, kembali, cur, adaInduk } from './core/router.js?v=20261211114152';
-import { toast } from './core/toast.js?v=20261211114152';
-import { mulaiPengingatKalender } from './notes/kalender-pengingat.js?v=20261211114152';
-import { mulaiPembaruan } from './core/pembaruan.js?v=20261211114152';
-import { mulaiBeranda } from './home/beranda.js?v=20261211114152';
-import { terapkan as terapkanTema, toggle as toggleTema } from './core/theme.js?v=20261211114152';
-import { initPalette, daftarkanSumber, bukaPalette } from './core/palette.js?v=20261211114152';
-import { daftarkanGrupFitur } from './core/menu-fitur.js?v=20261211114152';
-import { buatTinjauan } from './notes/pintar-aksi.js?v=20261211114152';
-import { bukaStatistik } from './notes/statistik-ui.js?v=20261211114152';
-import { notesModule } from './notes/index.js?v=20261211114152';
-import { bukaFokus, pasangFokus } from './notes/fokus.js?v=20261211114152';
-import { bukaAmbience, pasangAmbience } from './notes/ambience.js?v=20261211114152';
-import { renamerModule, unduhLogRenamerCsv, renamerAlatCtx } from './renamer/index.js?v=20261211114152';
-import { musikModule } from './musik/index.js?v=20261211114152';
-import { bukaRegex, bukaBelajarContoh, bukaSyaratAturan, eksporResep, pilihResepUntukImpor, bukaDuplikat } from './renamer/alat.js?v=20261211114152';
-import {
-  bacaCatatanKeras, hentikanBaca, dikteCatatanBaru,
-  bukaCadanganTerenkripsiDialog, pilihCadanganTerenkripsiUntukPulih,
-  jadikanBarisTenggatTugas, bukaTabelProperti, sumberTugasTerbuka,
-  bukaTangkapCepat, bukaPanelRuangCatatan, bukaPanelVersiCatatan,
-} from './notes/fitur-lanjutan-ui.js?v=20261211114152';
+import { load, state } from './core/store.js?v=20261211130550';
+import { go, onAfterRender, kembali, cur, adaInduk } from './core/router.js?v=20261211130550';
+import { toast } from './core/toast.js?v=20261211130550';
+import { mulaiPengingatKalender } from './notes/kalender-pengingat.js?v=20261211130550';
+import { mulaiPembaruan } from './core/pembaruan.js?v=20261211130550';
+import { mulaiBeranda } from './home/beranda.js?v=20261211130550';
+import { terapkan as terapkanTema, toggle as toggleTema } from './core/theme.js?v=20261211130550';
+import { initPalette, daftarkanSumber, bukaPalette } from './core/palette.js?v=20261211130550';
+import { daftarkanGrupFitur } from './core/menu-fitur.js?v=20261211130550';
+import { buatTinjauan, itemPintar } from './notes/pintar-aksi.js?v=20261211130550';
+import { notesModule } from './notes/index.js?v=20261211130550';
+import { renamerModule, unduhLogRenamerCsv, renamerAlatCtx } from './renamer/index.js?v=20261211130550';
+import { musikModule } from './musik/index.js?v=20261211130550';
+import { sumberTugasTerbuka } from './notes/tugas-sumber.js?v=20261211130550';
 import { newNote, delNote, openNote, pinNote, arsipNote, duplikatNote }
-  from './notes/model.js?v=20261211114152';
-import { bagikanCatatan } from './notes/share.js?v=20261211114152';
-import { bukaJurnalHari } from './notes/harian.js?v=20261211114152';
-import { menuCatatan } from './notes/menus/note-menu.js?v=20261211114152';
-import { openPop, closeAll, penambatAdalah } from './notes/menus/pop.js?v=20261211114152';
-import { toggleBelajar, jalankanBelajarPalet } from './notes/belajar-materi.js?v=20261211114152';
-import { simpanTemplatNote } from './notes/templat.js?v=20261211114152';
-import { resetSemuaCentangTodo, bukaDialogKartuGambar } from './notes/alat-cerdas.js?v=20261211114152';
-import { bukaDialogSampulCatatan, bukaGrafInteraktif } from './notes/navigasi-fokus.js?v=20261211114152';
-import { bukaDialogKertasCatatan } from './notes/kertas.js?v=20261211114152';
-import { bukaCariGanti } from './notes/cari-ganti.js?v=20261211114152';
-import { bukaInfoCatatan } from './notes/info-catatan.js?v=20261211114152';
-import { panelKunciCatatan, terlihat, kunciUlangSekarang } from './notes/kunci.js?v=20261211114152';
-import { itemPintar } from './notes/pintar-aksi.js?v=20261211114152';
-import { t as tr, setBahasa, bahasaSekarang } from './core/i18n.js?v=20261211114152';
+  from './notes/model.js?v=20261211130550';
+import { bukaJurnalHari } from './notes/harian.js?v=20261211130550';
+import { menuCatatan } from './notes/menus/note-menu.js?v=20261211130550';
+import { openPop, closeAll, penambatAdalah } from './notes/menus/pop.js?v=20261211130550';
+import { toggleBelajar, jalankanBelajarPalet } from './notes/belajar-jembatan.js?v=20261211130550';
+import { bukaDialogSampulCatatan, bukaGrafInteraktif } from './notes/navigasi-fokus.js?v=20261211130550';
+import { panelKunciCatatan, terlihat, kunciUlangSekarang } from './notes/kunci.js?v=20261211130550';
+import {
+  muatStatistik, muatFokus, muatAmbience, muatFiturLanjutan, muatAlatCerdas,
+  muatShare, muatTemplat, muatKertas, muatCariGanti, muatInfoCatatan, muatRenamerAlat,
+} from './notes/lazy-loader.js?v=20261211130550';
+import { t as tr, setBahasa, bahasaSekarang } from './core/i18n.js?v=20261211130550';
 
 const MODULES = [notesModule, renamerModule, musikModule];
 
@@ -51,12 +39,17 @@ mulaiPengingatKalender();
 MODULES.forEach(m => m.init());
 terapkanTema();
 
+/* Helper ringkas jalankan aksi modul sekunder on-demand */
+const jalankanLanjutan = (fn, ...args) => muatFiturLanjutan().then(m => m[fn](...args));
+const jalankanAlatRenamer = fn => {
+  go('renamer');
+  muatRenamerAlat().then(m => m[fn](renamerAlatCtx()));
+};
+
 /* ── Command palette (K1): Ctrl/⌘+K ──
    Sumber perintah didaftarkan di sini, di satu tempat. Palette sendiri
    tidak tahu isi modul. Catatan dibaca dari state saat palette dibuka. */
 initPalette();
-pasangFokus();   /* C9: delegasi tombol timer fokus */
-pasangAmbience(); /* C10: delegasi tombol suara latar */
 daftarkanSumber(() => [
   { id: 'go-home', label: tr('Beranda'), hint: tr('Layar'), jalan: () => go('home') },
   { id: 'go-notes', label: tr('Catatan'), hint: tr('Layar'), jalan: () => go('notes') },
@@ -70,26 +63,26 @@ daftarkanSumber(() => [
   { id: 'go-renamer', label: tr('Ganti Nama Massal'), hint: tr('Alat'), cari: 'rename berkas', jalan: () => go('renamer') },
   { id: 'new-note', label: tr('Catatan baru'), hint: tr('Aksi'), cari: 'tulis buat', jalan: () => newNote() },
   { id: 'new-jurnal', label: tr('Jurnal hari ini'), hint: tr('Aksi'), cari: 'harian diary', jalan: () => bukaJurnalHari() },
-  { id: 'alat-regex', label: tr('Renamer: regex & pustaka pola'), hint: tr('Alat'), cari: 'regex pola pustaka', jalan: () => { go('renamer'); bukaRegex(renamerAlatCtx()); } },
-  { id: 'alat-contoh', label: tr('Renamer: belajar dari contoh'), hint: tr('Alat'), cari: 'flash fill contoh pola', jalan: () => { go('renamer'); bukaBelajarContoh(renamerAlatCtx()); } },
-  { id: 'alat-syarat', label: tr('Renamer: syarat & grup aturan'), hint: tr('Alat'), cari: 'kondisi bersyarat grup when', jalan: () => { go('renamer'); bukaSyaratAturan(renamerAlatCtx()); } },
-  { id: 'alat-dup', label: tr('Renamer: cari berkas duplikat'), hint: tr('Alat'), cari: 'duplikat hash sha gambar mirip', jalan: () => { go('renamer'); bukaDuplikat(renamerAlatCtx()); } },
-  { id: 'resep-ekspor', label: tr('Renamer: ekspor resep'), hint: tr('Alat'), cari: 'resep preset simpan json', jalan: () => { go('renamer'); eksporResep(renamerAlatCtx()); } },
-  { id: 'resep-impor', label: tr('Renamer: impor resep'), hint: tr('Alat'), cari: 'resep preset muat json', jalan: () => { go('renamer'); pilihResepUntukImpor(renamerAlatCtx()); } },
+  { id: 'alat-regex', label: tr('Renamer: regex & pustaka pola'), hint: tr('Alat'), cari: 'regex pola pustaka', jalan: () => jalankanAlatRenamer('bukaRegex') },
+  { id: 'alat-contoh', label: tr('Renamer: belajar dari contoh'), hint: tr('Alat'), cari: 'flash fill contoh pola', jalan: () => jalankanAlatRenamer('bukaBelajarContoh') },
+  { id: 'alat-syarat', label: tr('Renamer: syarat & grup aturan'), hint: tr('Alat'), cari: 'kondisi bersyarat grup when', jalan: () => jalankanAlatRenamer('bukaSyaratAturan') },
+  { id: 'alat-dup', label: tr('Renamer: cari berkas duplikat'), hint: tr('Alat'), cari: 'duplikat hash sha gambar mirip', jalan: () => jalankanAlatRenamer('bukaDuplikat') },
+  { id: 'resep-ekspor', label: tr('Renamer: ekspor resep'), hint: tr('Alat'), cari: 'resep preset simpan json', jalan: () => jalankanAlatRenamer('eksporResep') },
+  { id: 'resep-impor', label: tr('Renamer: impor resep'), hint: tr('Alat'), cari: 'resep preset muat json', jalan: () => jalankanAlatRenamer('pilihResepUntukImpor') },
   { id: 'belajar-materi', label: tr('Mode belajar: materi dan catatan'), hint: tr('Aksi'), cari: 'belajar materi pdf berdampingan dua panel split tab', jalan: () => jalankanBelajarPalet() },
-  { id: 'fokus', label: tr('Timer fokus'), hint: tr('Aksi'), cari: 'pomodoro timer fokus belajar hitung mundur', jalan: () => bukaFokus() },
-  { id: 'ambience', label: tr('Suara latar'), hint: tr('Aksi'), cari: 'suara latar derau noise ambience belajar fokus', jalan: () => bukaAmbience() },
+  { id: 'fokus', label: tr('Timer fokus'), hint: tr('Aksi'), cari: 'pomodoro timer fokus belajar hitung mundur', jalan: () => muatFokus().then(m => m.bukaFokus()) },
+  { id: 'ambience', label: tr('Suara latar'), hint: tr('Aksi'), cari: 'suara latar derau noise ambience belajar fokus', jalan: () => muatAmbience().then(m => m.bukaAmbience()) },
   { id: 'ujian', label: tr('Persiapan ujian'), hint: tr('Layar'), cari: 'ujian exam soal latihan materi ruang', jalan: () => go('ujian') },
-  { id: 'baca-keras', label: tr('Baca catatan ini keras'), hint: tr('Aksi'), cari: 'baca keras suara tts dengarkan', jalan: () => { bacaCatatanKeras(); } },
-  { id: 'baca-stop', label: tr('Hentikan baca keras'), hint: tr('Aksi'), cari: 'hentikan diam suara', jalan: () => { hentikanBaca(); } },
-  { id: 'dikte', label: tr('Dikte: catatan baru'), hint: tr('Aksi'), cari: 'dikte suara stt bicara ketik', jalan: () => { dikteCatatanBaru(); } },
-  { id: 'cad-unduh', label: tr('Cadangan terenkripsi: unduh'), hint: tr('Aksi'), cari: 'cadangan backup sandi enkripsi frasa', jalan: () => { bukaCadanganTerenkripsiDialog(); } },
-  { id: 'cad-pulih', label: tr('Cadangan terenkripsi: pulihkan'), hint: tr('Aksi'), cari: 'cadangan backup pulihkan sandi frasa', jalan: () => { pilihCadanganTerenkripsiUntukPulih(); } },
-  { id: 'tenggat-tugas', label: tr('Ubah baris bertenggat jadi tugas'), hint: tr('Aksi'), cari: 'tenggat reminder tugas jadikan', jalan: () => { jadikanBarisTenggatTugas(); } },
-  { id: 'tabel-props', label: tr('Tabel properti'), hint: tr('Aksi'), cari: 'tabel properti database tabel kolom', jalan: () => { bukaTabelProperti(); } },
-  { id: 'graf-jaringan', label: tr('Peta jaringan catatan'), hint: tr('Alat'), cari: 'graf graph jaringan peta wikilink', jalan: () => { bukaGrafInteraktif(); } },
+  { id: 'baca-keras', label: tr('Baca catatan ini keras'), hint: tr('Aksi'), cari: 'baca keras suara tts dengarkan', jalan: () => jalankanLanjutan('bacaCatatanKeras') },
+  { id: 'baca-stop', label: tr('Hentikan baca keras'), hint: tr('Aksi'), cari: 'hentikan diam suara', jalan: () => jalankanLanjutan('hentikanBaca') },
+  { id: 'dikte', label: tr('Dikte: catatan baru'), hint: tr('Aksi'), cari: 'dikte suara stt bicara ketik', jalan: () => jalankanLanjutan('dikteCatatanBaru') },
+  { id: 'cad-unduh', label: tr('Cadangan terenkripsi: unduh'), hint: tr('Aksi'), cari: 'cadangan backup sandi enkripsi frasa', jalan: () => jalankanLanjutan('bukaCadanganTerenkripsiDialog') },
+  { id: 'cad-pulih', label: tr('Cadangan terenkripsi: pulihkan'), hint: tr('Aksi'), cari: 'cadangan backup pulihkan sandi frasa', jalan: () => jalankanLanjutan('pilihCadanganTerenkripsiUntukPulih') },
+  { id: 'tenggat-tugas', label: tr('Ubah baris bertenggat jadi tugas'), hint: tr('Aksi'), cari: 'tenggat reminder tugas jadikan', jalan: () => jalankanLanjutan('jadikanBarisTenggatTugas') },
+  { id: 'tabel-props', label: tr('Tabel properti'), hint: tr('Aksi'), cari: 'tabel properti database tabel kolom', jalan: () => jalankanLanjutan('bukaTabelProperti') },
+  { id: 'graf-jaringan', label: tr('Peta jaringan catatan'), hint: tr('Alat'), cari: 'graf graph jaringan peta wikilink', jalan: () => bukaGrafInteraktif() },
   { id: 'log-csv', label: tr('Unduh log ganti nama (CSV)'), hint: tr('Alat'), cari: 'riwayat rename export excel', jalan: () => unduhLogRenamerCsv() },
-  { id: 'stat', label: tr('Statistik & heatmap'), hint: tr('Alat'), cari: 'heatmap jurnal tugas grafik', jalan: () => bukaStatistik() },
+  { id: 'stat', label: tr('Statistik & heatmap'), hint: tr('Alat'), cari: 'heatmap jurnal tugas grafik', jalan: () => muatStatistik().then(m => m.bukaStatistik()) },
   { id: 'theme', label: tr('Ganti tema terang / gelap'), hint: tr('Aksi'), cari: 'dark light mode', jalan: () => toggleTema() },
 ]);
 daftarkanSumber(() => state.notes
@@ -121,17 +114,17 @@ daftarkanGrupFitur(() => [
     { id: 'u-notes', label: tr('Catatan'), hint: tr('Tulis dan atur catatan'), ikon: 'i-note', utama: true, jalan: () => go('notes') },
     { id: 'f-baru', label: tr('Catatan baru'), hint: tr('Mulai dari halaman kosong'), ikon: 'i-plus', jalan: () => newNote() },
     { id: 'f-jurnal', label: tr('Jurnal hari ini'), hint: tr('Tulis catatan harian'), ikon: 'i-book', jalan: () => bukaJurnalHari() },
-    { id: 'f-dikte', label: tr('Dikte suara'), hint: tr('Bicara, jadi catatan baru'), ikon: 'i-mic', jalan: () => dikteCatatanBaru() },
+    { id: 'f-dikte', label: tr('Dikte suara'), hint: tr('Bicara, jadi catatan baru'), ikon: 'i-mic', jalan: () => jalankanLanjutan('dikteCatatanBaru') },
     { id: 'l-search', label: tr('Cari catatan'), hint: tr('Cari di semua catatan'), ikon: 'i-search', jalan: () => go('search') },
     { id: 'l-arsip', label: tr('Arsip'), hint: tr('Catatan yang disimpan'), ikon: 'i-arch', jalan: () => go('arsip') },
     { id: 'l-tags', label: tr('Tag'), hint: tr('Semua tag catatan'), ikon: 'i-tag', jalan: () => go('tags') },
     { id: 'l-trash', label: tr('Sampah'), hint: tr('Catatan yang dihapus'), ikon: 'i-trash', jalan: () => go('trash') },
-    { id: 'd-stat', label: tr('Statistik & heatmap'), hint: tr('Aktivitas dan tugas'), ikon: 'i-sigma', jalan: () => bukaStatistik() },
+    { id: 'd-stat', label: tr('Statistik & heatmap'), hint: tr('Aktivitas dan tugas'), ikon: 'i-sigma', jalan: () => muatStatistik().then(m => m.bukaStatistik()) },
     { id: 'd-graf', label: tr('Peta jaringan'), hint: tr('Hubungan antar catatan'), ikon: 'i-graph', jalan: () => bukaGrafInteraktif() },
-    { id: 'd-tabel', label: tr('Tabel properti'), hint: tr('Papan Kanban & kalender'), ikon: 'i-tpl', jalan: () => bukaTabelProperti() },
+    { id: 'd-tabel', label: tr('Tabel properti'), hint: tr('Papan Kanban & kalender'), ikon: 'i-tpl', jalan: () => jalankanLanjutan('bukaTabelProperti') },
     { id: 'd-tinjau', label: tr('Tinjauan minggu ini'), hint: tr('Ringkasan pekan ini'), ikon: 'i-history', jalan: () => buatTinjauan() },
-    { id: 'd-baca', label: tr('Baca catatan ini keras'), hint: tr('Dengarkan isi catatan'), ikon: 'i-play', jalan: () => bacaCatatanKeras() },
-    { id: 'd-baca-stop', label: tr('Hentikan baca keras'), ikon: 'i-pause', jalan: () => hentikanBaca() },
+    { id: 'd-baca', label: tr('Baca catatan ini keras'), hint: tr('Dengarkan isi catatan'), ikon: 'i-play', jalan: () => jalankanLanjutan('bacaCatatanKeras') },
+    { id: 'd-baca-stop', label: tr('Hentikan baca keras'), ikon: 'i-pause', jalan: () => jalankanLanjutan('hentikanBaca') },
   ] },
   { judul: tr('Tugas & pengingat'), item: [
     { id: 'u-kal', label: tr('Kalender'), hint: tr('Jadwal bulanan dari tenggat'), ikon: 'i-cal', utama: true, jalan: () => {
@@ -140,9 +133,9 @@ daftarkanGrupFitur(() => [
     } },
     { id: 'u-task', label: tr('Tugas'), hint: tr('Daftar to-do dan tenggat'), ikon: 'i-check2', utama: true, jalan: () => go('task') },
     { id: 'u-rem', label: tr('Pengingat'), hint: tr('Pengingat pada waktu tertentu'), ikon: 'i-bell', utama: true, jalan: () => go('rem') },
-    { id: 'f-tugas', label: tr('Tangkap cepat: tugas'), hint: tr('Tugas dengan tenggat'), ikon: 'i-check2', jalan: () => bukaTangkapCepat('task', false) },
-    { id: 'f-ingat', label: tr('Tangkap cepat: pengingat'), hint: tr('Ingatkan pada waktu tertentu'), ikon: 'i-bell', jalan: () => bukaTangkapCepat('rem', true) },
-    { id: 'd-tenggat', label: tr('Jadikan tugas'), hint: tr('Ubah baris bertenggat jadi tugas'), ikon: 'i-clock', jalan: () => jadikanBarisTenggatTugas() },
+    { id: 'f-tugas', label: tr('Tangkap cepat: tugas'), hint: tr('Tugas dengan tenggat'), ikon: 'i-check2', jalan: () => jalankanLanjutan('bukaTangkapCepat', 'task', false) },
+    { id: 'f-ingat', label: tr('Tangkap cepat: pengingat'), hint: tr('Ingatkan pada waktu tertentu'), ikon: 'i-bell', jalan: () => jalankanLanjutan('bukaTangkapCepat', 'rem', true) },
+    { id: 'd-tenggat', label: tr('Jadikan tugas'), hint: tr('Ubah baris bertenggat jadi tugas'), ikon: 'i-clock', jalan: () => jalankanLanjutan('jadikanBarisTenggatTugas') },
   ] },
   { judul: tr('Musik'), item: [
     { id: 'u-music', label: tr('Musik'), hint: tr('Pemutar musik lokal'), ikon: 'i-music', utama: true, jalan: () => go('musik') },
@@ -151,23 +144,23 @@ daftarkanGrupFitur(() => [
   ] },
   { judul: tr('Ganti Nama Massal'), item: [
     { id: 'u-renamer', label: tr('Ganti Nama Massal'), hint: tr('Ubah nama banyak berkas'), ikon: 'i-rename', utama: true, jalan: () => go('renamer') },
-    { id: 'r-regex', label: tr('Regex & pustaka pola'), ikon: 'i-sigma', jalan: () => { go('renamer'); bukaRegex(renamerAlatCtx()); } },
-    { id: 'r-contoh', label: tr('Belajar dari contoh'), ikon: 'i-sparkle', jalan: () => { go('renamer'); bukaBelajarContoh(renamerAlatCtx()); } },
-    { id: 'r-syarat', label: tr('Syarat & grup aturan'), ikon: 'i-filter', jalan: () => { go('renamer'); bukaSyaratAturan(renamerAlatCtx()); } },
-    { id: 'r-dup', label: tr('Cari berkas duplikat'), ikon: 'i-copy', jalan: () => { go('renamer'); bukaDuplikat(renamerAlatCtx()); } },
-    { id: 'r-resep-ekspor', label: tr('Ekspor resep'), ikon: 'i-dl', jalan: () => { go('renamer'); eksporResep(renamerAlatCtx()); } },
-    { id: 'r-resep-impor', label: tr('Impor resep'), ikon: 'i-up', jalan: () => { go('renamer'); pilihResepUntukImpor(renamerAlatCtx()); } },
+    { id: 'r-regex', label: tr('Regex & pustaka pola'), ikon: 'i-sigma', jalan: () => jalankanAlatRenamer('bukaRegex') },
+    { id: 'r-contoh', label: tr('Belajar dari contoh'), ikon: 'i-sparkle', jalan: () => jalankanAlatRenamer('bukaBelajarContoh') },
+    { id: 'r-syarat', label: tr('Syarat & grup aturan'), ikon: 'i-filter', jalan: () => jalankanAlatRenamer('bukaSyaratAturan') },
+    { id: 'r-dup', label: tr('Cari berkas duplikat'), ikon: 'i-copy', jalan: () => jalankanAlatRenamer('bukaDuplikat') },
+    { id: 'r-resep-ekspor', label: tr('Ekspor resep'), ikon: 'i-dl', jalan: () => jalankanAlatRenamer('eksporResep') },
+    { id: 'r-resep-impor', label: tr('Impor resep'), ikon: 'i-up', jalan: () => jalankanAlatRenamer('pilihResepUntukImpor') },
     { id: 'r-log', label: tr('Unduh log ganti nama'), hint: tr('Berkas CSV'), ikon: 'i-dl', jalan: () => unduhLogRenamerCsv() },
   ] },
   { judul: tr('Belajar'), item: [
-    { id: 'fokus', label: tr('Timer fokus'), hint: tr('Pomodoro atau hitung mundur'), ikon: 'i-clock', jalan: () => bukaFokus() },
-    { id: 'ambience', label: tr('Suara latar'), hint: tr('Derau untuk belajar'), ikon: 'i-music', jalan: () => bukaAmbience() },
+    { id: 'fokus', label: tr('Timer fokus'), hint: tr('Pomodoro atau hitung mundur'), ikon: 'i-clock', jalan: () => muatFokus().then(m => m.bukaFokus()) },
+    { id: 'ambience', label: tr('Suara latar'), hint: tr('Derau untuk belajar'), ikon: 'i-music', jalan: () => muatAmbience().then(m => m.bukaAmbience()) },
     { id: 'ujian', label: tr('Persiapan ujian'), hint: tr('Materi, soal, dan latihan mengingat'), ikon: 'i-book', jalan: () => go('ujian') },
   ] },
   { judul: tr('Pengaturan'), item: [
     { id: 'u-set', label: tr('Pengaturan'), hint: tr('Tampilan, data, dan cadangan'), ikon: 'i-cog', utama: true, jalan: () => go('set') },
-    { id: 'd-cad-unduh', label: tr('Cadangan terenkripsi: unduh'), hint: tr('Lindungi dengan frasa sandi'), ikon: 'i-lock', jalan: () => bukaCadanganTerenkripsiDialog() },
-    { id: 'd-cad-pulih', label: tr('Cadangan terenkripsi: pulihkan'), ikon: 'i-unlock', jalan: () => pilihCadanganTerenkripsiUntukPulih() },
+    { id: 'd-cad-unduh', label: tr('Cadangan terenkripsi: unduh'), hint: tr('Lindungi dengan frasa sandi'), ikon: 'i-lock', jalan: () => jalankanLanjutan('bukaCadanganTerenkripsiDialog') },
+    { id: 'd-cad-pulih', label: tr('Cadangan terenkripsi: pulihkan'), ikon: 'i-unlock', jalan: () => jalankanLanjutan('pilihCadanganTerenkripsiUntukPulih') },
     { id: 't-tema', label: tr('Ganti tema terang / gelap'), ikon: 'i-moon', jalan: () => toggleTema() },
     { id: 'u-home', label: tr('Beranda'), ikon: 'i-home', jalan: () => go('home') },
   ] },
@@ -195,7 +188,7 @@ document.addEventListener('click', e => {
   const g = e.target.closest('[data-go]');
   if (g) return go(g.dataset.go);
 
-  /* tombol \"Kembali\" di halaman Pengaturan — pulang ke layar asal */
+  /* tombol "Kembali" di halaman Pengaturan — pulang ke layar asal */
   const kb = e.target.closest('[data-kembali-set]');
   if (kb) return kembali();
 
@@ -228,21 +221,21 @@ document.addEventListener('click', e => {
     }
     else if (a === 'tpl') {
       const n = state.notes.find(x => x.id === state.openId);
-      simpanTemplatNote(n);
+      muatTemplat().then(m => m.simpanTemplatNote(n));
       return;
     }
-    else if (a === 'bagi') { bagikanCatatan(); return; }
-    else if (a === 'remind') { bukaTangkapCepat('rem', true); return; }
-    else if (a === 'ruang') { bukaPanelRuangCatatan(document.getElementById('dots')); return; }
-    else if (a === 'tts') { bacaCatatanKeras(); return; }
-    else if (a === 'tenggat-tugas') { jadikanBarisTenggatTugas(); return; }
-    else if (a === 'versi') { bukaPanelVersiCatatan(document.getElementById('dots')); return; }
+    else if (a === 'bagi') { muatShare().then(m => m.bagikanCatatan()); return; }
+    else if (a === 'remind') { jalankanLanjutan('bukaTangkapCepat', 'rem', true); return; }
+    else if (a === 'ruang') { jalankanLanjutan('bukaPanelRuangCatatan', document.getElementById('dots')); return; }
+    else if (a === 'tts') { jalankanLanjutan('bacaCatatanKeras'); return; }
+    else if (a === 'tenggat-tugas') { jalankanLanjutan('jadikanBarisTenggatTugas'); return; }
+    else if (a === 'versi') { jalankanLanjutan('bukaPanelVersiCatatan', document.getElementById('dots')); return; }
     else if (a === 'sampul') { bukaDialogSampulCatatan(); return; }
-    else if (a === 'kertas') { bukaDialogKertasCatatan(); return; }
-    else if (a === 'reset-todo') { resetSemuaCentangTodo(); return; }
-    else if (a === 'kartu-gambar') { bukaDialogKartuGambar(); return; }
-    else if (a === 'cari-ganti') { bukaCariGanti(document.getElementById('dots')); return; }
-    else if (a === 'info') { bukaInfoCatatan(document.getElementById('dots')); return; }
+    else if (a === 'kertas') { muatKertas().then(m => m.bukaDialogKertasCatatan()); return; }
+    else if (a === 'reset-todo') { muatAlatCerdas().then(m => m.resetSemuaCentangTodo()); return; }
+    else if (a === 'kartu-gambar') { muatAlatCerdas().then(m => m.bukaDialogKartuGambar()); return; }
+    else if (a === 'cari-ganti') { muatCariGanti().then(m => m.bukaCariGanti(document.getElementById('dots'))); return; }
+    else if (a === 'info') { muatInfoCatatan().then(m => m.bukaInfoCatatan(document.getElementById('dots'))); return; }
     else if (a === 'kunci-ulang') { kunciUlangSekarang(); return; }
     else if (a === 'hapus') delNote();
     else if (a === 'kunci') {
@@ -262,8 +255,8 @@ document.addEventListener('click', e => {
     closeAll();
     if (n.dataset.new === 'note') return newNote();
     if (n.dataset.new === 'jurnal') return bukaJurnalHari();
-    if (n.dataset.new === 'task') return bukaTangkapCepat('task', false);
-    if (n.dataset.new === 'rem') return bukaTangkapCepat('rem', false);
+    if (n.dataset.new === 'task') return jalankanLanjutan('bukaTangkapCepat', 'task', false);
+    if (n.dataset.new === 'rem') return jalankanLanjutan('bukaTangkapCepat', 'rem', false);
     return toast(tr('Dibuat'));
   }
 
@@ -272,8 +265,8 @@ document.addEventListener('click', e => {
   if (qa) {
     closeAll();
     const k = qa.dataset.aksiCepat;
-    if (k === 'fokus') return bukaFokus();
-    if (k === 'suara') return bukaAmbience();
+    if (k === 'fokus') return muatFokus().then(m => m.bukaFokus());
+    if (k === 'suara') return muatAmbience().then(m => m.bukaAmbience());
     if (k === 'ujian') return go('ujian');
     return;
   }

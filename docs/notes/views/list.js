@@ -4,19 +4,20 @@
    yang dihapus ada di Sampah. Daftar utama bisa difilter per tag lewat
    chip tag (klik tag di mana pun = buka daftar dengan filter itu),
    per ruang, per saringan, atau langsung lewat kolom pencarian cepat inline. */
-import { state } from '../../core/store.js?v=20261211114152';
-import { esc, tglHari } from '../../core/dom.js?v=20261211114152';
-import { rowFor } from './row.js?v=20261211114152';
-import { stt } from './data.js?v=20261211114152';
-import { tagDariIsi } from '../tags.js?v=20261211114152';
-import { excerptOf } from '../note-model.js?v=20261211114152';
-import { urutkanCatatan, namaUrut, urutSekarang } from '../urut.js?v=20261211114152';
-import { judulJurnalHari } from '../harian.js?v=20261211114152';
-import { terlihat } from '../kunci.js?v=20261211114152';
-import { daftarRuang, ruangAktif, turunanRuang, modeTampilDaftar } from '../ruang.js?v=20261211114152';
-import { t as tr } from '../../core/i18n.js?v=20261211114152';
-import { renderSaringanBarHtml, saringCatatan, saringanAktif } from '../saringan.js?v=20261211114152';
-import { renderKilasBalikHtml } from '../kilas-balik.js?v=20261211114152';
+import { state } from '../../core/store.js?v=20261211130550';
+import { esc, tglHari } from '../../core/dom.js?v=20261211130550';
+import { rowFor } from './row.js?v=20261211130550';
+import { stt } from './data.js?v=20261211130550';
+import { tagDariIsi } from '../tags.js?v=20261211130550';
+import { excerptOf } from '../note-model.js?v=20261211130550';
+import { urutkanCatatan, namaUrut, urutSekarang } from '../urut.js?v=20261211130550';
+import { judulJurnalHari } from '../harian.js?v=20261211130550';
+import { terlihat } from '../kunci.js?v=20261211130550';
+import { daftarRuang, ruangAktif, turunanRuang, modeTampilDaftar } from '../ruang.js?v=20261211130550';
+import { t as tr } from '../../core/i18n.js?v=20261211130550';
+import { renderSaringanBarHtml, saringCatatan, saringanAktif } from '../saringan.js?v=20261211130550';
+import { renderKilasBalikHtml } from '../kilas-balik.js?v=20261211130550';
+import { AMBANG_VIRTUAL, renderKartuVirtualHtml, lepaskanDaftarVirtual } from '../daftar-virtual.js?v=20261211130550';
 
 /* ── Cache ringan pembersihan HTML untuk to-do (mencegah regex ulang) ── */
 const _polosCache = new Map();
@@ -144,10 +145,15 @@ function punyaTag(n, tag) {
 const overline = teks => `<div class="overline" style="margin:0 0 8px">${teks}</div>`;
 
 /* `geser`: baris di daftar penuh (catatan / arsip) mendapat aksi sapuan
-   D21; beranda & hasil cari memakai baris polos. */
-const kartu = (daftar, geser, sorot) => {
+   D21; beranda & hasil cari memakai baris polos.
+   Untuk daftar utama mode List yang melebihi AMBANG_VIRTUAL (120 baris),
+   otomatis beralih ke windowed virtualization agar jumlah node DOM terbatas. */
+const kartu = (daftar, geser, sorot, bolehVirtual = false) => {
   const isGrid = geser === 'utama' && modeTampilDaftar() === 'grid';
   const opsi = sorot && sorot.length ? { sorot } : undefined;
+  if (bolehVirtual && !isGrid && geser === 'utama' && daftar.length > AMBANG_VIRTUAL) {
+    return renderKartuVirtualHtml(daftar, geser, opsi);
+  }
   return `<div class="card${isGrid ? ' card-grid' : ''}">${daftar.map(n => rowFor(n, isGrid ? null : geser, opsi)).join('')}</div>`;
 };
 
@@ -232,6 +238,7 @@ export function renderIsiDaftarNotes(semuaAktifArg) {
   const pinTampil = pin.slice(0, batasDaftar);
   const lainTampil = lain.slice(0, Math.max(0, batasDaftar - pin.length));
   const sisa = daftar.length - pinTampil.length - lainTampil.length;
+  if (isGrid || lainTampil.length <= AMBANG_VIRTUAL) lepaskanDaftarVirtual();
 
   const todoList = qTrim ? [] : belumSelesai(daftar);
 
@@ -292,7 +299,7 @@ export function renderIsiDaftarNotes(semuaAktifArg) {
   </div>
   ${qTrim ? '' : renderKilasBalikHtml(daftar)}
   ${pinTampil.length ? overline(tr('Disematkan')) + kartu(pinTampil, 'utama', kataCari) : ''}
-  ${lainTampil.length ? (pinTampil.length ? overline(tr('Lainnya')) : '') + kartu(lainTampil, 'utama', kataCari) : ''}
+  ${lainTampil.length ? (pinTampil.length ? overline(tr('Lainnya')) : '') + kartu(lainTampil, 'utama', kataCari, true) : ''}
   ${sisa > 0 ? `<div class="muat-lebih" data-muat-lebih>
     <button type="button" class="btn btn-sec" data-muat-tombol>${tr('Muat {n} lagi', { n: Math.min(sisa, LANGKAH_DAFTAR) })}</button>
     <span class="muat-n">${tr('{n} dari {t} ditampilkan', { n: daftar.length - sisa, t: daftar.length })}</span>

@@ -46,7 +46,7 @@ console.log('── sumber: bilah, navigasi, kalender, wiring ──');
 const harian = baca('docs/notes/harian.js');
 const tugas = baca('docs/notes/views/tugas.js');
 const editor = baca('docs/notes/views/editor.js');
-const index = baca('docs/notes/index.js');
+const index = baca('docs/notes/index.js') + '\n' + baca('docs/notes/daftar-events.js');
 const kamusEn = baca('docs/core/bahasa-en.js');
 const kamusJa = baca('docs/core/bahasa-ja.js');
 const css = baca('docs/styles/notes.css');

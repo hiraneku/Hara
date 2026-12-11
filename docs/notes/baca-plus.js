@@ -8,14 +8,14 @@
    dipanggil tiap layar editor selesai digambar agar ukuran tersimpan
    langsung berlaku. */
 
-import { toast } from '../core/toast.js?v=20261211114152';
-import { closeAll } from './menus/pop.js?v=20261211114152';
-import { docEl } from './editor/caret.js?v=20261211114152';
-import { modeBacaBerlaku } from './mode-baca.js?v=20261211114152';
-import { bukaDaftarIsi } from './daftar-isi.js?v=20261211114152';
-import { cur, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261211114152';
-import { t as tr } from '../core/i18n.js?v=20261211114152';
-import { bukaCariGanti } from './cari-ganti.js?v=20261211114152';
+import { toast } from '../core/toast.js?v=20261211130550';
+import { closeAll } from './menus/pop.js?v=20261211130550';
+import { docEl } from './editor/caret.js?v=20261211130550';
+import { modeBacaBerlaku } from './mode-baca.js?v=20261211130550';
+import { bukaDaftarIsi } from './daftar-isi.js?v=20261211130550';
+import { cur, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261211130550';
+import { t as tr } from '../core/i18n.js?v=20261211130550';
+import { muatCariGanti } from './lazy-loader.js?v=20261211130550';
 
 const KUNCI_UKUR = 'hara.baca.ukur.v1';
 /* Skala paragraf: 15px ↔ 24px (butir A1). Paragraf dasar 16px. */
@@ -261,7 +261,8 @@ export function bindBacaPlus() {
     if (b.dataset.et === 'cari') { bukaCari(); return; }
     if (b.dataset.et === 'ganti') {
       const inp = document.getElementById('cari-note-in');
-      bukaCariGanti(jangkar, inp ? inp.value : '');
+      const awal = inp ? inp.value : '';
+      muatCariGanti().then(m => m.bukaCariGanti(jangkar, awal));
       return;
     }
     if (b.dataset.et === 'dafis') { bukaDaftarIsi(jangkar); return; }

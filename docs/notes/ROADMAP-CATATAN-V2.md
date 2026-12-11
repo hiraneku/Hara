@@ -56,10 +56,15 @@ Dokumen ini mencatat hasil audit menyeluruh modul **Catatan** (`docs/notes/`, ~3
 - [x] **1.6 Ganti semua `prompt` / `confirm` / `alert` native**: tambahkan helper overlay sheet `.sh` (`konfirmasiSheet`, `inputSheet`, `infoSheet`) di `docs/notes/sheet.js` (`z-index` di atas PDF viewer & popup) dan migrasikan `pdf/penampil.js`, `pintar-aksi.js`, `sinkronisasi-ui.js`, `views/tugas.js`, dan `ekstensi-api.js` (dengan fallback Node headless untuk tes unit murni).
 - [x] **1.7 Perbaiki ikon tidak cocok**: `#i-mic` (Memo suara), `#i-table` (Tabel), `#i-clip` (Lampiran), `#i-volume` (TTS), `#i-tpl` (Simpan sebagai templat), `#i-history` (Riwayat versi), `#i-replace` (Cari & ganti), dan `#i-music` (Musik di sidebar & sheet).
 
-### Gelombang 2 — Code-Splitting & Startup Cepat
-- [ ] Lazy-load modul sekunder berat dari `docs/notes/index.js` memakai dynamic `import()` (`hamoji.js`, `hamoji-gambar.js`, `sketsa.js`, `pdf/penampil.js`, `data-io.js`, `belajar-materi.js`, `ujian.js`, `dashboard.js`, `sinkronisasi-ui.js`, `kolaborasi-ui.js`, `statistik.js`).
-- [ ] Pecah modul monolitik (`notes/index.js`, `hamoji.js`, `sketsa.js`) menjadi modul terfokus.
-- [ ] Virtualisasi jendela (windowed rendering) untuk daftar dengan >200 catatan.
+### Gelombang 2 — Code-Splitting, Pemecahan Monolit & Startup Cepat *(Bagian Kedua — Selesai)*
+- [x] **2.1 Lazy-load modul sekunder berat (Code-Splitting)**: pindahkan 22+ modul sekunder berat (`hamoji.js`, `hamoji-gambar.js`, `pdf/penampil.js` beserta sub-modul PDF, `data-io.js`, `belajar-materi.js`, `ujian.js`, `fitur-lanjutan-ui.js`, `papan.js`, `alat-cerdas.js`, `statistik-ui.js`, `sinkronisasi-ui.js`, `fokus.js`, `ambience.js`, `share.js`, `templat.js`, `kertas.js`, `cari-ganti.js`, `info-catatan.js`, `renamer/alat.js`, `core/enkripsi.js`, `core/suara.js`) keluar dari graf import statis cold start lewat `docs/notes/lazy-loader.js` dan jembatan ringan (`hamoji-ringan.js`, `belajar-jembatan.js`, `berkas-unduh.js`, `tugas-sumber.js`, `editor/hitung-inline.js`) — menunda **54 berkas (~14.960 LOC)** dari startup awal!
+- [x] **2.2 Pecah modul monolitik `docs/notes/index.js` & lapisan Hamoji**:
+  - `docs/notes/index.js` dirampingkan dari **1.280 LOC → ~218 LOC** dengan memecah tanggung jawab ke `editor-lifecycle.js`, `pengaturan-ui.js`, dan `daftar-events.js`.
+  - Lapisan ringan Hamoji dipisahkan ke `hamoji-ringan.js` (0-cost pada catatan tanpa stiker; memuat `hamoji.js` + `hamoji-gambar.js` hanya saat `#hamoji-btn` diketuk atau catatan memiliki stiker).
+  - Rute `ujian` / `ujian-ruang` / `ujian-latihan` menggunakan lazy-view proxy yang memuat `ujian.js` on-demand.
+- [x] **2.3 Virtualisasi jendela (Windowed Rendering) & optimasi daftar besar**:
+  - Tambahkan `docs/notes/daftar-virtual.js` (aktif otomatis saat daftar mode List melampaui 120 baris — menjaga kompatibilitas penuh `P3a–P3h` 40/80/120 baris), membatasi node DOM `.srow` di kisaran ~40–60 baris bahkan pada ratusan/ribuan catatan, lengkap dengan throttle `requestAnimationFrame`, `pasangThumbDaftar` on-scroll, dan sinkronisasi Mode Pilih via event `hara:virt-render`.
+  - Tambahkan CSS `content-visibility: auto; contain-intrinsic-size: auto 74px;` pada `.srow` untuk mengurangi beban layout/paint pada daftar normal maupun virtual.
 
 ### Gelombang 3 — Kedalaman Editor, Media, PDF & Belajar
 - [ ] Sketsa vektor yang bisa disunting ulang + sensitivitas tekanan stylus (`editor/sketsa.js`).

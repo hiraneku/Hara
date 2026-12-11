@@ -7,14 +7,15 @@
  * - integrasi UI, preset, file picker, auto ZIP extractor, audio ID3 metadata parser, EXIF parser, manual reordering, dan ekspor catatan Hara
  */
 
-import { registerViews, onAfterRender, cur, go } from '../core/router.js?v=20261211114152';
-import { toast } from '../core/toast.js?v=20261211114152';
-import { t as tr } from '../core/i18n.js?v=20261211114152';
-import { openPop, closeAll } from '../notes/menus/pop.js?v=20261211114152';
-import { unduh, markdownDariCatatan, namaBerkasAman } from '../notes/data-io.js?v=20261211114152';
-import { terlihat } from '../notes/kunci.js?v=20261211114152';
-import { state as haraStoreState } from '../core/store.js?v=20261211114152';
-import { esc } from '../core/dom.js?v=20261211114152';
+import { registerViews, onAfterRender, cur, go } from '../core/router.js?v=20261211130550';
+import { toast } from '../core/toast.js?v=20261211130550';
+import { t as tr } from '../core/i18n.js?v=20261211130550';
+import { openPop, closeAll } from '../notes/menus/pop.js?v=20261211130550';
+import { unduh, namaBerkasAman } from '../notes/berkas-unduh.js?v=20261211130550';
+import { muatDataIo } from '../notes/lazy-loader.js?v=20261211130550';
+import { terlihat } from '../notes/kunci.js?v=20261211130550';
+import { state as haraStoreState } from '../core/store.js?v=20261211130550';
+import { esc } from '../core/dom.js?v=20261211130550';
 import {
   createRenamerItem,
   createRule,
@@ -25,21 +26,21 @@ import {
   FILE_STATUS,
   formatFileSize,
   sanitizeFileName,
-} from './model.js?v=20261211114152';
-import { runPipeline, sortFiles } from './engine.js?v=20261211114152';
+} from './model.js?v=20261211130550';
+import { runPipeline, sortFiles } from './engine.js?v=20261211130550';
 import {
   renamerView,
   filterAndSearchItems,
   renderFilterTabsContent,
   renderTableContainerContent,
   renderFooterBar,
-} from './view.js?v=20261211114152';
-import { createZipBlob } from './zip.js?v=20261211114152';
-import { extractZip, CATEGORY_LABELS } from './unzip.js?v=20261211114152';
-import { parseExif } from './exif.js?v=20261211114152';
-import { parseId3 } from './id3.js?v=20261211114152';
-import { simpanKvSoon, muatKv } from '../core/riwayat-sesi.js?v=20261211114152';
-import { buatCsvLog, MAKS_LOG } from './log.js?v=20261211114152';
+} from './view.js?v=20261211130550';
+import { createZipBlob } from './zip.js?v=20261211130550';
+import { extractZip, CATEGORY_LABELS } from './unzip.js?v=20261211130550';
+import { parseExif } from './exif.js?v=20261211130550';
+import { parseId3 } from './id3.js?v=20261211130550';
+import { simpanKvSoon, muatKv } from '../core/riwayat-sesi.js?v=20261211130550';
+import { buatCsvLog, MAKS_LOG } from './log.js?v=20261211130550';
 
 /* ── K26 · log ganti nama lintas sesi (IndexedDB) ──
    Riwayat UNDO renamer tetap di memori: undo memulihkan objek berkas yang
@@ -133,12 +134,13 @@ export function muatBerkasDemo() {
 /**
  * Memuat seluruh catatan dari Hara ke antrean Renamer
  */
-export function imporCatatanHara() {
+export async function imporCatatanHara() {
   const activeNotes = (haraStoreState.notes || []).filter(n => !n.deletedAt && terlihat(n));
   if (activeNotes.length === 0) {
     toast(tr('Belum ada catatan di Hara untuk dimuat'));
     return;
   }
+  const { markdownDariCatatan } = await muatDataIo();
 
   const loaded = activeNotes.map(n => {
     const rawTitle = (n.title || '').trim() || 'Tanpa Judul';

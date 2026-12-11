@@ -6,150 +6,25 @@
  * #11 Bagikan sebagai Kartu Gambar Estetik PNG + Ekspor HTML Mandiri Offline (lengkap gambar & stiker)
  */
 
-import { state, save } from '../core/store.js?v=20261211114152';
-import { docEl, curBlock, caretEnd } from './editor/caret.js?v=20261211114152';
-import { blocksToDom, makeBlock, touch, plainText } from './note-model.js?v=20261211114152';
-import { refresh } from './editor/cleanup.js?v=20261211114152';
-import { snap } from './editor/history.js?v=20261211114152';
-import { renumber, pastikanKolomAkhir } from './editor/blocks.js?v=20261211114152';
-import { flush } from '../core/autosave.js?v=20261211114152';
-import { openPop, closeAll } from './menus/pop.js?v=20261211114152';
-import { ambilBlob } from '../core/blobs.js?v=20261211114152';
-import { namaBerkasAman, unduh } from './data-io.js?v=20261211114152';
-import { renderStickersHtml } from './hamoji.js?v=20261211114152';
-import { toast } from '../core/toast.js?v=20261211114152';
-import { esc } from '../core/dom.js?v=20261211114152';
-import { t as tr, LOKALE } from '../core/i18n.js?v=20261211114152';
-import { cur } from '../core/router.js?v=20261211114152';
+import { state, save } from '../core/store.js?v=20261211130550';
+import { docEl, curBlock, caretEnd } from './editor/caret.js?v=20261211130550';
+import { blocksToDom, makeBlock, touch, plainText } from './note-model.js?v=20261211130550';
+import { refresh } from './editor/cleanup.js?v=20261211130550';
+import { snap } from './editor/history.js?v=20261211130550';
+import { renumber, pastikanKolomAkhir } from './editor/blocks.js?v=20261211130550';
+import { flush } from '../core/autosave.js?v=20261211130550';
+import { openPop, closeAll } from './menus/pop.js?v=20261211130550';
+import { ambilBlob } from '../core/blobs.js?v=20261211130550';
+import { namaBerkasAman, unduh } from './berkas-unduh.js?v=20261211130550';
+import { muatHamojiPenuh } from './hamoji-ringan.js?v=20261211130550';
+import { normalisasiAngkaToken, evaluasiEkspresiAman, formatHasilHitung, cobaHitungInlineSekarang } from './editor/hitung-inline.js?v=20261211130550';
+export { evaluasiEkspresiAman, formatHasilHitung, cobaHitungInlineSekarang };
+import { toast } from '../core/toast.js?v=20261211130550';
+import { esc } from '../core/dom.js?v=20261211130550';
+import { t as tr, LOKALE } from '../core/i18n.js?v=20261211130550';
+import { cur } from '../core/router.js?v=20261211130550';
 
-/* ════════ #8 PARSER ARITMATIKA REKURSIF AMAN (TANPA EVAL) ════════ */
-function normalisasiAngkaToken(s) {
-  /* Contoh: 125.000 -> 125000 (pemisah ribuan Indonesia), sedangkan 12.5 tetap 12.5 */
-  if (/^\d{1,3}(\.\d{3})+$/.test(s)) return s.replace(/\./g, '');
-  if (/^\d{1,3}(,\d{3})+$/.test(s)) return s.replace(/,/g, '');
-  return s.replace(',', '.');
-}
-
-export function evaluasiEkspresiAman(mentah) {
-  const s = String(mentah || '')
-    .replace(/×/g, '*')
-    .replace(/÷/g, '/')
-    .replace(/−/g, '-')
-    .trim();
-  if (!s || !/[+\-*/^%]/.test(s)) return null;
-  if (!/^[\d\s.,+\-*/^%()]+$/.test(s)) return null;
-
-  const tokens = [];
-  let i = 0;
-  while (i < s.length) {
-    const ch = s[i];
-    if (/\s/.test(ch)) { i++; continue; }
-    if (/[+\-*/^%()]/.test(ch)) { tokens.push(ch); i++; continue; }
-    const m = /^[\d.,]+/.exec(s.slice(i));
-    if (!m) return null;
-    const nilai = Number(normalisasiAngkaToken(m[0]));
-    if (!Number.isFinite(nilai)) return null;
-    tokens.push(nilai);
-    i += m[0].length;
-  }
-  if (tokens.length < 3) return null;
-
-  let pos = 0;
-  function parseTambahKurang() {
-    let kiri = parseKaliBagi();
-    while (pos < tokens.length && (tokens[pos] === '+' || tokens[pos] === '-')) {
-      const op = tokens[pos++];
-      const kanan = parseKaliBagi();
-      kiri = op === '+' ? kiri + kanan : kiri - kanan;
-    }
-    return kiri;
-  }
-  function parseKaliBagi() {
-    let kiri = parsePangkat();
-    while (pos < tokens.length && (tokens[pos] === '*' || tokens[pos] === '/' || tokens[pos] === '%')) {
-      const op = tokens[pos++];
-      const kanan = parsePangkat();
-      if ((op === '/' || op === '%') && kanan === 0) return NaN;
-      kiri = op === '*' ? kiri * kanan : op === '/' ? kiri / kanan : kiri % kanan;
-    }
-    return kiri;
-  }
-  function parsePangkat() {
-    let dasar = parseUnary();
-    if (pos < tokens.length && tokens[pos] === '^') {
-      pos++;
-      dasar = Math.pow(dasar, parsePangkat());
-    }
-    return dasar;
-  }
-  function parseUnary() {
-    if (tokens[pos] === '+') { pos++; return parseUnary(); }
-    if (tokens[pos] === '-') { pos++; return -parseUnary(); }
-    if (tokens[pos] === '(') {
-      pos++;
-      const v = parseTambahKurang();
-      if (tokens[pos] !== ')') return NaN;
-      pos++;
-      return v;
-    }
-    const v = tokens[pos++];
-    return typeof v === 'number' ? v : NaN;
-  }
-
-  const hasil = parseTambahKurang();
-  if (pos !== tokens.length || !Number.isFinite(hasil)) return null;
-  return Math.round(hasil * 1e6) / 1e6;
-}
-
-export function formatHasilHitung(angka) {
-  return Number.isInteger(angka)
-    ? angka.toLocaleString(LOKALE())
-    : angka.toLocaleString(LOKALE(), { maximumFractionDigits: 4 });
-}
-
-/**
- * Periksa apakah sebelum kursor (atau di ujung blok aktif) ada pola `<ekspresi> =`
- * lalu sisipkan hasil perhitungannya secara otomatis.
- */
-export function cobaHitungInlineSekarang(tampilPesanBilaKosong = false) {
-  const b = curBlock();
-  if (!b || b.classList.contains('b-code')) return null;
-  const teks = Array.from(b.childNodes)
-    .filter(n => !(n.nodeType === 1 && n.classList && n.classList.contains('blk-h')))
-    .map(n => n.textContent || '')
-    .join('');
-  /* Cari pola ekspresi aritmatika sebelum tanda '=' di akhir baris */
-  const m = /([\d.,\s()+\-*/×÷^%]+)=\s*$/.exec(teks);
-  if (!m) {
-    if (tampilPesanBilaKosong) {
-      toast(tr('Ketik hitungan diakhiri "=" misal: 45000 + 18500 * 2 ='));
-    }
-    return null;
-  }
-  const nilai = evaluasiEkspresiAman(m[1]);
-  if (nilai === null) {
-    if (tampilPesanBilaKosong) toast(tr('Hitungan belum lengkap'));
-    return null;
-  }
-  const terformat = formatHasilHitung(nilai);
-  snap();
-  const walker = document.createTreeWalker(b, 4, {
-    acceptNode: nd => (nd.parentElement && nd.parentElement.closest('.blk-h')) ? 2 : 1,
-  });
-  let last = null, n;
-  while ((n = walker.nextNode())) last = n;
-  if (last) {
-    const tambahan = (/\s$/.test(last.data) ? '' : ' ') + terformat;
-    last.data += tambahan;
-  } else {
-    const handle = b.querySelector('.blk-h');
-    b.insertBefore(document.createTextNode(' ' + terformat), handle || null);
-  }
-  caretEnd(b);
-  refresh();
-  toast(`= ${terformat}`);
-  return terformat;
-}
+/* ════════ #8 PARSER ARITMATIKA: di-re-export dari ./editor/hitung-inline.js ════════ */
 
 /* ════════ #9 TRANSFORMASI & ALAT TEKS PINTAR ════════ */
 export function ubahTeksPintar(teks, aksi) {
@@ -477,7 +352,7 @@ export async function eksporHtmlMandiri(noteId = state.openId) {
   <div class="doc-wrap">
     <h1 class="doc-title">${judul}</h1>
     ${wadah.innerHTML}
-    <div style="position:relative">${renderStickersHtml(n.stickers || [])}</div>
+    <div style="position:relative">${Array.isArray(n.stickers) && n.stickers.length ? (await muatHamojiPenuh()).renderStickersHtml(n.stickers) : ''}</div>
   </div>
 </body>
 </html>`;

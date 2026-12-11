@@ -1,5 +1,5 @@
 /* Web Worker pencarian (Ronde 11 · K12). Logika ada di cari-inti.js. */
-import { layani } from './cari-inti.js?v=20261211114152';
+import { layani } from './cari-inti.js?v=20261211130550';
 
 self.onmessage = e => {
   try {

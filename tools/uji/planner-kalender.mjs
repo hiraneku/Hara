@@ -75,7 +75,7 @@ const tugas = baca('docs/notes/views/tugas.js');
 cek('kalender menyaring catatan terkunci sebelum membangun indeks jurnal', /const terlihatCatatan = state\.notes\.filter\(n => terlihat\(n\)\)/.test(tugas) && /hariBerjurnal\(terlihatCatatan/.test(tugas));
 cek('tombol "Buka jurnal" ada di panel hari terpilih', /class="kal-jurnal" data-kal-jurnal="\$\{kalPilih\}"/.test(tugas));
 cek('penanda jurnal ada di sel hari', /kal-jurnal-titik/.test(tugas));
-const indeks = baca('docs/notes/index.js');
+const indeks = baca('docs/notes/index.js') + '\n' + baca('docs/notes/daftar-events.js');
 cek('index.js menangani [data-kal-jurnal] sebelum [data-kal-hari]',
   indeks.indexOf('[data-kal-jurnal]') > 0 && indeks.indexOf('[data-kal-jurnal]') < indeks.indexOf('[data-kal-hari]'));
 cek('index.js mengimpor bukaJurnalTanggal', /import \{[^}]*\bbukaJurnalTanggal\b[^}]*\} from '\.\/harian\.js/.test(indeks));

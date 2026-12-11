@@ -7,18 +7,18 @@
 
    Logika data ada di ujian-murni.js. Tindakan hapus memakai Urungkan di toast, tanpa dialog konfirmasi. */
 
-import { state, save } from '../core/store.js?v=20261211114152';
-import { go, cur } from '../core/router.js?v=20261211114152';
-import { t as tr } from '../core/i18n.js?v=20261211114152';
-import { toast } from '../core/toast.js?v=20261211114152';
-import { esc } from '../core/dom.js?v=20261211114152';
-import { openPop, closeAll } from './menus/pop.js?v=20261211114152';
-import { sheet } from './sheet.js?v=20261211114152';
-import { bukaFokus } from './fokus.js?v=20261211114152';
+import { state, save } from '../core/store.js?v=20261211130550';
+import { go, cur } from '../core/router.js?v=20261211130550';
+import { t as tr } from '../core/i18n.js?v=20261211130550';
+import { toast } from '../core/toast.js?v=20261211130550';
+import { esc } from '../core/dom.js?v=20261211130550';
+import { openPop, closeAll } from './menus/pop.js?v=20261211130550';
+import { sheet } from './sheet.js?v=20261211130550';
+import { bukaFokus } from './fokus.js?v=20261211130550';
 import {
   buatRuang, tambahMateri, keluarkanMateri, tambahSoal, hapusSoal, catatNilaiSoal,
   antrianLatihan, langkahAntrean, ringkasSesi, statistikRuang,
-} from './ujian-murni.js?v=20261211114152';
+} from './ujian-murni.js?v=20261211130550';
 
 /* Keadaan layar (hanya di memori). */
 let aktifId = null;     /* ruang yang dibuka */

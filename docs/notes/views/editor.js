@@ -1,16 +1,16 @@
 /* Layar editor: judul, properti yang bisa disunting, isi catatan, dan
    panel data (tautan/backlink/mention/graph) di bawahnya. */
-import { state } from '../../core/store.js?v=20261211114152';
-import { findNote } from '../model.js?v=20261211114152';
-import { esc } from '../../core/dom.js?v=20261211114152';
-import { blocksToDom, kelasKertasNote, gayaKertasNote } from '../note-model.js?v=20261211114152';
-import { barisProps } from '../meta-ui.js?v=20261211114152';
-import { t as tr } from '../../core/i18n.js?v=20261211114152';
-import { renderStickersHtml } from '../hamoji.js?v=20261211114152';
-import { renderQuickKeysHtml } from '../editor/blok-generasi-baru.js?v=20261211114152';
-import { renderBarCatatanTerakhirHtml, catatRiwayatBuka, cssSampul } from '../navigasi-fokus.js?v=20261211114152';
-import { belajarBuka, belajarTutup } from '../belajar-materi.js?v=20261211114152';
-import { jurnalBarHtml } from '../harian.js?v=20261211114152';
+import { state } from '../../core/store.js?v=20261211130550';
+import { findNote } from '../model.js?v=20261211130550';
+import { esc } from '../../core/dom.js?v=20261211130550';
+import { blocksToDom, kelasKertasNote, gayaKertasNote } from '../note-model.js?v=20261211130550';
+import { barisProps } from '../meta-ui.js?v=20261211130550';
+import { t as tr } from '../../core/i18n.js?v=20261211130550';
+import { renderStickersRinganHtml as renderStickersHtml } from '../hamoji-ringan.js?v=20261211130550';
+import { renderQuickKeysHtml } from '../editor/blok-generasi-baru.js?v=20261211130550';
+import { renderBarCatatanTerakhirHtml, catatRiwayatBuka, cssSampul } from '../navigasi-fokus.js?v=20261211130550';
+import { belajarBuka, belajarTutup } from '../belajar-jembatan.js?v=20261211130550';
+import { jurnalBarHtml } from '../harian.js?v=20261211130550';
 
 export function editorView() {
 const n=findNote(state.openId)||state.notes[0];

@@ -4,19 +4,19 @@
  * serta fallback SVG/Blob murni agar tetap berjalan mulus di lingkungan uji tanpa GPU canvas).
  */
 
-import { simpanBlob, ambilBlob } from '../../core/blobs.js?v=20261211114152';
-import { toast } from '../../core/toast.js?v=20261211114152';
-import { t as tr } from '../../core/i18n.js?v=20261211114152';
-import { ensureCaret, caretEnd } from './caret.js?v=20261211114152';
-import { makeBlock, blockToHtml } from '../note-model.js?v=20261211114152';
-import { refresh } from './cleanup.js?v=20261211114152';
-import { snap } from './history.js?v=20261211114152';
-import { pasangGambar } from './image.js?v=20261211114152';
-import { pastikanKolomAkhir } from './blocks.js?v=20261211114152';
-import { bacaGoresan, serialGoresan, hitObjek, KANVAS_BATAS, faktorGaya } from './goresan.js?v=20261211114152';
-import { lapisanAwal, bisaDiedit, tambahLapisan, hapusLapisan, pindahLapisan, urutanGambar, urutanRender } from './lapisan.js?v=20261211114152';
-import { daftarPreset, simpanPresetKustom, hapusPresetKustom, MAKS_PRESET_KUSTOM } from './preset-pena.js?v=20261211114152';
-import { kenaliBentuk } from './bentuk.js?v=20261211114152';
+import { simpanBlob, ambilBlob } from '../../core/blobs.js?v=20261211130550';
+import { toast } from '../../core/toast.js?v=20261211130550';
+import { t as tr } from '../../core/i18n.js?v=20261211130550';
+import { ensureCaret, caretEnd } from './caret.js?v=20261211130550';
+import { makeBlock, blockToHtml } from '../note-model.js?v=20261211130550';
+import { refresh } from './cleanup.js?v=20261211130550';
+import { snap } from './history.js?v=20261211130550';
+import { pasangGambar } from './image.js?v=20261211130550';
+import { pastikanKolomAkhir } from './blocks.js?v=20261211130550';
+import { bacaGoresan, serialGoresan, hitObjek, KANVAS_BATAS, faktorGaya } from './goresan.js?v=20261211130550';
+import { lapisanAwal, bisaDiedit, tambahLapisan, hapusLapisan, pindahLapisan, urutanGambar, urutanRender } from './lapisan.js?v=20261211130550';
+import { daftarPreset, simpanPresetKustom, hapusPresetKustom, MAKS_PRESET_KUSTOM } from './preset-pena.js?v=20261211130550';
+import { kenaliBentuk } from './bentuk.js?v=20261211130550';
 
 /* A4: berapa lama ujung dibiarkan diam sebelum coretan dikenali sebagai bentuk. */
 const JEDA_TAHAN_MS = 650;

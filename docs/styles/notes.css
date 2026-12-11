@@ -3279,3 +3279,14 @@ button.uj-baris-item:hover{background:var(--sunken)}
 .card.card-grid .row.picked{border-color:var(--accent);background:var(--accent-weak)}
 body.sedang-pilih .card.card-grid .row .pinx{display:none}
 
+/* ════════ GELOMBANG 2: VIRTUALISASI & RENDER RINGAN DAFTAR ════════ */
+.card:not(.card-grid) > .srow,
+.card-virt .virt-items > .srow{
+  content-visibility:auto;
+  contain-intrinsic-size:auto 74px;
+}
+.card-virt .virt-sp-top,
+.card-virt .virt-sp-bot{pointer-events:none;width:100%}
+.card-virt .virt-items > .srow:last-child .row{border-bottom:none}
+
+

@@ -1,9 +1,9 @@
-import { esc } from '../core/dom.js?v=20261211114152';
-import { toast } from '../core/toast.js?v=20261211114152';
-import { t as tr } from '../core/i18n.js?v=20261211114152';
-import { openPop, closeAll } from './menus/pop.js?v=20261211114152';
-import { sheet, shField, shAksi, konfirmasiSheet } from './sheet.js?v=20261211114152';
-import { buatKlienSinkronisasi } from '../core/sinkronisasi-klien.js?v=20261211114152';
+import { esc } from '../core/dom.js?v=20261211130550';
+import { toast } from '../core/toast.js?v=20261211130550';
+import { t as tr } from '../core/i18n.js?v=20261211130550';
+import { openPop, closeAll } from './menus/pop.js?v=20261211130550';
+import { sheet, shField, shAksi, konfirmasiSheet } from './sheet.js?v=20261211130550';
+import { buatKlienSinkronisasi } from '../core/sinkronisasi-klien.js?v=20261211130550';
 
 const klien = buatKlienSinkronisasi();
 let sibuk = false;
@@ -78,7 +78,11 @@ async function selesaikan() {
   finally { sibuk = false; }
 }
 
+let _sinkronBound = false;
+export function bukaFormSinkronisasi() { bukaForm(); }
 export function bindSinkronisasi() {
+  if (_sinkronBound) return;
+  _sinkronBound = true;
   document.addEventListener('click', e => {
     if (e.target.closest?.('[data-pop-close]')) klien.batalkanKonflik();
     if (e.target.closest?.('[data-sinkronisasi]')) { bukaForm(); return; }

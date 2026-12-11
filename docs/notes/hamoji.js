@@ -12,20 +12,22 @@
  *    - Pembaruan warna langsung (live update) ke stiker yang sedang dipilih di kanvas
  */
 
-import { state } from '../core/store.js?v=20261211114152';
-import { touch } from './note-model.js?v=20261211114152';
-import { saveSoon } from './editor/cleanup.js?v=20261211114152';
-import { openPop, closeAll } from './menus/pop.js?v=20261211114152';
-import { esc } from '../core/dom.js?v=20261211114152';
-import { toast } from '../core/toast.js?v=20261211114152';
-import { t as tr } from '../core/i18n.js?v=20261211114152';
-import { ensureCaret, sel, docEl } from './editor/caret.js?v=20261211114152';
-import { refresh } from './editor/cleanup.js?v=20261211114152';
-import { normalizeWarna, hslKeRgb } from './editor/warna.js?v=20261211114152';
-import { WARNA_UMUM, hexKeHsl, hslKeHex } from './menus/warna.js?v=20261211114152';
-import { bukaStudioGambar } from './hamoji-gambar.js?v=20261211114152';
+import { state } from '../core/store.js?v=20261211130550';
+import { touch } from './note-model.js?v=20261211130550';
+import { saveSoon } from './editor/cleanup.js?v=20261211130550';
+import { openPop, closeAll } from './menus/pop.js?v=20261211130550';
+import { esc } from '../core/dom.js?v=20261211130550';
+import { toast } from '../core/toast.js?v=20261211130550';
+import { t as tr } from '../core/i18n.js?v=20261211130550';
+import { ensureCaret, sel, docEl } from './editor/caret.js?v=20261211130550';
+import { refresh } from './editor/cleanup.js?v=20261211130550';
+import { normalizeWarna, hslKeRgb } from './editor/warna.js?v=20261211130550';
+import { WARNA_UMUM, hexKeHsl, hslKeHex } from './menus/warna.js?v=20261211130550';
+import { bukaStudioGambar } from './hamoji-gambar.js?v=20261211130550';
 
 const STORAGE_MODE_KEY = 'hara.hamoji.mode';
+import { muatCustomHamoji, setDaftarCustomHamoji } from './hamoji-ringan.js?v=20261211130550';
+export { muatCustomHamoji, setDaftarCustomHamoji };
 const STORAGE_CUSTOM_KEY = 'hara.hamoji.custom';
 const STORAGE_COLOR_KEY = 'hara.hamoji.color';
 
@@ -295,14 +297,7 @@ export function setHamojiColor(color) {
   } catch (e) {}
 }
 
-export function muatCustomHamoji() {
-  try {
-    const raw = localStorage.getItem(STORAGE_CUSTOM_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch (e) {
-    return [];
-  }
-}
+/* muatCustomHamoji & setDaftarCustomHamoji diimpor + di-re-export dari hamoji-ringan.js */
 
 export function simpanCustomHamoji(item) {
   try {
@@ -326,22 +321,6 @@ export function simpanCustomHamoji(item) {
   } catch (e) {
     return [];
   }
-}
-
-export function setDaftarCustomHamoji(daftarBaru, gabung = false) {
-  try {
-    if (!Array.isArray(daftarBaru)) return;
-    if (!gabung) {
-      localStorage.setItem(STORAGE_CUSTOM_KEY, JSON.stringify(daftarBaru));
-      return;
-    }
-    const lama = muatCustomHamoji();
-    const map = new Map(lama.map(x => [x.id, x]));
-    for (const it of daftarBaru) {
-      if (it && it.id) map.set(it.id, it);
-    }
-    localStorage.setItem(STORAGE_CUSTOM_KEY, JSON.stringify([...map.values()]));
-  } catch (e) {}
 }
 
 export function hapusCustomHamoji(id) {
@@ -917,6 +896,7 @@ export function panelHamojiHtml() {
 }
 
 export function bukaPanelHamoji(anchor) {
+  bindHamoji();
   openPop(panelHamojiHtml(), anchor);
   if (_wheelOpen) {
     setTimeout(pasangRodaHamoji, 20);
@@ -926,7 +906,10 @@ export function bukaPanelHamoji(anchor) {
 export const bukaModalHamoji = bukaPanelHamoji;
 
 /* ── Delegasi Event & Mesin Interaksi Stiker ── */
+let _hamojiBound = false;
 export function bindHamoji() {
+  if (_hamojiBound) return;
+  _hamojiBound = true;
   document.addEventListener('click', e => {
     const btn = e.target.closest('#hamoji-btn');
     if (btn) {

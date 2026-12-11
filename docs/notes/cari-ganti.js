@@ -13,17 +13,17 @@
    Tombol Urungkan di toast mengembalikan DOM + judul persis seperti
    sebelum penggantian. */
 
-import { state, save } from '../core/store.js?v=20261211114152';
-import { toast } from '../core/toast.js?v=20261211114152';
-import { esc } from '../core/dom.js?v=20261211114152';
-import { t as tr } from '../core/i18n.js?v=20261211114152';
-import { flush } from '../core/autosave.js?v=20261211114152';
-import { docEl } from './editor/caret.js?v=20261211114152';
-import { refresh, saveNow } from './editor/cleanup.js?v=20261211114152';
-import { snap } from './editor/history.js?v=20261211114152';
-import { touch } from './note-model.js?v=20261211114152';
-import { openPop, closeAll } from './menus/pop.js?v=20261211114152';
-import { sheet, shField, shSeg, shAksi } from './sheet.js?v=20261211114152';
+import { state, save } from '../core/store.js?v=20261211130550';
+import { toast } from '../core/toast.js?v=20261211130550';
+import { esc } from '../core/dom.js?v=20261211130550';
+import { t as tr } from '../core/i18n.js?v=20261211130550';
+import { flush } from '../core/autosave.js?v=20261211130550';
+import { docEl } from './editor/caret.js?v=20261211130550';
+import { refresh, saveNow } from './editor/cleanup.js?v=20261211130550';
+import { snap } from './editor/history.js?v=20261211130550';
+import { touch } from './note-model.js?v=20261211130550';
+import { openPop, closeAll } from './menus/pop.js?v=20261211130550';
+import { sheet, shField, shSeg, shAksi } from './sheet.js?v=20261211130550';
 
 /* ── pencocokan teks murni (tanpa regex, tanpa eval) ── */
 const KATA = /[\p{L}\p{N}_]/u;
@@ -325,7 +325,10 @@ export async function bukaCariGanti(jangkar, awalan = '') {
   if (inp) { try { inp.focus(); inp.select(); } catch (e) { /* tua */ } }
 }
 
+let _cgBound = false;
 export function bindCariGanti() {
+  if (_cgBound) return;
+  _cgBound = true;
   document.addEventListener('click', e => {
     if (!e.target.closest) return;
 

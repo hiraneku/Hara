@@ -18,25 +18,27 @@
    Semua fungsi murni terhadap data + DOM ringan; yang menyentuh
    storage (IndexedDB) hanya di ujung ekspor/impor. */
 
-import { state, save, SCHEMA } from '../core/store.js?v=20261211114152';
-import { flush } from '../core/autosave.js?v=20261211114152';
-import { simpanBlob, ambilBlob, semuaId } from '../core/blobs.js?v=20261211114152';
-import { kunciAnotasi } from './pdf/anotasi.js?v=20261211114152';
-import { kunciSusunan } from './pdf/susunan.js?v=20261211114152';
-import { kunciOcr } from './ocr/ocr-teks.js?v=20261211114152';
-import { idBlobDariGoresan } from './editor/goresan.js?v=20261211114152';
-import { makeNote, makeBlock, normalizeNotes } from './note-model.js?v=20261211114152';
-import { normalisasiDaftarAcara } from './kalender-acara-murni.js?v=20261211114152';
-import { normalisasiDaftarBlokJadwal } from './kalender-produktivitas-murni.js?v=20261211114152';
-import { sinkronTag, tagDariIsi } from './tags.js?v=20261211114152';
-import { terlihat } from './kunci.js?v=20261211114152';
-import { muatCustomHamoji, setDaftarCustomHamoji } from './hamoji.js?v=20261211114152';
-import { daftarRuang, pulihkanRuang } from './ruang.js?v=20261211114152';
-import { t as tr } from '../core/i18n.js?v=20261211114152';
-import { extractZip } from '../renamer/unzip.js?v=20261211114152';
-import { petaTautanNotion, tulisUlangTautan, csvKeMarkdown, namaBersihNotion, normJalur } from './impor-notion.js?v=20261211114152';
-import { normalizeKartu } from './kartu-murni.js?v=20261211114152';
-import { normalizeUjian } from './ujian-murni.js?v=20261211114152';
+import { state, save, SCHEMA } from '../core/store.js?v=20261211130550';
+import { flush } from '../core/autosave.js?v=20261211130550';
+import { simpanBlob, ambilBlob, semuaId } from '../core/blobs.js?v=20261211130550';
+import { kunciAnotasi } from './pdf/anotasi.js?v=20261211130550';
+import { kunciSusunan } from './pdf/susunan.js?v=20261211130550';
+import { kunciOcr } from './ocr/ocr-teks.js?v=20261211130550';
+import { idBlobDariGoresan } from './editor/goresan.js?v=20261211130550';
+import { makeNote, makeBlock, normalizeNotes } from './note-model.js?v=20261211130550';
+import { normalisasiDaftarAcara } from './kalender-acara-murni.js?v=20261211130550';
+import { normalisasiDaftarBlokJadwal } from './kalender-produktivitas-murni.js?v=20261211130550';
+import { sinkronTag, tagDariIsi } from './tags.js?v=20261211130550';
+import { terlihat } from './kunci.js?v=20261211130550';
+import { muatCustomHamoji, setDaftarCustomHamoji } from './hamoji-ringan.js?v=20261211130550';
+import { namaBerkasAman, namaHariIni, unduh } from './berkas-unduh.js?v=20261211130550';
+export { namaBerkasAman, namaHariIni, unduh };
+import { daftarRuang, pulihkanRuang } from './ruang.js?v=20261211130550';
+import { t as tr } from '../core/i18n.js?v=20261211130550';
+import { extractZip } from '../renamer/unzip.js?v=20261211130550';
+import { petaTautanNotion, tulisUlangTautan, csvKeMarkdown, namaBersihNotion, normJalur } from './impor-notion.js?v=20261211130550';
+import { normalizeKartu } from './kartu-murni.js?v=20261211130550';
+import { normalizeUjian } from './ujian-murni.js?v=20261211130550';
 
 /* ════════════════ BANTUAN KECIL ════════════════ */
 
@@ -48,27 +50,7 @@ const unesc = s => String(s ?? '').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
   .replace(/&quot;/gi, '"').replace(/&#39;/gi, "'").replace(/&amp;/gi, '&');
 const ISO = ts => ts ? new Date(ts).toISOString() : '';
 const dariISO = s => { const t = Date.parse(s); return isNaN(t) ? null : t; };
-export const namaBerkasAman = nama => {
-  const n = String(nama || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-')
-    .replace(/\s+/g, ' ').trim().replace(/\.+$/g, '').slice(0, 120);
-  return n || 'tanpa-judul';
-};
-export const namaHariIni = () => {
-  const t = new Date();
-  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
-};
-
-/* Unduh berkas lewat anchor. objectURL dibebaskan setelah klik. */
-export function unduh(nama, data, tipe = 'application/octet-stream') {
-  const a = document.createElement('a');
-  const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: tipe }));
-  a.href = u;
-  a.download = nama;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(u), 4000);
-}
+/* namaBerkasAman, namaHariIni, unduh diimpor + di-re-export dari ./berkas-unduh.js */
 
 /* id blob yang dirujuk catatan (data-blob di isi + meta.blobId). */
 function idBlobDipakai() {
