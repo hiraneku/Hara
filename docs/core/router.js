@@ -1,18 +1,49 @@
-/* Perpindahan layar. Modul mendaftarkan view-nya lewat registerViews(). */
-import { t as tr } from './i18n.js?v=20261212052314';
-import { aturGulir } from './scroll.js?v=20261212052314';
+/* Perpindahan layar + tumpukan riwayat navigasi + tombol Back perangkat (Android & PWA).
+   Modul mendaftarkan view-nya lewat registerViews(). */
+import { t as tr } from './i18n.js?v=20261212064643';
+import { aturGulir } from './scroll.js?v=20261212064643';
+import { toast } from './toast.js?v=20261212064643';
 
 const views  = {};
 const titles = {};
 export let cur = 'home';
 
-/* Layar sebelum layar sekarang — untuk tombol \"Kembali\" di halaman yang
+/* Layar sebelum layar sekarang — untuk tombol "Kembali" di halaman yang
    tidak ada di bar navigasi (mis. Pengaturan). */
 export let sebelumnya = 'home';
+
+/* Tumpukan riwayat layar sejati agar tombol Back fisik / gestur HP kembali
+   urut ke layar/tab sebelumnya alih-alih menutup aplikasi. */
+const MAKS_RIWAYAT = 40;
+let riwayatLayar = [];
+
+/* Penangan tombol Back prioritas tinggi (modal, sheet, palette, editor foto, dll.).
+   Dijalankan urutan LIFO (terakhir didaftarkan diperiksa paling dulu). */
+const penanganKembali = [];
+let waktuKonfirmasiKeluar = 0;
+const JEDA_KONFIRMASI_KELUAR_MS = 2000;
 
 /* Dipanggil sebelum layar diganti — modul bisa menyimpan pekerjaannya. */
 const beforeLeave = [];
 export const onBeforeLeave = fn => beforeLeave.push(fn);
+
+/* Daftarkan penangan tombol Back perangkat. Fungsi mengembalikan true jika
+   sudah menangani (mis. menutup modal), false untuk lanjut ke navigasi layar.
+   Mengembalikan fungsi pembatalan pendaftaran. */
+export function daftarkanPenanganKembali(fn) {
+  if (typeof fn !== 'function') return () => {};
+  penanganKembali.push(fn);
+  return () => {
+    const i = penanganKembali.indexOf(fn);
+    if (i >= 0) penanganKembali.splice(i, 1);
+  };
+}
+
+export const daftarRiwayatLayar = () => [...riwayatLayar];
+export function resetRiwayatLayar() {
+  riwayatLayar = [];
+  waktuKonfirmasiKeluar = 0;
+}
 
 /* Layar anak → induk (mis. 'musik-eq' → 'musik'). Tombol kembali di layar anak
    pulang ke induknya; perpindahan induk↔anak tidak mengubah 'sebelumnya', jadi
@@ -123,6 +154,17 @@ export function go(v, opsi = {}) {
   if (!opsi.segar) {
     beforeLeave.forEach(fn => { try { fn(cur, v); } catch (e) {} });
     if (v !== cur && !saudara(v, cur)) sebelumnya = cur;
+    if (v !== cur && !opsi.dariRiwayat) {
+      if (v === 'home') {
+        riwayatLayar = [];
+      } else if (sudahRenderPertama) {
+        if (riwayatLayar[riwayatLayar.length - 1] !== dari) {
+          riwayatLayar.push(dari);
+          if (riwayatLayar.length > MAKS_RIWAYAT) riwayatLayar.shift();
+        }
+      }
+      waktuKonfirmasiKeluar = 0;
+    }
   }
   cur = v;
 
@@ -144,7 +186,7 @@ export function go(v, opsi = {}) {
      (Pengaturan) supaya selalu ada jalan keluar */
   const pakaiBack = pakaiEd || v === 'set';
   document.getElementById('back').style.display = pakaiBack ? 'grid' : 'none';
-  /* hapus langsung dipindah ke menu \"···\" — mencegah salah ketuk */
+  /* hapus langsung dipindah ke menu "···" — mencegah salah ketuk */
   document.getElementById('del').style.display  = 'none';
   document.getElementById('dots').style.display = isEd ? 'grid' : 'none';
   const hamojiBtn = document.getElementById('hamoji-btn');
@@ -159,10 +201,71 @@ export function go(v, opsi = {}) {
   afterRender.forEach(fn => { try { fn(v); } catch (e) {} });
 }
 
-/* Pulang ke layar sebelum layar sekarang (dipakai tombol Kembali). */
+/* Pulang ke layar sebelum layar sekarang (dipakai tombol Kembali di header). */
 export function kembali() {
-  if (adaInduk()) return go(induk[cur], { arah: 'balik' });
-  go(sebelumnya && views[sebelumnya] ? sebelumnya : 'home', { arah: 'balik' });
+  if (adaInduk()) {
+    const tujuan = induk[cur];
+    if (riwayatLayar[riwayatLayar.length - 1] === tujuan) riwayatLayar.pop();
+    return go(tujuan, { arah: 'balik', dariRiwayat: true });
+  }
+  const tujuan = sebelumnya && views[sebelumnya] ? sebelumnya : 'home';
+  if (riwayatLayar[riwayatLayar.length - 1] === tujuan) riwayatLayar.pop();
+  go(tujuan, { arah: 'balik', dariRiwayat: true });
+}
+
+/* Pulang mengikuti tumpukan riwayat layar sejati (dipakai tombol Back fisik / gestur HP).
+   Mengembalikan true jika berhasil kembali ke layar sebelumnya, false jika sudah di Beranda. */
+export function kembaliRiwayat() {
+  if (adaInduk()) {
+    const tujuan = induk[cur];
+    if (riwayatLayar[riwayatLayar.length - 1] === tujuan) riwayatLayar.pop();
+    go(tujuan, { arah: 'balik', dariRiwayat: true });
+    return true;
+  }
+  while (riwayatLayar.length > 0) {
+    const tujuan = riwayatLayar.pop();
+    if (tujuan && tujuan !== cur && views[tujuan]) {
+      go(tujuan, { arah: 'balik', dariRiwayat: true });
+      return true;
+    }
+  }
+  if (cur !== 'home' && views.home) {
+    go('home', { arah: 'balik', dariRiwayat: true });
+    return true;
+  }
+  return false;
+}
+
+/* Penangan tunggal tombol Back fisik / gestur tepi Android & browser:
+   1. Tutup overlay/modal/popup/sheet/palette/editor foto yang terbuka (LIFO).
+   2. Kembali ke layar/tab sebelumnya di riwayat navigasi.
+   3. Di Beranda: ketuk 2× dalam 2 detik untuk keluar ke latar belakang (tanpa menutup paksa). */
+export function tanganiTombolKembaliPerangkat(opsi = {}) {
+  const sekarang = typeof opsi.sekarang === 'number' ? opsi.sekarang : Date.now();
+
+  for (let i = penanganKembali.length - 1; i >= 0; i--) {
+    try {
+      if (penanganKembali[i]() === true) {
+        waktuKonfirmasiKeluar = 0;
+        return { ditangani: true, aksi: 'overlay' };
+      }
+    } catch { /* lanjut ke penangan berikutnya */ }
+  }
+
+  if (kembaliRiwayat()) {
+    waktuKonfirmasiKeluar = 0;
+    return { ditangani: true, aksi: 'navigasi', layar: cur };
+  }
+
+  /* Sudah di Beranda tanpa tumpukan tersisa: minta ketukan kedua untuk keluar. */
+  if (waktuKonfirmasiKeluar > 0 && (sekarang - waktuKonfirmasiKeluar) <= JEDA_KONFIRMASI_KELUAR_MS) {
+    waktuKonfirmasiKeluar = 0;
+    return { ditangani: false, aksi: 'keluar' };
+  }
+
+  waktuKonfirmasiKeluar = sekarang;
+  if (!opsi.tanpaToast) toast(tr('Tekan kembali sekali lagi untuk keluar'));
+  return { ditangani: true, aksi: 'konfirmasi-keluar' };
 }
 
 /* Dipanggil setelah layar digambar — modul menyiapkan kursor, bar, dsb. */

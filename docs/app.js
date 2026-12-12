@@ -1,32 +1,36 @@
 /* Titik masuk Hara. Daftarkan modul di sini. */
-import { load, state } from './core/store.js?v=20261212052314';
-import { go, onAfterRender, kembali, cur, adaInduk } from './core/router.js?v=20261212052314';
-import { toast } from './core/toast.js?v=20261212052314';
-import { mulaiPengingatKalender } from './notes/kalender-pengingat.js?v=20261212052314';
-import { mulaiPembaruan } from './core/pembaruan.js?v=20261212052314';
-import { mulaiBeranda } from './home/beranda.js?v=20261212052314';
-import { terapkan as terapkanTema, toggle as toggleTema } from './core/theme.js?v=20261212052314';
-import { initPalette, daftarkanSumber, bukaPalette } from './core/palette.js?v=20261212052314';
-import { daftarkanGrupFitur } from './core/menu-fitur.js?v=20261212052314';
-import { buatRingkasan, buatTinjauan, itemPintar } from './notes/pintar-aksi.js?v=20261212052314';
-import { notesModule } from './notes/index.js?v=20261212052314';
-import { renamerModule, unduhLogRenamerCsv, renamerAlatCtx } from './renamer/index.js?v=20261212052314';
-import { musikModule } from './musik/index.js?v=20261212052314';
-import { fotoModule } from './foto/index.js?v=20261212052314';
-import { sumberTugasTerbuka } from './notes/tugas-sumber.js?v=20261212052314';
+import { load, state } from './core/store.js?v=20261212064643';
+import {
+  go, onAfterRender, kembali, cur, adaInduk,
+  daftarkanPenanganKembali, tanganiTombolKembaliPerangkat,
+} from './core/router.js?v=20261212064643';
+import { toast } from './core/toast.js?v=20261212064643';
+import { mulaiPengingatKalender } from './notes/kalender-pengingat.js?v=20261212064643';
+import { mulaiPembaruan, tutupDialogPembaruan } from './core/pembaruan.js?v=20261212064643';
+import { mulaiBeranda } from './home/beranda.js?v=20261212064643';
+import { terapkan as terapkanTema, toggle as toggleTema } from './core/theme.js?v=20261212064643';
+import { initPalette, daftarkanSumber, bukaPalette, tutupPalette } from './core/palette.js?v=20261212064643';
+import { daftarkanGrupFitur } from './core/menu-fitur.js?v=20261212064643';
+import { buatRingkasan, buatTinjauan, itemPintar } from './notes/pintar-aksi.js?v=20261212064643';
+import { notesModule } from './notes/index.js?v=20261212064643';
+import { renamerModule, unduhLogRenamerCsv, renamerAlatCtx } from './renamer/index.js?v=20261212064643';
+import { musikModule } from './musik/index.js?v=20261212064643';
+import { fotoModule } from './foto/index.js?v=20261212064643';
+import { tanganiKembaliStudioFoto } from './foto/layar.js?v=20261212064643';
+import { sumberTugasTerbuka } from './notes/tugas-sumber.js?v=20261212064643';
 import { newNote, delNote, openNote, pinNote, arsipNote, duplikatNote }
-  from './notes/model.js?v=20261212052314';
-import { bukaJurnalHari } from './notes/harian.js?v=20261212052314';
-import { menuCatatan } from './notes/menus/note-menu.js?v=20261212052314';
-import { openPop, closeAll, penambatAdalah } from './notes/menus/pop.js?v=20261212052314';
-import { toggleBelajar, jalankanBelajarPalet } from './notes/belajar-jembatan.js?v=20261212052314';
-import { bukaDialogSampulCatatan, bukaGrafInteraktif } from './notes/navigasi-fokus.js?v=20261212052314';
-import { panelKunciCatatan, terlihat, kunciUlangSekarang } from './notes/kunci.js?v=20261212052314';
+  from './notes/model.js?v=20261212064643';
+import { bukaJurnalHari } from './notes/harian.js?v=20261212064643';
+import { menuCatatan } from './notes/menus/note-menu.js?v=20261212064643';
+import { openPop, closeAll, penambatAdalah } from './notes/menus/pop.js?v=20261212064643';
+import { toggleBelajar, jalankanBelajarPalet } from './notes/belajar-jembatan.js?v=20261212064643';
+import { bukaDialogSampulCatatan, bukaGrafInteraktif } from './notes/navigasi-fokus.js?v=20261212064643';
+import { panelKunciCatatan, terlihat, kunciUlangSekarang } from './notes/kunci.js?v=20261212064643';
 import {
   muatStatistik, muatFokus, muatAmbience, muatFiturLanjutan, muatAlatCerdas,
   muatShare, muatTemplat, muatKertas, muatCariGanti, muatInfoCatatan, muatRenamerAlat,
-} from './notes/lazy-loader.js?v=20261212052314';
-import { t as tr, setBahasa, bahasaSekarang } from './core/i18n.js?v=20261212052314';
+} from './notes/lazy-loader.js?v=20261212064643';
+import { t as tr, setBahasa, bahasaSekarang } from './core/i18n.js?v=20261212064643';
 
 const MODULES = [notesModule, renamerModule, musikModule, fotoModule];
 
@@ -85,7 +89,7 @@ daftarkanSumber(() => [
   { id: 'graf-jaringan', label: tr('Peta jaringan catatan'), hint: tr('Alat'), cari: 'graf graph jaringan peta wikilink', jalan: () => bukaGrafInteraktif() },
   { id: 'log-csv', label: tr('Unduh log ganti nama (CSV)'), hint: tr('Alat'), cari: 'riwayat rename export excel', jalan: () => unduhLogRenamerCsv() },
   { id: 'stat', label: tr('Statistik & heatmap'), hint: tr('Alat'), cari: 'heatmap jurnal tugas grafik', jalan: () => muatStatistik().then(m => m.bukaStatistik()) },
-  { id: 'pintasan', label: tr('Pintasan keyboard'), hint: tr('Bantuan'), cari: 'shortcut keyboard tombol hotkey panduan', jalan: () => import('./notes/pintasan.js?v=20261212052314').then(m => m.bukaPanduanPintasan()) },
+  { id: 'pintasan', label: tr('Pintasan keyboard'), hint: tr('Bantuan'), cari: 'shortcut keyboard tombol hotkey panduan', jalan: () => import('./notes/pintasan.js?v=20261212064643').then(m => m.bukaPanduanPintasan()) },
   { id: 'theme', label: tr('Ganti tema terang / gelap'), hint: tr('Aksi'), cari: 'dark light mode', jalan: () => toggleTema() },
 ]);
 daftarkanSumber(() => state.notes
@@ -224,7 +228,7 @@ document.addEventListener('click', e => {
       const n = state.notes.find(x => x.id === state.openId);
       const judul = (n && n.title && String(n.title).trim()) || tr('Catatan Hara');
       setTimeout(() => {
-        import('./core/android-bridge.js?v=20261212052314')
+        import('./core/android-bridge.js?v=20261212064643')
           .then(m => m.eksporPdfNative(judul))
           .catch(() => { try { window.print(); } catch {} });
       }, 60);
@@ -247,7 +251,7 @@ document.addEventListener('click', e => {
       return;
     }
     else if (a === 'aturan') {
-      import('./notes/aturan.js?v=20261212052314').then(m => m.bukaPanelAturan && m.bukaPanelAturan());
+      import('./notes/aturan.js?v=20261212064643').then(m => m.bukaPanelAturan && m.bukaPanelAturan());
       return;
     }
     else if (a === 'tenggat-tugas') { jalankanLanjutan('jadikanBarisTenggatTugas'); return; }
@@ -313,6 +317,64 @@ addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
 
 /* ── tema terang / gelap — tersimpan; awal mengikuti sistem ── */
 document.getElementById('theme').onclick = () => { toggleTema(); };
+
+/* ── tombol Back fisik / gestur Android & PWA ──
+   Menutup overlay/modal/sheet/palette/editor foto terlebih dahulu, lalu
+   mundur di riwayat layar/tab sebelumnya, baru keluar pada ketukan kedua di Beranda. */
+daftarkanPenanganKembali(() => {
+  if (tutupDialogPembaruan()) return true;
+  if (tanganiKembaliStudioFoto()) return true;
+  const pal = document.getElementById('pal');
+  if (pal && pal.classList.contains('on')) {
+    if (typeof tutupPalette === 'function') tutupPalette();
+    else pal.classList.remove('on');
+    return true;
+  }
+  const sheet = document.getElementById('sheet');
+  const scrim = document.getElementById('scrim');
+  if ((sheet && sheet.classList.contains('on')) || (scrim && scrim.classList.contains('on')) || document.querySelector('.pop.on')) {
+    closeAll();
+    return true;
+  }
+  /* Lirik layar penuh / overlay musik / dialog modal umum lain */
+  const lirik = document.querySelector('.lirik-penuh, .m-lirik-modal, [data-tutup-lirik]');
+  if (lirik) {
+    const tombol = lirik.matches('[data-tutup-lirik]') ? lirik : lirik.querySelector('[data-tutup-lirik], .tutup, button[aria-label]');
+    if (tombol) { tombol.click(); return true; }
+  }
+  const modalUmum = document.querySelector('[role="dialog"]:not([hidden])');
+  if (modalUmum) {
+    const tutup = modalUmum.querySelector('[data-tutup], [data-close], [data-modal-tutup], [data-ft-modal="tutup"], .tutup, .btn-tutup');
+    if (tutup) { tutup.click(); return true; }
+  }
+  return false;
+});
+
+window.__haraHandleHardwareBack = () => tanganiTombolKembaliPerangkat();
+
+/* Dukungan tombol Back browser HP (PWA non-APK): jaga entri history ringan
+   saat berpindah layar di luar Beranda agar Back menavigasi dalam aplikasi. */
+const adalahApkAndroid = !!(typeof window !== 'undefined' && (window.HaraNative || window.Capacitor));
+if (!adalahApkAndroid && typeof history !== 'undefined' && typeof history.pushState === 'function') {
+  let sedangPop = false;
+  onAfterRender(layar => {
+    if (sedangPop) return;
+    if (layar !== 'home') {
+      try { history.pushState({ hara: layar }, ''); } catch {}
+    }
+  });
+  addEventListener('popstate', () => {
+    sedangPop = true;
+    try {
+      const hasil = tanganiTombolKembaliPerangkat();
+      if (hasil && hasil.ditangani && cur !== 'home') {
+        try { history.pushState({ hara: cur }, ''); } catch {}
+      }
+    } finally {
+      sedangPop = false;
+    }
+  });
+}
 
 mulaiBeranda();
 go('home');

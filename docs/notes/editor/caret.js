@@ -1,6 +1,6 @@
 /* Posisi kursor. Bagian paling rawan — semua bug "aloH" berasal dari sini.
    Aturan: caret HARUS bertumpu pada text node, tidak pernah pada elemen. */
-import { BLOCKCLS } from './blocks.js?v=20261212052314';
+import { BLOCKCLS } from './blocks.js?v=20261212064643';
 
 export const docEl = () => document.querySelector('.ed-doc');
 

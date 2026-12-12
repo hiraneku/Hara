@@ -4,11 +4,12 @@
      -> 10 pita peaking -> kompresor (node yang sama dengan pemutar) -> tulis berkas.
    Efek bisa dimatikan; bila mati, suara asli dipakai tanpa penguatan. */
 
-import * as S from './simpan.js?v=20261212052314';
-import * as E from './eq.js?v=20261212052314';
-import { VOLUME } from './mesin.js?v=20261212052314';
-import { SAMPEL_HZ, namaEkspor } from './ekspor-dsp.js?v=20261212052314';
-import { EQ_FREKUENSI } from './logika.js?v=20261212052314';
+import * as S from './simpan.js?v=20261212064643';
+import * as E from './eq.js?v=20261212064643';
+import { VOLUME } from './mesin.js?v=20261212064643';
+import { SAMPEL_HZ, namaEkspor } from './ekspor-dsp.js?v=20261212064643';
+import { EQ_FREKUENSI } from './logika.js?v=20261212064643';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212064643';
 
 export const KBPS_PILIHAN = [128, 192, 320];
 export const FORMAT_PILIHAN = ['wav', 'mp3'];
@@ -19,7 +20,7 @@ const menunggu = new Map();
 
 function dapatkanPekerja() {
   if (pekerja) return pekerja;
-  pekerja = new Worker(new URL('./ekspor-pekerja.js?v=20261212052314', import.meta.url));
+  pekerja = new Worker(new URL('./ekspor-pekerja.js?v=20261212064643', import.meta.url));
   pekerja.onmessage = (e) => {
     const m = menunggu.get(e.data.id);
     if (!m) return;
@@ -143,13 +144,6 @@ export async function simpanBerkas(blob, nama) {
       /* gagal berbagi: lanjut ke unduhan biasa */
     }
   }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = nama;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  await simpanBerkasPerangkat(nama, blob, blob.type || 'application/octet-stream');
   return 'diunduh';
 }

@@ -5,8 +5,8 @@
    (notes/editor/image.js) sudah diberi tahu supaya tidak menghapus kunci ini
    selama blob PDF-nya masih dipakai. */
 
-import { ambilBlob, simpanBlob } from '../../core/blobs.js?v=20261212052314';
-import { bacaAnotasi, tulisAnotasi, kunciAnotasi } from './anotasi.js?v=20261212052314';
+import { ambilBlob, simpanBlob } from '../../core/blobs.js?v=20261212064643';
+import { bacaAnotasi, tulisAnotasi, kunciAnotasi } from './anotasi.js?v=20261212064643';
 
 export async function muatAnotasi(blobId) {
   if (!blobId) return [];

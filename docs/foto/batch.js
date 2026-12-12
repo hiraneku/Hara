@@ -2,14 +2,15 @@
    Memungkinkan menerapkan resep studio saat ini atau preset pilihan ke 2–20 foto sekaligus,
    lalu mengekspor/mengunduh semuanya secara berurutan atau menyimpannya ke Galeri Proyek. */
 
-import { esc } from '../core/dom.js?v=20261212052314';
-import { t as tr } from '../core/i18n.js?v=20261212052314';
-import { toast } from '../core/toast.js?v=20261212052314';
-import { resepAwal, normalisasiResep, namaBerkasEkspor } from './logika.js?v=20261212052314';
-import { semuaPreset } from './preset.js?v=20261212052314';
-import { muatGambarDariBlob, eksporGambar, buatThumbDataUrl, buatSumberPreview } from './mesin.js?v=20261212052314';
-import * as P from './simpan.js?v=20261212052314';
-import { ikon } from './ikon.js?v=20261212052314';
+import { esc } from '../core/dom.js?v=20261212064643';
+import { t as tr } from '../core/i18n.js?v=20261212064643';
+import { toast } from '../core/toast.js?v=20261212064643';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212064643';
+import { resepAwal, normalisasiResep, namaBerkasEkspor } from './logika.js?v=20261212064643';
+import { semuaPreset } from './preset.js?v=20261212064643';
+import { muatGambarDariBlob, eksporGambar, buatThumbDataUrl, buatSumberPreview } from './mesin.js?v=20261212064643';
+import * as P from './simpan.js?v=20261212064643';
+import { ikon } from './ikon.js?v=20261212064643';
 
 const MAKS_BATCH = 20;
 
@@ -204,15 +205,7 @@ export function bukaDialogBatch({ resepAktif = null, onSelesaiProyek = null } = 
             maksSisi,
           });
           try { URL.revokeObjectURL(loaded.url); } catch {}
-          const url = URL.createObjectURL(out.blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = namaBerkasEkspor(berkas[i].name || `foto-${i + 1}`, format);
-          a.style.display = 'none';
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(() => { try { URL.revokeObjectURL(url); } catch {} }, 1500);
+          await simpanBerkasPerangkat(namaBerkasEkspor(berkas[i].name || `foto-${i + 1}`, format), out.blob, out.format);
           sukses++;
         } catch { /* lanjutkan berkas berikutnya */ }
       }

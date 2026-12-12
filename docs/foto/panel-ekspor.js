@@ -1,12 +1,13 @@
 /* Dialog Ekspor Resolusi Penuh & Dialog Simpan Preset Kustom untuk Studio Foto. */
 
-import { esc } from '../core/dom.js?v=20261212052314';
-import { t as tr } from '../core/i18n.js?v=20261212052314';
-import { toast } from '../core/toast.js?v=20261212052314';
-import { dimensiOutput, namaBerkasEkspor } from './logika.js?v=20261212052314';
-import { eksporGambar } from './mesin.js?v=20261212052314';
-import { simpanPresetKustom } from './preset.js?v=20261212052314';
-import { ikon } from './ikon.js?v=20261212052314';
+import { esc } from '../core/dom.js?v=20261212064643';
+import { t as tr } from '../core/i18n.js?v=20261212064643';
+import { toast } from '../core/toast.js?v=20261212064643';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212064643';
+import { dimensiOutput, namaBerkasEkspor } from './logika.js?v=20261212064643';
+import { eksporGambar } from './mesin.js?v=20261212064643';
+import { simpanPresetKustom } from './preset.js?v=20261212064643';
+import { ikon } from './ikon.js?v=20261212064643';
 
 const UKURAN_OPSI = [
   { nilai: 0,    label: 'Asli' },
@@ -131,16 +132,8 @@ export function bukaDialogEkspor({ sumberAsli, lebarAsli, tinggiAsli, nama, rese
         }
       }
 
-      /* Unduh berkas standar */
-      const url = URL.createObjectURL(hasil.blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = namaFile;
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => { try { URL.revokeObjectURL(url); } catch {} }, 1500);
+      /* Unduh berkas (MediaStore Galeri di APK Android, <a download> di web) */
+      await simpanBerkasPerangkat(namaFile, hasil.blob, hasil.format);
       toast(`${tr('Foto tersimpan')} (${hasil.lebar}×${hasil.tinggi} · ${formatBytes(hasil.blob.size)})`);
       tutupDialogFoto();
     } catch (e) {

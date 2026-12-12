@@ -1,12 +1,13 @@
 /* Dialogs for vault health and local attachment inventory. All operations
    are previews/reports; destructive orphan cleanup needs a second explicit click. */
-import { state } from '../core/store.js?v=20261212052314';
-import { openPop, closeAll } from './menus/pop.js?v=20261212052314';
-import { periksaVault, inventarisLampiran } from './vault-quality.js?v=20261212052314';
-import { ambilBlob, hapusBlob, ukuranTerbaca } from '../core/blobs.js?v=20261212052314';
-import { t as tr } from '../core/i18n.js?v=20261212052314';
-import { toast } from '../core/toast.js?v=20261212052314';
-import { esc } from '../core/dom.js?v=20261212052314';
+import { state } from '../core/store.js?v=20261212064643';
+import { openPop, closeAll } from './menus/pop.js?v=20261212064643';
+import { periksaVault, inventarisLampiran } from './vault-quality.js?v=20261212064643';
+import { ambilBlob, hapusBlob, ukuranTerbaca } from '../core/blobs.js?v=20261212064643';
+import { t as tr } from '../core/i18n.js?v=20261212064643';
+import { toast } from '../core/toast.js?v=20261212064643';
+import { esc } from '../core/dom.js?v=20261212064643';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212064643';
 
 const popShell = (title, body) => `<section class="rn-modal-box vq-dialog" role="dialog" aria-modal="true" aria-labelledby="vq-title" tabindex="-1" style="max-width:600px;max-height:82vh;overflow:auto">
   <h2 class="rn-modal-title" id="vq-title">${title}</h2>${body}
@@ -50,8 +51,8 @@ export function bindVaultTools() {
     if(dl){
       const blob=await ambilBlob(dl.dataset.vqDownload).catch(()=>null);
       if(!blob){toast(tr('Berkas lampiran tidak ditemukan'));return;}
-      const a=document.createElement('a'), url=URL.createObjectURL(blob);
-      a.href=url;a.download=dl.dataset.vqDownload;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;
+      await simpanBerkasPerangkat(dl.dataset.vqDownload, blob, blob.type || 'application/octet-stream');
+      return;
     }
     const c=e.target.closest('[data-vq-confirm]');
     if(c){try{tampilkanInventaris(await inventarisLampiran(),c.dataset.vqConfirm);}catch{toast(tr('Gagal membaca daftar lampiran'));}return;}

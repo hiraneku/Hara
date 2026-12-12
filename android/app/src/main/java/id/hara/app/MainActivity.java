@@ -1,12 +1,18 @@
 package id.hara.app;
 
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.view.ActionMode;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -14,8 +20,12 @@ import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.widget.PopupMenu;
+import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
@@ -37,10 +47,42 @@ public class MainActivity extends BridgeActivity {
             webView.setVerticalScrollBarEnabled(false);
             webView.setHorizontalScrollBarEnabled(false);
             /* Bridge terbatasi: status editor/seleksi teks, pengambilan share ACTION_SEND,
-               dan cetak PDF native via Android PrintManager. */
+               cetak PDF native, simpan berkas MediaStore, & keluar aplikasi terkendali. */
             webView.addJavascriptInterface(new HaraSelectionBridge(), "HaraNative");
         }
+        pasangPenanganTombolKembali();
         tanganiIntentShare(getIntent());
+    }
+
+    /* Tangani tombol Back fisik & gestur geser tepi Android (termasuk Android 13+ Predictive Back):
+       teruskan ke router Hara agar menutup dialog/kembali ke layar sebelumnya,
+       bukan langsung menutup APK. */
+    private void pasangPenanganTombolKembali() {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                Bridge bridge = getBridge();
+                WebView webView = bridge == null ? null : bridge.getWebView();
+                if (webView == null) {
+                    moveTaskToBack(true);
+                    return;
+                }
+                webView.evaluateJavascript(
+                    "(function(){try{if(typeof window.__haraHandleHardwareBack==='function'){var r=window.__haraHandleHardwareBack();return (r&&r.ditangani)?'handled':'exit';}}catch(e){}return 'fallback';})()",
+                    value -> {
+                        if ("\"exit\"".equals(value)) {
+                            moveTaskToBack(true);
+                        } else if ("\"fallback\"".equals(value)) {
+                            if (webView.canGoBack()) {
+                                webView.goBack();
+                            } else {
+                                moveTaskToBack(true);
+                            }
+                        }
+                    }
+                );
+            }
+        });
     }
 
     @Override
@@ -120,6 +162,71 @@ public class MainActivity extends BridgeActivity {
                 pm.print(nama, adapter, new PrintAttributes.Builder().build());
             });
             return true;
+        }
+
+        @JavascriptInterface
+        public void exitApp() {
+            runOnUiThread(() -> moveTaskToBack(true));
+        }
+
+        /* Simpan berkas dari WebView langsung ke Galeri (Pictures/Hara) untuk gambar
+           atau Download/Hara untuk berkas lain memakai Scoped Storage MediaStore (tanpa izin ekstra di Android 10+). */
+        @JavascriptInterface
+        public String saveFileToDownloads(String fileName, String mimeType, String base64Data) {
+            try {
+                if (base64Data == null || base64Data.isEmpty()) return "";
+                String aman = (fileName == null ? "berkas-hara" : fileName)
+                    .replaceAll("[\\\\/:*?\"<>|\\x00-\\x1f]", "-")
+                    .trim();
+                if (aman.isEmpty()) aman = "berkas-hara";
+                String mime = (mimeType == null || mimeType.trim().isEmpty())
+                    ? "application/octet-stream"
+                    : mimeType.trim();
+                byte[] bytes = Base64.decode(base64Data, Base64.DEFAULT);
+                if (bytes == null || bytes.length == 0) return "";
+
+                boolean adalahGambar = mime.startsWith("image/");
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentResolver resolver = getContentResolver();
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.MediaColumns.DISPLAY_NAME, aman);
+                    values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                    String folder = adalahGambar
+                        ? (Environment.DIRECTORY_PICTURES + "/Hara")
+                        : (Environment.DIRECTORY_DOWNLOADS + "/Hara");
+                    values.put(MediaStore.MediaColumns.RELATIVE_PATH, folder);
+                    values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+
+                    Uri koleksi = adalahGambar
+                        ? MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                        : MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+                    Uri target = resolver.insert(koleksi, values);
+                    if (target == null) return "";
+                    try (OutputStream os = resolver.openOutputStream(target)) {
+                        if (os == null) return "";
+                        os.write(bytes);
+                        os.flush();
+                    }
+                    values.clear();
+                    values.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                    resolver.update(target, values, null, null);
+                    return folder + "/" + aman;
+                } else {
+                    File base = Environment.getExternalStoragePublicDirectory(
+                        adalahGambar ? Environment.DIRECTORY_PICTURES : Environment.DIRECTORY_DOWNLOADS
+                    );
+                    File dir = new File(base, "Hara");
+                    if (!dir.exists()) dir.mkdirs();
+                    File out = new File(dir, aman);
+                    try (FileOutputStream fos = new FileOutputStream(out)) {
+                        fos.write(bytes);
+                        fos.flush();
+                    }
+                    return out.getAbsolutePath();
+                }
+            } catch (Exception e) {
+                return "";
+            }
         }
     }
 

@@ -9,11 +9,12 @@
    - Undo/Redo 60 langkah, Salin/Tempel Resep, Reset, Ekspor Resolusi Penuh,
      & Integrasi 2-Arah dengan Catatan. */
 
-import { esc } from '../core/dom.js?v=20261212052314';
-import { t as tr } from '../core/i18n.js?v=20261212052314';
-import { toast } from '../core/toast.js?v=20261212052314';
-import { cur, kembali } from '../core/router.js?v=20261212052314';
-import { simpanBlob } from '../core/blobs.js?v=20261212052314';
+import { esc } from '../core/dom.js?v=20261212064643';
+import { t as tr } from '../core/i18n.js?v=20261212064643';
+import { toast } from '../core/toast.js?v=20261212064643';
+import { cur, kembali } from '../core/router.js?v=20261212064643';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212064643';
+import { simpanBlob } from '../core/blobs.js?v=20261212064643';
 import {
   resepAwal, normalisasiResep, klonResep, adaPerubahanResep,
   RASIO_CROP, BATAS_ATUR, KURVA_PRESET, MAKS_TEKS, MAKS_GORESAN,
@@ -23,30 +24,30 @@ import {
   buatLapisanTeks, normalisasiTitikKurva,
   buatLapisanOverlay, buatMasker, buatGoresanRetouch, pilihOffsetHealOtomatis, ringkasResep,
   tabAktifBerisiEdit, resetBagianResep, hitungWhiteBalanceDariRgb,
-} from './logika.js?v=20261212052314';
+} from './logika.js?v=20261212064643';
 import {
   GRUP_PRESET, semuaPreset, hapusPresetKustom,
   salinResep, ambilResepTersalin, adaResepTersalin,
   eksporPresetKustomJson, imporPresetKustomJson,
-} from './preset.js?v=20261212052314';
+} from './preset.js?v=20261212064643';
 import {
   muatGambarDariBlob, buatSumberPreview, renderKeKanvas, buatThumbDataUrl,
   ambilHistogramDariKanvas, muatOverlayDataUrl, hitungKotakItem, ambilSampelRgbDasar,
-} from './mesin.js?v=20261212052314';
-import { bacaExifDariBlob } from './exif.js?v=20261212052314';
-import * as P from './simpan.js?v=20261212052314';
-import { bukaDialogEkspor, bukaDialogSimpanPreset, tutupDialogFoto } from './panel-ekspor.js?v=20261212052314';
+} from './mesin.js?v=20261212064643';
+import { bacaExifDariBlob } from './exif.js?v=20261212064643';
+import * as P from './simpan.js?v=20261212064643';
+import { bukaDialogEkspor, bukaDialogSimpanPreset, tutupDialogFoto } from './panel-ekspor.js?v=20261212064643';
 import {
   renderPanelHsl, renderPanelKurva, bangunPathKurvaSvg,
   renderPanelTeks, renderPanelCoret, renderPanelBingkai,
-} from './panel-pro.js?v=20261212052314';
+} from './panel-pro.js?v=20261212064643';
 import {
   renderPanelLapisan, renderPanelMasker, renderPanelRetouch,
-} from './panel-fase3.js?v=20261212052314';
-import { renderPanelEfek, bukaDialogInfoFoto } from './panel-fase4.js?v=20261212052314';
-import { bukaDialogKolase } from './kolase.js?v=20261212052314';
-import { bukaDialogBatch } from './batch.js?v=20261212052314';
-import { ikon } from './ikon.js?v=20261212052314';
+} from './panel-fase3.js?v=20261212064643';
+import { renderPanelEfek, bukaDialogInfoFoto } from './panel-fase4.js?v=20261212064643';
+import { bukaDialogKolase } from './kolase.js?v=20261212064643';
+import { bukaDialogBatch } from './batch.js?v=20261212064643';
+import { ikon } from './ikon.js?v=20261212064643';
 
 /* 14 Tab Alat (Fase 1 + Fase 2 + Fase 3 + Fase 4) */
 const TAB_ALAT = [
@@ -1010,10 +1011,10 @@ async function simpanKeCatatanBaru(blob, namaFile) {
   try {
     const idBlob = 'ftimg_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
     await simpanBlob(idBlob, blob);
-    const { newNote, openNote } = await import('../notes/model.js?v=20261212052314');
-    const { state } = await import('../core/store.js?v=20261212052314');
-    const { save } = await import('../core/autosave.js?v=20261212052314');
-    const { makeBlock } = await import('../notes/note-model.js?v=20261212052314');
+    const { newNote, openNote } = await import('../notes/model.js?v=20261212064643');
+    const { state } = await import('../core/store.js?v=20261212064643');
+    const { save } = await import('../core/autosave.js?v=20261212064643');
+    const { makeBlock } = await import('../notes/note-model.js?v=20261212064643');
     const note = newNote();
     const n = state.notes.find(x => x.id === (note?.id || state.openId));
     if (n) {
@@ -1772,17 +1773,9 @@ function onClick(e) {
     let jumlah = 0;
     try { jumlah = JSON.parse(json).preset?.length || 0; } catch {}
     if (!jumlah) { toast(tr('Belum ada preset kustom untuk diekspor')); return; }
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'hara-preset-foto.json';
-    a.style.display = 'none';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => { try { URL.revokeObjectURL(url); } catch {} }, 1500);
-    toast(`${jumlah} ${tr('preset kustom diekspor')}`);
+    simpanBerkasPerangkat('hara-preset-foto.json', json, 'application/json')
+      .then(() => toast(`${jumlah} ${tr('preset kustom diekspor')}`))
+      .catch(() => toast(tr('Gagal mengekspor foto')));
     return;
   }
   if (k === 'impor-preset') {
@@ -1989,7 +1982,10 @@ function onInput(e) {
     const t = ambilTeksAktif();
     if (t) {
       t.isi = el.value.slice(0, 240);
-      const pill = document.querySelector(`[data-ft-teks-pilih="${CSS.escape(t.id)}"]`);
+      const idAman = (typeof CSS !== 'undefined' && typeof CSS.escape === 'function')
+        ? CSS.escape(t.id)
+        : String(t.id).replace(/["\\]/g, '\\$&');
+      const pill = document.querySelector(`[data-ft-teks-pilih="${idAman}"]`);
       if (pill) pill.textContent = t.isi.slice(0, 12) || tr('Teks');
       jadwalkanRenderKanvas();
     }
@@ -3002,4 +2998,28 @@ export function keadaanStudio() {
 
 export function tutupSesiStudio() {
   lepasSumberSesi();
+}
+
+/* Penangan tombol Back perangkat khusus layar Studio Foto:
+   1. Tutup modal Studio Foto (#ft-modal) jika terbuka.
+   2. Tutup menu overflow aksi jika terbuka.
+   3. Jika sedang mengedit foto (bukan modeCatatan), simpan proyek & pulang ke Beranda Studio Foto. */
+export function tanganiKembaliStudioFoto() {
+  if (cur !== 'foto') return false;
+  if (document.getElementById('ft-modal')) {
+    tutupDialogFoto();
+    return true;
+  }
+  if (menuAksiTerbuka) {
+    menuAksiTerbuka = false;
+    gambarUlangLayar();
+    return true;
+  }
+  if (sesi && !sesi.modeCatatan) {
+    saatMeninggalkanFoto();
+    lepasSumberSesi();
+    gambarUlangLayar();
+    return true;
+  }
+  return false;
 }

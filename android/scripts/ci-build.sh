@@ -16,6 +16,32 @@ VERSI="$(echo "${GITHUB_SHA:-local}" | cut -c1-7)-${GITHUB_RUN_NUMBER:-0}"
 printf '{"versi":"%s","dibuat":"%s","url":"%s/hara-web.zip"}\n' \
   "$VERSI" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$RILIS_URL" > "$ROOT/docs/version.json"
 echo "versi: $VERSI" | tee -a "$LOG"
+
+# Paket & terbitkan bundel OTA web-latest TERLEBIH DAHULU (sebelum Gradle),
+# sehingga APK yang sudah terpasang langsung mendapat pembaruan otomatis dalam hitungan detik!
+python3 - "$ROOT/docs" "$OUT/hara-web.zip" <<'PY'
+import os, sys, zipfile
+src, dst = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED) as z:
+    for d, _, fs in os.walk(src):
+        for f in fs:
+            p = os.path.join(d, f)
+            z.write(p, os.path.relpath(p, src))
+PY
+cp "$ROOT/docs/version.json" "$OUT/version.json"
+echo "web bundle: $(du -h "$OUT/hara-web.zip" | cut -f1)" | tee -a "$LOG"
+
+if { [ "${GITHUB_REF:-}" = "refs/heads/arena/64023162-hara" ] || [ "${GITHUB_REF:-}" = "refs/heads/main" ]; } && [ -n "${GH_TOKEN:-}" ]; then
+  echo "== Terbit OTA web-latest ==" | tee -a "$LOG"
+  NOTE="Dibangun dari commit ${GITHUB_SHA::7} (run #${GITHUB_RUN_NUMBER}). Dipakai APK untuk pembaruan isi otomatis di dalam aplikasi."
+  TAG=web-latest
+  gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "Isi web Hara (pembaruan APK)" --notes "$NOTE"
+  gh release edit "$TAG" --notes "$NOTE" --prerelease
+  # Unggah zip dulu, baru version.json (supaya versi baru tidak muncul sebelum zip-nya siap).
+  gh release upload "$TAG" "$OUT/hara-web.zip" --clobber 2>&1 | tee -a "$LOG"
+  gh release upload "$TAG" "$OUT/version.json" --clobber 2>&1 | tee -a "$LOG"
+fi
+
 # Salin ulang docs/ (termasuk version.json) ke proyek Android.
 npx cap sync android 2>&1 | tee -a "$LOG"
 
@@ -90,22 +116,7 @@ else
 fi
 ls -l "$OUT/Hara.apk" | tee -a "$LOG"
 
-# Paket isi web untuk pembaruan di dalam APK (hara-web.zip, index.html di akar).
-python3 - "$ROOT/docs" "$OUT/hara-web.zip" <<'PY'
-import os, sys, zipfile
-src, dst = sys.argv[1], sys.argv[2]
-with zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED) as z:
-    for d, _, fs in os.walk(src):
-        for f in fs:
-            p = os.path.join(d, f)
-            z.write(p, os.path.relpath(p, src))
-PY
-cp "$ROOT/docs/version.json" "$OUT/version.json"
-echo "web bundle: $(du -h "$OUT/hara-web.zip" | cut -f1)" | tee -a "$LOG"
-
-# Rilis hanya untuk branch sesi.
-# Build APK khusus branch Arena dengan tautan Release publik (artefak Actions
-# meminta pengguna login, terutama dari browser HP).
+# Rilis APK publik untuk branch sesi (web-latest sudah diterbitkan di awal sebelum Gradle).
 if [ "${GITHUB_REF:-}" = "refs/heads/arena/4c22176a-hara" ] && [ -n "${GH_TOKEN:-}" ]; then
   TAG=apk-arena-4c22176a
   APK_NOTE="APK dari branch Arena, commit ${GITHUB_SHA::7} (run #${GITHUB_RUN_NUMBER})."
@@ -114,12 +125,23 @@ if [ "${GITHUB_REF:-}" = "refs/heads/arena/4c22176a-hara" ] && [ -n "${GH_TOKEN:
   gh release upload "$TAG" "$OUT/Hara.apk" --clobber
 fi
 
-if [ "${GITHUB_REF:-}" = "refs/heads/arena/64023162-hara" ] && [ -n "${GH_TOKEN:-}" ]; then
-  TAG=apk-arena-64023162
-  APK_NOTE="APK dari branch Arena, commit ${GITHUB_SHA::7} (run #${GITHUB_RUN_NUMBER})."
-  gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "Hara APK (Arena terbaru)" --notes "$APK_NOTE"
-  gh release edit "$TAG" --notes "$APK_NOTE" --prerelease
-  gh release upload "$TAG" "$OUT/Hara.apk" --clobber
+if [ "${GITHUB_REF:-}" = "refs/heads/arena/64023162-hara" ] || [ "${GITHUB_REF:-}" = "refs/heads/main" ]; then
+  if [ -n "${GH_TOKEN:-}" ]; then
+    if [ "${GITHUB_REF:-}" = "refs/heads/arena/64023162-hara" ]; then
+      TAG=apk-arena-64023162
+      APK_NOTE="APK dari branch Arena, commit ${GITHUB_SHA::7} (run #${GITHUB_RUN_NUMBER}). Pembaruan isi aplikasi otomatis di dalam APK."
+      gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "Hara APK (Arena terbaru)" --notes "$APK_NOTE"
+      gh release edit "$TAG" --notes "$APK_NOTE" --prerelease
+      gh release upload "$TAG" "$OUT/Hara.apk" --clobber
+    else
+      TAG=apk-latest
+      APK_NOTE="APK dibangun dari commit ${GITHUB_SHA::7} (run #${GITHUB_RUN_NUMBER}). Pembaruan isi aplikasi terjadi otomatis di dalam APK."
+      cp "$OUT/Hara.apk" "$OUT/Hara-latest.apk"
+      gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "Hara APK (terbaru)" --notes "$APK_NOTE"
+      gh release edit "$TAG" --notes "$APK_NOTE" --prerelease
+      gh release upload "$TAG" "$OUT/Hara-latest.apk" --clobber
+    fi
+  fi
 fi
 
 if [ "${GITHUB_REF:-}" = "refs/heads/arena/c3f71ef0-hara" ] && [ -n "${GH_TOKEN:-}" ]; then

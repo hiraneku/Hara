@@ -1,8 +1,8 @@
 /* Mesin renderer rumus matematika LaTeX-ringan offline & aman XSS + definisi keypad simbol.
    Diekstrak dari blok-generasi-baru.js (Gelombang 6). */
 
-import { esc } from '../../core/dom.js?v=20261212052314';
-import { t as tr } from '../../core/i18n.js?v=20261212052314';
+import { esc } from '../../core/dom.js?v=20261212064643';
+import { t as tr } from '../../core/i18n.js?v=20261212064643';
 
 export const SIMBOL_MATH = {
   '\\alpha': 'α', '\\beta': 'β', '\\gamma': 'γ', '\\delta': 'δ', '\\epsilon': 'ε',

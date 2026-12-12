@@ -1,14 +1,15 @@
 /* Mesin lapisan anotasi SVG & ekspor PDF hasil anotasi (diekstrak dari pdf/penampil.js — Gelombang 7). */
 
-import { t as tr } from '../../core/i18n.js?v=20261212052314';
-import { inputSheet, infoSheet } from '../sheet.js?v=20261212052314';
+import { t as tr } from '../../core/i18n.js?v=20261212064643';
+import { simpanBerkasPerangkat } from '../../core/unduh-berkas.js?v=20261212064643';
+import { inputSheet, infoSheet } from '../sheet.js?v=20261212064643';
 import {
   WARNA_ANOT, MAKS_TEKS_KOMENTAR, buatAnotasi, tambahAnotasi,
   anotasiHalaman, batalTerakhirHalaman, titikTernormal,
-} from './anotasi.js?v=20261212052314';
-import { simpanAnotasi } from './anotasi-simpan.js?v=20261212052314';
-import { tulisPdfGambar, gambarAnotasiKanvas } from './ekspor-pdf.js?v=20261212052314';
-import { srcDi, srcTerdekat } from './susunan.js?v=20261212052314';
+} from './anotasi.js?v=20261212064643';
+import { simpanAnotasi } from './anotasi-simpan.js?v=20261212064643';
+import { tulisPdfGambar, gambarAnotasiKanvas } from './ekspor-pdf.js?v=20261212064643';
+import { srcDi, srcTerdekat } from './susunan.js?v=20261212064643';
 
 const NS_SVG = 'http://www.w3.org/2000/svg';
 
@@ -153,14 +154,7 @@ export function namaEkspor(nama) {
 }
 
 function unduhBerkas(blob, nama) {
-  const a = document.createElement('a');
-  const url = URL.createObjectURL(blob);
-  a.href = url;
-  a.download = nama;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  simpanBerkasPerangkat(nama, blob, blob.type || 'application/pdf').catch(() => {});
 }
 
 export function batalAnotHalaman(s) {

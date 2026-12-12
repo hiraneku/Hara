@@ -3,17 +3,18 @@
    tempo, pitch, loop), daftar putar, EQ & preset kustom, efek, pengaturan, & riwayat
    tanpa menyertakan blob audio agar ukuran berkas tetap sangat ringan. */
 
-import * as S from './simpan.js?v=20261212052314';
-import * as D from './daftar.js?v=20261212052314';
-import * as EQ from './eq.js?v=20261212052314';
-import * as EF from './efek.js?v=20261212052314';
-import * as R from './riwayat.js?v=20261212052314';
-import * as M from './mesin.js?v=20261212052314';
-import { ambilSet, ubahSet } from './set.js?v=20261212052314';
+import * as S from './simpan.js?v=20261212064643';
+import * as D from './daftar.js?v=20261212064643';
+import * as EQ from './eq.js?v=20261212064643';
+import * as EF from './efek.js?v=20261212064643';
+import * as R from './riwayat.js?v=20261212064643';
+import * as M from './mesin.js?v=20261212064643';
+import { ambilSet, ubahSet } from './set.js?v=20261212064643';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212064643';
 import {
   normalisasiAtur, normalisasiSegmenLoop, klampOffsetLirik,
   normalisasiEq, EQ_KUSTOM_MAKS, PENANDA_MAKS, SEGMEN_LOOP_MAKS,
-} from './logika.js?v=20261212052314';
+} from './logika.js?v=20261212064643';
 
 export const CADANGAN_JENIS = 'hara-musik-cadangan';
 export const CADANGAN_VERSI = 1;
@@ -81,18 +82,7 @@ export function namaBerkasCadangan(tanggal = new Date()) {
 export function unduhCadanganMusik() {
   const json = eksporJsonCadangan();
   const nama = namaBerkasCadangan();
-  if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && typeof document !== 'undefined') {
-    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = nama;
-    a.style.display = 'none';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => { try { URL.revokeObjectURL(url); } catch {} }, 1000);
-  }
+  simpanBerkasPerangkat(nama, json, 'application/json;charset=utf-8').catch(() => {});
   return { nama, ukuran: json.length };
 }
 

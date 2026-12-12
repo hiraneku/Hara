@@ -14,8 +14,8 @@ import {
   gabungParameterEfektif, terapkanWarnaPiksel, hitungHistogram,
   bangunLutGabunganKurva, hslKeRgb, hitungGeometriBingkai,
   maskerPunyaEdit, adaEfekAktif, adaWatermarkAktif, jepit,
-} from './logika.js?v=20261212052314';
-import { semuaPreset } from './preset.js?v=20261212052314';
+} from './logika.js?v=20261212064643';
+import { semuaPreset } from './preset.js?v=20261212064643';
 
 export const MAKS_PREVIEW_SISI = 1440;
 export const MAKS_DRAFT_SISI = 640;
