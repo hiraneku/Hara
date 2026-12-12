@@ -175,7 +175,7 @@ export function bingkaiAwal() {
   };
 }
 
-/* F4.5: Efek Optik & Analog (Bokeh/Tilt-Shift, Light Leak, Film Date Stamp) */
+/* F4.5 + F5.5: Efek Optik, Analog, Distorsi, & Artistik */
 export const LEAK_PRESET = [
   { id: 'tanpa',   label: 'Tanpa' },
   { id: 'hangat',  label: 'Hangat' },
@@ -183,6 +183,91 @@ export const LEAK_PRESET = [
   { id: 'pelangi', label: 'Pelangi' },
   { id: 'film',    label: 'Film Klasik' },
 ];
+
+export const FLARE_PRESET = Object.freeze([
+  { id: 'tanpa',    label: 'Tanpa' },
+  { id: 'pelangi',  label: 'Pelangi' },
+  { id: 'matahari', label: 'Sinar Surya' },
+  { id: 'prisma',   label: 'Prisma' },
+]);
+
+export const CERMIN_MODE = Object.freeze([
+  { id: 'tanpa',       label: 'Tanpa' },
+  { id: 'kiri',        label: 'Cermin Kiri' },
+  { id: 'kanan',       label: 'Cermin Kanan' },
+  { id: 'atas',        label: 'Refleksi Air' },
+  { id: 'kaleidoskop', label: 'Kaleidoskop' },
+]);
+
+export const GAYA_ARTISTIK = Object.freeze([
+  { id: 'tanpa',    label: 'Tanpa' },
+  { id: 'pixel',    label: 'Pixel Art' },
+  { id: 'halftone', label: 'Halftone' },
+  { id: 'sketsa',   label: 'Sketsa Pensil' },
+  { id: 'lukisan',  label: 'Lukisan Cat' },
+]);
+
+export const WARNA_COLOR_POP = Object.freeze([
+  { id: 'merah',  label: 'Merah',  hue: 0,   hex: '#ef4444' },
+  { id: 'oranye', label: 'Oranye', hue: 28,  hex: '#f97316' },
+  { id: 'kuning', label: 'Kuning', hue: 54,  hex: '#eab308' },
+  { id: 'hijau',  label: 'Hijau',  hue: 128, hex: '#22c55e' },
+  { id: 'biru',   label: 'Biru',   hue: 214, hex: '#3b82f6' },
+  { id: 'ungu',   label: 'Ungu',   hue: 285, hex: '#a855f7' },
+]);
+
+/* F5.7: Gradien Teks & 10 Templat Tipografi 1-Ketuk */
+export const GRADIEN_TEKS = Object.freeze([
+  { id: 'senja',   label: 'Senja',   warna: ['#f97316', '#ec4899'], css: 'linear-gradient(90deg,#f97316,#ec4899)' },
+  { id: 'emas',    label: 'Emas',    warna: ['#fef08a', '#d97706'], css: 'linear-gradient(90deg,#fef08a,#d97706)' },
+  { id: 'neon',    label: 'Neon',    warna: ['#22d3ee', '#c084fc'], css: 'linear-gradient(90deg,#22d3ee,#c084fc)' },
+  { id: 'samudra', label: 'Samudra', warna: ['#38bdf8', '#2563eb'], css: 'linear-gradient(90deg,#38bdf8,#2563eb)' },
+  { id: 'mawar',   label: 'Mawar',   warna: ['#fda4af', '#e11d48'], css: 'linear-gradient(90deg,#fda4af,#e11d48)' },
+  { id: 'pelangi', label: 'Pelangi', warna: ['#f87171', '#facc15', '#34d399', '#60a5fa'], css: 'linear-gradient(90deg,#f87171,#facc15,#34d399,#60a5fa)' },
+]);
+
+export const TEMPLAT_TEKS = Object.freeze([
+  {
+    id: 'majalah', label: 'Majalah', contoh: 'HARA ISSUE',
+    gaya: { font: 'serif', tebal: false, miring: false, ukuran: 9.5, warna: '#ffffff', gradien: '', latar: 'none', gayaLatar: 'solid', outline: 0, bayangan: true, neon: false, spasi: 8, lengkung: 0 },
+  },
+  {
+    id: 'kutipan', label: 'Kutipan', contoh: '“Momen kecil, kenangan besar.”',
+    gaya: { font: 'serif', tebal: false, miring: true, ukuran: 5.5, warna: '#ffffff', gradien: '', latar: '#0f1115', gayaLatar: 'glass', latarAlpha: 44, outline: 0, bayangan: false, neon: false, spasi: 1, lengkung: 0 },
+  },
+  {
+    id: 'lokasi', label: 'Tag Lokasi', contoh: '📍 JAKARTA · ID',
+    gaya: { font: 'sans', tebal: true, miring: false, ukuran: 4.4, warna: '#ffffff', gradien: '', latar: '#0f1115', gayaLatar: 'glass', latarAlpha: 52, outline: 0, bayangan: false, neon: false, spasi: 3, lengkung: 0 },
+  },
+  {
+    id: 'neon', label: 'Neon Glow', contoh: 'MIDNIGHT',
+    gaya: { font: 'tebal', tebal: true, miring: false, ukuran: 8.5, warna: '#67e8f9', gradien: 'neon', latar: 'none', gayaLatar: 'solid', outline: 0, bayangan: false, neon: true, spasi: 4, lengkung: 0 },
+  },
+  {
+    id: 'lengkung', label: 'Lengkung', contoh: 'GOLDEN HOUR',
+    gaya: { font: 'tebal', tebal: true, miring: false, ukuran: 6.5, warna: '#fde047', gradien: 'emas', latar: 'none', gayaLatar: 'solid', outline: 2, outlineWarna: '#111214', bayangan: true, neon: false, spasi: 4, lengkung: 45 },
+  },
+  {
+    id: 'senja', label: 'Gradien Senja', contoh: 'SUNSET VIBES',
+    gaya: { font: 'tebal', tebal: true, miring: false, ukuran: 8, warna: '#f97316', gradien: 'senja', latar: 'none', gayaLatar: 'solid', outline: 0, bayangan: true, neon: false, spasi: 2, lengkung: 0 },
+  },
+  {
+    id: 'stempel', label: 'Stempel Film', contoh: 'ARCHIVE · 35MM',
+    gaya: { font: 'mono', tebal: true, miring: false, ukuran: 4.5, warna: '#facc15', gradien: '', latar: '#facc15', gayaLatar: 'garis', latarAlpha: 85, outline: 0, bayangan: false, neon: false, spasi: 5, lengkung: 0 },
+  },
+  {
+    id: 'minimal', label: 'Minimal', contoh: 'SIMPLE STORY',
+    gaya: { font: 'sans', tebal: false, miring: false, ukuran: 4.8, warna: '#ffffff', gradien: '', latar: '#0f1115', gayaLatar: 'solid', latarAlpha: 72, outline: 0, bayangan: false, neon: false, spasi: 7, lengkung: 0 },
+  },
+  {
+    id: 'komik', label: 'Sorot Komik', contoh: 'BOOM!',
+    gaya: { font: 'tebal', tebal: true, miring: true, ukuran: 9, warna: '#facc15', gradien: '', latar: 'none', gayaLatar: 'solid', outline: 7, outlineWarna: '#0f1115', bayangan: true, neon: false, spasi: 1, lengkung: -20 },
+  },
+  {
+    id: 'tangan', label: 'Catatan', contoh: 'hari yang tenang',
+    gaya: { font: 'tangan', tebal: false, miring: true, ukuran: 7.5, warna: '#fef3c7', gradien: '', latar: 'none', gayaLatar: 'solid', outline: 0, bayangan: true, neon: false, spasi: 0, lengkung: 0 },
+  },
+]);
 
 export function efekAwal() {
   return {
@@ -198,6 +283,20 @@ export function efekAwal() {
     tanggalTeks: '',
     tanggalPosisi: 'br',   /* 'br' | 'bl' | 'tr' */
     tanggalWarna: '#ff7b29',
+    /* F5.5: Efek Lanjutan & Artistik */
+    bloomKuat: 0,          /* 0..100 CineBloom / Halation Glow */
+    debuKuat: 0,           /* 0..100 Debu & Goresan Film 35mm */
+    flareJenis: 'tanpa',   /* 'tanpa' | 'pelangi' | 'matahari' | 'prisma' */
+    flareKuat: 55,         /* 0..100 */
+    flareX: 0.28,          /* 0..1 */
+    flareY: 0.24,          /* 0..1 */
+    rgbSplit: 0,           /* 0..100 Chromatic Aberration / RGB Split */
+    cermin: 'tanpa',       /* 'tanpa' | 'kiri' | 'kanan' | 'atas' | 'kaleidoskop' */
+    colorPopAktif: false,  /* 1-Ketuk Color Pop (1 warna hidup, sisanya B&W) */
+    colorPopHue: 0,        /* 0..360 derajat warna */
+    colorPopRentang: 34,   /* 12..90 toleransi hue */
+    gayaJenis: 'tanpa',    /* 'tanpa' | 'pixel' | 'halftone' | 'sketsa' | 'lukisan' */
+    gayaKuat: 55,          /* 10..100 */
   };
 }
 
@@ -376,6 +475,8 @@ export function normalisasiSatuTeks(t, idx = 0) {
   const o = t && typeof t === 'object' ? t : {};
   const fontSah = FONT_TEKS.some(f => f.id === o.font) ? o.font : 'sans';
   const rataSah = ['left', 'center', 'right'].includes(o.rata) ? o.rata : 'center';
+  const gradSah = typeof o.gradien === 'string' && GRADIEN_TEKS.some(g => g.id === o.gradien) ? o.gradien : '';
+  const gayaLatarSah = ['solid', 'glass', 'garis'].includes(o.gayaLatar) ? o.gayaLatar : 'solid';
   return {
     id: typeof o.id === 'string' && o.id ? o.id : `tx_${Date.now().toString(36)}_${idx}`,
     isi: String(o.isi ?? 'Teks Baru').slice(0, 240),
@@ -388,11 +489,15 @@ export function normalisasiSatuTeks(t, idx = 0) {
     miring: !!o.miring,
     rata: rataSah,
     warna: typeof o.warna === 'string' && /^#[0-9a-f]{3,8}$/i.test(o.warna) ? o.warna : '#ffffff',
+    gradien: gradSah,
     latar: typeof o.latar === 'string' && (/^#[0-9a-f]{3,8}$/i.test(o.latar) || o.latar === 'none') ? o.latar : 'none',
+    gayaLatar: gayaLatarSah,
     latarAlpha: Math.round(jepit(o.latarAlpha ?? 72, 0, 100)),
     outline: Math.round(jepit(o.outline ?? 0, 0, 12)),
     outlineWarna: typeof o.outlineWarna === 'string' && /^#[0-9a-f]{3,8}$/i.test(o.outlineWarna) ? o.outlineWarna : '#000000',
     bayangan: o.bayangan !== undefined ? !!o.bayangan : true,
+    neon: !!o.neon,
+    lengkung: Math.round(jepit(o.lengkung ?? 0, -100, 100)),
     spasi: Math.round(jepit(o.spasi ?? 0, -4, 24)),
     opasitas: Math.round(jepit(o.opasitas ?? 100, 10, 100)),
   };
@@ -406,6 +511,17 @@ export function normalisasiTeks(arr) {
 export function buatLapisanTeks(opsi = {}) {
   const id = opsi.id || ('tx_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6));
   return normalisasiSatuTeks({ ...opsi, id });
+}
+
+export function buatTeksDariTemplat(templatId, isiOpsional = '') {
+  const tpl = TEMPLAT_TEKS.find(x => x.id === templatId) || TEMPLAT_TEKS[0];
+  return buatLapisanTeks({ ...tpl.gaya, isi: (isiOpsional || tpl.contoh).slice(0, 240) });
+}
+
+export function terapkanTemplatKeTeks(item, templatId) {
+  const tpl = TEMPLAT_TEKS.find(x => x.id === templatId);
+  if (!tpl || !item) return item;
+  return normalisasiSatuTeks({ ...item, ...tpl.gaya, id: item.id, isi: item.isi, x: item.x, y: item.y, rotasi: item.rotasi });
 }
 
 const JENIS_GORESAN = new Set(['kuas', 'panah', 'kotak', 'lingkaran', 'sensor-mosaic', 'sensor-blur']);
@@ -622,6 +738,20 @@ export function normalisasiEfek(e) {
   d.tanggalTeks = String(e.tanggalTeks || '').slice(0, 24);
   d.tanggalPosisi = ['br', 'bl', 'tr'].includes(e.tanggalPosisi) ? e.tanggalPosisi : 'br';
   d.tanggalWarna = typeof e.tanggalWarna === 'string' && e.tanggalWarna.trim() ? e.tanggalWarna.trim() : '#ff7b29';
+  /* F5.5 */
+  d.bloomKuat = Math.round(jepit(e.bloomKuat ?? 0, 0, 100));
+  d.debuKuat = Math.round(jepit(e.debuKuat ?? 0, 0, 100));
+  d.flareJenis = FLARE_PRESET.some(x => x.id === e.flareJenis) ? e.flareJenis : 'tanpa';
+  d.flareKuat = Math.round(jepit(e.flareKuat ?? 55, 0, 100));
+  d.flareX = Math.round(jepit(e.flareX ?? 0.28, 0.02, 0.98) * 1000) / 1000;
+  d.flareY = Math.round(jepit(e.flareY ?? 0.24, 0.02, 0.98) * 1000) / 1000;
+  d.rgbSplit = Math.round(jepit(e.rgbSplit ?? 0, 0, 100));
+  d.cermin = CERMIN_MODE.some(x => x.id === e.cermin) ? e.cermin : 'tanpa';
+  d.colorPopAktif = !!e.colorPopAktif;
+  d.colorPopHue = Math.round(((Number(e.colorPopHue) || 0) % 360 + 360) % 360);
+  d.colorPopRentang = Math.round(jepit(e.colorPopRentang ?? 34, 12, 90));
+  d.gayaJenis = GAYA_ARTISTIK.some(x => x.id === e.gayaJenis) ? e.gayaJenis : 'tanpa';
+  d.gayaKuat = Math.round(jepit(e.gayaKuat ?? 55, 10, 100));
   return d;
 }
 
@@ -629,7 +759,14 @@ export function adaEfekAktif(e) {
   const n = normalisasiEfek(e);
   return (n.bokehJenis !== 'tanpa' && n.bokehKuat > 0) ||
     (n.leakJenis !== 'tanpa' && n.leakKuat > 0) ||
-    n.tanggalAktif;
+    n.tanggalAktif ||
+    n.bloomKuat > 0 ||
+    n.debuKuat > 0 ||
+    (n.flareJenis !== 'tanpa' && n.flareKuat > 0) ||
+    n.rgbSplit > 0 ||
+    n.cermin !== 'tanpa' ||
+    n.colorPopAktif ||
+    n.gayaJenis !== 'tanpa';
 }
 
 export function normalisasiWatermark(w) {

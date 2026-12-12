@@ -9,14 +9,14 @@
    - Plus: Render Kolase Multi-Foto (2–6 foto) & Ekspor Resolusi Penuh. */
 
 import {
-  HSL_SALURAN, FONT_TEKS, GRADIEN_BINGKAI,
+  HSL_SALURAN, FONT_TEKS, GRADIEN_BINGKAI, GRADIEN_TEKS,
   normalisasiResep, dimensiSetelahRotasi, skalaAutoLurus, dimensiOutput,
   gabungParameterEfektif, terapkanWarnaPiksel, hitungHistogram,
   bangunLutGabunganKurva, hslKeRgb, hitungGeometriBingkai, ekstrakPaletWarna,
   maskerPunyaEdit, adaEfekAktif, adaWatermarkAktif, jepit,
-} from './logika.js?v=20261212072122';
-import { semuaPreset } from './preset.js?v=20261212072122';
-import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261212072122';
+} from './logika.js?v=20261212075124';
+import { semuaPreset } from './preset.js?v=20261212075124';
+import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261212075124';
 
 export const MAKS_PREVIEW_SISI = 1440;
 export const MAKS_DRAFT_SISI = 640;
@@ -811,6 +811,53 @@ function gambarTeksBerjarak(ctx, teks, x, y, spasi, stroke) {
   ctx.textAlign = alignLama;
 }
 
+function buatFillTeks(ctx, t, lebar) {
+  if (t.gradien && typeof ctx.createLinearGradient === 'function') {
+    const def = GRADIEN_TEKS.find(g => g.id === t.gradien);
+    if (def && def.warna && def.warna.length >= 2) {
+      const hw = Math.max(24, lebar / 2);
+      const grad = ctx.createLinearGradient(-hw, 0, hw, 0);
+      const n = def.warna.length - 1;
+      def.warna.forEach((c, idx) => grad.addColorStop(idx / n, c));
+      return grad;
+    }
+  }
+  return t.warna || '#ffffff';
+}
+
+function gambarTeksMelengkung(ctx, teks, yPusat, px, spasiPx, lengkung, stroke, fillStyle) {
+  const chars = [...teks];
+  if (!chars.length) return;
+  const widths = chars.map(ch => (ctx.measureText ? ctx.measureText(ch).width : px * 0.6));
+  const totalW = widths.reduce((a, b) => a + b, 0) + spasiPx * Math.max(0, chars.length - 1);
+  /* lengkung > 0 = melengkung ke atas (cembung), lengkung < 0 = melengkung ke bawah (cekung) */
+  const arah = lengkung >= 0 ? 1 : -1;
+  const kuat = jepit(Math.abs(lengkung) / 100, 0.05, 1);
+  const sudutTotal = Math.min(Math.PI * 1.45, Math.max(0.22, kuat * Math.PI * 1.15));
+  const radius = Math.max(px * 1.2, totalW / sudutTotal);
+  const alignLama = ctx.textAlign;
+  ctx.textAlign = 'center';
+
+  let akum = 0;
+  for (let i = 0; i < chars.length; i++) {
+    const cw = widths[i];
+    const posisi = (akum + cw * 0.5) / Math.max(1, totalW) - 0.5;
+    const sudut = posisi * sudutTotal * arah;
+    ctx.save();
+    ctx.translate(0, yPusat + arah * radius);
+    ctx.rotate(sudut);
+    if (stroke) {
+      ctx.strokeText(chars[i], 0, -arah * radius);
+    } else {
+      ctx.fillStyle = fillStyle;
+      ctx.fillText(chars[i], 0, -arah * radius);
+    }
+    ctx.restore();
+    akum += cw + spasiPx;
+  }
+  ctx.textAlign = alignLama;
+}
+
 function gambarLapisanTeks(kanvas, daftarTeks) {
   if (!Array.isArray(daftarTeks) || !daftarTeks.length) return;
   const ctx = kanvas.getContext('2d');
@@ -833,7 +880,7 @@ function gambarLapisanTeks(kanvas, daftarTeks) {
     ctx.textAlign = t.rata || 'center';
     ctx.textBaseline = 'middle';
 
-    /* Hitung kotak pembungkus teks untuk latar belakang pill */
+    /* Hitung kotak pembungkus teks untuk latar belakang pill / glassmorphism */
     let maksW = 0;
     for (const b of baris) {
       const mw = (ctx.measureText ? ctx.measureText(b).width : b.length * px * 0.6)
@@ -842,34 +889,98 @@ function gambarLapisanTeks(kanvas, daftarTeks) {
     }
     const totalH = baris.length * lineH;
 
-    if (t.latar && t.latar !== 'none') {
-      const padX = px * 0.42;
-      const padY = px * 0.24;
+    if (t.latar && t.latar !== 'none' && !t.lengkung) {
+      const padX = px * 0.46;
+      const padY = px * 0.26;
       let bx = -maksW / 2 - padX;
       if (t.rata === 'left') bx = -padX;
       else if (t.rata === 'right') bx = -maksW - padX;
-      ctx.fillStyle = hexKeRgba(t.latar, (t.latarAlpha ?? 72) / 100);
-      gambarRectBulat(ctx, bx, -totalH / 2 - padY, maksW + padX * 2, totalH + padY * 2, px * 0.26);
-      ctx.fill();
+      const bw = maksW + padX * 2;
+      const bh = totalH + padY * 2;
+      const by = -totalH / 2 - padY;
+      const radPill = t.gayaLatar === 'glass' ? Math.min(bh / 2, px * 0.48) : px * 0.26;
+
+      if (t.gayaLatar === 'glass') {
+        /* F5.7: Latar Glassmorphism (pil kaca frosted + kilau atas + tepi kristal) */
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.34)';
+        ctx.shadowBlur = Math.max(8, px * 0.35);
+        ctx.shadowOffsetY = Math.max(2, px * 0.08);
+        ctx.fillStyle = hexKeRgba(t.latar === '#ffffff' ? '#ffffff' : '#0f1115', jepit((t.latarAlpha ?? 48) / 100, 0.2, 0.72));
+        gambarRectBulat(ctx, bx, by, bw, bh, radPill);
+        ctx.fill();
+        ctx.restore();
+
+        if (typeof ctx.createLinearGradient === 'function') {
+          const kilau = ctx.createLinearGradient(0, by, 0, by + bh);
+          kilau.addColorStop(0, 'rgba(255,255,255,0.28)');
+          kilau.addColorStop(0.55, 'rgba(255,255,255,0.05)');
+          kilau.addColorStop(1, 'rgba(255,255,255,0.12)');
+          ctx.fillStyle = kilau;
+          gambarRectBulat(ctx, bx, by, bw, bh, radPill);
+          ctx.fill();
+        }
+        ctx.strokeStyle = 'rgba(255,255,255,0.48)';
+        ctx.lineWidth = Math.max(1.2, px * 0.04);
+        gambarRectBulat(ctx, bx, by, bw, bh, radPill);
+        ctx.stroke();
+      } else if (t.gayaLatar === 'garis') {
+        /* Bingkai garis editorial / stempel */
+        ctx.fillStyle = 'rgba(15,17,21,0.28)';
+        gambarRectBulat(ctx, bx, by, bw, bh, px * 0.16);
+        ctx.fill();
+        ctx.strokeStyle = hexKeRgba(t.latar, jepit((t.latarAlpha ?? 88) / 100, 0.25, 1));
+        ctx.lineWidth = Math.max(1.8, px * 0.065);
+        gambarRectBulat(ctx, bx, by, bw, bh, px * 0.16);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = hexKeRgba(t.latar, (t.latarAlpha ?? 72) / 100);
+        gambarRectBulat(ctx, bx, by, bw, bh, radPill);
+        ctx.fill();
+      }
     }
 
-    if (t.bayangan) {
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.58)';
-      ctx.shadowBlur = Math.max(4, px * 0.22);
-      ctx.shadowOffsetY = Math.max(1, px * 0.06);
-    }
-
+    const fillTeks = buatFillTeks(ctx, t, maksW);
     const startY = -((baris.length - 1) * lineH) / 2;
+
     for (let i = 0; i < baris.length; i++) {
       const y = startY + i * lineH;
+      const pakaiLengkung = Math.abs(t.lengkung || 0) >= 5;
+
+      /* Pendar Neon Glow berlapis ganda */
+      if (t.neon) {
+        ctx.save();
+        const warnaNeon = t.gradien === 'senja' ? '#f43f5e'
+          : (t.gradien === 'emas' ? '#facc15' : (t.warna || '#22d3ee'));
+        ctx.shadowColor = warnaNeon;
+        ctx.shadowBlur = Math.max(12, px * 0.55);
+        ctx.fillStyle = warnaNeon;
+        if (pakaiLengkung) gambarTeksMelengkung(ctx, baris[i], y, px, spasiPx, t.lengkung, false, warnaNeon);
+        else gambarTeksBerjarak(ctx, baris[i], 0, y, spasiPx, false);
+        ctx.shadowBlur = Math.max(5, px * 0.22);
+        if (pakaiLengkung) gambarTeksMelengkung(ctx, baris[i], y, px, spasiPx, t.lengkung, false, '#ffffff');
+        else { ctx.fillStyle = '#ffffff'; gambarTeksBerjarak(ctx, baris[i], 0, y, spasiPx, false); }
+        ctx.restore();
+      }
+
+      ctx.save();
+      if (t.bayangan && !t.neon) {
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.58)';
+        ctx.shadowBlur = Math.max(4, px * 0.22);
+        ctx.shadowOffsetY = Math.max(1, px * 0.06);
+      }
+
       if (t.outline > 0) {
         ctx.strokeStyle = t.outlineWarna || '#000000';
         ctx.lineWidth = Math.max(1.5, t.outline * (px / 28));
         ctx.lineJoin = 'round';
-        gambarTeksBerjarak(ctx, baris[i], 0, y, spasiPx, true);
+        if (pakaiLengkung) gambarTeksMelengkung(ctx, baris[i], y, px, spasiPx, t.lengkung, true, fillTeks);
+        else gambarTeksBerjarak(ctx, baris[i], 0, y, spasiPx, true);
       }
-      ctx.fillStyle = t.warna || '#ffffff';
-      gambarTeksBerjarak(ctx, baris[i], 0, y, spasiPx, false);
+      ctx.fillStyle = fillTeks;
+      if (pakaiLengkung) gambarTeksMelengkung(ctx, baris[i], y, px, spasiPx, t.lengkung, false, fillTeks);
+      else gambarTeksBerjarak(ctx, baris[i], 0, y, spasiPx, false);
+      ctx.restore();
     }
     ctx.restore();
   }
@@ -1710,10 +1821,401 @@ function gambarStempelTanggal(kanvas, efek) {
   ctx.restore();
 }
 
+/* ── F5.5: Efek Visual Kreatif & Artistik Lanjutan ── */
+function terapkanCermin(kanvas, mode) {
+  if (!mode || mode === 'tanpa') return;
+  const ctx = kanvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return;
+  const w = kanvas.width, h = kanvas.height;
+  if (w < 4 || h < 4) return;
+  let img;
+  try { img = ctx.getImageData(0, 0, w, h); } catch { return; }
+  const src = new Uint8ClampedArray(img.data);
+  const d = img.data;
+  const hw = Math.floor(w / 2);
+  const hh = Math.floor(h / 2);
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let sx = x, sy = y;
+      if (mode === 'kiri') {
+        sx = x < hw ? x : (w - 1 - x);
+      } else if (mode === 'kanan') {
+        sx = x >= hw ? x : (w - 1 - x);
+      } else if (mode === 'atas') {
+        sy = y < hh ? y : (h - 1 - y);
+      } else if (mode === 'kaleidoskop') {
+        sx = x < hw ? x : (w - 1 - x);
+        sy = y < hh ? y : (h - 1 - y);
+      }
+      const si = (sy * w + sx) * 4;
+      const di = (y * w + x) * 4;
+      d[di] = src[si]; d[di + 1] = src[si + 1]; d[di + 2] = src[si + 2];
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function terapkanColorPop(kanvas, efek) {
+  if (!efek || !efek.colorPopAktif) return;
+  const ctx = kanvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return;
+  const w = kanvas.width, h = kanvas.height;
+  let img;
+  try { img = ctx.getImageData(0, 0, w, h); } catch { return; }
+  const d = img.data;
+  const targetHue = ((efek.colorPopHue || 0) % 360 + 360) % 360;
+  const rentang = jepit(efek.colorPopRentang ?? 34, 12, 90);
+
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    const delta = mx - mn;
+    const luma = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    const sat = mx > 0 ? delta / mx : 0;
+
+    if (delta < 0.04 || sat < 0.14) {
+      d[i] = d[i + 1] = d[i + 2] = Math.round(luma);
+      continue;
+    }
+    let hue = 0;
+    if (mx === r) hue = 60 * (((g - b) / delta) % 6);
+    else if (mx === g) hue = 60 * ((b - r) / delta + 2);
+    else hue = 60 * ((r - g) / delta + 4);
+    if (hue < 0) hue += 360;
+
+    let diff = Math.abs(hue - targetHue);
+    if (diff > 180) diff = 360 - diff;
+
+    /* Falloff lembut dari warna target ke B&W */
+    let simpan = 0;
+    if (diff <= rentang * 0.65) simpan = 1;
+    else if (diff < rentang * 1.35) {
+      const t = 1 - (diff - rentang * 0.65) / (rentang * 0.7);
+      simpan = t * t * (3 - 2 * t);
+    }
+    if (simpan < 0.999) {
+      d[i]     = Math.round(luma * (1 - simpan) + d[i] * simpan);
+      d[i + 1] = Math.round(luma * (1 - simpan) + d[i + 1] * simpan);
+      d[i + 2] = Math.round(luma * (1 - simpan) + d[i + 2] * simpan);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function terapkanGayaArtistik(kanvas, efek) {
+  if (!efek || !efek.gayaJenis || efek.gayaJenis === 'tanpa') return;
+  const ctx = kanvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return;
+  const w = kanvas.width, h = kanvas.height;
+  if (w < 4 || h < 4) return;
+  const k = jepit(efek.gayaKuat ?? 55, 10, 100) / 100;
+
+  if (efek.gayaJenis === 'pixel') {
+    const blok = Math.max(3, Math.round((Math.min(w, h) / 68) * (0.45 + k * 2.1)));
+    let img;
+    try { img = ctx.getImageData(0, 0, w, h); } catch { return; }
+    const d = img.data;
+    const levels = Math.max(4, Math.round(14 - k * 8));
+    const step = 255 / levels;
+
+    for (let by = 0; by < h; by += blok) {
+      for (let bx = 0; bx < w; bx += blok) {
+        const cx = Math.min(w - 1, bx + (blok >> 1));
+        const cy = Math.min(h - 1, by + (blok >> 1));
+        const ci = (cy * w + cx) * 4;
+        const qr = Math.round(Math.round(d[ci] / step) * step);
+        const qg = Math.round(Math.round(d[ci + 1] / step) * step);
+        const qb = Math.round(Math.round(d[ci + 2] / step) * step);
+        const yMax = Math.min(h, by + blok);
+        const xMax = Math.min(w, bx + blok);
+        for (let py = by; py < yMax; py++) {
+          for (let px = bx; px < xMax; px++) {
+            const di = (py * w + px) * 4;
+            d[di] = qr; d[di + 1] = qg; d[di + 2] = qb;
+          }
+        }
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return;
+  }
+
+  if (efek.gayaJenis === 'halftone') {
+    let img;
+    try { img = ctx.getImageData(0, 0, w, h); } catch { return; }
+    const d = img.data;
+    const sel = Math.max(4, Math.round((Math.min(w, h) / 72) * (0.65 + k * 1.45)));
+    ctx.save();
+    ctx.fillStyle = '#f8f5ee';
+    ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += sel) {
+      for (let x = 0; x < w; x += sel) {
+        const cx = Math.min(w - 1, x + (sel >> 1));
+        const cy = Math.min(h - 1, y + (sel >> 1));
+        const ci = (cy * w + cx) * 4;
+        const r = d[ci], g = d[ci + 1], b = d[ci + 2];
+        const luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        const rad = (1 - luma) * (sel * 0.54);
+        if (rad < 0.6) continue;
+        ctx.fillStyle = `rgb(${Math.round(r * 0.45)},${Math.round(g * 0.45)},${Math.round(b * 0.48)})`;
+        ctx.beginPath();
+        ctx.arc(x + sel * 0.5, y + sel * 0.5, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (efek.gayaJenis === 'sketsa') {
+    /* Deteksi tepi Sobel terbalik -> arsiran pensil grafit di atas kertas hangat */
+    let img;
+    try { img = ctx.getImageData(0, 0, w, h); } catch { return; }
+    const d = img.data;
+    const gray = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) {
+      const pi = i * 4;
+      gray[i] = 0.299 * d[pi] + 0.587 * d[pi + 1] + 0.114 * d[pi + 2];
+    }
+    const kuatTepi = 1.15 + k * 1.85;
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const idx = y * w + x;
+        const gx = -gray[idx - w - 1] - 2 * gray[idx - 1] - gray[idx + w - 1]
+          + gray[idx - w + 1] + 2 * gray[idx + 1] + gray[idx + w + 1];
+        const gy = -gray[idx - w - 1] - 2 * gray[idx - w] - gray[idx - w + 1]
+          + gray[idx + w - 1] + 2 * gray[idx + w] + gray[idx + w + 1];
+        const mag = Math.min(255, Math.hypot(gx, gy) * kuatTepi * 0.42);
+        const arsir = 250 - mag * 0.86 - (255 - gray[idx]) * 0.14;
+        const v = Math.round(jepit(arsir, 22, 250));
+        const pi = idx * 4;
+        d[pi] = v; d[pi + 1] = Math.max(0, v - 2); d[pi + 2] = Math.max(0, v - 6);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return;
+  }
+
+  if (efek.gayaJenis === 'lukisan') {
+    /* Lukisan cat minyak / gouache: blur lembut + kuantisasi warna kaya + saturasi hangat */
+    let img;
+    try { img = ctx.getImageData(0, 0, w, h); } catch { return; }
+    const rad = Math.max(1, Math.round(1 + k * 3));
+    const halus = boxBlurPisah(img.data, w, h, rad);
+    const d = img.data;
+    const levels = Math.max(4, Math.round(10 - k * 5));
+    const step = 255 / levels;
+    for (let i = 0; i < d.length; i += 4) {
+      d[i]     = Math.round(jepit(Math.round(halus[i] / step) * step, 0, 255));
+      d[i + 1] = Math.round(jepit(Math.round(halus[i + 1] / step) * step, 0, 255));
+      d[i + 2] = Math.round(jepit(Math.round(halus[i + 2] / step) * step, 0, 255));
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+}
+
+function terapkanRgbSplit(kanvas, efek) {
+  if (!efek || efek.rgbSplit <= 0) return;
+  const ctx = kanvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return;
+  const w = kanvas.width, h = kanvas.height;
+  if (w < 4 || h < 4) return;
+  let img;
+  try { img = ctx.getImageData(0, 0, w, h); } catch { return; }
+  const src = new Uint8ClampedArray(img.data);
+  const d = img.data;
+  const k = efek.rgbSplit / 100;
+  const geser = Math.max(1, Math.round(k * Math.min(w, h) * 0.028));
+
+  for (let y = 0; y < h; y++) {
+    /* Aksen scanline glitch halus ketika intensitas > 55% */
+    const barisGlitch = (k > 0.55 && ((y * 17) % 53) < 2) ? Math.round(geser * 1.4) : 0;
+    const row = y * w;
+    for (let x = 0; x < w; x++) {
+      const xr = jepit(x - geser - barisGlitch, 0, w - 1);
+      const xb = jepit(x + geser + barisGlitch, 0, w - 1);
+      const di = (row + x) * 4;
+      d[di]     = src[(row + xr) * 4];
+      d[di + 2] = src[(row + xb) * 4 + 2];
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function terapkanCineBloom(kanvas, efek) {
+  if (!efek || efek.bloomKuat <= 0) return;
+  const ctx = kanvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return;
+  const w = kanvas.width, h = kanvas.height;
+  if (w < 4 || h < 4) return;
+  let img;
+  try { img = ctx.getImageData(0, 0, w, h); } catch { return; }
+  const d = img.data;
+  const k = efek.bloomKuat / 100;
+
+  /* Ekstrak sorotan terang (> 165) lalu blur sebagai pendar halation hangat */
+  const sorot = new Uint8ClampedArray(d.length);
+  for (let i = 0; i < d.length; i += 4) {
+    const luma = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    const wgt = jepit((luma - 155) / 100, 0, 1);
+    sorot[i]     = Math.round(d[i] * wgt * 1.08);
+    sorot[i + 1] = Math.round(d[i + 1] * wgt * 0.96);
+    sorot[i + 2] = Math.round(d[i + 2] * wgt * 0.88);
+    sorot[i + 3] = 255;
+  }
+  const rad = Math.max(2, Math.round(Math.min(w, h) * 0.025 * (0.4 + k * 0.9)));
+  const pendar = boxBlurPisah(boxBlurPisah(sorot, w, h, rad), w, h, Math.max(1, Math.round(rad * 0.7)));
+  const alpha = k * 0.78;
+
+  /* Screen blend: 1 - (1 - a)(1 - b) */
+  for (let i = 0; i < d.length; i += 4) {
+    for (let c = 0; c < 3; c++) {
+      const a = d[i + c] / 255;
+      const b = (pendar[i + c] / 255) * alpha;
+      d[i + c] = Math.round(jepit((1 - (1 - a) * (1 - b)) * 255, 0, 255));
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function terapkanRainbowFlare(kanvas, efek) {
+  if (!efek || !efek.flareJenis || efek.flareJenis === 'tanpa' || efek.flareKuat <= 0) return;
+  const ctx = kanvas.getContext('2d');
+  if (!ctx || typeof ctx.createRadialGradient !== 'function') return;
+  const w = kanvas.width, h = kanvas.height;
+  const cx = jepit(efek.flareX ?? 0.28, 0.02, 0.98) * w;
+  const cy = jepit(efek.flareY ?? 0.24, 0.02, 0.98) * h;
+  const k = jepit(efek.flareKuat / 100, 0, 1);
+  const radMax = Math.max(w, h) * 0.55;
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+
+  if (efek.flareJenis === 'pelangi') {
+    /* Busur pelangi optik + pendar inti lembut */
+    const inti = ctx.createRadialGradient(cx, cy, 0, cx, cy, radMax * 0.65);
+    inti.addColorStop(0, `rgba(255,250,235,${(0.75 * k).toFixed(2)})`);
+    inti.addColorStop(0.28, `rgba(255,214,140,${(0.32 * k).toFixed(2)})`);
+    inti.addColorStop(0.55, `rgba(244,114,182,${(0.18 * k).toFixed(2)})`);
+    inti.addColorStop(0.72, `rgba(56,189,248,${(0.18 * k).toFixed(2)})`);
+    inti.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = inti;
+    ctx.fillRect(0, 0, w, h);
+
+    const warnaBusur = ['#ef4444', '#facc15', '#34d399', '#38bdf8', '#a855f7'];
+    for (let i = 0; i < warnaBusur.length; i++) {
+      ctx.strokeStyle = warnaBusur[i];
+      ctx.globalAlpha = 0.18 * k;
+      ctx.lineWidth = Math.max(3, radMax * 0.032);
+      ctx.beginPath();
+      ctx.arc(cx, cy, radMax * (0.42 + i * 0.045), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  } else if (efek.flareJenis === 'matahari') {
+    /* Sinar surya keemasan + berkas cahaya radial */
+    const surya = ctx.createRadialGradient(cx, cy, 0, cx, cy, radMax * 0.85);
+    surya.addColorStop(0, `rgba(255,252,224,${(0.88 * k).toFixed(2)})`);
+    surya.addColorStop(0.24, `rgba(255,204,102,${(0.48 * k).toFixed(2)})`);
+    surya.addColorStop(0.65, `rgba(249,115,22,${(0.14 * k).toFixed(2)})`);
+    surya.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = surya;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.translate(cx, cy);
+    for (let i = 0; i < 12; i++) {
+      ctx.rotate(Math.PI / 6);
+      const ray = ctx.createLinearGradient(0, 0, radMax * 0.72, 0);
+      ray.addColorStop(0, `rgba(255,244,200,${(0.28 * k).toFixed(2)})`);
+      ray.addColorStop(1, 'rgba(255,200,100,0)');
+      ctx.fillStyle = ray;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(radMax * 0.72, -radMax * 0.04);
+      ctx.lineTo(radMax * 0.72, radMax * 0.04);
+      ctx.closePath();
+      ctx.fill();
+    }
+  } else if (efek.flareJenis === 'prisma') {
+    /* Pantulan cincin lensa diagonal melewati pusat foto */
+    const dx = w * 0.5 - cx;
+    const dy = h * 0.5 - cy;
+    const titik = [
+      { t: 0,    r: 0.34, c: `rgba(255,248,225,${(0.72 * k).toFixed(2)})` },
+      { t: 0.75, r: 0.16, c: `rgba(56,189,248,${(0.28 * k).toFixed(2)})` },
+      { t: 1.35, r: 0.22, c: `rgba(244,114,182,${(0.26 * k).toFixed(2)})` },
+      { t: 1.85, r: 0.14, c: `rgba(250,204,21,${(0.28 * k).toFixed(2)})` },
+    ];
+    for (const p of titik) {
+      const px = cx + dx * p.t;
+      const py = cy + dy * p.t;
+      const rr = radMax * p.r;
+      const g = ctx.createRadialGradient(px, py, 0, px, py, rr);
+      g.addColorStop(0, p.c);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    }
+  }
+  ctx.restore();
+}
+
+function terapkanDebuFilm(kanvas, efek) {
+  if (!efek || efek.debuKuat <= 0) return;
+  const ctx = kanvas.getContext('2d');
+  if (!ctx) return;
+  const w = kanvas.width, h = kanvas.height;
+  const k = efek.debuKuat / 100;
+
+  /* PRNG deterministik agar pola debu & goresan stabil tidak berkedip */
+  let seed = 133791;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+
+  /* 1. Partikel debu film halus */
+  const jmlDebu = Math.round(28 + k * 95);
+  for (let i = 0; i < jmlDebu; i++) {
+    const x = rand() * w;
+    const y = rand() * h;
+    const r = Math.max(0.7, (0.5 + rand() * 1.9) * (Math.min(w, h) / 720));
+    ctx.fillStyle = `rgba(255,248,236,${((0.18 + rand() * 0.45) * k).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  /* 2. Serat & goresan vertikal film 35mm */
+  const jmlGores = Math.round(2 + k * 8);
+  for (let i = 0; i < jmlGores; i++) {
+    const x = rand() * w;
+    const y0 = rand() * h * 0.6;
+    const panj = h * (0.25 + rand() * 0.65);
+    ctx.strokeStyle = `rgba(255,244,226,${((0.12 + rand() * 0.25) * k).toFixed(2)})`;
+    ctx.lineWidth = Math.max(0.7, (0.6 + rand() * 0.8) * (w / 900));
+    ctx.beginPath();
+    ctx.moveTo(x, y0);
+    ctx.lineTo(x + (rand() - 0.5) * 3, Math.min(h, y0 + panj));
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function terapkanEfekOptik(kanvas, efek) {
   if (!adaEfekAktif(efek)) return;
+  terapkanCermin(kanvas, efek.cermin);
+  terapkanColorPop(kanvas, efek);
+  terapkanGayaArtistik(kanvas, efek);
   terapkanBokehTiltShift(kanvas, efek);
+  terapkanRgbSplit(kanvas, efek);
+  terapkanCineBloom(kanvas, efek);
   terapkanLightLeak(kanvas, efek);
+  terapkanRainbowFlare(kanvas, efek);
+  terapkanDebuFilm(kanvas, efek);
   gambarStempelTanggal(kanvas, efek);
 }
 

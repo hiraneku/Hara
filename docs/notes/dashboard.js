@@ -1,10 +1,10 @@
 /* N8: dashboard rakitan dengan enam komponen bawaan. Konfigurasi hanya lokal,
    filter sederhana; tidak ada widget atau ekspresi yang dapat dijalankan. */
-import { state } from '../core/store.js?v=20261212072122';
-import { go } from '../core/router.js?v=20261212072122';
-import { openNote } from './model.js?v=20261212072122';
-import { esc } from '../core/dom.js?v=20261212072122';
-import { t as tr } from '../core/i18n.js?v=20261212072122';
+import { state } from '../core/store.js?v=20261212075124';
+import { go } from '../core/router.js?v=20261212075124';
+import { openNote } from './model.js?v=20261212075124';
+import { esc } from '../core/dom.js?v=20261212075124';
+import { t as tr } from '../core/i18n.js?v=20261212075124';
 
 const KEY = 'hara.dashboard.n8.v1';
 const DEFAULT = { urutan: ['ringkasan','mendatang','koleksi','kalender','terbaru','properti'], terlihat:['ringkasan','mendatang','koleksi','kalender','terbaru','properti'], filter: { tag: '', teks: '' } };

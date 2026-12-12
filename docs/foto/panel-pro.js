@@ -5,13 +5,14 @@
    - F2.5: Coretan, Bentuk, & Sensor Privasi (Kuas, Panah, Kotak, Lingkaran, Mosaic, Blur)
    - F2.6: Bingkai Estetik (Polos, Polaroid + Caption, Feed 1:1/4:5/16:9/9:16, Latar Buram) */
 
-import { esc } from '../core/dom.js?v=20261212072122';
-import { t as tr } from '../core/i18n.js?v=20261212072122';
+import { esc } from '../core/dom.js?v=20261212075124';
+import { t as tr } from '../core/i18n.js?v=20261212075124';
 import {
   HSL_SALURAN, FONT_TEKS, BINGKAI_JENIS, GRADIEN_BINGKAI, KURVA_PRESET,
+  GRADIEN_TEKS, TEMPLAT_TEKS,
   bangunLutKurva, warnaDariHue, kurvaAdalahIdentitas,
-} from './logika.js?v=20261212072122';
-import { ikon } from './ikon.js?v=20261212072122';
+} from './logika.js?v=20261212075124';
+import { ikon } from './ikon.js?v=20261212075124';
 
 const WARNA_CEPAT = ['#ffffff', '#0f1115', '#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899'];
 const WARNA_BINGKAI = ['#ffffff', '#0f1115', '#f5efe6', '#e5e7eb', '#1e293b', '#fef3c7'];
@@ -155,15 +156,19 @@ export function renderPanelKurva(resep, ui) {
   </div>`;
 }
 
-/* ── F2.4: Panel Teks & Tipografi ── */
+/* ── F2.4 + F5.7: Panel Teks, 10 Templat 1-Ketuk, Gradien, Glassmorphism, & Teks Melengkung ── */
 export function renderPanelTeks(resep, ui) {
   const daftar = resep.teks || [];
   const aktif = daftar.find(x => x.id === ui.teksId) || daftar[daftar.length - 1] || null;
+  const stripTemplat = `<div class="ft-strip-chip" role="group" aria-label="${tr('Templat teks 1-ketuk')}">
+    ${TEMPLAT_TEKS.map(tpl => `<button type="button" class="ft-chip ft-tpl-chip" data-ft-teks-templat="${tpl.id}">${tr(tpl.label)}</button>`).join('')}
+  </div>`;
 
   if (!aktif) {
     return `<div class="ft-panel-isi ft-panel-tengah">
       <button type="button" class="ft-btn-utama" data-ft-teks-aksi="tambah">${ikon('tambah')} ${tr('Tambah Teks')}</button>
-      <small class="ft-kurva-tip">${tr('Seret teks langsung di kanvas. Garis bantu tengah akan muncul otomatis.')}</small>
+      ${stripTemplat}
+      <small class="ft-kurva-tip">${tr('Pilih templat 1-ketuk atau tambah teks polos, lalu seret langsung di kanvas.')}</small>
     </div>`;
   }
 
@@ -175,23 +180,30 @@ export function renderPanelTeks(resep, ui) {
       <button type="button" class="ft-chip ft-chip-bahaya" data-ft-teks-aksi="hapus" title="${tr('Hapus teks')}">${ikon('hapus')}</button>
     </div>
 
+    ${stripTemplat}
+
     <div class="ft-teks-baris-input">
       <input type="text" class="ft-input-mini" data-ft-teks-isi value="${esc(aktif.isi)}" maxlength="240" placeholder="${esc(tr('Tulis teks…'))}" aria-label="${tr('Isi teks')}">
       <button type="button" class="ft-chip${aktif.tebal ? ' on' : ''}" data-ft-teks-toggle="tebal"><b>B</b></button>
       <button type="button" class="ft-chip${aktif.miring ? ' on' : ''}" data-ft-teks-toggle="miring"><i>I</i></button>
       <button type="button" class="ft-chip${aktif.bayangan ? ' on' : ''}" data-ft-teks-toggle="bayangan">${tr('Bayangan')}</button>
+      <button type="button" class="ft-chip${aktif.neon ? ' on' : ''}" data-ft-teks-toggle="neon">${tr('Neon')}</button>
     </div>
 
     <div class="ft-strip-chip">
       ${FONT_TEKS.map(f => `<button type="button" class="ft-chip${aktif.font === f.id ? ' on' : ''}" data-ft-teks-font="${f.id}">${tr(f.label)}</button>`).join('')}
       <span class="ft-pemisah"></span>
-      ${WARNA_CEPAT.map(w => `<button type="button" class="ft-warna-dot${aktif.warna.toLowerCase() === w ? ' on' : ''}" data-ft-teks-warna="${w}" style="background:${w}" aria-label="${w}"></button>`).join('')}
+      ${WARNA_CEPAT.map(w => `<button type="button" class="ft-warna-dot${!aktif.gradien && aktif.warna.toLowerCase() === w ? ' on' : ''}" data-ft-teks-warna="${w}" style="background:${w}" aria-label="${w}"></button>`).join('')}
       <input type="color" class="ft-color-pick" data-ft-teks-warna-pick value="${esc(aktif.warna)}" aria-label="${tr('Pilih warna teks')}">
       <span class="ft-pemisah"></span>
+      ${GRADIEN_TEKS.map(g => `<button type="button" class="ft-grad-dot${aktif.gradien === g.id ? ' on' : ''}" data-ft-teks-gradien="${g.id}" style="background:${g.css}" title="${tr(g.label)}" aria-label="${tr(g.label)}"></button>`).join('')}
+      <span class="ft-pemisah"></span>
       <button type="button" class="ft-chip${aktif.latar === 'none' ? ' on' : ''}" data-ft-teks-latar="none">${tr('Tanpa latar')}</button>
-      <button type="button" class="ft-chip${aktif.latar === '#0f1115' ? ' on' : ''}" data-ft-teks-latar="#0f1115">${tr('Latar gelap')}</button>
-      <button type="button" class="ft-chip${aktif.latar === '#ffffff' ? ' on' : ''}" data-ft-teks-latar="#ffffff">${tr('Latar terang')}</button>
-      <button type="button" class="ft-chip${aktif.latar === '#facc15' ? ' on' : ''}" data-ft-teks-latar="#facc15">${tr('Sorot')}</button>
+      <button type="button" class="ft-chip${aktif.latar !== 'none' && aktif.gayaLatar === 'glass' ? ' on' : ''}" data-ft-teks-latar="glass">${tr('Kaca')}</button>
+      <button type="button" class="ft-chip${aktif.latar !== 'none' && aktif.gayaLatar === 'garis' ? ' on' : ''}" data-ft-teks-latar="garis">${tr('Garis')}</button>
+      <button type="button" class="ft-chip${aktif.latar === '#0f1115' && aktif.gayaLatar === 'solid' ? ' on' : ''}" data-ft-teks-latar="#0f1115">${tr('Latar gelap')}</button>
+      <button type="button" class="ft-chip${aktif.latar === '#ffffff' && aktif.gayaLatar === 'solid' ? ' on' : ''}" data-ft-teks-latar="#ffffff">${tr('Latar terang')}</button>
+      <button type="button" class="ft-chip${aktif.latar === '#facc15' && aktif.gayaLatar === 'solid' ? ' on' : ''}" data-ft-teks-latar="#facc15">${tr('Sorot')}</button>
     </div>
 
     <div class="ft-grid-slider-4">
@@ -200,16 +212,16 @@ export function renderPanelTeks(resep, ui) {
         <input class="ft-slider" type="range" data-ft-teks-sl="ukuran" min="2" max="24" step="0.5" value="${aktif.ukuran}">
       </label>
       <label class="ft-mini-sl">
+        <span>${tr('Lengkung')} <b>${aktif.lengkung > 0 ? '+' : ''}${aktif.lengkung}</b></span>
+        <input class="ft-slider" type="range" data-ft-teks-sl="lengkung" min="-100" max="100" step="5" value="${aktif.lengkung}">
+      </label>
+      <label class="ft-mini-sl">
         <span>${tr('Putar')} <b>${aktif.rotasi}°</b></span>
         <input class="ft-slider" type="range" data-ft-teks-sl="rotasi" min="-180" max="180" step="1" value="${aktif.rotasi}">
       </label>
       <label class="ft-mini-sl">
         <span>${tr('Outline')} <b>${aktif.outline}</b></span>
         <input class="ft-slider" type="range" data-ft-teks-sl="outline" min="0" max="12" step="1" value="${aktif.outline}">
-      </label>
-      <label class="ft-mini-sl">
-        <span>${tr('Opasitas')} <b>${aktif.opasitas}%</b></span>
-        <input class="ft-slider" type="range" data-ft-teks-sl="opasitas" min="10" max="100" step="1" value="${aktif.opasitas}">
       </label>
     </div>
   </div>`;

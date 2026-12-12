@@ -2,27 +2,27 @@
    Diekstrak dari docs/notes/index.js (Gelombang 2); modul berat (data-io.js,
    fitur-lanjutan-ui.js, sinkronisasi-ui.js) dimuat on-demand lewat lazy-loader. */
 
-import { cur, go } from '../core/router.js?v=20261212072122';
-import { state, sinkronWelcome } from '../core/store.js?v=20261212072122';
-import { esc } from '../core/dom.js?v=20261212072122';
-import { toast } from '../core/toast.js?v=20261212072122';
-import { pakaiRuang, ukuranTerbaca } from '../core/blobs.js?v=20261212072122';
-import { labelMode, toggle as toggleTema, setAk } from '../core/theme.js?v=20261212072122';
-import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261212072122';
-import { BISA_SEMBUNYI, MAKS_SEMATAN, prefs, tersembunyi, tersemat, toggleTampil, toggleSematan, setGetar } from './bar/prefs.js?v=20261212072122';
-import { renderBar as gambarBar } from './bar/render.js?v=20261212072122';
-import { bukaJendelaLog, setLogAktif, logAktif } from './log-ketik.js?v=20261212072122';
-import { aturPasangan } from './editor/pasangan.js?v=20261212072122';
-import { aturModeTempel } from './editor/tempel-mode.js?v=20261212072122';
-import { aturSaranTugas } from './editor/auto-tugas.js?v=20261212072122';
-import { aturMutu, opsiMutu } from './mutu-gambar.js?v=20261212072122';
-import { muatMutuGambar } from './views/misc.js?v=20261212072122';
-import { openPop, closeAll } from './menus/pop.js?v=20261212072122';
-import { punyaKunci, terlihat as catatanTerlihat, setPengaturanAutoLock, pengaturanAutoLock } from './kunci.js?v=20261212072122';
-import { bukaPemeriksaanVault, bukaPusatLampiran } from './vault-tools-ui.js?v=20261212072122';
-import { namaBerkasAman, unduh } from './berkas-unduh.js?v=20261212072122';
-import { muatDataIo, muatFiturLanjutan, muatSinkronisasi } from './lazy-loader.js?v=20261212072122';
-import { versiLokal } from '../core/pembaruan.js?v=20261212072122';
+import { cur, go } from '../core/router.js?v=20261212075124';
+import { state, sinkronWelcome } from '../core/store.js?v=20261212075124';
+import { esc } from '../core/dom.js?v=20261212075124';
+import { toast } from '../core/toast.js?v=20261212075124';
+import { pakaiRuang, ukuranTerbaca } from '../core/blobs.js?v=20261212075124';
+import { labelMode, toggle as toggleTema, setAk } from '../core/theme.js?v=20261212075124';
+import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261212075124';
+import { BISA_SEMBUNYI, MAKS_SEMATAN, prefs, tersembunyi, tersemat, toggleTampil, toggleSematan, setGetar } from './bar/prefs.js?v=20261212075124';
+import { renderBar as gambarBar } from './bar/render.js?v=20261212075124';
+import { bukaJendelaLog, setLogAktif, logAktif } from './log-ketik.js?v=20261212075124';
+import { aturPasangan } from './editor/pasangan.js?v=20261212075124';
+import { aturModeTempel } from './editor/tempel-mode.js?v=20261212075124';
+import { aturSaranTugas } from './editor/auto-tugas.js?v=20261212075124';
+import { aturMutu, opsiMutu } from './mutu-gambar.js?v=20261212075124';
+import { muatMutuGambar } from './views/misc.js?v=20261212075124';
+import { openPop, closeAll } from './menus/pop.js?v=20261212075124';
+import { punyaKunci, terlihat as catatanTerlihat, setPengaturanAutoLock, pengaturanAutoLock } from './kunci.js?v=20261212075124';
+import { bukaPemeriksaanVault, bukaPusatLampiran } from './vault-tools-ui.js?v=20261212075124';
+import { namaBerkasAman, unduh } from './berkas-unduh.js?v=20261212075124';
+import { muatDataIo, muatFiturLanjutan, muatSinkronisasi } from './lazy-loader.js?v=20261212075124';
+import { versiLokal } from '../core/pembaruan.js?v=20261212075124';
 
 /* Halaman Pengaturan: daftar kontrol bar + saklar getar + ruang terpakai. */
 export function isiPengaturan() {

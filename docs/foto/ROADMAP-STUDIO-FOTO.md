@@ -88,7 +88,7 @@ Dokumen rencana pengembangan modul **Studio Foto** (`docs/foto/`) — pengedit g
 | **F5.3** | **Impor 3D LUT `.CUBE` Standar Industri (100% Offline)** | Parser `.CUBE` (Adobe/DaVinci/Lightroom) dengan interpolasi trilinear 3D cepat, penyimpanan lokal hingga 12 LUT, grup khusus *LUT*, dan slider intensitas 0–100%. |
 | **F5.4** | **7 Bingkai Estetik Baru + Kustomisasi Pro** | Tambah **Kamera EXIF** (otomatis baca EXIF kamera/aperture/shutter/ISO ala Leica), **Roll Film 35mm** (sproket & nomor frame), **Instax Mini**, **Galeri Museum** (bevel ganda), **Majalah / Kartu Pos**, **Kartu Palet Warna** (ekstraksi 5 warna dominan + `#HEX` otomatis), dan **Scrapbook Washi Tape** — dilengkapi **Bayangan Jatuh**, **Garis Dalam**, dan **8 Latar Gradien Estetik**. |
 
-### Gelombang B — Efek Visual Kreatif, Stiker Vektor, & Templat Tipografi *(Direncanakan)*
+### Gelombang B — Efek Visual Kreatif, Stiker Vektor, & Templat Tipografi *(Selesai)*
 
 | Kode | Fitur | Ringkasan |
 |---|---|---|

@@ -3,23 +3,30 @@
    - F4.7: Kartu Watermark Preset Sekali Simpan (1-ketuk & Pola Miring Transparan)
    - F4.8: Modal Info Foto & EXIF (Kamera, Lensa, ISO, Shutter, Tanggal, + Status Bersih GPS) */
 
-import { esc } from '../core/dom.js?v=20261212072122';
-import { t as tr } from '../core/i18n.js?v=20261212072122';
-import { LEAK_PRESET, dimensiOutput } from './logika.js?v=20261212072122';
-import { tutupDialogFoto } from './panel-ekspor.js?v=20261212072122';
-import { ikon } from './ikon.js?v=20261212072122';
+import { esc } from '../core/dom.js?v=20261212075124';
+import { t as tr } from '../core/i18n.js?v=20261212075124';
+import {
+  LEAK_PRESET, FLARE_PRESET, CERMIN_MODE, GAYA_ARTISTIK, WARNA_COLOR_POP, dimensiOutput,
+} from './logika.js?v=20261212075124';
+import { tutupDialogFoto } from './panel-ekspor.js?v=20261212075124';
+import { ikon } from './ikon.js?v=20261212075124';
 
 const WARNA_TANGGAL = ['#ff7b29', '#ef4444', '#facc15', '#ffffff'];
 const WARNA_WM = ['#ffffff', '#000000', '#facc15', '#93c5fd'];
 
-/* ── F4.5: Panel Efek Optik & Analog ── */
+/* ── F4.5 + F5.5: Panel Efek Optik, Analog, Distorsi, & Artistik ── */
 export function renderPanelEfek(resep, ui) {
   const e = resep.efek;
   const sub = ui.efekSub || 'bokeh';
+  const cahayaBerubah = (e.leakJenis !== 'tanpa' && e.leakKuat > 0) || e.bloomKuat > 0 || e.debuKuat > 0 || (e.flareJenis !== 'tanpa' && e.flareKuat > 0);
+  const distorsiBerubah = e.rgbSplit > 0 || e.cermin !== 'tanpa';
+  const artistikBerubah = e.colorPopAktif || e.gayaJenis !== 'tanpa';
 
   const subNav = `<div class="ft-param-strip">
     <button type="button" class="ft-pill${sub === 'bokeh' ? ' on' : ''}${e.bokehJenis !== 'tanpa' && e.bokehKuat > 0 ? ' berubah' : ''}" data-ft-efek-sub="bokeh">${tr('Bokeh / Tilt-Shift')}</button>
-    <button type="button" class="ft-pill${sub === 'leak' ? ' on' : ''}${e.leakJenis !== 'tanpa' && e.leakKuat > 0 ? ' berubah' : ''}" data-ft-efek-sub="leak">${tr('Light Leak')}</button>
+    <button type="button" class="ft-pill${sub === 'leak' ? ' on' : ''}${cahayaBerubah ? ' berubah' : ''}" data-ft-efek-sub="leak">${tr('Light Leak & Film')}</button>
+    <button type="button" class="ft-pill${sub === 'distorsi' ? ' on' : ''}${distorsiBerubah ? ' berubah' : ''}" data-ft-efek-sub="distorsi">${tr('Distorsi')}</button>
+    <button type="button" class="ft-pill${sub === 'artistik' ? ' on' : ''}${artistikBerubah ? ' berubah' : ''}" data-ft-efek-sub="artistik">${tr('Artistik')}</button>
     <button type="button" class="ft-pill${sub === 'tanggal' ? ' on' : ''}${e.tanggalAktif ? ' berubah' : ''}" data-ft-efek-sub="tanggal">${tr('Tanggal Film')}</button>
   </div>`;
 
@@ -56,14 +63,71 @@ export function renderPanelEfek(resep, ui) {
       ${subNav}
       <div class="ft-strip-chip">
         ${LEAK_PRESET.map(p => `<button type="button" class="ft-chip${e.leakJenis === p.id ? ' on' : ''}" data-ft-efek-leak="${p.id}">${tr(p.label)}</button>`).join('')}
+        <span class="ft-pemisah"></span>
+        ${FLARE_PRESET.map(f => `<button type="button" class="ft-chip${e.flareJenis === f.id ? ' on' : ''}" data-ft-efek-flare="${f.id}">${f.id === 'tanpa' ? tr('Tanpa Flare') : tr(f.label)}</button>`).join('')}
       </div>
-      ${e.leakJenis !== 'tanpa' ? `<div class="ft-slider-grup">
+      <div class="ft-grid-slider-2">
+        <label class="ft-mini-sl">
+          <span>${tr('CineBloom Glow')} <b data-ft-val-bloom>${e.bloomKuat}%</b></span>
+          <input class="ft-slider" type="range" data-ft-efek-sl="bloomKuat" min="0" max="100" step="1" value="${e.bloomKuat}">
+        </label>
+        <label class="ft-mini-sl">
+          <span>${tr('Debu & Goresan')} <b data-ft-val-debu>${e.debuKuat}%</b></span>
+          <input class="ft-slider" type="range" data-ft-efek-sl="debuKuat" min="0" max="100" step="1" value="${e.debuKuat}">
+        </label>
+      </div>
+      ${(e.leakJenis !== 'tanpa' || e.flareJenis !== 'tanpa') ? `<div class="ft-grid-slider-2">
+        ${e.leakJenis !== 'tanpa' ? `<label class="ft-mini-sl">
+          <span>${tr('Intensitas cahaya')} <b data-ft-val-lkuat>${e.leakKuat}%</b></span>
+          <input class="ft-slider" type="range" data-ft-efek-sl="leakKuat" min="0" max="100" step="1" value="${e.leakKuat}">
+        </label>` : ''}
+        ${e.flareJenis !== 'tanpa' ? `<label class="ft-mini-sl">
+          <span>${tr('Kekuatan Flare')} <b data-ft-val-fkuat>${e.flareKuat}%</b></span>
+          <input class="ft-slider" type="range" data-ft-efek-sl="flareKuat" min="0" max="100" step="1" value="${e.flareKuat}">
+        </label>` : ''}
+      </div>` : ''}
+      ${e.flareJenis !== 'tanpa' ? `<small class="ft-kurva-tip">${tr('Ketuk atau seret foto untuk memindahkan posisi sinar flare.')}</small>` : ''}
+    </div>`;
+  }
+
+  if (sub === 'distorsi') {
+    return `<div class="ft-panel-isi">
+      ${subNav}
+      <div class="ft-strip-chip">
+        ${CERMIN_MODE.map(m => `<button type="button" class="ft-chip${e.cermin === m.id ? ' on' : ''}" data-ft-efek-cermin="${m.id}">${tr(m.label)}</button>`).join('')}
+      </div>
+      <div class="ft-slider-grup">
         <div class="ft-slider-kepala">
-          <span class="ft-slider-nama">${tr('Intensitas cahaya')}</span>
-          <strong data-ft-val-lkuat>${e.leakKuat}%</strong>
+          <span class="ft-slider-nama">${tr('Chromatic / RGB Split')}</span>
+          <strong data-ft-val-rgb>${e.rgbSplit}%</strong>
         </div>
-        <input class="ft-slider" type="range" data-ft-efek-sl="leakKuat" min="0" max="100" step="1" value="${e.leakKuat}">
-      </div>` : `<small class="ft-kurva-tip">${tr('Tambahkan bocoran cahaya film analog lembut di tepi foto.')}</small>`}
+        <input class="ft-slider" type="range" data-ft-efek-sl="rgbSplit" min="0" max="100" step="1" value="${e.rgbSplit}">
+      </div>
+      <small class="ft-kurva-tip">${tr('Geser RGB Split di atas 55% untuk aksen glitch sinematik, atau pilih refleksi cermin & kaleidoskop.')}</small>
+    </div>`;
+  }
+
+  if (sub === 'artistik') {
+    return `<div class="ft-panel-isi">
+      ${subNav}
+      <div class="ft-strip-chip">
+        <button type="button" class="ft-chip${e.colorPopAktif ? ' on' : ''}" data-ft-efek-pop="toggle">
+          ${ikon(e.colorPopAktif ? 'centang' : 'efek')} ${tr('Color Pop')}
+        </button>
+        ${e.colorPopAktif ? WARNA_COLOR_POP.map(c => `<button type="button" class="ft-warna-dot${e.colorPopHue === c.hue ? ' on' : ''}" data-ft-efek-pophue="${c.hue}" style="background:${c.hex}" title="${tr(c.label)}" aria-label="${tr(c.label)}"></button>`).join('') : ''}
+        <span class="ft-pemisah"></span>
+        ${GAYA_ARTISTIK.map(g => `<button type="button" class="ft-chip${e.gayaJenis === g.id ? ' on' : ''}" data-ft-efek-gaya="${g.id}">${tr(g.label)}</button>`).join('')}
+      </div>
+      ${(e.colorPopAktif || e.gayaJenis !== 'tanpa') ? `<div class="ft-grid-slider-2">
+        ${e.colorPopAktif ? `<label class="ft-mini-sl">
+          <span>${tr('Rentang warna')} <b data-ft-val-popr>${e.colorPopRentang}°</b></span>
+          <input class="ft-slider" type="range" data-ft-efek-sl="colorPopRentang" min="12" max="90" step="1" value="${e.colorPopRentang}">
+        </label>` : ''}
+        ${e.gayaJenis !== 'tanpa' ? `<label class="ft-mini-sl">
+          <span>${tr('Intensitas gaya')} <b data-ft-val-gkuat>${e.gayaKuat}%</b></span>
+          <input class="ft-slider" type="range" data-ft-efek-sl="gayaKuat" min="10" max="100" step="1" value="${e.gayaKuat}">
+        </label>` : ''}
+      </div>` : `<small class="ft-kurva-tip">${tr('Aktifkan Color Pop agar hanya 1 warna tetap hidup, atau ubah foto jadi Pixel Art, Halftone, & Sketsa Pensil.')}</small>`}
     </div>`;
   }
 

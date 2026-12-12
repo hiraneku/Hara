@@ -9,47 +9,48 @@
    - Undo/Redo 60 langkah, Salin/Tempel Resep, Reset, Ekspor Resolusi Penuh,
      & Integrasi 2-Arah dengan Catatan. */
 
-import { esc } from '../core/dom.js?v=20261212072122';
-import { t as tr } from '../core/i18n.js?v=20261212072122';
-import { toast } from '../core/toast.js?v=20261212072122';
-import { cur, kembali } from '../core/router.js?v=20261212072122';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212072122';
-import { simpanBlob } from '../core/blobs.js?v=20261212072122';
+import { esc } from '../core/dom.js?v=20261212075124';
+import { t as tr } from '../core/i18n.js?v=20261212075124';
+import { toast } from '../core/toast.js?v=20261212075124';
+import { cur, kembali } from '../core/router.js?v=20261212075124';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212075124';
+import { simpanBlob } from '../core/blobs.js?v=20261212075124';
 import {
   resepAwal, normalisasiResep, klonResep, adaPerubahanResep,
   RASIO_CROP, BATAS_ATUR, KURVA_PRESET, MAKS_TEKS, MAKS_GORESAN,
   MAKS_LAPISAN, MAKS_MASKER, MAKS_RETOUCH,
   jepit, jepitCrop, dimensiSetelahRotasi,
   hitungKotakCropRasio, hitungAutoCahaya, buatRiwayat,
-  buatLapisanTeks, normalisasiTitikKurva,
+  buatLapisanTeks, buatTeksDariTemplat, terapkanTemplatKeTeks, normalisasiTitikKurva,
   buatLapisanOverlay, buatMasker, buatGoresanRetouch, pilihOffsetHealOtomatis, ringkasResep,
   tabAktifBerisiEdit, resetBagianResep, hitungWhiteBalanceDariRgb,
-} from './logika.js?v=20261212072122';
+} from './logika.js?v=20261212075124';
+import { ambilStikerDenganId } from './stiker.js?v=20261212075124';
 import {
   GRUP_PRESET, semuaPreset, hapusPresetKustom,
   daftarFavoritPreset, toggleFavoritPreset,
   salinResep, ambilResepTersalin, adaResepTersalin,
   eksporPresetKustomJson, imporPresetKustomJson,
-} from './preset.js?v=20261212072122';
-import { daftarLut, simpanLutDariTeks, hapusLut } from './lut.js?v=20261212072122';
+} from './preset.js?v=20261212075124';
+import { daftarLut, simpanLutDariTeks, hapusLut } from './lut.js?v=20261212075124';
 import {
   muatGambarDariBlob, buatSumberPreview, renderKeKanvas, buatThumbDataUrl,
   ambilHistogramDariKanvas, muatOverlayDataUrl, hitungKotakItem, ambilSampelRgbDasar,
-} from './mesin.js?v=20261212072122';
-import { bacaExifDariBlob } from './exif.js?v=20261212072122';
-import * as P from './simpan.js?v=20261212072122';
-import { bukaDialogEkspor, bukaDialogSimpanPreset, tutupDialogFoto } from './panel-ekspor.js?v=20261212072122';
+} from './mesin.js?v=20261212075124';
+import { bacaExifDariBlob } from './exif.js?v=20261212075124';
+import * as P from './simpan.js?v=20261212075124';
+import { bukaDialogEkspor, bukaDialogSimpanPreset, tutupDialogFoto } from './panel-ekspor.js?v=20261212075124';
 import {
   renderPanelHsl, renderPanelKurva, bangunPathKurvaSvg,
   renderPanelTeks, renderPanelCoret, renderPanelBingkai,
-} from './panel-pro.js?v=20261212072122';
+} from './panel-pro.js?v=20261212075124';
 import {
   renderPanelLapisan, renderPanelMasker, renderPanelRetouch,
-} from './panel-fase3.js?v=20261212072122';
-import { renderPanelEfek, bukaDialogInfoFoto } from './panel-fase4.js?v=20261212072122';
-import { bukaDialogKolase } from './kolase.js?v=20261212072122';
-import { bukaDialogBatch } from './batch.js?v=20261212072122';
-import { ikon } from './ikon.js?v=20261212072122';
+} from './panel-fase3.js?v=20261212075124';
+import { renderPanelEfek, bukaDialogInfoFoto } from './panel-fase4.js?v=20261212075124';
+import { bukaDialogKolase } from './kolase.js?v=20261212075124';
+import { bukaDialogBatch } from './batch.js?v=20261212075124';
+import { ikon } from './ikon.js?v=20261212075124';
 
 /* 14 Tab Alat (Fase 1 + Fase 2 + Fase 3 + Fase 4) */
 const TAB_ALAT = [
@@ -1049,10 +1050,10 @@ async function simpanKeCatatanBaru(blob, namaFile) {
   try {
     const idBlob = 'ftimg_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
     await simpanBlob(idBlob, blob);
-    const { newNote, openNote } = await import('../notes/model.js?v=20261212072122');
-    const { state } = await import('../core/store.js?v=20261212072122');
-    const { save } = await import('../core/autosave.js?v=20261212072122');
-    const { makeBlock } = await import('../notes/note-model.js?v=20261212072122');
+    const { newNote, openNote } = await import('../notes/model.js?v=20261212075124');
+    const { state } = await import('../core/store.js?v=20261212075124');
+    const { save } = await import('../core/autosave.js?v=20261212075124');
+    const { makeBlock } = await import('../notes/note-model.js?v=20261212075124');
     const note = newNote();
     const n = state.notes.find(x => x.id === (note?.id || state.openId));
     if (n) {
@@ -1252,6 +1253,47 @@ function onClick(e) {
   const efekLeak = e.target.closest('[data-ft-efek-leak]');
   if (efekLeak && sesi) {
     sesi.resep.efek.leakJenis = efekLeak.dataset.ftEfekLeak;
+    komitResep();
+    gambarUlangPanelSaja();
+    jadwalkanRenderKanvas();
+    return;
+  }
+  const efekFlare = e.target.closest('[data-ft-efek-flare]');
+  if (efekFlare && sesi) {
+    sesi.resep.efek.flareJenis = efekFlare.dataset.ftEfekFlare;
+    if (sesi.resep.efek.flareJenis !== 'tanpa' && sesi.resep.efek.flareKuat === 0) sesi.resep.efek.flareKuat = 55;
+    komitResep();
+    gambarUlangPanelSaja();
+    jadwalkanRenderKanvas();
+    return;
+  }
+  const efekCermin = e.target.closest('[data-ft-efek-cermin]');
+  if (efekCermin && sesi) {
+    sesi.resep.efek.cermin = efekCermin.dataset.ftEfekCermin;
+    komitResep();
+    gambarUlangPanelSaja();
+    jadwalkanRenderKanvas();
+    return;
+  }
+  if (e.target.closest('[data-ft-efek-pop]') && sesi) {
+    sesi.resep.efek.colorPopAktif = !sesi.resep.efek.colorPopAktif;
+    komitResep();
+    gambarUlangPanelSaja();
+    jadwalkanRenderKanvas();
+    return;
+  }
+  const efekPopHue = e.target.closest('[data-ft-efek-pophue]');
+  if (efekPopHue && sesi) {
+    sesi.resep.efek.colorPopHue = Number(efekPopHue.dataset.ftEfekPophue) || 0;
+    sesi.resep.efek.colorPopAktif = true;
+    komitResep();
+    gambarUlangPanelSaja();
+    jadwalkanRenderKanvas();
+    return;
+  }
+  const efekGaya = e.target.closest('[data-ft-efek-gaya]');
+  if (efekGaya && sesi) {
+    sesi.resep.efek.gayaJenis = efekGaya.dataset.ftEfekGaya;
     komitResep();
     gambarUlangPanelSaja();
     jadwalkanRenderKanvas();
@@ -1473,16 +1515,64 @@ function onClick(e) {
     if (t) { t.font = teksFont.dataset.ftTeksFont; komitResep(); gambarUlangPanelSaja(); jadwalkanRenderKanvas(); }
     return;
   }
+  const teksTemplat = e.target.closest('[data-ft-teks-templat]');
+  if (teksTemplat && sesi) {
+    const idTpl = teksTemplat.dataset.ftTeksTemplat;
+    const aktif = ambilTeksAktif();
+    if (!aktif) {
+      if (sesi.resep.teks.length >= MAKS_TEKS) { toast(tr('Maksimal 20 lapisan teks')); return; }
+      const baru = buatTeksDariTemplat(idTpl);
+      sesi.resep.teks.push(baru);
+      uiPro.teksId = baru.id;
+    } else {
+      const idx = sesi.resep.teks.findIndex(x => x.id === aktif.id);
+      if (idx >= 0) sesi.resep.teks[idx] = terapkanTemplatKeTeks(aktif, idTpl);
+    }
+    komitResep();
+    gambarUlangPanelSaja();
+    jadwalkanRenderKanvas();
+    return;
+  }
   const teksWarna = e.target.closest('[data-ft-teks-warna]');
   if (teksWarna && sesi) {
     const t = ambilTeksAktif();
-    if (t) { t.warna = teksWarna.dataset.ftTeksWarna; komitResep(); gambarUlangPanelSaja(); jadwalkanRenderKanvas(); }
+    if (t) { t.warna = teksWarna.dataset.ftTeksWarna; t.gradien = ''; komitResep(); gambarUlangPanelSaja(); jadwalkanRenderKanvas(); }
+    return;
+  }
+  const teksGrad = e.target.closest('[data-ft-teks-gradien]');
+  if (teksGrad && sesi) {
+    const t = ambilTeksAktif();
+    if (t) {
+      const idG = teksGrad.dataset.ftTeksGradien;
+      t.gradien = t.gradien === idG ? '' : idG;
+      komitResep();
+      gambarUlangPanelSaja();
+      jadwalkanRenderKanvas();
+    }
     return;
   }
   const teksLatar = e.target.closest('[data-ft-teks-latar]');
   if (teksLatar && sesi) {
     const t = ambilTeksAktif();
-    if (t) { t.latar = teksLatar.dataset.ftTeksLatar; komitResep(); gambarUlangPanelSaja(); jadwalkanRenderKanvas(); }
+    if (t) {
+      const val = teksLatar.dataset.ftTeksLatar;
+      if (val === 'glass') {
+        t.latar = '#0f1115';
+        t.gayaLatar = 'glass';
+        t.latarAlpha = 48;
+      } else if (val === 'garis') {
+        t.latar = t.warna || '#ffffff';
+        t.gayaLatar = 'garis';
+        t.latarAlpha = 88;
+      } else {
+        t.latar = val;
+        t.gayaLatar = 'solid';
+        t.latarAlpha = 72;
+      }
+      komitResep();
+      gambarUlangPanelSaja();
+      jadwalkanRenderKanvas();
+    }
     return;
   }
 
@@ -1588,6 +1678,43 @@ function onClick(e) {
     return;
   }
 
+  /* ── Handler Fase 5B: Stiker Vektor SVG & Hamoji (F5.6) ── */
+  const stkGrup = e.target.closest('[data-ft-stiker-grup]');
+  if (stkGrup && sesi) {
+    uiPro.stikerGrup = stkGrup.dataset.ftStikerGrup;
+    gambarUlangPanelSaja();
+    return;
+  }
+  const stkWarna = e.target.closest('[data-ft-stiker-warna]');
+  if (stkWarna && sesi) {
+    uiPro.stikerWarna = stkWarna.dataset.ftStikerWarna;
+    gambarUlangPanelSaja();
+    return;
+  }
+  const stkPilih = e.target.closest('[data-ft-stiker-pilih]');
+  if (stkPilih && sesi) {
+    if (sesi.resep.lapisan.length >= MAKS_LAPISAN) { toast(tr('Maksimal 12 lapisan')); return; }
+    const stiker = ambilStikerDenganId(stkPilih.dataset.ftStikerPilih, uiPro.stikerWarna || '#ffffff');
+    if (stiker) {
+      const adalahHamoji = stiker.id.startsWith('hm-');
+      const baru = buatLapisanOverlay({
+        nama: stiker.nama,
+        dataUrl: stiker.dataUrl,
+        rasio: adalahHamoji ? 2.8 : 1,
+        skala: adalahHamoji ? 0.44 : 0.34,
+        opasitas: 100,
+      });
+      sesi.resep.lapisan.push(baru);
+      uiPro.lapisanId = baru.id;
+      uiPro.stikerTerbuka = false;
+      komitResep();
+      gambarUlangPanelSaja();
+      jadwalkanRenderKanvas();
+      toast(`${tr('Stiker ditambahkan')}: ${tr(stiker.nama)}`);
+    }
+    return;
+  }
+
   /* ── Handler Fase 3.1: Multi-Layer & Blend Modes ── */
   const layPilih = e.target.closest('[data-ft-lay-pilih]');
   if (layPilih && sesi) {
@@ -1604,6 +1731,11 @@ function onClick(e) {
   const layAksi = e.target.closest('[data-ft-lay-aksi]');
   if (layAksi && sesi) {
     const a = layAksi.dataset.ftLayAksi;
+    if (a === 'toggle-stiker') {
+      uiPro.stikerTerbuka = !uiPro.stikerTerbuka;
+      gambarUlangPanelSaja();
+      return;
+    }
     if (a === 'tambah') {
       if (sesi.resep.lapisan.length >= MAKS_LAPISAN) { toast(tr('Maksimal 12 lapisan')); return; }
       document.getElementById('ft-overlay-input')?.click();
@@ -2105,7 +2237,7 @@ function onInput(e) {
   }
   if (el?.matches?.('[data-ft-teks-warna-pick]')) {
     const t = ambilTeksAktif();
-    if (t) { t.warna = el.value; jadwalkanRenderKanvas(); }
+    if (t) { t.warna = el.value; t.gradien = ''; jadwalkanRenderKanvas(); }
     return;
   }
   const teksSl = el?.closest?.('[data-ft-teks-sl]');
@@ -2116,7 +2248,10 @@ function onInput(e) {
       const v = Number(teksSl.value);
       t[k] = v;
       const b = teksSl.closest('label')?.querySelector('b');
-      if (b) b.textContent = k === 'rotasi' ? `${v}°` : (k === 'opasitas' ? `${v}%` : String(v));
+      if (b) {
+        b.textContent = k === 'rotasi' ? `${v}°`
+          : (k === 'opasitas' ? `${v}%` : (k === 'lengkung' && v > 0 ? `+${v}` : String(v)));
+      }
       jadwalkanRenderKanvas();
     }
     return;
@@ -2255,16 +2390,26 @@ function onInput(e) {
     return;
   }
 
-  /* Input Efek Optik & Analog (F4.5) */
+  /* Input Efek Optik, Analog, Distorsi, & Artistik (F4.5 + F5.5) */
   const efekSl = el?.closest?.('[data-ft-efek-sl]');
   if (efekSl) {
     const k = efekSl.dataset.ftEfekSl;
     const v = Number(efekSl.value) || 0;
     sesi.resep.efek[k] = v;
-    if (k === 'bokehKuat') { const b = document.querySelector('[data-ft-val-bkuat]'); if (b) b.textContent = `${v}%`; }
-    else if (k === 'bokehUkuran') { const b = document.querySelector('[data-ft-val-buk]'); if (b) b.textContent = `${v}%`; }
-    else if (k === 'bokehSudut') { const b = document.querySelector('[data-ft-val-bsud]'); if (b) b.textContent = `${v}°`; }
-    else if (k === 'leakKuat') { const b = document.querySelector('[data-ft-val-lkuat]'); if (b) b.textContent = `${v}%`; }
+    const petaEfek = {
+      bokehKuat:       ['[data-ft-val-bkuat]', `${v}%`],
+      bokehUkuran:     ['[data-ft-val-buk]',   `${v}%`],
+      bokehSudut:      ['[data-ft-val-bsud]',  `${v}°`],
+      leakKuat:        ['[data-ft-val-lkuat]', `${v}%`],
+      bloomKuat:       ['[data-ft-val-bloom]', `${v}%`],
+      debuKuat:        ['[data-ft-val-debu]',  `${v}%`],
+      flareKuat:       ['[data-ft-val-fkuat]', `${v}%`],
+      rgbSplit:        ['[data-ft-val-rgb]',   `${v}%`],
+      colorPopRentang: ['[data-ft-val-popr]',  `${v}°`],
+      gayaKuat:        ['[data-ft-val-gkuat]', `${v}%`],
+    };
+    const entri = petaEfek[k];
+    if (entri) { const b = document.querySelector(entri[0]); if (b) b.textContent = entri[1]; }
     jadwalkanRenderKanvas({ draft: true });
     return;
   }
@@ -2469,7 +2614,7 @@ function onPointerDown(e) {
     }
   }
 
-  /* 0c. Pindahkan pusat fokus Bokeh / Tilt-Shift langsung di kanvas (F4.5) */
+  /* 0c. Pindahkan pusat fokus Bokeh / Tilt-Shift atau posisi Rainbow Flare langsung di kanvas (F4.5 + F5.5) */
   if (tabAktif === 'efek' && uiPro.efekSub === 'bokeh' && sesi.resep.efek.bokehJenis !== 'tanpa' && !modeSplit) {
     const pos = koordinatKanvasNorm(e);
     if (pos) {
@@ -2477,6 +2622,17 @@ function onPointerDown(e) {
       sesi.resep.efek.bokehCx = pos.x;
       sesi.resep.efek.bokehCy = pos.y;
       gestur = { jenis: 'bokeh-fokus', id: e.pointerId };
+      jadwalkanRenderKanvas({ draft: true });
+      return;
+    }
+  }
+  if (tabAktif === 'efek' && uiPro.efekSub === 'leak' && sesi.resep.efek.flareJenis !== 'tanpa' && !modeSplit) {
+    const pos = koordinatKanvasNorm(e);
+    if (pos) {
+      e.preventDefault();
+      sesi.resep.efek.flareX = pos.x;
+      sesi.resep.efek.flareY = pos.y;
+      gestur = { jenis: 'flare-fokus', id: e.pointerId };
       jadwalkanRenderKanvas({ draft: true });
       return;
     }
@@ -2927,6 +3083,15 @@ function onPointerMove(e) {
     return;
   }
 
+  if (gestur.jenis === 'flare-fokus' && e.pointerId === gestur.id) {
+    const pos = koordinatKanvasNorm(e);
+    if (!pos) return;
+    sesi.resep.efek.flareX = jepit(pos.x, 0.02, 0.98);
+    sesi.resep.efek.flareY = jepit(pos.y, 0.02, 0.98);
+    jadwalkanRenderKanvas({ draft: true });
+    return;
+  }
+
   if (gestur.jenis === 'retouch' && e.pointerId === gestur.id) {
     const pos = koordinatKanvasNorm(e);
     if (!pos) return;
@@ -3013,7 +3178,7 @@ function onPointerUp(e) {
     sembunyikanPratinjauKuas();
     komitResep();
     renderKanvasSekarang(false);
-  } else if (gestur.jenis === 'bokeh-fokus' && e.pointerId === gestur.id) {
+  } else if ((gestur.jenis === 'bokeh-fokus' || gestur.jenis === 'flare-fokus') && e.pointerId === gestur.id) {
     komitResep();
     renderKanvasSekarang(false);
   } else if (gestur.jenis === 'retouch' && e.pointerId === gestur.id) {

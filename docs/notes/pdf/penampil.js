@@ -12,29 +12,29 @@
    POSISI di susunan; `srcSekarang(s)` memberi nomor halaman asli (0 = kosong).
    Anotasi selalu diindeks per halaman asli. */
 
-import { muatPdfJs, OPSI_WASM_PDFJS } from './muat-pdfjs.js?v=20261212072122';
-import { inputSheet, infoSheet } from '../sheet.js?v=20261212072122';
+import { muatPdfJs, OPSI_WASM_PDFJS } from './muat-pdfjs.js?v=20261212075124';
+import { inputSheet, infoSheet } from '../sheet.js?v=20261212075124';
 import {
   ZOOM_BAWAAN, zoomBerikut, zoomSebelumnya, halamanBerikut, halamanSebelumnya,
   halamanTerjepit, skalaPasLebar,
-} from './logika.js?v=20261212072122';
-import { muatAnotasi } from './anotasi-simpan.js?v=20261212072122';
+} from './logika.js?v=20261212075124';
+import { muatAnotasi } from './anotasi-simpan.js?v=20261212075124';
 import {
   buatLapisanAnot, gambarAnot, setStatusAnot, segarkanAlatAnot,
   eksporAnot, batalAnotHalaman,
-} from './penampil-anotasi.js?v=20261212072122';
+} from './penampil-anotasi.js?v=20261212075124';
 import {
   asliUrut, gandakanPos, hapusPos, pindahPos, posisiSrc, sisipKosongSetelah, srcDi, susunanAwal,
-} from './susunan.js?v=20261212072122';
-import { muatSusunan, simpanSusunan } from './susunan-simpan.js?v=20261212072122';
+} from './susunan.js?v=20261212075124';
+import { muatSusunan, simpanSusunan } from './susunan-simpan.js?v=20261212075124';
 import {
   bangunIndeks, daftarKomentar, hasilBerikut, hasilSebelumnya, kumpulkanHasil, normalisasiCari,
-} from './cari-pdf.js?v=20261212072122';
-import { kenali } from '../ocr/mesin.js?v=20261212072122';
-import { muatOcrPdf, simpanOcrPdf } from '../ocr/ocr-simpan.js?v=20261212072122';
-import { SISI_OCR, MAKS_HURUF_LAPISAN_SEDIKIT, hitungHuruf, perluOcr, gabungLapisanOcr } from '../ocr/ocr-teks.js?v=20261212072122';
-import { esc } from '../../core/dom.js?v=20261212072122';
-import { t as tr } from '../../core/i18n.js?v=20261212072122';
+} from './cari-pdf.js?v=20261212075124';
+import { kenali } from '../ocr/mesin.js?v=20261212075124';
+import { muatOcrPdf, simpanOcrPdf } from '../ocr/ocr-simpan.js?v=20261212075124';
+import { SISI_OCR, MAKS_HURUF_LAPISAN_SEDIKIT, hitungHuruf, perluOcr, gabungLapisanOcr } from '../ocr/ocr-teks.js?v=20261212075124';
+import { esc } from '../../core/dom.js?v=20261212075124';
+import { t as tr } from '../../core/i18n.js?v=20261212075124';
 
 let aktif = null;   /* sesi penampil yang sedang terbuka (satu saja) */
 

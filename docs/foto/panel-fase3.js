@@ -3,39 +3,76 @@
    - F3.2: Selective Edit & Masking (Gradien Linear, Radial, Kuas Masker + 7 Parameter Lokal)
    - F3.3: Retouch Lokal (Spot Healing otomatis & Clone Stamp dengan titik sumber) */
 
-import { esc } from '../core/dom.js?v=20261212072122';
-import { t as tr } from '../core/i18n.js?v=20261212072122';
-import { BLEND_MODES, MASKER_PARAM } from './logika.js?v=20261212072122';
-import { muatWatermarkTersimpan } from './simpan.js?v=20261212072122';
-import { renderKartuWatermark } from './panel-fase4.js?v=20261212072122';
-import { ikon } from './ikon.js?v=20261212072122';
+import { esc } from '../core/dom.js?v=20261212075124';
+import { t as tr } from '../core/i18n.js?v=20261212075124';
+import { BLEND_MODES, MASKER_PARAM } from './logika.js?v=20261212075124';
+import { muatWatermarkTersimpan } from './simpan.js?v=20261212075124';
+import { renderKartuWatermark } from './panel-fase4.js?v=20261212075124';
+import { KATEGORI_STIKER, STIKER_BAWAAN, WARNA_STIKER_HAMOJI, daftarStikerHamoji } from './stiker.js?v=20261212075124';
+import { ikon } from './ikon.js?v=20261212075124';
 
-/* ── F3.1 + F4.7: Panel Multi-Layer & Blend Modes + Watermark 1-Ketuk ── */
+function renderLaciStiker(ui) {
+  const kat = ui.stikerGrup || 'kilau';
+  const warnaH = ui.stikerWarna || '#ffffff';
+  const daftar = kat === 'hamoji'
+    ? daftarStikerHamoji(warnaH)
+    : STIKER_BAWAAN.filter(s => s.grup === kat);
+
+  return `<div class="ft-stiker-laci">
+    <div class="ft-stiker-kepala">
+      <div class="ft-param-strip">
+        ${KATEGORI_STIKER.map(k => `<button type="button" class="ft-pill${kat === k.id ? ' on' : ''}" data-ft-stiker-grup="${k.id}">${tr(k.label)}</button>`).join('')}
+      </div>
+      <button type="button" class="ft-chip" data-ft-lay-aksi="toggle-stiker" title="${tr('Tutup')}">${ikon('tutup')}</button>
+    </div>
+    ${kat === 'hamoji' ? `<div class="ft-strip-chip">
+      <span class="ft-kurva-tip">${tr('Warna Hamoji')}:</span>
+      ${WARNA_STIKER_HAMOJI.map(w => `<button type="button" class="ft-warna-dot${warnaH === w ? ' on' : ''}" data-ft-stiker-warna="${w}" style="background:${w}" aria-label="${w}"></button>`).join('')}
+    </div>` : ''}
+    <div class="ft-stiker-grid${kat === 'hamoji' ? ' hamoji' : ''}">
+      ${daftar.map(s => `<button type="button" class="ft-stiker-item" data-ft-stiker-pilih="${esc(s.id)}" title="${esc(tr(s.nama))}">
+        <span class="ft-stiker-prev">${s.previewHtml || s.svg}</span>
+        <span class="ft-stiker-lbl">${esc(tr(s.nama))}</span>
+      </button>`).join('')}
+    </div>
+  </div>`;
+}
+
+/* ── F3.1 + F4.7 + F5.6: Panel Multi-Layer, Stiker SVG & Hamoji, & Watermark 1-Ketuk ── */
 export function renderPanelLapisan(resep, ui) {
   const daftar = resep.lapisan || [];
   const aktif = daftar.find(x => x.id === ui.lapisanId) || daftar[daftar.length - 1] || null;
   const idxAktif = aktif ? daftar.findIndex(x => x.id === aktif.id) : -1;
   const wmHtml = renderKartuWatermark(resep, muatWatermarkTersimpan());
+  const laciHtml = ui.stikerTerbuka ? renderLaciStiker(ui) : '';
 
   if (!aktif) {
     return `<div class="ft-panel-isi">
       <div class="ft-panel-tengah">
-        <button type="button" class="ft-btn-utama" data-ft-lay-aksi="tambah">
-          ${ikon('tambah')} ${tr('Tambah Gambar Overlay')}
-        </button>
-        <small class="ft-kurva-tip">${tr('Tambahkan watermark PNG, stiker, tekstur bokeh, atau foto kedua dengan 8 Blend Modes.')}</small>
+        <div class="ft-strip-chip" style="justify-content:center">
+          <button type="button" class="ft-btn-utama" data-ft-lay-aksi="toggle-stiker">
+            ${ikon('stiker')} ${tr('Stiker & Hamoji')}
+          </button>
+          <button type="button" class="ft-btn-sekunder" data-ft-lay-aksi="tambah">
+            ${ikon('tambah')} ${tr('Tambah Gambar Overlay')}
+          </button>
+        </div>
+        <small class="ft-kurva-tip">${tr('Tempel stiker vektor SVG, Hamoji Hara, watermark PNG, atau foto kedua dengan 8 Blend Modes.')}</small>
       </div>
+      ${laciHtml}
       ${wmHtml}
     </div>`;
   }
 
   return `<div class="ft-panel-isi">
     <div class="ft-param-strip">
+      <button type="button" class="ft-chip ft-chip-aksen${ui.stikerTerbuka ? ' on' : ''}" data-ft-lay-aksi="toggle-stiker">${ikon('stiker')} ${tr('Stiker')}</button>
       <button type="button" class="ft-chip ft-chip-aksen" data-ft-lay-aksi="tambah">${ikon('tambah')} ${tr('Overlay')}</button>
       ${daftar.map((l, i) => `<button type="button" class="ft-pill${l.id === aktif.id ? ' on' : ''}${!l.tampil ? ' ft-redup' : ''}" data-ft-lay-pilih="${esc(l.id)}">
         ${esc(l.nama.slice(0, 12) || (`L${i + 1}`))}
       </button>`).join('')}
     </div>
+    ${laciHtml}
 
     <div class="ft-strip-chip">
       <button type="button" class="ft-chip${aktif.tampil ? ' on' : ''}" data-ft-lay-aksi="tampil" title="${tr('Tampilkan/Sembunyikan')}">
