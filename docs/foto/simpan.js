@@ -4,7 +4,7 @@
      pernah menghapus proyek foto.
    - Metadata proyek & resep non-destruktif: localStorage ('hara.v1.foto.proyek'). */
 
-import { normalisasiResep } from './logika.js?v=20261212035819';
+import { normalisasiResep } from './logika.js?v=20261212050212';
 
 const DB = 'hara-foto';
 const TOKO = 'berkas';

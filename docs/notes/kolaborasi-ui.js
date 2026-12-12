@@ -1,10 +1,10 @@
 /* N10 offline collaboration workspace manager. Rooms persist locally and use
    the pure revision protocol; no server/identity service is implied. */
-import { openPop } from './menus/pop.js?v=20261212035819';
-import { state } from '../core/store.js?v=20261212035819';
-import { esc } from '../core/dom.js?v=20261212035819';
-import { t as tr } from '../core/i18n.js?v=20261212035819';
-import { buatRuangBersama, aturAnggota, tambahKomentar } from './kolaborasi-murni.js?v=20261212035819';
+import { openPop } from './menus/pop.js?v=20261212050212';
+import { state } from '../core/store.js?v=20261212050212';
+import { esc } from '../core/dom.js?v=20261212050212';
+import { t as tr } from '../core/i18n.js?v=20261212050212';
+import { buatRuangBersama, aturAnggota, tambahKomentar } from './kolaborasi-murni.js?v=20261212050212';
 const K='hara.collaboration.n10.v1', USER='hara.collaboration.identity.v1';
 let active=null;
 const identitas=()=>localStorage.getItem(USER)||'';

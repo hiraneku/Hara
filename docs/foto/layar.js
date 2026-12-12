@@ -9,11 +9,11 @@
    - Undo/Redo 60 langkah, Salin/Tempel Resep, Reset, Ekspor Resolusi Penuh,
      & Integrasi 2-Arah dengan Catatan. */
 
-import { esc } from '../core/dom.js?v=20261212035819';
-import { t as tr } from '../core/i18n.js?v=20261212035819';
-import { toast } from '../core/toast.js?v=20261212035819';
-import { cur, kembali } from '../core/router.js?v=20261212035819';
-import { simpanBlob } from '../core/blobs.js?v=20261212035819';
+import { esc } from '../core/dom.js?v=20261212050212';
+import { t as tr } from '../core/i18n.js?v=20261212050212';
+import { toast } from '../core/toast.js?v=20261212050212';
+import { cur, kembali } from '../core/router.js?v=20261212050212';
+import { simpanBlob } from '../core/blobs.js?v=20261212050212';
 import {
   resepAwal, normalisasiResep, klonResep, adaPerubahanResep,
   RASIO_CROP, BATAS_ATUR, KURVA_PRESET, MAKS_TEKS, MAKS_GORESAN,
@@ -22,27 +22,28 @@ import {
   hitungKotakCropRasio, hitungAutoCahaya, buatRiwayat,
   buatLapisanTeks, normalisasiTitikKurva,
   buatLapisanOverlay, buatMasker, buatGoresanRetouch, pilihOffsetHealOtomatis, ringkasResep,
-} from './logika.js?v=20261212035819';
+  tabAktifBerisiEdit, resetBagianResep,
+} from './logika.js?v=20261212050212';
 import {
   GRUP_PRESET, semuaPreset, hapusPresetKustom,
   salinResep, ambilResepTersalin, adaResepTersalin,
-} from './preset.js?v=20261212035819';
+} from './preset.js?v=20261212050212';
 import {
   muatGambarDariBlob, buatSumberPreview, renderKeKanvas, buatThumbDataUrl,
-  ambilHistogramDariKanvas, muatOverlayDataUrl,
-} from './mesin.js?v=20261212035819';
-import * as P from './simpan.js?v=20261212035819';
-import { bukaDialogEkspor, bukaDialogSimpanPreset, tutupDialogFoto } from './panel-ekspor.js?v=20261212035819';
+  ambilHistogramDariKanvas, muatOverlayDataUrl, hitungKotakItem,
+} from './mesin.js?v=20261212050212';
+import * as P from './simpan.js?v=20261212050212';
+import { bukaDialogEkspor, bukaDialogSimpanPreset, tutupDialogFoto } from './panel-ekspor.js?v=20261212050212';
 import {
   renderPanelHsl, renderPanelKurva, bangunPathKurvaSvg,
   renderPanelTeks, renderPanelCoret, renderPanelBingkai,
-} from './panel-pro.js?v=20261212035819';
+} from './panel-pro.js?v=20261212050212';
 import {
   renderPanelLapisan, renderPanelMasker, renderPanelRetouch,
-} from './panel-fase3.js?v=20261212035819';
-import { bukaDialogKolase } from './kolase.js?v=20261212035819';
-import { bukaDialogBatch } from './batch.js?v=20261212035819';
-import { ikon } from './ikon.js?v=20261212035819';
+} from './panel-fase3.js?v=20261212050212';
+import { bukaDialogKolase } from './kolase.js?v=20261212050212';
+import { bukaDialogBatch } from './batch.js?v=20261212050212';
+import { ikon } from './ikon.js?v=20261212050212';
 
 /* 13 Tab Alat (Fase 1 + Fase 2 + Fase 3) */
 const TAB_ALAT = [
@@ -135,6 +136,10 @@ let cacheThumbPreset = new Map();
 let rafRender = 0;
 let rafThumb = 0;
 let timerSimpan = null;
+let timerDraftPenuh = 0;
+let timerKuasPreview = 0;
+let antreDraft = false;
+let lastRenderDraft = false;
 let terpasang = false;
 
 /* Gestur pointer pada kanvas, crop, teks, coretan, & kurva */
@@ -288,32 +293,47 @@ function segarkanKotakCrop() {
   kotak.style.height = `${(c.h * 100).toFixed(3)}%`;
 }
 
-export function jadwalkanRenderKanvas() {
+export function jadwalkanRenderKanvas(opsi = {}) {
   if (!sesi) return;
+  if (opsi && opsi.draft) antreDraft = true;
+  else antreDraft = false;
   cancelAnimationFrame(rafRender);
   rafRender = requestAnimationFrame(() => {
     rafRender = 0;
-    renderKanvasSekarang();
+    const pakaiDraft = antreDraft;
+    antreDraft = false;
+    renderKanvasSekarang(pakaiDraft);
   });
 }
 
-function renderKanvasSekarang() {
+function renderKanvasSekarang(pakaiDraft = false) {
   if (!sesi) return;
   const kanvas = document.getElementById('ft-kanvas');
   const asliCanvas = document.getElementById('ft-kanvas-asli');
   if (!kanvas) return;
 
+  clearTimeout(timerDraftPenuh);
   const sedangCrop = tabAktif === 'crop';
   const presetList = semuaPreset();
   const overlayMaskerId = (tabAktif === 'masker' && uiPro.tampilOverlayMasker)
     ? (ambilMaskerAktif()?.id || '')
     : '';
-  renderKeKanvas(sesi.preview, sesi.resep, kanvas, {
+  const infoRender = renderKeKanvas(sesi.preview, sesi.resep, kanvas, {
     abaikanCrop: sedangCrop,
     daftarPreset: presetList,
     overlayMaskerId,
+    draft: !!pakaiDraft,
     onAssetSiap: () => jadwalkanRenderKanvas(),
   });
+  lastRenderDraft = !!(infoRender && infoRender.draft);
+
+  /* F4.1: Otomatis render tajam resolusi penuh sesaat setelah interaksi draft berhenti */
+  if (lastRenderDraft) {
+    timerDraftPenuh = setTimeout(() => {
+      timerDraftPenuh = 0;
+      if (sesi) renderKanvasSekarang(false);
+    }, 130);
+  }
 
   if (asliCanvas && (modeSplit || tahanAsli)) {
     renderKeKanvas(sesi.preview, sesi.resep, asliCanvas, {
@@ -324,10 +344,122 @@ function renderKanvasSekarang() {
 
   segarkanSplitUI();
   segarkanPenandaClone();
+  segarkanKotakSeleksi();
+  segarkanIndikatorTab();
   if (sedangCrop) segarkanKotakCrop();
-  if (tampilHistogram) {
+  if (tampilHistogram && !lastRenderDraft) {
     gambarHistogram(ambilHistogramDariKanvas(kanvas, 64));
   }
+}
+
+/* F4.2: Kotak seleksi interaktif di kanvas untuk Teks & Lapisan Overlay */
+function segarkanKotakSeleksi() {
+  const box = document.getElementById('ft-sel-box');
+  const kanvas = document.getElementById('ft-kanvas');
+  if (!box || !kanvas || !sesi) return;
+
+  let item = null;
+  let terkunci = false;
+  if (!modeSplit && !tahanAsli && tabAktif === 'teks') {
+    item = ambilTeksAktif();
+  } else if (!modeSplit && !tahanAsli && tabAktif === 'lapisan') {
+    const l = ambilLapisanAktif();
+    if (l && l.tampil) { item = l; terkunci = !!l.kunci; }
+  }
+
+  const kotak = item ? hitungKotakItem(kanvas, tabAktif, item) : null;
+  if (!kotak) {
+    box.hidden = true;
+    box.style.display = 'none';
+    return;
+  }
+
+  box.hidden = false;
+  box.style.display = 'block';
+  box.classList.toggle('terkunci', terkunci);
+  box.style.left = `${(kotak.cx * 100).toFixed(2)}%`;
+  box.style.top = `${(kotak.cy * 100).toFixed(2)}%`;
+  box.style.width = `${(kotak.w * 100).toFixed(2)}%`;
+  box.style.height = `${(kotak.h * 100).toFixed(2)}%`;
+  box.style.transform = `translate(-50%, -50%) rotate(${kotak.rotasi || 0}deg)`;
+}
+
+/* F4.2: Lingkaran pratinjau ukuran kuas untuk Retouch, Kuas Masker, & Coret/Sensor */
+function diameterKuasAktifPersen() {
+  const kanvas = document.getElementById('ft-kanvas');
+  if (!kanvas || !kanvas.width || !kanvas.height || !sesi) return null;
+  const w = kanvas.width, h = kanvas.height;
+  const basis = Math.min(w, h);
+  let diamPx = 0;
+  if (tabAktif === 'retouch') {
+    if (uiPro.retouchMode === 'clone' && uiPro.retouchPilihSumber) return null;
+    diamPx = Math.max(8, uiPro.retouchUkuran * 0.01 * basis);
+  } else if (tabAktif === 'masker') {
+    const m = ambilMaskerAktif();
+    if (!m || m.jenis !== 'kuas') return null;
+    diamPx = Math.max(10, (m.ukuran ?? 14) * 0.012 * basis);
+  } else if (tabAktif === 'coret') {
+    const isSensor = uiPro.coretAlat === 'sensor-mosaic' || uiPro.coretAlat === 'sensor-blur';
+    const isKuas = uiPro.coretAlat === 'kuas' || (isSensor && uiPro.sensorMode === 'kuas');
+    if (!isKuas) return null;
+    diamPx = Math.max(6, (uiPro.coretTebal || 12) * 0.0044 * basis);
+  } else {
+    return null;
+  }
+  return {
+    wPct: jepit((diamPx / w) * 100, 1.5, 85),
+    hPct: jepit((diamPx / h) * 100, 1.5, 85),
+  };
+}
+
+function tampilkanPratinjauKuas(nx, ny, durasiMs = 0) {
+  const el = document.getElementById('ft-kuas-preview');
+  if (!el) return;
+  const dim = diameterKuasAktifPersen();
+  if (!dim) { sembunyikanPratinjauKuas(); return; }
+  clearTimeout(timerKuasPreview);
+  el.hidden = false;
+  el.style.display = 'block';
+  el.style.left = `${(nx * 100).toFixed(2)}%`;
+  el.style.top = `${(ny * 100).toFixed(2)}%`;
+  el.style.width = `${dim.wPct.toFixed(2)}%`;
+  el.style.height = `${dim.hPct.toFixed(2)}%`;
+  if (durasiMs > 0) {
+    timerKuasPreview = setTimeout(() => sembunyikanPratinjauKuas(), durasiMs);
+  }
+}
+
+function sembunyikanPratinjauKuas() {
+  clearTimeout(timerKuasPreview);
+  const el = document.getElementById('ft-kuas-preview');
+  if (el) { el.hidden = true; el.style.display = 'none'; }
+}
+
+/* F4.3 & F4.4: Sinkronkan titik indikator tab aktif & tombol Reset Per Tab tanpa rebuild DOM */
+function segarkanIndikatorTab() {
+  if (!sesi) return;
+  const peta = tabAktifBerisiEdit(sesi.resep);
+  document.querySelectorAll('.ft-tab[data-ft-tab]').forEach(btn => {
+    const id = btn.dataset.ftTab;
+    btn.classList.toggle('berubah', !!peta[id]);
+  });
+  const resetBtn = document.getElementById('ft-reset-tab-btn');
+  if (resetBtn) {
+    const aktifBerubah = !!peta[tabAktif];
+    resetBtn.hidden = !aktifBerubah;
+    resetBtn.style.display = aktifBerubah ? 'inline-flex' : 'none';
+  }
+}
+
+/* F4.3: Perbarui efek gradasi tepi kiri/kanan pada bar 13 tab yang bisa digulir */
+function segarkanIndikatorScrollTab() {
+  const wrap = document.getElementById('ft-tabs-wrap');
+  const nav = document.getElementById('ft-tabs');
+  if (!wrap || !nav) return;
+  const bisaKiri = nav.scrollLeft > 4;
+  const bisaKanan = nav.scrollWidth - nav.clientWidth - nav.scrollLeft > 4;
+  wrap.classList.toggle('ada-kiri', bisaKiri);
+  wrap.classList.toggle('ada-kanan', bisaKanan);
 }
 
 function segarkanPenandaClone() {
@@ -381,6 +513,7 @@ function komitResep() {
   sesi.resep = normalisasiResep(sesi.resep);
   sesi.riwayat.dorong(sesi.resep);
   perbaruiTombolRiwayat();
+  segarkanIndikatorTab();
   jadwalkanSimpanProyek();
 }
 
@@ -623,7 +756,10 @@ function renderEditorHtml() {
   const sedangCrop = tabAktif === 'crop';
   const sedangGambar = tabAktif === 'coret' || tabAktif === 'retouch' || tabAktif === 'masker';
   const sedangTeks = tabAktif === 'teks' || tabAktif === 'lapisan';
-  const adaEdit = adaPerubahanResep(sesi.resep);
+  const petaTab = tabAktifBerisiEdit(sesi.resep);
+  const adaEdit = Object.values(petaTab).some(Boolean);
+  const tabDef = TAB_ALAT.find(t => t.id === tabAktif) || TAB_ALAT[0];
+  const tabBerubah = !!petaTab[tabAktif];
 
   return `<section class="ft-studio" data-ft-drop>
     <header class="ft-topbar">
@@ -665,6 +801,13 @@ function renderEditorHtml() {
         <span id="ft-snap-y" class="ft-snap-garis y" hidden></span>
         <span id="ft-clone-target" class="ft-clone-target" hidden style="display:none" title="${tr('Titik sumber Clone Stamp')}">${ikon('target')}</span>
 
+        <div id="ft-sel-box" class="ft-sel-box" hidden style="display:none">
+          <button type="button" class="ft-sel-peg putar" data-ft-sel-peg="putar" aria-label="${tr('Putar item')}" title="${tr('Putar item')}">${ikon('rotKanan')}</button>
+          <button type="button" class="ft-sel-peg hapus" data-ft-sel-peg="hapus" aria-label="${tr('Hapus item')}" title="${tr('Hapus item')}">${ikon('tutup')}</button>
+          <button type="button" class="ft-sel-peg skala" data-ft-sel-peg="skala" aria-label="${tr('Ubah ukuran item')}" title="${tr('Ubah ukuran item')}">⤢</button>
+        </div>
+        <span id="ft-kuas-preview" class="ft-kuas-preview" hidden style="display:none" aria-hidden="true"></span>
+
         <div id="ft-split-garis" class="ft-split-garis" hidden style="display:none">
           <span class="ft-split-label kiri">${tr('Sebelum')}</span>
           <span class="ft-split-label kanan">${tr('Sesudah')}</span>
@@ -695,13 +838,23 @@ function renderEditorHtml() {
     </div>
 
     <footer class="ft-dok">
+      <div class="ft-panel-bar">
+        <span class="ft-panel-judul">${ikon(tabDef.ikon)}<span>${tr(tabDef.label)}</span></span>
+        <button type="button" id="ft-reset-tab-btn" class="ft-btn-reset-tab" data-ft-aksi="reset-tab"
+          ${tabBerubah ? '' : 'hidden style="display:none"'} aria-label="${esc(tr('Reset') + ' ' + tr(tabDef.label))}">
+          ${ikon('reset')}<span>${tr('Reset')} ${tr(tabDef.label)}</span>
+        </button>
+      </div>
       <div class="ft-panel" id="ft-panel">${renderPanelAktif()}</div>
-      <nav class="ft-tabs" role="tablist" aria-label="${tr('Kategori alat edit')}">
-        ${TAB_ALAT.map(t => `<button type="button" class="ft-tab${tabAktif === t.id ? ' on' : ''}" role="tab"
-          aria-selected="${tabAktif === t.id}" data-ft-tab="${t.id}">
-          ${ikon(t.ikon)}<span>${tr(t.label)}</span>
-        </button>`).join('')}
-      </nav>
+      <div class="ft-tabs-wrap" id="ft-tabs-wrap">
+        <nav class="ft-tabs" id="ft-tabs" role="tablist" aria-label="${tr('Kategori alat edit')}">
+          ${TAB_ALAT.map(t => `<button type="button" class="ft-tab${tabAktif === t.id ? ' on' : ''}${petaTab[t.id] ? ' berubah' : ''}" role="tab"
+            aria-selected="${tabAktif === t.id}" data-ft-tab="${t.id}">
+            <span class="ft-tab-ico-wrap">${ikon(t.ikon)}<i class="ft-tab-dot" aria-hidden="true"></i></span>
+            <span>${tr(t.label)}</span>
+          </button>`).join('')}
+        </nav>
+      </div>
     </footer>
   </section>`;
 }
@@ -721,10 +874,13 @@ function gambarUlangLayar() {
   root.innerHTML = inputHtml + (sesi ? renderEditorHtml() : renderBerandaHtml());
   if (sesi) {
     terapkanTransformViewport();
-    renderKanvasSekarang();
+    renderKanvasSekarang(false);
     if (tabAktif === 'preset') isiThumbPresetBertahap();
     const tabEl = root.querySelector(`.ft-tab[data-ft-tab="${tabAktif}"]`);
-    tabEl?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    tabEl?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    const navTabs = document.getElementById('ft-tabs');
+    navTabs?.addEventListener('scroll', segarkanIndikatorScrollTab, { passive: true });
+    segarkanIndikatorScrollTab();
   }
 }
 
@@ -733,13 +889,18 @@ function gambarUlangPanelSaja() {
   if (!panel || !sesi) return;
   panel.innerHTML = renderPanelAktif();
   if (tabAktif === 'preset') isiThumbPresetBertahap();
+  segarkanIndikatorTab();
+  segarkanKotakSeleksi();
 }
 
 export function segarkanSesudahRender() {
   if (sesi) {
     terapkanTransformViewport();
-    renderKanvasSekarang();
+    renderKanvasSekarang(false);
     if (tabAktif === 'preset') isiThumbPresetBertahap();
+    const navTabs = document.getElementById('ft-tabs');
+    navTabs?.addEventListener('scroll', segarkanIndikatorScrollTab, { passive: true });
+    segarkanIndikatorScrollTab();
   }
 }
 
@@ -747,6 +908,8 @@ export function saatMeninggalkanFoto() {
   tutupDialogFoto();
   menuAksiTerbuka = false;
   clearTimeout(timerTahanAsli);
+  clearTimeout(timerDraftPenuh);
+  clearTimeout(timerKuasPreview);
   if (sesi && sesi.proyekId && !sesi.modeCatatan) {
     clearTimeout(timerSimpan);
     const thumb = buatThumbDataUrl(sesi.previewThumb, sesi.resep, 240, 0.72);
@@ -820,10 +983,10 @@ async function simpanKeCatatanBaru(blob, namaFile) {
   try {
     const idBlob = 'ftimg_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
     await simpanBlob(idBlob, blob);
-    const { newNote, openNote } = await import('../notes/model.js?v=20261212035819');
-    const { state } = await import('../core/store.js?v=20261212035819');
-    const { save } = await import('../core/autosave.js?v=20261212035819');
-    const { makeBlock } = await import('../notes/note-model.js?v=20261212035819');
+    const { newNote, openNote } = await import('../notes/model.js?v=20261212050212');
+    const { state } = await import('../core/store.js?v=20261212050212');
+    const { save } = await import('../core/autosave.js?v=20261212050212');
+    const { makeBlock } = await import('../notes/note-model.js?v=20261212050212');
     const note = newNote();
     const n = state.notes.find(x => x.id === (note?.id || state.openId));
     if (n) {
@@ -1438,6 +1601,31 @@ function onClick(e) {
     return;
   }
 
+  /* F4.2: Tombol hapus cepat langsung di kotak seleksi kanvas */
+  const selHapus = e.target.closest('[data-ft-sel-peg="hapus"]');
+  if (selHapus && sesi) {
+    if (tabAktif === 'teks') {
+      const t = ambilTeksAktif();
+      if (t) {
+        sesi.resep.teks = sesi.resep.teks.filter(x => x.id !== t.id);
+        uiPro.teksId = sesi.resep.teks[sesi.resep.teks.length - 1]?.id || '';
+        komitResep();
+        gambarUlangPanelSaja();
+        jadwalkanRenderKanvas();
+      }
+    } else if (tabAktif === 'lapisan') {
+      const l = ambilLapisanAktif();
+      if (l) {
+        sesi.resep.lapisan = sesi.resep.lapisan.filter(x => x.id !== l.id);
+        uiPro.lapisanId = sesi.resep.lapisan[sesi.resep.lapisan.length - 1]?.id || '';
+        komitResep();
+        gambarUlangPanelSaja();
+        jadwalkanRenderKanvas();
+      }
+    }
+    return;
+  }
+
   const aksi = e.target.closest('[data-ft-aksi]');
   if (!aksi) return;
   const k = aksi.dataset.ftAksi;
@@ -1499,6 +1687,17 @@ function onClick(e) {
       toast(tr('Setelan edit ditempel'));
       gambarUlangLayar();
     }
+  } else if (k === 'reset-tab') {
+    const tabDef = TAB_ALAT.find(t => t.id === tabAktif);
+    sesi.resep = resetBagianResep(sesi.resep, tabAktif);
+    if (tabAktif === 'teks') uiPro.teksId = '';
+    else if (tabAktif === 'lapisan') uiPro.lapisanId = '';
+    else if (tabAktif === 'masker') uiPro.maskerId = '';
+    else if (tabAktif === 'kurva') uiPro.kurvaTitikIdx = -1;
+    komitResep();
+    gambarUlangPanelSaja();
+    renderKanvasSekarang(false);
+    toast(`${tr(tabDef?.label || tabAktif)} ${tr('direset')}`);
   } else if (k === 'reset-semua') {
     menuAksiTerbuka = false;
     sesi.resep = resepAwal();
@@ -1580,7 +1779,7 @@ function onInput(e) {
     }
     const pill = document.querySelector(`[data-ft-param="${k}"], [data-ft-crop-sub="${k}"]`);
     if (pill) pill.classList.toggle('berubah', v !== 0);
-    jadwalkanRenderKanvas();
+    jadwalkanRenderKanvas({ draft: true });
     return;
   }
 
@@ -1596,7 +1795,7 @@ function onInput(e) {
       if (b) b.textContent = `${v > 0 ? '+' : ''}${v}`;
       const bola = document.querySelector(`[data-ft-hsl-sal="${uiPro.hslSaluran}"]`);
       if (bola) bola.classList.toggle('berubah', !!(sal.h || sal.s || sal.l));
-      jadwalkanRenderKanvas();
+      jadwalkanRenderKanvas({ draft: true });
     }
     return;
   }
@@ -1618,7 +1817,7 @@ function onInput(e) {
         if (b) b.textContent = k === 'h' ? `${v}°` : `${v}%`;
       }
     }
-    jadwalkanRenderKanvas();
+    jadwalkanRenderKanvas({ draft: true });
     return;
   }
 
@@ -1665,6 +1864,7 @@ function onInput(e) {
       uiPro.coretTebal = v;
       const b = document.querySelector('[data-ft-val-ctebal]');
       if (b) b.textContent = String(v);
+      tampilkanPratinjauKuas(0.5, 0.5, 750);
     } else if (k === 'kuat') {
       uiPro.sensorKuat = v;
       const b = document.querySelector('[data-ft-val-ckuat]');
@@ -1734,6 +1934,7 @@ function onInput(e) {
       if (k === 'ukuran') {
         const b = document.querySelector('[data-ft-val-muk]');
         if (b) b.textContent = `${v}%`;
+        tampilkanPratinjauKuas(0.5, 0.5, 750);
       } else if (k === 'feather') {
         const b = document.querySelector('[data-ft-val-mfth]');
         if (b) b.textContent = `${v}%`;
@@ -1743,7 +1944,7 @@ function onInput(e) {
         const pill = document.querySelector(`[data-ft-msk-param="${k}"]`);
         if (pill) pill.classList.toggle('berubah', v !== 0);
       }
-      jadwalkanRenderKanvas();
+      jadwalkanRenderKanvas({ draft: true });
     }
     return;
   }
@@ -1757,6 +1958,7 @@ function onInput(e) {
       uiPro.retouchUkuran = v;
       const b = document.querySelector('[data-ft-val-ruk]');
       if (b) b.textContent = `${v}%`;
+      tampilkanPratinjauKuas(0.5, 0.5, 750);
     } else if (k === 'lembut') {
       uiPro.retouchLembut = v;
       const b = document.querySelector('[data-ft-val-rlem]');
@@ -1800,6 +2002,7 @@ function onChange(e) {
   }
   if (sesi && e.target?.matches?.('[data-ft-slider], [data-ft-hsl], [data-ft-grading], [data-ft-teks-isi], [data-ft-teks-sl], [data-ft-teks-warna-pick], [data-ft-bingkai-sl], [data-ft-bingkai-teks], [data-ft-bingkai-warna-pick], [data-ft-lay-sl], [data-ft-msk-sl]')) {
     komitResep();
+    if (lastRenderDraft) renderKanvasSekarang(false);
   }
 }
 
@@ -1894,6 +2097,37 @@ function onPointerDown(e) {
       awalCrop: { ...sesi.resep.crop },
     };
     pegEl.setPointerCapture?.(e.pointerId);
+    return;
+  }
+
+  /* 2a. Pegangan Kotak Seleksi Interaktif (Putar / Skala / Hapus) untuk Teks & Lapisan (F4.2) */
+  const selPeg = e.target.closest('[data-ft-sel-peg]');
+  if (selPeg && (tabAktif === 'teks' || tabAktif === 'lapisan')) {
+    const mode = selPeg.dataset.ftSelPeg;
+    if (mode === 'hapus') return; /* ditangani oleh onClick agar aksesibel via keyboard & sentuh */
+    const item = tabAktif === 'teks' ? ambilTeksAktif() : ambilLapisanAktif();
+    const kanvas = document.getElementById('ft-kanvas');
+    if (!item || !kanvas || (tabAktif === 'lapisan' && item.kunci)) return;
+    const rect = kanvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    e.preventDefault();
+    const cxPx = rect.left + item.x * rect.width;
+    const cyPx = rect.top + item.y * rect.height;
+    const sudutAwal = Math.atan2(e.clientY - cyPx, e.clientX - cxPx);
+    const jarakAwal = Math.max(12, Math.hypot(e.clientX - cxPx, e.clientY - cyPx));
+    gestur = {
+      jenis: mode === 'putar' ? 'sel-putar' : 'sel-skala',
+      id: e.pointerId,
+      tab: tabAktif,
+      itemId: item.id,
+      cxPx,
+      cyPx,
+      sudutAwal,
+      jarakAwal,
+      rotasiAwal: item.rotasi || 0,
+      nilaiAwal: tabAktif === 'teks' ? (item.ukuran ?? 7) : (item.skala ?? 0.4),
+    };
+    selPeg.setPointerCapture?.(e.pointerId);
     return;
   }
 
@@ -2020,8 +2254,9 @@ function onPointerDown(e) {
       } else if (m.jenis === 'kuas') {
         if (m.titik.length < 260) m.titik.push([pos.x, pos.y]);
         gestur = { jenis: 'masker-kuas', id: e.pointerId, masker: m };
+        tampilkanPratinjauKuas(pos.x, pos.y);
       }
-      jadwalkanRenderKanvas();
+      jadwalkanRenderKanvas({ draft: true });
       return;
     }
   }
@@ -2059,7 +2294,8 @@ function onPointerDown(e) {
       });
       sesi.resep.retouch.push(baru);
       gestur = { jenis: 'retouch', id: e.pointerId, goresan: baru };
-      jadwalkanRenderKanvas();
+      tampilkanPratinjauKuas(pos.x, pos.y);
+      jadwalkanRenderKanvas({ draft: true });
       return;
     }
   }
@@ -2099,7 +2335,63 @@ function onPointerDown(e) {
 }
 
 function onPointerMove(e) {
-  if (!gestur || cur !== 'foto' || !sesi) return;
+  if (cur !== 'foto' || !sesi) return;
+
+  /* F4.2: Pratinjau lingkaran ukuran kuas mengikuti pointer pada tab Retouch / Kuas Masker / Coret */
+  if (!gestur || gestur.jenis === 'retouch' || gestur.jenis === 'masker-kuas' || gestur.jenis === 'coret') {
+    const vp = document.getElementById('ft-viewport');
+    if (vp && vp.contains(e.target) && (tabAktif === 'retouch' || tabAktif === 'masker' || tabAktif === 'coret')) {
+      const posKuas = koordinatKanvasNorm(e);
+      if (posKuas) tampilkanPratinjauKuas(posKuas.x, posKuas.y);
+      else sembunyikanPratinjauKuas();
+    } else if (!gestur) {
+      sembunyikanPratinjauKuas();
+    }
+  }
+
+  if (!gestur) return;
+
+  /* F4.2: Putar / Skala langsung dari pegangan kotak seleksi Teks & Lapisan */
+  if ((gestur.jenis === 'sel-putar' || gestur.jenis === 'sel-skala') && e.pointerId === gestur.id) {
+    const daftar = gestur.tab === 'teks' ? sesi.resep.teks : sesi.resep.lapisan;
+    const item = daftar.find(x => x.id === gestur.itemId);
+    if (!item) return;
+    if (gestur.jenis === 'sel-putar') {
+      const sudutKini = Math.atan2(e.clientY - gestur.cyPx, e.clientX - gestur.cxPx);
+      let deg = gestur.rotasiAwal + ((sudutKini - gestur.sudutAwal) * 180) / Math.PI;
+      while (deg > 180) deg -= 360;
+      while (deg < -180) deg += 360;
+      /* Snap lembut ke 0° / ±90° / ±180° */
+      for (const target of [0, 90, -90, 180, -180]) {
+        if (Math.abs(deg - target) < 3) { deg = target; break; }
+      }
+      item.rotasi = Math.round(jepit(deg, -180, 180));
+      const slRot = document.querySelector(gestur.tab === 'teks' ? '[data-ft-teks-sl="rotasi"]' : '[data-ft-lay-sl="rotasi"]');
+      if (slRot) slRot.value = String(item.rotasi);
+      const bRot = gestur.tab === 'lapisan'
+        ? document.querySelector('[data-ft-val-lrot]')
+        : slRot?.closest('label')?.querySelector('b');
+      if (bRot) bRot.textContent = `${item.rotasi}°`;
+    } else {
+      const jarakKini = Math.max(8, Math.hypot(e.clientX - gestur.cxPx, e.clientY - gestur.cyPx));
+      const rasio = jarakKini / gestur.jarakAwal;
+      if (gestur.tab === 'teks') {
+        item.ukuran = Math.round(jepit(gestur.nilaiAwal * rasio, 2, 22) * 10) / 10;
+        const slUk = document.querySelector('[data-ft-teks-sl="ukuran"]');
+        if (slUk) slUk.value = String(item.ukuran);
+        const bUk = slUk?.closest('label')?.querySelector('b');
+        if (bUk) bUk.textContent = String(item.ukuran);
+      } else {
+        item.skala = Math.round(jepit(gestur.nilaiAwal * rasio, 0.08, 2.2) * 100) / 100;
+        const slSk = document.querySelector('[data-ft-lay-sl="skala"]');
+        if (slSk) slSk.value = String(item.skala);
+        const bSk = document.querySelector('[data-ft-val-lskala]');
+        if (bSk) bSk.textContent = `${Math.round(item.skala * 100)}%`;
+      }
+    }
+    jadwalkanRenderKanvas({ draft: true });
+    return;
+  }
 
   if (gestur.jenis === 'kurva' && e.pointerId === gestur.id) {
     const pts = sesi.resep.kurva[gestur.ch];
@@ -2179,7 +2471,7 @@ function onPointerMove(e) {
     if (!pos) return;
     gestur.masker.x2 = pos.x;
     gestur.masker.y2 = pos.y;
-    jadwalkanRenderKanvas();
+    jadwalkanRenderKanvas({ draft: true });
     return;
   }
 
@@ -2188,7 +2480,7 @@ function onPointerMove(e) {
     const dy = (e.clientY - gestur.startY) / gestur.rect.height;
     gestur.masker.cx = jepit(gestur.awalCx + dx, 0.02, 0.98);
     gestur.masker.cy = jepit(gestur.awalCy + dy, 0.02, 0.98);
-    jadwalkanRenderKanvas();
+    jadwalkanRenderKanvas({ draft: true });
     return;
   }
 
@@ -2197,7 +2489,7 @@ function onPointerMove(e) {
     if (!pos) return;
     gestur.masker.rx = jepit(Math.max(0.05, Math.abs(pos.x - gestur.masker.cx)), 0.05, 1.1);
     gestur.masker.ry = jepit(Math.max(0.05, Math.abs(pos.y - gestur.masker.cy)), 0.05, 1.1);
-    jadwalkanRenderKanvas();
+    jadwalkanRenderKanvas({ draft: true });
     return;
   }
 
@@ -2208,7 +2500,7 @@ function onPointerMove(e) {
     const last = m.titik[m.titik.length - 1];
     if (!last || Math.hypot(pos.x - last[0], pos.y - last[1]) > 0.012) {
       if (m.titik.length < 260) m.titik.push([pos.x, pos.y]);
-      jadwalkanRenderKanvas();
+      jadwalkanRenderKanvas({ draft: true });
     }
     return;
   }
@@ -2220,7 +2512,7 @@ function onPointerMove(e) {
     const last = g.titik[g.titik.length - 1];
     if (!last || Math.hypot(pos.x - last[0], pos.y - last[1]) > 0.014) {
       if (g.titik.length < 120) g.titik.push([pos.x, pos.y]);
-      jadwalkanRenderKanvas();
+      jadwalkanRenderKanvas({ draft: true });
     }
     return;
   }
@@ -2282,20 +2574,28 @@ function onPointerUp(e) {
   } else if (gestur.jenis === 'kurva' && e.pointerId === gestur.id) {
     komitResep();
     gambarUlangPanelSaja();
+  } else if ((gestur.jenis === 'sel-putar' || gestur.jenis === 'sel-skala') && e.pointerId === gestur.id) {
+    komitResep();
+    if (lastRenderDraft) renderKanvasSekarang(false);
   } else if (gestur.jenis === 'teks' && e.pointerId === gestur.id) {
     aturSnapGuides(false, false);
     komitResep();
   } else if (gestur.jenis === 'coret' && e.pointerId === gestur.id) {
+    sembunyikanPratinjauKuas();
     komitResep();
     gambarUlangPanelSaja();
   } else if (gestur.jenis === 'lapisan' && e.pointerId === gestur.id) {
     aturSnapGuides(false, false);
     komitResep();
   } else if ((gestur.jenis === 'masker-linear' || gestur.jenis === 'masker-radial-geser' || gestur.jenis === 'masker-radial-ukuran' || gestur.jenis === 'masker-kuas') && e.pointerId === gestur.id) {
+    sembunyikanPratinjauKuas();
     komitResep();
+    renderKanvasSekarang(false);
   } else if (gestur.jenis === 'retouch' && e.pointerId === gestur.id) {
+    sembunyikanPratinjauKuas();
     komitResep();
     gambarUlangPanelSaja();
+    renderKanvasSekarang(false);
   }
   if (pointersAktif.size === 0) gestur = null;
 }
@@ -2404,6 +2704,7 @@ export function pasangEventFoto() {
   document.addEventListener('dragleave', onDragLeave);
   document.addEventListener('drop', onDrop);
   document.addEventListener('paste', onPaste);
+  window.addEventListener('resize', segarkanIndikatorScrollTab);
 }
 
 /* Helper uji & inspeksi keadaan */
@@ -2421,6 +2722,7 @@ export function keadaanStudio() {
     bisaUndo: sesi.riwayat.bisaUndo(),
     bisaRedo: sesi.riwayat.bisaRedo(),
     modeCatatan: sesi.modeCatatan,
+    lastRenderDraft,
     uiPro: { ...uiPro },
   } : null;
 }

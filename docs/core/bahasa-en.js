@@ -2474,4 +2474,9 @@ export const EN = {
   'Salinan': 'Copy',
   'Proyek diduplikat': 'Project duplicated',
   'Nama proyek diperbarui': 'Project renamed',
+  // Studio Foto — Fase 4 Bagian 1 (Polesan Pro)
+  'Putar item': 'Rotate item',
+  'Hapus item': 'Delete item',
+  'Ubah ukuran item': 'Resize item',
+  'direset': 'reset',
 };

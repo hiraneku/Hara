@@ -593,17 +593,77 @@ export function klonResep(r) {
 }
 
 export function adaPerubahanResep(r) {
-  const n = normalisasiResep(r);
-  if (n.rotasi !== 0 || n.lurus !== 0 || n.balikH || n.balikV) return true;
-  if (n.perspektifH !== 0 || n.perspektifV !== 0) return true;
-  if (n.crop.x > 0.001 || n.crop.y > 0.001 || n.crop.w < 0.999 || n.crop.h < 0.999) return true;
-  if (n.presetId !== 'asli' && n.presetIntensitas > 0) return true;
-  for (const k of KUNCI_ATUR) if (n[k] !== 0) return true;
-  if (adaKurvaAktif(n.kurva) || adaHslAktif(n.hsl) || adaGradingAktif(n.grading)) return true;
-  if (n.teks.length > 0 || n.goresan.length > 0) return true;
-  if (n.bingkai.jenis !== 'tanpa') return true;
-  if (n.lapisan.length > 0 || n.masker.length > 0 || n.retouch.length > 0) return true;
+  const peta = tabAktifBerisiEdit(r);
+  for (const k in peta) if (peta[k]) return true;
   return false;
+}
+
+/* F4.3: Peta boolean 13 tab mana saja yang sedang memiliki perubahan dari bawaan. */
+const KUNCI_CAHAYA = ['exposure', 'brightness', 'contrast', 'highlights', 'shadows', 'whites', 'blacks'];
+const KUNCI_WARNA = ['temperature', 'tint', 'vibrance', 'saturation'];
+const KUNCI_DETAIL = ['clarity', 'sharpen', 'vignette', 'grain', 'fade'];
+
+export function tabAktifBerisiEdit(r) {
+  const n = normalisasiResep(r);
+  return {
+    crop: n.rotasi !== 0 || n.lurus !== 0 || n.balikH || n.balikV ||
+      n.perspektifH !== 0 || n.perspektifV !== 0 ||
+      n.crop.x > 0.001 || n.crop.y > 0.001 || n.crop.w < 0.999 || n.crop.h < 0.999,
+    preset: n.presetId !== 'asli' && n.presetIntensitas > 0,
+    cahaya: KUNCI_CAHAYA.some(k => n[k] !== 0),
+    warna: KUNCI_WARNA.some(k => n[k] !== 0),
+    hsl: adaHslAktif(n.hsl) || adaGradingAktif(n.grading),
+    kurva: adaKurvaAktif(n.kurva),
+    detail: KUNCI_DETAIL.some(k => n[k] !== 0),
+    masker: n.masker.length > 0,
+    retouch: n.retouch.length > 0,
+    lapisan: n.lapisan.length > 0,
+    teks: n.teks.length > 0,
+    coret: n.goresan.length > 0,
+    bingkai: n.bingkai.jenis !== 'tanpa',
+  };
+}
+
+/* F4.4: Reset hanya satu kategori tab tanpa memengaruhi editan di tab lainnya. */
+export function resetBagianResep(r, tab) {
+  const n = klonResep(r);
+  const awal = resepAwal();
+  if (tab === 'crop') {
+    n.rotasi = awal.rotasi;
+    n.lurus = awal.lurus;
+    n.balikH = awal.balikH;
+    n.balikV = awal.balikV;
+    n.perspektifH = awal.perspektifH;
+    n.perspektifV = awal.perspektifV;
+    n.crop = { ...awal.crop };
+  } else if (tab === 'preset') {
+    n.presetId = awal.presetId;
+    n.presetIntensitas = awal.presetIntensitas;
+  } else if (tab === 'cahaya') {
+    for (const k of KUNCI_CAHAYA) n[k] = 0;
+  } else if (tab === 'warna') {
+    for (const k of KUNCI_WARNA) n[k] = 0;
+  } else if (tab === 'hsl') {
+    n.hsl = awal.hsl;
+    n.grading = awal.grading;
+  } else if (tab === 'kurva') {
+    n.kurva = awal.kurva;
+  } else if (tab === 'detail') {
+    for (const k of KUNCI_DETAIL) n[k] = 0;
+  } else if (tab === 'masker') {
+    n.masker = [];
+  } else if (tab === 'retouch') {
+    n.retouch = [];
+  } else if (tab === 'lapisan') {
+    n.lapisan = [];
+  } else if (tab === 'teks') {
+    n.teks = [];
+  } else if (tab === 'coret') {
+    n.goresan = [];
+  } else if (tab === 'bingkai') {
+    n.bingkai = awal.bingkai;
+  }
+  return normalisasiResep(n);
 }
 
 /* ── Geometri & Output ── */

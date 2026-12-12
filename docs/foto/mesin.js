@@ -14,10 +14,11 @@ import {
   gabungParameterEfektif, terapkanWarnaPiksel, hitungHistogram,
   bangunLutGabunganKurva, hslKeRgb, hitungGeometriBingkai,
   maskerPunyaEdit, jepit,
-} from './logika.js?v=20261212035819';
-import { semuaPreset } from './preset.js?v=20261212035819';
+} from './logika.js?v=20261212050212';
+import { semuaPreset } from './preset.js?v=20261212050212';
 
 export const MAKS_PREVIEW_SISI = 1440;
+export const MAKS_DRAFT_SISI = 640;
 
 const VERT_SRC = `
 attribute vec2 a_pos;
@@ -1262,13 +1263,87 @@ function gambarLapisanOverlay(kanvas, daftarLapisan, onAssetSiap) {
   }
 }
 
-/* Render pipeline penuh ke targetCanvas. */
+/* F4.2: Hitung bounding box ternormalisasi (0..1) untuk Teks atau Lapisan Overlay
+   agar kotak seleksi interaktif di kanvas menempel presisi mengikuti font/rasio/rotasi. */
+export function hitungKotakItem(kanvas, jenis, item) {
+  if (!kanvas || !kanvas.width || !kanvas.height || !item) return null;
+  const w = kanvas.width;
+  const h = kanvas.height;
+
+  if (jenis === 'lapisan') {
+    const img = item.dataUrl ? cacheOverlayImg.get(item.dataUrl) : null;
+    const iw = img ? (img.naturalWidth || img.width || 0) : 0;
+    const ih = img ? (img.naturalHeight || img.height || 0) : 0;
+    const rasio = item.rasio || (iw && ih ? iw / ih : 1);
+    const basis = Math.min(w, h);
+    const drawW = basis * (item.skala ?? 0.4);
+    const drawH = drawW / Math.max(0.05, rasio);
+    return {
+      cx: item.x,
+      cy: item.y,
+      w: jepit(drawW / w, 0.04, 1.8),
+      h: jepit(drawH / h, 0.04, 1.8),
+      rotasi: item.rotasi || 0,
+    };
+  }
+
+  if (jenis === 'teks') {
+    const isi = String(item.isi || '');
+    const fontDef = FONT_TEKS.find(f => f.id === item.font) || FONT_TEKS[0];
+    const px = Math.max(12, Math.round(((item.ukuran ?? 7) / 100) * h));
+    const baris = (isi.trim() ? isi : 'Teks').split('\n');
+    const lineH = px * 1.24;
+    const spasiPx = (item.spasi || 0) * (px / 32);
+    const ctx = kanvas.getContext('2d');
+    let maksW = 0;
+    if (ctx) {
+      ctx.save();
+      ctx.font = `${item.miring ? 'italic ' : ''}${item.tebal ? '700 ' : '400 '}${px}px ${fontDef.css}`;
+      for (const b of baris) {
+        const mw = (ctx.measureText ? ctx.measureText(b).width : b.length * px * 0.6)
+          + Math.max(0, [...b].length - 1) * spasiPx;
+        if (mw > maksW) maksW = mw;
+      }
+      ctx.restore();
+    } else {
+      maksW = Math.max(...baris.map(b => b.length)) * px * 0.6;
+    }
+    const padX = px * 0.42;
+    const padY = px * 0.28;
+    const boxW = Math.max(px * 1.4, maksW + padX * 2);
+    const boxH = Math.max(px * 1.2, baris.length * lineH + padY * 2);
+    let offsetX = 0;
+    if (item.rata === 'left') offsetX = boxW / 2 - padX;
+    else if (item.rata === 'right') offsetX = -(boxW / 2 - padX);
+    const rad = ((item.rotasi || 0) * Math.PI) / 180;
+    const cxPx = item.x * w + offsetX * Math.cos(rad);
+    const cyPx = item.y * h + offsetX * Math.sin(rad);
+    return {
+      cx: cxPx / w,
+      cy: cyPx / h,
+      w: jepit(boxW / w, 0.06, 1.6),
+      h: jepit(boxH / h, 0.04, 1.6),
+      rotasi: item.rotasi || 0,
+    };
+  }
+  return null;
+}
+
+/* Render pipeline penuh ke targetCanvas.
+   F4.1: opsi.draft = true menurunkan resolusi sementara ke MAKS_DRAFT_SISI (640px)
+   ketika ada operasi CPU berat (Selektif/Masker atau Retouch) agar seretan 60 FPS mulus. */
 export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
-  if (!sumber || !targetCanvas) return { w: 0, h: 0 };
+  if (!sumber || !targetCanvas) return { w: 0, h: 0, draft: false };
   const r = normalisasiResep(resep);
+  const beratCpu = r.masker.length > 0 || r.retouch.length > 0;
+  const pakaiDraft = !!(opsi.draft && (beratCpu || opsi.paksaDraft));
+  const maksSisiEfektif = pakaiDraft
+    ? (opsi.maksSisi ? Math.min(opsi.maksSisi, MAKS_DRAFT_SISI) : MAKS_DRAFT_SISI)
+    : (opsi.maksSisi || 0);
+
   const geo = renderGeometri(sumber, r, {
     abaikanCrop: !!opsi.abaikanCrop,
-    maksSisi: opsi.maksSisi || 0,
+    maksSisi: maksSisiEfektif,
   });
 
   /* F3.3: Retouch Lokal (Healing / Clone Stamp) tepat sebelum warna global agar menyatu dengan tone */
@@ -1313,7 +1388,7 @@ export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
     tctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
     tctx.drawImage(hasil, 0, 0);
   }
-  return { w: targetCanvas.width, h: targetCanvas.height };
+  return { w: targetCanvas.width, h: targetCanvas.height, draft: pakaiDraft };
 }
 
 export function buatThumbDataUrl(sumber, resep, maksSisi = 160, kualitas = 0.78) {

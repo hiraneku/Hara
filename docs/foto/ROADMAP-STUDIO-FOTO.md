@@ -51,3 +51,26 @@ Dokumen rencana pengembangan modul **Studio Foto** (`docs/foto/`) — pengedit g
 | **F3.2** | **Selective Edit & Masking** | Penyesuaian lokal berbasis gradien linear, gradien radial, dan kuas masker (mis. gelapkan langit atau terangkan subjek saja). |
 | **F3.3** | **Retouch Lokal (Healing / Clone Stamp)** | Perbaikan noda/objek kecil 100% offline dengan sampling area sekitar dan pencampuran tepi halus. |
 | **F3.4** | **Batch Edit & Galeri Proyek Lanjutan** | Terapkan resep editan ke banyak foto sekaligus dan kelola koleksi proyek beserta duplikasi serta pencarian. |
+
+---
+
+## Fase 4 — Polesan Pro & Fitur Optik/Alur Kerja
+
+### Bagian 1 — Polesan UX & Performa Pro *(Selesai)*
+
+| Kode | Fitur | Lingkup & Kriteria Selesai |
+|---|---|---|
+| **F4.1** | **Performa 60 FPS *Interactive Draft Resolution*** | Render resolusi draft (~640 px) selama jari/kursor aktif menyeret slider atau kuas pada alat berat (*Selektif/Masker* & *Retouch*), lalu otomatis render ulang tajam penuh (`1440 px`) begitu jari dilepas. |
+| **F4.2** | **Kontrol Langsung di Kanvas (*Selection Box* & Pratinjau Kuas)** | Bingkai seleksi interaktif pada **Teks** & **Lapisan Overlay** lengkap dengan pegangan **Putar**, **Skala/Ukuran**, & **Hapus Cepat** langsung di kanvas, serta **lingkaran pratinjau ukuran kuas** real-time untuk *Retouch*, *Kuas Masker*, & *Coret*. |
+| **F4.3** | **Navigasi 13 Tab Bawah yang Lebih Jelas** | Titik indikator aktif (`.ft-tab-dot`) pada setiap tab yang memiliki perubahan, gradasi tepi gulir dinamis kiri/kanan (`.ada-kiri`/`.ada-kanan`), dan auto-center tab terpilih. |
+| **F4.4** | **Reset Per Tab** | Tombol reset cepat khusus tab yang sedang aktif (mis. *Reset Cahaya*, *Reset HSL*, *Reset Selektif*) tanpa menghapus editan tab lain dan 100% mendukung Undo/Redo. |
+
+### Bagian 2 — Fitur Tambahan Bernilai Tinggi *(Direncanakan)*
+
+| Kode | Fitur | Ringkasan |
+|---|---|---|
+| **F4.5** | **Efek Optik & Analog** | *Tilt-Shift / Bokeh Blur* (pita linear & fokus radial ala lensa f/1.4), *Light Leak* analog halus, dan *Film Date Stamp* (`'26 12 11`) 1-ketuk. |
+| **F4.6** | **Pipet White Balance (*Eyedropper*)** | Ketuk area putih/abu-abu netral di foto dari tab *Warna* untuk mengoreksi *Suhu & Tint* otomatis. |
+| **F4.7** | **Watermark Preset Sekali Simpan** | Simpan nama/logo watermark favorit (posisi pojok atau pola miring transparan) untuk tempel 1-ketuk di editor & otomatis di Batch Edit. |
+| **F4.8** | **Ambil Foto dari Kamera & Info Foto / EXIF** | Tombol Kamera langsung di Beranda Studio Foto + panel Info Foto & EXIF (resolusi, rasio, kamera/ISO/tanggal JPEG) dengan konfirmasi bebas metadata GPS saat ekspor. |
+| **F4.9** | **Impor / Ekspor Preset Kustom (`.json`)** | Cadangkan dan bagikan preset kustom buatan pengguna antar perangkat dalam berkas `.json`. |

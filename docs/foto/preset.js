@@ -1,7 +1,7 @@
 /* Koleksi 18 Preset Editorial & Film Profesional + Preset Kustom Pengguna
    serta fitur Salin/Tempel Resep Edit antar foto. */
 
-import { KUNCI_ATUR, BATAS_ATUR, jepit, normalisasiResep } from './logika.js?v=20261212035819';
+import { KUNCI_ATUR, BATAS_ATUR, jepit, normalisasiResep } from './logika.js?v=20261212050212';
 
 const KUNCI_PRESET_KUSTOM = 'hara.v1.foto.preset';
 export const MAKS_PRESET_KUSTOM = 30;

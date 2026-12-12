@@ -2441,4 +2441,9 @@ export const JA = {
   'Salinan': 'コピー',
   'Proyek diduplikat': 'プロジェクトを複製しました',
   'Nama proyek diperbarui': 'プロジェクト名を更新しました',
+  // Studio Foto — Fase 4 Bagian 1 (Polesan Pro)
+  'Putar item': 'アイテムを回転',
+  'Hapus item': 'アイテムを削除',
+  'Ubah ukuran item': 'サイズを変更',
+  'direset': 'をリセットしました',
 };
