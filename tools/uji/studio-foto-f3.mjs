@@ -360,8 +360,8 @@ const blob = new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: 'image/jpeg'
 await layar.bukaBlobKeStudio(blob, { nama: 'uji-f3.jpg' });
 const tabs = [...document.querySelectorAll('[data-ft-tab]')].map(b => b.dataset.ftTab);
 cek(
-  'UI Integrasi Fase 3: seluruh 13 tab alat hadir (termasuk Selektif, Retouch, Lapisan)',
-  tabs.length === 13 && ['masker', 'retouch', 'lapisan'].every(t => tabs.includes(t)),
+  'UI Integrasi Fase 3: seluruh tab alat Fase 1–3 hadir (termasuk Selektif, Retouch, Lapisan)',
+  tabs.length >= 13 && ['masker', 'retouch', 'lapisan'].every(t => tabs.includes(t)),
   `tabs(${tabs.length})=${tabs.join(',')}`
 );
 

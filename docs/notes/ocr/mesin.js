@@ -9,7 +9,7 @@
 
    Berkas di vendor dicatat di docs/vendor/tesseract/README.md. */
 
-import { itemDariHasil, SISI_OCR } from './ocr-teks.js?v=20261212050212';
+import { itemDariHasil, SISI_OCR } from './ocr-teks.js?v=20261212052314';
 
 const BASE = new URL('../../vendor/tesseract/', import.meta.url).href;
 const BAHASA = ['eng', 'ind'];

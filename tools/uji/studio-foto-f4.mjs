@@ -171,8 +171,8 @@ const wrapTabs = document.getElementById('ft-tabs-wrap');
 const dots = document.querySelectorAll('.ft-tab .ft-tab-dot');
 const btnResetTab = document.getElementById('ft-reset-tab-btn');
 cek(
-  'F4.3 & F4.4 UI Awal: .ft-tabs-wrap & 13 titik .ft-tab-dot terpasang, tombol Reset Tab tersembunyi saat belum diubah',
-  !!wrapTabs && dots.length === 13 && !!btnResetTab && btnResetTab.hidden === true,
+  'F4.3 & F4.4 UI Awal: .ft-tabs-wrap & titik .ft-tab-dot terpasang di semua tab, tombol Reset Tab tersembunyi saat belum diubah',
+  !!wrapTabs && dots.length >= 13 && !!btnResetTab && btnResetTab.hidden === true,
   `wrap=${!!wrapTabs} dots=${dots.length} resetHidden=${btnResetTab?.hidden}`
 );
 

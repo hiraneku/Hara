@@ -1,0 +1,198 @@
+/* Renderer UI Fase 4 Bagian 2 Studio Foto:
+   - F4.5: Panel Efek Optik & Analog (Tilt-Shift/Bokeh Blur, Light Leak, Film Date Stamp)
+   - F4.7: Kartu Watermark Preset Sekali Simpan (1-ketuk & Pola Miring Transparan)
+   - F4.8: Modal Info Foto & EXIF (Kamera, Lensa, ISO, Shutter, Tanggal, + Status Bersih GPS) */
+
+import { esc } from '../core/dom.js?v=20261212052314';
+import { t as tr } from '../core/i18n.js?v=20261212052314';
+import { LEAK_PRESET, dimensiOutput } from './logika.js?v=20261212052314';
+import { tutupDialogFoto } from './panel-ekspor.js?v=20261212052314';
+import { ikon } from './ikon.js?v=20261212052314';
+
+const WARNA_TANGGAL = ['#ff7b29', '#ef4444', '#facc15', '#ffffff'];
+const WARNA_WM = ['#ffffff', '#000000', '#facc15', '#93c5fd'];
+
+/* ── F4.5: Panel Efek Optik & Analog ── */
+export function renderPanelEfek(resep, ui) {
+  const e = resep.efek;
+  const sub = ui.efekSub || 'bokeh';
+
+  const subNav = `<div class="ft-param-strip">
+    <button type="button" class="ft-pill${sub === 'bokeh' ? ' on' : ''}${e.bokehJenis !== 'tanpa' && e.bokehKuat > 0 ? ' berubah' : ''}" data-ft-efek-sub="bokeh">${tr('Bokeh / Tilt-Shift')}</button>
+    <button type="button" class="ft-pill${sub === 'leak' ? ' on' : ''}${e.leakJenis !== 'tanpa' && e.leakKuat > 0 ? ' berubah' : ''}" data-ft-efek-sub="leak">${tr('Light Leak')}</button>
+    <button type="button" class="ft-pill${sub === 'tanggal' ? ' on' : ''}${e.tanggalAktif ? ' berubah' : ''}" data-ft-efek-sub="tanggal">${tr('Tanggal Film')}</button>
+  </div>`;
+
+  if (sub === 'bokeh') {
+    return `<div class="ft-panel-isi">
+      ${subNav}
+      <div class="ft-strip-chip">
+        ${[
+          { id: 'tanpa',  label: 'Tanpa' },
+          { id: 'radial', label: 'Fokus Radial' },
+          { id: 'linear', label: 'Tilt-Shift Linear' },
+        ].map(m => `<button type="button" class="ft-chip${e.bokehJenis === m.id ? ' on' : ''}" data-ft-efek-bokeh="${m.id}">${tr(m.label)}</button>`).join('')}
+      </div>
+      ${e.bokehJenis !== 'tanpa' ? `<div class="${e.bokehJenis === 'linear' ? 'ft-grid-slider-3' : 'ft-grid-slider-2'}">
+        <label class="ft-mini-sl">
+          <span>${tr('Kekuatan')} <b data-ft-val-bkuat>${e.bokehKuat}%</b></span>
+          <input class="ft-slider" type="range" data-ft-efek-sl="bokehKuat" min="0" max="100" step="1" value="${e.bokehKuat}">
+        </label>
+        <label class="ft-mini-sl">
+          <span>${tr('Area fokus')} <b data-ft-val-buk>${e.bokehUkuran}%</b></span>
+          <input class="ft-slider" type="range" data-ft-efek-sl="bokehUkuran" min="10" max="80" step="1" value="${e.bokehUkuran}">
+        </label>
+        ${e.bokehJenis === 'linear' ? `<label class="ft-mini-sl">
+          <span>${tr('Sudut')} <b data-ft-val-bsud>${e.bokehSudut}°</b></span>
+          <input class="ft-slider" type="range" data-ft-efek-sl="bokehSudut" min="-90" max="90" step="1" value="${e.bokehSudut}">
+        </label>` : ''}
+      </div>
+      <small class="ft-kurva-tip">${tr('Ketuk atau seret foto untuk memindahkan titik fokus bokeh.')}</small>` : `<small class="ft-kurva-tip">${tr('Ciptakan efek fokus dangkal ala kamera lensa bukaan besar f/1.4.')}</small>`}
+    </div>`;
+  }
+
+  if (sub === 'leak') {
+    return `<div class="ft-panel-isi">
+      ${subNav}
+      <div class="ft-strip-chip">
+        ${LEAK_PRESET.map(p => `<button type="button" class="ft-chip${e.leakJenis === p.id ? ' on' : ''}" data-ft-efek-leak="${p.id}">${tr(p.label)}</button>`).join('')}
+      </div>
+      ${e.leakJenis !== 'tanpa' ? `<div class="ft-slider-grup">
+        <div class="ft-slider-kepala">
+          <span class="ft-slider-nama">${tr('Intensitas cahaya')}</span>
+          <strong data-ft-val-lkuat>${e.leakKuat}%</strong>
+        </div>
+        <input class="ft-slider" type="range" data-ft-efek-sl="leakKuat" min="0" max="100" step="1" value="${e.leakKuat}">
+      </div>` : `<small class="ft-kurva-tip">${tr('Tambahkan bocoran cahaya film analog lembut di tepi foto.')}</small>`}
+    </div>`;
+  }
+
+  /* Sub: Film Date Stamp */
+  return `<div class="ft-panel-isi">
+    ${subNav}
+    <div class="ft-strip-chip">
+      <button type="button" class="ft-chip${e.tanggalAktif ? ' on' : ''}" data-ft-efek-tgl="toggle">
+        ${ikon(e.tanggalAktif ? 'centang' : 'tambah')} ${tr(e.tanggalAktif ? 'Stempel Aktif' : 'Aktifkan Tanggal')}
+      </button>
+      ${e.tanggalAktif ? [
+        { id: 'br', label: 'Kanan Bawah' },
+        { id: 'bl', label: 'Kiri Bawah' },
+        { id: 'tr', label: 'Kanan Atas' },
+      ].map(p => `<button type="button" class="ft-chip${e.tanggalPosisi === p.id ? ' on' : ''}" data-ft-efek-tgl-pos="${p.id}">${tr(p.label)}</button>`).join('') : ''}
+    </div>
+    ${e.tanggalAktif ? `<div class="ft-teks-baris">
+      <input type="text" class="ft-input-mini" data-ft-efek-tgl-teks value="${esc(e.tanggalTeks)}" maxlength="24"
+        placeholder="${esc(tr("Otomatis ('YY MM DD)"))}" aria-label="${tr('Teks stempel tanggal')}">
+      <div class="ft-warna-baris">
+        ${WARNA_TANGGAL.map(w => `<button type="button" class="ft-warna-dot${e.tanggalWarna === w ? ' on' : ''}" data-ft-efek-tgl-warna="${w}" style="--c:${w}" aria-label="${w}"></button>`).join('')}
+      </div>
+    </div>` : `<small class="ft-kurva-tip">${tr('Stempel tanggal bergaya kamera film quartz 90-an (otomatis membaca tanggal EXIF bila tersedia).')}</small>`}
+  </div>`;
+}
+
+/* ── F4.7: Kartu Watermark Preset 1-Ketuk (di dalam tab Lapisan) ── */
+export function renderKartuWatermark(resep, wmTersimpan) {
+  const wm = resep.watermark;
+  return `<div class="ft-wm-kartu">
+    <div class="ft-wm-kepala">
+      <span class="ft-wm-judul">${ikon('watermark')} ${tr('Watermark 1-Ketuk')}</span>
+      <div class="ft-wm-aksi">
+        ${wmTersimpan ? `<button type="button" class="ft-chip ft-chip-aksen" data-ft-wm-aksi="terapkan-default">${tr('Pakai Default')}</button>` : ''}
+        <button type="button" class="ft-chip${wm.aktif ? ' on' : ''}" data-ft-wm-aksi="toggle">${tr(wm.aktif ? 'Aktif' : 'Nonaktif')}</button>
+      </div>
+    </div>
+    ${wm.aktif ? `<div class="ft-teks-baris">
+      <input type="text" class="ft-input-mini" data-ft-wm-teks value="${esc(wm.teks)}" maxlength="64"
+        placeholder="${esc(tr('Contoh: © Nama Anda'))}" aria-label="${tr('Teks watermark')}">
+      <button type="button" class="ft-chip" data-ft-wm-aksi="simpan-default" title="${tr('Simpan sebagai watermark default')}">${tr('Simpan Default')}</button>
+    </div>
+    <div class="ft-strip-chip">
+      ${[
+        { id: 'br',     label: 'Kanan Bawah' },
+        { id: 'bl',     label: 'Kiri Bawah' },
+        { id: 'tr',     label: 'Kanan Atas' },
+        { id: 'tl',     label: 'Kiri Atas' },
+        { id: 'tengah', label: 'Tengah' },
+        { id: 'pola',   label: 'Pola Miring' },
+      ].map(p => `<button type="button" class="ft-chip${wm.posisi === p.id ? ' on' : ''}" data-ft-wm-pos="${p.id}">${tr(p.label)}</button>`).join('')}
+    </div>
+    <div class="ft-grid-slider-2">
+      <label class="ft-mini-sl">
+        <span>${tr('Ukuran')} <b data-ft-val-wmuk>${wm.ukuran}%</b></span>
+        <input class="ft-slider" type="range" data-ft-wm-sl="ukuran" min="1.5" max="10" step="0.2" value="${wm.ukuran}">
+      </label>
+      <label class="ft-mini-sl">
+        <span>${tr('Opasitas')} <b data-ft-val-wmop>${wm.opasitas}%</b></span>
+        <input class="ft-slider" type="range" data-ft-wm-sl="opasitas" min="10" max="100" step="1" value="${wm.opasitas}">
+      </label>
+    </div>
+    <div class="ft-warna-baris">
+      ${WARNA_WM.map(w => `<button type="button" class="ft-warna-dot${wm.warna === w ? ' on' : ''}" data-ft-wm-warna="${w}" style="--c:${w}" aria-label="${w}"></button>`).join('')}
+    </div>` : ''}
+  </div>`;
+}
+
+/* ── F4.8: Modal Info Foto & EXIF ── */
+function gcd(a, b) {
+  let x = Math.abs(Math.round(a)), y = Math.abs(Math.round(b));
+  while (y) { const t = y; y = x % y; x = t; }
+  return x || 1;
+}
+
+function formatUkuran(bytes) {
+  if (!bytes) return '—';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+export function bukaDialogInfoFoto(sesi) {
+  if (!sesi) return;
+  tutupDialogFoto();
+  const ex = sesi.exif || {};
+  const out = dimensiOutput(sesi.lebar, sesi.tinggi, sesi.resep, 0);
+  const g = gcd(sesi.lebar, sesi.tinggi);
+  const rasio = `${Math.round(sesi.lebar / g)}:${Math.round(sesi.tinggi / g)}`;
+  const kameraSpek = [ex.fokal, ex.aperture, ex.shutter, ex.iso].filter(Boolean).join(' · ');
+
+  const modal = document.createElement('div');
+  modal.id = 'ft-modal';
+  modal.className = 'ft-modal';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-label', tr('Info Foto & EXIF'));
+
+  modal.innerHTML = `<div class="ft-modal-kartu ft-modal-kecil">
+    <div class="ft-modal-kepala">
+      <h3>${ikon('info')} ${tr('Info Foto & EXIF')}</h3>
+      <button type="button" class="ft-btn-ikon" data-ft-info-tutup aria-label="${tr('Tutup')}">${ikon('tutup')}</button>
+    </div>
+    <div class="ft-modal-badan">
+      <dl class="ft-info-dl">
+        <div><dt>${tr('Nama berkas')}</dt><dd>${esc(sesi.nama || '—')}</dd></div>
+        <div><dt>${tr('Resolusi asli')}</dt><dd>${sesi.lebar} × ${sesi.tinggi} px (${rasio})</dd></div>
+        <div><dt>${tr('Ukuran ekspor')}</dt><dd>${out.w} × ${out.h} px</dd></div>
+        <div><dt>${tr('Ukuran berkas')}</dt><dd>${formatUkuran(sesi.ukuran)}</dd></div>
+        ${ex.kamera ? `<div><dt>${tr('Kamera')}</dt><dd>${esc(ex.kamera)}</dd></div>` : ''}
+        ${ex.tanggal ? `<div><dt>${tr('Tanggal ambil')}</dt><dd>${esc(ex.tanggal)}</dd></div>` : ''}
+        ${kameraSpek ? `<div><dt>${tr('Pengaturan lensa')}</dt><dd>${esc(kameraSpek)}</dd></div>` : ''}
+      </dl>
+      ${!ex.adaExif ? `<p class="ft-catatan-kecil">${tr('Berkas ini tidak menyertakan metadata EXIF kamera (atau berformat PNG/WebP).')}</p>` : ''}
+      <div class="ft-privasi-lencana">
+        ${ikon('perisai')}
+        <div>
+          <strong>${ex.adaGps ? tr('GPS terdeteksi pada berkas asli') : tr('Privasi Ekspor Aman')}</strong>
+          <p>${tr('Saat diekspor, foto dirender ulang melalui kanvas sehingga seluruh metadata EXIF & lokasi GPS asli otomatis dibersihkan.')}</p>
+        </div>
+      </div>
+    </div>
+    <div class="ft-modal-kaki">
+      <button type="button" class="ft-btn-utama" data-ft-info-tutup>${tr('Tutup')}</button>
+    </div>
+  </div>`;
+
+  document.body.appendChild(modal);
+  modal.addEventListener('click', e => {
+    if (e.target === modal || e.target.closest('[data-ft-info-tutup]')) tutupDialogFoto();
+  });
+}

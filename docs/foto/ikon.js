@@ -55,6 +55,14 @@ const P = {
   cari:      '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   target:    '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
   balikMask: '<circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16z" fill="currentColor"/>',
+  /* Fase 4 Bagian 2: Efek Optik, Pipet WB, Watermark, Kamera, EXIF, Impor/Ekspor Preset */
+  efek:      '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 2.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>',
+  pipet:     '<path d="m14.5 5.5 4 4"/><path d="m17.5 2.5 4 4-3 3-4-4 3-3z"/><path d="m14.5 9.5-7.5 7.5-3 1 1-3 7.5-7.5"/>',
+  kamera:    '<path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><circle cx="12" cy="13.5" r="3.5"/>',
+  info:      '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".8" fill="currentColor"/>',
+  watermark: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 15 3-6 2 4 2-3 3 5"/>',
+  impor:     '<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 20h16"/>',
+  perisai:   '<path d="M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3z"/><path d="m9 12 2 2 4-4"/>',
 };
 
 export function ikon(nama, kelas = '') {

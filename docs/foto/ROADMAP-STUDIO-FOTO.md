@@ -65,7 +65,7 @@ Dokumen rencana pengembangan modul **Studio Foto** (`docs/foto/`) — pengedit g
 | **F4.3** | **Navigasi 13 Tab Bawah yang Lebih Jelas** | Titik indikator aktif (`.ft-tab-dot`) pada setiap tab yang memiliki perubahan, gradasi tepi gulir dinamis kiri/kanan (`.ada-kiri`/`.ada-kanan`), dan auto-center tab terpilih. |
 | **F4.4** | **Reset Per Tab** | Tombol reset cepat khusus tab yang sedang aktif (mis. *Reset Cahaya*, *Reset HSL*, *Reset Selektif*) tanpa menghapus editan tab lain dan 100% mendukung Undo/Redo. |
 
-### Bagian 2 — Fitur Tambahan Bernilai Tinggi *(Direncanakan)*
+### Bagian 2 — Fitur Tambahan Bernilai Tinggi *(Selesai)*
 
 | Kode | Fitur | Ringkasan |
 |---|---|---|

@@ -1,7 +1,7 @@
 /* Koleksi 18 Preset Editorial & Film Profesional + Preset Kustom Pengguna
    serta fitur Salin/Tempel Resep Edit antar foto. */
 
-import { KUNCI_ATUR, BATAS_ATUR, jepit, normalisasiResep } from './logika.js?v=20261212050212';
+import { KUNCI_ATUR, BATAS_ATUR, jepit, normalisasiResep } from './logika.js?v=20261212052314';
 
 const KUNCI_PRESET_KUSTOM = 'hara.v1.foto.preset';
 export const MAKS_PRESET_KUSTOM = 30;
@@ -212,6 +212,80 @@ export function hapusPresetKustom(id) {
   if (sisa.length === daftar.length) return false;
   tulisKustom(sisa);
   return true;
+}
+
+/* F4.9: Ekspor & Impor Preset Kustom (.json) antar perangkat 100% offline */
+export function eksporPresetKustomJson() {
+  const daftar = bacaKustom();
+  return JSON.stringify({
+    versi: 1,
+    aplikasi: 'Hara Studio Foto',
+    dieksporPada: new Date().toISOString(),
+    preset: daftar.map(p => ({
+      nama: p.nama,
+      nilai: p.nilai || {},
+      tintGelap: p.tintGelap || undefined,
+      tintTerang: p.tintTerang || undefined,
+    })),
+  }, null, 2);
+}
+
+export function imporPresetKustomJson(teksJson) {
+  let data;
+  try {
+    data = typeof teksJson === 'string' ? JSON.parse(teksJson) : teksJson;
+  } catch {
+    return { ok: false, galat: 'Format JSON tidak valid' };
+  }
+  const mentah = Array.isArray(data) ? data : (Array.isArray(data?.preset) ? data.preset : null);
+  if (!mentah || !mentah.length) {
+    return { ok: false, galat: 'Tidak ada preset di dalam berkas' };
+  }
+
+  const ada = bacaKustom();
+  const namaAda = new Set(ada.map(x => x.nama.toLowerCase()));
+  let ditambah = 0;
+
+  for (const item of mentah) {
+    if (ada.length >= MAKS_PRESET_KUSTOM) break;
+    if (!item || typeof item !== 'object') continue;
+    let nama = String(item.nama || '').trim().slice(0, 28);
+    if (!nama) continue;
+    if (namaAda.has(nama.toLowerCase())) {
+      let n = 2;
+      while (namaAda.has(`${nama} (${n})`.toLowerCase()) && n < 20) n++;
+      nama = `${nama.slice(0, 22)} (${n})`;
+    }
+    const nilai = {};
+    const srcNilai = item.nilai && typeof item.nilai === 'object' ? item.nilai : {};
+    for (const k of KUNCI_ATUR) {
+      if (srcNilai[k] == null) continue;
+      const [min, max] = BATAS_ATUR[k];
+      const v = Math.round(jepit(srcNilai[k], min, max));
+      if (v !== 0) nilai[k] = v;
+    }
+    const baru = {
+      id: 'kustom-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+      nama,
+      grup: 'kustom',
+      kustom: true,
+      nilai,
+      dibuat: Date.now(),
+    };
+    if (Array.isArray(item.tintGelap) && item.tintGelap.length === 4) {
+      baru.tintGelap = item.tintGelap.map(Number);
+    }
+    if (Array.isArray(item.tintTerang) && item.tintTerang.length === 4) {
+      baru.tintTerang = item.tintTerang.map(Number);
+    }
+    ada.unshift(baru);
+    namaAda.add(nama.toLowerCase());
+    ditambah++;
+  }
+
+  if (!ditambah) return { ok: false, galat: 'Tidak ada preset baru yang bisa diimpor' };
+  tulisKustom(ada);
+  return { ok: true, ditambah, total: ada.length };
 }
 
 /* Clipboard lokal untuk Salin & Tempel Resep antar foto dalam 1 sesi. */

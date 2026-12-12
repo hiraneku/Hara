@@ -4,7 +4,7 @@
      pernah menghapus proyek foto.
    - Metadata proyek & resep non-destruktif: localStorage ('hara.v1.foto.proyek'). */
 
-import { normalisasiResep } from './logika.js?v=20261212050212';
+import { normalisasiResep } from './logika.js?v=20261212052314';
 
 const DB = 'hara-foto';
 const TOKO = 'berkas';
@@ -176,4 +176,44 @@ export function ubahNamaProyek(id, namaBaru) {
   const bersih = String(namaBaru || '').trim();
   if (!bersih) return null;
   return perbaruiProyek(id, { nama: bersih });
+}
+
+/* F4.7: Watermark Preset Sekali Simpan di localStorage (untuk 1-ketuk di editor & Batch Edit) */
+const KUNCI_WATERMARK = 'hara.v1.foto.watermark';
+
+export function muatWatermarkTersimpan() {
+  try {
+    const raw = localStorage.getItem(KUNCI_WATERMARK);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    if (!obj || typeof obj !== 'object' || !String(obj.teks || '').trim()) return null;
+    return {
+      aktif: true,
+      teks: String(obj.teks).slice(0, 64),
+      posisi: ['br', 'bl', 'tr', 'tl', 'tengah', 'pola'].includes(obj.posisi) ? obj.posisi : 'br',
+      warna: typeof obj.warna === 'string' ? obj.warna : '#ffffff',
+      ukuran: Math.max(1.5, Math.min(10, Number(obj.ukuran ?? 3.6) || 3.6)),
+      opasitas: Math.max(10, Math.min(100, Math.round(Number(obj.opasitas ?? 55) || 55))),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function simpanWatermarkTersimpan(wm) {
+  const teks = String(wm?.teks || '').trim().slice(0, 64);
+  if (!teks) {
+    try { localStorage.removeItem(KUNCI_WATERMARK); } catch {}
+    return null;
+  }
+  const bersih = {
+    aktif: true,
+    teks,
+    posisi: ['br', 'bl', 'tr', 'tl', 'tengah', 'pola'].includes(wm.posisi) ? wm.posisi : 'br',
+    warna: typeof wm.warna === 'string' ? wm.warna : '#ffffff',
+    ukuran: Math.max(1.5, Math.min(10, Number(wm.ukuran ?? 3.6) || 3.6)),
+    opasitas: Math.max(10, Math.min(100, Math.round(Number(wm.opasitas ?? 55) || 55))),
+  };
+  try { localStorage.setItem(KUNCI_WATERMARK, JSON.stringify(bersih)); } catch {}
+  return bersih;
 }

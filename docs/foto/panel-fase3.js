@@ -3,23 +3,29 @@
    - F3.2: Selective Edit & Masking (Gradien Linear, Radial, Kuas Masker + 7 Parameter Lokal)
    - F3.3: Retouch Lokal (Spot Healing otomatis & Clone Stamp dengan titik sumber) */
 
-import { esc } from '../core/dom.js?v=20261212050212';
-import { t as tr } from '../core/i18n.js?v=20261212050212';
-import { BLEND_MODES, MASKER_PARAM } from './logika.js?v=20261212050212';
-import { ikon } from './ikon.js?v=20261212050212';
+import { esc } from '../core/dom.js?v=20261212052314';
+import { t as tr } from '../core/i18n.js?v=20261212052314';
+import { BLEND_MODES, MASKER_PARAM } from './logika.js?v=20261212052314';
+import { muatWatermarkTersimpan } from './simpan.js?v=20261212052314';
+import { renderKartuWatermark } from './panel-fase4.js?v=20261212052314';
+import { ikon } from './ikon.js?v=20261212052314';
 
-/* ── F3.1: Panel Multi-Layer & Blend Modes ── */
+/* ── F3.1 + F4.7: Panel Multi-Layer & Blend Modes + Watermark 1-Ketuk ── */
 export function renderPanelLapisan(resep, ui) {
   const daftar = resep.lapisan || [];
   const aktif = daftar.find(x => x.id === ui.lapisanId) || daftar[daftar.length - 1] || null;
   const idxAktif = aktif ? daftar.findIndex(x => x.id === aktif.id) : -1;
+  const wmHtml = renderKartuWatermark(resep, muatWatermarkTersimpan());
 
   if (!aktif) {
-    return `<div class="ft-panel-isi ft-panel-tengah">
-      <button type="button" class="ft-btn-utama" data-ft-lay-aksi="tambah">
-        ${ikon('tambah')} ${tr('Tambah Gambar Overlay')}
-      </button>
-      <small class="ft-kurva-tip">${tr('Tambahkan watermark PNG, stiker, tekstur bokeh, atau foto kedua dengan 8 Blend Modes.')}</small>
+    return `<div class="ft-panel-isi">
+      <div class="ft-panel-tengah">
+        <button type="button" class="ft-btn-utama" data-ft-lay-aksi="tambah">
+          ${ikon('tambah')} ${tr('Tambah Gambar Overlay')}
+        </button>
+        <small class="ft-kurva-tip">${tr('Tambahkan watermark PNG, stiker, tekstur bokeh, atau foto kedua dengan 8 Blend Modes.')}</small>
+      </div>
+      ${wmHtml}
     </div>`;
   }
 
@@ -62,6 +68,7 @@ export function renderPanelLapisan(resep, ui) {
         <input class="ft-slider" type="range" data-ft-lay-sl="opasitas" min="0" max="100" step="1" value="${aktif.opasitas}">
       </label>
     </div>
+    ${wmHtml}
   </div>`;
 }
 

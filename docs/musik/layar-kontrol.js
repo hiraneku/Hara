@@ -1,15 +1,15 @@
 /* Sub-modul Transport, Mode Pemutar, Tempo/Nada, Speed Trainer, & Pustaka Ringkas (C13). */
 
-import { esc } from '../core/dom.js?v=20261212050212';
-import { t as tr } from '../core/i18n.js?v=20261212050212';
-import * as M from './mesin.js?v=20261212050212';
-import * as L from './logika.js?v=20261212050212';
-import * as A from './aksi.js?v=20261212050212';
-import * as T from './tidur.js?v=20261212050212';
-import { ikon } from './ikon.js?v=20261212050212';
-import { ambilSet } from './set.js?v=20261212050212';
-import { gelHtml } from './layar-gelombang.js?v=20261212050212';
-import { alatSekunderHtml } from './layar-lirik.js?v=20261212050212';
+import { esc } from '../core/dom.js?v=20261212052314';
+import { t as tr } from '../core/i18n.js?v=20261212052314';
+import * as M from './mesin.js?v=20261212052314';
+import * as L from './logika.js?v=20261212052314';
+import * as A from './aksi.js?v=20261212052314';
+import * as T from './tidur.js?v=20261212052314';
+import { ikon } from './ikon.js?v=20261212052314';
+import { ambilSet } from './set.js?v=20261212052314';
+import { gelHtml } from './layar-gelombang.js?v=20261212052314';
+import { alatSekunderHtml } from './layar-lirik.js?v=20261212052314';
 
 export const LABEL_ACAK = {
   mati: 'Shuffle: mati', acak: 'Shuffle', random: 'Random play',

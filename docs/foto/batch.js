@@ -2,14 +2,14 @@
    Memungkinkan menerapkan resep studio saat ini atau preset pilihan ke 2–20 foto sekaligus,
    lalu mengekspor/mengunduh semuanya secara berurutan atau menyimpannya ke Galeri Proyek. */
 
-import { esc } from '../core/dom.js?v=20261212050212';
-import { t as tr } from '../core/i18n.js?v=20261212050212';
-import { toast } from '../core/toast.js?v=20261212050212';
-import { resepAwal, normalisasiResep, namaBerkasEkspor } from './logika.js?v=20261212050212';
-import { semuaPreset } from './preset.js?v=20261212050212';
-import { muatGambarDariBlob, eksporGambar, buatThumbDataUrl, buatSumberPreview } from './mesin.js?v=20261212050212';
-import * as P from './simpan.js?v=20261212050212';
-import { ikon } from './ikon.js?v=20261212050212';
+import { esc } from '../core/dom.js?v=20261212052314';
+import { t as tr } from '../core/i18n.js?v=20261212052314';
+import { toast } from '../core/toast.js?v=20261212052314';
+import { resepAwal, normalisasiResep, namaBerkasEkspor } from './logika.js?v=20261212052314';
+import { semuaPreset } from './preset.js?v=20261212052314';
+import { muatGambarDariBlob, eksporGambar, buatThumbDataUrl, buatSumberPreview } from './mesin.js?v=20261212052314';
+import * as P from './simpan.js?v=20261212052314';
+import { ikon } from './ikon.js?v=20261212052314';
 
 const MAKS_BATCH = 20;
 
@@ -17,9 +17,11 @@ export function bukaDialogBatch({ resepAktif = null, onSelesaiProyek = null } = 
   document.getElementById('ft-modal')?.remove();
 
   const daftarPreset = semuaPreset();
+  const wmDefault = P.muatWatermarkTersimpan();
   const berkas = []; /* File[] */
   let sumberMode = resepAktif ? 'resep-kini' : 'preset';
   let presetId = daftarPreset[1]?.id || 'asli';
+  let pakaiWatermark = !!wmDefault;
   let format = 'image/jpeg';
   let kualitas = 90;
   let maksSisi = 2048;
@@ -40,21 +42,23 @@ export function bukaDialogBatch({ resepAktif = null, onSelesaiProyek = null } = 
   };
 
   const bangunResepTarget = () => {
-    if (sumberMode === 'resep-kini' && resepAktif) {
-      /* Terapkan warna, filter, kurva, HSL, grading, bingkai, & overlay — reset crop/retouch spesifik foto */
-      return normalisasiResep({
-        ...resepAktif,
-        crop: { x: 0, y: 0, w: 1, h: 1, rasio: 'bebas' },
-        rotasi: 0,
-        lurus: 0,
-        balikH: false,
-        balikV: false,
-        perspektifH: 0,
-        perspektifV: 0,
-        retouch: [],
-      });
+    const dasar = (sumberMode === 'resep-kini' && resepAktif)
+      ? {
+          ...resepAktif,
+          crop: { x: 0, y: 0, w: 1, h: 1, rasio: 'bebas' },
+          rotasi: 0,
+          lurus: 0,
+          balikH: false,
+          balikV: false,
+          perspektifH: 0,
+          perspektifV: 0,
+          retouch: [],
+        }
+      : { ...resepAwal(), presetId, presetIntensitas: 100 };
+    if (pakaiWatermark && wmDefault) {
+      dasar.watermark = { ...wmDefault, aktif: true };
     }
-    return normalisasiResep({ ...resepAwal(), presetId, presetIntensitas: 100 });
+    return normalisasiResep(dasar);
   };
 
   const renderIsi = () => {
@@ -89,6 +93,10 @@ export function bukaDialogBatch({ resepAktif = null, onSelesaiProyek = null } = 
           ${sumberMode === 'preset' ? `<select class="ft-input" data-ft-bt-preset aria-label="${tr('Pilih preset')}">
             ${daftarPreset.map(p => `<option value="${esc(p.id)}"${p.id === presetId ? ' selected' : ''}>${esc(p.kustom ? p.nama : tr(p.nama))}</option>`).join('')}
           </select>` : ''}
+          ${wmDefault ? `<label class="ft-batch-wm">
+            <input type="checkbox" data-ft-bt-wm ${pakaiWatermark ? 'checked' : ''} ${sedangProses ? 'disabled' : ''}>
+            <span>${tr('Sertakan Watermark tersimpan')}: <b>${esc(wmDefault.teks)}</b></span>
+          </label>` : ''}
         </div>
 
         <div class="ft-blok">
@@ -227,6 +235,8 @@ export function bukaDialogBatch({ resepAktif = null, onSelesaiProyek = null } = 
     }
     if (e.target?.matches?.('[data-ft-bt-preset]')) {
       presetId = e.target.value;
+    } else if (e.target?.matches?.('[data-ft-bt-wm]')) {
+      pakaiWatermark = !!e.target.checked;
     }
   });
 

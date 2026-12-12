@@ -152,6 +152,44 @@ export function bingkaiAwal() {
   };
 }
 
+/* F4.5: Efek Optik & Analog (Bokeh/Tilt-Shift, Light Leak, Film Date Stamp) */
+export const LEAK_PRESET = [
+  { id: 'tanpa',   label: 'Tanpa' },
+  { id: 'hangat',  label: 'Hangat' },
+  { id: 'senja',   label: 'Senja' },
+  { id: 'pelangi', label: 'Pelangi' },
+  { id: 'film',    label: 'Film Klasik' },
+];
+
+export function efekAwal() {
+  return {
+    bokehJenis: 'tanpa',   /* 'tanpa' | 'radial' | 'linear' */
+    bokehKuat: 45,         /* 0..100 */
+    bokehCx: 0.5,
+    bokehCy: 0.5,
+    bokehUkuran: 32,       /* 10..80 */
+    bokehSudut: 0,         /* -90..90 */
+    leakJenis: 'tanpa',    /* 'tanpa' | 'hangat' | 'senja' | 'pelangi' | 'film' */
+    leakKuat: 55,          /* 0..100 */
+    tanggalAktif: false,
+    tanggalTeks: '',
+    tanggalPosisi: 'br',   /* 'br' | 'bl' | 'tr' */
+    tanggalWarna: '#ff7b29',
+  };
+}
+
+/* F4.7: Watermark Preset Sekali Simpan */
+export function watermarkAwal() {
+  return {
+    aktif: false,
+    teks: '',
+    posisi: 'br',          /* 'br' | 'bl' | 'tr' | 'tl' | 'tengah' | 'pola' */
+    warna: '#ffffff',
+    ukuran: 3.6,           /* 1.5..10 */
+    opasitas: 55,          /* 10..100 */
+  };
+}
+
 export function resepAwal() {
   return {
     rotasi: 0,
@@ -190,6 +228,9 @@ export function resepAwal() {
     lapisan: [],
     masker: [],
     retouch: [],
+    /* Fase 4 Bagian 2 */
+    efek: efekAwal(),
+    watermark: watermarkAwal(),
   };
 }
 
@@ -536,6 +577,64 @@ export function adaRetouchAktif(arr) {
   return Array.isArray(arr) && arr.length > 0;
 }
 
+export function normalisasiEfek(e) {
+  const d = efekAwal();
+  if (!e || typeof e !== 'object') return d;
+  d.bokehJenis = ['tanpa', 'radial', 'linear'].includes(e.bokehJenis) ? e.bokehJenis : 'tanpa';
+  d.bokehKuat = Math.round(jepit(e.bokehKuat ?? 45, 0, 100));
+  d.bokehCx = Math.round(jepit(e.bokehCx ?? 0.5, 0.02, 0.98) * 1000) / 1000;
+  d.bokehCy = Math.round(jepit(e.bokehCy ?? 0.5, 0.02, 0.98) * 1000) / 1000;
+  d.bokehUkuran = Math.round(jepit(e.bokehUkuran ?? 32, 10, 80));
+  d.bokehSudut = Math.round(jepit(e.bokehSudut ?? 0, -90, 90));
+  d.leakJenis = LEAK_PRESET.some(x => x.id === e.leakJenis) ? e.leakJenis : 'tanpa';
+  d.leakKuat = Math.round(jepit(e.leakKuat ?? 55, 0, 100));
+  d.tanggalAktif = !!e.tanggalAktif;
+  d.tanggalTeks = String(e.tanggalTeks || '').slice(0, 24);
+  d.tanggalPosisi = ['br', 'bl', 'tr'].includes(e.tanggalPosisi) ? e.tanggalPosisi : 'br';
+  d.tanggalWarna = typeof e.tanggalWarna === 'string' && e.tanggalWarna.trim() ? e.tanggalWarna.trim() : '#ff7b29';
+  return d;
+}
+
+export function adaEfekAktif(e) {
+  const n = normalisasiEfek(e);
+  return (n.bokehJenis !== 'tanpa' && n.bokehKuat > 0) ||
+    (n.leakJenis !== 'tanpa' && n.leakKuat > 0) ||
+    n.tanggalAktif;
+}
+
+export function normalisasiWatermark(w) {
+  const d = watermarkAwal();
+  if (!w || typeof w !== 'object') return d;
+  d.aktif = !!w.aktif;
+  d.teks = String(w.teks || '').slice(0, 64);
+  d.posisi = ['br', 'bl', 'tr', 'tl', 'tengah', 'pola'].includes(w.posisi) ? w.posisi : 'br';
+  d.warna = typeof w.warna === 'string' && w.warna.trim() ? w.warna.trim() : '#ffffff';
+  d.ukuran = Math.round(jepit(w.ukuran ?? 3.6, 1.5, 10) * 10) / 10;
+  d.opasitas = Math.round(jepit(w.opasitas ?? 55, 10, 100));
+  return d;
+}
+
+export function adaWatermarkAktif(w) {
+  const n = normalisasiWatermark(w);
+  return n.aktif && n.teks.trim().length > 0;
+}
+
+/* F4.6: Pipet White Balance — hitung koreksi Suhu & Tint agar piksel (r,g,b) menjadi netral.
+   Dikalibrasi terhadap rumus warna: r' = r + 0.16*t + 0.08*ti, g' = g - 0.10*ti, b' = b - 0.16*t + 0.08*ti. */
+export function hitungWhiteBalanceDariRgb(r255, g255, b255) {
+  const r = jepit(Number(r255) || 0, 0, 255) / 255;
+  const g = jepit(Number(g255) || 0, 0, 255) / 255;
+  const b = jepit(Number(b255) || 0, 0, 255) / 255;
+  /* r' = b' => (b - r) / 0.32 = t */
+  const tNorm = (b - r) / 0.32;
+  /* g' = (r' + b')/2 => g - (r+b)/2 = 0.18 * ti */
+  const tiNorm = (g - (r + b) / 2) / 0.18;
+  return {
+    temperature: Math.round(jepit(tNorm * 100, -100, 100)),
+    tint: Math.round(jepit(tiNorm * 100, -100, 100)),
+  };
+}
+
 export function ringkasResep(r) {
   const n = normalisasiResep(r);
   let warna = 0;
@@ -544,15 +643,18 @@ export function ringkasResep(r) {
   if (adaKurvaAktif(n.kurva)) warna++;
   if (adaHslAktif(n.hsl)) warna++;
   if (adaGradingAktif(n.grading)) warna++;
+  const efekAktif = adaEfekAktif(n.efek) ? 1 : 0;
+  const wmAktif = adaWatermarkAktif(n.watermark) ? 1 : 0;
   return {
     warna,
-    lapisan: n.lapisan.length,
+    lapisan: n.lapisan.length + wmAktif,
     masker: n.masker.length,
     retouch: n.retouch.length,
     teks: n.teks.length,
     coret: n.goresan.length,
     bingkai: n.bingkai.jenis !== 'tanpa',
-    total: warna + n.lapisan.length + n.masker.length + n.retouch.length + n.teks.length + n.goresan.length + (n.bingkai.jenis !== 'tanpa' ? 1 : 0),
+    efek: !!efekAktif,
+    total: warna + n.lapisan.length + wmAktif + n.masker.length + n.retouch.length + n.teks.length + n.goresan.length + efekAktif + (n.bingkai.jenis !== 'tanpa' ? 1 : 0),
   };
 }
 
@@ -585,6 +687,9 @@ export function normalisasiResep(masuk) {
   dasar.lapisan = normalisasiLapisan(masuk.lapisan);
   dasar.masker = normalisasiMasker(masuk.masker);
   dasar.retouch = normalisasiRetouch(masuk.retouch);
+  /* Fase 4 Bagian 2 */
+  dasar.efek = normalisasiEfek(masuk.efek);
+  dasar.watermark = normalisasiWatermark(masuk.watermark);
   return dasar;
 }
 
@@ -615,9 +720,10 @@ export function tabAktifBerisiEdit(r) {
     hsl: adaHslAktif(n.hsl) || adaGradingAktif(n.grading),
     kurva: adaKurvaAktif(n.kurva),
     detail: KUNCI_DETAIL.some(k => n[k] !== 0),
+    efek: adaEfekAktif(n.efek),
     masker: n.masker.length > 0,
     retouch: n.retouch.length > 0,
-    lapisan: n.lapisan.length > 0,
+    lapisan: n.lapisan.length > 0 || adaWatermarkAktif(n.watermark),
     teks: n.teks.length > 0,
     coret: n.goresan.length > 0,
     bingkai: n.bingkai.jenis !== 'tanpa',
@@ -650,12 +756,15 @@ export function resetBagianResep(r, tab) {
     n.kurva = awal.kurva;
   } else if (tab === 'detail') {
     for (const k of KUNCI_DETAIL) n[k] = 0;
+  } else if (tab === 'efek') {
+    n.efek = awal.efek;
   } else if (tab === 'masker') {
     n.masker = [];
   } else if (tab === 'retouch') {
     n.retouch = [];
   } else if (tab === 'lapisan') {
     n.lapisan = [];
+    n.watermark = awal.watermark;
   } else if (tab === 'teks') {
     n.teks = [];
   } else if (tab === 'coret') {

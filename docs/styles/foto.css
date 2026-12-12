@@ -1730,6 +1730,90 @@
   transform: scale(1);
 }
 
+/* ════════════ GAYA FASE 4 BAGIAN 2 (EFEK, PIPET WB, WATERMARK, INFO EXIF) ════════════ */
+
+.ft-kanvas-area.mode-pipet { cursor: crosshair; }
+
+.ft-wm-kartu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid var(--ft-border);
+}
+
+.ft-wm-kepala {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ft-wm-judul {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ft-text);
+}
+.ft-wm-judul .ft-ico { width: 14px; height: 14px; color: var(--ft-accent); }
+
+.ft-wm-aksi {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ft-batch-wm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: #e5e7eb;
+  cursor: pointer;
+}
+
+.ft-batch-wm input { accent-color: #3b82f6; width: 16px; height: 16px; }
+
+.ft-info-dl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ft-info-dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+  font-size: 13px;
+}
+
+.ft-info-dl dt { color: #9ca3af; flex-shrink: 0; }
+.ft-info-dl dd { margin: 0; color: #f3f4f6; font-weight: 500; text-align: right; word-break: break-word; }
+
+.ft-privasi-lencana {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(16, 185, 129, .12);
+  border: 1px solid rgba(52, 211, 153, .32);
+  color: #a7f3d0;
+}
+
+.ft-privasi-lencana .ft-ico { width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; color: #34d399; }
+.ft-privasi-lencana strong { display: block; font-size: 12.5px; margin-bottom: 2px; color: #ecfdf5; }
+.ft-privasi-lencana p { margin: 0; font-size: 11.5px; line-height: 1.45; color: #d1fae5; }
+
 @media (max-width: 480px) {
   .ft-tombol-mini span { display: none; }
   .ft-kanvas { max-height: calc(100dvh - 56px - env(safe-area-inset-top, 0px) - 275px); }
