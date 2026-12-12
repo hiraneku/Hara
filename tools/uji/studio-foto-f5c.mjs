@@ -274,6 +274,48 @@ await uji('F5.10: eksporGambar dengan targetKb=100 mengompresi berkas hingga <= 
   assert.ok(res.blob.size <= 100 * 1024, `Ukuran berkas (${res.blob.size} B) harus <= 102400 B`);
 });
 
+/* ── F5.8b: Perspektif Keystone 4-Sudut (Homography 3×3 + Bilinear Warp) ── */
+await uji('F5.8: Perspektif Keystone 4-Sudut meluruskan trapesium kertas miring jadi persegi penuh & ikut reset crop', () => {
+  /* Latar gelap (10,10,10), kertas putih (250,250,250) berbentuk trapesium di dalam (tl/tr/br/bl) */
+  const src = buatKanvas(100, 100, (x, y) => {
+    const ny = y / 99;
+    if (ny < 0.2 || ny > 0.85) return [10, 10, 10];
+    const t = (ny - 0.2) / 0.65;
+    const xKiri = (0.25 + (0.10 - 0.25) * t) * 99;
+    const xKanan = (0.75 + (0.90 - 0.75) * t) * 99;
+    return (x >= xKiri && x <= xKanan) ? [250, 250, 250] : [10, 10, 10];
+  });
+  const ks = { aktif: true, tl: [0.27, 0.22], tr: [0.73, 0.22], br: [0.88, 0.83], bl: [0.12, 0.83] };
+  const r = logika.normalisasiResep({ keystone: ks });
+  assert.equal(logika.adaKeystoneAktif(r.keystone), true);
+  assert.equal(logika.tabAktifBerisiEdit(r).crop, true);
+
+  const out = document.createElement('canvas');
+  mesin.renderKeKanvas(src, r, out, { paksa2D: true });
+  const ctx = out.getContext('2d');
+  /* Sudut-sudut output sekarang seharusnya putih kertas (> 230), bukan hitam latar */
+  const pTL = ctx.getImageData(2, 2, 1, 1).data[0];
+  const pTR = ctx.getImageData(out.width - 3, 2, 1, 1).data[0];
+  const pBR = ctx.getImageData(out.width - 3, out.height - 3, 1, 1).data[0];
+  const pBL = ctx.getImageData(2, out.height - 3, 1, 1).data[0];
+  assert.ok(pTL > 230 && pTR > 230 && pBR > 230 && pBL > 230,
+    `Ke-4 sudut hasil warp harus putih kertas: TL=${pTL}, TR=${pTR}, BR=${pBR}, BL=${pBL}`);
+
+  const rReset = logika.resetBagianResep(r, 'crop');
+  assert.equal(logika.adaKeystoneAktif(rReset.keystone), false);
+});
+
+/* ── F5.8c & F5.10: Audit Reset Snapshot A & Aksi Cepat Kirim ke Catatan ── */
+await uji('F5.8 & F5.10: lepasSumberSesi reset Snapshot A/Keystone + tombol 4-Sudut & Kirim ke Catatan terpasang', () => {
+  const srcLayar = fs.readFileSync('docs/foto/layar.js', 'utf8');
+  assert.ok(srcLayar.includes('uiPro.snapshotA = null;'), 'lepasSumberSesi harus mereset uiPro.snapshotA');
+  assert.ok(srcLayar.includes('uiPro.lihatSnapA = false;'), 'lepasSumberSesi harus mereset uiPro.lihatSnapA');
+  assert.ok(srcLayar.includes('uiPro.modeKeystone = false;'), 'lepasSumberSesi harus mereset uiPro.modeKeystone');
+  assert.ok(srcLayar.includes('data-ft-crop-aksi="keystone"'), 'Tombol 4-Sudut harus hadir di panel Potong');
+  assert.ok(srcLayar.includes('data-ft-aksi="kirim-catatan"'), 'Tombol Kirim ke Catatan harus hadir di Editor');
+  assert.ok(srcLayar.includes('id="ft-ks-overlay"'), 'Overlay 4-Sudut Keystone harus hadir di viewport');
+});
+
 /* ── UI & i18n Fase 5C ── */
 await uji('UI & i18n Fase 5C: Panel Pindai & Latar lengkap + seluruh kamus EN/JA seimbang', () => {
   const html = panelF4.renderPanelEfek(logika.normalisasiResep({ efek: { scanDokumen: 'bersih', chromaAktif: true } }), { efekSub: 'cerdas' });
@@ -285,6 +327,7 @@ await uji('UI & i18n Fase 5C: Panel Pindai & Latar lengkap + seluruh kamus EN/JA
     'Hapus / Ganti Latar', 'Match Color', 'Simpan Snapshot A', 'Banding A / B',
     'Photobooth 4-Pose', 'Scrapbook', 'Pembuat Pas Foto', 'Unduh Lembar 4R',
     'Pemecah Carousel', 'Target ukuran berkas (kompresi otomatis)',
+    '4-Sudut', 'Terapkan 4-Sudut', 'Kirim ke Catatan',
   ];
   for (const k of kunci) {
     assert.ok(k in EN, `Kunci "${k}" belum ada di bahasa-en.js`);

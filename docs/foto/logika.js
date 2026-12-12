@@ -360,6 +360,40 @@ export function watermarkAwal() {
   };
 }
 
+export function keystoneAwal() {
+  return {
+    aktif: false,
+    tl: [0, 0],
+    tr: [1, 0],
+    br: [1, 1],
+    bl: [0, 1],
+  };
+}
+
+export function normalisasiKeystone(k) {
+  const d = keystoneAwal();
+  if (!k || typeof k !== 'object') return d;
+  const pt = (v, fb) => (Array.isArray(v) && v.length >= 2
+    ? [Math.round(jepit(Number(v[0]) || 0, 0, 1) * 1000) / 1000, Math.round(jepit(Number(v[1]) || 0, 0, 1) * 1000) / 1000]
+    : fb);
+  return {
+    aktif: !!k.aktif,
+    tl: pt(k.tl, d.tl),
+    tr: pt(k.tr, d.tr),
+    br: pt(k.br, d.br),
+    bl: pt(k.bl, d.bl),
+  };
+}
+
+export function adaKeystoneAktif(k) {
+  if (!k || !k.aktif) return false;
+  const d = keystoneAwal();
+  return ['tl', 'tr', 'br', 'bl'].some(s => (
+    Math.abs((k[s]?.[0] ?? d[s][0]) - d[s][0]) > 0.004 ||
+    Math.abs((k[s]?.[1] ?? d[s][1]) - d[s][1]) > 0.004
+  ));
+}
+
 export function resepAwal() {
   return {
     rotasi: 0,
@@ -368,6 +402,7 @@ export function resepAwal() {
     balikV: false,
     perspektifH: 0,
     perspektifV: 0,
+    keystone: keystoneAwal(),
     crop: { x: 0, y: 0, w: 1, h: 1, rasio: 'bebas' },
     exposure: 0,
     brightness: 0,
@@ -906,6 +941,7 @@ export function normalisasiResep(masuk) {
   dasar.balikV = !!masuk.balikV;
   dasar.perspektifH = Math.round(jepit(masuk.perspektifH ?? 0, -30, 30));
   dasar.perspektifV = Math.round(jepit(masuk.perspektifV ?? 0, -30, 30));
+  dasar.keystone = normalisasiKeystone(masuk.keystone);
   dasar.crop = jepitCrop(masuk.crop);
   for (const k of KUNCI_ATUR) {
     const [min, max] = BATAS_ATUR[k];
@@ -953,7 +989,7 @@ export function tabAktifBerisiEdit(r) {
   const n = normalisasiResep(r);
   return {
     crop: n.rotasi !== 0 || n.lurus !== 0 || n.balikH || n.balikV ||
-      n.perspektifH !== 0 || n.perspektifV !== 0 ||
+      n.perspektifH !== 0 || n.perspektifV !== 0 || adaKeystoneAktif(n.keystone) ||
       n.crop.x > 0.001 || n.crop.y > 0.001 || n.crop.w < 0.999 || n.crop.h < 0.999,
     preset: (n.presetId !== 'asli' && n.presetIntensitas > 0) || !!(n.lutId && n.lutIntensitas > 0),
     cahaya: KUNCI_CAHAYA.some(k => n[k] !== 0),
@@ -982,6 +1018,7 @@ export function resetBagianResep(r, tab) {
     n.balikV = awal.balikV;
     n.perspektifH = awal.perspektifH;
     n.perspektifV = awal.perspektifV;
+    n.keystone = keystoneAwal();
     n.crop = { ...awal.crop };
   } else if (tab === 'preset') {
     n.presetId = awal.presetId;

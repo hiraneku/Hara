@@ -2744,4 +2744,13 @@ export const JA = {
   '≤ 200 KB': '200 KB 以下',
   '≤ 500 KB': '500 KB 以下',
   '≤ 1 MB': '1 MB 以下',
+  'Terapkan 4-Sudut': '4点補正を適用',
+  'Reset Sudut': '四隅をリセット',
+  'Seret 4 titik biru ke sudut kertas atau objek miring untuk meluruskannya.': '4つの青い点を紙や斜めの被写体の四隅にドラッグして真っ直ぐに補正します。',
+  'Koreksi perspektif 4-sudut': '4点遠近法補正',
+  '4-Sudut': '4点補正',
+  'Perspektif 4-sudut diterapkan': '4点遠近法補正を適用しました',
+  'Kirim langsung ke Catatan Hara': 'Haraノートへ直接送る',
+  'Ke Catatan': 'ノートへ',
+  'Kirim ke Catatan': 'ノートへ送る',
 };

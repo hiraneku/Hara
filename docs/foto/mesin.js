@@ -13,14 +13,15 @@ import {
   normalisasiResep, dimensiSetelahRotasi, skalaAutoLurus, dimensiOutput,
   gabungParameterEfektif, terapkanWarnaPiksel, hitungHistogram,
   bangunLutGabunganKurva, hslKeRgb, hitungGeometriBingkai, ekstrakPaletWarna,
-  daftarSlotScrapbook, maskerPunyaEdit, adaEfekAktif, adaWatermarkAktif, jepit,
-} from './logika.js?v=20261212080826';
-import { semuaPreset } from './preset.js?v=20261212080826';
-import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261212080826';
+  daftarSlotScrapbook, maskerPunyaEdit, adaEfekAktif, adaWatermarkAktif,
+  adaKeystoneAktif, jepit,
+} from './logika.js?v=20261212095459';
+import { semuaPreset } from './preset.js?v=20261212095459';
+import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261212095459';
 import {
   hitungStatistikLab, terapkanMatchColorData, terapkanChromaKeyData,
-  terapkanScanDokumenData, deteksiWarnaTepiHex,
-} from './alat-cerdas.js?v=20261212080826';
+  terapkanScanDokumenData, deteksiWarnaTepiHex, terapkanKeystoneKeKanvas,
+} from './alat-cerdas.js?v=20261212095459';
 
 export const MAKS_PREVIEW_SISI = 1440;
 export const MAKS_DRAFT_SISI = 640;
@@ -2446,14 +2447,21 @@ export function hitungKotakItem(kanvas, jenis, item) {
 export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
   if (!sumber || !targetCanvas) return { w: 0, h: 0, draft: false };
   const r = normalisasiResep(resep);
-  const beratCpu = r.masker.length > 0 || r.retouch.length > 0 || !!r.lutId
+  const pakaiKeystone = !opsi.abaikanKeystone && adaKeystoneAktif(r.keystone);
+  const beratCpu = r.masker.length > 0 || r.retouch.length > 0 || !!r.lutId || pakaiKeystone
     || (r.efek.bokehJenis !== 'tanpa' && r.efek.bokehKuat > 0);
   const pakaiDraft = !!(opsi.draft && (beratCpu || opsi.paksaDraft));
   const maksSisiEfektif = pakaiDraft
     ? (opsi.maksSisi ? Math.min(opsi.maksSisi, MAKS_DRAFT_SISI) : MAKS_DRAFT_SISI)
     : (opsi.maksSisi || 0);
 
-  const geo = renderGeometri(sumber, r, {
+  let sumberAktif = sumber;
+  if (pakaiKeystone) {
+    const ksCanvas = terapkanKeystoneKeKanvas(sumber, r.keystone, maksSisiEfektif);
+    if (ksCanvas) sumberAktif = ksCanvas;
+  }
+
+  const geo = renderGeometri(sumberAktif, r, {
     abaikanCrop: !!opsi.abaikanCrop,
     maksSisi: maksSisiEfektif,
   });

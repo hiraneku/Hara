@@ -5,14 +5,14 @@
    - F2.5: Coretan, Bentuk, & Sensor Privasi (Kuas, Panah, Kotak, Lingkaran, Mosaic, Blur)
    - F2.6: Bingkai Estetik (Polos, Polaroid + Caption, Feed 1:1/4:5/16:9/9:16, Latar Buram) */
 
-import { esc } from '../core/dom.js?v=20261212080826';
-import { t as tr } from '../core/i18n.js?v=20261212080826';
+import { esc } from '../core/dom.js?v=20261212095459';
+import { t as tr } from '../core/i18n.js?v=20261212095459';
 import {
   HSL_SALURAN, FONT_TEKS, BINGKAI_JENIS, GRADIEN_BINGKAI, KURVA_PRESET,
   GRADIEN_TEKS, TEMPLAT_TEKS,
   bangunLutKurva, warnaDariHue, kurvaAdalahIdentitas,
-} from './logika.js?v=20261212080826';
-import { ikon } from './ikon.js?v=20261212080826';
+} from './logika.js?v=20261212095459';
+import { ikon } from './ikon.js?v=20261212095459';
 
 const WARNA_CEPAT = ['#ffffff', '#0f1115', '#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899'];
 const WARNA_BINGKAI = ['#ffffff', '#0f1115', '#f5efe6', '#e5e7eb', '#1e293b', '#fef3c7'];

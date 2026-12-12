@@ -5,12 +5,12 @@
    - Pembuat Pas Foto / ID Photo Maker (2x3, 3x4, 4x6, 5x5 + Lembar Cetak 4R 300 DPI)
    - Pemecah Carousel Instagram Seamless (2–4 slide rasio 1:1 / 4:5) */
 
-import { esc } from '../core/dom.js?v=20261212080826';
-import { t as tr } from '../core/i18n.js?v=20261212080826';
-import { toast } from '../core/toast.js?v=20261212080826';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212080826';
-import { jepit } from './logika.js?v=20261212080826';
-import { ikon } from './ikon.js?v=20261212080826';
+import { esc } from '../core/dom.js?v=20261212095459';
+import { t as tr } from '../core/i18n.js?v=20261212095459';
+import { toast } from '../core/toast.js?v=20261212095459';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212095459';
+import { jepit } from './logika.js?v=20261212095459';
+import { ikon } from './ikon.js?v=20261212095459';
 
 /* ── 1. Konversi RGB <-> CIE Lab untuk Reinhard Color Transfer (Match Color) ── */
 function srgbKeLin(c) {
@@ -526,3 +526,126 @@ export function bukaDialogCarousel({ sumber, nama = 'carousel' }) {
     }
   });
 }
+
+/* ══════════════════════════════════════════════════════════════
+   6. PERSPEKTIF KEYSTONE 4-SUDUT (PROJECTIVE HOMOGRAPHY 3×3)
+   ══════════════════════════════════════════════════════════════ */
+
+/* Memecahkan matriks homografi 3×3 yang memetakan 4 titik `dari` → `ke`
+   (urutan: [tl, tr, br, bl], masing-masing [x, y]) dengan eliminasi Gauss-Jordan + partial pivot. */
+export function hitungHomografi(dari, ke) {
+  const A = [];
+  const B = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = dari[i];
+    const [u, v] = ke[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]);
+    B.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]);
+    B.push(v);
+  }
+  const n = 8;
+  for (let col = 0; col < n; col++) {
+    let piv = col;
+    for (let r = col + 1; r < n; r++) {
+      if (Math.abs(A[r][col]) > Math.abs(A[piv][col])) piv = r;
+    }
+    if (Math.abs(A[piv][col]) < 1e-10) return null;
+    if (piv !== col) {
+      [A[col], A[piv]] = [A[piv], A[col]];
+      [B[col], B[piv]] = [B[piv], B[col]];
+    }
+    const div = A[col][col];
+    for (let c = col; c < n; c++) A[col][c] /= div;
+    B[col] /= div;
+    for (let r = 0; r < n; r++) {
+      if (r === col) continue;
+      const f = A[r][col];
+      if (Math.abs(f) < 1e-12) continue;
+      for (let c = col; c < n; c++) A[r][c] -= f * A[col][c];
+      B[r] -= f * B[col];
+    }
+  }
+  return [B[0], B[1], B[2], B[3], B[4], B[5], B[6], B[7], 1];
+}
+
+/* Meluruskan kuadrilateral 4-sudut (tl, tr, br, bl ternormalisasi 0..1) menjadi persegi panjang
+   tegak lurus dengan inverse homography + interpolasi bilinear 100% offline. */
+export function terapkanKeystoneKeKanvas(sumber, keystone, maksSisi = 0) {
+  const sw = sumber.naturalWidth || sumber.width || 1;
+  const sh = sumber.naturalHeight || sumber.height || 1;
+  const tl = [(keystone.tl?.[0] ?? 0) * sw, (keystone.tl?.[1] ?? 0) * sh];
+  const trP = [(keystone.tr?.[0] ?? 1) * sw, (keystone.tr?.[1] ?? 0) * sh];
+  const br = [(keystone.br?.[0] ?? 1) * sw, (keystone.br?.[1] ?? 1) * sh];
+  const bl = [(keystone.bl?.[0] ?? 0) * sw, (keystone.bl?.[1] ?? 1) * sh];
+
+  const jarak = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+  let outW = Math.max(16, Math.round(Math.max(jarak(tl, trP), jarak(bl, br))));
+  let outH = Math.max(16, Math.round(Math.max(jarak(tl, bl), jarak(trP, br))));
+  if (maksSisi > 0 && Math.max(outW, outH) > maksSisi) {
+    const sc = maksSisi / Math.max(outW, outH);
+    outW = Math.max(16, Math.round(outW * sc));
+    outH = Math.max(16, Math.round(outH * sc));
+  }
+
+  /* Peta dari persegi panjang output -> 4 sudut sumber agar sampling inverse tanpa lubang */
+  const H = hitungHomografi(
+    [[0, 0], [outW - 1, 0], [outW - 1, outH - 1], [0, outH - 1]],
+    [tl, trP, br, bl],
+  );
+  if (!H) return null;
+
+  const srcC = document.createElement('canvas');
+  srcC.width = sw; srcC.height = sh;
+  const sctx = srcC.getContext('2d', { willReadFrequently: true });
+  if (!sctx) return null;
+  sctx.drawImage(sumber, 0, 0, sw, sh);
+  const sData = sctx.getImageData(0, 0, sw, sh).data;
+
+  const outC = document.createElement('canvas');
+  outC.width = outW; outC.height = outH;
+  const octx = outC.getContext('2d');
+  if (!octx) return null;
+  const outImg = octx.getImageData(0, 0, outW, outH);
+  const d = outImg.data;
+  const [h0, h1, h2, h3, h4, h5, h6, h7] = H;
+  const sw1 = sw - 1, sh1 = sh - 1;
+
+  for (let y = 0; y < outH; y++) {
+    const rowOff = y * outW;
+    const h1y2 = h1 * y + h2;
+    const h4y5 = h4 * y + h5;
+    const h7y1 = h7 * y + 1;
+    for (let x = 0; x < outW; x++) {
+      const denom = h6 * x + h7y1;
+      const u = (h0 * x + h1y2) / denom;
+      const v = (h3 * x + h4y5) / denom;
+      const di = (rowOff + x) * 4;
+      if (u < 0 || u > sw1 || v < 0 || v > sh1) {
+        d[di] = 0; d[di + 1] = 0; d[di + 2] = 0; d[di + 3] = 255;
+        continue;
+      }
+      const x0 = u | 0;
+      const y0 = v | 0;
+      const x1 = x0 < sw1 ? x0 + 1 : sw1;
+      const y1 = y0 < sh1 ? y0 + 1 : sh1;
+      const fx = u - x0;
+      const fy = v - y0;
+      const w00 = (1 - fx) * (1 - fy);
+      const w10 = fx * (1 - fy);
+      const w01 = (1 - fx) * fy;
+      const w11 = fx * fy;
+      const i00 = (y0 * sw + x0) * 4;
+      const i10 = (y0 * sw + x1) * 4;
+      const i01 = (y1 * sw + x0) * 4;
+      const i11 = (y1 * sw + x1) * 4;
+      d[di]     = (sData[i00]     * w00 + sData[i10]     * w10 + sData[i01]     * w01 + sData[i11]     * w11) + 0.5;
+      d[di + 1] = (sData[i00 + 1] * w00 + sData[i10 + 1] * w10 + sData[i01 + 1] * w01 + sData[i11 + 1] * w11) + 0.5;
+      d[di + 2] = (sData[i00 + 2] * w00 + sData[i10 + 2] * w10 + sData[i01 + 2] * w01 + sData[i11 + 2] * w11) + 0.5;
+      d[di + 3] = (sData[i00 + 3] * w00 + sData[i10 + 3] * w10 + sData[i01 + 3] * w01 + sData[i11 + 3] * w11) + 0.5;
+    }
+  }
+  octx.putImageData(outImg, 0, 0);
+  return outC;
+}
+

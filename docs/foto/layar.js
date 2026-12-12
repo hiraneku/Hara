@@ -9,14 +9,15 @@
    - Undo/Redo 60 langkah, Salin/Tempel Resep, Reset, Ekspor Resolusi Penuh,
      & Integrasi 2-Arah dengan Catatan. */
 
-import { esc } from '../core/dom.js?v=20261212080826';
-import { t as tr } from '../core/i18n.js?v=20261212080826';
-import { toast } from '../core/toast.js?v=20261212080826';
-import { cur, kembali } from '../core/router.js?v=20261212080826';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212080826';
-import { simpanBlob } from '../core/blobs.js?v=20261212080826';
+import { esc } from '../core/dom.js?v=20261212095459';
+import { t as tr } from '../core/i18n.js?v=20261212095459';
+import { toast } from '../core/toast.js?v=20261212095459';
+import { cur, kembali } from '../core/router.js?v=20261212095459';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212095459';
+import { simpanBlob } from '../core/blobs.js?v=20261212095459';
 import {
   resepAwal, normalisasiResep, klonResep, adaPerubahanResep,
+  keystoneAwal, adaKeystoneAktif,
   RASIO_CROP, BATAS_ATUR, KURVA_PRESET, MAKS_TEKS, MAKS_GORESAN,
   MAKS_LAPISAN, MAKS_MASKER, MAKS_RETOUCH, PANDUAN_KOMPOSISI,
   jepit, jepitCrop, dimensiSetelahRotasi,
@@ -24,35 +25,35 @@ import {
   buatLapisanTeks, buatTeksDariTemplat, terapkanTemplatKeTeks, normalisasiTitikKurva,
   buatLapisanOverlay, buatMasker, buatGoresanRetouch, pilihOffsetHealOtomatis, ringkasResep,
   tabAktifBerisiEdit, resetBagianResep, hitungWhiteBalanceDariRgb,
-} from './logika.js?v=20261212080826';
-import { ambilStikerDenganId } from './stiker.js?v=20261212080826';
+} from './logika.js?v=20261212095459';
+import { ambilStikerDenganId } from './stiker.js?v=20261212095459';
 import {
   GRUP_PRESET, semuaPreset, hapusPresetKustom,
   daftarFavoritPreset, toggleFavoritPreset,
   salinResep, ambilResepTersalin, adaResepTersalin,
   eksporPresetKustomJson, imporPresetKustomJson,
-} from './preset.js?v=20261212080826';
-import { daftarLut, simpanLutDariTeks, hapusLut } from './lut.js?v=20261212080826';
+} from './preset.js?v=20261212095459';
+import { daftarLut, simpanLutDariTeks, hapusLut } from './lut.js?v=20261212095459';
 import {
   muatGambarDariBlob, buatSumberPreview, renderKeKanvas, buatThumbDataUrl,
   ambilHistogramDariKanvas, muatOverlayDataUrl, hitungKotakItem, ambilSampelRgbDasar,
   hitungStatistikReferensiDariBlob, deteksiWarnaLatarDariKanvas,
-} from './mesin.js?v=20261212080826';
-import { bukaDialogPasFoto, bukaDialogCarousel } from './alat-cerdas.js?v=20261212080826';
-import { bacaExifDariBlob } from './exif.js?v=20261212080826';
-import * as P from './simpan.js?v=20261212080826';
-import { bukaDialogEkspor, bukaDialogSimpanPreset, tutupDialogFoto } from './panel-ekspor.js?v=20261212080826';
+} from './mesin.js?v=20261212095459';
+import { bukaDialogPasFoto, bukaDialogCarousel } from './alat-cerdas.js?v=20261212095459';
+import { bacaExifDariBlob } from './exif.js?v=20261212095459';
+import * as P from './simpan.js?v=20261212095459';
+import { bukaDialogEkspor, bukaDialogSimpanPreset, tutupDialogFoto } from './panel-ekspor.js?v=20261212095459';
 import {
   renderPanelHsl, renderPanelKurva, bangunPathKurvaSvg,
   renderPanelTeks, renderPanelCoret, renderPanelBingkai,
-} from './panel-pro.js?v=20261212080826';
+} from './panel-pro.js?v=20261212095459';
 import {
   renderPanelLapisan, renderPanelMasker, renderPanelRetouch,
-} from './panel-fase3.js?v=20261212080826';
-import { renderPanelEfek, bukaDialogInfoFoto } from './panel-fase4.js?v=20261212080826';
-import { bukaDialogKolase } from './kolase.js?v=20261212080826';
-import { bukaDialogBatch } from './batch.js?v=20261212080826';
-import { ikon } from './ikon.js?v=20261212080826';
+} from './panel-fase3.js?v=20261212095459';
+import { renderPanelEfek, bukaDialogInfoFoto } from './panel-fase4.js?v=20261212095459';
+import { bukaDialogKolase } from './kolase.js?v=20261212095459';
+import { bukaDialogBatch } from './batch.js?v=20261212095459';
+import { ikon } from './ikon.js?v=20261212095459';
 
 /* 14 Tab Alat (Fase 1 + Fase 2 + Fase 3 + Fase 4) */
 const TAB_ALAT = [
@@ -147,6 +148,7 @@ const uiPro = {
   stikerGrup: 'kilau',
   stikerWarna: '#ffffff',
   panduanCrop: '3x3',     /* '3x3' | '4x4' | 'golden' | 'spiral' | 'diagonal' | 'safe' */
+  modeKeystone: false,    /* F5.8: mode tarik 4-sudut homografi */
   snapshotA: null,        /* F5.10: A/B Snapshot perbandingan 2 versi edit */
   lihatSnapA: false,
 };
@@ -194,6 +196,10 @@ function lepasSumberSesi() {
   uiPro.lapisanId = '';
   uiPro.maskerId = '';
   uiPro.retouchPilihSumber = false;
+  uiPro.pipetWbAktif = false;
+  uiPro.modeKeystone = false;
+  uiPro.snapshotA = null;
+  uiPro.lihatSnapA = false;
 }
 
 function jadwalkanSimpanProyek() {
@@ -333,6 +339,7 @@ function renderKanvasSekarang(pakaiDraft = false) {
 
   clearTimeout(timerDraftPenuh);
   const sedangCrop = tabAktif === 'crop';
+  const sedangKeystone = sedangCrop && uiPro.modeKeystone;
   const presetList = semuaPreset();
   const overlayMaskerId = (tabAktif === 'masker' && uiPro.tampilOverlayMasker)
     ? (ambilMaskerAktif()?.id || '')
@@ -340,6 +347,7 @@ function renderKanvasSekarang(pakaiDraft = false) {
   const resepAktifRender = (uiPro.lihatSnapA && uiPro.snapshotA) ? uiPro.snapshotA : sesi.resep;
   const infoRender = renderKeKanvas(sesi.preview, resepAktifRender, kanvas, {
     abaikanCrop: sedangCrop,
+    abaikanKeystone: sedangKeystone,
     daftarPreset: presetList,
     overlayMaskerId,
     draft: !!pakaiDraft,
@@ -376,7 +384,8 @@ function renderKanvasSekarang(pakaiDraft = false) {
   segarkanPenandaClone();
   segarkanKotakSeleksi();
   segarkanIndikatorTab();
-  if (sedangCrop) segarkanKotakCrop();
+  if (sedangKeystone) segarkanOverlayKeystone();
+  else if (sedangCrop) segarkanKotakCrop();
   if (tampilHistogram && !lastRenderDraft) {
     gambarHistogram(ambilHistogramDariKanvas(kanvas, 64));
   }
@@ -700,14 +709,76 @@ function renderPanduanCropHtml(mode) {
   return '<span class="ft-grid-v g1"></span><span class="ft-grid-v g2"></span><span class="ft-grid-h g1"></span><span class="ft-grid-h g2"></span>';
 }
 
+function hitungGarisKeystone(ks) {
+  const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const { tl, tr: trP, br, bl } = ks;
+  const pts = `${tl[0] * 100},${tl[1] * 100} ${trP[0] * 100},${trP[1] * 100} ${br[0] * 100},${br[1] * 100} ${bl[0] * 100},${bl[1] * 100}`;
+  const garis = [];
+  for (const t of [1 / 3, 2 / 3]) {
+    const a = lerp(tl, trP, t), b = lerp(bl, br, t);
+    const c = lerp(tl, bl, t), d = lerp(trP, br, t);
+    garis.push([a[0] * 100, a[1] * 100, b[0] * 100, b[1] * 100]);
+    garis.push([c[0] * 100, c[1] * 100, d[0] * 100, d[1] * 100]);
+  }
+  return { pts, garis };
+}
+
+function renderOverlayKeystoneHtml(ks) {
+  const k = ks || keystoneAwal();
+  const { pts, garis } = hitungGarisKeystone(k);
+  return `<div class="ft-ks-overlay" id="ft-ks-overlay">
+    <svg class="ft-ks-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <polygon class="ft-ks-poly" id="ft-ks-poly" points="${pts}"/>
+      ${garis.map((g, i) => `<line class="ft-ks-grid" data-ft-ks-g="${i}" x1="${g[0]}" y1="${g[1]}" x2="${g[2]}" y2="${g[3]}"/>`).join('')}
+    </svg>
+    ${['tl', 'tr', 'br', 'bl'].map(id => `<button type="button" class="ft-ks-pt" data-ft-ks-pt="${id}"
+      style="left:${k[id][0] * 100}%;top:${k[id][1] * 100}%" aria-label="${tr('Sudut')} ${id.toUpperCase()}"></button>`).join('')}
+  </div>`;
+}
+
+function segarkanOverlayKeystone() {
+  const ov = document.getElementById('ft-ks-overlay');
+  if (!ov || !sesi) return;
+  const k = sesi.resep.keystone || keystoneAwal();
+  const { pts, garis } = hitungGarisKeystone(k);
+  const poly = document.getElementById('ft-ks-poly');
+  if (poly) poly.setAttribute('points', pts);
+  garis.forEach((g, i) => {
+    const ln = ov.querySelector(`[data-ft-ks-g="${i}"]`);
+    if (ln) {
+      ln.setAttribute('x1', String(g[0])); ln.setAttribute('y1', String(g[1]));
+      ln.setAttribute('x2', String(g[2])); ln.setAttribute('y2', String(g[3]));
+    }
+  });
+  for (const id of ['tl', 'tr', 'br', 'bl']) {
+    const pt = ov.querySelector(`[data-ft-ks-pt="${id}"]`);
+    if (pt) {
+      pt.style.left = `${k[id][0] * 100}%`;
+      pt.style.top = `${k[id][1] * 100}%`;
+    }
+  }
+}
+
 function renderPanelPotong() {
   const r = sesi.resep;
+  if (uiPro.modeKeystone) {
+    return `<div class="ft-panel-isi">
+      <div class="ft-baris-cepat">
+        <button type="button" class="ft-tombol-mini on" data-ft-crop-aksi="keystone-terapkan">${ikon('centang')}<span>${tr('Terapkan 4-Sudut')}</span></button>
+        <button type="button" class="ft-tombol-mini" data-ft-crop-aksi="keystone-reset">${ikon('reset')}<span>${tr('Reset Sudut')}</span></button>
+        <button type="button" class="ft-tombol-mini" data-ft-crop-aksi="keystone-batal">${ikon('tutup')}<span>${tr('Batal')}</span></button>
+      </div>
+      <p class="ft-catatan-kecil">${tr('Seret 4 titik biru ke sudut kertas atau objek miring untuk meluruskannya.')}</p>
+    </div>`;
+  }
   const sub = paramAktif.crop || 'lurus';
   const subDef = {
     lurus:       { label: tr('Luruskan'),     min: -45, max: 45, step: 0.5, val: r.lurus,       unit: '°' },
     perspektifH: { label: tr('Perspektif H'), min: -30, max: 30, step: 1,   val: r.perspektifH, unit: '' },
     perspektifV: { label: tr('Perspektif V'), min: -30, max: 30, step: 1,   val: r.perspektifV, unit: '' },
   }[sub];
+  const ksAktif = adaKeystoneAktif(r.keystone);
+  const scanAktif = r.efek?.scanDokumen && r.efek.scanDokumen !== 'tanpa';
 
   return `<div class="ft-panel-isi">
     <div class="ft-baris-cepat">
@@ -715,7 +786,9 @@ function renderPanelPotong() {
       <button type="button" class="ft-tombol-mini" data-ft-crop-aksi="rot-kanan" aria-label="${tr('Putar kanan 90°')}">${ikon('rotKanan')}<span>+90°</span></button>
       <button type="button" class="ft-tombol-mini${r.balikH ? ' on' : ''}" data-ft-crop-aksi="balik-h" aria-pressed="${r.balikH}">${ikon('balikH')}<span>${tr('Balik H')}</span></button>
       <button type="button" class="ft-tombol-mini${r.balikV ? ' on' : ''}" data-ft-crop-aksi="balik-v" aria-pressed="${r.balikV}">${ikon('balikV')}<span>${tr('Balik V')}</span></button>
-      <button type="button" class="ft-tombol-mini${r.efek?.scanDokumen !== 'tanpa' ? ' on' : ''}" data-ft-crop-aksi="scan-dok" title="${tr('Pindai dokumen anti-bayangan')}">${ikon('auto')}<span>${tr('Pindai')}</span></button>
+      <button type="button" class="ft-tombol-mini${ksAktif ? ' on' : ''}" data-ft-crop-aksi="keystone" title="${tr('Koreksi perspektif 4-sudut')}">${ikon('potong')}<span>${tr('4-Sudut')}</span></button>
+      <button type="button" class="ft-tombol-mini${scanAktif ? ' on' : ''}" data-ft-crop-aksi="scan-dok" title="${tr('Pindai dokumen anti-bayangan')}">${ikon('auto')}<span>${tr('Pindai')}</span></button>
+      ${scanAktif && !sesi.modeCatatan ? `<button type="button" class="ft-tombol-mini on" data-ft-aksi="kirim-catatan" title="${tr('Kirim langsung ke Catatan Hara')}">${ikon('catatan')}<span>${tr('Ke Catatan')}</span></button>` : ''}
       <button type="button" class="ft-tombol-mini" data-ft-crop-aksi="reset-crop">${ikon('reset')}<span>${tr('Reset')}</span></button>
     </div>
 
@@ -900,6 +973,7 @@ function renderEditorHtml() {
             <button type="button" role="menuitem" data-ft-aksi="pulih-snap-a">${ikon('undo')} ${tr('Pulihkan Snapshot A')}</button>` : ''}
             <button type="button" role="menuitem" data-ft-aksi="pas-foto">${ikon('kamera')} ${tr('Pembuat Pas Foto')}</button>
             <button type="button" role="menuitem" data-ft-aksi="carousel">${ikon('kolase')} ${tr('Pemecah Carousel')}</button>
+            ${!sesi.modeCatatan ? `<button type="button" role="menuitem" data-ft-aksi="kirim-catatan">${ikon('catatan')} ${tr('Kirim ke Catatan')}</button>` : ''}
             <button type="button" role="menuitem" data-ft-aksi="batch">${ikon('batch')} ${tr('Batch Edit')}</button>
             <button type="button" role="menuitem" data-ft-aksi="kolase">${ikon('kolase')} ${tr('Buat Kolase')}</button>
             <button type="button" role="menuitem" data-ft-aksi="info-foto">${ikon('info')} ${tr('Info Foto & EXIF')}</button>
@@ -939,7 +1013,8 @@ function renderEditorHtml() {
           <span class="ft-split-pegangan" data-ft-split-drag aria-label="${tr('Geser perbandingan')}">↔</span>
         </div>
 
-        ${sedangCrop ? `<div class="ft-crop-lapis" id="ft-crop-lapis">
+        ${sedangCrop && uiPro.modeKeystone ? renderOverlayKeystoneHtml(sesi.resep.keystone) : ''}
+        ${sedangCrop && !uiPro.modeKeystone ? `<div class="ft-crop-lapis" id="ft-crop-lapis">
           <div class="ft-crop-kotak" id="ft-crop-kotak" data-ft-crop-peg="move">
             ${renderPanduanCropHtml(uiPro.panduanCrop)}
             <span class="ft-peg nw" data-ft-crop-peg="nw"></span>
@@ -1123,10 +1198,10 @@ async function simpanKeCatatanBaru(blob, namaFile) {
   try {
     const idBlob = 'ftimg_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
     await simpanBlob(idBlob, blob);
-    const { newNote, openNote } = await import('../notes/model.js?v=20261212080826');
-    const { state } = await import('../core/store.js?v=20261212080826');
-    const { save } = await import('../core/autosave.js?v=20261212080826');
-    const { makeBlock } = await import('../notes/note-model.js?v=20261212080826');
+    const { newNote, openNote } = await import('../notes/model.js?v=20261212095459');
+    const { state } = await import('../core/store.js?v=20261212095459');
+    const { save } = await import('../core/autosave.js?v=20261212095459');
+    const { makeBlock } = await import('../notes/note-model.js?v=20261212095459');
     const note = newNote();
     const n = state.notes.find(x => x.id === (note?.id || state.openId));
     if (n) {
@@ -1302,6 +1377,7 @@ function onClick(e) {
       tabAktif = baru;
       menuAksiTerbuka = false;
       uiPro.pipetWbAktif = false;
+      uiPro.modeKeystone = false;
       if (tabAktif === 'crop') { modeSplit = false; resetZoomPan(); }
       gambarUlangLayar();
     }
@@ -1988,14 +2064,42 @@ function onClick(e) {
     else if (a === 'rot-kanan') sesi.resep.rotasi = (sesi.resep.rotasi + 90) % 360;
     else if (a === 'balik-h') sesi.resep.balikH = !sesi.resep.balikH;
     else if (a === 'balik-v') sesi.resep.balikV = !sesi.resep.balikV;
-    else if (a === 'scan-dok') {
+    else if (a === 'keystone') {
+      uiPro.modeKeystone = true;
+      if (!sesi.resep.keystone) sesi.resep.keystone = keystoneAwal();
+      /* Jika belum pernah diatur, mulai sedikit masuk (8%) agar pegangan 4 sudut langsung mudah disentuh */
+      if (!adaKeystoneAktif(sesi.resep.keystone)) {
+        sesi.resep.keystone = { aktif: false, tl: [0.08, 0.08], tr: [0.92, 0.08], br: [0.92, 0.92], bl: [0.08, 0.92] };
+      }
+      resetZoomPan();
+      gambarUlangLayar();
+      return;
+    } else if (a === 'keystone-terapkan') {
+      sesi.resep.keystone.aktif = true;
+      uiPro.modeKeystone = false;
+      komitResep();
+      gambarUlangLayar();
+      toast(tr('Perspektif 4-sudut diterapkan'));
+      return;
+    } else if (a === 'keystone-reset') {
+      sesi.resep.keystone = { aktif: false, tl: [0.08, 0.08], tr: [0.92, 0.08], br: [0.92, 0.92], bl: [0.08, 0.92] };
+      segarkanOverlayKeystone();
+      return;
+    } else if (a === 'keystone-batal') {
+      uiPro.modeKeystone = false;
+      if (!sesi.resep.keystone.aktif) sesi.resep.keystone = keystoneAwal();
+      gambarUlangLayar();
+      return;
+    } else if (a === 'scan-dok') {
       sesi.resep.efek.scanDokumen = sesi.resep.efek.scanDokumen === 'tanpa' ? 'bersih' : 'tanpa';
       toast(tr(sesi.resep.efek.scanDokumen === 'tanpa' ? 'Mode Pindai Dokumen dimatikan' : 'Mode Pindai Dokumen aktif'));
     } else if (a === 'reset-crop') {
       sesi.resep.rotasi = 0; sesi.resep.lurus = 0;
       sesi.resep.balikH = false; sesi.resep.balikV = false;
       sesi.resep.perspektifH = 0; sesi.resep.perspektifV = 0;
+      sesi.resep.keystone = keystoneAwal();
       sesi.resep.crop = { x: 0, y: 0, w: 1, h: 1, rasio: 'bebas' };
+      uiPro.modeKeystone = false;
     }
     komitResep();
     gambarUlangPanelSaja();
@@ -2202,6 +2306,19 @@ function onClick(e) {
     const c = document.createElement('canvas');
     renderKeKanvas(sesi.asli || sesi.preview, sesi.resep, c, { daftarPreset: semuaPreset() });
     bukaDialogCarousel({ sumber: c, nama: sesi.nama });
+    return;
+  }
+  if (k === 'kirim-catatan' && sesi) {
+    menuAksiTerbuka = false;
+    gambarUlangLayar();
+    eksporGambar(sesi.asli || sesi.preview, sesi.resep, {
+      format: 'image/jpeg',
+      kualitas: 0.92,
+      maksSisi: 1920,
+      daftarPreset: semuaPreset(),
+    }).then(res => {
+      if (res?.blob) return simpanKeCatatanBaru(res.blob, sesi.nama || 'dokumen-foto.jpg');
+    }).catch(() => toast(tr('Gagal memasukkan foto ke catatan')));
     return;
   }
   if (k === 'batch') {
@@ -2842,6 +2959,23 @@ function onPointerDown(e) {
     return;
   }
 
+  /* 2. Seret pegangan 4-Sudut Keystone (F5.8) */
+  const ksPt = e.target.closest('[data-ft-ks-pt]');
+  if (ksPt && tabAktif === 'crop' && uiPro.modeKeystone) {
+    e.preventDefault();
+    const ov = document.getElementById('ft-ks-overlay');
+    const rect = ov?.getBoundingClientRect();
+    if (!rect || !rect.width || !rect.height) return;
+    gestur = {
+      jenis: 'keystone',
+      id: e.pointerId,
+      pt: ksPt.dataset.ftKsPt,
+      rect,
+    };
+    ksPt.setPointerCapture?.(e.pointerId);
+    return;
+  }
+
   /* 2. Seret pegangan / kotak Crop */
   const pegEl = e.target.closest('[data-ft-crop-peg]');
   if (pegEl && tabAktif === 'crop') {
@@ -3304,6 +3438,15 @@ function onPointerMove(e) {
     return;
   }
 
+  if (gestur.jenis === 'keystone' && e.pointerId === gestur.id) {
+    const nx = jepit((e.clientX - gestur.rect.left) / gestur.rect.width, 0, 1);
+    const ny = jepit((e.clientY - gestur.rect.top) / gestur.rect.height, 0, 1);
+    if (!sesi.resep.keystone) sesi.resep.keystone = keystoneAwal();
+    sesi.resep.keystone[gestur.pt] = [Math.round(nx * 1000) / 1000, Math.round(ny * 1000) / 1000];
+    segarkanOverlayKeystone();
+    return;
+  }
+
   if (gestur.jenis === 'crop' && e.pointerId === gestur.id) {
     const dx = (e.clientX - gestur.startX) / gestur.rect.width;
     const dy = (e.clientY - gestur.startY) / gestur.rect.height;
@@ -3526,6 +3669,12 @@ export function tanganiKembaliStudioFoto() {
   }
   if (menuAksiTerbuka) {
     menuAksiTerbuka = false;
+    gambarUlangLayar();
+    return true;
+  }
+  if (uiPro.modeKeystone) {
+    uiPro.modeKeystone = false;
+    if (sesi?.resep?.keystone && !sesi.resep.keystone.aktif) sesi.resep.keystone = keystoneAwal();
     gambarUlangLayar();
     return true;
   }

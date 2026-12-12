@@ -9,13 +9,13 @@
 
    Aksi dijalankan lewat delegasi klik global di app.js (`data-note-act`)
    dan baca-plus.js / navigasi-fokus.js (`data-et` + `data-pop-baca`). */
-import { state } from '../../core/store.js?v=20261212080826';
-import { esc } from '../../core/dom.js?v=20261212080826';
-import { punyaKunci, terbukaSesi } from '../kunci.js?v=20261212080826';
-import { belajarAktif } from '../belajar-jembatan.js?v=20261212080826';
-import { namaRuangUntuk } from '../ruang.js?v=20261212080826';
-import { sheet } from '../sheet.js?v=20261212080826';
-import { t as tr } from '../../core/i18n.js?v=20261212080826';
+import { state } from '../../core/store.js?v=20261212095459';
+import { esc } from '../../core/dom.js?v=20261212095459';
+import { punyaKunci, terbukaSesi } from '../kunci.js?v=20261212095459';
+import { belajarAktif } from '../belajar-jembatan.js?v=20261212095459';
+import { namaRuangUntuk } from '../ruang.js?v=20261212095459';
+import { sheet } from '../sheet.js?v=20261212095459';
+import { t as tr } from '../../core/i18n.js?v=20261212095459';
 
 const item = (act, ikon, label, { danger = false, pressed = null } = {}) =>
   `<button type="button" class="pop-i nm-i${danger ? ' pop-danger' : ''}" data-note-act="${act}"` +

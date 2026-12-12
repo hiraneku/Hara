@@ -3,14 +3,14 @@
    - F4.7: Kartu Watermark Preset Sekali Simpan (1-ketuk & Pola Miring Transparan)
    - F4.8: Modal Info Foto & EXIF (Kamera, Lensa, ISO, Shutter, Tanggal, + Status Bersih GPS) */
 
-import { esc } from '../core/dom.js?v=20261212080826';
-import { t as tr } from '../core/i18n.js?v=20261212080826';
+import { esc } from '../core/dom.js?v=20261212095459';
+import { t as tr } from '../core/i18n.js?v=20261212095459';
 import {
   LEAK_PRESET, FLARE_PRESET, CERMIN_MODE, GAYA_ARTISTIK, WARNA_COLOR_POP,
   SCAN_DOKUMEN_MODE, dimensiOutput,
-} from './logika.js?v=20261212080826';
-import { tutupDialogFoto } from './panel-ekspor.js?v=20261212080826';
-import { ikon } from './ikon.js?v=20261212080826';
+} from './logika.js?v=20261212095459';
+import { tutupDialogFoto } from './panel-ekspor.js?v=20261212095459';
+import { ikon } from './ikon.js?v=20261212095459';
 
 const WARNA_TANGGAL = ['#ff7b29', '#ef4444', '#facc15', '#ffffff'];
 const WARNA_WM = ['#ffffff', '#000000', '#facc15', '#93c5fd'];

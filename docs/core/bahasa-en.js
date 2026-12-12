@@ -2777,4 +2777,13 @@ export const EN = {
   '≤ 200 KB': '≤ 200 KB',
   '≤ 500 KB': '≤ 500 KB',
   '≤ 1 MB': '≤ 1 MB',
+  'Terapkan 4-Sudut': 'Apply 4-Corner',
+  'Reset Sudut': 'Reset Corners',
+  'Seret 4 titik biru ke sudut kertas atau objek miring untuk meluruskannya.': 'Drag the 4 blue points to the corners of a tilted paper or object to straighten it.',
+  'Koreksi perspektif 4-sudut': '4-corner perspective correction',
+  '4-Sudut': '4-Corner',
+  'Perspektif 4-sudut diterapkan': '4-corner perspective applied',
+  'Kirim langsung ke Catatan Hara': 'Send directly to Hara Notes',
+  'Ke Catatan': 'To Notes',
+  'Kirim ke Catatan': 'Send to Notes',
 };
