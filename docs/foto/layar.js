@@ -9,12 +9,12 @@
    - Undo/Redo 60 langkah, Salin/Tempel Resep, Reset, Ekspor Resolusi Penuh,
      & Integrasi 2-Arah dengan Catatan. */
 
-import { esc } from '../core/dom.js?v=20261212162203';
-import { t as tr } from '../core/i18n.js?v=20261212162203';
-import { toast } from '../core/toast.js?v=20261212162203';
-import { cur, kembali } from '../core/router.js?v=20261212162203';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212162203';
-import { simpanBlob } from '../core/blobs.js?v=20261212162203';
+import { esc } from '../core/dom.js?v=20261212165437';
+import { t as tr } from '../core/i18n.js?v=20261212165437';
+import { toast } from '../core/toast.js?v=20261212165437';
+import { cur, kembali } from '../core/router.js?v=20261212165437';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212165437';
+import { simpanBlob } from '../core/blobs.js?v=20261212165437';
 import {
   resepAwal, normalisasiResep, klonResep, adaPerubahanResep,
   keystoneAwal, adaKeystoneAktif, kalibrasiAwal, bwAwal, KALIBRASI_PRESET,
@@ -25,41 +25,45 @@ import {
   buatLapisanTeks, buatTeksDariTemplat, terapkanTemplatKeTeks, normalisasiTitikKurva,
   buatLapisanOverlay, buatMasker, buatGoresanRetouch, buatGoresanLiquify, pilihOffsetHealOtomatis, ringkasResep,
   tabAktifBerisiEdit, resetBagianResep, hitungWhiteBalanceDariRgb,
-} from './logika.js?v=20261212162203';
-import { ambilStikerDenganId } from './stiker.js?v=20261212162203';
+} from './logika.js?v=20261212165437';
+import { ambilStikerDenganId } from './stiker.js?v=20261212165437';
 import {
   GRUP_PRESET, semuaPreset, hapusPresetKustom,
   daftarFavoritPreset, toggleFavoritPreset,
   salinResep, ambilResepTersalin, adaResepTersalin,
   eksporPresetKustomJson, imporPresetKustomJson,
-} from './preset.js?v=20261212162203';
-import { daftarLut, simpanLutDariTeks, hapusLut } from './lut.js?v=20261212162203';
+} from './preset.js?v=20261212165437';
+import { daftarLut, simpanLutDariTeks, hapusLut } from './lut.js?v=20261212165437';
 import {
   muatGambarDariBlob, buatSumberPreview, renderKeKanvas, buatThumbDataUrl,
   ambilHistogramDariKanvas, muatOverlayDataUrl, hitungKotakItem, ambilSampelRgbDasar,
   hitungStatistikReferensiDariBlob, deteksiWarnaLatarDariKanvas,
-} from './mesin.js?v=20261212162203';
-import { bukaDialogPasFoto, bukaDialogCarousel } from './alat-cerdas.js?v=20261212162203';
-import { hitungParadeDanWaveform, rgbKeInfoWarna } from './darkroom-pro.js?v=20261212162203';
+} from './mesin.js?v=20261212165437';
+import { bukaDialogPasFoto, bukaDialogCarousel } from './alat-cerdas.js?v=20261212165437';
+import { hitungParadeDanWaveform, rgbKeInfoWarna } from './darkroom-pro.js?v=20261212165437';
 import {
   kanvasKeLokalLapisan, buatDataUrlBentukVektor, buatDataUrlQrCode,
   inisialisasiFontKustom, simpanFontKustom, ratakanItem6Arah, hitungSnapPosisi,
   adalahJenisMockup,
-} from './desain-pro.js?v=20261212162203';
-import { bacaExifDariBlob } from './exif.js?v=20261212162203';
-import * as P from './simpan.js?v=20261212162203';
-import { bukaDialogEkspor, bukaDialogSimpanPreset, tutupDialogFoto } from './panel-ekspor.js?v=20261212162203';
+} from './desain-pro.js?v=20261212165437';
+import {
+  nomorLangkahBerikutnya, deteksiSudutHorizon,
+  bukaDialogStitcher, bukaDialogRiwayatSnapshot,
+} from './produksi-pro.js?v=20261212165437';
+import { bacaExifDariBlob } from './exif.js?v=20261212165437';
+import * as P from './simpan.js?v=20261212165437';
+import { bukaDialogEkspor, bukaDialogSimpanPreset, tutupDialogFoto } from './panel-ekspor.js?v=20261212165437';
 import {
   renderPanelHsl, renderPanelKurva, bangunPathKurvaSvg,
   renderPanelTeks, renderPanelCoret, renderPanelBingkai,
-} from './panel-pro.js?v=20261212162203';
+} from './panel-pro.js?v=20261212165437';
 import {
   renderPanelLapisan, renderPanelMasker, renderPanelRetouch,
-} from './panel-fase3.js?v=20261212162203';
-import { renderPanelEfek, bukaDialogInfoFoto } from './panel-fase4.js?v=20261212162203';
-import { bukaDialogKolase } from './kolase.js?v=20261212162203';
-import { bukaDialogBatch } from './batch.js?v=20261212162203';
-import { ikon } from './ikon.js?v=20261212162203';
+} from './panel-fase3.js?v=20261212165437';
+import { renderPanelEfek, bukaDialogInfoFoto } from './panel-fase4.js?v=20261212165437';
+import { bukaDialogKolase } from './kolase.js?v=20261212165437';
+import { bukaDialogBatch } from './batch.js?v=20261212165437';
+import { ikon } from './ikon.js?v=20261212165437';
 
 /* 14 Tab Alat (Fase 1 + Fase 2 + Fase 3 + Fase 4) */
 const TAB_ALAT = [
@@ -184,6 +188,9 @@ const uiPro = {
   qrBulat: false,
   lapisanMaskerBuka: false,
   lapisanKuasMode: 'hapus',
+  /* Fase 6 Gelombang 4: Multi-Snapshot (A/B/C/D) & History Timeline Visual */
+  snapshots: { A: null, B: null, C: null, D: null },
+  slotLihat: '',
 };
 
 let cacheThumbPreset = new Map();
@@ -233,6 +240,8 @@ function lepasSumberSesi() {
   uiPro.modeKeystone = false;
   uiPro.snapshotA = null;
   uiPro.lihatSnapA = false;
+  uiPro.snapshots = { A: null, B: null, C: null, D: null };
+  uiPro.slotLihat = '';
   uiPro.tampilClipping = false;
   uiPro.inspektorAktif = false;
   uiPro.inspektorWarna = null;
@@ -477,7 +486,10 @@ function renderKanvasSekarang(pakaiDraft = false) {
   const overlayMaskerId = (tabAktif === 'masker' && uiPro.tampilOverlayMasker)
     ? (ambilMaskerAktif()?.id || '')
     : '';
-  const resepAktifRender = (uiPro.lihatSnapA && uiPro.snapshotA) ? uiPro.snapshotA : sesi.resep;
+  const snapSlotAktif = uiPro.slotLihat && uiPro.snapshots?.[uiPro.slotLihat]?.resep
+    ? uiPro.snapshots[uiPro.slotLihat].resep
+    : ((uiPro.lihatSnapA && uiPro.snapshotA) ? uiPro.snapshotA : null);
+  const resepAktifRender = snapSlotAktif || sesi.resep;
   const infoRender = renderKeKanvas(sesi.preview, resepAktifRender, kanvas, {
     abaikanCrop: sedangCrop,
     abaikanKeystone: sedangKeystone,
@@ -489,8 +501,9 @@ function renderKanvasSekarang(pakaiDraft = false) {
   });
   const badgeSnap = document.getElementById('ft-badge-asli');
   if (badgeSnap && !tahanAsli) {
-    if (uiPro.lihatSnapA && uiPro.snapshotA) {
-      badgeSnap.textContent = tr('SNAPSHOT A');
+    if (snapSlotAktif) {
+      const namaSlot = uiPro.slotLihat || 'A';
+      badgeSnap.textContent = `${tr('SNAPSHOT')} ${namaSlot}`;
       badgeSnap.hidden = false;
       badgeSnap.style.display = 'inline-block';
     } else {
@@ -685,10 +698,12 @@ function isiThumbPresetBertahap() {
   rafThumb = requestAnimationFrame(langkah);
 }
 
-function komitResep() {
+function komitResep(labelOpsional = '') {
   if (!sesi) return;
   sesi.resep = normalisasiResep(sesi.resep);
-  sesi.riwayat.dorong(sesi.resep);
+  const tabDef = TAB_ALAT.find(t => t.id === tabAktif);
+  const label = labelOpsional || (tabDef ? tabDef.label : 'Edit');
+  sesi.riwayat.dorong(sesi.resep, label);
   perbaruiTombolRiwayat();
   segarkanIndikatorTab();
   jadwalkanSimpanProyek();
@@ -748,6 +763,9 @@ function renderBerandaHtml() {
         </button>
         <button type="button" class="ft-btn-sekunder ft-btn-besar" data-ft-aksi="photobooth">
           ${ikon('bingkai')} ${tr('Photobooth')}
+        </button>
+        <button type="button" class="ft-btn-sekunder ft-btn-besar" data-ft-aksi="stitcher">
+          ${ikon('kolase')} ${tr('Gabung Panjang')}
         </button>
         <button type="button" class="ft-btn-sekunder ft-btn-besar" data-ft-aksi="batch">
           ${ikon('batch')} ${tr('Batch Edit')}
@@ -927,6 +945,7 @@ function renderPanelPotong() {
       <button type="button" class="ft-tombol-mini" data-ft-crop-aksi="rot-kanan" aria-label="${tr('Putar kanan 90°')}">${ikon('rotKanan')}<span>+90°</span></button>
       <button type="button" class="ft-tombol-mini${r.balikH ? ' on' : ''}" data-ft-crop-aksi="balik-h" aria-pressed="${r.balikH}">${ikon('balikH')}<span>${tr('Balik H')}</span></button>
       <button type="button" class="ft-tombol-mini${r.balikV ? ' on' : ''}" data-ft-crop-aksi="balik-v" aria-pressed="${r.balikV}">${ikon('balikV')}<span>${tr('Balik V')}</span></button>
+      <button type="button" class="ft-tombol-mini" data-ft-crop-aksi="auto-lurus" title="${tr('Deteksi horizon & luruskan otomatis')}">${ikon('auto')}<span>${tr('Auto Lurus')}</span></button>
       <button type="button" class="ft-tombol-mini${ksAktif ? ' on' : ''}" data-ft-crop-aksi="keystone" title="${tr('Koreksi perspektif 4-sudut')}">${ikon('potong')}<span>${tr('4-Sudut')}</span></button>
       <button type="button" class="ft-tombol-mini${scanAktif ? ' on' : ''}" data-ft-crop-aksi="scan-dok" title="${tr('Pindai dokumen anti-bayangan')}">${ikon('auto')}<span>${tr('Pindai')}</span></button>
       ${scanAktif && !sesi.modeCatatan ? `<button type="button" class="ft-tombol-mini on" data-ft-aksi="kirim-catatan" title="${tr('Kirim langsung ke Catatan Hara')}">${ikon('catatan')}<span>${tr('Ke Catatan')}</span></button>` : ''}
@@ -1110,6 +1129,7 @@ function renderEditorHtml() {
         <button type="button" class="ft-btn-ikon" data-ft-aksi="proyek" title="${tr('Proyek & Buka foto lain')}" aria-label="${tr('Proyek & Buka foto lain')}">${ikon('proyek')}</button>
         <button type="button" class="ft-btn-ikon" data-ft-aksi="undo" ${sesi.riwayat.bisaUndo() ? '' : 'disabled'} title="${tr('Urungkan (Ctrl+Z)')}" aria-label="${tr('Urungkan')}">${ikon('undo')}</button>
         <button type="button" class="ft-btn-ikon" data-ft-aksi="redo" ${sesi.riwayat.bisaRedo() ? '' : 'disabled'} title="${tr('Ulangi (Ctrl+Shift+Z)')}" aria-label="${tr('Ulangi')}">${ikon('redo')}</button>
+        <button type="button" class="ft-btn-ikon${uiPro.slotLihat ? ' on' : ''}" data-ft-aksi="riwayat-snap" title="${tr('Riwayat Visual & Snapshot A–D')}" aria-label="${tr('Riwayat & Snapshot A–D')}">${ikon('proyek')}</button>
       </div>
       <div class="ft-topbar-kanan">
         <button type="button" class="ft-btn-ikon${modeSplit ? ' on' : ''}" data-ft-aksi="split" ${sedangCrop ? 'disabled' : ''} title="${tr('Bandingkan Sebelum/Sesudah')}" aria-label="${tr('Bandingkan Sebelum/Sesudah')}" aria-pressed="${modeSplit}">${ikon('banding')}</button>
@@ -1118,6 +1138,7 @@ function renderEditorHtml() {
         <div class="ft-menu-wrap">
           <button type="button" class="ft-btn-ikon${menuAksiTerbuka ? ' on' : ''}" data-ft-aksi="menu" title="${tr('Opsi lainnya')}" aria-label="${tr('Opsi lainnya')}" aria-expanded="${menuAksiTerbuka}">${ikon('lebih')}</button>
           ${menuAksiTerbuka ? `<div class="ft-menu-pop" role="menu">
+            <button type="button" role="menuitem" data-ft-aksi="riwayat-snap">${ikon('proyek')} ${tr('Riwayat & Snapshot A–D')}</button>
             <button type="button" role="menuitem" data-ft-aksi="salin-resep">${ikon('salin')} ${tr('Salin setelan edit')}</button>
             <button type="button" role="menuitem" data-ft-aksi="tempel-resep" ${adaResepTersalin() ? '' : 'disabled'}>${ikon('tempel')} ${tr('Tempel setelan edit')}</button>
             <button type="button" role="menuitem" data-ft-aksi="simpan-snap-a">${ikon('salin')} ${tr('Simpan Snapshot A')}</button>
@@ -1125,6 +1146,7 @@ function renderEditorHtml() {
             <button type="button" role="menuitem" data-ft-aksi="pulih-snap-a">${ikon('undo')} ${tr('Pulihkan Snapshot A')}</button>` : ''}
             <button type="button" role="menuitem" data-ft-aksi="pas-foto">${ikon('kamera')} ${tr('Pembuat Pas Foto')}</button>
             <button type="button" role="menuitem" data-ft-aksi="carousel">${ikon('kolase')} ${tr('Pemecah Carousel')}</button>
+            <button type="button" role="menuitem" data-ft-aksi="stitcher">${ikon('kolase')} ${tr('Gabung Panjang')}</button>
             ${!sesi.modeCatatan ? `<button type="button" role="menuitem" data-ft-aksi="kirim-catatan">${ikon('catatan')} ${tr('Kirim ke Catatan')}</button>` : ''}
             <button type="button" role="menuitem" data-ft-aksi="batch">${ikon('batch')} ${tr('Batch Edit')}</button>
             <button type="button" role="menuitem" data-ft-aksi="kolase">${ikon('kolase')} ${tr('Buat Kolase')}</button>
@@ -1366,10 +1388,10 @@ async function simpanKeCatatanBaru(blob, namaFile) {
   try {
     const idBlob = 'ftimg_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
     await simpanBlob(idBlob, blob);
-    const { newNote, openNote } = await import('../notes/model.js?v=20261212162203');
-    const { state } = await import('../core/store.js?v=20261212162203');
-    const { save } = await import('../core/autosave.js?v=20261212162203');
-    const { makeBlock } = await import('../notes/note-model.js?v=20261212162203');
+    const { newNote, openNote } = await import('../notes/model.js?v=20261212165437');
+    const { state } = await import('../core/store.js?v=20261212165437');
+    const { save } = await import('../core/autosave.js?v=20261212165437');
+    const { makeBlock } = await import('../notes/note-model.js?v=20261212165437');
     const note = newNote();
     const n = state.notes.find(x => x.id === (note?.id || state.openId));
     if (n) {
@@ -2525,6 +2547,17 @@ function onClick(e) {
     else if (a === 'rot-kanan') sesi.resep.rotasi = (sesi.resep.rotasi + 90) % 360;
     else if (a === 'balik-h') sesi.resep.balikH = !sesi.resep.balikH;
     else if (a === 'balik-v') sesi.resep.balikV = !sesi.resep.balikV;
+    else if (a === 'auto-lurus') {
+      const h = deteksiSudutHorizon(sesi.preview);
+      sesi.resep.lurus = h.sudutKoreksi;
+      komitResep('Auto Lurus');
+      gambarUlangPanelSaja();
+      jadwalkanRenderKanvas();
+      toast(h.sudutKoreksi === 0
+        ? tr('Horizon sudah lurus')
+        : `${tr('Auto Lurus')}: ${h.sudutKoreksi > 0 ? '+' : ''}${h.sudutKoreksi}°`);
+      return;
+    }
     else if (a === 'keystone') {
       uiPro.modeKeystone = true;
       if (!sesi.resep.keystone) sesi.resep.keystone = keystoneAwal();
@@ -2741,10 +2774,83 @@ function onClick(e) {
     toast(tr('Match Color dihapus'));
     return;
   }
+  if (k === 'stitcher') {
+    menuAksiTerbuka = false;
+    let gambarAwal = null;
+    if (sesi) {
+      const c = document.createElement('canvas');
+      renderKeKanvas(sesi.asli || sesi.preview, sesi.resep, c, { daftarPreset: semuaPreset() });
+      gambarAwal = c;
+    }
+    bukaDialogStitcher({
+      gambarAwal,
+      onEditHasil: async (blob, nama) => {
+        await bukaBlobKeStudio(blob, { nama });
+      },
+    });
+    return;
+  }
+  if (k === 'riwayat-snap' && sesi) {
+    menuAksiTerbuka = false;
+    bukaDialogRiwayatSnapshot({
+      daftarRiwayat: sesi.riwayat.daftar ? sesi.riwayat.daftar() : [],
+      indeksAktif: sesi.riwayat.indeks ? sesi.riwayat.indeks() : 0,
+      snapshots: uiPro.snapshots,
+      slotLihat: uiPro.slotLihat,
+      onLompatRiwayat: idx => {
+        const res = sesi.riwayat.lompatKe?.(idx);
+        if (res) {
+          sesi.resep = res;
+          uiPro.slotLihat = '';
+          uiPro.lihatSnapA = false;
+          gambarUlangLayar();
+          toast(`${tr('Melompat ke langkah')} #${idx + 1}`);
+        }
+      },
+      onSimpanSlot: slot => {
+        const klon = klonResep(sesi.resep);
+        const tabDef = TAB_ALAT.find(t => t.id === tabAktif);
+        uiPro.snapshots[slot] = { resep: klon, label: tabDef ? tr(tabDef.label) : 'Edit', waktu: Date.now() };
+        if (slot === 'A') uiPro.snapshotA = klon;
+        toast(`${tr('Snapshot')} ${slot} ${tr('tersimpan')}`);
+        gambarUlangLayar();
+      },
+      onLihatSlot: slot => {
+        if (uiPro.slotLihat === slot) {
+          uiPro.slotLihat = '';
+          uiPro.lihatSnapA = false;
+        } else if (uiPro.snapshots[slot]) {
+          uiPro.slotLihat = slot;
+          uiPro.lihatSnapA = slot === 'A';
+        }
+        gambarUlangLayar();
+      },
+      onTerapkanSlot: slot => {
+        const ent = uiPro.snapshots[slot];
+        if (!ent) return;
+        sesi.resep = klonResep(ent.resep);
+        uiPro.slotLihat = '';
+        uiPro.lihatSnapA = false;
+        komitResep(`Snapshot ${slot}`);
+        gambarUlangLayar();
+        toast(`${tr('Snapshot')} ${slot} ${tr('dipulihkan')}`);
+      },
+      onHapusSlot: slot => {
+        uiPro.snapshots[slot] = null;
+        if (slot === 'A') uiPro.snapshotA = null;
+        if (uiPro.slotLihat === slot) { uiPro.slotLihat = ''; uiPro.lihatSnapA = false; }
+        gambarUlangLayar();
+      },
+    });
+    return;
+  }
   if (k === 'simpan-snap-a' && sesi) {
     menuAksiTerbuka = false;
-    uiPro.snapshotA = klonResep(sesi.resep);
+    const klon = klonResep(sesi.resep);
+    uiPro.snapshotA = klon;
+    uiPro.snapshots.A = { resep: klon, label: tr('Snapshot A'), waktu: Date.now() };
     uiPro.lihatSnapA = false;
+    uiPro.slotLihat = '';
     toast(tr('Snapshot A tersimpan'));
     gambarUlangLayar();
     return;
@@ -2752,6 +2858,7 @@ function onClick(e) {
   if (k === 'toggle-snap-a' && sesi && uiPro.snapshotA) {
     menuAksiTerbuka = false;
     uiPro.lihatSnapA = !uiPro.lihatSnapA;
+    uiPro.slotLihat = uiPro.lihatSnapA ? 'A' : '';
     toast(tr(uiPro.lihatSnapA ? 'Menampilkan Snapshot A' : 'Kembali ke Editan B'));
     gambarUlangLayar();
     return;
@@ -2760,7 +2867,8 @@ function onClick(e) {
     menuAksiTerbuka = false;
     sesi.resep = klonResep(uiPro.snapshotA);
     uiPro.lihatSnapA = false;
-    komitResep();
+    uiPro.slotLihat = '';
+    komitResep('Snapshot A');
     toast(tr('Snapshot A dipulihkan'));
     gambarUlangLayar();
     return;
@@ -3104,7 +3212,11 @@ function onInput(e) {
     } else if (k === 'kuat') {
       uiPro.sensorKuat = v;
       const b = document.querySelector('[data-ft-val-ckuat]');
-      if (b) b.textContent = `${v}%`;
+      if (b) {
+        b.textContent = uiPro.coretAlat === 'loupe'
+          ? `${(2 + (v / 100) * 2).toFixed(1)}×`
+          : `${v}%`;
+      }
     } else if (k === 'opasitas') {
       uiPro.coretOpasitas = v;
       const b = document.querySelector('[data-ft-val-copas]');
@@ -3712,6 +3824,24 @@ function onPointerDown(e) {
         return;
       }
       const alat = uiPro.coretAlat || 'kuas';
+      if (alat === 'langkah') {
+        const nomor = nomorLangkahBerikutnya(sesi.resep.goresan);
+        sesi.resep.goresan.push({
+          id: 'g_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+          jenis: 'langkah',
+          mode: 'kotak',
+          warna: uiPro.coretWarna || '#ef4444',
+          tebal: Math.max(14, uiPro.coretTebal || 18),
+          opasitas: uiPro.coretOpasitas || 100,
+          kuat: 60,
+          nomor,
+          x1: pos.x, y1: pos.y, x2: pos.x, y2: pos.y,
+        });
+        komitResep('Nomor Langkah');
+        gambarUlangPanelSaja();
+        jadwalkanRenderKanvas();
+        return;
+      }
       const adalahSensor = alat === 'sensor-mosaic' || alat === 'sensor-blur';
       const modeBentuk = !adalahSensor ? (alat === 'kuas' ? 'kuas' : 'kotak') : (uiPro.sensorMode || 'kotak');
       const baru = {

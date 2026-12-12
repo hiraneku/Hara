@@ -15,23 +15,24 @@ import {
   bangunLutGabunganKurva, hslKeRgb, hitungGeometriBingkai, ekstrakPaletWarna,
   daftarSlotScrapbook, maskerPunyaEdit, adaEfekAktif, adaWatermarkAktif,
   adaKeystoneAktif, adaLensaAktif, jepit,
-} from './logika.js?v=20261212162203';
-import { semuaPreset } from './preset.js?v=20261212162203';
-import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261212162203';
+} from './logika.js?v=20261212165437';
+import { semuaPreset } from './preset.js?v=20261212165437';
+import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261212165437';
 import {
   hitungStatistikLab, terapkanMatchColorData, terapkanChromaKeyData,
   terapkanScanDokumenData, deteksiWarnaTepiHex, terapkanKeystoneKeKanvas,
-} from './alat-cerdas.js?v=20261212162203';
+} from './alat-cerdas.js?v=20261212165437';
 import {
   terapkanDehazeData, terapkanDenoiseBilateralData, terapkanSharpenProData,
   terapkanDistorsiLensaKeKanvas, terapkanDefringeData, terapkanOverlayClippingData,
   parseHexRgb, hitungBobotMaskerRentang, terapkanRetouchProData, terapkanLiquifyKeKanvas,
-} from './darkroom-pro.js?v=20261212162203';
+} from './darkroom-pro.js?v=20261212165437';
 import {
   adaMaskerLapisan, buatKanvasLapisanBermasker,
   adalahJenisMockup, gambarLatarMeshNoise, gambarMockupBingkai,
   gambarOutpaintFill, cariFontKustom,
-} from './desain-pro.js?v=20261212162203';
+} from './desain-pro.js?v=20261212165437';
+import { gambarAnotasiModern } from './produksi-pro.js?v=20261212165437';
 
 export const MAKS_PREVIEW_SISI = 1440;
 export const MAKS_DRAFT_SISI = 640;
@@ -676,6 +677,12 @@ function gambarGoresan(kanvas, daftarGoresan) {
   for (const g of daftarGoresan) {
     ctx.save();
     ctx.globalAlpha = jepit((g.opasitas ?? 100) / 100, 0.1, 1);
+
+    if (g.jenis === 'loupe' || g.jenis === 'spotlight' || g.jenis === 'langkah') {
+      gambarAnotasiModern(kanvas, g, ctx, skalaTebal);
+      ctx.restore();
+      continue;
+    }
 
     if (g.jenis === 'sensor-mosaic' || g.jenis === 'sensor-blur') {
       const buram = buatKanvasSensor(kanvas, g.jenis, g.kuat);

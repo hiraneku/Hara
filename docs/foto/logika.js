@@ -710,7 +710,10 @@ export function terapkanTemplatKeTeks(item, templatId) {
   return normalisasiSatuTeks({ ...item, ...tpl.gaya, id: item.id, isi: item.isi, x: item.x, y: item.y, rotasi: item.rotasi });
 }
 
-const JENIS_GORESAN = new Set(['kuas', 'panah', 'kotak', 'lingkaran', 'sensor-mosaic', 'sensor-blur']);
+const JENIS_GORESAN = new Set([
+  'kuas', 'panah', 'kotak', 'lingkaran', 'sensor-mosaic', 'sensor-blur',
+  'loupe', 'spotlight', 'langkah',
+]);
 
 export function normalisasiGoresan(arr) {
   if (!Array.isArray(arr)) return [];
@@ -727,6 +730,9 @@ export function normalisasiGoresan(arr) {
       mode: g.mode === 'kuas' ? 'kuas' : 'kotak',
       isi: !!g.isi,
     };
+    if (g.jenis === 'langkah') {
+      item.nomor = Math.max(1, Math.round(jepit(g.nomor ?? 1, 1, 99)));
+    }
     if (g.jenis === 'kuas' || ((g.jenis === 'sensor-mosaic' || g.jenis === 'sensor-blur') && item.mode === 'kuas')) {
       const pts = Array.isArray(g.titik)
         ? g.titik
@@ -2053,35 +2059,42 @@ export function hitungAutoCahaya(hist) {
 
 export function buatRiwayat(awal = resepAwal(), maks = 60) {
   const batas = Math.max(5, Math.round(maks) || 60);
-  let tumpukan = [klonResep(awal)];
+  let tumpukan = [{ resep: klonResep(awal), label: 'Awal', waktu: Date.now() }];
   let indeks = 0;
   return {
-    sekarang: () => klonResep(tumpukan[indeks]),
+    sekarang: () => klonResep(tumpukan[indeks].resep),
     bisaUndo: () => indeks > 0,
     bisaRedo: () => indeks < tumpukan.length - 1,
     jumlah: () => tumpukan.length,
     indeks: () => indeks,
-    dorong(resepBaru) {
+    daftar: () => tumpukan.map((e, i) => ({ indeks: i, label: e.label, waktu: e.waktu })),
+    dorong(resepBaru, label = 'Edit') {
       const bersih = klonResep(resepBaru);
-      if (JSON.stringify(bersih) === JSON.stringify(tumpukan[indeks])) return false;
+      if (JSON.stringify(bersih) === JSON.stringify(tumpukan[indeks].resep)) return false;
       tumpukan = tumpukan.slice(0, indeks + 1);
-      tumpukan.push(bersih);
+      tumpukan.push({ resep: bersih, label: String(label || 'Edit').slice(0, 36), waktu: Date.now() });
       if (tumpukan.length > batas) tumpukan.shift();
       indeks = tumpukan.length - 1;
       return true;
     },
+    lompatKe(targetIdx) {
+      const i = Math.round(Number(targetIdx));
+      if (!Number.isFinite(i) || i < 0 || i >= tumpukan.length) return null;
+      indeks = i;
+      return klonResep(tumpukan[indeks].resep);
+    },
     undo() {
       if (indeks <= 0) return null;
       indeks--;
-      return klonResep(tumpukan[indeks]);
+      return klonResep(tumpukan[indeks].resep);
     },
     redo() {
       if (indeks >= tumpukan.length - 1) return null;
       indeks++;
-      return klonResep(tumpukan[indeks]);
+      return klonResep(tumpukan[indeks].resep);
     },
-    reset(resepBaru = resepAwal()) {
-      tumpukan = [klonResep(resepBaru)];
+    reset(resepBaru = resepAwal(), label = 'Awal') {
+      tumpukan = [{ resep: klonResep(resepBaru), label, waktu: Date.now() }];
       indeks = 0;
     },
   };

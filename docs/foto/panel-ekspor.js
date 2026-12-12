@@ -1,13 +1,16 @@
 /* Dialog Ekspor Resolusi Penuh & Dialog Simpan Preset Kustom untuk Studio Foto. */
 
-import { esc } from '../core/dom.js?v=20261212162203';
-import { t as tr } from '../core/i18n.js?v=20261212162203';
-import { toast } from '../core/toast.js?v=20261212162203';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212162203';
-import { dimensiOutput, namaBerkasEkspor } from './logika.js?v=20261212162203';
-import { eksporGambar } from './mesin.js?v=20261212162203';
-import { simpanPresetKustom } from './preset.js?v=20261212162203';
-import { ikon } from './ikon.js?v=20261212162203';
+import { esc } from '../core/dom.js?v=20261212165437';
+import { t as tr } from '../core/i18n.js?v=20261212165437';
+import { toast } from '../core/toast.js?v=20261212165437';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212165437';
+import { dimensiOutput, namaBerkasEkspor, resepAwal } from './logika.js?v=20261212165437';
+import { eksporGambar, renderKeKanvas } from './mesin.js?v=20261212165437';
+import {
+  bangunTeksCubeLut, renderBeforeAfterKeKanvas, bukaDialogPdfMultiHalaman,
+} from './produksi-pro.js?v=20261212165437';
+import { simpanPresetKustom } from './preset.js?v=20261212165437';
+import { ikon } from './ikon.js?v=20261212165437';
 
 const UKURAN_OPSI = [
   { nilai: 0,    label: 'Asli' },
@@ -101,6 +104,15 @@ export function bukaDialogEkspor({ sumberAsli, lebarAsli, tinggiAsli, nama, rese
           </div>
         </div>
 
+        <div class="ft-blok">
+          <div class="ft-blok-judul">${tr('Ekspor Pro (Offline)')}</div>
+          <div class="ft-chip-baris">
+            <button type="button" class="ft-chip ft-chip-aksen" data-ft-ekspor-pro="before-after"${sedangProses ? ' disabled' : ''}>${tr('Before / After')}</button>
+            <button type="button" class="ft-chip ft-chip-aksen" data-ft-ekspor-pro="cube"${sedangProses ? ' disabled' : ''}>${tr('Ekspor .CUBE LUT')}</button>
+            <button type="button" class="ft-chip ft-chip-aksen" data-ft-ekspor-pro="pdf"${sedangProses ? ' disabled' : ''}>${tr('PDF Multi-Halaman')}</button>
+          </div>
+        </div>
+
         <p class="ft-catatan-kecil">${tr('Metadata lokasi & EXIF otomatis dibersihkan saat ekspor.')}</p>
       </div>
       <div class="ft-modal-kaki">
@@ -172,7 +184,59 @@ export function bukaDialogEkspor({ sumberAsli, lebarAsli, tinggiAsli, nama, rese
     const tkb = e.target.closest('[data-ft-targetkb]');
     if (tkb) { targetKb = Number(tkb.dataset.ftTargetkb) || 0; renderIsi(); return; }
     const aks = e.target.closest('[data-ft-ekspor]');
-    if (aks) jalankanEkspor(aks.dataset.ftEkspor);
+    if (aks) { jalankanEkspor(aks.dataset.ftEkspor); return; }
+    const pro = e.target.closest('[data-ft-ekspor-pro]');
+    if (pro && !sedangProses) {
+      const jenis = pro.dataset.ftEksporPro;
+      const dasar = String(nama || 'hara-foto').replace(/\.[^.]+$/, '');
+      if (jenis === 'cube') {
+        const teks = bangunTeksCubeLut(resep, { ukuran: 17, judul: dasar });
+        const blob = new Blob([teks], { type: 'text/plain;charset=utf-8' });
+        simpanBerkasPerangkat(`${dasar}-lut.cube`, blob, 'text/plain').then(() => {
+          toast(tr('3D LUT .CUBE berhasil diekspor'));
+        });
+      } else if (jenis === 'before-after') {
+        sedangProses = true;
+        renderIsi();
+        try {
+          const cSbl = document.createElement('canvas');
+          const cSsd = document.createElement('canvas');
+          const resepPolos = {
+            ...resepAwal(),
+            rotasi: resep.rotasi, balikH: resep.balikH, balikV: resep.balikV,
+            lurus: resep.lurus, crop: resep.crop,
+            perspektifH: resep.perspektifH, perspektifV: resep.perspektifV,
+            keystone: resep.keystone,
+          };
+          renderKeKanvas(sumberAsli, resepPolos, cSbl, { maksSisi: maksSisi || 1600 });
+          renderKeKanvas(sumberAsli, resep, cSsd, { maksSisi: maksSisi || 1600 });
+          const gab = renderBeforeAfterKeKanvas(cSbl, cSsd, {
+            mode: 'berdampingan',
+            labelSebelum: tr('Sebelum'),
+            labelSesudah: tr('Sesudah'),
+          });
+          gab.toBlob(async blob => {
+            sedangProses = false;
+            if (blob) {
+              await simpanBerkasPerangkat(`${dasar}-before-after.jpg`, blob, 'image/jpeg');
+              toast(tr('Gambar Before/After disimpan'));
+              tutupDialogFoto();
+            } else {
+              renderIsi();
+            }
+          }, 'image/jpeg', 0.92);
+        } catch {
+          sedangProses = false;
+          toast(tr('Gagal mengekspor foto'));
+          renderIsi();
+        }
+      } else if (jenis === 'pdf') {
+        const cHal = document.createElement('canvas');
+        renderKeKanvas(sumberAsli, resep, cHal, { maksSisi: 1800 });
+        tutupDialogFoto();
+        bukaDialogPdfMultiHalaman({ kanvasAwal: cHal, namaAwal: dasar });
+      }
+    }
   });
 
   modal.addEventListener('input', e => {

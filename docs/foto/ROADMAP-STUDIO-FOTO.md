@@ -137,7 +137,7 @@ Dokumen rencana pengembangan modul **Studio Foto** (`docs/foto/`) — pengedit g
 | **F6.13** | **Bentuk Vektor Kustom & Generator QR Code Offline** | Bentuk vektor terukur (badge, bintang, pil, garis, panah kaligrafi) + pembuat QR Code SVG 100% offline. |
 | **F6.14** | **Impor Font Lokal (`.ttf`/`.otf`/`.woff2`) & Alignment Pro** | Muat font perangkat via `FontFace` API, duplikasi layer cepat, perataan 6-arah, dan *snap guide* antar-lapisan. |
 
-### Gelombang 4 — Anotasi, Produksi, & Alur Kerja Pro *(Direncanakan)*
+### Gelombang 4 — Anotasi, Produksi, & Alur Kerja Pro *(Selesai)*
 
 | Kode | Fitur | Ringkasan |
 |---|---|---|

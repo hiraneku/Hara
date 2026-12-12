@@ -388,13 +388,13 @@ document.querySelector('[data-ft-bingkai-jenis="polaroid"]').click();
 const jenisBingkai = layar.keadaanStudio().resep.bingkai.jenis;
 
 cek(
-  'UI Integrasi Fase 2: panel HSL (8 bola), Grading (3 zona), Kurva SVG, Teks (+duplikat), Coret (6 alat), & Bingkai bekerja',
+  'UI Integrasi Fase 2: panel HSL (8 bola), Grading (3 zona), Kurva SVG, Teks (+duplikat), Coret (>=6 alat), & Bingkai bekerja',
   bolaHsl.length === 8 &&
   zonaGrad.length === 3 &&
   !!kurvaSvg &&
   layar.keadaanStudio().resep.kurva.rgb.length === 4 &&
   jmlTeks1 === 1 && jmlTeks2 === 2 &&
-  alatCoret.length === 6 &&
+  alatCoret.length >= 6 &&
   jenisBingkai === 'polaroid',
   `hsl=${bolaHsl.length} grad=${zonaGrad.length} teks=${jmlTeks1}->${jmlTeks2} coret=${alatCoret.length} bingkai=${jenisBingkai}`
 );

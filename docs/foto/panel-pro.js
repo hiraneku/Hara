@@ -5,17 +5,17 @@
    - F2.5: Coretan, Bentuk, & Sensor Privasi (Kuas, Panah, Kotak, Lingkaran, Mosaic, Blur)
    - F2.6: Bingkai Estetik (Polos, Polaroid + Caption, Feed 1:1/4:5/16:9/9:16, Latar Buram) */
 
-import { esc } from '../core/dom.js?v=20261212162203';
-import { t as tr } from '../core/i18n.js?v=20261212162203';
+import { esc } from '../core/dom.js?v=20261212165437';
+import { t as tr } from '../core/i18n.js?v=20261212165437';
 import {
   HSL_SALURAN, FONT_TEKS, BINGKAI_JENIS, GRADIEN_BINGKAI, KURVA_PRESET,
   GRADIEN_TEKS, TEMPLAT_TEKS, KALIBRASI_PRESET, BW_TONING_OPSI,
   bangunLutKurva, warnaDariHue, kurvaAdalahIdentitas,
-} from './logika.js?v=20261212162203';
+} from './logika.js?v=20261212165437';
 import {
   MESH_BINGKAI, OUTPAINT_MODE, adalahJenisMockup, muatDaftarFontKustom,
-} from './desain-pro.js?v=20261212162203';
-import { ikon } from './ikon.js?v=20261212162203';
+} from './desain-pro.js?v=20261212165437';
+import { ikon } from './ikon.js?v=20261212165437';
 
 const RATA_6_TEKS = [
   { id: 'kiri',     label: 'Kiri' },
@@ -320,11 +320,20 @@ export function renderPanelTeks(resep, ui) {
   </div>`;
 }
 
-/* ── F2.5: Panel Coretan, Bentuk, & Sensor Privasi (Blur/Mosaic) ── */
+/* ── F2.5 + F6.15: Panel Coretan, Bentuk, Sensor Privasi, & Anotasi Modern (Loupe/Spotlight/Nomor Langkah) ── */
 export function renderPanelCoret(resep, ui) {
   const alat = ui.coretAlat || 'kuas';
   const adalahSensor = alat === 'sensor-mosaic' || alat === 'sensor-blur';
+  const adalahLoupe = alat === 'loupe';
+  const adalahSpot = alat === 'spotlight';
+  const adalahLangkah = alat === 'langkah';
   const jumlah = (resep.goresan || []).length;
+  const pakaiKuat = adalahSensor || adalahLoupe || adalahSpot;
+  const labelKuat = adalahLoupe
+    ? `${tr('Pembesaran')} <b data-ft-val-ckuat>${(2 + ((ui.sensorKuat ?? 50) / 100) * 2).toFixed(1)}×</b>`
+    : (adalahSpot
+      ? `${tr('Gelap sekitar')} <b data-ft-val-ckuat>${ui.sensorKuat || 65}%</b>`
+      : `${tr('Kekuatan sensor')} <b data-ft-val-ckuat>${ui.sensorKuat || 60}%</b>`);
 
   return `<div class="ft-panel-isi">
     <div class="ft-strip-chip">
@@ -333,6 +342,9 @@ export function renderPanelCoret(resep, ui) {
         { id: 'panah',         label: 'Panah',     ik: 'panah' },
         { id: 'kotak',         label: 'Kotak',     ik: 'kotak' },
         { id: 'lingkaran',     label: 'Lingkaran', ik: 'lingkaran' },
+        { id: 'loupe',         label: 'Loupe',     ik: 'zoomIn' },
+        { id: 'spotlight',     label: 'Spotlight', ik: 'cahaya' },
+        { id: 'langkah',       label: 'Nomor ①',   ik: 'tambah' },
         { id: 'sensor-mosaic', label: 'Mosaic',    ik: 'mosaic' },
         { id: 'sensor-blur',   label: 'Blur',      ik: 'blur' },
       ].map(a => `<button type="button" class="ft-pill${alat === a.id ? ' on' : ''}" data-ft-coret-alat="${a.id}">${ikon(a.ik)} ${tr(a.label)}</button>`).join('')}
@@ -353,17 +365,20 @@ export function renderPanelCoret(resep, ui) {
 
     <div class="ft-grid-slider-2">
       <label class="ft-mini-sl">
-        <span>${tr('Ketebalan')} <b data-ft-val-ctebal>${ui.coretTebal || 12}</b></span>
+        <span>${tr(adalahLangkah ? 'Ukuran lencana' : 'Ketebalan')} <b data-ft-val-ctebal>${ui.coretTebal || 12}</b></span>
         <input class="ft-slider" type="range" data-ft-coret-sl="tebal" min="2" max="60" step="1" value="${ui.coretTebal || 12}">
       </label>
-      ${adalahSensor ? `<label class="ft-mini-sl">
-        <span>${tr('Kekuatan sensor')} <b data-ft-val-ckuat>${ui.sensorKuat || 60}%</b></span>
+      ${pakaiKuat ? `<label class="ft-mini-sl">
+        <span>${labelKuat}</span>
         <input class="ft-slider" type="range" data-ft-coret-sl="kuat" min="15" max="100" step="1" value="${ui.sensorKuat || 60}">
       </label>` : `<label class="ft-mini-sl">
         <span>${tr('Opasitas')} <b data-ft-val-copas>${ui.coretOpasitas || 100}%</b></span>
         <input class="ft-slider" type="range" data-ft-coret-sl="opasitas" min="15" max="100" step="1" value="${ui.coretOpasitas || 100}">
       </label>`}
     </div>
+    ${adalahLoupe ? `<small class="ft-kurva-tip">${tr('Seret di foto untuk menggambar kaca pembesar 2×–4× pada detail penting.')}</small>` : ''}
+    ${adalahSpot ? `<small class="ft-kurva-tip">${tr('Seret di foto untuk menyorot area penting sambil meredupkan sekelilingnya.')}</small>` : ''}
+    ${adalahLangkah ? `<small class="ft-kurva-tip">${tr('Ketuk titik di foto untuk menempel nomor langkah otomatis ① ② ③…')}</small>` : ''}
   </div>`;
 }
 

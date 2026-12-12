@@ -2,15 +2,15 @@
    Memungkinkan menerapkan resep studio saat ini atau preset pilihan ke 2–20 foto sekaligus,
    lalu mengekspor/mengunduh semuanya secara berurutan atau menyimpannya ke Galeri Proyek. */
 
-import { esc } from '../core/dom.js?v=20261212162203';
-import { t as tr } from '../core/i18n.js?v=20261212162203';
-import { toast } from '../core/toast.js?v=20261212162203';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212162203';
-import { resepAwal, normalisasiResep, namaBerkasEkspor } from './logika.js?v=20261212162203';
-import { semuaPreset } from './preset.js?v=20261212162203';
-import { muatGambarDariBlob, eksporGambar, buatThumbDataUrl, buatSumberPreview } from './mesin.js?v=20261212162203';
-import * as P from './simpan.js?v=20261212162203';
-import { ikon } from './ikon.js?v=20261212162203';
+import { esc } from '../core/dom.js?v=20261212165437';
+import { t as tr } from '../core/i18n.js?v=20261212165437';
+import { toast } from '../core/toast.js?v=20261212165437';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212165437';
+import { resepAwal, normalisasiResep, namaBerkasEkspor } from './logika.js?v=20261212165437';
+import { semuaPreset } from './preset.js?v=20261212165437';
+import { muatGambarDariBlob, eksporGambar, buatThumbDataUrl, buatSumberPreview } from './mesin.js?v=20261212165437';
+import * as P from './simpan.js?v=20261212165437';
+import { ikon } from './ikon.js?v=20261212165437';
 
 const MAKS_BATCH = 20;
 
