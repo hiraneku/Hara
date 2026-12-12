@@ -13,10 +13,14 @@ import {
   normalisasiResep, dimensiSetelahRotasi, skalaAutoLurus, dimensiOutput,
   gabungParameterEfektif, terapkanWarnaPiksel, hitungHistogram,
   bangunLutGabunganKurva, hslKeRgb, hitungGeometriBingkai, ekstrakPaletWarna,
-  maskerPunyaEdit, adaEfekAktif, adaWatermarkAktif, jepit,
-} from './logika.js?v=20261212075124';
-import { semuaPreset } from './preset.js?v=20261212075124';
-import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261212075124';
+  daftarSlotScrapbook, maskerPunyaEdit, adaEfekAktif, adaWatermarkAktif, jepit,
+} from './logika.js?v=20261212080826';
+import { semuaPreset } from './preset.js?v=20261212080826';
+import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261212080826';
+import {
+  hitungStatistikLab, terapkanMatchColorData, terapkanChromaKeyData,
+  terapkanScanDokumenData, deteksiWarnaTepiHex,
+} from './alat-cerdas.js?v=20261212080826';
 
 export const MAKS_PREVIEW_SISI = 1440;
 export const MAKS_DRAFT_SISI = 640;
@@ -2205,8 +2209,72 @@ function terapkanDebuFilm(kanvas, efek) {
   ctx.restore();
 }
 
+function terapkanScanDokumen(kanvas, efek) {
+  if (!efek || !efek.scanDokumen || efek.scanDokumen === 'tanpa') return;
+  const ctx = kanvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return;
+  const w = kanvas.width, h = kanvas.height;
+  let img;
+  try { img = ctx.getImageData(0, 0, w, h); } catch { return; }
+  terapkanScanDokumenData(img.data, w, h, efek.scanDokumen, boxBlurPisah);
+  ctx.putImageData(img, 0, 0);
+}
+
+function terapkanMatchColor(kanvas, efek) {
+  if (!efek || !efek.matchStat || (efek.matchKuat ?? 0) <= 0) return;
+  const ctx = kanvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return;
+  const w = kanvas.width, h = kanvas.height;
+  let img;
+  try { img = ctx.getImageData(0, 0, w, h); } catch { return; }
+  terapkanMatchColorData(img.data, efek.matchStat, (efek.matchKuat ?? 80) / 100);
+  ctx.putImageData(img, 0, 0);
+}
+
+function terapkanChromaKey(kanvas, efek) {
+  if (!efek || !efek.chromaAktif) return;
+  const ctx = kanvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return;
+  const w = kanvas.width, h = kanvas.height;
+  let img;
+  try { img = ctx.getImageData(0, 0, w, h); } catch { return; }
+  terapkanChromaKeyData(img.data, efek.chromaTarget || '#ffffff', efek.chromaToleransi ?? 34, efek.chromaGanti || 'transparan');
+  ctx.putImageData(img, 0, 0);
+}
+
+export async function hitungStatistikReferensiDariBlob(blob) {
+  const loaded = await muatGambarDariBlob(blob);
+  try {
+    const c = document.createElement('canvas');
+    const sc = Math.min(1, 240 / Math.max(loaded.lebar, loaded.tinggi));
+    c.width = Math.max(8, Math.round(loaded.lebar * sc));
+    c.height = Math.max(8, Math.round(loaded.tinggi * sc));
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.drawImage(loaded.asli, 0, 0, c.width, c.height);
+    const rgba = ctx.getImageData(0, 0, c.width, c.height).data;
+    return hitungStatistikLab(rgba);
+  } finally {
+    try { URL.revokeObjectURL(loaded.url); } catch {}
+  }
+}
+
+export function deteksiWarnaLatarDariKanvas(kanvas) {
+  if (!kanvas) return '#ffffff';
+  const ctx = kanvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return '#ffffff';
+  try {
+    const img = ctx.getImageData(0, 0, kanvas.width, kanvas.height);
+    return deteksiWarnaTepiHex(img.data, kanvas.width, kanvas.height);
+  } catch {
+    return '#ffffff';
+  }
+}
+
 function terapkanEfekOptik(kanvas, efek) {
   if (!adaEfekAktif(efek)) return;
+  terapkanMatchColor(kanvas, efek);
+  terapkanScanDokumen(kanvas, efek);
   terapkanCermin(kanvas, efek.cermin);
   terapkanColorPop(kanvas, efek);
   terapkanGayaArtistik(kanvas, efek);
@@ -2216,6 +2284,7 @@ function terapkanEfekOptik(kanvas, efek) {
   terapkanLightLeak(kanvas, efek);
   terapkanRainbowFlare(kanvas, efek);
   terapkanDebuFilm(kanvas, efek);
+  terapkanChromaKey(kanvas, efek);
   gambarStempelTanggal(kanvas, efek);
 }
 
@@ -2523,12 +2592,165 @@ export function renderKolaseKeKanvas(gambarList, selList, targetCanvas, opsi = {
   return { w: lebar, h: tinggi };
 }
 
+/* ── F5.9: Render Photobooth Strip 4-Pose (Life4Cuts) & Freestyle Scrapbook ── */
+export function renderPhotoboothKeKanvas(gambarList, kanvasOut, opsi = {}) {
+  const jumlah = jepit(Math.max(3, Math.min(4, gambarList.length || 4)), 3, 4);
+  const w = Math.max(180, Math.round(opsi.lebar || 600));
+  const h = Math.max(480, Math.round(opsi.tinggi || 1800));
+  const latar = opsi.latar || '#ffffff';
+  const judul = (opsi.judul || 'HARA 4CUTS').trim();
+  const sub = (opsi.sub || new Date().toISOString().slice(0, 10).replace(/-/g, '.')).trim();
+  const sudut = Math.max(0, Math.round(opsi.sudut ?? 12));
+
+  kanvasOut.width = w;
+  kanvasOut.height = h;
+  const ctx = kanvasOut.getContext('2d');
+  if (!ctx) return { w, h };
+
+  ctx.fillStyle = latar;
+  ctx.fillRect(0, 0, w, h);
+
+  const padX = Math.round(w * 0.068);
+  const padAtas = Math.round(w * 0.068);
+  const footerH = Math.round(h * 0.125);
+  const gap = Math.max(6, Math.round(opsi.celah ?? (w * 0.03)));
+  const slotW = w - padX * 2;
+  const tersediaH = h - padAtas - footerH - gap * (jumlah - 1);
+  const slotH = Math.max(40, Math.floor(tersediaH / jumlah));
+
+  for (let i = 0; i < jumlah; i++) {
+    const x = padX;
+    const y = padAtas + i * (slotH + gap);
+    ctx.save();
+    if (sudut > 0) {
+      gambarRectBulat(ctx, x, y, slotW, slotH, sudut);
+      ctx.clip();
+    } else {
+      ctx.beginPath();
+      ctx.rect(x, y, slotW, slotH);
+      ctx.clip();
+    }
+    const img = gambarList[i];
+    if (img) {
+      const { w: iw, h: ih } = ukuranSumber(img);
+      const sc = Math.max(slotW / iw, slotH / ih);
+      const dw = iw * sc, dh = ih * sc;
+      ctx.drawImage(img, x + (slotW - dw) / 2, y + (slotH - dh) / 2, dw, dh);
+    } else {
+      ctx.fillStyle = '#242936';
+      ctx.fillRect(x, y, slotW, slotH);
+    }
+    ctx.restore();
+  }
+
+  /* Teks footer ala Life4Cuts */
+  const gelap = /^#(0|1|2|3)/i.test(latar.trim());
+  const warnaTeks = gelap ? '#f4f4f5' : '#18181b';
+  const warnaSub = gelap ? 'rgba(244,244,245,0.68)' : 'rgba(24,24,27,0.58)';
+  const yFooter = h - footerH * 0.54;
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = warnaTeks;
+  ctx.font = `800 ${Math.max(12, Math.round(w * 0.056))}px Inter, system-ui, sans-serif`;
+  gambarTeksBerjarak(ctx, judul.toUpperCase(), w / 2, yFooter - footerH * 0.1, Math.max(1.5, w * 0.006), false);
+  ctx.fillStyle = warnaSub;
+  ctx.font = `500 ${Math.max(9, Math.round(w * 0.028))}px "JetBrains Mono", ui-monospace, monospace`;
+  ctx.fillText(sub, w / 2, yFooter + footerH * 0.22);
+  ctx.restore();
+
+  return { w, h };
+}
+
+export function renderScrapbookKeKanvas(gambarList, kanvasOut, opsi = {}) {
+  const w = Math.max(200, Math.round(opsi.lebar || 1440));
+  const h = Math.max(200, Math.round(opsi.tinggi || 1440));
+  const latar = opsi.latar || '#f5efe6';
+  const seed = opsi.seed || 1;
+  const slots = daftarSlotScrapbook(Math.max(2, gambarList.length || 2), seed);
+
+  kanvasOut.width = w;
+  kanvasOut.height = h;
+  const ctx = kanvasOut.getContext('2d');
+  if (!ctx) return { w, h };
+
+  ctx.fillStyle = latar;
+  ctx.fillRect(0, 0, w, h);
+
+  const pitaWarna = ['rgba(244,114,182,0.58)', 'rgba(251,191,36,0.58)', 'rgba(96,165,250,0.58)', 'rgba(52,211,153,0.58)'];
+
+  for (let i = 0; i < slots.length; i++) {
+    const s = slots[i];
+    const cardW = Math.round(w * s.w);
+    const cardH = Math.round(cardW * 1.12);
+    const pad = Math.max(6, Math.round(cardW * 0.055));
+    const padB = Math.round(cardW * 0.16);
+    const imgW = cardW - pad * 2;
+    const imgH = cardH - pad - padB;
+
+    ctx.save();
+    ctx.translate(s.x * w, s.y * h);
+    ctx.rotate((s.rot * Math.PI) / 180);
+
+    /* Bayangan kartu polaroid */
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.28)';
+    ctx.shadowBlur = Math.max(8, Math.round(w * 0.018));
+    ctx.shadowOffsetY = Math.max(3, Math.round(w * 0.008));
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(-cardW / 2, -cardH / 2, cardW, cardH);
+    ctx.restore();
+
+    /* Foto di dalam kartu */
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(-cardW / 2 + pad, -cardH / 2 + pad, imgW, imgH);
+    ctx.clip();
+    const img = gambarList[i];
+    if (img) {
+      const { w: iw, h: ih } = ukuranSumber(img);
+      const sc = Math.max(imgW / iw, imgH / ih);
+      const dw = iw * sc, dh = ih * sc;
+      ctx.drawImage(img, -cardW / 2 + pad + (imgW - dw) / 2, -cardH / 2 + pad + (imgH - dh) / 2, dw, dh);
+    } else {
+      ctx.fillStyle = '#242936';
+      ctx.fillRect(-cardW / 2 + pad, -cardH / 2 + pad, imgW, imgH);
+    }
+    ctx.restore();
+
+    /* Pita washi di atas kartu */
+    ctx.fillStyle = pitaWarna[i % pitaWarna.length];
+    ctx.fillRect(-cardW * 0.18, -cardH / 2 - pad * 0.65, cardW * 0.36, pad * 1.45);
+    ctx.restore();
+  }
+  return { w, h };
+}
+
+function kanvasKeBlob(cv, format, kualitas) {
+  return new Promise((res, rej) => {
+    if (typeof cv.toBlob === 'function') {
+      cv.toBlob(b => (b ? res(b) : rej(new Error('Gagal mengekspor gambar'))), format, kualitas);
+      return;
+    }
+    try {
+      const dataUrl = cv.toDataURL(format, kualitas);
+      const bin = atob(dataUrl.split(',')[1] || '');
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      res(new Blob([arr], { type: format }));
+    } catch (e) {
+      rej(e);
+    }
+  });
+}
+
 export async function eksporGambar(sumberAsli, resep, opsi = {}) {
   const format = ['image/jpeg', 'image/png', 'image/webp'].includes(opsi.format)
     ? opsi.format
     : 'image/jpeg';
   const kualitas = Math.max(0.1, Math.min(1, Number(opsi.kualitas ?? 0.92)));
   const maksSisi = Math.max(0, Math.round(Number(opsi.maksSisi) || 0));
+  const targetKb = Math.max(0, Math.round(Number(opsi.targetKb) || 0));
 
   const { w: srcW, h: srcH } = ukuranSumber(sumberAsli);
   const dim = dimensiOutput(srcW, srcH, resep, maksSisi);
@@ -2560,21 +2782,46 @@ export async function eksporGambar(sumberAsli, resep, opsi = {}) {
     }
   }
 
-  const blob = await new Promise((res, rej) => {
-    if (typeof finalCanvas.toBlob === 'function') {
-      finalCanvas.toBlob(b => (b ? res(b) : rej(new Error('Gagal mengekspor gambar'))), format, kualitas);
-      return;
-    }
-    try {
-      const dataUrl = finalCanvas.toDataURL(format, kualitas);
-      const bin = atob(dataUrl.split(',')[1] || '');
-      const arr = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-      res(new Blob([arr], { type: format }));
-    } catch (e) {
-      rej(e);
-    }
-  });
+  /* F5.10: Kompresi Target Ukuran (KB) dengan binary search kualitas + downscale bila perlu */
+  let formatPakai = format;
+  if (targetKb > 0) {
+    const targetBytes = targetKb * 1024;
+    if (formatPakai === 'image/png') formatPakai = 'image/jpeg';
+    let blob = await kanvasKeBlob(finalCanvas, formatPakai, kualitas);
+    let qTerbaik = kualitas;
 
-  return { blob, lebar: finalCanvas.width, tinggi: finalCanvas.height, format };
+    if (blob.size > targetBytes) {
+      let lo = 0.2, hi = kualitas;
+      for (let step = 0; step < 6; step++) {
+        const mid = (lo + hi) * 0.5;
+        const b = await kanvasKeBlob(finalCanvas, formatPakai, mid);
+        if (b.size <= targetBytes) {
+          blob = b; qTerbaik = mid; lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      /* Jika pada kualitas rendah masih melebihi target KB, perkecil dimensi bertahap */
+      let batasCoba = 0;
+      while (blob.size > targetBytes && Math.max(finalCanvas.width, finalCanvas.height) > 240 && batasCoba < 4) {
+        batasCoba++;
+        const faktor = Math.max(0.5, Math.min(0.85, Math.sqrt(targetBytes / Math.max(1, blob.size)) * 0.94));
+        const cKecil = document.createElement('canvas');
+        cKecil.width = Math.max(64, Math.round(finalCanvas.width * faktor));
+        cKecil.height = Math.max(64, Math.round(finalCanvas.height * faktor));
+        const ctxK = cKecil.getContext('2d');
+        if (ctxK) {
+          ctxK.imageSmoothingEnabled = true;
+          ctxK.imageSmoothingQuality = 'high';
+          ctxK.drawImage(finalCanvas, 0, 0, cKecil.width, cKecil.height);
+          finalCanvas = cKecil;
+        }
+        blob = await kanvasKeBlob(finalCanvas, formatPakai, Math.min(qTerbaik, 0.72));
+      }
+    }
+    return { blob, lebar: finalCanvas.width, tinggi: finalCanvas.height, format: formatPakai, kualitasAkhir: qTerbaik };
+  }
+
+  const blob = await kanvasKeBlob(finalCanvas, formatPakai, kualitas);
+  return { blob, lebar: finalCanvas.width, tinggi: finalCanvas.height, format: formatPakai };
 }

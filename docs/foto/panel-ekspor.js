@@ -1,19 +1,27 @@
 /* Dialog Ekspor Resolusi Penuh & Dialog Simpan Preset Kustom untuk Studio Foto. */
 
-import { esc } from '../core/dom.js?v=20261212075124';
-import { t as tr } from '../core/i18n.js?v=20261212075124';
-import { toast } from '../core/toast.js?v=20261212075124';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212075124';
-import { dimensiOutput, namaBerkasEkspor } from './logika.js?v=20261212075124';
-import { eksporGambar } from './mesin.js?v=20261212075124';
-import { simpanPresetKustom } from './preset.js?v=20261212075124';
-import { ikon } from './ikon.js?v=20261212075124';
+import { esc } from '../core/dom.js?v=20261212080826';
+import { t as tr } from '../core/i18n.js?v=20261212080826';
+import { toast } from '../core/toast.js?v=20261212080826';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212080826';
+import { dimensiOutput, namaBerkasEkspor } from './logika.js?v=20261212080826';
+import { eksporGambar } from './mesin.js?v=20261212080826';
+import { simpanPresetKustom } from './preset.js?v=20261212080826';
+import { ikon } from './ikon.js?v=20261212080826';
 
 const UKURAN_OPSI = [
   { nilai: 0,    label: 'Asli' },
   { nilai: 2048, label: '2048 px' },
   { nilai: 1280, label: '1280 px' },
   { nilai: 800,  label: '800 px' },
+];
+
+const TARGET_KB_OPSI = [
+  { nilai: 0,    label: 'Bebas' },
+  { nilai: 100,  label: '≤ 100 KB' },
+  { nilai: 200,  label: '≤ 200 KB' },
+  { nilai: 500,  label: '≤ 500 KB' },
+  { nilai: 1024, label: '≤ 1 MB' },
 ];
 
 const FORMAT_OPSI = [
@@ -37,6 +45,7 @@ export function bukaDialogEkspor({ sumberAsli, lebarAsli, tinggiAsli, nama, rese
   let format = 'image/jpeg';
   let kualitas = 92;
   let maksSisi = 0;
+  let targetKb = 0;
   let sedangProses = false;
 
   const modal = document.createElement('div');
@@ -85,6 +94,13 @@ export function bukaDialogEkspor({ sumberAsli, lebarAsli, tinggiAsli, nama, rese
           </div>
         </div>
 
+        <div class="ft-blok">
+          <div class="ft-blok-judul">${tr('Target ukuran berkas (kompresi otomatis)')}</div>
+          <div class="ft-chip-baris">
+            ${TARGET_KB_OPSI.map(t => `<button type="button" class="ft-chip${targetKb === t.nilai ? ' on' : ''}" data-ft-targetkb="${t.nilai}">${tr(t.label)}</button>`).join('')}
+          </div>
+        </div>
+
         <p class="ft-catatan-kecil">${tr('Metadata lokasi & EXIF otomatis dibersihkan saat ekspor.')}</p>
       </div>
       <div class="ft-modal-kaki">
@@ -108,6 +124,7 @@ export function bukaDialogEkspor({ sumberAsli, lebarAsli, tinggiAsli, nama, rese
         format,
         kualitas: kualitas / 100,
         maksSisi,
+        targetKb,
       });
       const namaFile = namaBerkasEkspor(nama, format);
 
@@ -152,6 +169,8 @@ export function bukaDialogEkspor({ sumberAsli, lebarAsli, tinggiAsli, nama, rese
     if (fmt) { format = fmt.dataset.ftFmt; renderIsi(); return; }
     const sisi = e.target.closest('[data-ft-sisi]');
     if (sisi) { maksSisi = Number(sisi.dataset.ftSisi) || 0; renderIsi(); return; }
+    const tkb = e.target.closest('[data-ft-targetkb]');
+    if (tkb) { targetKb = Number(tkb.dataset.ftTargetkb) || 0; renderIsi(); return; }
     const aks = e.target.closest('[data-ft-ekspor]');
     if (aks) jalankanEkspor(aks.dataset.ftEkspor);
   });

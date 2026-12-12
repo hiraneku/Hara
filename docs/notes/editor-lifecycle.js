@@ -2,30 +2,30 @@
    penyegaran isi mode baca, properti frontmatter, wikilink, dan panel bawah.
    Diekstrak dari docs/notes/index.js (Gelombang 2). */
 
-import { cur } from '../core/router.js?v=20261212075124';
-import { bacaGulir, aturGulir } from '../core/scroll.js?v=20261212075124';
-import { state } from '../core/store.js?v=20261212075124';
-import { STATUS, cobaUlang } from '../core/autosave.js?v=20261212075124';
-import { bacaDraf, hapusDraf } from '../core/recovery.js?v=20261212075124';
-import { toast } from '../core/toast.js?v=20261212075124';
-import { t as tr } from '../core/i18n.js?v=20261212075124';
-import { blocksToDom, domToBlocks, touch } from './note-model.js?v=20261212075124';
-import { renumber, pastikanKolomAkhir } from './editor/blocks.js?v=20261212075124';
-import { docEl, caretEnd } from './editor/caret.js?v=20261212075124';
-import { saveNow, updateCount, syncBtns, saveSoon } from './editor/cleanup.js?v=20261212075124';
-import { resetHistory, pulihkanRiwayat } from './editor/history.js?v=20261212075124';
-import { pasangGambar, hapusGambar } from './editor/image.js?v=20261212075124';
-import { tampilkanPillWikilink, pasangAudio } from './editor/blok-modern.js?v=20261212075124';
-import { openPop, closeAll } from './menus/pop.js?v=20261212075124';
-import { toggleModeBaca, modeBacaBerlaku } from './mode-baca.js?v=20261212075124';
-import { tutupCari } from './baca-plus.js?v=20261212075124';
-import { bersihkanPilihanGambar } from './tata-gambar.js?v=20261212075124';
-import { punyaKunci } from './kunci.js?v=20261212075124';
-import { buatNoteBerjudul } from './model.js?v=20261212075124';
-import { aturProp, hapusProp, namaProp, barisProps, KET_PROP, contohProp } from './meta-ui.js?v=20261212075124';
-import { cariJudul, judulSpan, bagianSpan, tandaiTautan, sasaranPdfSpan } from './wikilink.js?v=20261212075124';
-import { lompatKe, bukaSasaranTautan, bukaPdfSasaran } from './lompat-tautan.js?v=20261212075124';
-import { muatPanels, tautkanSebutan, setLangkahGraf } from './panels.js?v=20261212075124';
+import { cur } from '../core/router.js?v=20261212080826';
+import { bacaGulir, aturGulir } from '../core/scroll.js?v=20261212080826';
+import { state } from '../core/store.js?v=20261212080826';
+import { STATUS, cobaUlang } from '../core/autosave.js?v=20261212080826';
+import { bacaDraf, hapusDraf } from '../core/recovery.js?v=20261212080826';
+import { toast } from '../core/toast.js?v=20261212080826';
+import { t as tr } from '../core/i18n.js?v=20261212080826';
+import { blocksToDom, domToBlocks, touch } from './note-model.js?v=20261212080826';
+import { renumber, pastikanKolomAkhir } from './editor/blocks.js?v=20261212080826';
+import { docEl, caretEnd } from './editor/caret.js?v=20261212080826';
+import { saveNow, updateCount, syncBtns, saveSoon } from './editor/cleanup.js?v=20261212080826';
+import { resetHistory, pulihkanRiwayat } from './editor/history.js?v=20261212080826';
+import { pasangGambar, hapusGambar } from './editor/image.js?v=20261212080826';
+import { tampilkanPillWikilink, pasangAudio } from './editor/blok-modern.js?v=20261212080826';
+import { openPop, closeAll } from './menus/pop.js?v=20261212080826';
+import { toggleModeBaca, modeBacaBerlaku } from './mode-baca.js?v=20261212080826';
+import { tutupCari } from './baca-plus.js?v=20261212080826';
+import { bersihkanPilihanGambar } from './tata-gambar.js?v=20261212080826';
+import { punyaKunci } from './kunci.js?v=20261212080826';
+import { buatNoteBerjudul } from './model.js?v=20261212080826';
+import { aturProp, hapusProp, namaProp, barisProps, KET_PROP, contohProp } from './meta-ui.js?v=20261212080826';
+import { cariJudul, judulSpan, bagianSpan, tandaiTautan, sasaranPdfSpan } from './wikilink.js?v=20261212080826';
+import { lompatKe, bukaSasaranTautan, bukaPdfSasaran } from './lompat-tautan.js?v=20261212080826';
+import { muatPanels, tautkanSebutan, setLangkahGraf } from './panels.js?v=20261212080826';
 
 /* ════════ INDIKATOR STATUS SIMPAN ════════ */
 export function tampilkanStatus(s) {
@@ -107,7 +107,7 @@ export async function pratinjauDraf() {
   const draf = bacaDraf(n.id);
   const ringkas = ringkasanDrafRecovery(draf, n);
   if (!ringkas) { tutupBilahRecovery(); return; }
-  const { konfirmasiSheet } = await import('./sheet.js?v=20261212075124');
+  const { konfirmasiSheet } = await import('./sheet.js?v=20261212080826');
   const waktuStr = ringkas.waktu ? new Date(ringkas.waktu).toLocaleString() : '—';
   const isiCuplikan = ringkas.cuplikan.length
     ? ringkas.cuplikan.map((c, i) => `${i + 1}. ${c}`).join('\n')

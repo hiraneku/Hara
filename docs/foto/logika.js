@@ -207,6 +207,46 @@ export const GAYA_ARTISTIK = Object.freeze([
   { id: 'lukisan',  label: 'Lukisan Cat' },
 ]);
 
+/* F5.8: Pemandu Komposisi Pro & Mode Pindai Dokumen */
+export const PANDUAN_KOMPOSISI = Object.freeze([
+  { id: '3x3',      label: '3×3' },
+  { id: '4x4',      label: '4×4' },
+  { id: 'golden',   label: 'Golden Ratio' },
+  { id: 'spiral',   label: 'Spiral' },
+  { id: 'diagonal', label: 'Diagonal' },
+  { id: 'safe',     label: 'Safe Zone' },
+]);
+
+export const SCAN_DOKUMEN_MODE = Object.freeze([
+  { id: 'tanpa',       label: 'Normal' },
+  { id: 'bersih',      label: 'Kertas Bersih' },
+  { id: 'hitam-putih', label: 'Dokumen H&P' },
+  { id: 'papan-tulis', label: 'Papan Tulis' },
+]);
+
+/* F5.9: Tata Letak Freestyle Scrapbook (posisi, skala, rotasi miring deterministik) */
+export function daftarSlotScrapbook(jumlah = 4, seed = 1) {
+  const n = jepit(Math.round(jumlah), 2, 6);
+  const preset = {
+    2: [[0.30, 0.42, 0.50, -7], [0.70, 0.58, 0.50, 6]],
+    3: [[0.28, 0.30, 0.44, -8], [0.72, 0.34, 0.44, 7], [0.50, 0.72, 0.48, -3]],
+    4: [[0.28, 0.28, 0.42, -6], [0.72, 0.28, 0.42, 7], [0.30, 0.72, 0.42, 5], [0.72, 0.72, 0.42, -5]],
+    5: [[0.26, 0.25, 0.38, -7], [0.74, 0.25, 0.38, 6], [0.24, 0.74, 0.38, 5], [0.76, 0.74, 0.38, -6], [0.50, 0.50, 0.40, 2]],
+    6: [[0.24, 0.25, 0.34, -6], [0.52, 0.24, 0.34, 4], [0.78, 0.27, 0.34, -5], [0.25, 0.74, 0.34, 6], [0.52, 0.75, 0.34, -4], [0.78, 0.73, 0.34, 5]],
+  }[n];
+  let s = (Math.abs(Math.round(seed)) * 9301 + 49297) % 233280;
+  const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+  return preset.map(([x, y, w, rot]) => {
+    const jitter = seed > 1 ? 1 : 0;
+    return {
+      x: jepit(x + (rnd() - 0.5) * 0.1 * jitter, 0.18, 0.82),
+      y: jepit(y + (rnd() - 0.5) * 0.1 * jitter, 0.18, 0.82),
+      w,
+      rot: Math.round(rot + (rnd() - 0.5) * 14 * jitter),
+    };
+  });
+}
+
 export const WARNA_COLOR_POP = Object.freeze([
   { id: 'merah',  label: 'Merah',  hue: 0,   hex: '#ef4444' },
   { id: 'oranye', label: 'Oranye', hue: 28,  hex: '#f97316' },
@@ -297,6 +337,14 @@ export function efekAwal() {
     colorPopRentang: 34,   /* 12..90 toleransi hue */
     gayaJenis: 'tanpa',    /* 'tanpa' | 'pixel' | 'halftone' | 'sketsa' | 'lukisan' */
     gayaKuat: 55,          /* 10..100 */
+    /* F5.8 & F5.10: Pindai Dokumen, Match Color (Reinhard), & Chroma Key */
+    scanDokumen: 'tanpa',  /* 'tanpa' | 'bersih' | 'hitam-putih' | 'papan-tulis' */
+    matchStat: null,       /* { mL, mA, mB, sL, sA, sB } dari foto referensi */
+    matchKuat: 80,         /* 0..100 */
+    chromaAktif: false,
+    chromaTarget: '#ffffff',
+    chromaToleransi: 34,   /* 5..95 */
+    chromaGanti: 'transparan', /* 'transparan' | '#hex' */
   };
 }
 
@@ -752,6 +800,26 @@ export function normalisasiEfek(e) {
   d.colorPopRentang = Math.round(jepit(e.colorPopRentang ?? 34, 12, 90));
   d.gayaJenis = GAYA_ARTISTIK.some(x => x.id === e.gayaJenis) ? e.gayaJenis : 'tanpa';
   d.gayaKuat = Math.round(jepit(e.gayaKuat ?? 55, 10, 100));
+  /* F5.8 & F5.10 */
+  d.scanDokumen = SCAN_DOKUMEN_MODE.some(x => x.id === e.scanDokumen) ? e.scanDokumen : 'tanpa';
+  if (e.matchStat && typeof e.matchStat === 'object' && Number.isFinite(Number(e.matchStat.mL))) {
+    d.matchStat = {
+      mL: jepit(e.matchStat.mL, 0, 100),
+      mA: jepit(e.matchStat.mA, -128, 128),
+      mB: jepit(e.matchStat.mB, -128, 128),
+      sL: jepit(e.matchStat.sL ?? 20, 2, 100),
+      sA: jepit(e.matchStat.sA ?? 10, 1, 100),
+      sB: jepit(e.matchStat.sB ?? 10, 1, 100),
+    };
+  } else {
+    d.matchStat = null;
+  }
+  d.matchKuat = Math.round(jepit(e.matchKuat ?? 80, 0, 100));
+  d.chromaAktif = !!e.chromaAktif;
+  d.chromaTarget = typeof e.chromaTarget === 'string' && /^#[0-9a-f]{3,6}$/i.test(e.chromaTarget) ? e.chromaTarget : '#ffffff';
+  d.chromaToleransi = Math.round(jepit(e.chromaToleransi ?? 34, 5, 95));
+  d.chromaGanti = (e.chromaGanti === 'transparan' || (typeof e.chromaGanti === 'string' && /^#[0-9a-f]{3,6}$/i.test(e.chromaGanti)))
+    ? e.chromaGanti : 'transparan';
   return d;
 }
 
@@ -766,7 +834,10 @@ export function adaEfekAktif(e) {
     n.rgbSplit > 0 ||
     n.cermin !== 'tanpa' ||
     n.colorPopAktif ||
-    n.gayaJenis !== 'tanpa';
+    n.gayaJenis !== 'tanpa' ||
+    n.scanDokumen !== 'tanpa' ||
+    (!!n.matchStat && n.matchKuat > 0) ||
+    n.chromaAktif;
 }
 
 export function normalisasiWatermark(w) {

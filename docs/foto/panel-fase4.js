@@ -3,13 +3,14 @@
    - F4.7: Kartu Watermark Preset Sekali Simpan (1-ketuk & Pola Miring Transparan)
    - F4.8: Modal Info Foto & EXIF (Kamera, Lensa, ISO, Shutter, Tanggal, + Status Bersih GPS) */
 
-import { esc } from '../core/dom.js?v=20261212075124';
-import { t as tr } from '../core/i18n.js?v=20261212075124';
+import { esc } from '../core/dom.js?v=20261212080826';
+import { t as tr } from '../core/i18n.js?v=20261212080826';
 import {
-  LEAK_PRESET, FLARE_PRESET, CERMIN_MODE, GAYA_ARTISTIK, WARNA_COLOR_POP, dimensiOutput,
-} from './logika.js?v=20261212075124';
-import { tutupDialogFoto } from './panel-ekspor.js?v=20261212075124';
-import { ikon } from './ikon.js?v=20261212075124';
+  LEAK_PRESET, FLARE_PRESET, CERMIN_MODE, GAYA_ARTISTIK, WARNA_COLOR_POP,
+  SCAN_DOKUMEN_MODE, dimensiOutput,
+} from './logika.js?v=20261212080826';
+import { tutupDialogFoto } from './panel-ekspor.js?v=20261212080826';
+import { ikon } from './ikon.js?v=20261212080826';
 
 const WARNA_TANGGAL = ['#ff7b29', '#ef4444', '#facc15', '#ffffff'];
 const WARNA_WM = ['#ffffff', '#000000', '#facc15', '#93c5fd'];
@@ -21,12 +22,14 @@ export function renderPanelEfek(resep, ui) {
   const cahayaBerubah = (e.leakJenis !== 'tanpa' && e.leakKuat > 0) || e.bloomKuat > 0 || e.debuKuat > 0 || (e.flareJenis !== 'tanpa' && e.flareKuat > 0);
   const distorsiBerubah = e.rgbSplit > 0 || e.cermin !== 'tanpa';
   const artistikBerubah = e.colorPopAktif || e.gayaJenis !== 'tanpa';
+  const cerdasBerubah = e.scanDokumen !== 'tanpa' || e.chromaAktif;
 
   const subNav = `<div class="ft-param-strip">
     <button type="button" class="ft-pill${sub === 'bokeh' ? ' on' : ''}${e.bokehJenis !== 'tanpa' && e.bokehKuat > 0 ? ' berubah' : ''}" data-ft-efek-sub="bokeh">${tr('Bokeh / Tilt-Shift')}</button>
     <button type="button" class="ft-pill${sub === 'leak' ? ' on' : ''}${cahayaBerubah ? ' berubah' : ''}" data-ft-efek-sub="leak">${tr('Light Leak & Film')}</button>
     <button type="button" class="ft-pill${sub === 'distorsi' ? ' on' : ''}${distorsiBerubah ? ' berubah' : ''}" data-ft-efek-sub="distorsi">${tr('Distorsi')}</button>
     <button type="button" class="ft-pill${sub === 'artistik' ? ' on' : ''}${artistikBerubah ? ' berubah' : ''}" data-ft-efek-sub="artistik">${tr('Artistik')}</button>
+    <button type="button" class="ft-pill${sub === 'cerdas' ? ' on' : ''}${cerdasBerubah ? ' berubah' : ''}" data-ft-efek-sub="cerdas">${tr('Pindai & Latar')}</button>
     <button type="button" class="ft-pill${sub === 'tanggal' ? ' on' : ''}${e.tanggalAktif ? ' berubah' : ''}" data-ft-efek-sub="tanggal">${tr('Tanggal Film')}</button>
   </div>`;
 
@@ -128,6 +131,37 @@ export function renderPanelEfek(resep, ui) {
           <input class="ft-slider" type="range" data-ft-efek-sl="gayaKuat" min="10" max="100" step="1" value="${e.gayaKuat}">
         </label>` : ''}
       </div>` : `<small class="ft-kurva-tip">${tr('Aktifkan Color Pop agar hanya 1 warna tetap hidup, atau ubah foto jadi Pixel Art, Halftone, & Sketsa Pensil.')}</small>`}
+    </div>`;
+  }
+
+  if (sub === 'cerdas') {
+    const gantiOpsi = [
+      { id: 'transparan', label: 'Transparan' },
+      { id: '#dc2626',    label: 'Merah' },
+      { id: '#1d4ed8',    label: 'Biru' },
+      { id: '#ffffff',    label: 'Putih' },
+    ];
+    return `<div class="ft-panel-isi">
+      ${subNav}
+      <div class="ft-strip-chip">
+        ${SCAN_DOKUMEN_MODE.map(m => `<button type="button" class="ft-chip${e.scanDokumen === m.id ? ' on' : ''}" data-ft-efek-scan="${m.id}">${tr(m.label)}</button>`).join('')}
+      </div>
+      <div class="ft-strip-chip">
+        <button type="button" class="ft-chip${e.chromaAktif ? ' on' : ''}" data-ft-efek-chroma="toggle">
+          ${ikon(e.chromaAktif ? 'centang' : 'pipet')} ${tr('Hapus / Ganti Latar')}
+        </button>
+        ${e.chromaAktif ? `<button type="button" class="ft-chip ft-chip-aksen" data-ft-efek-chroma="auto">${tr('Deteksi Tepi')}</button>
+        <input type="color" class="ft-color-pick" data-ft-efek-chroma-target value="${esc(e.chromaTarget)}" aria-label="${tr('Warna latar dihapus')}">
+        <span class="ft-pemisah"></span>
+        ${gantiOpsi.map(g => `<button type="button" class="ft-chip${e.chromaGanti === g.id ? ' on' : ''}" data-ft-efek-chroma-ganti="${g.id}">${tr(g.label)}</button>`).join('')}` : ''}
+      </div>
+      ${e.chromaAktif ? `<div class="ft-slider-grup">
+        <div class="ft-slider-kepala">
+          <span class="ft-slider-nama">${tr('Toleransi latar')}</span>
+          <strong data-ft-val-ctol>${e.chromaToleransi}</strong>
+        </div>
+        <input class="ft-slider" type="range" data-ft-efek-sl="chromaToleransi" min="5" max="95" step="1" value="${e.chromaToleransi}">
+      </div>` : `<small class="ft-kurva-tip">${tr('Pindai dokumen anti-bayangan untuk catatan/kertas, atau hapus/ganti latar seragam (ekspor PNG untuk transparan).')}</small>`}
     </div>`;
   }
 

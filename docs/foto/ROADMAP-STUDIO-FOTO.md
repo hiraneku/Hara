@@ -96,7 +96,7 @@ Dokumen rencana pengembangan modul **Studio Foto** (`docs/foto/`) — pengedit g
 | **F5.6** | **Stiker Vektor SVG Offline & Integrasi Hamoji** | Paket stiker vektor tajam (cuaca, travel, kilau, panah, stempel, gelembung komik) + tempel Hamoji Hara sebagai lapisan langsung di kanvas. |
 | **F5.7** | **Templat Teks 1-Ketuk, Teks Gradien, & Glassmorphism** | 10+ gaya tipografi siap pakai (Sampul Majalah, Kutipan, Tag Lokasi, Neon Glow, Teks Melengkung) serta latar kaca buram (*glass pill*). |
 
-### Gelombang C — Alat Utilitas Cerdas & Alur Kerja Pro *(Direncanakan)*
+### Gelombang C — Alat Utilitas Cerdas & Alur Kerja Pro *(Selesai)*
 
 | Kode | Fitur | Ringkasan |
 |---|---|---|
