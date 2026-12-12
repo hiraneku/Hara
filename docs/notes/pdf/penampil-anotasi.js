@@ -1,14 +1,14 @@
 /* Mesin lapisan anotasi SVG & ekspor PDF hasil anotasi (diekstrak dari pdf/penampil.js — Gelombang 7). */
 
-import { t as tr } from '../../core/i18n.js?v=20261211234926';
-import { inputSheet, infoSheet } from '../sheet.js?v=20261211234926';
+import { t as tr } from '../../core/i18n.js?v=20261212033629';
+import { inputSheet, infoSheet } from '../sheet.js?v=20261212033629';
 import {
   WARNA_ANOT, MAKS_TEKS_KOMENTAR, buatAnotasi, tambahAnotasi,
   anotasiHalaman, batalTerakhirHalaman, titikTernormal,
-} from './anotasi.js?v=20261211234926';
-import { simpanAnotasi } from './anotasi-simpan.js?v=20261211234926';
-import { tulisPdfGambar, gambarAnotasiKanvas } from './ekspor-pdf.js?v=20261211234926';
-import { srcDi, srcTerdekat } from './susunan.js?v=20261211234926';
+} from './anotasi.js?v=20261212033629';
+import { simpanAnotasi } from './anotasi-simpan.js?v=20261212033629';
+import { tulisPdfGambar, gambarAnotasiKanvas } from './ekspor-pdf.js?v=20261212033629';
+import { srcDi, srcTerdekat } from './susunan.js?v=20261212033629';
 
 const NS_SVG = 'http://www.w3.org/2000/svg';
 

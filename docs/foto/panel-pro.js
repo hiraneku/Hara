@@ -1,0 +1,296 @@
+/* Renderer Panel Fase 2 Studio Foto:
+   - F2.1: Tone Curve interaktif (RGB + R/G/B) berbasis SVG presisi tinggi
+   - F2.2 & F2.3: HSL 8-Saluran + Split Toning / Color Grading 3-zona
+   - F2.4: Teks & Tipografi (multi-lapisan, font, warna, latar, outline, bayangan, spasi, rotasi)
+   - F2.5: Coretan, Bentuk, & Sensor Privasi (Kuas, Panah, Kotak, Lingkaran, Mosaic, Blur)
+   - F2.6: Bingkai Estetik (Polos, Polaroid + Caption, Feed 1:1/4:5/16:9/9:16, Latar Buram) */
+
+import { esc } from '../core/dom.js?v=20261212033629';
+import { t as tr } from '../core/i18n.js?v=20261212033629';
+import {
+  HSL_SALURAN, FONT_TEKS, BINGKAI_JENIS, KURVA_PRESET,
+  bangunLutKurva, warnaDariHue, kurvaAdalahIdentitas,
+} from './logika.js?v=20261212033629';
+import { ikon } from './ikon.js?v=20261212033629';
+
+const WARNA_CEPAT = ['#ffffff', '#0f1115', '#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899'];
+const WARNA_BINGKAI = ['#ffffff', '#0f1115', '#f5efe6', '#e5e7eb', '#1e293b', '#fef3c7'];
+
+/* ── F2.2 & F2.3: Panel HSL 8-Saluran + Color Grading ── */
+export function renderPanelHsl(resep, ui) {
+  const mode = ui.hslMode || 'mixer'; /* 'mixer' | 'grading' */
+  if (mode === 'grading') {
+    const zAktif = ui.gradingZona || 'bayangan';
+    const g = resep.grading;
+    const z = g[zAktif] || g.bayangan;
+    const swatch = warnaDariHue(z.h, z.s / 100, 0.55);
+    return `<div class="ft-panel-isi">
+      <div class="ft-submode-bar">
+        <button type="button" class="ft-pill" data-ft-hsl-mode="mixer">${tr('HSL Mixer')}</button>
+        <button type="button" class="ft-pill on" data-ft-hsl-mode="grading">${tr('Color Grading')}</button>
+        <button type="button" class="ft-pill ft-pill-kanan" data-ft-grading-reset>${ikon('reset')} ${tr('Reset')}</button>
+      </div>
+      <div class="ft-param-strip">
+        ${[
+          { id: 'bayangan', label: 'Bayangan', s: g.bayangan.s, h: g.bayangan.h },
+          { id: 'tengah',   label: 'Midtones', s: g.tengah.s,   h: g.tengah.h },
+          { id: 'sorot',    label: 'Sorotan',  s: g.sorot.s,    h: g.sorot.h },
+        ].map(item => `<button type="button" class="ft-pill${zAktif === item.id ? ' on' : ''}${item.s > 0 ? ' berubah' : ''}" data-ft-grading-zona="${item.id}">
+          <span class="ft-titik-warna" style="background:${warnaDariHue(item.h, Math.max(0.35, item.s / 100), 0.55)}"></span>
+          ${tr(item.label)}
+        </button>`).join('')}
+        <span class="ft-swatch-kini" style="background:${swatch}" title="Hue ${z.h}°"></span>
+      </div>
+      <div class="ft-grid-slider-3">
+        <label class="ft-mini-sl">
+          <span>${tr('Rona')} <b data-ft-val-gh>${z.h}°</b></span>
+          <input class="ft-slider ft-slider-pelangi" type="range" data-ft-grading="h" min="0" max="360" step="1" value="${z.h}">
+        </label>
+        <label class="ft-mini-sl">
+          <span>${tr('Saturasi')} <b data-ft-val-gs>${z.s}%</b></span>
+          <input class="ft-slider" type="range" data-ft-grading="s" min="0" max="100" step="1" value="${z.s}">
+        </label>
+        <label class="ft-mini-sl">
+          <span>${tr('Keseimbangan')} <b data-ft-val-gi>${g.imbang > 0 ? '+' : ''}${g.imbang}</b></span>
+          <input class="ft-slider" type="range" data-ft-grading="imbang" min="-100" max="100" step="1" value="${g.imbang}">
+        </label>
+      </div>
+    </div>`;
+  }
+
+  const salId = ui.hslSaluran || 'merah';
+  const sal = HSL_SALURAN.find(x => x.id === salId) || HSL_SALURAN[0];
+  const v = resep.hsl[sal.id] || { h: 0, s: 0, l: 0 };
+
+  return `<div class="ft-panel-isi">
+    <div class="ft-submode-bar">
+      <button type="button" class="ft-pill on" data-ft-hsl-mode="mixer">${tr('HSL Mixer')}</button>
+      <button type="button" class="ft-pill" data-ft-hsl-mode="grading">${tr('Color Grading')}</button>
+      <button type="button" class="ft-pill ft-pill-kanan" data-ft-hsl-reset="${sal.id}">${ikon('reset')} ${tr('Reset')}</button>
+    </div>
+    <div class="ft-hsl-bola-bar" role="radiogroup" aria-label="${tr('Pilih saluran warna')}">
+      ${HSL_SALURAN.map(s => {
+        const d = resep.hsl[s.id];
+        const berubah = !!(d && (d.h || d.s || d.l));
+        return `<button type="button" class="ft-hsl-bola${s.id === sal.id ? ' on' : ''}${berubah ? ' berubah' : ''}"
+          data-ft-hsl-sal="${s.id}" style="--bola:${s.hex}"
+          title="${esc(tr(s.label))}" aria-label="${esc(tr(s.label))}" aria-checked="${s.id === sal.id}"></button>`;
+      }).join('')}
+      <span class="ft-hsl-nama">${tr(sal.label)}</span>
+    </div>
+    <div class="ft-grid-slider-3">
+      <label class="ft-mini-sl">
+        <span>${tr('Rona')} <b data-ft-val-hsl="h">${v.h > 0 ? '+' : ''}${v.h}</b></span>
+        <input class="ft-slider" type="range" data-ft-hsl="h" min="-100" max="100" step="1" value="${v.h}">
+      </label>
+      <label class="ft-mini-sl">
+        <span>${tr('Saturasi')} <b data-ft-val-hsl="s">${v.s > 0 ? '+' : ''}${v.s}</b></span>
+        <input class="ft-slider" type="range" data-ft-hsl="s" min="-100" max="100" step="1" value="${v.s}">
+      </label>
+      <label class="ft-mini-sl">
+        <span>${tr('Luminansi')} <b data-ft-val-hsl="l">${v.l > 0 ? '+' : ''}${v.l}</b></span>
+        <input class="ft-slider" type="range" data-ft-hsl="l" min="-100" max="100" step="1" value="${v.l}">
+      </label>
+    </div>
+  </div>`;
+}
+
+/* ── F2.1: Panel Tone Curve (RGB + R/G/B) ── */
+export function bangunPathKurvaSvg(titik, lebar = 220, tinggi = 110) {
+  const lut = bangunLutKurva(titik);
+  const d = [];
+  for (let i = 0; i < 256; i += 4) {
+    const x = (i / 255) * lebar;
+    const y = (1 - lut[i] / 255) * tinggi;
+    d.push(`${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`);
+  }
+  d.push(`L${lebar.toFixed(1)},${((1 - lut[255] / 255) * tinggi).toFixed(1)}`);
+  return d.join(' ');
+}
+
+export function renderPanelKurva(resep, ui) {
+  const ch = ui.kurvaSaluran || 'rgb';
+  const titik = resep.kurva[ch] || [[0, 0], [1, 1]];
+  const warnaGaris = { rgb: '#f8fafc', r: '#ef4444', g: '#22c55e', b: '#3b82f6' }[ch] || '#f8fafc';
+  const W = 220, H = 112;
+  const path = bangunPathKurvaSvg(titik, W, H);
+  const titikAktif = ui.kurvaTitikIdx ?? -1;
+
+  return `<div class="ft-panel-isi">
+    <div class="ft-kurva-layout">
+      <div class="ft-kurva-kotak">
+        <svg id="ft-kurva-svg" class="ft-kurva-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-ft-kurva-pad>
+          <line x1="${W * 0.25}" y1="0" x2="${W * 0.25}" y2="${H}" class="ft-k-grid"/>
+          <line x1="${W * 0.5}"  y1="0" x2="${W * 0.5}"  y2="${H}" class="ft-k-grid"/>
+          <line x1="${W * 0.75}" y1="0" x2="${W * 0.75}" y2="${H}" class="ft-k-grid"/>
+          <line x1="0" y1="${H * 0.25}" x2="${W}" y2="${H * 0.25}" class="ft-k-grid"/>
+          <line x1="0" y1="${H * 0.5}"  x2="${W}" y2="${H * 0.5}"  class="ft-k-grid"/>
+          <line x1="0" y1="${H * 0.75}" x2="${W}" y2="${H * 0.75}" class="ft-k-grid"/>
+          <line x1="0" y1="${H}" x2="${W}" y2="0" class="ft-k-diag"/>
+          <path d="${path}" fill="none" stroke="${warnaGaris}" stroke-width="2.2" stroke-linecap="round"/>
+          ${titik.map((p, i) => `<circle class="ft-k-pt${i === titikAktif ? ' on' : ''}" data-ft-kurva-pt="${i}"
+            cx="${(p[0] * W).toFixed(1)}" cy="${((1 - p[1]) * H).toFixed(1)}" r="6"
+            fill="${warnaGaris}" stroke="#0f1115" stroke-width="2"/>`).join('')}
+        </svg>
+      </div>
+      <div class="ft-kurva-samping">
+        <div class="ft-kurva-sal">
+          ${[
+            { id: 'rgb', label: 'RGB', cls: '' },
+            { id: 'r',   label: 'R',   cls: 'r' },
+            { id: 'g',   label: 'G',   cls: 'g' },
+            { id: 'b',   label: 'B',   cls: 'b' },
+          ].map(s => `<button type="button" class="ft-pill ft-k-ch ${s.cls}${ch === s.id ? ' on' : ''}${!kurvaAdalahIdentitas(resep.kurva[s.id]) ? ' berubah' : ''}" data-ft-kurva-sal="${s.id}">${s.label}</button>`).join('')}
+        </div>
+        <div class="ft-kurva-preset-list">
+          ${KURVA_PRESET.map(pr => `<button type="button" class="ft-chip" data-ft-kurva-preset="${pr.id}">${tr(pr.label)}</button>`).join('')}
+        </div>
+        <div class="ft-kurva-aksi">
+          ${titikAktif > 0 && titikAktif < titik.length - 1 ? `<button type="button" class="ft-chip" data-ft-kurva-hapus-pt>${ikon('hapus')} ${tr('Hapus titik')}</button>` : ''}
+          <button type="button" class="ft-chip" data-ft-kurva-reset>${ikon('reset')} ${tr('Reset')}</button>
+        </div>
+        <small class="ft-kurva-tip">${tr('Ketuk grafik untuk menambah titik, seret untuk melengkungkan.')}</small>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ── F2.4: Panel Teks & Tipografi ── */
+export function renderPanelTeks(resep, ui) {
+  const daftar = resep.teks || [];
+  const aktif = daftar.find(x => x.id === ui.teksId) || daftar[daftar.length - 1] || null;
+
+  if (!aktif) {
+    return `<div class="ft-panel-isi ft-panel-tengah">
+      <button type="button" class="ft-btn-utama" data-ft-teks-aksi="tambah">${ikon('tambah')} ${tr('Tambah Teks')}</button>
+      <small class="ft-kurva-tip">${tr('Seret teks langsung di kanvas. Garis bantu tengah akan muncul otomatis.')}</small>
+    </div>`;
+  }
+
+  return `<div class="ft-panel-isi">
+    <div class="ft-param-strip">
+      <button type="button" class="ft-chip ft-chip-aksen" data-ft-teks-aksi="tambah">${ikon('tambah')} ${tr('Tambah')}</button>
+      ${daftar.map((t, i) => `<button type="button" class="ft-pill${t.id === aktif.id ? ' on' : ''}" data-ft-teks-pilih="${esc(t.id)}">${esc(t.isi.slice(0, 12) || (`Teks ${i + 1}`))}</button>`).join('')}
+      <button type="button" class="ft-chip" data-ft-teks-aksi="duplikat" title="${tr('Duplikat teks')}">${ikon('salin')}</button>
+      <button type="button" class="ft-chip ft-chip-bahaya" data-ft-teks-aksi="hapus" title="${tr('Hapus teks')}">${ikon('hapus')}</button>
+    </div>
+
+    <div class="ft-teks-baris-input">
+      <input type="text" class="ft-input-mini" data-ft-teks-isi value="${esc(aktif.isi)}" maxlength="240" placeholder="${esc(tr('Tulis teks…'))}" aria-label="${tr('Isi teks')}">
+      <button type="button" class="ft-chip${aktif.tebal ? ' on' : ''}" data-ft-teks-toggle="tebal"><b>B</b></button>
+      <button type="button" class="ft-chip${aktif.miring ? ' on' : ''}" data-ft-teks-toggle="miring"><i>I</i></button>
+      <button type="button" class="ft-chip${aktif.bayangan ? ' on' : ''}" data-ft-teks-toggle="bayangan">${tr('Bayangan')}</button>
+    </div>
+
+    <div class="ft-strip-chip">
+      ${FONT_TEKS.map(f => `<button type="button" class="ft-chip${aktif.font === f.id ? ' on' : ''}" data-ft-teks-font="${f.id}">${tr(f.label)}</button>`).join('')}
+      <span class="ft-pemisah"></span>
+      ${WARNA_CEPAT.map(w => `<button type="button" class="ft-warna-dot${aktif.warna.toLowerCase() === w ? ' on' : ''}" data-ft-teks-warna="${w}" style="background:${w}" aria-label="${w}"></button>`).join('')}
+      <input type="color" class="ft-color-pick" data-ft-teks-warna-pick value="${esc(aktif.warna)}" aria-label="${tr('Pilih warna teks')}">
+      <span class="ft-pemisah"></span>
+      <button type="button" class="ft-chip${aktif.latar === 'none' ? ' on' : ''}" data-ft-teks-latar="none">${tr('Tanpa latar')}</button>
+      <button type="button" class="ft-chip${aktif.latar === '#0f1115' ? ' on' : ''}" data-ft-teks-latar="#0f1115">${tr('Latar gelap')}</button>
+      <button type="button" class="ft-chip${aktif.latar === '#ffffff' ? ' on' : ''}" data-ft-teks-latar="#ffffff">${tr('Latar terang')}</button>
+      <button type="button" class="ft-chip${aktif.latar === '#facc15' ? ' on' : ''}" data-ft-teks-latar="#facc15">${tr('Sorot')}</button>
+    </div>
+
+    <div class="ft-grid-slider-4">
+      <label class="ft-mini-sl">
+        <span>${tr('Ukuran')} <b>${aktif.ukuran}</b></span>
+        <input class="ft-slider" type="range" data-ft-teks-sl="ukuran" min="2" max="24" step="0.5" value="${aktif.ukuran}">
+      </label>
+      <label class="ft-mini-sl">
+        <span>${tr('Putar')} <b>${aktif.rotasi}°</b></span>
+        <input class="ft-slider" type="range" data-ft-teks-sl="rotasi" min="-180" max="180" step="1" value="${aktif.rotasi}">
+      </label>
+      <label class="ft-mini-sl">
+        <span>${tr('Outline')} <b>${aktif.outline}</b></span>
+        <input class="ft-slider" type="range" data-ft-teks-sl="outline" min="0" max="12" step="1" value="${aktif.outline}">
+      </label>
+      <label class="ft-mini-sl">
+        <span>${tr('Opasitas')} <b>${aktif.opasitas}%</b></span>
+        <input class="ft-slider" type="range" data-ft-teks-sl="opasitas" min="10" max="100" step="1" value="${aktif.opasitas}">
+      </label>
+    </div>
+  </div>`;
+}
+
+/* ── F2.5: Panel Coretan, Bentuk, & Sensor Privasi (Blur/Mosaic) ── */
+export function renderPanelCoret(resep, ui) {
+  const alat = ui.coretAlat || 'kuas';
+  const adalahSensor = alat === 'sensor-mosaic' || alat === 'sensor-blur';
+  const jumlah = (resep.goresan || []).length;
+
+  return `<div class="ft-panel-isi">
+    <div class="ft-strip-chip">
+      ${[
+        { id: 'kuas',          label: 'Kuas',      ik: 'coret' },
+        { id: 'panah',         label: 'Panah',     ik: 'panah' },
+        { id: 'kotak',         label: 'Kotak',     ik: 'kotak' },
+        { id: 'lingkaran',     label: 'Lingkaran', ik: 'lingkaran' },
+        { id: 'sensor-mosaic', label: 'Mosaic',    ik: 'mosaic' },
+        { id: 'sensor-blur',   label: 'Blur',      ik: 'blur' },
+      ].map(a => `<button type="button" class="ft-pill${alat === a.id ? ' on' : ''}" data-ft-coret-alat="${a.id}">${ikon(a.ik)} ${tr(a.label)}</button>`).join('')}
+    </div>
+
+    <div class="ft-strip-chip">
+      ${adalahSensor ? `
+        <button type="button" class="ft-chip${(ui.sensorMode || 'kotak') === 'kotak' ? ' on' : ''}" data-ft-sensor-mode="kotak">${tr('Area Kotak')}</button>
+        <button type="button" class="ft-chip${ui.sensorMode === 'kuas' ? ' on' : ''}" data-ft-sensor-mode="kuas">${tr('Sapuan Kuas')}</button>
+      ` : `
+        ${WARNA_CEPAT.map(w => `<button type="button" class="ft-warna-dot${(ui.coretWarna || '#ef4444').toLowerCase() === w ? ' on' : ''}" data-ft-coret-warna="${w}" style="background:${w}" aria-label="${w}"></button>`).join('')}
+        <input type="color" class="ft-color-pick" data-ft-coret-warna-pick value="${esc(ui.coretWarna || '#ef4444')}" aria-label="${tr('Warna kuas')}">
+      `}
+      <span class="ft-pemisah"></span>
+      <button type="button" class="ft-chip" data-ft-coret-aksi="urungkan"${jumlah ? '' : ' disabled'}>${ikon('undo')} ${tr('Hapus terakhir')}</button>
+      <button type="button" class="ft-chip ft-chip-bahaya" data-ft-coret-aksi="bersihkan"${jumlah ? '' : ' disabled'}>${ikon('hapus')} ${tr('Bersihkan')} (${jumlah})</button>
+    </div>
+
+    <div class="ft-grid-slider-2">
+      <label class="ft-mini-sl">
+        <span>${tr('Ketebalan')} <b data-ft-val-ctebal>${ui.coretTebal || 12}</b></span>
+        <input class="ft-slider" type="range" data-ft-coret-sl="tebal" min="2" max="60" step="1" value="${ui.coretTebal || 12}">
+      </label>
+      ${adalahSensor ? `<label class="ft-mini-sl">
+        <span>${tr('Kekuatan sensor')} <b data-ft-val-ckuat>${ui.sensorKuat || 60}%</b></span>
+        <input class="ft-slider" type="range" data-ft-coret-sl="kuat" min="15" max="100" step="1" value="${ui.sensorKuat || 60}">
+      </label>` : `<label class="ft-mini-sl">
+        <span>${tr('Opasitas')} <b data-ft-val-copas>${ui.coretOpasitas || 100}%</b></span>
+        <input class="ft-slider" type="range" data-ft-coret-sl="opasitas" min="15" max="100" step="1" value="${ui.coretOpasitas || 100}">
+      </label>`}
+    </div>
+  </div>`;
+}
+
+/* ── F2.6: Panel Bingkai Estetik ── */
+export function renderPanelBingkai(resep) {
+  const b = resep.bingkai;
+  const aktif = b.jenis !== 'tanpa';
+
+  return `<div class="ft-panel-isi">
+    <div class="ft-strip-chip">
+      ${BINGKAI_JENIS.map(j => `<button type="button" class="ft-pill${b.jenis === j.id ? ' on' : ''}" data-ft-bingkai-jenis="${j.id}">${tr(j.label)}</button>`).join('')}
+    </div>
+
+    ${aktif ? `<div class="ft-strip-chip">
+      ${WARNA_BINGKAI.map(w => `<button type="button" class="ft-warna-dot${!b.latarBuram && b.warna.toLowerCase() === w ? ' on' : ''}" data-ft-bingkai-warna="${w}" style="background:${w}" aria-label="${w}"></button>`).join('')}
+      <input type="color" class="ft-color-pick" data-ft-bingkai-warna-pick value="${esc(b.warna)}" aria-label="${tr('Warna bingkai')}">
+      ${b.jenis !== 'polaroid' ? `<button type="button" class="ft-chip${b.latarBuram ? ' on' : ''}" data-ft-bingkai-buram>${tr('Latar buram')}</button>` : ''}
+    </div>
+
+    <div class="ft-grid-slider-2">
+      <label class="ft-mini-sl">
+        <span>${tr('Tebal bingkai')} <b data-ft-val-btebal>${b.tebal}%</b></span>
+        <input class="ft-slider" type="range" data-ft-bingkai-sl="tebal" min="0" max="100" step="1" value="${b.tebal}">
+      </label>
+      <label class="ft-mini-sl">
+        <span>${tr('Sudut melengkung')} <b data-ft-val-bsudut>${b.sudut}%</b></span>
+        <input class="ft-slider" type="range" data-ft-bingkai-sl="sudut" min="0" max="40" step="1" value="${b.sudut}">
+      </label>
+    </div>
+
+    ${b.jenis === 'polaroid' ? `<input type="text" class="ft-input-mini" data-ft-bingkai-teks value="${esc(b.teksBawah)}" maxlength="64"
+      placeholder="${esc(tr('Tulis catatan kecil di bawah foto Polaroid…'))}" aria-label="${tr('Caption Polaroid')}">` : ''}
+    ` : `<small class="ft-kurva-tip">${tr('Pilih bingkai polos, Polaroid, atau rasio media sosial tanpa memotong foto.')}</small>`}
+  </div>`;
+}

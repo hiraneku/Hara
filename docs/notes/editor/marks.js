@@ -1,8 +1,8 @@
 /* Format inline: tebal, miring, coret, sorot, kode inline.
    `pending` = niat format yang menyala tapi belum diketik. */
-import { docEl, sel, curBlock, ensureCaret } from './caret.js?v=20261211234926';
-import { refresh } from './cleanup.js?v=20261211234926';
-import { bungkusTerakhir } from './komposisi.js?v=20261211234926';
+import { docEl, sel, curBlock, ensureCaret } from './caret.js?v=20261212033629';
+import { refresh } from './cleanup.js?v=20261212033629';
+import { bungkusTerakhir } from './komposisi.js?v=20261212033629';
 
 export const MARKSEL = { b:'b,strong', i:'i,em', u:'u', s:'s,strike', hl:'.hl', code:'code.ic' };
 export const MARKTAG = { b:'b', i:'i', u:'u', s:'s', hl:'span', code:'code' };

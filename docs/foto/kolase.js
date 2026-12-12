@@ -1,0 +1,247 @@
+/* F2.6: Pembuat Kolase Multi-Foto (2–6 foto) 100% offline.
+   Mendukung pemilihan 2–6 foto, tata letak otomatis sesuai jumlah foto,
+   rasio output (1:1, 4:5, 3:4, 16:9, 9:16), jarak celah, sudut melengkung,
+   warna latar, tukar posisi, lalu unduh langsung atau lanjut edit di Studio Foto! */
+
+import { esc } from '../core/dom.js?v=20261212033629';
+import { t as tr } from '../core/i18n.js?v=20261212033629';
+import { toast } from '../core/toast.js?v=20261212033629';
+import { daftarTataLetakKolase } from './logika.js?v=20261212033629';
+import { muatGambarDariBlob, renderKolaseKeKanvas } from './mesin.js?v=20261212033629';
+import { ikon } from './ikon.js?v=20261212033629';
+
+const RASIO_KOLASE = [
+  { id: '1:1',  label: '1:1',  w: 1440, h: 1440 },
+  { id: '4:5',  label: '4:5',  w: 1200, h: 1500 },
+  { id: '3:4',  label: '3:4',  w: 1200, h: 1600 },
+  { id: '16:9', label: '16:9', w: 1600, h: 900  },
+  { id: '9:16', label: '9:16', w: 900,  h: 1600 },
+];
+
+const WARNA_LATAR = ['#ffffff', '#0f1115', '#f5efe6', '#e5e7eb', '#1e293b', '#fef3c7'];
+
+export function bukaDialogKolase({ onLanjutEdit }) {
+  document.getElementById('ft-modal')?.remove();
+
+  const item = []; /* [{ id, nama, img, url }] */
+  let layoutIdx = 0;
+  let rasioId = '1:1';
+  let celah = 14;
+  let sudut = 14;
+  let latar = '#ffffff';
+
+  const modal = document.createElement('div');
+  modal.id = 'ft-modal';
+  modal.className = 'ft-modal';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-label', tr('Buat Kolase'));
+
+  const bersihkan = () => {
+    for (const x of item) { try { URL.revokeObjectURL(x.url); } catch {} }
+    modal.remove();
+  };
+
+  const ambilLayoutAktif = () => {
+    const daftar = daftarTataLetakKolase(Math.max(2, item.length));
+    if (layoutIdx >= daftar.length) layoutIdx = 0;
+    return { daftar, aktif: daftar[layoutIdx] };
+  };
+
+  const gambarPratinjau = () => {
+    const c = modal.querySelector('#ft-kolase-prev');
+    if (!c) return;
+    const ras = RASIO_KOLASE.find(x => x.id === rasioId) || RASIO_KOLASE[0];
+    const { aktif } = ambilLayoutAktif();
+    const skala = 420 / Math.max(ras.w, ras.h);
+    renderKolaseKeKanvas(
+      item.map(x => x.img),
+      aktif.sel,
+      c,
+      {
+        lebar: Math.round(ras.w * skala),
+        tinggi: Math.round(ras.h * skala),
+        celah: Math.round(celah * skala),
+        sudut: Math.round(sudut * skala),
+        latar,
+      }
+    );
+  };
+
+  const renderIsi = () => {
+    const { daftar } = ambilLayoutAktif();
+    const siap = item.length >= 2;
+    modal.innerHTML = `<div class="ft-modal-kartu ft-modal-kolase">
+      <div class="ft-modal-kepala">
+        <h3>${ikon('kolase')} ${tr('Buat Kolase')} <small>(${item.length}/6)</small></h3>
+        <button type="button" class="ft-btn-ikon" data-ft-kol="tutup" aria-label="${tr('Tutup')}">${ikon('tutup')}</button>
+      </div>
+      <div class="ft-modal-badan">
+        <input type="file" id="ft-kolase-file" accept="image/*" multiple hidden>
+
+        <div class="ft-kolase-prev-wrap">
+          <canvas id="ft-kolase-prev" class="ft-kolase-prev"></canvas>
+        </div>
+
+        <div class="ft-kolase-slot-bar">
+          ${item.map((x, i) => `<span class="ft-kolase-slot">
+            <img src="${x.url}" alt="">
+            ${i > 0 ? `<button type="button" class="ft-slot-geser" data-ft-kol-geser="${i}" title="${tr('Geser ke kiri')}">←</button>` : ''}
+            <button type="button" class="ft-slot-x" data-ft-kol-hapus="${i}" aria-label="${tr('Hapus')}">${ikon('tutup')}</button>
+          </span>`).join('')}
+          ${item.length < 6 ? `<button type="button" class="ft-kolase-tambah" data-ft-kol="tambah">${ikon('tambah')}<span>${tr('Pilih Foto')}</span></button>` : ''}
+        </div>
+
+        <div class="ft-strip-chip">
+          ${daftar.map((l, i) => `<button type="button" class="ft-pill${i === layoutIdx ? ' on' : ''}" data-ft-kol-layout="${i}">${tr(l.label)}</button>`).join('')}
+          <span class="ft-pemisah"></span>
+          ${RASIO_KOLASE.map(r => `<button type="button" class="ft-chip${r.id === rasioId ? ' on' : ''}" data-ft-kol-rasio="${r.id}">${r.label}</button>`).join('')}
+        </div>
+
+        <div class="ft-strip-chip">
+          ${WARNA_LATAR.map(w => `<button type="button" class="ft-warna-dot${latar === w ? ' on' : ''}" data-ft-kol-warna="${w}" style="background:${w}" aria-label="${w}"></button>`).join('')}
+          <input type="color" class="ft-color-pick" data-ft-kol-warna-pick value="${esc(latar)}" aria-label="${tr('Warna latar kolase')}">
+        </div>
+
+        <div class="ft-grid-slider-2">
+          <label class="ft-mini-sl">
+            <span>${tr('Jarak celah')} <b data-ft-kol-vc>${celah}</b></span>
+            <input class="ft-slider" type="range" data-ft-kol-sl="celah" min="0" max="48" step="2" value="${celah}">
+          </label>
+          <label class="ft-mini-sl">
+            <span>${tr('Sudut')} <b data-ft-kol-vs>${sudut}</b></span>
+            <input class="ft-slider" type="range" data-ft-kol-sl="sudut" min="0" max="40" step="2" value="${sudut}">
+          </label>
+        </div>
+      </div>
+      <div class="ft-modal-kaki">
+        <button type="button" class="ft-btn-sekunder" data-ft-kol="unduh"${siap ? '' : ' disabled'}>${ikon('ekspor')} ${tr('Unduh')}</button>
+        <button type="button" class="ft-btn-utama" data-ft-kol="edit"${siap ? '' : ' disabled'}>${ikon('centang')} ${tr('Edit di Studio')}</button>
+      </div>
+    </div>`;
+    gambarPratinjau();
+  };
+
+  const bangunBlobPenuh = () => new Promise((res, rej) => {
+    const ras = RASIO_KOLASE.find(x => x.id === rasioId) || RASIO_KOLASE[0];
+    const { aktif } = ambilLayoutAktif();
+    const full = document.createElement('canvas');
+    renderKolaseKeKanvas(item.map(x => x.img), aktif.sel, full, {
+      lebar: ras.w, tinggi: ras.h, celah, sudut, latar,
+    });
+    if (typeof full.toBlob === 'function') {
+      full.toBlob(b => (b ? res(b) : rej(new Error('Gagal membuat kolase'))), 'image/jpeg', 0.94);
+    } else {
+      try {
+        const d = full.toDataURL('image/jpeg', 0.94);
+        const bin = atob(d.split(',')[1] || '');
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        res(new Blob([arr], { type: 'image/jpeg' }));
+      } catch (e) { rej(e); }
+    }
+  });
+
+  renderIsi();
+  document.body.appendChild(modal);
+
+  modal.addEventListener('click', async e => {
+    if (e.target === modal || e.target.closest('[data-ft-kol="tutup"]')) { bersihkan(); return; }
+    if (e.target.closest('[data-ft-kol="tambah"]')) { modal.querySelector('#ft-kolase-file')?.click(); return; }
+
+    const lay = e.target.closest('[data-ft-kol-layout]');
+    if (lay) { layoutIdx = Number(lay.dataset.ftKolLayout) || 0; renderIsi(); return; }
+
+    const ras = e.target.closest('[data-ft-kol-rasio]');
+    if (ras) { rasioId = ras.dataset.ftKolRasio; renderIsi(); return; }
+
+    const w = e.target.closest('[data-ft-kol-warna]');
+    if (w) { latar = w.dataset.ftKolWarna; renderIsi(); return; }
+
+    const hp = e.target.closest('[data-ft-kol-hapus]');
+    if (hp) {
+      const idx = Number(hp.dataset.ftKolHapus);
+      const [buang] = item.splice(idx, 1);
+      if (buang) { try { URL.revokeObjectURL(buang.url); } catch {} }
+      renderIsi();
+      return;
+    }
+
+    const gs = e.target.closest('[data-ft-kol-geser]');
+    if (gs) {
+      const idx = Number(gs.dataset.ftKolGeser);
+      if (idx > 0 && idx < item.length) {
+        [item[idx - 1], item[idx]] = [item[idx], item[idx - 1]];
+        renderIsi();
+      }
+      return;
+    }
+
+    if (e.target.closest('[data-ft-kol="unduh"]') && item.length >= 2) {
+      try {
+        const blob = await bangunBlobPenuh();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `hara-kolase-${Date.now().toString(36)}.jpg`;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => { try { URL.revokeObjectURL(url); } catch {} }, 1500);
+        toast(tr('Kolase tersimpan'));
+        bersihkan();
+      } catch {
+        toast(tr('Gagal membuat kolase'));
+      }
+      return;
+    }
+
+    if (e.target.closest('[data-ft-kol="edit"]') && item.length >= 2) {
+      try {
+        const blob = await bangunBlobPenuh();
+        bersihkan();
+        if (typeof onLanjutEdit === 'function') await onLanjutEdit(blob, 'kolase-hara.jpg');
+      } catch {
+        toast(tr('Gagal membuat kolase'));
+      }
+    }
+  });
+
+  modal.addEventListener('input', e => {
+    const sl = e.target?.closest?.('[data-ft-kol-sl]');
+    if (sl) {
+      const v = Number(sl.value) || 0;
+      if (sl.dataset.ftKolSl === 'celah') {
+        celah = v;
+        const el = modal.querySelector('[data-ft-kol-vc]');
+        if (el) el.textContent = String(v);
+      } else {
+        sudut = v;
+        const el = modal.querySelector('[data-ft-kol-vs]');
+        if (el) el.textContent = String(v);
+      }
+      gambarPratinjau();
+      return;
+    }
+    if (e.target?.matches?.('[data-ft-kol-warna-pick]')) {
+      latar = e.target.value;
+      gambarPratinjau();
+    }
+  });
+
+  modal.addEventListener('change', async e => {
+    if (e.target && e.target.id === 'ft-kolase-file') {
+      const files = [...(e.target.files || [])].filter(f => f.type.startsWith('image/'));
+      e.target.value = '';
+      for (const f of files) {
+        if (item.length >= 6) break;
+        try {
+          const loaded = await muatGambarDariBlob(f);
+          item.push({ id: 'k_' + item.length + '_' + Date.now(), nama: f.name, img: loaded.preview, url: loaded.url });
+        } catch { /* lewati berkas rusak */ }
+      }
+      renderIsi();
+    }
+  });
+}

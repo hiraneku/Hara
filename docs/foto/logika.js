@@ -1,7 +1,12 @@
-/* Logika murni Studio Foto (tanpa DOM / browser API wajib).
-   Seluruh model resep non-destruktif, geometri crop/rotasi/luruskan,
-   color-science per-piksel, histogram RGB, auto-cahaya, dan riwayat Undo/Redo
-   berada di sini agar deterministik dan mudah diuji. */
+/* Logika murni Studio Foto (Fase 1 + Fase 2, tanpa DOM wajib).
+   Mencakup:
+   - Model resep non-destruktif (geometri, cahaya, warna, detail, preset,
+     Tone Curve RGB/R/G/B, HSL 8-saluran, Split Toning/Color Grading,
+     lapisan Teks tipografi, Goresan/Bentuk/Sensor Privasi, & Bingkai estetik)
+   - Spline Monotone Cubic Hermite (Fritsch-Carlson) untuk Tone Curve LUT 256
+   - Konversi RGB↔HSL & Color Mixer 8 saluran + Split Toning
+   - Tata letak Kolase multi-foto (2–6 foto)
+   - Histogram RGB + Auto Cahaya + Riwayat Undo/Redo 60 langkah */
 
 export const KUNCI_ATUR = [
   'exposure', 'brightness', 'contrast', 'highlights', 'shadows', 'whites', 'blacks',
@@ -40,7 +45,88 @@ export const RASIO_CROP = Object.freeze([
   { id: '2:3',   label: '2:3',   nilai: 2 / 3 },
 ]);
 
+/* 8 saluran warna standar HSL / Color Mixer */
+export const HSL_SALURAN = Object.freeze([
+  { id: 'merah',   label: 'Merah',   sudut: 0,   hex: '#ef4444' },
+  { id: 'oranye',  label: 'Oranye',  sudut: 30,  hex: '#f97316' },
+  { id: 'kuning',  label: 'Kuning',  sudut: 60,  hex: '#eab308' },
+  { id: 'hijau',   label: 'Hijau',   sudut: 120, hex: '#22c55e' },
+  { id: 'aqua',    label: 'Aqua',    sudut: 180, hex: '#06b6d4' },
+  { id: 'biru',    label: 'Biru',    sudut: 225, hex: '#3b82f6' },
+  { id: 'ungu',    label: 'Ungu',    sudut: 275, hex: '#a855f7' },
+  { id: 'magenta', label: 'Magenta', sudut: 320, hex: '#ec4899' },
+]);
+
+export const FONT_TEKS = Object.freeze([
+  { id: 'sans',    label: 'Sans',    css: 'Inter, system-ui, sans-serif' },
+  { id: 'serif',   label: 'Serif',   css: '"Instrument Serif", Georgia, serif' },
+  { id: 'mono',    label: 'Mono',    css: '"JetBrains Mono", ui-monospace, monospace' },
+  { id: 'display', label: 'Tegas',   css: 'Impact, "Arial Black", sans-serif' },
+  { id: 'skrip',   label: 'Tulisan', css: 'Georgia, "Times New Roman", cursive, serif' },
+]);
+
+export const BINGKAI_JENIS = Object.freeze([
+  { id: 'tanpa',      label: 'Tanpa' },
+  { id: 'polos',      label: 'Polos' },
+  { id: 'polaroid',   label: 'Polaroid' },
+  { id: 'rasio-1:1',  label: 'Feed 1:1',   rasio: 1 },
+  { id: 'rasio-4:5',  label: 'Feed 4:5',   rasio: 4 / 5 },
+  { id: 'rasio-16:9', label: 'Layar 16:9', rasio: 16 / 9 },
+  { id: 'rasio-9:16', label: 'Story 9:16', rasio: 9 / 16 },
+]);
+
+export const KURVA_PRESET = Object.freeze([
+  { id: 'linear',  label: 'Linear',   titik: [[0, 0], [1, 1]] },
+  { id: 's-halus', label: 'S-Halus',  titik: [[0, 0], [0.25, 0.2], [0.75, 0.8], [1, 1]] },
+  { id: 'kontras', label: 'Kontras',  titik: [[0, 0], [0.22, 0.13], [0.5, 0.5], [0.78, 0.87], [1, 1]] },
+  { id: 'matte',   label: 'Matte',    titik: [[0, 0.12], [0.25, 0.28], [0.75, 0.78], [1, 0.94]] },
+  { id: 'terang',  label: 'Terang',   titik: [[0, 0], [0.45, 0.58], [1, 1]] },
+]);
+
 export const CROP_AWAL = Object.freeze({ x: 0, y: 0, w: 1, h: 1, rasio: 'bebas' });
+export const MAKS_TEKS = 20;
+export const MAKS_GORESAN = 120;
+
+export const jepit = (v, min, max) => {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return min;
+  return n < min ? min : (n > max ? max : n);
+};
+
+export function kurvaAwal() {
+  return {
+    rgb: [[0, 0], [1, 1]],
+    r:   [[0, 0], [1, 1]],
+    g:   [[0, 0], [1, 1]],
+    b:   [[0, 0], [1, 1]],
+  };
+}
+
+export function hslAwal() {
+  const o = {};
+  for (const s of HSL_SALURAN) o[s.id] = { h: 0, s: 0, l: 0 };
+  return o;
+}
+
+export function gradingAwal() {
+  return {
+    bayangan: { h: 215, s: 0 },
+    tengah:   { h: 35,  s: 0 },
+    sorot:    { h: 40,  s: 0 },
+    imbang:   0,
+  };
+}
+
+export function bingkaiAwal() {
+  return {
+    jenis: 'tanpa',
+    tebal: 18,
+    warna: '#ffffff',
+    latarBuram: false,
+    sudut: 0,
+    teksBawah: '',
+  };
+}
 
 export function resepAwal() {
   return {
@@ -69,14 +155,15 @@ export function resepAwal() {
     fade: 0,
     presetId: 'asli',
     presetIntensitas: 100,
+    /* Fase 2 */
+    kurva: kurvaAwal(),
+    hsl: hslAwal(),
+    grading: gradingAwal(),
+    teks: [],
+    goresan: [],
+    bingkai: bingkaiAwal(),
   };
 }
-
-export const jepit = (v, min, max) => {
-  const n = Number(v);
-  if (!Number.isFinite(n)) return min;
-  return n < min ? min : (n > max ? max : n);
-};
 
 export function normalisasiRotasi(r) {
   const n = Math.round(Number(r) || 0);
@@ -108,6 +195,173 @@ export function jepitCrop(crop) {
   };
 }
 
+export function normalisasiTitikKurva(titik) {
+  if (!Array.isArray(titik) || titik.length < 2) return [[0, 0], [1, 1]];
+  const bersih = titik
+    .filter(p => Array.isArray(p) && p.length >= 2 && Number.isFinite(Number(p[0])) && Number.isFinite(Number(p[1])))
+    .map(p => [Math.round(jepit(p[0], 0, 1) * 1000) / 1000, Math.round(jepit(p[1], 0, 1) * 1000) / 1000])
+    .sort((a, b) => a[0] - b[0]);
+  if (bersih.length < 2) return [[0, 0], [1, 1]];
+  /* Pastikan titik paling kiri di x=0 dan paling kanan di x=1 */
+  bersih[0][0] = 0;
+  bersih[bersih.length - 1][0] = 1;
+  /* Buang duplikat x yang terlalu rapat */
+  const hasil = [bersih[0]];
+  for (let i = 1; i < bersih.length - 1 && hasil.length < 7; i++) {
+    if (bersih[i][0] - hasil[hasil.length - 1][0] >= 0.03 && 1 - bersih[i][0] >= 0.03) {
+      hasil.push(bersih[i]);
+    }
+  }
+  hasil.push(bersih[bersih.length - 1]);
+  return hasil;
+}
+
+export function normalisasiKurva(k) {
+  const o = k && typeof k === 'object' ? k : {};
+  return {
+    rgb: normalisasiTitikKurva(o.rgb),
+    r:   normalisasiTitikKurva(o.r),
+    g:   normalisasiTitikKurva(o.g),
+    b:   normalisasiTitikKurva(o.b),
+  };
+}
+
+export function kurvaAdalahIdentitas(titik) {
+  const t = normalisasiTitikKurva(titik);
+  return t.every(p => Math.abs(p[0] - p[1]) < 0.004);
+}
+
+export function adaKurvaAktif(kurva) {
+  const k = normalisasiKurva(kurva);
+  return !kurvaAdalahIdentitas(k.rgb) || !kurvaAdalahIdentitas(k.r)
+    || !kurvaAdalahIdentitas(k.g) || !kurvaAdalahIdentitas(k.b);
+}
+
+export function normalisasiHsl(h) {
+  const out = hslAwal();
+  if (!h || typeof h !== 'object') return out;
+  for (const s of HSL_SALURAN) {
+    const v = h[s.id];
+    if (v && typeof v === 'object') {
+      out[s.id] = {
+        h: Math.round(jepit(v.h ?? 0, -100, 100)),
+        s: Math.round(jepit(v.s ?? 0, -100, 100)),
+        l: Math.round(jepit(v.l ?? 0, -100, 100)),
+      };
+    }
+  }
+  return out;
+}
+
+export function adaHslAktif(hsl) {
+  const h = normalisasiHsl(hsl);
+  return HSL_SALURAN.some(s => h[s.id].h !== 0 || h[s.id].s !== 0 || h[s.id].l !== 0);
+}
+
+export function normalisasiGrading(g) {
+  const d = gradingAwal();
+  if (!g || typeof g !== 'object') return d;
+  for (const z of ['bayangan', 'tengah', 'sorot']) {
+    if (g[z] && typeof g[z] === 'object') {
+      d[z] = {
+        h: Math.round(((Number(g[z].h) || d[z].h) % 360 + 360) % 360),
+        s: Math.round(jepit(g[z].s ?? 0, 0, 100)),
+      };
+    }
+  }
+  d.imbang = Math.round(jepit(g.imbang ?? 0, -100, 100));
+  return d;
+}
+
+export function adaGradingAktif(g) {
+  const n = normalisasiGrading(g);
+  return n.bayangan.s > 0 || n.tengah.s > 0 || n.sorot.s > 0;
+}
+
+export function normalisasiSatuTeks(t, idx = 0) {
+  const o = t && typeof t === 'object' ? t : {};
+  const fontSah = FONT_TEKS.some(f => f.id === o.font) ? o.font : 'sans';
+  const rataSah = ['left', 'center', 'right'].includes(o.rata) ? o.rata : 'center';
+  return {
+    id: typeof o.id === 'string' && o.id ? o.id : `tx_${Date.now().toString(36)}_${idx}`,
+    isi: String(o.isi ?? 'Teks Baru').slice(0, 240),
+    x: Math.round(jepit(o.x ?? 0.5, 0.02, 0.98) * 10000) / 10000,
+    y: Math.round(jepit(o.y ?? 0.5, 0.02, 0.98) * 10000) / 10000,
+    ukuran: Math.round(jepit(o.ukuran ?? 7, 2, 24) * 10) / 10, /* % terhadap tinggi kanvas */
+    rotasi: Math.round(jepit(o.rotasi ?? 0, -180, 180)),
+    font: fontSah,
+    tebal: o.tebal !== undefined ? !!o.tebal : true,
+    miring: !!o.miring,
+    rata: rataSah,
+    warna: typeof o.warna === 'string' && /^#[0-9a-f]{3,8}$/i.test(o.warna) ? o.warna : '#ffffff',
+    latar: typeof o.latar === 'string' && (/^#[0-9a-f]{3,8}$/i.test(o.latar) || o.latar === 'none') ? o.latar : 'none',
+    latarAlpha: Math.round(jepit(o.latarAlpha ?? 72, 0, 100)),
+    outline: Math.round(jepit(o.outline ?? 0, 0, 12)),
+    outlineWarna: typeof o.outlineWarna === 'string' && /^#[0-9a-f]{3,8}$/i.test(o.outlineWarna) ? o.outlineWarna : '#000000',
+    bayangan: o.bayangan !== undefined ? !!o.bayangan : true,
+    spasi: Math.round(jepit(o.spasi ?? 0, -4, 24)),
+    opasitas: Math.round(jepit(o.opasitas ?? 100, 10, 100)),
+  };
+}
+
+export function normalisasiTeks(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr.slice(0, MAKS_TEKS).map((t, i) => normalisasiSatuTeks(t, i));
+}
+
+export function buatLapisanTeks(opsi = {}) {
+  const id = opsi.id || ('tx_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6));
+  return normalisasiSatuTeks({ ...opsi, id });
+}
+
+const JENIS_GORESAN = new Set(['kuas', 'panah', 'kotak', 'lingkaran', 'sensor-mosaic', 'sensor-blur']);
+
+export function normalisasiGoresan(arr) {
+  if (!Array.isArray(arr)) return [];
+  const out = [];
+  for (const g of arr.slice(0, MAKS_GORESAN)) {
+    if (!g || typeof g !== 'object' || !JENIS_GORESAN.has(g.jenis)) continue;
+    const item = {
+      id: typeof g.id === 'string' && g.id ? g.id : `gr_${out.length}`,
+      jenis: g.jenis,
+      warna: typeof g.warna === 'string' && /^#[0-9a-f]{3,8}$/i.test(g.warna) ? g.warna : '#ef4444',
+      tebal: Math.round(jepit(g.tebal ?? 12, 2, 80)),
+      opasitas: Math.round(jepit(g.opasitas ?? 100, 10, 100)),
+      kuat: Math.round(jepit(g.kuat ?? 55, 10, 100)),
+      mode: g.mode === 'kuas' ? 'kuas' : 'kotak',
+      isi: !!g.isi,
+    };
+    if (g.jenis === 'kuas' || ((g.jenis === 'sensor-mosaic' || g.jenis === 'sensor-blur') && item.mode === 'kuas')) {
+      const pts = Array.isArray(g.titik)
+        ? g.titik
+          .filter(p => Array.isArray(p) && p.length >= 2 && Number.isFinite(Number(p[0])) && Number.isFinite(Number(p[1])))
+          .map(p => [Math.round(jepit(p[0], 0, 1) * 10000) / 10000, Math.round(jepit(p[1], 0, 1) * 10000) / 10000])
+        : [];
+      if (pts.length < 1) continue;
+      item.titik = pts;
+    } else {
+      item.x1 = Math.round(jepit(g.x1 ?? 0, 0, 1) * 10000) / 10000;
+      item.y1 = Math.round(jepit(g.y1 ?? 0, 0, 1) * 10000) / 10000;
+      item.x2 = Math.round(jepit(g.x2 ?? 0, 0, 1) * 10000) / 10000;
+      item.y2 = Math.round(jepit(g.y2 ?? 0, 0, 1) * 10000) / 10000;
+    }
+    out.push(item);
+  }
+  return out;
+}
+
+export function normalisasiBingkai(b) {
+  const d = bingkaiAwal();
+  if (!b || typeof b !== 'object') return d;
+  d.jenis = BINGKAI_JENIS.some(x => x.id === b.jenis) ? b.jenis : 'tanpa';
+  d.tebal = Math.round(jepit(b.tebal ?? 18, 0, 100));
+  d.warna = typeof b.warna === 'string' && /^#[0-9a-f]{3,8}$/i.test(b.warna) ? b.warna : '#ffffff';
+  d.latarBuram = !!b.latarBuram;
+  d.sudut = Math.round(jepit(b.sudut ?? 0, 0, 40));
+  d.teksBawah = String(b.teksBawah || '').slice(0, 64);
+  return d;
+}
+
 export function normalisasiResep(masuk) {
   const dasar = resepAwal();
   if (!masuk || typeof masuk !== 'object') return dasar;
@@ -126,12 +380,18 @@ export function normalisasiResep(masuk) {
     ? masuk.presetId.trim()
     : 'asli';
   dasar.presetIntensitas = Math.round(jepit(masuk.presetIntensitas ?? 100, 0, 100));
+  /* Fase 2 */
+  dasar.kurva = normalisasiKurva(masuk.kurva);
+  dasar.hsl = normalisasiHsl(masuk.hsl);
+  dasar.grading = normalisasiGrading(masuk.grading);
+  dasar.teks = normalisasiTeks(masuk.teks);
+  dasar.goresan = normalisasiGoresan(masuk.goresan);
+  dasar.bingkai = normalisasiBingkai(masuk.bingkai);
   return dasar;
 }
 
 export function klonResep(r) {
-  const n = normalisasiResep(r);
-  return { ...n, crop: { ...n.crop } };
+  return JSON.parse(JSON.stringify(normalisasiResep(r)));
 }
 
 export function adaPerubahanResep(r) {
@@ -141,10 +401,14 @@ export function adaPerubahanResep(r) {
   if (n.crop.x > 0.001 || n.crop.y > 0.001 || n.crop.w < 0.999 || n.crop.h < 0.999) return true;
   if (n.presetId !== 'asli' && n.presetIntensitas > 0) return true;
   for (const k of KUNCI_ATUR) if (n[k] !== 0) return true;
+  if (adaKurvaAktif(n.kurva) || adaHslAktif(n.hsl) || adaGradingAktif(n.grading)) return true;
+  if (n.teks.length > 0 || n.goresan.length > 0) return true;
+  if (n.bingkai.jenis !== 'tanpa') return true;
   return false;
 }
 
-/* Dimensi setelah rotasi 90/270 (sebelum crop). */
+/* ── Geometri & Output ── */
+
 export function dimensiSetelahRotasi(w, h, rotasi) {
   const r = normalisasiRotasi(rotasi);
   const sw = Math.max(1, Math.round(Number(w) || 1));
@@ -152,8 +416,6 @@ export function dimensiSetelahRotasi(w, h, rotasi) {
   return (r === 90 || r === 270) ? { w: sh, h: sw } : { w: sw, h: sh };
 }
 
-/* Faktor skala otomatis saat meluruskan foto sebesar `sudutDeg` derajat agar
-   tidak meninggalkan sudut kosong hitam pada bingkai persegi panjang. */
 export function skalaAutoLurus(w, h, sudutDeg) {
   const rad = Math.abs(jepit(sudutDeg, -45, 45)) * Math.PI / 180;
   if (rad < 1e-5) return 1;
@@ -161,38 +423,73 @@ export function skalaAutoLurus(w, h, sudutDeg) {
   const sh = Math.max(1, Number(h) || 1);
   const c = Math.cos(rad);
   const s = Math.sin(rad);
-  const skalaW = c + s * (sh / sw);
-  const skalaH = c + s * (sw / sh);
-  return Math.max(1, skalaW, skalaH);
+  return Math.max(1, c + s * (sh / sw), c + s * (sw / sh));
 }
 
-/* Hitung kotak crop terpusat yang memenuhi rasio target. */
 export function hitungKotakCropRasio(imgW, imgH, rasioId, rotasi = 0) {
   const { w, h } = dimensiSetelahRotasi(imgW, imgH, rotasi);
   const rasioGambar = w / h;
   const def = RASIO_CROP.find(x => x.id === rasioId);
-  if (!def || def.nilai === null) {
-    return { x: 0, y: 0, w: 1, h: 1, rasio: 'bebas' };
-  }
+  if (!def || def.nilai === null) return { x: 0, y: 0, w: 1, h: 1, rasio: 'bebas' };
   const target = def.nilai === 0 ? rasioGambar : def.nilai;
-  let cw = 1;
-  let ch = 1;
-  if (target > rasioGambar) {
-    ch = rasioGambar / target;
-  } else if (target < rasioGambar) {
-    cw = target / rasioGambar;
-  }
-  const cx = (1 - cw) / 2;
-  const cy = (1 - ch) / 2;
-  return jepitCrop({ x: cx, y: cy, w: cw, h: ch, rasio: def.id });
+  let cw = 1, ch = 1;
+  if (target > rasioGambar) ch = rasioGambar / target;
+  else if (target < rasioGambar) cw = target / rasioGambar;
+  return jepitCrop({ x: (1 - cw) / 2, y: (1 - ch) / 2, w: cw, h: ch, rasio: def.id });
 }
 
-/* Hitung dimensi output akhir setelah rotasi, crop, dan batas sisi maksimum ekspor. */
+/* Hitung dimensi dengan bingkai estetik bila aktif. */
+export function hitungGeometriBingkai(fotoW, fotoH, bingkai) {
+  const b = normalisasiBingkai(bingkai);
+  const fw = Math.max(1, Math.round(fotoW));
+  const fh = Math.max(1, Math.round(fotoH));
+  if (b.jenis === 'tanpa') return { outW: fw, outH: fh, fx: 0, fy: 0, fw, fh };
+
+  const sisiMin = Math.min(fw, fh);
+  const pad = Math.round(sisiMin * (b.tebal / 100) * 0.16);
+
+  if (b.jenis === 'polos') {
+    return { outW: fw + pad * 2, outH: fh + pad * 2, fx: pad, fy: pad, fw, fh };
+  }
+  if (b.jenis === 'polaroid') {
+    const pSamping = Math.max(12, Math.round(sisiMin * (0.04 + (b.tebal / 100) * 0.08)));
+    const pBawah = Math.round(pSamping * 3.1);
+    return {
+      outW: fw + pSamping * 2,
+      outH: fh + pSamping + pBawah,
+      fx: pSamping,
+      fy: pSamping,
+      fw,
+      fh,
+      ruangBawah: pBawah,
+    };
+  }
+  const def = BINGKAI_JENIS.find(x => x.id === b.jenis);
+  const rasio = def?.rasio || 1;
+  let outW = fw + pad * 2;
+  let outH = fh + pad * 2;
+  if (outW / outH < rasio) outW = Math.round(outH * rasio);
+  else outH = Math.round(outW / rasio);
+  return {
+    outW,
+    outH,
+    fx: Math.round((outW - fw) / 2),
+    fy: Math.round((outH - fh) / 2),
+    fw,
+    fh,
+  };
+}
+
 export function dimensiOutput(imgW, imgH, resep, maksSisi = 0) {
   const r = normalisasiResep(resep);
   const rot = dimensiSetelahRotasi(imgW, imgH, r.rotasi);
   let outW = Math.max(1, Math.round(rot.w * r.crop.w));
   let outH = Math.max(1, Math.round(rot.h * r.crop.h));
+  if (r.bingkai.jenis !== 'tanpa') {
+    const g = hitungGeometriBingkai(outW, outH, r.bingkai);
+    outW = g.outW;
+    outH = g.outH;
+  }
   const batas = Math.round(Number(maksSisi) || 0);
   if (batas > 0 && Math.max(outW, outH) > batas) {
     const skala = batas / Math.max(outW, outH);
@@ -202,8 +499,179 @@ export function dimensiOutput(imgW, imgH, resep, maksSisi = 0) {
   return { w: outW, h: outH };
 }
 
-/* Gabungkan nilai preset (tertimbang intensitas 0..100) dengan penyesuaian manual user.
-   Menghasilkan 1 set parameter efektif tunggal untuk GPU shader maupun CPU fallback. */
+/* ── F2.1: Tone Curve — Monotone Cubic Hermite Spline (Fritsch-Carlson) ── */
+export function bangunLutKurva(titik) {
+  const pts = normalisasiTitikKurva(titik);
+  const n = pts.length;
+  const lut = new Uint8Array(256);
+
+  if (n === 2) {
+    const [x0, y0] = pts[0];
+    const [x1, y1] = pts[1];
+    const dx = Math.max(1e-5, x1 - x0);
+    for (let i = 0; i < 256; i++) {
+      const x = i / 255;
+      const t = jepit((x - x0) / dx, 0, 1);
+      lut[i] = Math.round(jepit(y0 + (y1 - y0) * t, 0, 1) * 255);
+    }
+    return lut;
+  }
+
+  /* Hitung kemiringan secant d[k] & tangent m[k] bebas overshoot */
+  const d = new Array(n - 1);
+  const h = new Array(n - 1);
+  for (let i = 0; i < n - 1; i++) {
+    h[i] = Math.max(1e-5, pts[i + 1][0] - pts[i][0]);
+    d[i] = (pts[i + 1][1] - pts[i][1]) / h[i];
+  }
+  const m = new Array(n);
+  m[0] = d[0];
+  m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    if (d[i - 1] * d[i] <= 0) m[i] = 0;
+    else m[i] = (d[i - 1] + d[i]) * 0.5;
+  }
+  for (let i = 0; i < n - 1; i++) {
+    if (Math.abs(d[i]) < 1e-6) {
+      m[i] = 0;
+      m[i + 1] = 0;
+    } else {
+      const a = m[i] / d[i];
+      const b = m[i + 1] / d[i];
+      const s = a * a + b * b;
+      if (s > 9) {
+        const tau = 3 / Math.sqrt(s);
+        m[i] = tau * a * d[i];
+        m[i + 1] = tau * b * d[i];
+      }
+    }
+  }
+
+  let seg = 0;
+  for (let i = 0; i < 256; i++) {
+    const x = i / 255;
+    while (seg < n - 2 && x > pts[seg + 1][0]) seg++;
+    const x0 = pts[seg][0];
+    const y0 = pts[seg][1];
+    const y1 = pts[seg + 1][1];
+    const dx = h[seg];
+    const t = jepit((x - x0) / dx, 0, 1);
+    const t2 = t * t;
+    const t3 = t2 * t;
+    const h00 = 2 * t3 - 3 * t2 + 1;
+    const h10 = t3 - 2 * t2 + t;
+    const h01 = -2 * t3 + 3 * t2;
+    const h11 = t3 - t2;
+    const y = h00 * y0 + h10 * dx * m[seg] + h01 * y1 + h11 * dx * m[seg + 1];
+    lut[i] = Math.round(jepit(y, 0, 1) * 255);
+  }
+  return lut;
+}
+
+/* Gabungkan kurva master RGB dengan saluran R, G, B menjadi 1 RGBA LUT 256×4 (untuk WebGL & 2D). */
+export function bangunLutGabunganKurva(kurva) {
+  const k = normalisasiKurva(kurva);
+  const lutRgb = bangunLutKurva(k.rgb);
+  const lutR = bangunLutKurva(k.r);
+  const lutG = bangunLutKurva(k.g);
+  const lutB = bangunLutKurva(k.b);
+  const rgba = new Uint8Array(256 * 4);
+  for (let i = 0; i < 256; i++) {
+    const master = lutRgb[i];
+    rgba[i * 4]     = lutR[master];
+    rgba[i * 4 + 1] = lutG[master];
+    rgba[i * 4 + 2] = lutB[master];
+    rgba[i * 4 + 3] = 255;
+  }
+  return rgba;
+}
+
+/* ── F2.2 & F2.3: RGB ↔ HSL & Color Grading ── */
+export function rgbKeHsl(r, g, b) {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) * 0.5;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h = 0;
+  if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+  else if (max === g) h = ((b - r) / d + 2) * 60;
+  else h = ((r - g) / d + 4) * 60;
+  return [h, s, l];
+}
+
+export function hslKeRgb(hDeg, s, l) {
+  const h = (((hDeg % 360) + 360) % 360) / 360;
+  if (s <= 1e-5) return [l, l, l];
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  const hue2rgb = t => {
+    let u = t;
+    if (u < 0) u += 1;
+    if (u > 1) u -= 1;
+    if (u < 1 / 6) return p + (q - p) * 6 * u;
+    if (u < 1 / 2) return q;
+    if (u < 2 / 3) return p + (q - p) * (2 / 3 - u) * 6;
+    return p;
+  };
+  return [hue2rgb(h + 1 / 3), hue2rgb(h), hue2rgb(h - 1 / 3)];
+}
+
+export function warnaDariHue(hDeg, s = 0.85, l = 0.55) {
+  const [r, g, b] = hslKeRgb(hDeg, s, l);
+  const hex = x => Math.round(jepit(x, 0, 1) * 255).toString(16).padStart(2, '0');
+  return `#${hex(r)}${hex(g)}${hex(b)}`;
+}
+
+/* Terapkan penyesuaian HSL 8-saluran dengan bobot sudut halus agar bebas banding. */
+export function terapkanHslPiksel(r, g, b, hsl) {
+  let [h, s, l] = rgbKeHsl(r, g, b);
+  if (s < 0.015) return [r, g, b];
+  let dh = 0, ds = 0, dl = 0;
+  for (const sal of HSL_SALURAN) {
+    const adj = hsl[sal.id];
+    if (!adj || (!adj.h && !adj.s && !adj.l)) continue;
+    let diff = Math.abs(h - sal.sudut);
+    if (diff > 180) diff = 360 - diff;
+    const lebar = (sal.id === 'oranye' || sal.id === 'kuning') ? 34 : 46;
+    if (diff >= lebar) continue;
+    const t = 1 - diff / lebar;
+    const w = t * t * (3 - 2 * t);
+    dh += (adj.h / 100) * 32 * w;
+    ds += (adj.s / 100) * w;
+    dl += (adj.l / 100) * 0.35 * w;
+  }
+  if (!dh && !ds && !dl) return [r, g, b];
+  h = (h + dh + 360) % 360;
+  s = jepit(s * (1 + ds), 0, 1);
+  l = jepit(l + dl * Math.min(1, s * 2.2), 0, 1);
+  return hslKeRgb(h, s, l);
+}
+
+/* Terapkan Split Toning / Color Grading 3 zona (Shadows, Midtones, Highlights) + Balance. */
+export function terapkanGradingPiksel(r, g, b, grading) {
+  const luma = jepit(0.2126 * r + 0.7152 * g + 0.0722 * b, 0, 1);
+  const pivot = jepit(0.5 - (grading.imbang / 100) * 0.25, 0.2, 0.8);
+  const wBay = Math.pow(jepit(1 - luma / Math.max(0.05, pivot), 0, 1), 1.5);
+  const wSor = Math.pow(jepit((luma - pivot) / Math.max(0.05, 1 - pivot), 0, 1), 1.5);
+  const wTeng = jepit(1 - wBay - wSor, 0, 1);
+
+  let cr = r, cg = g, cb = b;
+  const tambahZona = (zona, bobot) => {
+    if (!zona || zona.s <= 0 || bobot <= 0.001) return;
+    const [tr, tg, tb] = hslKeRgb(zona.h, 1, 0.5);
+    const amp = (zona.s / 100) * 0.26 * bobot;
+    cr += (tr - 0.5) * amp;
+    cg += (tg - 0.5) * amp;
+    cb += (tb - 0.5) * amp;
+  };
+  tambahZona(grading.bayangan, wBay);
+  tambahZona(grading.tengah, wTeng);
+  tambahZona(grading.sorot, wSor);
+  return [jepit(cr, 0, 1), jepit(cg, 0, 1), jepit(cb, 0, 1)];
+}
+
 export function gabungParameterEfektif(resep, daftarPreset = []) {
   const n = normalisasiResep(resep);
   const preset = n.presetId !== 'asli'
@@ -218,36 +686,34 @@ export function gabungParameterEfektif(resep, daftarPreset = []) {
       : 0;
     hasil[k] = jepit(n[k] + dariPreset, min, max);
   }
-  /* Opsi pewarnaan split/tint halus yang opsional dari preset (mis. teal-orange). */
   hasil.tintBayangan = preset?.tintBayangan
     ? preset.tintBayangan.map(v => v * intensitas)
     : [0, 0, 0];
   hasil.tintSorot = preset?.tintSorot
     ? preset.tintSorot.map(v => v * intensitas)
     : [0, 0, 0];
+  /* Fase 2 */
+  hasil.kurva = n.kurva;
+  hasil.kurvaAktif = adaKurvaAktif(n.kurva);
+  hasil.hsl = n.hsl;
+  hasil.hslAktif = adaHslAktif(n.hsl);
+  hasil.grading = n.grading;
+  hasil.gradingAktif = adaGradingAktif(n.grading);
   return hasil;
 }
 
-/* Color-science per piksel (0..1) — setara secara matematis dengan fragment shader WebGL.
-   Dipakai langsung pada jalur Canvas 2D fallback dan pengujian unit. */
-export function terapkanWarnaPiksel(r0, g0, b0, p, uvX = 0.5, uvY = 0.5, benih = 0) {
-  let r = r0;
-  let g = g0;
-  let b = b0;
+/* Color-science per piksel (0..1) — Fase 1 + Fase 2, setara secara matematis dengan shader WebGL. */
+export function terapkanWarnaPiksel(r0, g0, b0, p, uvX = 0.5, uvY = 0.5, benih = 0, lutKurva = null) {
+  let r = r0, g = g0, b = b0;
 
-  /* 1. Exposure (skala EV fotografis ±1.6 stop) */
   if (p.exposure) {
     const ev = Math.pow(2, (p.exposure / 100) * 1.6);
     r *= ev; g *= ev; b *= ev;
   }
-
-  /* 2. Brightness (geser halus berbasis gamma-lift) */
   if (p.brightness) {
     const br = (p.brightness / 100) * 0.28;
     r += br; g += br; b += br;
   }
-
-  /* 3. Temperature & Tint (keseimbangan putih RGB) */
   if (p.temperature || p.tint) {
     const t = (p.temperature || 0) / 100;
     const ti = (p.tint || 0) / 100;
@@ -256,30 +722,24 @@ export function terapkanWarnaPiksel(r0, g0, b0, p, uvX = 0.5, uvY = 0.5, benih =
     b += -t * 0.16 + ti * 0.08;
   }
 
-  /* 4. Highlights, Shadows, Whites, Blacks (berbasis luminansi Rec.709) */
-  const luma = Math.max(0, Math.min(1, 0.2126 * r + 0.7152 * g + 0.0722 * b));
+  const luma = jepit(0.2126 * r + 0.7152 * g + 0.0722 * b, 0, 1);
   if (p.shadows) {
-    const shMask = (1 - luma) * (1 - luma);
-    const d = (p.shadows / 100) * 0.42 * shMask;
+    const d = (p.shadows / 100) * 0.42 * (1 - luma) * (1 - luma);
     r += d; g += d; b += d;
   }
   if (p.highlights) {
-    const hiMask = luma * luma;
-    const d = (p.highlights / 100) * 0.42 * hiMask;
+    const d = (p.highlights / 100) * 0.42 * luma * luma;
     r += d; g += d; b += d;
   }
   if (p.blacks) {
-    const blMask = Math.pow(1 - luma, 3);
-    const d = (p.blacks / 100) * 0.25 * blMask;
+    const d = (p.blacks / 100) * 0.25 * Math.pow(1 - luma, 3);
     r += d; g += d; b += d;
   }
   if (p.whites) {
-    const whMask = Math.pow(luma, 3);
-    const d = (p.whites / 100) * 0.25 * whMask;
+    const d = (p.whites / 100) * 0.25 * Math.pow(luma, 3);
     r += d; g += d; b += d;
   }
 
-  /* 5. Contrast (pivot di midtone 0.5) */
   if (p.contrast) {
     const k = p.contrast / 100;
     const faktor = k >= 0 ? 1 + k * 0.85 : 1 + k * 0.65;
@@ -288,71 +748,69 @@ export function terapkanWarnaPiksel(r0, g0, b0, p, uvX = 0.5, uvY = 0.5, benih =
     b = (b - 0.5) * faktor + 0.5;
   }
 
-  /* 6. Clarity (kontras midtone halus di level piksel bila tak pakai pass spasial) */
   if (p.clarity) {
-    const l2 = Math.max(0, Math.min(1, 0.2126 * r + 0.7152 * g + 0.0722 * b));
-    const midMask = 4 * l2 * (1 - l2);
-    const ck = (p.clarity / 100) * 0.28 * midMask;
-    r += (r - 0.5) * ck;
-    g += (g - 0.5) * ck;
-    b += (b - 0.5) * ck;
+    const l2 = jepit(0.2126 * r + 0.7152 * g + 0.0722 * b, 0, 1);
+    const ck = (p.clarity / 100) * 0.28 * 4 * l2 * (1 - l2);
+    r += (r - 0.5) * ck; g += (g - 0.5) * ck; b += (b - 0.5) * ck;
   }
 
-  /* 7. Tint Bayangan & Sorot dari Preset (sinematik teal-orange, fuji, film) */
   if (p.tintBayangan && (p.tintBayangan[0] || p.tintBayangan[1] || p.tintBayangan[2])) {
-    const m = Math.pow(1 - luma, 1.8);
-    r += p.tintBayangan[0] * m;
-    g += p.tintBayangan[1] * m;
-    b += p.tintBayangan[2] * m;
+    const m = Math.pow(Math.max(0.0001, 1 - luma), 1.8);
+    r += p.tintBayangan[0] * m; g += p.tintBayangan[1] * m; b += p.tintBayangan[2] * m;
   }
   if (p.tintSorot && (p.tintSorot[0] || p.tintSorot[1] || p.tintSorot[2])) {
-    const m = Math.pow(luma, 1.8);
-    r += p.tintSorot[0] * m;
-    g += p.tintSorot[1] * m;
-    b += p.tintSorot[2] * m;
+    const m = Math.pow(Math.max(0.0001, luma), 1.8);
+    r += p.tintSorot[0] * m; g += p.tintSorot[1] * m; b += p.tintSorot[2] * m;
   }
 
-  /* 8. Vibrance (naikkan saturasi warna lembut tanpa membakar warna yang sudah jenuh) */
+  /* Fase 2: HSL 8-Saluran */
+  if (p.hslAktif) {
+    [r, g, b] = terapkanHslPiksel(jepit(r, 0, 1), jepit(g, 0, 1), jepit(b, 0, 1), p.hsl);
+  }
+
+  /* Fase 2: Split Toning / Color Grading */
+  if (p.gradingAktif) {
+    [r, g, b] = terapkanGradingPiksel(jepit(r, 0, 1), jepit(g, 0, 1), jepit(b, 0, 1), p.grading);
+  }
+
   if (p.vibrance) {
     const mx = Math.max(r, g, b);
     const mn = Math.min(r, g, b);
-    const sat = mx - mn;
     const avg = (r + g + b) / 3;
-    const bobot = (p.vibrance / 100) * (1 - Math.min(1, sat)) * 0.9;
-    r += (r - avg) * bobot;
-    g += (g - avg) * bobot;
-    b += (b - avg) * bobot;
+    const bobot = (p.vibrance / 100) * (1 - Math.min(1, mx - mn)) * 0.9;
+    r += (r - avg) * bobot; g += (g - avg) * bobot; b += (b - avg) * bobot;
   }
 
-  /* 9. Saturation (menggunakan Rec.709 luma) */
   if (p.saturation) {
     const gray = 0.2126 * r + 0.7152 * g + 0.0722 * b;
     const s = 1 + (p.saturation / 100);
-    r = gray + (r - gray) * s;
-    g = gray + (g - gray) * s;
-    b = gray + (b - gray) * s;
+    r = gray + (r - gray) * s; g = gray + (g - gray) * s; b = gray + (b - gray) * s;
   }
 
-  /* 10. Fade (angkat titik hitam matte ala film analog) */
+  /* Fase 2: Tone Curve LUT 256 */
+  if (p.kurvaAktif && lutKurva) {
+    const ir = Math.round(jepit(r, 0, 1) * 255);
+    const ig = Math.round(jepit(g, 0, 1) * 255);
+    const ib = Math.round(jepit(b, 0, 1) * 255);
+    r = lutKurva[ir * 4] / 255;
+    g = lutKurva[ig * 4 + 1] / 255;
+    b = lutKurva[ib * 4 + 2] / 255;
+  }
+
   if (p.fade) {
     const lift = (p.fade / 100) * 0.18;
     const skala = 1 - lift * 0.65;
-    r = r * skala + lift;
-    g = g * skala + lift;
-    b = b * skala + lift;
+    r = r * skala + lift; g = g * skala + lift; b = b * skala + lift;
   }
 
-  /* 11. Vignette (negatif: gelapkan tepi; positif: terangkan tepi) */
   if (p.vignette) {
     const dx = uvX - 0.5;
     const dy = uvY - 0.5;
-    const dist = Math.sqrt(dx * dx + dy * dy) * 1.4142;
-    const mask = Math.max(0, Math.min(1, (dist - 0.35) / 0.75));
+    const mask = jepit((Math.sqrt(dx * dx + dy * dy) * 1.4142 - 0.35) / 0.75, 0, 1);
     const vig = (p.vignette / 100) * mask * mask * 0.85;
     r += vig; g += vig; b += vig;
   }
 
-  /* 12. Grain analog halus (deterministik berbasis koordinat) */
   if (p.grain) {
     const s = Math.sin((uvX * 1298.98 + uvY * 7823.3 + benih) * 12.9898) * 43758.5453;
     const n = (s - Math.floor(s)) - 0.5;
@@ -360,14 +818,41 @@ export function terapkanWarnaPiksel(r0, g0, b0, p, uvX = 0.5, uvY = 0.5, benih =
     r += n * gAmp; g += n * gAmp; b += n * gAmp;
   }
 
-  return [
-    r < 0 ? 0 : (r > 1 ? 1 : r),
-    g < 0 ? 0 : (g > 1 ? 1 : g),
-    b < 0 ? 0 : (b > 1 ? 1 : b),
-  ];
+  return [jepit(r, 0, 1), jepit(g, 0, 1), jepit(b, 0, 1)];
 }
 
-/* Histogram RGB + Luma (64 bin ternormalisasi 0..1). */
+/* ── F2.6: Tata Letak Kolase Multi-Foto (2–6 foto, koordinat ternormalisasi 0..1) ── */
+export function daftarTataLetakKolase(jumlah) {
+  const n = Math.max(2, Math.min(6, Math.round(Number(jumlah) || 2)));
+  const peta = {
+    2: [
+      { id: '2-kolom', label: '2 Kolom', sel: [[0, 0, 0.5, 1], [0.5, 0, 0.5, 1]] },
+      { id: '2-baris', label: '2 Baris', sel: [[0, 0, 1, 0.5], [0, 0.5, 1, 0.5]] },
+      { id: '2-fokus', label: 'Fokus 2:1', sel: [[0, 0, 0.65, 1], [0.65, 0, 0.35, 1]] },
+    ],
+    3: [
+      { id: '3-kiri',  label: '1 Kiri + 2', sel: [[0, 0, 0.55, 1], [0.55, 0, 0.45, 0.5], [0.55, 0.5, 0.45, 0.5]] },
+      { id: '3-atas',  label: '1 Atas + 2', sel: [[0, 0, 1, 0.55], [0, 0.55, 0.5, 0.45], [0.5, 0.55, 0.5, 0.45]] },
+      { id: '3-kolom', label: '3 Kolom',    sel: [[0, 0, 1 / 3, 1], [1 / 3, 0, 1 / 3, 1], [2 / 3, 0, 1 / 3, 1]] },
+    ],
+    4: [
+      { id: '4-grid',  label: 'Grid 2×2',   sel: [[0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5], [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]] },
+      { id: '4-atas',  label: '1 Atas + 3', sel: [[0, 0, 1, 0.55], [0, 0.55, 1 / 3, 0.45], [1 / 3, 0.55, 1 / 3, 0.45], [2 / 3, 0.55, 1 / 3, 0.45]] },
+      { id: '4-kolom', label: '4 Kolom',    sel: [[0, 0, 0.25, 1], [0.25, 0, 0.25, 1], [0.5, 0, 0.25, 1], [0.75, 0, 0.25, 1]] },
+    ],
+    5: [
+      { id: '5-atas', label: '2 Atas + 3', sel: [[0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5], [0, 0.5, 1 / 3, 0.5], [1 / 3, 0.5, 1 / 3, 0.5], [2 / 3, 0.5, 1 / 3, 0.5]] },
+      { id: '5-kiri', label: '1 Kiri + 4', sel: [[0, 0, 0.5, 1], [0.5, 0, 0.25, 0.5], [0.75, 0, 0.25, 0.5], [0.5, 0.5, 0.25, 0.5], [0.75, 0.5, 0.25, 0.5]] },
+    ],
+    6: [
+      { id: '6-2x3', label: 'Grid 2×3', sel: [[0, 0, 0.5, 1 / 3], [0.5, 0, 0.5, 1 / 3], [0, 1 / 3, 0.5, 1 / 3], [0.5, 1 / 3, 0.5, 1 / 3], [0, 2 / 3, 0.5, 1 / 3], [0.5, 2 / 3, 0.5, 1 / 3]] },
+      { id: '6-3x2', label: 'Grid 3×2', sel: [[0, 0, 1 / 3, 0.5], [1 / 3, 0, 1 / 3, 0.5], [2 / 3, 0, 1 / 3, 0.5], [0, 0.5, 1 / 3, 0.5], [1 / 3, 0.5, 1 / 3, 0.5], [2 / 3, 0.5, 1 / 3, 0.5]] },
+    ],
+  };
+  return peta[n] || peta[2];
+}
+
+/* ── Histogram RGB + Auto Cahaya + Riwayat ── */
 export function hitungHistogram(rgba, jumlahBin = 64) {
   const bins = Math.max(16, Math.min(256, Math.round(jumlahBin) || 64));
   const r = new Float32Array(bins);
@@ -385,9 +870,7 @@ export function hitungHistogram(rgba, jumlahBin = 64) {
   for (let i = 0; i < totalPiksel; i += langkah) {
     const o = i * 4;
     if (rgba[o + 3] === 0) continue;
-    const rv = rgba[o];
-    const gv = rgba[o + 1];
-    const bv = rgba[o + 2];
+    const rv = rgba[o], gv = rgba[o + 1], bv = rgba[o + 2];
     const lv = 0.2126 * rv + 0.7152 * gv + 0.0722 * bv;
     r[Math.round(rv * skala)]++;
     g[Math.round(gv * skala)]++;
@@ -397,12 +880,7 @@ export function hitungHistogram(rgba, jumlahBin = 64) {
     terhitung++;
   }
 
-  /* Hitung persentil 5% dan 95% luminansi untuk Auto Cahaya. */
-  let kum = 0;
-  let p05 = 0;
-  let p95 = 1;
-  let temu05 = false;
-  let temu95 = false;
+  let kum = 0, p05 = 0, p95 = 1, temu05 = false, temu95 = false;
   if (terhitung > 0) {
     for (let i = 0; i < bins; i++) {
       kum += luma[i];
@@ -420,25 +898,14 @@ export function hitungHistogram(rgba, jumlahBin = 64) {
     if (luma[i] > maks) maks = luma[i];
   }
   for (let i = 0; i < bins; i++) {
-    r[i] /= maks;
-    g[i] /= maks;
-    b[i] /= maks;
-    luma[i] /= maks;
+    r[i] /= maks; g[i] /= maks; b[i] /= maks; luma[i] /= maks;
   }
-  return {
-    bins, r, g, b, luma,
-    rataLuma: terhitung > 0 ? jumlahLuma / terhitung : 0.5,
-    persentil05: p05,
-    persentil95: p95,
-  };
+  return { bins, r, g, b, luma, rataLuma: terhitung > 0 ? jumlahLuma / terhitung : 0.5, persentil05: p05, persentil95: p95 };
 }
 
-/* Hitung saran Auto Cahaya yang halus & alami berdasarkan analisis histogram foto asli. */
 export function hitungAutoCahaya(hist) {
   if (!hist) return { exposure: 0, contrast: 0, highlights: 0, shadows: 0, whites: 0, blacks: 0 };
-  const targetMid = 0.48;
-  const selisih = targetMid - (hist.rataLuma ?? 0.48);
-  const exposure = Math.round(jepit(selisih * 95, -35, 35));
+  const exposure = Math.round(jepit((0.48 - (hist.rataLuma ?? 0.48)) * 95, -35, 35));
   const rentang = Math.max(0.05, (hist.persentil95 ?? 0.95) - (hist.persentil05 ?? 0.05));
   const contrast = Math.round(jepit((0.78 - rentang) * 65, -18, 28));
   const shadows = hist.persentil05 < 0.08 ? Math.round(jepit((0.08 - hist.persentil05) * 260, 0, 26)) : 0;
@@ -448,12 +915,10 @@ export function hitungAutoCahaya(hist) {
   return { exposure, contrast, highlights, shadows, whites, blacks };
 }
 
-/* Riwayat Undo/Redo non-destruktif berbasis snapshot resep (maks 60 langkah). */
 export function buatRiwayat(awal = resepAwal(), maks = 60) {
   const batas = Math.max(5, Math.round(maks) || 60);
   let tumpukan = [klonResep(awal)];
   let indeks = 0;
-
   return {
     sekarang: () => klonResep(tumpukan[indeks]),
     bisaUndo: () => indeks > 0,
@@ -465,11 +930,7 @@ export function buatRiwayat(awal = resepAwal(), maks = 60) {
       if (JSON.stringify(bersih) === JSON.stringify(tumpukan[indeks])) return false;
       tumpukan = tumpukan.slice(0, indeks + 1);
       tumpukan.push(bersih);
-      if (tumpukan.length > batas) {
-        tumpukan.shift();
-      } else {
-        indeks++;
-      }
+      if (tumpukan.length > batas) tumpukan.shift();
       indeks = tumpukan.length - 1;
       return true;
     },
@@ -490,7 +951,6 @@ export function buatRiwayat(awal = resepAwal(), maks = 60) {
   };
 }
 
-/* Nama berkas aman untuk ekspor foto. */
 export function namaBerkasEkspor(namaAsal, format = 'image/jpeg') {
   const ext = format === 'image/png' ? 'png' : (format === 'image/webp' ? 'webp' : 'jpg');
   const dasar = String(namaAsal || 'hara-foto')

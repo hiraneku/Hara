@@ -16,7 +16,7 @@ Dokumen rencana pengembangan modul **Studio Foto** (`docs/foto/`) — pengedit g
 
 ---
 
-## Fase 1 — Fondasi & Editor Foto Inti *(Target Aktif — Dikerjakan Penuh)*
+## Fase 1 — Fondasi & Editor Foto Inti *(Selesai)*
 
 | Kode | Fitur | Lingkup & Kriteria Selesai |
 |---|---|---|
@@ -30,7 +30,7 @@ Dokumen rencana pengembangan modul **Studio Foto** (`docs/foto/`) — pengedit g
 
 ---
 
-## Fase 2 — Warna Pro & Alat Kreatif
+## Fase 2 — Warna Pro & Alat Kreatif *(Selesai)*
 
 | Kode | Fitur | Ringkasan |
 |---|---|---|

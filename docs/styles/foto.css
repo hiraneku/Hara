@@ -14,8 +14,14 @@
   --ft-accent-ink: #081222;
   --ft-danger: #f87171;
   width: 100%;
-  min-height: calc(100dvh - 56px);
+  min-height: calc(100dvh - 56px - env(safe-area-inset-top, 0px));
   color: var(--text);
+}
+
+/* Pastikan atribut [hidden] SELALU menyembunyikan elemen overlay/kanvas pembanding */
+.ft-root [hidden],
+.ft-modal [hidden] {
+  display: none !important;
 }
 
 .ft-ico {
@@ -86,6 +92,11 @@
 
 .ft-hero-aksi {
   margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
 }
 
 .ft-hero-tip {
@@ -233,8 +244,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 56px);
-  min-height: 520px;
+  height: calc(100dvh - 56px - env(safe-area-inset-top, 0px));
+  min-height: 0;
   background: var(--ft-bg);
   color: var(--ft-text);
   overflow: hidden;
@@ -371,21 +382,27 @@
 /* ── Area Viewport Kanvas ── */
 .ft-kanvas-area {
   position: relative;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-height: 0;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
-  padding: 14px;
+  padding: 10px 14px;
   touch-action: none;
   background:
     radial-gradient(circle at 50% 45%, rgba(255, 255, 255, .03), transparent 70%),
     var(--ft-bg);
 }
 
+.ft-kanvas-area.mode-coret { cursor: crosshair; }
+.ft-kanvas-area.mode-teks { cursor: grab; }
+
 .ft-kanvas-bingkai {
   position: relative;
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
   max-width: 100%;
   max-height: 100%;
   transform-origin: center center;
@@ -395,8 +412,8 @@
 
 .ft-kanvas {
   display: block;
-  max-width: min(100%, calc(100vw - 28px));
-  max-height: calc(100dvh - 320px);
+  max-width: 100%;
+  max-height: calc(100dvh - 56px - env(safe-area-inset-top, 0px) - 295px);
   width: auto;
   height: auto;
   object-fit: contain;
@@ -409,7 +426,31 @@
   inset: 0;
   width: 100%;
   height: 100%;
+  background: transparent;
   pointer-events: none;
+}
+
+/* Garis bantu magnetik (Center Snap Guides) saat menyeret teks */
+.ft-snap-garis {
+  position: absolute;
+  pointer-events: none;
+  z-index: 17;
+}
+.ft-snap-garis.x {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1.5px;
+  background: rgba(96, 165, 250, .92);
+  box-shadow: 0 0 6px rgba(96, 165, 250, .7);
+}
+.ft-snap-garis.y {
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1.5px;
+  background: rgba(96, 165, 250, .92);
+  box-shadow: 0 0 6px rgba(96, 165, 250, .7);
 }
 
 /* Histogram RGB overlay */
@@ -595,17 +636,20 @@
 .ft-zoom-bar button:hover { background: rgba(255, 255, 255, .12); }
 .ft-zoom-bar .ft-ico { width: 14px; height: 14px; }
 
-/* ── Dok Bawah (Panel Kontrol + 5 Tab Kategori) ── */
+/* ── Dok Bawah (Panel Kontrol + 10 Tab Kategori Scrollable) ── */
 .ft-dok {
   flex-shrink: 0;
   background: var(--ft-surface);
   border-top: 1px solid var(--ft-border);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: max(14px, calc(env(safe-area-inset-bottom, 0px) + 8px));
 }
 
 .ft-panel {
-  padding: 10px 12px 8px;
+  padding: 9px 12px 7px;
   border-bottom: 1px solid var(--ft-border);
+  max-height: 215px;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 .ft-panel-isi {
@@ -871,22 +915,30 @@
   color: var(--ft-muted);
 }
 
-/* 5 Tab Kategori Bawah */
+/* 10 Tab Kategori Bawah (horisontal scrollable mulus di layar HP & terpusat di desktop) */
 .ft-tabs {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  max-width: 560px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  max-width: 780px;
   margin: 0 auto;
-  padding: 4px 6px 6px;
+  padding: 5px 8px 4px;
 }
+.ft-tabs::-webkit-scrollbar { display: none; }
 
 .ft-tab {
+  flex: 1 0 auto;
+  min-width: 58px;
+  scroll-snap-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
-  padding: 6px 4px;
+  padding: 6px 6px;
   border: none;
   border-radius: 10px;
   background: transparent;
@@ -894,11 +946,334 @@
   font-size: 11px;
   font-weight: 500;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .ft-tab.on {
   color: var(--ft-accent);
+  background: rgba(96, 165, 250, .12);
   font-weight: 600;
+}
+
+/* ════════════ GAYA PANEL FASE 2 (HSL, KURVA, TEKS, CORET, BINGKAI, KOLASE) ════════════ */
+
+.ft-submode-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ft-pill-kanan { margin-left: auto; }
+.ft-panel-tengah { align-items: center; text-align: center; padding: 6px 0; }
+.ft-chip-bahaya { color: var(--ft-danger); border-color: rgba(248, 113, 113, .32); }
+.ft-pemisah { width: 1px; height: 18px; background: var(--ft-border-strong); flex-shrink: 0; margin: 0 2px; }
+
+/* HSL 8 bola warna */
+.ft-hsl-bola-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+.ft-hsl-bola-bar::-webkit-scrollbar { display: none; }
+
+.ft-hsl-bola {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: var(--bola, #ef4444);
+  cursor: pointer;
+  transition: transform .14s ease, border-color .14s ease;
+}
+
+.ft-hsl-bola.on {
+  border-color: #fff;
+  transform: scale(1.14);
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, .6);
+}
+
+.ft-hsl-bola.berubah::after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.ft-hsl-nama {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ft-text);
+  white-space: nowrap;
+}
+
+.ft-titik-warna {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .45);
+  display: inline-block;
+}
+
+.ft-swatch-kini {
+  margin-left: auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, .35);
+  flex-shrink: 0;
+}
+
+.ft-slider-pelangi {
+  background: linear-gradient(90deg, #ef4444, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ef4444);
+}
+
+/* Grid slider ringkas (2/3/4 kolom) */
+.ft-grid-slider-2,
+.ft-grid-slider-3,
+.ft-grid-slider-4 {
+  display: grid;
+  gap: 8px 12px;
+}
+.ft-grid-slider-2 { grid-template-columns: repeat(2, 1fr); }
+.ft-grid-slider-3 { grid-template-columns: repeat(3, 1fr); }
+.ft-grid-slider-4 { grid-template-columns: repeat(4, 1fr); }
+
+.ft-mini-sl {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ft-mini-sl span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--ft-muted);
+  white-space: nowrap;
+  gap: 4px;
+}
+
+.ft-mini-sl b {
+  color: var(--ft-text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Tone Curve SVG Interaktif (F2.1) */
+.ft-kurva-layout {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) 1fr;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.ft-kurva-kotak {
+  background: #0d1016;
+  border: 1px solid var(--ft-border-strong);
+  border-radius: 10px;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ft-kurva-svg {
+  width: 100%;
+  height: 112px;
+  display: block;
+  overflow: visible;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.ft-k-grid { stroke: rgba(255, 255, 255, .1); stroke-width: 1; }
+.ft-k-diag { stroke: rgba(255, 255, 255, .18); stroke-width: 1; stroke-dasharray: 3 3; }
+.ft-k-pt { cursor: grab; transition: r .1s ease; }
+.ft-k-pt.on { r: 7.5; stroke: #60a5fa; stroke-width: 2.5; }
+
+.ft-kurva-samping {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ft-kurva-sal,
+.ft-kurva-preset-list,
+.ft-kurva-aksi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.ft-k-ch.r.on { background: #ef4444; border-color: #ef4444; color: #fff; }
+.ft-k-ch.g.on { background: #22c55e; border-color: #22c55e; color: #052e16; }
+.ft-k-ch.b.on { background: #3b82f6; border-color: #3b82f6; color: #fff; }
+
+.ft-kurva-tip {
+  font-size: 11px;
+  color: var(--ft-muted);
+  line-height: 1.35;
+}
+
+/* Teks, warna, input mini */
+.ft-teks-baris-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ft-input-mini {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--ft-border-strong);
+  background: var(--ft-surface-2);
+  color: var(--ft-text);
+  font-size: 13px;
+}
+
+.ft-input-mini:focus {
+  outline: 2px solid var(--ft-accent);
+  outline-offset: 1px;
+}
+
+.ft-warna-dot {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, .28);
+  cursor: pointer;
+}
+
+.ft-warna-dot.on {
+  border-color: var(--ft-accent);
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, .45);
+}
+
+.ft-color-pick {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Modal Kolase Multi-Foto (F2.6) */
+.ft-modal-kolase {
+  max-width: 520px;
+  max-height: 92dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.ft-modal-kolase .ft-modal-badan {
+  overflow-y: auto;
+  gap: 11px;
+}
+
+.ft-kolase-prev-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0d1016;
+  border: 1px solid var(--ft-border);
+  border-radius: 12px;
+  padding: 10px;
+  min-height: 180px;
+}
+
+.ft-kolase-prev {
+  max-width: 100%;
+  max-height: 240px;
+  width: auto;
+  height: auto;
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
+}
+
+.ft-kolase-slot-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 0;
+  scrollbar-width: none;
+}
+
+.ft-kolase-slot {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--ft-border-strong);
+  flex-shrink: 0;
+}
+
+.ft-kolase-slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ft-slot-x,
+.ft-slot-geser {
+  position: absolute;
+  top: 2px;
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(15, 17, 21, .82);
+  color: #fff;
+  font-size: 10px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.ft-slot-x { right: 2px; background: #dc2626; }
+.ft-slot-x .ft-ico { width: 10px; height: 10px; }
+.ft-slot-geser { left: 2px; }
+
+.ft-kolase-tambah {
+  min-width: 78px;
+  height: 56px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1.5px dashed rgba(96, 165, 250, .55);
+  background: rgba(96, 165, 250, .09);
+  color: var(--ft-accent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
 /* ── Dialog Modal Ekspor & Simpan Preset ── */
@@ -1029,7 +1404,11 @@
 
 @media (max-width: 480px) {
   .ft-tombol-mini span { display: none; }
-  .ft-kanvas { max-height: calc(100dvh - 300px); }
+  .ft-kanvas { max-height: calc(100dvh - 56px - env(safe-area-inset-top, 0px) - 275px); }
+  .ft-grid-slider-4 { grid-template-columns: repeat(2, 1fr); }
+  .ft-grid-slider-3 { grid-template-columns: repeat(3, 1fr); gap: 6px 8px; }
+  .ft-kurva-layout { grid-template-columns: 152px 1fr; gap: 8px; }
+  .ft-kurva-svg { height: 96px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

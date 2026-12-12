@@ -1,11 +1,22 @@
-/* Ikon SVG ringkas & tajam untuk ruang gelap Studio Foto. */
+/* Ikon SVG ringkas & tajam untuk ruang gelap Studio Foto (Fase 1 & Fase 2). */
 
 const P = {
   crop:      '<path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/>',
   filter:    '<circle cx="9.5" cy="9.5" r="5.5"/><circle cx="14.5" cy="14.5" r="5.5"/>',
   cahaya:    '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   warna:     '<path d="M12 2.8S6 9.9 6 14.4a6 6 0 0 0 12 0C18 9.9 12 2.8 12 2.8z"/>',
+  hsl:       '<circle cx="12" cy="8" r="4.5"/><circle cx="8.5" cy="14.5" r="4.5"/><circle cx="15.5" cy="14.5" r="4.5"/>',
+  kurva:     '<path d="M4 20h16M4 4v16"/><path d="M5 19c4 0 5-14 14-14"/><circle cx="10.5" cy="12" r="1.6" fill="currentColor"/>',
   detail:    '<path d="M12 3 3 19h18L12 3z"/><path d="M12 9v5"/>',
+  teks:      '<path d="M4 6V4h16v2M12 4v16M9 20h6"/>',
+  coret:     '<path d="M15.5 4.5 19.5 8.5 8.5 19.5 4 20l.5-4.5z"/><path d="M13 7l4 4"/>',
+  bingkai:   '<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1"/>',
+  kolase:    '<rect x="3" y="3" width="8" height="10" rx="1.5"/><rect x="13" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="15" width="8" height="6" rx="1.5"/>',
+  panah:     '<path d="M5 19 19 5"/><path d="M10 5h9v9"/>',
+  kotak:     '<rect x="4" y="4" width="16" height="16" rx="2"/>',
+  lingkaran: '<circle cx="12" cy="12" r="8"/>',
+  mosaic:    '<rect x="3" y="3" width="6" height="6"/><rect x="9" y="9" width="6" height="6"/><rect x="15" y="3" width="6" height="6"/><rect x="3" y="15" width="6" height="6"/><rect x="15" y="15" width="6" height="6"/>',
+  blur:      '<circle cx="12" cy="12" r="8" stroke-dasharray="2.5 2.5"/><circle cx="12" cy="12" r="3.5"/>',
   rotKiri:   '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
   rotKanan:  '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
   balikH:    '<path d="M12 3v18"/><path d="m8 7-5 5 5 5V7z"/><path d="m16 7 5 5-5 5V7z"/>',
