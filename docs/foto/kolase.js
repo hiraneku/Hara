@@ -3,12 +3,12 @@
    rasio output (1:1, 4:5, 3:4, 16:9, 9:16), jarak celah, sudut melengkung,
    warna latar, tukar posisi, lalu unduh langsung atau lanjut edit di Studio Foto! */
 
-import { esc } from '../core/dom.js?v=20261212033629';
-import { t as tr } from '../core/i18n.js?v=20261212033629';
-import { toast } from '../core/toast.js?v=20261212033629';
-import { daftarTataLetakKolase } from './logika.js?v=20261212033629';
-import { muatGambarDariBlob, renderKolaseKeKanvas } from './mesin.js?v=20261212033629';
-import { ikon } from './ikon.js?v=20261212033629';
+import { esc } from '../core/dom.js?v=20261212035819';
+import { t as tr } from '../core/i18n.js?v=20261212035819';
+import { toast } from '../core/toast.js?v=20261212035819';
+import { daftarTataLetakKolase } from './logika.js?v=20261212035819';
+import { muatGambarDariBlob, renderKolaseKeKanvas } from './mesin.js?v=20261212035819';
+import { ikon } from './ikon.js?v=20261212035819';
 
 const RASIO_KOLASE = [
   { id: '1:1',  label: '1:1',  w: 1440, h: 1440 },

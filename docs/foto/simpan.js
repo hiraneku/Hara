@@ -4,7 +4,7 @@
      pernah menghapus proyek foto.
    - Metadata proyek & resep non-destruktif: localStorage ('hara.v1.foto.proyek'). */
 
-import { normalisasiResep } from './logika.js?v=20261212033629';
+import { normalisasiResep } from './logika.js?v=20261212035819';
 
 const DB = 'hara-foto';
 const TOKO = 'berkas';
@@ -152,4 +152,28 @@ export async function hapusProyek(id) {
   tulisDaftar(sisa);
   await hapusBlobFoto(id);
   return true;
+}
+
+/* F3.4: Duplikat proyek (menyalin blob foto di IndexedDB hara-foto + klon resep non-destruktif) */
+export async function duplikatProyek(id, sufiks = '(Salinan)') {
+  const asal = ambilProyek(id);
+  if (!asal) return null;
+  const blob = await ambilBlobFoto(id);
+  const namaBaru = `${asal.nama.replace(/\s*\(Salinan\)\s*$/i, '')} ${sufiks}`.trim().slice(0, 120);
+  const salinan = await buatProyek({
+    nama: namaBaru,
+    blob,
+    lebar: asal.lebar,
+    tinggi: asal.tinggi,
+    resep: asal.resep,
+    thumb: asal.thumb,
+  });
+  return salinan;
+}
+
+/* F3.4: Ubah nama proyek secara instan */
+export function ubahNamaProyek(id, namaBaru) {
+  const bersih = String(namaBaru || '').trim();
+  if (!bersih) return null;
+  return perbaruiProyek(id, { nama: bersih });
 }

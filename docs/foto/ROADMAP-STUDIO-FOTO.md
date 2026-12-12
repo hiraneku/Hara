@@ -43,7 +43,7 @@ Dokumen rencana pengembangan modul **Studio Foto** (`docs/foto/`) — pengedit g
 
 ---
 
-## Fase 3 — Multi-Layer, Masking & Alur Kerja Pro
+## Fase 3 — Multi-Layer, Masking & Alur Kerja Pro *(Selesai)*
 
 | Kode | Fitur | Ringkasan |
 |---|---|---|

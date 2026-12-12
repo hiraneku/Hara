@@ -18,15 +18,15 @@
    dimuat dinamis supaya tidak ada lingkaran impor (row/tags → kunci →
    menus/pop → bar/render → menus/tag → tags). */
 
-import { state, save } from '../core/store.js?v=20261212033629';
-import { toast } from '../core/toast.js?v=20261212033629';
-import { go, cur } from '../core/router.js?v=20261212033629';
-import { t as tr } from '../core/i18n.js?v=20261212033629';
+import { state, save } from '../core/store.js?v=20261212035819';
+import { toast } from '../core/toast.js?v=20261212035819';
+import { go, cur } from '../core/router.js?v=20261212035819';
+import { t as tr } from '../core/i18n.js?v=20261212035819';
 import {
   cryptoTersedia, buatRecoveryKey, bungkusCatatanTerenkripsi,
   bukaCatatanTerenkripsi, gantiPinVault,
   cekTerkunciSementara, catatGagalPin, resetGagalPin,
-} from '../core/kunci-data.js?v=20261212033629';
+} from '../core/kunci-data.js?v=20261212035819';
 
 const KEY_REG = 'hara.v1.kunci';
 const KEY_FP = 'hara.v1.kunci.fp';      /* credential sidik jari per catatan */
@@ -479,7 +479,7 @@ export const layarKunciView = () => {
 
 /* Panel popup: pasang PIN baru (dari menu ··· catatan). */
 export async function panelPasangPin(anchor) {
-  const { openPop } = await import('./menus/pop.js?v=20261212033629');
+  const { openPop } = await import('./menus/pop.js?v=20261212035819');
   const n = state.notes.find(x => x.id === state.openId);
   if (!n) return;
   const dukung = sidikDidukung();
@@ -504,7 +504,7 @@ export async function panelPasangPin(anchor) {
 
 /* Panel popup: kelola kunci (saat catatan terbuka di sesi ini). */
 export async function panelKelolaKunci(anchor) {
-  const { openPop } = await import('./menus/pop.js?v=20261212033629');
+  const { openPop } = await import('./menus/pop.js?v=20261212035819');
   const n = state.notes.find(x => x.id === state.openId);
   if (!n) return;
   const adaFp = credTerdaftar(n.id);
@@ -522,7 +522,7 @@ export async function panelKelolaKunci(anchor) {
 
 /* Panel verifikasi (PIN / sidik jari) sebelum ganti/lepas kunci. */
 async function panelVerifikasi(id, mode, anchor) {
-  const { openPop } = await import('./menus/pop.js?v=20261212033629');
+  const { openPop } = await import('./menus/pop.js?v=20261212035819');
   const adaFp = credTerdaftar(id);
   const judul = mode === 'ganti' ? tr('Ganti PIN') : tr('Buka kunci catatan');
   const jangkar = anchor || document.getElementById('dots') ||
@@ -544,7 +544,7 @@ async function panelVerifikasi(id, mode, anchor) {
 
 /* Panel: tetapkan PIN baru setelah verifikasi berhasil (ganti / lupa). */
 async function panelPinBaru(id, judul, keterangan, jangkar) {
-  const { openPop } = await import('./menus/pop.js?v=20261212033629');
+  const { openPop } = await import('./menus/pop.js?v=20261212035819');
   openPop(`<div class="pop-h">${judul}</div>
     ${keterangan ? `<p class="pop-note">${keterangan}</p>` : ''}
     <label class="pin-lbl" for="pg1">${tr('PIN baru (1–4 digit)')}</label>
@@ -695,7 +695,7 @@ async function cobaBukaPin() {
 /* Alur pemulihan PIN memakai Recovery Key (Gelombang 4) */
 async function alurRecoveryKey() {
   const id = state.openId;
-  const { inputSheet } = await import('./sheet.js?v=20261212033629');
+  const { inputSheet } = await import('./sheet.js?v=20261212035819');
   const kunciMasuk = await inputSheet({
     judul: tr('Pulihkan dengan Recovery Key'),
     pesan: tr('Masukkan kunci pemulihan (format HARA-XXXX-XXXX-XXXX-XXXX) yang diberikan saat mengunci catatan.'),
@@ -743,7 +743,7 @@ async function alurLupaPin(jangkar) {
 }
 
 async function pasangDariPanel() {
-  const { closeAll } = await import('./menus/pop.js?v=20261212033629');
+  const { closeAll } = await import('./menus/pop.js?v=20261212035819');
   const p = document.getElementById('pop');
   const a1 = p && p.querySelector('#pp1');
   const a2 = p && p.querySelector('#pp2');
@@ -770,7 +770,7 @@ async function pasangDariPanel() {
   toast(tr('Catatan dikunci'), {
     label: tr('Recovery Key'),
     cb: async () => {
-      const { infoSheet } = await import('./sheet.js?v=20261212033629');
+      const { infoSheet } = await import('./sheet.js?v=20261212035819');
       infoSheet({
         judul: tr('Simpan Recovery Key'),
         pesan: `${tr('Catat kunci pemulihan ini di tempat aman bila suatu saat lupa PIN:')}\n\n${recoveryKey}`,
@@ -786,7 +786,7 @@ async function pasangDariPanel() {
 
 /* verifikasi (panel kelola) dengan PIN */
 async function verifPinPanel(k) {
-  const { closeAll } = await import('./menus/pop.js?v=20261212033629');
+  const { closeAll } = await import('./menus/pop.js?v=20261212035819');
   const p = document.getElementById('pop');
   const inp = p && p.querySelector('#pv');
   const err = p && p.querySelector('[data-pin-err]');
@@ -805,7 +805,7 @@ async function verifPinPanel(k) {
 
 /* verifikasi (panel kelola) dengan sidik jari */
 async function verifSidik(k) {
-  const { closeAll } = await import('./menus/pop.js?v=20261212033629');
+  const { closeAll } = await import('./menus/pop.js?v=20261212035819');
   toast(tr('Verifikasi sidik jari perangkat…'));
   const ok = await cobaSidik(k.id);
   if (!ok) { toast(tr('Sidik jari tidak cocok / dibatalkan')); return; }
@@ -821,7 +821,7 @@ async function verifSidik(k) {
 
 /* simpan PIN baru dari popup (ganti PIN / lupa PIN) */
 async function simpanPinBaru() {
-  const { closeAll } = await import('./menus/pop.js?v=20261212033629');
+  const { closeAll } = await import('./menus/pop.js?v=20261212035819');
   const p = document.getElementById('pop');
   const a1 = p && p.querySelector('#pg1');
   const a2 = p && p.querySelector('#pg2');

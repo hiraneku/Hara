@@ -86,6 +86,30 @@ export const KURVA_PRESET = Object.freeze([
 export const CROP_AWAL = Object.freeze({ x: 0, y: 0, w: 1, h: 1, rasio: 'bebas' });
 export const MAKS_TEKS = 20;
 export const MAKS_GORESAN = 120;
+export const MAKS_LAPISAN = 12;
+export const MAKS_MASKER = 10;
+export const MAKS_RETOUCH = 120;
+
+export const BLEND_MODES = Object.freeze([
+  { id: 'source-over', label: 'Normal' },
+  { id: 'multiply',    label: 'Multiply' },
+  { id: 'screen',      label: 'Screen' },
+  { id: 'overlay',     label: 'Overlay' },
+  { id: 'soft-light',  label: 'Soft Light' },
+  { id: 'darken',      label: 'Darken' },
+  { id: 'lighten',     label: 'Lighten' },
+  { id: 'color',       label: 'Color' },
+]);
+
+export const MASKER_PARAM = Object.freeze([
+  { id: 'exposure',    label: 'Eksposur' },
+  { id: 'contrast',    label: 'Kontras' },
+  { id: 'highlights',  label: 'Sorotan' },
+  { id: 'shadows',     label: 'Bayangan' },
+  { id: 'temperature', label: 'Suhu' },
+  { id: 'saturation',  label: 'Saturasi' },
+  { id: 'clarity',     label: 'Kejelasan' },
+]);
 
 export const jepit = (v, min, max) => {
   const n = Number(v);
@@ -162,6 +186,10 @@ export function resepAwal() {
     teks: [],
     goresan: [],
     bingkai: bingkaiAwal(),
+    /* Fase 3 */
+    lapisan: [],
+    masker: [],
+    retouch: [],
   };
 }
 
@@ -362,6 +390,172 @@ export function normalisasiBingkai(b) {
   return d;
 }
 
+/* ── Fase 3: Multi-Layer, Selective Masking, & Retouch Lokal ── */
+
+export function normalisasiSatuLapisan(l, idx = 0) {
+  const o = l && typeof l === 'object' ? l : {};
+  const blendValid = BLEND_MODES.some(b => b.id === o.blend) ? o.blend : 'source-over';
+  return {
+    id: typeof o.id === 'string' && o.id.trim() ? o.id.trim() : `lay_${idx}_${Date.now().toString(36)}`,
+    nama: String(o.nama || `Lapisan ${idx + 1}`).slice(0, 60),
+    dataUrl: typeof o.dataUrl === 'string' && o.dataUrl.startsWith('data:image/') ? o.dataUrl : '',
+    x: jepit(o.x ?? 0.5, -0.5, 1.5),
+    y: jepit(o.y ?? 0.5, -0.5, 1.5),
+    skala: Math.round(jepit(o.skala ?? 0.45, 0.05, 3) * 100) / 100,
+    rotasi: Math.round(jepit(o.rotasi ?? 0, -180, 180)),
+    opasitas: Math.round(jepit(o.opasitas ?? 100, 0, 100)),
+    blend: blendValid,
+    tampil: o.tampil !== false,
+    kunci: !!o.kunci,
+    rasio: jepit(o.rasio ?? 1, 0.05, 20),
+  };
+}
+
+export function normalisasiLapisan(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr
+    .slice(0, MAKS_LAPISAN)
+    .map((l, i) => normalisasiSatuLapisan(l, i))
+    .filter(l => l.dataUrl);
+}
+
+export function buatLapisanOverlay(opsi = {}) {
+  const id = opsi.id || ('lay_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6));
+  return normalisasiSatuLapisan({ ...opsi, id });
+}
+
+export function adaLapisanAktif(arr) {
+  return Array.isArray(arr) && arr.some(l => l && l.tampil && l.dataUrl && l.opasitas > 0);
+}
+
+export function normalisasiSatuMasker(m, idx = 0) {
+  const o = m && typeof m === 'object' ? m : {};
+  const jenis = (o.jenis === 'linear' || o.jenis === 'radial' || o.jenis === 'kuas') ? o.jenis : 'radial';
+  const titik = Array.isArray(o.titik)
+    ? o.titik
+        .filter(p => Array.isArray(p) && p.length >= 2)
+        .slice(0, 260)
+        .map(p => [jepit(p[0], 0, 1), jepit(p[1], 0, 1)])
+    : [];
+  return {
+    id: typeof o.id === 'string' && o.id.trim() ? o.id.trim() : `msk_${idx}_${Date.now().toString(36)}`,
+    nama: String(o.nama || `Masker ${idx + 1}`).slice(0, 48),
+    jenis,
+    tampil: o.tampil !== false,
+    balik: !!o.balik,
+    /* Geometri gradien linear */
+    x1: jepit(o.x1 ?? 0.5, 0, 1),
+    y1: jepit(o.y1 ?? 0.12, 0, 1),
+    x2: jepit(o.x2 ?? 0.5, 0, 1),
+    y2: jepit(o.y2 ?? 0.62, 0, 1),
+    /* Geometri gradien radial */
+    cx: jepit(o.cx ?? 0.5, 0, 1),
+    cy: jepit(o.cy ?? 0.5, 0, 1),
+    rx: jepit(o.rx ?? 0.34, 0.04, 1.2),
+    ry: jepit(o.ry ?? 0.34, 0.04, 1.2),
+    /* Geometri kuas masker */
+    titik,
+    ukuran: Math.round(jepit(o.ukuran ?? 14, 2, 40)),
+    feather: Math.round(jepit(o.feather ?? 55, 0, 100)),
+    /* Penyesuaian lokal */
+    exposure: Math.round(jepit(o.exposure ?? 0, -100, 100)),
+    contrast: Math.round(jepit(o.contrast ?? 0, -100, 100)),
+    highlights: Math.round(jepit(o.highlights ?? 0, -100, 100)),
+    shadows: Math.round(jepit(o.shadows ?? 0, -100, 100)),
+    temperature: Math.round(jepit(o.temperature ?? 0, -100, 100)),
+    saturation: Math.round(jepit(o.saturation ?? 0, -100, 100)),
+    clarity: Math.round(jepit(o.clarity ?? 0, -100, 100)),
+  };
+}
+
+export function normalisasiMasker(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr.slice(0, MAKS_MASKER).map((m, i) => normalisasiSatuMasker(m, i));
+}
+
+export function buatMasker(jenis = 'radial', opsi = {}) {
+  const id = opsi.id || ('msk_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6));
+  const defaultNama = jenis === 'linear' ? 'Gradien Linear' : (jenis === 'kuas' ? 'Kuas Masker' : 'Gradien Radial');
+  return normalisasiSatuMasker({ nama: defaultNama, ...opsi, id, jenis });
+}
+
+export function maskerPunyaEdit(m) {
+  if (!m) return false;
+  return !!(m.exposure || m.contrast || m.highlights || m.shadows || m.temperature || m.saturation || m.clarity);
+}
+
+export function adaMaskerAktif(arr) {
+  return Array.isArray(arr) && arr.some(m => m && m.tampil && maskerPunyaEdit(m));
+}
+
+export function pilihOffsetHealOtomatis(dx, dy, ukuranPct = 8) {
+  /* Ambil sampel di sebelah area noda berjarak ~1.6× diameter tanpa keluar dari kanvas */
+  const geser = jepit((ukuranPct / 100) * 1.75, 0.04, 0.22);
+  const sx = dx + geser <= 0.94 ? dx + geser : Math.max(0.06, dx - geser);
+  const sy = dy - geser * 0.45 >= 0.06 ? dy - geser * 0.45 : Math.min(0.94, dy + geser * 0.45);
+  return { sx: jepit(sx, 0.02, 0.98), sy: jepit(sy, 0.02, 0.98) };
+}
+
+export function normalisasiRetouch(arr) {
+  if (!Array.isArray(arr)) return [];
+  const out = [];
+  for (const r of arr.slice(0, MAKS_RETOUCH)) {
+    if (!r || typeof r !== 'object') continue;
+    const jenis = r.jenis === 'clone' ? 'clone' : 'heal';
+    const titik = Array.isArray(r.titik)
+      ? r.titik
+          .filter(p => Array.isArray(p) && p.length >= 2)
+          .slice(0, 120)
+          .map(p => [jepit(p[0], 0, 1), jepit(p[1], 0, 1)])
+      : [];
+    const dx = jepit(r.dx ?? (titik[0]?.[0] ?? 0.5), 0, 1);
+    const dy = jepit(r.dy ?? (titik[0]?.[1] ?? 0.5), 0, 1);
+    const autoSrc = pilihOffsetHealOtomatis(dx, dy, r.ukuran ?? 8);
+    out.push({
+      id: typeof r.id === 'string' && r.id.trim() ? r.id.trim() : `rt_${out.length}_${Date.now().toString(36)}`,
+      jenis,
+      ukuran: Math.round(jepit(r.ukuran ?? 7, 1, 25)),
+      lembut: Math.round(jepit(r.lembut ?? 65, 0, 100)),
+      opasitas: Math.round(jepit(r.opasitas ?? 100, 10, 100)),
+      sx: jepit(r.sx ?? autoSrc.sx, 0, 1),
+      sy: jepit(r.sy ?? autoSrc.sy, 0, 1),
+      dx,
+      dy,
+      titik: titik.length ? titik : [[dx, dy]],
+    });
+  }
+  return out;
+}
+
+export function buatGoresanRetouch(opsi = {}) {
+  const id = opsi.id || ('rt_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6));
+  return normalisasiRetouch([{ ...opsi, id }])[0];
+}
+
+export function adaRetouchAktif(arr) {
+  return Array.isArray(arr) && arr.length > 0;
+}
+
+export function ringkasResep(r) {
+  const n = normalisasiResep(r);
+  let warna = 0;
+  for (const k of KUNCI_ATUR) if (n[k] !== 0) warna++;
+  if (n.presetId !== 'asli' && n.presetIntensitas > 0) warna++;
+  if (adaKurvaAktif(n.kurva)) warna++;
+  if (adaHslAktif(n.hsl)) warna++;
+  if (adaGradingAktif(n.grading)) warna++;
+  return {
+    warna,
+    lapisan: n.lapisan.length,
+    masker: n.masker.length,
+    retouch: n.retouch.length,
+    teks: n.teks.length,
+    coret: n.goresan.length,
+    bingkai: n.bingkai.jenis !== 'tanpa',
+    total: warna + n.lapisan.length + n.masker.length + n.retouch.length + n.teks.length + n.goresan.length + (n.bingkai.jenis !== 'tanpa' ? 1 : 0),
+  };
+}
+
 export function normalisasiResep(masuk) {
   const dasar = resepAwal();
   if (!masuk || typeof masuk !== 'object') return dasar;
@@ -387,6 +581,10 @@ export function normalisasiResep(masuk) {
   dasar.teks = normalisasiTeks(masuk.teks);
   dasar.goresan = normalisasiGoresan(masuk.goresan);
   dasar.bingkai = normalisasiBingkai(masuk.bingkai);
+  /* Fase 3 */
+  dasar.lapisan = normalisasiLapisan(masuk.lapisan);
+  dasar.masker = normalisasiMasker(masuk.masker);
+  dasar.retouch = normalisasiRetouch(masuk.retouch);
   return dasar;
 }
 
@@ -404,6 +602,7 @@ export function adaPerubahanResep(r) {
   if (adaKurvaAktif(n.kurva) || adaHslAktif(n.hsl) || adaGradingAktif(n.grading)) return true;
   if (n.teks.length > 0 || n.goresan.length > 0) return true;
   if (n.bingkai.jenis !== 'tanpa') return true;
+  if (n.lapisan.length > 0 || n.masker.length > 0 || n.retouch.length > 0) return true;
   return false;
 }
 

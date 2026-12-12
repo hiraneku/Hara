@@ -356,9 +356,9 @@ const okBuka = await layar.bukaBlobKeStudio(blobUji, { nama: 'uji-f2.jpg' });
 const tabs = [...document.querySelectorAll('[data-ft-tab]')].map(b => b.dataset.ftTab);
 const kAsli = document.getElementById('ft-kanvas-asli');
 cek(
-  'UI Integrasi: 10 tab alat hadir & #ft-kanvas-asli tersembunyi (tidak menghitamkan kanvas utama)',
+  'UI Integrasi: seluruh tab alat (minimal 10) hadir & #ft-kanvas-asli tersembunyi (tidak menghitamkan kanvas utama)',
   okBuka &&
-  tabs.length === 10 &&
+  tabs.length >= 10 &&
   ['hsl', 'kurva', 'teks', 'coret', 'bingkai'].every(t => tabs.includes(t)) &&
   kAsli && kAsli.hidden === true && kAsli.style.display === 'none',
   `tabs=${tabs.join(',')} hidden=${kAsli?.hidden} display=${kAsli?.style?.display}`

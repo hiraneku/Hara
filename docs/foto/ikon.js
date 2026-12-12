@@ -41,6 +41,20 @@ const P = {
   catatan:   '<path d="M5 3h9l5 5v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M8 13h8M8 17h5"/>',
   bagi:      '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m8.3 10.8 7.4-3.6M8.3 13.2l7.4 3.6"/>',
   lebih:     '<circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/>',
+  /* Fase 3: Multi-Layer, Masking, Retouch, Batch Edit & Galeri */
+  lapisan:   '<path d="m12 3 9 4.5-9 4.5-9-4.5L12 3z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/>',
+  masker:    '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="4.5" stroke-dasharray="2.5 2"/>',
+  retouch:   '<path d="m18.5 5.5-13 13a2.8 2.8 0 0 1-4-4l13-13a2.8 2.8 0 0 1 4 4z"/><path d="m9 9 6 6"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+  batch:     '<rect x="3" y="7" width="13" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/>',
+  mata:      '<path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  mataTutup: '<path d="M3 3l18 18"/><path d="M10.6 10.6a2.8 2.8 0 0 0 3.8 3.8"/><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5.5c6.2 0 10 6.5 10 6.5a17 17 0 0 1-3.3 4.1"/><path d="M6.4 6.5A16.7 16.7 0 0 0 2 12s3.8 6.5 10 6.5a10.4 10.4 0 0 0 3.6-.6"/>',
+  kunci:     '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  atas:      '<path d="m18 15-6-6-6 6"/>',
+  bawah:     '<path d="m6 9 6 6 6-6"/>',
+  editNama:  '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  cari:      '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  target:    '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+  balikMask: '<circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16z" fill="currentColor"/>',
 };
 
 export function ikon(nama, kelas = '') {
