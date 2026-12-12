@@ -104,3 +104,53 @@ Dokumen rencana pengembangan modul **Studio Foto** (`docs/foto/`) — pengedit g
 | **F5.9** | **Photobooth Strip (4-Pose) & Freestyle Scrapbook Collage** | Template *Life4Cuts / Photobooth 4-pose* vertikal lengkap warna & teks, serta mode kolase bebas. |
 | **F5.10** | **Alat Cerdas Offline (Match Color, Pas Foto, Carousel, & Target KB)** | *Reinhard Color Transfer* (tiru mood warna foto referensi), *Chroma Key / Hapus Latar Seragam*, *Pembuat Pas Foto 3×4 / 4×6 + Lembar Cetak 4R*, *Carousel Splitter* 2–4 slide IG seamless, *A/B Snapshot*, dan ekspor kompresi otomatis target ukuran (KB). |
 
+---
+
+## Fase 6 — Kelas Studio Pro, Desain Modern, & Alur Kerja Lanjutan
+
+### Gelombang 1 — Color Science & Darkroom Pro *(Selesai)*
+
+| Kode | Fitur | Lingkup & Kriteria Selesai |
+|---|---|---|
+| **F6.1** | **Color Calibration (RGB Primaries + Shadow Tint)** | Pergeseran *Hue & Saturation* kanal primer Merah/Hijau/Biru + *Shadow Tint* (ala Lightroom Calibration) beserta preset cepat (*Teal & Orange, Moody Film, Kulit Hangat*). |
+| **F6.2** | **Dehaze (Anti-Kabut Atmosfer)** | Algoritma *Dark Channel Prior* lokal (`-100..+100`) untuk menembus kabut/mendung/pantulan kaca atau menambah atmosfer sinematik secara non-destruktif. |
+| **F6.3** | **B&W Channel Mixer Pro + Toning Film** | Mode Hitam-Putih dengan 8 slider luminansi warna independen + 5 preset Toning Film klasik (*Netral, Sepia, Selenium, Platinum, Split B&W*) dan slider intensitas. |
+| **F6.4** | **Noise Reduction (Denoise) & Sharpen Pro** | Denoise *edge-preserving bilateral* (haluskan grain malam tanpa mengaburkan tepi) + kontrol *Radius* & *Masking/Ambang Tepi* pada Sharpen agar bebas halo. |
+| **F6.5** | **Koreksi Lensa (Distorsi & Defringe)** | Koreksi distorsi *Barrel/Pincushion* (Brown-Conrady + *auto-scale* anti tepi hitam) dan peredam *chromatic aberration* / fringing ungu-hijau pada tepi kontras tinggi. |
+| **F6.6** | **Analisis Pro (Zebra Clipping, RGB Parade/Waveform, & Color Inspector)** | Sorotan *Clipping Warning* (merah *overexposed* / biru *crushed black* khusus pratinjau), grafik analisis 3-mode (**Histogram / RGB Parade / Luma Waveform**), dan **Color Inspector** live (`#HEX`, `RGB`, `HSL` + salin 1-ketuk). |
+
+### Gelombang 2 — Masking & Retouch Kelas Studio *(Direncanakan)*
+
+| Kode | Fitur | Ringkasan |
+|---|---|---|
+| **F6.7** | **Luminance Range Mask & Color Range Mask** | Masker otomatis di tab Selektif berdasarkan rentang kecerahan (Highlights/Midtones/Shadows) atau sampling satu warna tertentu di foto. |
+| **F6.8** | **Kuas Retouch Pro (Dodge/Burn, Soft Skin, Detail Brush, Red-Eye)** | Kuas Dodge & Burn pembentuk dimensi, penghalus kulit berbasis *bilateral/frequency separation*, kuas pertajam mata/detail, dan koreksi *Red-Eye* 1-ketuk. |
+| **F6.9** | **Liquify / Warp Brush (Deformasi Mesh)** | Kuas Dorong (*Push*), Kembung (*Bloat*), Kecilkan (*Pinch*), dan Pulihkan (*Reconstruct*) langsung di kanvas. |
+
+### Gelombang 3 — Komposit, Desain Grafis, & Konten Modern *(Direncanakan)*
+
+| Kode | Fitur | Ringkasan |
+|---|---|---|
+| **F6.10** | **Double Exposure & Layer Masking** | Masker kuas & gradien langsung pada tiap Lapisan Overlay/Stiker untuk *Double Exposure* dan penghapusan sebagian lapisan. |
+| **F6.11** | **Screenshot Beautifier & Smart Mockup** | Bingkai Browser/macOS, ponsel minimalis, dan kartu perspektif 3D di atas latar *Mesh Gradient + Noise*. |
+| **F6.12** | **Canvas Extend / Outpaint Fill** | Perluas kanvas ke rasio Story `9:16` / `16:9` dengan isian cermin halus, warna tepi, atau latar blur menyatu. |
+| **F6.13** | **Bentuk Vektor Kustom & Generator QR Code Offline** | Bentuk vektor terukur (badge, bintang, pil, garis, panah kaligrafi) + pembuat QR Code SVG 100% offline. |
+| **F6.14** | **Impor Font Lokal (`.ttf`/`.otf`/`.woff2`) & Alignment Pro** | Muat font perangkat via `FontFace` API, duplikasi layer cepat, perataan 6-arah, dan *snap guide* antar-lapisan. |
+
+### Gelombang 4 — Anotasi, Produksi, & Alur Kerja Pro *(Direncanakan)*
+
+| Kode | Fitur | Ringkasan |
+|---|---|---|
+| **F6.15** | **Alat Anotasi Modern (Loupe, Spotlight, & Nomor Langkah)** | Kaca pembesar 2×–4×, Spotlight gelap sekeliling, dan stempel nomor langkah otomatis (`① ② ③ …`). |
+| **F6.16** | **Smart Auto-Straighten (Deteksi Horizon)** | Deteksi otomatis sudut kemiringan cakrawala/garis dominan untuk meluruskan foto 1-ketuk. |
+| **F6.17** | **Ekspor Pro (`.CUBE` 3D LUT, PDF Multi-Halaman, & Before/After)** | Ekspor *color grading* ke file `.CUBE`, gabung hasil pindai ke PDF multi-halaman offline, dan ekspor gambar perbandingan Before/After siap bagikan. |
+| **F6.18** | **Long Screenshot Stitcher** | Gabung 2–8 tangkapan layar secara vertikal/horizontal dengan pengatur potong tumpang-tindih (*overlap crop*). |
+| **F6.19** | **History Timeline Visual & Multi-Snapshot (A / B / C / D)** | Riwayat langkah bernama yang bisa dilompati langsung + hingga 4 Snapshot bernama. |
+
+### Modul Opsional Terpisah — AI Segmentasi Lokal *(Opsional / Diunduh Terpisah)*
+
+| Kode | Fitur | Ringkasan |
+|---|---|---|
+| **F6.20** | **Auto Remove Background Subjek Kompleks / Auto Subject Mask** | Penghapus latar otomatis berbasis model lokal (ONNX/WASM) opsional yang hanya diunduh ke cache perangkat jika pengguna memilih mengaktifkannya, agar ukuran awal Hara tetap ultra-ringan. |
+
+

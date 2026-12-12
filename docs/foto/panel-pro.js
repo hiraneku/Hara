@@ -5,32 +5,110 @@
    - F2.5: Coretan, Bentuk, & Sensor Privasi (Kuas, Panah, Kotak, Lingkaran, Mosaic, Blur)
    - F2.6: Bingkai Estetik (Polos, Polaroid + Caption, Feed 1:1/4:5/16:9/9:16, Latar Buram) */
 
-import { esc } from '../core/dom.js?v=20261212095459';
-import { t as tr } from '../core/i18n.js?v=20261212095459';
+import { esc } from '../core/dom.js?v=20261212153842';
+import { t as tr } from '../core/i18n.js?v=20261212153842';
 import {
   HSL_SALURAN, FONT_TEKS, BINGKAI_JENIS, GRADIEN_BINGKAI, KURVA_PRESET,
-  GRADIEN_TEKS, TEMPLAT_TEKS,
+  GRADIEN_TEKS, TEMPLAT_TEKS, KALIBRASI_PRESET, BW_TONING_OPSI,
   bangunLutKurva, warnaDariHue, kurvaAdalahIdentitas,
-} from './logika.js?v=20261212095459';
-import { ikon } from './ikon.js?v=20261212095459';
+} from './logika.js?v=20261212153842';
+import { ikon } from './ikon.js?v=20261212153842';
 
 const WARNA_CEPAT = ['#ffffff', '#0f1115', '#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899'];
 const WARNA_BINGKAI = ['#ffffff', '#0f1115', '#f5efe6', '#e5e7eb', '#1e293b', '#fef3c7'];
 
-/* ── F2.2 & F2.3: Panel HSL 8-Saluran + Color Grading ── */
+function renderSubmodeHslBar(mode, resetAttr) {
+  return `<div class="ft-submode-bar">
+    <button type="button" class="ft-pill${mode === 'mixer' ? ' on' : ''}" data-ft-hsl-mode="mixer">${tr('HSL Mixer')}</button>
+    <button type="button" class="ft-pill${mode === 'grading' ? ' on' : ''}" data-ft-hsl-mode="grading">${tr('Color Grading')}</button>
+    <button type="button" class="ft-pill${mode === 'kalibrasi' ? ' on' : ''}" data-ft-hsl-mode="kalibrasi">${tr('Kalibrasi')}</button>
+    <button type="button" class="ft-pill${mode === 'bw' ? ' on' : ''}" data-ft-hsl-mode="bw">${tr('B&W Pro')}</button>
+    <button type="button" class="ft-pill ft-pill-kanan" ${resetAttr}>${ikon('reset')} ${tr('Reset')}</button>
+  </div>`;
+}
+
+/* ── F2.2, F2.3, F6.1, & F6.3: Panel HSL 8-Saluran + Color Grading + Color Calibration + B&W Pro ── */
 export function renderPanelHsl(resep, ui) {
-  const mode = ui.hslMode || 'mixer'; /* 'mixer' | 'grading' */
+  const mode = ui.hslMode || 'mixer'; /* 'mixer' | 'grading' | 'kalibrasi' | 'bw' */
+
+  if (mode === 'kalibrasi') {
+    const k = resep.kalibrasi || {};
+    const pr = ui.kalPrimer || 'b'; /* 'shadow' | 'r' | 'g' | 'b' */
+    const dPrim = [
+      { id: 'shadow', label: 'Bayangan', hex: '#94a3b8', aktif: (k.shadowTint || 0) !== 0 },
+      { id: 'r',      label: 'Merah',    hex: '#ef4444', aktif: !!(k.rHue || k.rSat) },
+      { id: 'g',      label: 'Hijau',    hex: '#22c55e', aktif: !!(k.gHue || k.gSat) },
+      { id: 'b',      label: 'Biru',     hex: '#3b82f6', aktif: !!(k.bHue || k.bSat) },
+    ];
+    const fmt = v => `${v > 0 ? '+' : ''}${v || 0}`;
+    return `<div class="ft-panel-isi">
+      ${renderSubmodeHslBar(mode, 'data-ft-kal-reset')}
+      <div class="ft-strip-chip">
+        ${KALIBRASI_PRESET.map(p => `<button type="button" class="ft-chip" data-ft-kal-preset="${p.id}">${tr(p.label)}</button>`).join('')}
+      </div>
+      <div class="ft-param-strip">
+        ${dPrim.map(p => `<button type="button" class="ft-pill${pr === p.id ? ' on' : ''}${p.aktif ? ' berubah' : ''}" data-ft-kal-prim="${p.id}">
+          <span class="ft-titik-warna" style="background:${p.hex}"></span>${tr(p.label)}
+        </button>`).join('')}
+      </div>
+      ${pr === 'shadow' ? `<label class="ft-mini-sl">
+        <span>${tr('Tint Bayangan')} <b data-ft-val-kal="shadowTint">${fmt(k.shadowTint)}</b></span>
+        <input class="ft-slider" type="range" data-ft-kal="shadowTint" min="-100" max="100" step="1" value="${k.shadowTint || 0}">
+      </label>` : `<div class="ft-grid-slider-2">
+        <label class="ft-mini-sl">
+          <span>${tr('Rona Primer')} <b data-ft-val-kal="${pr}Hue">${fmt(k[pr + 'Hue'])}</b></span>
+          <input class="ft-slider" type="range" data-ft-kal="${pr}Hue" min="-100" max="100" step="1" value="${k[pr + 'Hue'] || 0}">
+        </label>
+        <label class="ft-mini-sl">
+          <span>${tr('Saturasi Primer')} <b data-ft-val-kal="${pr}Sat">${fmt(k[pr + 'Sat'])}</b></span>
+          <input class="ft-slider" type="range" data-ft-kal="${pr}Sat" min="-100" max="100" step="1" value="${k[pr + 'Sat'] || 0}">
+        </label>
+      </div>`}
+    </div>`;
+  }
+
+  if (mode === 'bw') {
+    const bw = resep.bw || {};
+    const salId = ui.bwSaluran || 'biru';
+    const sal = HSL_SALURAN.find(x => x.id === salId) || HSL_SALURAN[5];
+    const vSal = bw[sal.id] || 0;
+    return `<div class="ft-panel-isi">
+      ${renderSubmodeHslBar(mode, 'data-ft-bw-reset')}
+      <div class="ft-baris-cepat">
+        <button type="button" class="ft-tombol-mini${bw.aktif ? ' on' : ''}" data-ft-bw-toggle aria-pressed="${!!bw.aktif}">
+          ${ikon('warna')}<span>${tr(bw.aktif ? 'Hitam-Putih Aktif' : 'Aktifkan Hitam-Putih')}</span>
+        </button>
+        ${BW_TONING_OPSI.map(o => `<button type="button" class="ft-chip${bw.toning === o.id ? ' on' : ''}" data-ft-bw-toning="${o.id}">${tr(o.label)}</button>`).join('')}
+      </div>
+      <div class="ft-hsl-bola-bar" role="radiogroup" aria-label="${tr('Campuran saluran B&W')}">
+        ${HSL_SALURAN.map(s => {
+          const berubah = !!(bw[s.id]);
+          return `<button type="button" class="ft-hsl-bola${s.id === sal.id ? ' on' : ''}${berubah ? ' berubah' : ''}"
+            data-ft-bw-sal="${s.id}" style="--bola:${s.hex}"
+            title="${esc(tr(s.label))}" aria-label="${esc(tr(s.label))}" aria-checked="${s.id === sal.id}"></button>`;
+        }).join('')}
+        <span class="ft-hsl-nama">${tr(sal.label)}</span>
+      </div>
+      <div class="${bw.toning && bw.toning !== 'netral' ? 'ft-grid-slider-2' : ''}">
+        <label class="ft-mini-sl">
+          <span>${tr('Luminansi')} ${tr(sal.label)} <b data-ft-val-bw="${sal.id}">${vSal > 0 ? '+' : ''}${vSal}</b></span>
+          <input class="ft-slider" type="range" data-ft-bw-sl="${sal.id}" min="-100" max="100" step="1" value="${vSal}">
+        </label>
+        ${bw.toning && bw.toning !== 'netral' ? `<label class="ft-mini-sl">
+          <span>${tr('Intensitas Toning')} <b data-ft-val-bw="toningKuat">${bw.toningKuat ?? 45}%</b></span>
+          <input class="ft-slider" type="range" data-ft-bw-sl="toningKuat" min="0" max="100" step="1" value="${bw.toningKuat ?? 45}">
+        </label>` : ''}
+      </div>
+    </div>`;
+  }
+
   if (mode === 'grading') {
     const zAktif = ui.gradingZona || 'bayangan';
     const g = resep.grading;
     const z = g[zAktif] || g.bayangan;
     const swatch = warnaDariHue(z.h, z.s / 100, 0.55);
     return `<div class="ft-panel-isi">
-      <div class="ft-submode-bar">
-        <button type="button" class="ft-pill" data-ft-hsl-mode="mixer">${tr('HSL Mixer')}</button>
-        <button type="button" class="ft-pill on" data-ft-hsl-mode="grading">${tr('Color Grading')}</button>
-        <button type="button" class="ft-pill ft-pill-kanan" data-ft-grading-reset>${ikon('reset')} ${tr('Reset')}</button>
-      </div>
+      ${renderSubmodeHslBar(mode, 'data-ft-grading-reset')}
       <div class="ft-param-strip">
         ${[
           { id: 'bayangan', label: 'Bayangan', s: g.bayangan.s, h: g.bayangan.h },
@@ -64,11 +142,7 @@ export function renderPanelHsl(resep, ui) {
   const v = resep.hsl[sal.id] || { h: 0, s: 0, l: 0 };
 
   return `<div class="ft-panel-isi">
-    <div class="ft-submode-bar">
-      <button type="button" class="ft-pill on" data-ft-hsl-mode="mixer">${tr('HSL Mixer')}</button>
-      <button type="button" class="ft-pill" data-ft-hsl-mode="grading">${tr('Color Grading')}</button>
-      <button type="button" class="ft-pill ft-pill-kanan" data-ft-hsl-reset="${sal.id}">${ikon('reset')} ${tr('Reset')}</button>
-    </div>
+    ${renderSubmodeHslBar(mode, `data-ft-hsl-reset="${sal.id}"`)}
     <div class="ft-hsl-bola-bar" role="radiogroup" aria-label="${tr('Pilih saluran warna')}">
       ${HSL_SALURAN.map(s => {
         const d = resep.hsl[s.id];

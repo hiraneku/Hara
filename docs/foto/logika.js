@@ -11,27 +11,49 @@
 export const KUNCI_ATUR = [
   'exposure', 'brightness', 'contrast', 'highlights', 'shadows', 'whites', 'blacks',
   'temperature', 'tint', 'vibrance', 'saturation',
-  'clarity', 'sharpen', 'vignette', 'grain', 'fade',
+  'clarity', 'sharpen', 'sharpenRadius', 'sharpenMask', 'dehaze', 'denoise',
+  'vignette', 'grain', 'fade',
 ];
 
 export const BATAS_ATUR = Object.freeze({
-  exposure:    [-100, 100],
-  brightness:  [-100, 100],
-  contrast:    [-100, 100],
-  highlights:  [-100, 100],
-  shadows:     [-100, 100],
-  whites:      [-100, 100],
-  blacks:      [-100, 100],
-  temperature: [-100, 100],
-  tint:        [-100, 100],
-  vibrance:    [-100, 100],
-  saturation:  [-100, 100],
-  clarity:     [-100, 100],
-  sharpen:     [0, 100],
-  vignette:    [-100, 100],
-  grain:       [0, 100],
-  fade:        [0, 100],
+  exposure:      [-100, 100],
+  brightness:    [-100, 100],
+  contrast:      [-100, 100],
+  highlights:    [-100, 100],
+  shadows:       [-100, 100],
+  whites:        [-100, 100],
+  blacks:        [-100, 100],
+  temperature:   [-100, 100],
+  tint:          [-100, 100],
+  vibrance:      [-100, 100],
+  saturation:    [-100, 100],
+  clarity:       [-100, 100],
+  sharpen:       [0, 100],
+  sharpenRadius: [5, 30],
+  sharpenMask:   [0, 100],
+  dehaze:        [-100, 100],
+  denoise:       [0, 100],
+  vignette:      [-100, 100],
+  grain:         [0, 100],
+  fade:          [0, 100],
 });
+
+/* F6.1: Preset cepat Color Calibration (RGB Primaries + Shadow Tint) */
+export const KALIBRASI_PRESET = Object.freeze([
+  { id: 'netral', label: 'Netral', nilai: { shadowTint: 0, rHue: 0, rSat: 0, gHue: 0, gSat: 0, bHue: 0, bSat: 0 } },
+  { id: 'teal-orange', label: 'Teal & Orange', nilai: { shadowTint: -8, rHue: 18, rSat: 14, gHue: 22, gSat: -10, bHue: -46, bSat: 24 } },
+  { id: 'moody-film', label: 'Moody Film', nilai: { shadowTint: -14, rHue: 10, rSat: -8, gHue: 36, gSat: -24, bHue: -28, bSat: -12 } },
+  { id: 'kulit-hangat', label: 'Kulit Hangat', nilai: { shadowTint: 6, rHue: 24, rSat: 18, gHue: 12, gSat: 6, bHue: -14, bSat: -6 } },
+]);
+
+/* F6.3: Opsi Toning Film untuk mode B&W Channel Mixer Pro */
+export const BW_TONING_OPSI = Object.freeze([
+  { id: 'netral',   label: 'Netral' },
+  { id: 'sepia',    label: 'Sepia' },
+  { id: 'selenium', label: 'Selenium' },
+  { id: 'platinum', label: 'Platinum' },
+  { id: 'split',    label: 'Split B&W' },
+]);
 
 export const RASIO_CROP = Object.freeze([
   { id: 'bebas', label: 'Bebas', nilai: null },
@@ -394,6 +416,61 @@ export function adaKeystoneAktif(k) {
   ));
 }
 
+export function kalibrasiAwal() {
+  return { shadowTint: 0, rHue: 0, rSat: 0, gHue: 0, gSat: 0, bHue: 0, bSat: 0 };
+}
+
+export function normalisasiKalibrasi(k) {
+  const d = kalibrasiAwal();
+  if (!k || typeof k !== 'object') return d;
+  for (const key in d) d[key] = Math.round(jepit(Number(k[key]) || 0, -100, 100));
+  return d;
+}
+
+export function adaKalibrasiAktif(k) {
+  if (!k) return false;
+  return ['shadowTint', 'rHue', 'rSat', 'gHue', 'gSat', 'bHue', 'bSat'].some(x => (k[x] || 0) !== 0);
+}
+
+export function bwAwal() {
+  return {
+    aktif: false,
+    merah: 0, oranye: 0, kuning: 0, hijau: 0, aqua: 0, biru: 0, ungu: 0, magenta: 0,
+    toning: 'netral',
+    toningKuat: 45,
+  };
+}
+
+export function normalisasiBw(b) {
+  const d = bwAwal();
+  if (!b || typeof b !== 'object') return d;
+  d.aktif = !!b.aktif;
+  for (const ch of HSL_SALURAN) d[ch.id] = Math.round(jepit(Number(b[ch.id]) || 0, -100, 100));
+  d.toning = BW_TONING_OPSI.some(x => x.id === b.toning) ? b.toning : 'netral';
+  d.toningKuat = Math.round(jepit(b.toningKuat ?? 45, 0, 100));
+  return d;
+}
+
+export function adaBwAktif(b) {
+  return !!(b && b.aktif);
+}
+
+export function lensaAwal() {
+  return { distorsi: 0, defringe: 0 };
+}
+
+export function normalisasiLensa(l) {
+  const d = lensaAwal();
+  if (!l || typeof l !== 'object') return d;
+  d.distorsi = Math.round(jepit(Number(l.distorsi) || 0, -50, 50));
+  d.defringe = Math.round(jepit(Number(l.defringe) || 0, 0, 100));
+  return d;
+}
+
+export function adaLensaAktif(l) {
+  return !!(l && ((l.distorsi || 0) !== 0 || (l.defringe || 0) > 0));
+}
+
 export function resepAwal() {
   return {
     rotasi: 0,
@@ -403,6 +480,7 @@ export function resepAwal() {
     perspektifH: 0,
     perspektifV: 0,
     keystone: keystoneAwal(),
+    lensa: lensaAwal(),
     crop: { x: 0, y: 0, w: 1, h: 1, rasio: 'bebas' },
     exposure: 0,
     brightness: 0,
@@ -417,6 +495,10 @@ export function resepAwal() {
     saturation: 0,
     clarity: 0,
     sharpen: 0,
+    sharpenRadius: 10,
+    sharpenMask: 0,
+    dehaze: 0,
+    denoise: 0,
     vignette: 0,
     grain: 0,
     fade: 0,
@@ -428,6 +510,9 @@ export function resepAwal() {
     kurva: kurvaAwal(),
     hsl: hslAwal(),
     grading: gradingAwal(),
+    /* Fase 6 Gelombang 1: Darkroom Pro */
+    kalibrasi: kalibrasiAwal(),
+    bw: bwAwal(),
     teks: [],
     goresan: [],
     bingkai: bingkaiAwal(),
@@ -942,10 +1027,12 @@ export function normalisasiResep(masuk) {
   dasar.perspektifH = Math.round(jepit(masuk.perspektifH ?? 0, -30, 30));
   dasar.perspektifV = Math.round(jepit(masuk.perspektifV ?? 0, -30, 30));
   dasar.keystone = normalisasiKeystone(masuk.keystone);
+  dasar.lensa = normalisasiLensa(masuk.lensa);
   dasar.crop = jepitCrop(masuk.crop);
   for (const k of KUNCI_ATUR) {
     const [min, max] = BATAS_ATUR[k];
-    dasar[k] = Math.round(jepit(masuk[k] ?? 0, min, max));
+    const fb = k === 'sharpenRadius' ? 10 : 0;
+    dasar[k] = Math.round(jepit(masuk[k] ?? fb, min, max));
   }
   dasar.presetId = typeof masuk.presetId === 'string' && masuk.presetId.trim()
     ? masuk.presetId.trim()
@@ -957,6 +1044,8 @@ export function normalisasiResep(masuk) {
   dasar.kurva = normalisasiKurva(masuk.kurva);
   dasar.hsl = normalisasiHsl(masuk.hsl);
   dasar.grading = normalisasiGrading(masuk.grading);
+  dasar.kalibrasi = normalisasiKalibrasi(masuk.kalibrasi);
+  dasar.bw = normalisasiBw(masuk.bw);
   dasar.teks = normalisasiTeks(masuk.teks);
   dasar.goresan = normalisasiGoresan(masuk.goresan);
   dasar.bingkai = normalisasiBingkai(masuk.bingkai);
@@ -983,20 +1072,21 @@ export function adaPerubahanResep(r) {
 /* F4.3: Peta boolean 13 tab mana saja yang sedang memiliki perubahan dari bawaan. */
 const KUNCI_CAHAYA = ['exposure', 'brightness', 'contrast', 'highlights', 'shadows', 'whites', 'blacks'];
 const KUNCI_WARNA = ['temperature', 'tint', 'vibrance', 'saturation'];
-const KUNCI_DETAIL = ['clarity', 'sharpen', 'vignette', 'grain', 'fade'];
+const KUNCI_DETAIL = ['clarity', 'sharpen', 'dehaze', 'denoise', 'vignette', 'grain', 'fade'];
 
 export function tabAktifBerisiEdit(r) {
   const n = normalisasiResep(r);
   return {
     crop: n.rotasi !== 0 || n.lurus !== 0 || n.balikH || n.balikV ||
       n.perspektifH !== 0 || n.perspektifV !== 0 || adaKeystoneAktif(n.keystone) ||
+      adaLensaAktif(n.lensa) ||
       n.crop.x > 0.001 || n.crop.y > 0.001 || n.crop.w < 0.999 || n.crop.h < 0.999,
     preset: (n.presetId !== 'asli' && n.presetIntensitas > 0) || !!(n.lutId && n.lutIntensitas > 0),
     cahaya: KUNCI_CAHAYA.some(k => n[k] !== 0),
     warna: KUNCI_WARNA.some(k => n[k] !== 0),
-    hsl: adaHslAktif(n.hsl) || adaGradingAktif(n.grading),
+    hsl: adaHslAktif(n.hsl) || adaGradingAktif(n.grading) || adaKalibrasiAktif(n.kalibrasi) || adaBwAktif(n.bw),
     kurva: adaKurvaAktif(n.kurva),
-    detail: KUNCI_DETAIL.some(k => n[k] !== 0),
+    detail: KUNCI_DETAIL.some(k => n[k] !== 0) || n.sharpenMask !== 0 || (n.sharpen > 0 && n.sharpenRadius !== 10),
     efek: adaEfekAktif(n.efek),
     masker: n.masker.length > 0,
     retouch: n.retouch.length > 0,
@@ -1019,6 +1109,7 @@ export function resetBagianResep(r, tab) {
     n.perspektifH = awal.perspektifH;
     n.perspektifV = awal.perspektifV;
     n.keystone = keystoneAwal();
+    n.lensa = lensaAwal();
     n.crop = { ...awal.crop };
   } else if (tab === 'preset') {
     n.presetId = awal.presetId;
@@ -1032,10 +1123,14 @@ export function resetBagianResep(r, tab) {
   } else if (tab === 'hsl') {
     n.hsl = awal.hsl;
     n.grading = awal.grading;
+    n.kalibrasi = awal.kalibrasi;
+    n.bw = awal.bw;
   } else if (tab === 'kurva') {
     n.kurva = awal.kurva;
   } else if (tab === 'detail') {
     for (const k of KUNCI_DETAIL) n[k] = 0;
+    n.sharpenRadius = 10;
+    n.sharpenMask = 0;
   } else if (tab === 'efek') {
     n.efek = awal.efek;
   } else if (tab === 'masker') {
@@ -1396,6 +1491,111 @@ export function terapkanGradingPiksel(r, g, b, grading) {
   return [jepit(cr, 0, 1), jepit(cg, 0, 1), jepit(cb, 0, 1)];
 }
 
+/* F6.1: Color Calibration (RGB Primaries Hue/Sat + Shadow Tint) — menjaga netral abu-abu tetap stabil */
+export function bangunMatriksKalibrasi(k) {
+  const geser = (baseDeg, deltaHue) => {
+    const rad = ((baseDeg + (deltaHue / 100) * 42) * Math.PI) / 180;
+    /* Proyeksi basis primer ke ruang RGB seimbang */
+    const r = Math.max(0, Math.cos(rad) * 0.667 + 0.333);
+    const g = Math.max(0, Math.cos(rad - (2 * Math.PI) / 3) * 0.667 + 0.333);
+    const b = Math.max(0, Math.cos(rad + (2 * Math.PI) / 3) * 0.667 + 0.333);
+    const s = r + g + b || 1;
+    return [r / s, g / s, b / s];
+  };
+  /* Campur identitas [1,0,0] dengan vektor tergeser agar pada delta=0 matriks tepat identitas */
+  const cR = geser(0, k.rHue || 0);
+  const cG = geser(120, k.gHue || 0);
+  const cB = geser(240, k.bHue || 0);
+  const mix = (id, v, t) => [
+    id[0] + (v[0] - id[0]) * t,
+    id[1] + (v[1] - id[1]) * t,
+    id[2] + (v[2] - id[2]) * t,
+  ];
+  const mR = mix([1, 0, 0], cR, Math.abs(k.rHue || 0) / 100);
+  const mG = mix([0, 1, 0], cG, Math.abs(k.gHue || 0) / 100);
+  const mB = mix([0, 0, 1], cB, Math.abs(k.bHue || 0) / 100);
+  /* Normalisasi per baris (R, G, B output) agar abu-abu [x,x,x] tetap [x,x,x] */
+  const normBaris = (a, b, c) => {
+    const s = a + b + c || 1;
+    return [a / s, b / s, c / s];
+  };
+  const row0 = normBaris(mR[0], mG[0], mB[0]);
+  const row1 = normBaris(mR[1], mG[1], mB[1]);
+  const row2 = normBaris(mR[2], mG[2], mB[2]);
+  return [row0[0], row0[1], row0[2], row1[0], row1[1], row1[2], row2[0], row2[1], row2[2]];
+}
+
+export function terapkanKalibrasiPiksel(r, g, b, k, matriks = null) {
+  const m = matriks || bangunMatriksKalibrasi(k);
+  let cr = r * m[0] + g * m[1] + b * m[2];
+  let cg = r * m[3] + g * m[4] + b * m[5];
+  let cb = r * m[6] + g * m[7] + b * m[8];
+
+  /* Saturasi per primer berdasarkan dominansi kanal primer pada piksel */
+  if (k.rSat || k.gSat || k.bSat) {
+    const l = jepit(0.2126 * cr + 0.7152 * cg + 0.0722 * cb, 0, 1);
+    const tot = cr + cg + cb + 0.0001;
+    const wR = cr / tot, wG = cg / tot, wB = cb / tot;
+    const dSat = ((k.rSat || 0) * wR + (k.gSat || 0) * wG + (k.bSat || 0) * wB) / 100;
+    const f = 1 + dSat * 0.95;
+    cr = l + (cr - l) * f;
+    cg = l + (cg - l) * f;
+    cb = l + (cb - l) * f;
+  }
+
+  /* Shadow Tint: hijau (<0) <-> magenta (>0) di area bayangan */
+  if (k.shadowTint) {
+    const l = jepit(0.2126 * cr + 0.7152 * cg + 0.0722 * cb, 0, 1);
+    const w = (1 - l) * (1 - l);
+    const st = (k.shadowTint / 100) * 0.16 * w;
+    cr += st * 0.65;
+    cg -= st;
+    cb += st * 0.65;
+  }
+  return [jepit(cr, 0, 1), jepit(cg, 0, 1), jepit(cb, 0, 1)];
+}
+
+/* F6.3: B&W Channel Mixer Pro (8 saluran warna) + 5 Toning Film klasik */
+const BW_TONING_PALET = Object.freeze({
+  sepia:    { gelap: [0.16, 0.11, 0.06], terang: [1.0, 0.94, 0.82] },
+  selenium: { gelap: [0.10, 0.08, 0.14], terang: [0.97, 0.96, 0.94] },
+  platinum: { gelap: [0.09, 0.10, 0.11], terang: [0.98, 0.96, 0.91] },
+  split:    { gelap: [0.07, 0.12, 0.19], terang: [1.0, 0.95, 0.85] },
+});
+
+export function terapkanBwProPiksel(r, g, b, bw) {
+  const [deg, s] = rgbKeHsl(jepit(r, 0, 1), jepit(g, 0, 1), jepit(b, 0, 1));
+  let delta = 0;
+  if (s > 0.02) {
+    for (let i = 0; i < HSL_SALURAN.length; i++) {
+      const ch = HSL_SALURAN[i];
+      const val = bw[ch.id] || 0;
+      if (!val) continue;
+      let d = Math.abs(deg - ch.sudut);
+      if (d > 180) d = 360 - d;
+      if (d < 45) {
+        const w = 0.5 * (1 + Math.cos((d / 45) * Math.PI));
+        delta += w * (val / 100);
+      }
+    }
+  }
+  const baseL = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const y = jepit(baseL + delta * (0.2 + 0.8 * s) * 0.55, 0, 1);
+
+  const pal = BW_TONING_PALET[bw.toning];
+  const tk = pal ? jepit((bw.toningKuat ?? 45) / 100, 0, 1) : 0;
+  if (!pal || tk <= 0) return [y, y, y];
+
+  const tr = pal.gelap[0] + (pal.terang[0] - pal.gelap[0]) * y;
+  const tg = pal.gelap[1] + (pal.terang[1] - pal.gelap[1]) * y;
+  const tb = pal.gelap[2] + (pal.terang[2] - pal.gelap[2]) * y;
+  return [
+    jepit(y + (tr - y) * tk, 0, 1),
+    jepit(y + (tg - y) * tk, 0, 1),
+    jepit(y + (tb - y) * tk, 0, 1),
+  ];
+}
+
 export function gabungParameterEfektif(resep, daftarPreset = []) {
   const n = normalisasiResep(resep);
   const preset = n.presetId !== 'asli'
@@ -1430,6 +1630,12 @@ export function gabungParameterEfektif(resep, daftarPreset = []) {
   hasil.channelMix = preset?.channelMix && intensitas > 0
     ? { matriks: preset.channelMix, kuat: intensitas }
     : null;
+  /* Fase 6 Gelombang 1: Color Calibration & B&W Pro */
+  hasil.kalibrasi = n.kalibrasi;
+  hasil.kalibrasiAktif = adaKalibrasiAktif(n.kalibrasi);
+  hasil.kalibrasiMatriks = hasil.kalibrasiAktif ? bangunMatriksKalibrasi(n.kalibrasi) : null;
+  hasil.bw = n.bw;
+  hasil.bwAktif = adaBwAktif(n.bw);
   return hasil;
 }
 
@@ -1492,6 +1698,11 @@ export function terapkanWarnaPiksel(r0, g0, b0, p, uvX = 0.5, uvY = 0.5, benih =
   if (p.tintSorot && (p.tintSorot[0] || p.tintSorot[1] || p.tintSorot[2])) {
     const m = Math.pow(Math.max(0.0001, luma), 1.8);
     r += p.tintSorot[0] * m; g += p.tintSorot[1] * m; b += p.tintSorot[2] * m;
+  }
+
+  /* Fase 6.1: Color Calibration (RGB Primaries + Shadow Tint) sebelum HSL & Grading */
+  if (p.kalibrasiAktif) {
+    [r, g, b] = terapkanKalibrasiPiksel(jepit(r, 0, 1), jepit(g, 0, 1), jepit(b, 0, 1), p.kalibrasi, p.kalibrasiMatriks);
   }
 
   /* Fase 2: HSL 8-Saluran */
@@ -1573,6 +1784,11 @@ export function terapkanWarnaPiksel(r0, g0, b0, p, uvX = 0.5, uvY = 0.5, benih =
     r = r + (dr - r) * k;
     g = g + (dg - g) * k;
     b = b + (db - b) * k;
+  }
+
+  /* Fase 6.3: B&W Channel Mixer Pro + Toning Film */
+  if (p.bwAktif) {
+    [r, g, b] = terapkanBwProPiksel(jepit(r, 0, 1), jepit(g, 0, 1), jepit(b, 0, 1), p.bw);
   }
 
   return [jepit(r, 0, 1), jepit(g, 0, 1), jepit(b, 0, 1)];

@@ -14,14 +14,18 @@ import {
   gabungParameterEfektif, terapkanWarnaPiksel, hitungHistogram,
   bangunLutGabunganKurva, hslKeRgb, hitungGeometriBingkai, ekstrakPaletWarna,
   daftarSlotScrapbook, maskerPunyaEdit, adaEfekAktif, adaWatermarkAktif,
-  adaKeystoneAktif, jepit,
-} from './logika.js?v=20261212095459';
-import { semuaPreset } from './preset.js?v=20261212095459';
-import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261212095459';
+  adaKeystoneAktif, adaLensaAktif, jepit,
+} from './logika.js?v=20261212153842';
+import { semuaPreset } from './preset.js?v=20261212153842';
+import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261212153842';
 import {
   hitungStatistikLab, terapkanMatchColorData, terapkanChromaKeyData,
   terapkanScanDokumenData, deteksiWarnaTepiHex, terapkanKeystoneKeKanvas,
-} from './alat-cerdas.js?v=20261212095459';
+} from './alat-cerdas.js?v=20261212153842';
+import {
+  terapkanDehazeData, terapkanDenoiseBilateralData, terapkanSharpenProData,
+  terapkanDistorsiLensaKeKanvas, terapkanDefringeData, terapkanOverlayClippingData,
+} from './darkroom-pro.js?v=20261212153842';
 
 export const MAKS_PREVIEW_SISI = 1440;
 export const MAKS_DRAFT_SISI = 640;
@@ -491,7 +495,8 @@ function parameterNol(p) {
     && !p.tintBayangan[0] && !p.tintBayangan[1] && !p.tintBayangan[2]
     && !p.tintSorot[0] && !p.tintSorot[1] && !p.tintSorot[2]
     && !p.kurvaAktif && !p.hslAktif && !p.gradingAktif
-    && !p.duotone && !p.channelMix;
+    && !p.duotone && !p.channelMix
+    && !p.kalibrasiAktif && !p.bwAktif;
 }
 
 function terapkanWarnaWebGL(kanvasSumber, param) {
@@ -581,7 +586,7 @@ function terapkanWarna2D(kanvasSumber, param) {
   const imgData = ctx.getImageData(0, 0, w, h);
   const data = imgData.data;
 
-  if (param.sharpen > 0.5 && w > 2 && h > 2) {
+  if (param.sharpen > 0.5 && !param._pakaiSharpenPro && w > 2 && h > 2) {
     const salin = new Uint8ClampedArray(data);
     const amp = (param.sharpen / 100) * 1.25;
     for (let y = 1; y < h - 1; y++) {
@@ -2448,7 +2453,10 @@ export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
   if (!sumber || !targetCanvas) return { w: 0, h: 0, draft: false };
   const r = normalisasiResep(resep);
   const pakaiKeystone = !opsi.abaikanKeystone && adaKeystoneAktif(r.keystone);
+  const pakaiDistorsi = !opsi.abaikanKeystone && Math.abs(r.lensa?.distorsi || 0) >= 1;
+  const pakaiSharpenPro = r.sharpen > 0 && (r.sharpenMask > 0 || r.sharpenRadius !== 10);
   const beratCpu = r.masker.length > 0 || r.retouch.length > 0 || !!r.lutId || pakaiKeystone
+    || pakaiDistorsi || r.dehaze !== 0 || r.denoise > 0 || (r.lensa?.defringe || 0) > 0 || pakaiSharpenPro
     || (r.efek.bokehJenis !== 'tanpa' && r.efek.bokehKuat > 0);
   const pakaiDraft = !!(opsi.draft && (beratCpu || opsi.paksaDraft));
   const maksSisiEfektif = pakaiDraft
@@ -2457,7 +2465,7 @@ export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
 
   let sumberAktif = sumber;
   if (pakaiKeystone) {
-    const ksCanvas = terapkanKeystoneKeKanvas(sumber, r.keystone, maksSisiEfektif);
+    const ksCanvas = terapkanKeystoneKeKanvas(sumberAktif, r.keystone, maksSisiEfektif);
     if (ksCanvas) sumberAktif = ksCanvas;
   }
 
@@ -2465,6 +2473,15 @@ export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
     abaikanCrop: !!opsi.abaikanCrop,
     maksSisi: maksSisiEfektif,
   });
+
+  /* F6.5a: Koreksi distorsi lensa Barrel / Pincushion setelah geometri dasar agar resolusi sudah efisien */
+  if (pakaiDistorsi) {
+    const distC = terapkanDistorsiLensaKeKanvas(geo, r.lensa.distorsi);
+    if (distC) {
+      const gctx = geo.getContext('2d');
+      if (gctx) { gctx.clearRect(0, 0, geo.width, geo.height); gctx.drawImage(distC, 0, 0); }
+    }
+  }
 
   /* F3.3: Retouch Lokal (Healing / Clone Stamp) tepat sebelum warna global agar menyatu dengan tone */
   if (!opsi.tanpaWarna && !opsi.abaikanCrop && !opsi.tanpaKreatif && r.retouch.length) {
@@ -2474,9 +2491,10 @@ export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
   const param = opsi.tanpaWarna
     ? gabungParameterEfektif({}, [])
     : gabungParameterEfektif(r, opsi.daftarPreset || semuaPreset());
+  if (pakaiSharpenPro) param._pakaiSharpenPro = true;
 
   let hasil = geo;
-  const butuh2DKhusus = !!(param.duotone || param.channelMix);
+  const butuh2DKhusus = !!(param.duotone || param.channelMix || param.kalibrasiAktif || param.bwAktif || pakaiSharpenPro);
   if (!opsi.tanpaWarna && !parameterNol(param)) {
     const glOut = (opsi.paksa2D || butuh2DKhusus) ? null : terapkanWarnaWebGL(geo, param);
     if (glOut) {
@@ -2488,6 +2506,19 @@ export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
       hasil = kerja;
     } else {
       hasil = terapkanWarna2D(geo, param);
+    }
+  }
+
+  /* Fase 6 Gelombang 1: Darkroom Pro DSP (Defringe, Denoise Bilateral, Dehaze, & Sharpen Pro) */
+  if (!opsi.tanpaWarna && ((r.lensa?.defringe || 0) > 0 || param.denoise > 0 || param.dehaze !== 0 || pakaiSharpenPro)) {
+    const dctx = hasil.getContext('2d', { willReadFrequently: true });
+    if (dctx && hasil.width > 2 && hasil.height > 2) {
+      const imgD = dctx.getImageData(0, 0, hasil.width, hasil.height);
+      if ((r.lensa?.defringe || 0) > 0) terapkanDefringeData(imgD.data, hasil.width, hasil.height, r.lensa.defringe);
+      if (param.denoise > 0) terapkanDenoiseBilateralData(imgD.data, hasil.width, hasil.height, param.denoise);
+      if (param.dehaze !== 0) terapkanDehazeData(imgD.data, hasil.width, hasil.height, param.dehaze);
+      if (pakaiSharpenPro) terapkanSharpenProData(imgD.data, hasil.width, hasil.height, param.sharpen, param.sharpenRadius, param.sharpenMask);
+      dctx.putImageData(imgD, 0, 0);
     }
   }
 
@@ -2506,6 +2537,16 @@ export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
     if (r.teks.length) gambarLapisanTeks(hasil, r.teks);
     if (adaWatermarkAktif(r.watermark)) gambarWatermark(hasil, r.watermark);
     if (r.bingkai.jenis !== 'tanpa') hasil = terapkanBingkai(hasil, r.bingkai);
+  }
+
+  /* F6.6: Clipping Warning Zebra — khusus pratinjau layar, tidak pernah diekspor */
+  if (opsi.tampilClipping && !opsi.tanpaWarna) {
+    const cctx = hasil.getContext('2d', { willReadFrequently: true });
+    if (cctx && hasil.width > 0 && hasil.height > 0) {
+      const cImg = cctx.getImageData(0, 0, hasil.width, hasil.height);
+      terapkanOverlayClippingData(cImg.data);
+      cctx.putImageData(cImg, 0, 0);
+    }
   }
 
   if (targetCanvas.width !== hasil.width || targetCanvas.height !== hasil.height) {

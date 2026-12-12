@@ -68,6 +68,9 @@ const P = {
   bintangPenuh: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3z" fill="currentColor"/>',
   lut:          '<path d="M12 3 3 7.5 12 12l9-4.5L12 3z"/><path d="M3 7.5v9L12 21l9-4.5v-9"/><path d="M12 12v9"/>',
   stiker:       '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.2s1.3 2 3.5 2 3.5-2 3.5-2"/><circle cx="9.2" cy="9.8" r="1" fill="currentColor"/><circle cx="14.8" cy="9.8" r="1" fill="currentColor"/>',
+  /* Fase 6 Gelombang 1: Darkroom Pro */
+  zebra:        '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m7 20 8-16M12 20l7-14M3 15l5-11"/>',
+  inspektor:    '<circle cx="11" cy="11" r="6.5"/><path d="M11 7.5v7M7.5 11h7"/><path d="m16 16 4.5 4.5"/>',
 };
 
 export function ikon(nama, kelas = '') {

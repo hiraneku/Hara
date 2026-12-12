@@ -1,13 +1,13 @@
 /* Dialog Ekspor Resolusi Penuh & Dialog Simpan Preset Kustom untuk Studio Foto. */
 
-import { esc } from '../core/dom.js?v=20261212095459';
-import { t as tr } from '../core/i18n.js?v=20261212095459';
-import { toast } from '../core/toast.js?v=20261212095459';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212095459';
-import { dimensiOutput, namaBerkasEkspor } from './logika.js?v=20261212095459';
-import { eksporGambar } from './mesin.js?v=20261212095459';
-import { simpanPresetKustom } from './preset.js?v=20261212095459';
-import { ikon } from './ikon.js?v=20261212095459';
+import { esc } from '../core/dom.js?v=20261212153842';
+import { t as tr } from '../core/i18n.js?v=20261212153842';
+import { toast } from '../core/toast.js?v=20261212153842';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212153842';
+import { dimensiOutput, namaBerkasEkspor } from './logika.js?v=20261212153842';
+import { eksporGambar } from './mesin.js?v=20261212153842';
+import { simpanPresetKustom } from './preset.js?v=20261212153842';
+import { ikon } from './ikon.js?v=20261212153842';
 
 const UKURAN_OPSI = [
   { nilai: 0,    label: 'Asli' },
