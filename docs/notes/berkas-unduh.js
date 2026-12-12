@@ -2,7 +2,7 @@
    data-io.js agar modul lain (Renamer, alat cerdas) tidak menarik 900+ LOC
    data-io/ekspor/impor saat cold start. */
 
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212191804';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212192415';
 
 export const namaBerkasAman = nama => {
   const n = String(nama || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-')

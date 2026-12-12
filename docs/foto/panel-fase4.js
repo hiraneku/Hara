@@ -3,14 +3,14 @@
    - F4.7: Kartu Watermark Preset Sekali Simpan (1-ketuk & Pola Miring Transparan)
    - F4.8: Modal Info Foto & EXIF (Kamera, Lensa, ISO, Shutter, Tanggal, + Status Bersih GPS) */
 
-import { esc } from '../core/dom.js?v=20261212191804';
-import { t as tr } from '../core/i18n.js?v=20261212191804';
+import { esc } from '../core/dom.js?v=20261212192415';
+import { t as tr } from '../core/i18n.js?v=20261212192415';
 import {
   LEAK_PRESET, FLARE_PRESET, CERMIN_MODE, GAYA_ARTISTIK, WARNA_COLOR_POP,
   SCAN_DOKUMEN_MODE, GRADIEN_BINGKAI, dimensiOutput,
-} from './logika.js?v=20261212191804';
-import { tutupDialogFoto } from './panel-ekspor.js?v=20261212191804';
-import { ikon } from './ikon.js?v=20261212191804';
+} from './logika.js?v=20261212192415';
+import { tutupDialogFoto } from './panel-ekspor.js?v=20261212192415';
+import { ikon } from './ikon.js?v=20261212192415';
 
 const WARNA_TANGGAL = ['#ff7b29', '#ef4444', '#facc15', '#ffffff'];
 const WARNA_WM = ['#ffffff', '#000000', '#facc15', '#93c5fd'];
@@ -185,6 +185,17 @@ export function renderPanelEfek(resep, ui) {
             <input class="ft-slider" type="range" data-ft-efek-sl="aiSubjekKoreksi" min="-6" max="6" step="1" value="${e.aiSubjekKoreksi}">
           </label>
         </div>` : ''}` : ''}
+        <div class="ft-strip-chip">
+          <button type="button" class="ft-chip" data-ft-ai-upscale="2">${ikon('efek')} ${tr('Perbesar AI 2×')}</button>
+          <button type="button" class="ft-chip" data-ft-ai-upscale="4">${ikon('efek')} ${tr('Perbesar AI 4×')}</button>
+        </div>
+        <div class="ft-slider-grup">
+          <div class="ft-slider-kepala">
+            <span class="ft-slider-nama">${tr('AI Foto Malam (Zero-DCE)')}</span>
+            <strong data-ft-val-aimalam>${e.aiMalamKuat || 0}%</strong>
+          </div>
+          <input class="ft-slider" type="range" data-ft-efek-sl="aiMalamKuat" min="0" max="100" step="1" value="${e.aiMalamKuat || 0}">
+        </div>
       </div>
       <div class="ft-strip-chip">
         ${SCAN_DOKUMEN_MODE.map(m => `<button type="button" class="ft-chip${e.scanDokumen === m.id ? ' on' : ''}" data-ft-efek-scan="${m.id}">${tr(m.label)}</button>`).join('')}

@@ -4,7 +4,7 @@
    - Disimpan permanen di IndexedDB terpisah (`hara-ai-models`) agar aman saat pembaruan OTA & 100% offline setelah unduhan pertama.
    - Manajemen RAM Android: maksimal 1 sesi inferensi ONNX aktif; otomatis dilepas (`release`) saat berpindah model. */
 
-import { t as tr } from '../core/i18n.js?v=20261212191804';
+import { t as tr } from '../core/i18n.js?v=20261212192415';
 
 const DB_NAMA = 'hara-ai-models';
 const DB_VERSI = 1;
@@ -69,7 +69,7 @@ export const KATALOG_AI_MODEL = Object.freeze([
   {
     id: 'lama-eraser',
     batch: 3,
-    siap: false,
+    siap: true,
     nama: 'AI Magic Eraser (LaMa Inpainting)',
     singkat: 'Magic Eraser',
     deskripsi: 'Hapus objek mengganggu (orang, tiang, kabel, watermark) dan isi ulang latar secara cerdas.',
@@ -77,12 +77,13 @@ export const KATALOG_AI_MODEL = Object.freeze([
     inputSize: 512,
     urls: [
       'https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx',
+      'https://hf-mirror.com/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx',
     ],
   },
   {
     id: 'lowlight-dce',
     batch: 3,
-    siap: false,
+    siap: true,
     nama: 'AI Foto Malam (Zero-DCE)',
     singkat: 'Malam AI',
     deskripsi: 'Terangkan foto malam super gelap tanpa merusak warna atau menimbulkan noise kasar.',
@@ -90,12 +91,13 @@ export const KATALOG_AI_MODEL = Object.freeze([
     inputSize: 512,
     urls: [
       'https://huggingface.co/onnx-community/Zero-DCE/resolve/main/onnx/model_quantized.onnx',
+      'https://hf-mirror.com/onnx-community/Zero-DCE/resolve/main/onnx/model_quantized.onnx',
     ],
   },
   {
     id: 'upscaler-2x',
     batch: 3,
-    siap: false,
+    siap: true,
     nama: 'AI Upscaler 2×–4× (Super-Resolution)',
     singkat: 'Upscaler AI',
     deskripsi: 'Perbesar dan pertajam foto buram, foto lawas, atau screenshot pecah hingga 2×–4×.',
@@ -103,12 +105,13 @@ export const KATALOG_AI_MODEL = Object.freeze([
     inputSize: 256,
     urls: [
       'https://huggingface.co/Xenova/swin2SR-classical-sr-x2-64/resolve/main/onnx/model_quantized.onnx',
+      'https://hf-mirror.com/Xenova/swin2SR-classical-sr-x2-64/resolve/main/onnx/model_quantized.onnx',
     ],
   },
   {
     id: 'face-restore',
     batch: 3,
-    siap: false,
+    siap: true,
     nama: 'AI Restorasi Wajah (GFPGAN Mini)',
     singkat: 'Restorasi Wajah',
     deskripsi: 'Pulihkan ketajaman mata, tekstur kulit, dan detail wajah pada foto lama atau buram.',
@@ -116,6 +119,7 @@ export const KATALOG_AI_MODEL = Object.freeze([
     inputSize: 512,
     urls: [
       'https://huggingface.co/facefusion/models-3.0.0/resolve/main/gfpgan_1.4.onnx',
+      'https://hf-mirror.com/facefusion/models-3.0.0/resolve/main/gfpgan_1.4.onnx',
     ],
   },
   {

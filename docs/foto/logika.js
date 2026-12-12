@@ -134,7 +134,7 @@ export const MAKS_MASKER = 10;
 export const MAKS_RETOUCH = 120;
 export const MAKS_LIQUIFY = 48;
 
-export const RETOUCH_JENIS = Object.freeze(['heal', 'clone', 'dodge', 'burn', 'skin', 'detail', 'redeye']);
+export const RETOUCH_JENIS = Object.freeze(['heal', 'clone', 'dodge', 'burn', 'skin', 'detail', 'redeye', 'magic']);
 export const LIQUIFY_MODE = Object.freeze([
   { id: 'push',        label: 'Dorong' },
   { id: 'bloat',       label: 'Kembung' },
@@ -399,6 +399,9 @@ export function efekAwal() {
     aiTerangWajah: 0,       /* -50..100 */
     aiRambutWarna: '#7c3aed',
     aiRambutKuat: 0,        /* 0..100 */
+    /* AI Batch 3: Foto Malam (Zero-DCE) & Restorasi Wajah */
+    aiMalamKuat: 0,         /* 0..100 */
+    aiRestorasiWajah: 0,    /* 0..100 */
   };
 }
 
@@ -1068,6 +1071,9 @@ export function normalisasiEfek(e) {
   d.aiTerangWajah = Math.round(jepit(e.aiTerangWajah ?? 0, -50, 100));
   d.aiRambutWarna = typeof e.aiRambutWarna === 'string' && /^#[0-9a-f]{3,6}$/i.test(e.aiRambutWarna) ? e.aiRambutWarna : '#7c3aed';
   d.aiRambutKuat = Math.round(jepit(e.aiRambutKuat ?? 0, 0, 100));
+  /* AI Batch 3 */
+  d.aiMalamKuat = Math.round(jepit(e.aiMalamKuat ?? 0, 0, 100));
+  d.aiRestorasiWajah = Math.round(jepit(e.aiRestorasiWajah ?? 0, 0, 100));
   return d;
 }
 
@@ -1088,8 +1094,9 @@ export function adaEfekAktif(e) {
     n.chromaAktif ||
     (!!n.aiSubjekMask && n.aiSubjekMode !== 'asli') ||
     (!!n.aiKulitMask && n.aiSoftSkin > 0) ||
-    (!!n.aiWajahMask && n.aiTerangWajah !== 0) ||
-    (!!n.aiRambutMask && n.aiRambutKuat > 0);
+    (!!n.aiWajahMask && (n.aiTerangWajah !== 0 || n.aiRestorasiWajah > 0)) ||
+    (!!n.aiRambutMask && n.aiRambutKuat > 0) ||
+    n.aiMalamKuat > 0;
 }
 
 export function normalisasiWatermark(w) {

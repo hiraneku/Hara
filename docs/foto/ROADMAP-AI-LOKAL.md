@@ -37,7 +37,7 @@ Dibagi menjadi **4 Batch** terstruktur agar setiap fitur matang, terintegrasi pe
   - **Auto Smart Crop** ke rasio `1:1`, `4:5`, `9:16`, `16:9` tanpa memotong subjek utama.
   - **Auto Tag** proyek di Galeri Studio Foto.
 
-### Batch 3 — Penghapus Objek, Malam Gelap, Upscaler, & Restorasi Wajah (`AI-4`–`AI-7`) *(Direncanakan)*
+### Batch 3 — Penghapus Objek, Malam Gelap, Upscaler, & Restorasi Wajah (`AI-4`–`AI-7`) *(Selesai)*
 - **AI-4: Magic Eraser / Hapus Objek (`LaMa Inpainting` ONNX, ~25–50 MB):**
   - Coret objek besar (orang lewat, tiang, kabel, sampah, watermark) → AI mengisi ulang tekstur latar belakang secara alami.
 - **AI-5: AI Low-Light / Night Enhancer (`Zero-DCE` ONNX, ~1–5 MB):**

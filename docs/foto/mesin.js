@@ -15,28 +15,31 @@ import {
   bangunLutGabunganKurva, hslKeRgb, hitungGeometriBingkai, ekstrakPaletWarna,
   daftarSlotScrapbook, maskerPunyaEdit, adaEfekAktif, adaWatermarkAktif,
   adaKeystoneAktif, adaLensaAktif, jepit,
-} from './logika.js?v=20261212191804';
-import { semuaPreset } from './preset.js?v=20261212191804';
-import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261212191804';
+} from './logika.js?v=20261212192415';
+import { semuaPreset } from './preset.js?v=20261212192415';
+import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261212192415';
 import {
   hitungStatistikLab, terapkanMatchColorData, terapkanChromaKeyData,
   terapkanScanDokumenData, deteksiWarnaTepiHex, terapkanKeystoneKeKanvas,
-} from './alat-cerdas.js?v=20261212191804';
+} from './alat-cerdas.js?v=20261212192415';
 import {
   terapkanDehazeData, terapkanDenoiseBilateralData, terapkanSharpenProData,
   terapkanDistorsiLensaKeKanvas, terapkanDefringeData, terapkanOverlayClippingData,
   parseHexRgb, hitungBobotMaskerRentang, terapkanRetouchProData, terapkanLiquifyKeKanvas,
-} from './darkroom-pro.js?v=20261212191804';
+} from './darkroom-pro.js?v=20261212192415';
 import {
   adaMaskerLapisan, buatKanvasLapisanBermasker,
   adalahJenisMockup, gambarLatarMeshNoise, gambarMockupBingkai,
   gambarOutpaintFill, cariFontKustom,
-} from './desain-pro.js?v=20261212191804';
-import { gambarAnotasiModern } from './produksi-pro.js?v=20261212191804';
+} from './desain-pro.js?v=20261212192415';
+import { gambarAnotasiModern } from './produksi-pro.js?v=20261212192415';
 import {
   terapkanLatarAiSubjek, ambilBobotMaskerSubjek, gambarTeksDenganDepthSubjek,
-} from './ai-subjek.js?v=20261212191804';
-import { terapkanPotretAi } from './ai-wajah-objek.js?v=20261212191804';
+} from './ai-subjek.js?v=20261212192415';
+import { terapkanPotretAi } from './ai-wajah-objek.js?v=20261212192415';
+import {
+  terapkanMagicEraserData, terapkanFotoMalamAi, terapkanRestorasiWajahAi,
+} from './ai-restorasi.js?v=20261212192415';
 
 export const MAKS_PREVIEW_SISI = 1440;
 export const MAKS_DRAFT_SISI = 640;
@@ -1362,6 +1365,12 @@ function terapkanRetouch(kanvas, daftarRetouch) {
   const salin = new Uint8ClampedArray(data);
 
   for (const r of daftarRetouch) {
+    /* AI-4: Magic Eraser (Onion-Peel Harmonic Inpainting non-destruktif) */
+    if (r.jenis === 'magic') {
+      terapkanMagicEraserData(data, w, h, [r]);
+      salin.set(data);
+      continue;
+    }
     /* F6.8: Kuas Retouch Pro (Dodge, Burn, Soft Skin, Detail Brush, Red-Eye Fix) */
     if (r.jenis !== 'heal' && r.jenis !== 'clone') {
       terapkanRetouchProData(data, salin, w, h, r);
@@ -2328,7 +2337,9 @@ export function deteksiWarnaLatarDariKanvas(kanvas) {
 
 function terapkanEfekOptik(kanvas, efek) {
   if (!adaEfekAktif(efek)) return;
+  terapkanFotoMalamAi(kanvas, efek.aiMalamKuat);
   terapkanPotretAi(kanvas, efek);
+  terapkanRestorasiWajahAi(kanvas, efek);
   terapkanMatchColor(kanvas, efek);
   terapkanScanDokumen(kanvas, efek);
   terapkanCermin(kanvas, efek.cermin);

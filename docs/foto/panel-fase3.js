@@ -3,14 +3,14 @@
    - F3.2: Selective Edit & Masking (Gradien Linear, Radial, Kuas Masker + 7 Parameter Lokal)
    - F3.3: Retouch Lokal (Spot Healing otomatis & Clone Stamp dengan titik sumber) */
 
-import { esc } from '../core/dom.js?v=20261212191804';
-import { t as tr } from '../core/i18n.js?v=20261212191804';
-import { BLEND_MODES, MASKER_PARAM } from './logika.js?v=20261212191804';
-import { muatWatermarkTersimpan } from './simpan.js?v=20261212191804';
-import { renderKartuWatermark } from './panel-fase4.js?v=20261212191804';
-import { KATEGORI_STIKER, STIKER_BAWAAN, WARNA_STIKER_HAMOJI, daftarStikerHamoji } from './stiker.js?v=20261212191804';
-import { LAYER_MASK_JENIS, BENTUK_VEKTOR } from './desain-pro.js?v=20261212191804';
-import { ikon } from './ikon.js?v=20261212191804';
+import { esc } from '../core/dom.js?v=20261212192415';
+import { t as tr } from '../core/i18n.js?v=20261212192415';
+import { BLEND_MODES, MASKER_PARAM } from './logika.js?v=20261212192415';
+import { muatWatermarkTersimpan } from './simpan.js?v=20261212192415';
+import { renderKartuWatermark } from './panel-fase4.js?v=20261212192415';
+import { KATEGORI_STIKER, STIKER_BAWAAN, WARNA_STIKER_HAMOJI, daftarStikerHamoji } from './stiker.js?v=20261212192415';
+import { LAYER_MASK_JENIS, BENTUK_VEKTOR } from './desain-pro.js?v=20261212192415';
+import { ikon } from './ikon.js?v=20261212192415';
 
 const RATA_6_OPSI = [
   { id: 'kiri',     label: 'Kiri' },
@@ -367,6 +367,10 @@ export function renderPanelRetouch(resep, ui) {
           <span>${tr('Warna Rambut')} <b data-ft-val-airambut>${e.aiRambutKuat || 0}%</b></span>
           <input class="ft-slider" type="range" data-ft-efek-sl="aiRambutKuat" min="0" max="100" step="1" value="${e.aiRambutKuat || 0}">
         </label>
+        <label class="ft-mini-sl">
+          <span>${tr('Restorasi Wajah')} <b data-ft-val-airest>${e.aiRestorasiWajah || 0}%</b></span>
+          <input class="ft-slider" type="range" data-ft-efek-sl="aiRestorasiWajah" min="0" max="100" step="1" value="${e.aiRestorasiWajah || 0}">
+        </label>
       </div>
       <div class="ft-warna-baris">
         ${warnaRambutCepat.map(w => `<button type="button" class="ft-warna-dot${(e.aiRambutWarna || '').toLowerCase() === w ? ' on' : ''}" data-ft-ai-rambut-warna="${w}" style="--c:${w};background:${w}" aria-label="${w}"></button>`).join('')}
@@ -425,7 +429,9 @@ export function renderPanelRetouch(resep, ui) {
     skin:   'Sapu area kulit untuk menghaluskan tekstur tanpa mengaburkan mata/bibir.',
     detail: 'Sapu mata, rambut, atau detail produk untuk menajamkan tekstur lokal.',
     redeye: 'Ketuk tepat di pupil mata merah akibat flash untuk menetralkannya 1-ketuk.',
+    magic:  'Coret objek mengganggu (orang, tiang, kabel, watermark) — area otomatis diisi ulang, atau ketuk Proses AI LaMa untuk hasil HD.',
   }[mode] || '';
+  const jmlMagic = (resep.retouch || []).filter(x => x.jenis === 'magic').length;
 
   return `<div class="ft-panel-isi">
     <div class="ft-submode-bar">
@@ -436,6 +442,7 @@ export function renderPanelRetouch(resep, ui) {
       <button type="button" class="ft-pill" data-ft-rt-aksi="bersihkan"${jmlRt ? '' : ' disabled'}>${ikon('hapus')} (${jmlRt})</button>
     </div>
     <div class="ft-strip-chip">
+      <button type="button" class="ft-pill${mode === 'magic' ? ' on' : ''}" data-ft-rt-mode="magic">${ikon('efek')} ${tr('Magic Eraser')}</button>
       <button type="button" class="ft-pill${mode === 'heal' ? ' on' : ''}" data-ft-rt-mode="heal">${ikon('retouch')} ${tr('Spot Heal')}</button>
       <button type="button" class="ft-pill${mode === 'clone' ? ' on' : ''}" data-ft-rt-mode="clone">${ikon('target')} ${tr('Clone Stamp')}</button>
       <button type="button" class="ft-pill${mode === 'dodge' ? ' on' : ''}" data-ft-rt-mode="dodge">${tr('Dodge')}</button>
@@ -443,6 +450,7 @@ export function renderPanelRetouch(resep, ui) {
       <button type="button" class="ft-pill${mode === 'skin' ? ' on' : ''}" data-ft-rt-mode="skin">${tr('Soft Skin')}</button>
       <button type="button" class="ft-pill${mode === 'detail' ? ' on' : ''}" data-ft-rt-mode="detail">${tr('Detail')}</button>
       <button type="button" class="ft-pill${mode === 'redeye' ? ' on' : ''}" data-ft-rt-mode="redeye">${tr('Red-Eye')}</button>
+      ${mode === 'magic' && jmlMagic > 0 ? `<button type="button" class="ft-chip ft-chip-aksen" data-ft-rt-aksi="magic-lama">${ikon('efek')} ${tr('Proses AI LaMa')}</button>` : ''}
       ${mode === 'clone' ? `<button type="button" class="ft-chip${siapSumber ? ' on' : ' ft-chip-aksen'}" data-ft-rt-aksi="pilih-sumber">
         ${ikon('target')} ${tr(siapSumber ? 'Ketuk foto utk sumber…' : 'Pilih Titik Sumber')}
       </button>` : ''}
