@@ -5,14 +5,26 @@
    - F2.5: Coretan, Bentuk, & Sensor Privasi (Kuas, Panah, Kotak, Lingkaran, Mosaic, Blur)
    - F2.6: Bingkai Estetik (Polos, Polaroid + Caption, Feed 1:1/4:5/16:9/9:16, Latar Buram) */
 
-import { esc } from '../core/dom.js?v=20261212155858';
-import { t as tr } from '../core/i18n.js?v=20261212155858';
+import { esc } from '../core/dom.js?v=20261212162203';
+import { t as tr } from '../core/i18n.js?v=20261212162203';
 import {
   HSL_SALURAN, FONT_TEKS, BINGKAI_JENIS, GRADIEN_BINGKAI, KURVA_PRESET,
   GRADIEN_TEKS, TEMPLAT_TEKS, KALIBRASI_PRESET, BW_TONING_OPSI,
   bangunLutKurva, warnaDariHue, kurvaAdalahIdentitas,
-} from './logika.js?v=20261212155858';
-import { ikon } from './ikon.js?v=20261212155858';
+} from './logika.js?v=20261212162203';
+import {
+  MESH_BINGKAI, OUTPAINT_MODE, adalahJenisMockup, muatDaftarFontKustom,
+} from './desain-pro.js?v=20261212162203';
+import { ikon } from './ikon.js?v=20261212162203';
+
+const RATA_6_TEKS = [
+  { id: 'kiri',     label: 'Kiri' },
+  { id: 'tengah-h', label: 'Tengah H' },
+  { id: 'kanan',    label: 'Kanan' },
+  { id: 'atas',     label: 'Atas' },
+  { id: 'tengah-v', label: 'Tengah V' },
+  { id: 'bawah',    label: 'Bawah' },
+];
 
 const WARNA_CEPAT = ['#ffffff', '#0f1115', '#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899'];
 const WARNA_BINGKAI = ['#ffffff', '#0f1115', '#f5efe6', '#e5e7eb', '#1e293b', '#fef3c7'];
@@ -266,6 +278,8 @@ export function renderPanelTeks(resep, ui) {
 
     <div class="ft-strip-chip">
       ${FONT_TEKS.map(f => `<button type="button" class="ft-chip${aktif.font === f.id ? ' on' : ''}" data-ft-teks-font="${f.id}">${tr(f.label)}</button>`).join('')}
+      ${muatDaftarFontKustom().map(cf => `<button type="button" class="ft-chip${aktif.font === cf.id ? ' on' : ''}" data-ft-teks-font="${esc(cf.id)}" style="font-family:'${esc(cf.family)}',sans-serif">${esc(cf.nama)}</button>`).join('')}
+      <button type="button" class="ft-chip ft-chip-aksen" data-ft-teks-aksi="impor-font" title="${tr('Impor font .ttf / .otf / .woff2')}">${ikon('tambah')} ${tr('Font')}</button>
       <span class="ft-pemisah"></span>
       ${WARNA_CEPAT.map(w => `<button type="button" class="ft-warna-dot${!aktif.gradien && aktif.warna.toLowerCase() === w ? ' on' : ''}" data-ft-teks-warna="${w}" style="background:${w}" aria-label="${w}"></button>`).join('')}
       <input type="color" class="ft-color-pick" data-ft-teks-warna-pick value="${esc(aktif.warna)}" aria-label="${tr('Pilih warna teks')}">
@@ -278,6 +292,11 @@ export function renderPanelTeks(resep, ui) {
       <button type="button" class="ft-chip${aktif.latar === '#0f1115' && aktif.gayaLatar === 'solid' ? ' on' : ''}" data-ft-teks-latar="#0f1115">${tr('Latar gelap')}</button>
       <button type="button" class="ft-chip${aktif.latar === '#ffffff' && aktif.gayaLatar === 'solid' ? ' on' : ''}" data-ft-teks-latar="#ffffff">${tr('Latar terang')}</button>
       <button type="button" class="ft-chip${aktif.latar === '#facc15' && aktif.gayaLatar === 'solid' ? ' on' : ''}" data-ft-teks-latar="#facc15">${tr('Sorot')}</button>
+    </div>
+
+    <div class="ft-strip-chip" role="group" aria-label="${tr('Perataan 6-arah')}">
+      <span class="ft-kurva-tip">${tr('Ratakan')}:</span>
+      ${RATA_6_TEKS.map(r => `<button type="button" class="ft-chip" data-ft-teks-rata="${r.id}">${tr(r.label)}</button>`).join('')}
     </div>
 
     <div class="ft-grid-slider-4">
@@ -348,11 +367,13 @@ export function renderPanelCoret(resep, ui) {
   </div>`;
 }
 
-/* ── F2.6 + F5.4: Panel Bingkai Estetik (13 Jenis Pro + Gradien + Bayangan + Garis Dalam) ── */
+/* ── F2.6 + F5.4 + F6.11 + F6.12: Panel Bingkai Estetik, Smart Mockup 3D, Mesh+Noise, & Perluas Kanvas (Outpaint) ── */
 export function renderPanelBingkai(resep) {
   const b = resep.bingkai;
   const aktif = b.jenis !== 'tanpa';
-  const bolehBuram = b.jenis !== 'polaroid' && b.jenis !== 'instax-mini' && b.jenis !== 'film-35mm';
+  const mockupMode = adalahJenisMockup(b.jenis);
+  const rasioMode = b.jenis.startsWith('rasio-');
+  const bolehBuram = !mockupMode && b.jenis !== 'polaroid' && b.jenis !== 'instax-mini' && b.jenis !== 'film-35mm';
   const bolehGradien = b.jenis !== 'film-35mm';
 
   let blokTeks = '';
@@ -387,6 +408,9 @@ export function renderPanelBingkai(resep) {
       <input type="text" class="ft-input-mini" data-ft-bingkai-sub value="${esc(b.teksSub)}" maxlength="64"
         placeholder="${esc(tr('Lokasi atau edisi…'))}" aria-label="${tr('Subjudul majalah')}">
     </div>`;
+  } else if (b.jenis === 'mockup-browser') {
+    blokTeks = `<input type="text" class="ft-input-mini" data-ft-bingkai-judul value="${esc(b.teksJudul)}" maxlength="48"
+      placeholder="${esc(tr('Alamat URL bilah browser (mis. hara.app)'))}" aria-label="${tr('Alamat URL browser')}">`;
   } else if (b.jenis === 'palet-warna') {
     blokTeks = `<small class="ft-kurva-tip">${tr('5 warna dominan & kode #HEX diekstrak otomatis dari fotomu.')}</small>`;
   }
@@ -396,15 +420,23 @@ export function renderPanelBingkai(resep) {
       ${BINGKAI_JENIS.map(j => `<button type="button" class="ft-pill${b.jenis === j.id ? ' on' : ''}" data-ft-bingkai-jenis="${j.id}">${tr(j.label)}</button>`).join('')}
     </div>
 
+    ${rasioMode ? `<div class="ft-strip-chip" role="group" aria-label="${tr('Perluas Kanvas (Outpaint)')}">
+      <span class="ft-kurva-tip">${tr('Perluas Kanvas')}:</span>
+      ${OUTPAINT_MODE.map(o => `<button type="button" class="ft-chip${(b.isianPerluas || 'standar') === o.id ? ' on' : ''}" data-ft-bingkai-outpaint="${o.id}">${tr(o.label)}</button>`).join('')}
+    </div>` : ''}
+
     ${aktif ? `<div class="ft-strip-chip">
-      ${WARNA_BINGKAI.map(w => `<button type="button" class="ft-warna-dot${!b.latarBuram && !b.gradien && b.warna.toLowerCase() === w ? ' on' : ''}" data-ft-bingkai-warna="${w}" style="background:${w}" aria-label="${w}"></button>`).join('')}
-      <input type="color" class="ft-color-pick" data-ft-bingkai-warna-pick value="${esc(b.warna)}" aria-label="${tr('Warna bingkai')}">
-      ${bolehGradien ? GRADIEN_BINGKAI.map(g => `<button type="button" class="ft-grad-dot${!b.latarBuram && b.gradien === g.id ? ' on' : ''}" data-ft-bingkai-gradien="${g.id}" style="background:linear-gradient(${g.sudut}deg,${g.dari},${g.ke})" title="${esc(tr(g.label))}" aria-label="${esc(tr(g.label))}"></button>`).join('') : ''}
+      ${!mockupMode ? `${WARNA_BINGKAI.map(w => `<button type="button" class="ft-warna-dot${!b.latarBuram && !b.gradien && !b.mesh && b.warna.toLowerCase() === w ? ' on' : ''}" data-ft-bingkai-warna="${w}" style="background:${w}" aria-label="${w}"></button>`).join('')}
+      <input type="color" class="ft-color-pick" data-ft-bingkai-warna-pick value="${esc(b.warna)}" aria-label="${tr('Warna bingkai')}">` : ''}
+      ${bolehGradien && !mockupMode ? GRADIEN_BINGKAI.map(g => `<button type="button" class="ft-grad-dot${!b.latarBuram && !b.mesh && b.gradien === g.id ? ' on' : ''}" data-ft-bingkai-gradien="${g.id}" style="background:linear-gradient(${g.sudut}deg,${g.dari},${g.ke})" title="${esc(tr(g.label))}" aria-label="${esc(tr(g.label))}"></button>`).join('') : ''}
+      ${bolehGradien ? `<span class="ft-pemisah"></span>
+      <span class="ft-kurva-tip">${tr('Mesh')}:</span>
+      ${MESH_BINGKAI.map(m => `<button type="button" class="ft-grad-dot${(b.mesh || (mockupMode ? 'aurora' : '')) === m.id ? ' on' : ''}" data-ft-bingkai-mesh="${m.id}" style="background:radial-gradient(circle at 25% 25%,${m.c1},${m.c2} 55%,${m.dasar})" title="${esc(tr(m.label))}" aria-label="${esc(tr(m.label))}"></button>`).join('')}` : ''}
       ${bolehBuram ? `<button type="button" class="ft-chip${b.latarBuram ? ' on' : ''}" data-ft-bingkai-buram>${tr('Latar buram')}</button>` : ''}
-      <button type="button" class="ft-chip${b.garisDalam ? ' on' : ''}" data-ft-bingkai-garis>${tr('Garis dalam')}</button>
+      ${!mockupMode ? `<button type="button" class="ft-chip${b.garisDalam ? ' on' : ''}" data-ft-bingkai-garis>${tr('Garis dalam')}</button>` : ''}
     </div>
 
-    <div class="ft-grid-slider-3">
+    <div class="${(mockupMode || b.mesh) ? 'ft-grid-slider-4' : 'ft-grid-slider-3'}">
       <label class="ft-mini-sl">
         <span>${tr('Tebal')} <b data-ft-val-btebal>${b.tebal}%</b></span>
         <input class="ft-slider" type="range" data-ft-bingkai-sl="tebal" min="0" max="100" step="1" value="${b.tebal}">
@@ -417,9 +449,19 @@ export function renderPanelBingkai(resep) {
         <span>${tr('Bayangan')} <b data-ft-val-bbay>${b.bayangan}%</b></span>
         <input class="ft-slider" type="range" data-ft-bingkai-sl="bayangan" min="0" max="100" step="1" value="${b.bayangan}">
       </label>
+      ${(mockupMode || b.mesh) ? `<label class="ft-mini-sl">
+        <span>${tr('Noise')} <b data-ft-val-bnoise>${b.noise || 0}%</b></span>
+        <input class="ft-slider" type="range" data-ft-bingkai-sl="noise" min="0" max="100" step="1" value="${b.noise || 0}">
+      </label>` : ''}
     </div>
 
     ${blokTeks}
-    ` : `<small class="ft-kurva-tip">${tr('Pilih bingkai polos, Polaroid, Kamera EXIF, Film 35mm, Instax, Palet Warna, atau rasio media sosial.')}</small>`}
+    ` : `<div class="ft-strip-chip" style="justify-content:center">
+      <button type="button" class="ft-chip ft-chip-aksen" data-ft-bingkai-perluas="rasio-9:16">${tr('Perluas Story 9:16')}</button>
+      <button type="button" class="ft-chip ft-chip-aksen" data-ft-bingkai-perluas="rasio-16:9">${tr('Perluas 16:9')}</button>
+      <button type="button" class="ft-chip ft-chip-aksen" data-ft-bingkai-jenis="mockup-browser">${tr('Mockup Browser')}</button>
+      <button type="button" class="ft-chip ft-chip-aksen" data-ft-bingkai-jenis="mockup-kartu3d">${tr('Kartu 3D')}</button>
+    </div>
+    <small class="ft-kurva-tip">${tr('Pilih bingkai estetik, Mockup Browser/Ponsel/3D berlatar Mesh Gradient, atau Perluas Kanvas (Outpaint).')}</small>`}
   </div>`;
 }

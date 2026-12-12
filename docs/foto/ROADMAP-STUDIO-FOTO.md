@@ -127,7 +127,7 @@ Dokumen rencana pengembangan modul **Studio Foto** (`docs/foto/`) — pengedit g
 | **F6.8** | **Kuas Retouch Pro (Dodge/Burn, Soft Skin, Detail Brush, Red-Eye)** | Kuas Dodge & Burn pembentuk dimensi, penghalus kulit berbasis *bilateral/frequency separation*, kuas pertajam mata/detail, dan koreksi *Red-Eye* 1-ketuk. |
 | **F6.9** | **Liquify / Warp Brush (Deformasi Mesh)** | Kuas Dorong (*Push*), Kembung (*Bloat*), Kecilkan (*Pinch*), dan Pulihkan (*Reconstruct*) langsung di kanvas. |
 
-### Gelombang 3 — Komposit, Desain Grafis, & Konten Modern *(Direncanakan)*
+### Gelombang 3 — Komposit, Desain Grafis, & Konten Modern *(Selesai)*
 
 | Kode | Fitur | Ringkasan |
 |---|---|---|

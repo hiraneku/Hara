@@ -98,10 +98,13 @@ export const BINGKAI_JENIS = Object.freeze([
   { id: 'majalah',     label: 'Majalah' },
   { id: 'palet-warna', label: 'Palet Warna' },
   { id: 'washi',       label: 'Washi Tape' },
-  { id: 'rasio-1:1',   label: 'Feed 1:1',   rasio: 1 },
-  { id: 'rasio-4:5',   label: 'Feed 4:5',   rasio: 4 / 5 },
-  { id: 'rasio-16:9',  label: 'Layar 16:9', rasio: 16 / 9 },
-  { id: 'rasio-9:16',  label: 'Story 9:16', rasio: 9 / 16 },
+  { id: 'rasio-1:1',      label: 'Feed 1:1',      rasio: 1 },
+  { id: 'rasio-4:5',      label: 'Feed 4:5',      rasio: 4 / 5 },
+  { id: 'rasio-16:9',     label: 'Layar 16:9',    rasio: 16 / 9 },
+  { id: 'rasio-9:16',     label: 'Story 9:16',    rasio: 9 / 16 },
+  { id: 'mockup-browser', label: 'Browser macOS', mockup: true },
+  { id: 'mockup-ponsel',  label: 'Ponsel',        mockup: true },
+  { id: 'mockup-kartu3d', label: 'Kartu 3D',      mockup: true },
 ]);
 
 export const GRADIEN_BINGKAI = Object.freeze([
@@ -196,6 +199,9 @@ export function bingkaiAwal() {
     tebal: 18,
     warna: '#ffffff',
     gradien: '',
+    mesh: '',
+    noise: 0,
+    isianPerluas: 'standar',
     latarBuram: false,
     sudut: 0,
     bayangan: 0,
@@ -652,7 +658,8 @@ export function adaGradingAktif(g) {
 
 export function normalisasiSatuTeks(t, idx = 0) {
   const o = t && typeof t === 'object' ? t : {};
-  const fontSah = FONT_TEKS.some(f => f.id === o.font) ? o.font : 'sans';
+  const fontSah = (FONT_TEKS.some(f => f.id === o.font) || (typeof o.font === 'string' && o.font.startsWith('custom:')))
+    ? o.font : 'sans';
   const rataSah = ['left', 'center', 'right'].includes(o.rata) ? o.rata : 'center';
   const gradSah = typeof o.gradien === 'string' && GRADIEN_TEKS.some(g => g.id === o.gradien) ? o.gradien : '';
   const gayaLatarSah = ['solid', 'glass', 'garis'].includes(o.gayaLatar) ? o.gayaLatar : 'solid';
@@ -746,6 +753,11 @@ export function normalisasiBingkai(b) {
   d.tebal = Math.round(jepit(b.tebal ?? 18, 0, 100));
   d.warna = typeof b.warna === 'string' && /^#[0-9a-f]{3,8}$/i.test(b.warna) ? b.warna : '#ffffff';
   d.gradien = typeof b.gradien === 'string' && GRADIEN_BINGKAI.some(x => x.id === b.gradien) ? b.gradien : '';
+  const meshValid = ['aurora', 'sunset', 'oceanic', 'velvet', 'mint', 'obsidian'];
+  d.mesh = typeof b.mesh === 'string' && meshValid.includes(b.mesh) ? b.mesh : '';
+  d.noise = Math.round(jepit(b.noise ?? 0, 0, 100));
+  const outpaintValid = ['standar', 'cermin', 'tepi', 'blur'];
+  d.isianPerluas = typeof b.isianPerluas === 'string' && outpaintValid.includes(b.isianPerluas) ? b.isianPerluas : 'standar';
   d.latarBuram = !!b.latarBuram;
   d.sudut = Math.round(jepit(b.sudut ?? 0, 0, 40));
   d.bayangan = Math.round(jepit(b.bayangan ?? 0, 0, 100));
@@ -756,11 +768,19 @@ export function normalisasiBingkai(b) {
   return d;
 }
 
-/* ── Fase 3: Multi-Layer, Selective Masking, & Retouch Lokal ── */
+/* ── Fase 3 + F6.10: Multi-Layer, Layer Masking, Selective Masking, & Retouch Lokal ── */
 
 export function normalisasiSatuLapisan(l, idx = 0) {
   const o = l && typeof l === 'object' ? l : {};
   const blendValid = BLEND_MODES.some(b => b.id === o.blend) ? o.blend : 'source-over';
+  const maskValid = ['tanpa', 'gradien-atas', 'gradien-bawah', 'gradien-kiri', 'gradien-kanan', 'radial', 'kuas'];
+  const maskerJenis = maskValid.includes(o.maskerJenis) ? o.maskerJenis : 'tanpa';
+  const maskerTitik = Array.isArray(o.maskerTitik)
+    ? o.maskerTitik
+        .filter(p => Array.isArray(p) && p.length >= 2)
+        .slice(0, 240)
+        .map(p => [jepit(p[0], 0, 1), jepit(p[1], 0, 1), p[2] === 1 ? 1 : 0])
+    : [];
   return {
     id: typeof o.id === 'string' && o.id.trim() ? o.id.trim() : `lay_${idx}_${Date.now().toString(36)}`,
     nama: String(o.nama || `Lapisan ${idx + 1}`).slice(0, 60),
@@ -774,6 +794,11 @@ export function normalisasiSatuLapisan(l, idx = 0) {
     tampil: o.tampil !== false,
     kunci: !!o.kunci,
     rasio: jepit(o.rasio ?? 1, 0.05, 20),
+    maskerJenis,
+    maskerBalik: !!o.maskerBalik,
+    maskerHalus: Math.round(jepit(o.maskerHalus ?? 55, 5, 100)),
+    maskerUkuran: Math.round(jepit(o.maskerUkuran ?? 16, 4, 40)),
+    maskerTitik,
   };
 }
 
@@ -1345,10 +1370,32 @@ export function hitungGeometriBingkai(fotoW, fotoH, bingkai) {
     const pBawah = Math.round(p * 1.45);
     return { outW: fw + p * 2, outH: fh + p + pBawah, fx: p, fy: p, fw, fh, ruangBawah: pBawah };
   }
+  if (b.jenis === 'mockup-browser') {
+    const p = Math.max(24, Math.round(sisiMin * (0.08 + (b.tebal / 100) * 0.14)));
+    const headerH = Math.max(24, Math.round(fw * 0.055));
+    return {
+      outW: fw + p * 2,
+      outH: fh + headerH + p * 2,
+      fx: p,
+      fy: p + headerH,
+      fw,
+      fh,
+      headerH,
+    };
+  }
+  if (b.jenis === 'mockup-ponsel') {
+    const p = Math.max(28, Math.round(sisiMin * (0.1 + (b.tebal / 100) * 0.14)));
+    return { outW: fw + p * 2, outH: fh + p * 2, fx: p, fy: p, fw, fh };
+  }
+  if (b.jenis === 'mockup-kartu3d') {
+    const p = Math.max(28, Math.round(sisiMin * (0.1 + (b.tebal / 100) * 0.14)));
+    return { outW: fw + p * 2, outH: fh + p * 2, fx: p, fy: p, fw, fh };
+  }
   const def = BINGKAI_JENIS.find(x => x.id === b.jenis);
   const rasio = def?.rasio || 1;
-  let outW = fw + pad * 2;
-  let outH = fh + pad * 2;
+  const padEfektif = b.isianPerluas && b.isianPerluas !== 'standar' ? 0 : pad;
+  let outW = fw + padEfektif * 2;
+  let outH = fh + padEfektif * 2;
   if (outW / outH < rasio) outW = Math.round(outH * rasio);
   else outH = Math.round(outW / rasio);
   return {

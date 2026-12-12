@@ -15,18 +15,23 @@ import {
   bangunLutGabunganKurva, hslKeRgb, hitungGeometriBingkai, ekstrakPaletWarna,
   daftarSlotScrapbook, maskerPunyaEdit, adaEfekAktif, adaWatermarkAktif,
   adaKeystoneAktif, adaLensaAktif, jepit,
-} from './logika.js?v=20261212155858';
-import { semuaPreset } from './preset.js?v=20261212155858';
-import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261212155858';
+} from './logika.js?v=20261212162203';
+import { semuaPreset } from './preset.js?v=20261212162203';
+import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261212162203';
 import {
   hitungStatistikLab, terapkanMatchColorData, terapkanChromaKeyData,
   terapkanScanDokumenData, deteksiWarnaTepiHex, terapkanKeystoneKeKanvas,
-} from './alat-cerdas.js?v=20261212155858';
+} from './alat-cerdas.js?v=20261212162203';
 import {
   terapkanDehazeData, terapkanDenoiseBilateralData, terapkanSharpenProData,
   terapkanDistorsiLensaKeKanvas, terapkanDefringeData, terapkanOverlayClippingData,
   parseHexRgb, hitungBobotMaskerRentang, terapkanRetouchProData, terapkanLiquifyKeKanvas,
-} from './darkroom-pro.js?v=20261212155858';
+} from './darkroom-pro.js?v=20261212162203';
+import {
+  adaMaskerLapisan, buatKanvasLapisanBermasker,
+  adalahJenisMockup, gambarLatarMeshNoise, gambarMockupBingkai,
+  gambarOutpaintFill, cariFontKustom,
+} from './desain-pro.js?v=20261212162203';
 
 export const MAKS_PREVIEW_SISI = 1440;
 export const MAKS_DRAFT_SISI = 640;
@@ -877,7 +882,9 @@ function gambarLapisanTeks(kanvas, daftarTeks) {
 
   for (const t of daftarTeks) {
     if (!t.isi || !t.isi.trim()) continue;
+    const fontKustom = cariFontKustom(t.font);
     const fontDef = FONT_TEKS.find(f => f.id === t.font) || FONT_TEKS[0];
+    const cssFont = fontKustom ? `"${fontKustom.family}", Inter, system-ui, sans-serif` : fontDef.css;
     const px = Math.max(12, Math.round((t.ukuran / 100) * h));
     const baris = t.isi.split('\n');
     const lineH = px * 1.24;
@@ -887,7 +894,7 @@ function gambarLapisanTeks(kanvas, daftarTeks) {
     ctx.globalAlpha = jepit((t.opasitas ?? 100) / 100, 0.1, 1);
     ctx.translate(t.x * w, t.y * h);
     if (t.rotasi) ctx.rotate((t.rotasi * Math.PI) / 180);
-    ctx.font = `${t.miring ? 'italic ' : ''}${t.tebal ? '700 ' : '400 '}${px}px ${fontDef.css}`;
+    ctx.font = `${t.miring ? 'italic ' : ''}${t.tebal ? '700 ' : '400 '}${px}px ${cssFont}`;
     ctx.textAlign = t.rata || 'center';
     ctx.textBaseline = 'middle';
 
@@ -1016,11 +1023,17 @@ function terapkanBingkai(kanvasFoto, bingkai) {
 
   const jenis = bingkai.jenis;
   const filmMode = jenis === 'film-35mm';
+  const mockupMode = adalahJenisMockup(jenis);
+  const outpaintAktif = !mockupMode && bingkai.isianPerluas && bingkai.isianPerluas !== 'standar' && jenis.startsWith('rasio-');
   const warnaDasar = filmMode && bingkai.warna.toLowerCase() === '#ffffff' ? '#111214' : (bingkai.warna || '#ffffff');
   const gradDef = bingkai.gradien ? GRADIEN_BINGKAI.find(x => x.id === bingkai.gradien) : null;
 
-  /* 1. Latar belakang: latar buram / gradien estetik / warna solid */
-  if (bingkai.latarBuram && jenis !== 'polaroid' && jenis !== 'instax-mini' && !filmMode) {
+  /* 1. Latar belakang: Outpaint Fill / Mesh Gradient + Noise / latar buram / gradien estetik / warna solid */
+  if (outpaintAktif) {
+    gambarOutpaintFill(ctx, kanvasFoto, g, bingkai.isianPerluas, buatKanvasSensor);
+  } else if ((bingkai.mesh || mockupMode) && !filmMode) {
+    gambarLatarMeshNoise(ctx, g.outW, g.outH, bingkai.mesh || 'aurora', bingkai.noise || 0);
+  } else if (bingkai.latarBuram && jenis !== 'polaroid' && jenis !== 'instax-mini' && !filmMode) {
     const buram = buatKanvasSensor(kanvasFoto, 'sensor-blur', 85);
     const scale = Math.max(g.outW / buram.width, g.outH / buram.height);
     const dw = buram.width * scale;
@@ -1041,6 +1054,12 @@ function terapkanBingkai(kanvasFoto, bingkai) {
   } else {
     ctx.fillStyle = warnaDasar;
     ctx.fillRect(0, 0, g.outW, g.outH);
+  }
+
+  /* F6.11: Screenshot Beautifier & Smart Mockup (Browser macOS / Ponsel / Kartu 3D) */
+  if (mockupMode) {
+    gambarMockupBingkai(ctx, kanvasFoto, g, bingkai);
+    return out;
   }
 
   /* Tentukan kecerahan latar agar teks & garis aksen selalu kontras */
@@ -1650,13 +1669,16 @@ function gambarLapisanOverlay(kanvas, daftarLapisan, onAssetSiap) {
     const rasio = l.rasio || (iw / ih);
     const drawW = basis * l.skala;
     const drawH = drawW / Math.max(0.05, rasio);
+    const sumberGambar = adaMaskerLapisan(l)
+      ? (buatKanvasLapisanBermasker(img, drawW, drawH, l) || img)
+      : img;
 
     ctx.save();
     ctx.globalAlpha = jepit((l.opasitas ?? 100) / 100, 0, 1);
     ctx.globalCompositeOperation = l.blend || 'source-over';
     ctx.translate(l.x * w, l.y * h);
     if (l.rotasi) ctx.rotate((l.rotasi * Math.PI) / 180);
-    ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+    ctx.drawImage(sumberGambar, -drawW / 2, -drawH / 2, drawW, drawH);
     ctx.restore();
   }
 }

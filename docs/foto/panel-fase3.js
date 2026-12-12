@@ -3,13 +3,76 @@
    - F3.2: Selective Edit & Masking (Gradien Linear, Radial, Kuas Masker + 7 Parameter Lokal)
    - F3.3: Retouch Lokal (Spot Healing otomatis & Clone Stamp dengan titik sumber) */
 
-import { esc } from '../core/dom.js?v=20261212155858';
-import { t as tr } from '../core/i18n.js?v=20261212155858';
-import { BLEND_MODES, MASKER_PARAM } from './logika.js?v=20261212155858';
-import { muatWatermarkTersimpan } from './simpan.js?v=20261212155858';
-import { renderKartuWatermark } from './panel-fase4.js?v=20261212155858';
-import { KATEGORI_STIKER, STIKER_BAWAAN, WARNA_STIKER_HAMOJI, daftarStikerHamoji } from './stiker.js?v=20261212155858';
-import { ikon } from './ikon.js?v=20261212155858';
+import { esc } from '../core/dom.js?v=20261212162203';
+import { t as tr } from '../core/i18n.js?v=20261212162203';
+import { BLEND_MODES, MASKER_PARAM } from './logika.js?v=20261212162203';
+import { muatWatermarkTersimpan } from './simpan.js?v=20261212162203';
+import { renderKartuWatermark } from './panel-fase4.js?v=20261212162203';
+import { KATEGORI_STIKER, STIKER_BAWAAN, WARNA_STIKER_HAMOJI, daftarStikerHamoji } from './stiker.js?v=20261212162203';
+import { LAYER_MASK_JENIS, BENTUK_VEKTOR } from './desain-pro.js?v=20261212162203';
+import { ikon } from './ikon.js?v=20261212162203';
+
+const RATA_6_OPSI = [
+  { id: 'kiri',     label: 'Kiri' },
+  { id: 'tengah-h', label: 'Tengah H' },
+  { id: 'kanan',    label: 'Kanan' },
+  { id: 'atas',     label: 'Atas' },
+  { id: 'tengah-v', label: 'Tengah V' },
+  { id: 'bawah',    label: 'Bawah' },
+];
+
+function renderLaciBentuk(ui) {
+  const isi = ui.bentukIsi || '#3b82f6';
+  const garis = ui.bentukGaris || '#ffffff';
+  return `<div class="ft-stiker-laci">
+    <div class="ft-stiker-kepala">
+      <strong class="ft-kurva-tip">${tr('Bentuk Vektor Kustom')}</strong>
+      <button type="button" class="ft-chip" data-ft-lay-aksi="toggle-bentuk" title="${tr('Tutup')}">${ikon('tutup')}</button>
+    </div>
+    <div class="ft-strip-chip">
+      <label class="ft-warna-pick-wrap" title="${tr('Warna isi')}">
+        <input type="color" data-ft-bentuk-isi value="${esc(isi)}" aria-label="${tr('Warna isi')}">
+      </label>
+      <span class="ft-kurva-tip">${tr('Isi')}</span>
+      <label class="ft-warna-pick-wrap" title="${tr('Warna garis')}">
+        <input type="color" data-ft-bentuk-garis value="${esc(garis)}" aria-label="${tr('Warna garis')}">
+      </label>
+      <span class="ft-kurva-tip">${tr('Garis')}</span>
+    </div>
+    <div class="ft-strip-chip">
+      ${BENTUK_VEKTOR.map(b => `<button type="button" class="ft-pill" data-ft-bentuk-pilih="${b.id}">+ ${tr(b.label)}</button>`).join('')}
+    </div>
+  </div>`;
+}
+
+function renderLaciQr(ui) {
+  const teks = ui.qrTeks ?? 'https://hara.app';
+  const depan = ui.qrDepan || '#111827';
+  const latar = ui.qrLatar || '#ffffff';
+  const bulat = !!ui.qrBulat;
+  return `<div class="ft-stiker-laci">
+    <div class="ft-stiker-kepala">
+      <strong class="ft-kurva-tip">${tr('Generator QR Code Offline')}</strong>
+      <button type="button" class="ft-chip" data-ft-lay-aksi="toggle-qr" title="${tr('Tutup')}">${ikon('tutup')}</button>
+    </div>
+    <div class="ft-teks-baris-input">
+      <input type="text" class="ft-input-mini" data-ft-qr-teks value="${esc(teks)}" maxlength="100"
+        placeholder="${esc(tr('Tautan URL, teks, atau kontak…'))}" aria-label="${tr('Isi QR Code')}">
+      <button type="button" class="ft-btn-utama" data-ft-qr-tempel>${tr('Tempel QR')}</button>
+    </div>
+    <div class="ft-strip-chip">
+      <label class="ft-warna-pick-wrap" title="${tr('Warna QR')}">
+        <input type="color" data-ft-qr-depan value="${esc(depan)}" aria-label="${tr('Warna QR')}">
+      </label>
+      <span class="ft-kurva-tip">${tr('QR')}</span>
+      <label class="ft-warna-pick-wrap" title="${tr('Warna latar QR')}">
+        <input type="color" data-ft-qr-latar value="${esc(latar)}" aria-label="${tr('Warna latar QR')}">
+      </label>
+      <span class="ft-kurva-tip">${tr('Latar')}</span>
+      <button type="button" class="ft-chip${bulat ? ' on' : ''}" data-ft-qr-bulat>${tr('Sudut Bulat')}</button>
+    </div>
+  </div>`;
+}
 
 function renderLaciStiker(ui) {
   const kat = ui.stikerGrup || 'kilau';
@@ -38,13 +101,15 @@ function renderLaciStiker(ui) {
   </div>`;
 }
 
-/* ── F3.1 + F4.7 + F5.6: Panel Multi-Layer, Stiker SVG & Hamoji, & Watermark 1-Ketuk ── */
+/* ── F3.1 + F4.7 + F5.6 + F6.10 + F6.13 + F6.14: Multi-Layer, Double Exposure, Layer Masking, Bentuk, QR, & Alignment ── */
 export function renderPanelLapisan(resep, ui) {
   const daftar = resep.lapisan || [];
   const aktif = daftar.find(x => x.id === ui.lapisanId) || daftar[daftar.length - 1] || null;
   const idxAktif = aktif ? daftar.findIndex(x => x.id === aktif.id) : -1;
   const wmHtml = renderKartuWatermark(resep, muatWatermarkTersimpan());
-  const laciHtml = ui.stikerTerbuka ? renderLaciStiker(ui) : '';
+  const laciHtml = ui.stikerTerbuka
+    ? renderLaciStiker(ui)
+    : (ui.bentukTerbuka ? renderLaciBentuk(ui) : (ui.qrTerbuka ? renderLaciQr(ui) : ''));
 
   if (!aktif) {
     return `<div class="ft-panel-isi">
@@ -56,18 +121,30 @@ export function renderPanelLapisan(resep, ui) {
           <button type="button" class="ft-btn-sekunder" data-ft-lay-aksi="tambah">
             ${ikon('tambah')} ${tr('Tambah Gambar Overlay')}
           </button>
+          <button type="button" class="ft-btn-sekunder" data-ft-lay-aksi="toggle-bentuk">
+            ${ikon('kotak')} ${tr('Bentuk')}
+          </button>
+          <button type="button" class="ft-btn-sekunder" data-ft-lay-aksi="toggle-qr">
+            ${tr('QR Code')}
+          </button>
         </div>
-        <small class="ft-kurva-tip">${tr('Tempel stiker vektor SVG, Hamoji Hara, watermark PNG, atau foto kedua dengan 8 Blend Modes.')}</small>
+        <small class="ft-kurva-tip">${tr('Tempel stiker SVG, Hamoji, bentuk vektor, QR Code offline, atau foto kedua untuk Double Exposure.')}</small>
       </div>
       ${laciHtml}
       ${wmHtml}
     </div>`;
   }
 
+  const mJenis = aktif.maskerJenis || 'tanpa';
+  const tampilMaskerBar = !!ui.lapisanMaskerBuka || mJenis !== 'tanpa';
+  const mKuasMode = ui.lapisanKuasMode === 'pulih' ? 'pulih' : 'hapus';
+
   return `<div class="ft-panel-isi">
     <div class="ft-param-strip">
       <button type="button" class="ft-chip ft-chip-aksen${ui.stikerTerbuka ? ' on' : ''}" data-ft-lay-aksi="toggle-stiker">${ikon('stiker')} ${tr('Stiker')}</button>
       <button type="button" class="ft-chip ft-chip-aksen" data-ft-lay-aksi="tambah">${ikon('tambah')} ${tr('Overlay')}</button>
+      <button type="button" class="ft-chip ft-chip-aksen${ui.bentukTerbuka ? ' on' : ''}" data-ft-lay-aksi="toggle-bentuk">${tr('Bentuk')}</button>
+      <button type="button" class="ft-chip ft-chip-aksen${ui.qrTerbuka ? ' on' : ''}" data-ft-lay-aksi="toggle-qr">${tr('QR Code')}</button>
       ${daftar.map((l, i) => `<button type="button" class="ft-pill${l.id === aktif.id ? ' on' : ''}${!l.tampil ? ' ft-redup' : ''}" data-ft-lay-pilih="${esc(l.id)}">
         ${esc(l.nama.slice(0, 12) || (`L${i + 1}`))}
       </button>`).join('')}
@@ -81,14 +158,44 @@ export function renderPanelLapisan(resep, ui) {
       <button type="button" class="ft-chip${aktif.kunci ? ' on' : ''}" data-ft-lay-aksi="kunci" title="${tr('Kunci posisi lapisan')}">
         ${ikon('kunci')} ${tr(aktif.kunci ? 'Terkunci' : 'Kunci')}
       </button>
+      <button type="button" class="ft-chip${tampilMaskerBar ? ' on' : ''}" data-ft-lay-aksi="toggle-masker">${ikon('masker')} ${tr('Masker Lapisan')}</button>
+      <button type="button" class="ft-chip ft-chip-aksen" data-ft-lay-aksi="double-exp">${tr('Double Exposure')}</button>
       <button type="button" class="ft-chip" data-ft-lay-aksi="naik"${idxAktif >= daftar.length - 1 ? ' disabled' : ''} title="${tr('Naikkan urutan')}">${ikon('atas')}</button>
       <button type="button" class="ft-chip" data-ft-lay-aksi="turun"${idxAktif <= 0 ? ' disabled' : ''} title="${tr('Turunkan urutan')}">${ikon('bawah')}</button>
       <button type="button" class="ft-chip" data-ft-lay-aksi="duplikat" title="${tr('Duplikat lapisan')}">${ikon('salin')}</button>
       <button type="button" class="ft-chip ft-chip-bahaya" data-ft-lay-aksi="hapus" title="${tr('Hapus lapisan')}">${ikon('hapus')}</button>
     </div>
 
+    ${tampilMaskerBar ? `<div class="ft-stiker-laci">
+      <div class="ft-strip-chip">
+        ${LAYER_MASK_JENIS.map(mj => `<button type="button" class="ft-pill${mJenis === mj.id ? ' on' : ''}" data-ft-lay-mjenis="${mj.id}">${tr(mj.label)}</button>`).join('')}
+        ${mJenis !== 'tanpa' ? `<button type="button" class="ft-chip${aktif.maskerBalik ? ' on' : ''}" data-ft-lay-aksi="mbalik">${ikon('balikMask')} ${tr('Balik Masker')}</button>` : ''}
+        ${mJenis === 'kuas' ? `
+          <button type="button" class="ft-chip${mKuasMode === 'hapus' ? ' on' : ''}" data-ft-lay-mkuas="hapus">${tr('Hapus')}</button>
+          <button type="button" class="ft-chip${mKuasMode === 'pulih' ? ' on' : ''}" data-ft-lay-mkuas="pulih">${tr('Pulihkan')}</button>
+          <button type="button" class="ft-chip" data-ft-lay-aksi="mreset">${ikon('reset')}</button>
+        ` : ''}
+      </div>
+      ${mJenis !== 'tanpa' ? `<div class="${mJenis === 'kuas' ? 'ft-grid-slider-2' : ''}">
+        <label class="ft-mini-sl">
+          <span>${tr('Kelembutan')} <b data-ft-val-lmhalus>${aktif.maskerHalus ?? 55}%</b></span>
+          <input class="ft-slider" type="range" data-ft-lay-msl="maskerHalus" min="5" max="100" step="1" value="${aktif.maskerHalus ?? 55}">
+        </label>
+        ${mJenis === 'kuas' ? `<label class="ft-mini-sl">
+          <span>${tr('Ukuran kuas')} <b data-ft-val-lmuk>${aktif.maskerUkuran ?? 16}%</b></span>
+          <input class="ft-slider" type="range" data-ft-lay-msl="maskerUkuran" min="4" max="40" step="1" value="${aktif.maskerUkuran ?? 16}">
+        </label>` : ''}
+      </div>` : ''}
+      ${mJenis === 'kuas' ? `<small class="ft-kurva-tip">${tr('Usap langsung di atas lapisan pada foto untuk menghapus atau memulihkan sebagian lapisan.')}</small>` : ''}
+    </div>` : ''}
+
     <div class="ft-strip-chip" role="group" aria-label="${tr('Mode campur lapisan')}">
       ${BLEND_MODES.map(b => `<button type="button" class="ft-chip${aktif.blend === b.id ? ' on' : ''}" data-ft-lay-blend="${b.id}">${b.label}</button>`).join('')}
+    </div>
+
+    <div class="ft-strip-chip" role="group" aria-label="${tr('Perataan 6-arah')}">
+      <span class="ft-kurva-tip">${tr('Ratakan')}:</span>
+      ${RATA_6_OPSI.map(r => `<button type="button" class="ft-chip" data-ft-lay-rata="${r.id}">${tr(r.label)}</button>`).join('')}
     </div>
 
     <div class="ft-grid-slider-3">
