@@ -147,10 +147,10 @@ Dokumen rencana pengembangan modul **Studio Foto** (`docs/foto/`) — pengedit g
 | **F6.18** | **Long Screenshot Stitcher** | Gabung 2–8 tangkapan layar secara vertikal/horizontal dengan pengatur potong tumpang-tindih (*overlap crop*). |
 | **F6.19** | **History Timeline Visual & Multi-Snapshot (A / B / C / D)** | Riwayat langkah bernama yang bisa dilompati langsung + hingga 4 Snapshot bernama. |
 
-### Modul Opsional Terpisah — AI Segmentasi Lokal *(Opsional / Diunduh Terpisah)*
+### Modul Opsional Terpisah — AI Segmentasi Lokal *(Selesai — Lihat `docs/foto/ROADMAP-AI-LOKAL.md` untuk Batch 1–4)*
 
 | Kode | Fitur | Ringkasan |
 |---|---|---|
-| **F6.20** | **Auto Remove Background Subjek Kompleks / Auto Subject Mask** | Penghapus latar otomatis berbasis model lokal (ONNX/WASM) opsional yang hanya diunduh ke cache perangkat jika pengguna memilih mengaktifkannya, agar ukuran awal Hara tetap ultra-ringan. |
+| **F6.20** | **Auto Remove Background Subjek Kompleks / Auto Subject Mask** | Penghapus latar otomatis berbasis model lokal ONNX on-demand (`RMBG-1.4`) + mesin cadangan instan 0 MB, lengkap dengan **Hapus/Ganti Latar**, **Portrait Bokeh AI**, **Auto Subject/Background Mask** (Selektif), **Teks di Belakang Subjek (*Depth Text*)**, & **Pusat Model AI**. |
 
 

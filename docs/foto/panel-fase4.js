@@ -3,14 +3,14 @@
    - F4.7: Kartu Watermark Preset Sekali Simpan (1-ketuk & Pola Miring Transparan)
    - F4.8: Modal Info Foto & EXIF (Kamera, Lensa, ISO, Shutter, Tanggal, + Status Bersih GPS) */
 
-import { esc } from '../core/dom.js?v=20261212165437';
-import { t as tr } from '../core/i18n.js?v=20261212165437';
+import { esc } from '../core/dom.js?v=20261212190821';
+import { t as tr } from '../core/i18n.js?v=20261212190821';
 import {
   LEAK_PRESET, FLARE_PRESET, CERMIN_MODE, GAYA_ARTISTIK, WARNA_COLOR_POP,
-  SCAN_DOKUMEN_MODE, dimensiOutput,
-} from './logika.js?v=20261212165437';
-import { tutupDialogFoto } from './panel-ekspor.js?v=20261212165437';
-import { ikon } from './ikon.js?v=20261212165437';
+  SCAN_DOKUMEN_MODE, GRADIEN_BINGKAI, dimensiOutput,
+} from './logika.js?v=20261212190821';
+import { tutupDialogFoto } from './panel-ekspor.js?v=20261212190821';
+import { ikon } from './ikon.js?v=20261212190821';
 
 const WARNA_TANGGAL = ['#ff7b29', '#ef4444', '#facc15', '#ffffff'];
 const WARNA_WM = ['#ffffff', '#000000', '#facc15', '#93c5fd'];
@@ -141,8 +141,51 @@ export function renderPanelEfek(resep, ui) {
       { id: '#1d4ed8',    label: 'Biru' },
       { id: '#ffffff',    label: 'Putih' },
     ];
+    const modeAiOpsi = [
+      { id: 'asli',    label: 'Asli' },
+      { id: 'hapus',   label: 'Hapus Latar' },
+      { id: 'bokeh',   label: 'Bokeh AI' },
+      { id: 'warna',   label: 'Warna' },
+      { id: 'gradien', label: 'Gradien' },
+    ];
+    const warnaAiCepat = ['#ffffff', '#000000', '#dc2626', '#1d4ed8', '#f5f0e6'];
+    const adaMaskAi = !!e.aiSubjekMask;
     return `<div class="ft-panel-isi">
       ${subNav}
+      <div class="ft-ai-blok">
+        <div class="ft-strip-chip">
+          <button type="button" class="ft-chip ft-chip-aksen${adaMaskAi ? ' on' : ''}" data-ft-ai-subjek="deteksi">
+            ${ikon('efek')} ${tr(adaMaskAi ? 'Deteksi Ulang AI' : 'Subjek AI (Hapus Latar / Bokeh)')}
+          </button>
+          <button type="button" class="ft-chip" data-ft-ai-subjek="color-pop">${tr('Color Pop Subjek')}</button>
+          <button type="button" class="ft-chip" data-ft-aksi="pusat-ai">${tr('Pusat Model AI')}</button>
+          ${adaMaskAi ? `<button type="button" class="ft-chip" data-ft-ai-subjek="hapus-mask">${tr('Reset AI')}</button>` : ''}
+        </div>
+        ${adaMaskAi ? `<div class="ft-strip-chip">
+          ${modeAiOpsi.map(m => `<button type="button" class="ft-chip${e.aiSubjekMode === m.id ? ' on' : ''}" data-ft-ai-mode="${m.id}">${tr(m.label)}</button>`).join('')}
+        </div>
+        ${e.aiSubjekMode === 'warna' ? `<div class="ft-warna-baris">
+          ${warnaAiCepat.map(w => `<button type="button" class="ft-warna-dot${e.aiSubjekWarna === w ? ' on' : ''}" data-ft-ai-warna="${w}" style="--c:${w}" aria-label="${w}"></button>`).join('')}
+          <input type="color" class="ft-color-pick" data-ft-ai-warna-pick value="${esc(e.aiSubjekWarna)}" aria-label="${tr('Warna latar AI')}">
+        </div>` : ''}
+        ${e.aiSubjekMode === 'gradien' ? `<div class="ft-strip-chip">
+          ${GRADIEN_BINGKAI.map(g => `<button type="button" class="ft-chip${e.aiSubjekGradien === g.id ? ' on' : ''}" data-ft-ai-gradien="${g.id}">${tr(g.label)}</button>`).join('')}
+        </div>` : ''}
+        ${e.aiSubjekMode !== 'asli' ? `<div class="ft-grid-slider-2">
+          ${e.aiSubjekMode === 'bokeh' ? `<label class="ft-mini-sl">
+            <span>${tr('Kekuatan Bokeh AI')} <b data-ft-val-aibokeh>${e.aiSubjekBokeh}%</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="aiSubjekBokeh" min="5" max="100" step="1" value="${e.aiSubjekBokeh}">
+          </label>` : ''}
+          <label class="ft-mini-sl">
+            <span>${tr('Halus tepi')} <b data-ft-val-aifeather>${e.aiSubjekFeather}</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="aiSubjekFeather" min="0" max="20" step="1" value="${e.aiSubjekFeather}">
+          </label>
+          <label class="ft-mini-sl">
+            <span>${tr('Koreksi tepi')} <b data-ft-val-aikor>${e.aiSubjekKoreksi > 0 ? `+${e.aiSubjekKoreksi}` : e.aiSubjekKoreksi}</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="aiSubjekKoreksi" min="-6" max="6" step="1" value="${e.aiSubjekKoreksi}">
+          </label>
+        </div>` : ''}` : ''}
+      </div>
       <div class="ft-strip-chip">
         ${SCAN_DOKUMEN_MODE.map(m => `<button type="button" class="ft-chip${e.scanDokumen === m.id ? ' on' : ''}" data-ft-efek-scan="${m.id}">${tr(m.label)}</button>`).join('')}
       </div>

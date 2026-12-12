@@ -382,6 +382,15 @@ export function efekAwal() {
     chromaTarget: '#ffffff',
     chromaToleransi: 34,   /* 5..95 */
     chromaGanti: 'transparan', /* 'transparan' | '#hex' */
+    /* F6.20: AI Segmentasi Subjek On-Demand */
+    aiSubjekMask: '',       /* Format kompak hm1:<w>x<h>:<base64> */
+    aiSubjekMesin: '',      /* 'onnx-rmbg' | 'lokal-saliency' */
+    aiSubjekMode: 'asli',   /* 'asli' | 'hapus' | 'warna' | 'gradien' | 'bokeh' */
+    aiSubjekWarna: '#ffffff',
+    aiSubjekGradien: 'senja',
+    aiSubjekBokeh: 55,      /* 5..100 */
+    aiSubjekFeather: 2,     /* 0..20 */
+    aiSubjekKoreksi: 0,     /* -6..+6 */
   };
 }
 
@@ -686,6 +695,7 @@ export function normalisasiSatuTeks(t, idx = 0) {
     lengkung: Math.round(jepit(o.lengkung ?? 0, -100, 100)),
     spasi: Math.round(jepit(o.spasi ?? 0, -4, 24)),
     opasitas: Math.round(jepit(o.opasitas ?? 100, 10, 100)),
+    belakangSubjek: !!o.belakangSubjek, /* F6.20: Depth Text di belakang subjek AI */
   };
 }
 
@@ -827,7 +837,7 @@ export function adaLapisanAktif(arr) {
 
 export function normalisasiSatuMasker(m, idx = 0) {
   const o = m && typeof m === 'object' ? m : {};
-  const jenisValid = ['linear', 'radial', 'kuas', 'luminance', 'color'];
+  const jenisValid = ['linear', 'radial', 'kuas', 'luminance', 'color', 'subjek', 'latar'];
   const jenis = jenisValid.includes(o.jenis) ? o.jenis : 'radial';
   const titik = Array.isArray(o.titik)
     ? o.titik
@@ -889,6 +899,8 @@ export function buatMasker(jenis = 'radial', opsi = {}) {
     kuas: 'Kuas Masker',
     luminance: 'Masker Kecerahan',
     color: 'Masker Warna',
+    subjek: 'Subjek AI',
+    latar: 'Latar AI',
   };
   return normalisasiSatuMasker({ nama: petaNama[jenis] || 'Gradien Radial', ...opsi, id, jenis });
 }
@@ -1031,6 +1043,15 @@ export function normalisasiEfek(e) {
   d.chromaToleransi = Math.round(jepit(e.chromaToleransi ?? 34, 5, 95));
   d.chromaGanti = (e.chromaGanti === 'transparan' || (typeof e.chromaGanti === 'string' && /^#[0-9a-f]{3,6}$/i.test(e.chromaGanti)))
     ? e.chromaGanti : 'transparan';
+  /* F6.20: AI Segmentasi Subjek On-Demand */
+  d.aiSubjekMask = typeof e.aiSubjekMask === 'string' && e.aiSubjekMask.startsWith('hm1:') ? e.aiSubjekMask : '';
+  d.aiSubjekMesin = ['onnx-rmbg', 'lokal-saliency'].includes(e.aiSubjekMesin) ? e.aiSubjekMesin : '';
+  d.aiSubjekMode = ['asli', 'hapus', 'warna', 'gradien', 'bokeh'].includes(e.aiSubjekMode) ? e.aiSubjekMode : 'asli';
+  d.aiSubjekWarna = typeof e.aiSubjekWarna === 'string' && /^#[0-9a-f]{3,6}$/i.test(e.aiSubjekWarna) ? e.aiSubjekWarna : '#ffffff';
+  d.aiSubjekGradien = GRADIEN_BINGKAI.some(g => g.id === e.aiSubjekGradien) ? e.aiSubjekGradien : 'senja';
+  d.aiSubjekBokeh = Math.round(jepit(e.aiSubjekBokeh ?? 55, 5, 100));
+  d.aiSubjekFeather = Math.round(jepit(e.aiSubjekFeather ?? 2, 0, 20));
+  d.aiSubjekKoreksi = Math.round(jepit(e.aiSubjekKoreksi ?? 0, -6, 6));
   return d;
 }
 
@@ -1048,7 +1069,8 @@ export function adaEfekAktif(e) {
     n.gayaJenis !== 'tanpa' ||
     n.scanDokumen !== 'tanpa' ||
     (!!n.matchStat && n.matchKuat > 0) ||
-    n.chromaAktif;
+    n.chromaAktif ||
+    (!!n.aiSubjekMask && n.aiSubjekMode !== 'asli');
 }
 
 export function normalisasiWatermark(w) {

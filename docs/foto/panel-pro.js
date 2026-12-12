@@ -5,17 +5,17 @@
    - F2.5: Coretan, Bentuk, & Sensor Privasi (Kuas, Panah, Kotak, Lingkaran, Mosaic, Blur)
    - F2.6: Bingkai Estetik (Polos, Polaroid + Caption, Feed 1:1/4:5/16:9/9:16, Latar Buram) */
 
-import { esc } from '../core/dom.js?v=20261212165437';
-import { t as tr } from '../core/i18n.js?v=20261212165437';
+import { esc } from '../core/dom.js?v=20261212190821';
+import { t as tr } from '../core/i18n.js?v=20261212190821';
 import {
   HSL_SALURAN, FONT_TEKS, BINGKAI_JENIS, GRADIEN_BINGKAI, KURVA_PRESET,
   GRADIEN_TEKS, TEMPLAT_TEKS, KALIBRASI_PRESET, BW_TONING_OPSI,
   bangunLutKurva, warnaDariHue, kurvaAdalahIdentitas,
-} from './logika.js?v=20261212165437';
+} from './logika.js?v=20261212190821';
 import {
   MESH_BINGKAI, OUTPAINT_MODE, adalahJenisMockup, muatDaftarFontKustom,
-} from './desain-pro.js?v=20261212165437';
-import { ikon } from './ikon.js?v=20261212165437';
+} from './desain-pro.js?v=20261212190821';
+import { ikon } from './ikon.js?v=20261212190821';
 
 const RATA_6_TEKS = [
   { id: 'kiri',     label: 'Kiri' },
@@ -274,6 +274,7 @@ export function renderPanelTeks(resep, ui) {
       <button type="button" class="ft-chip${aktif.miring ? ' on' : ''}" data-ft-teks-toggle="miring"><i>I</i></button>
       <button type="button" class="ft-chip${aktif.bayangan ? ' on' : ''}" data-ft-teks-toggle="bayangan">${tr('Bayangan')}</button>
       <button type="button" class="ft-chip${aktif.neon ? ' on' : ''}" data-ft-teks-toggle="neon">${tr('Neon')}</button>
+      <button type="button" class="ft-chip${aktif.belakangSubjek ? ' on' : ''}" data-ft-teks-toggle="belakangSubjek" title="${tr('Tempatkan teks di belakang subjek (Depth Text AI)')}">${tr('Belakang Subjek')}</button>
     </div>
 
     <div class="ft-strip-chip">

@@ -3,14 +3,14 @@
    - F3.2: Selective Edit & Masking (Gradien Linear, Radial, Kuas Masker + 7 Parameter Lokal)
    - F3.3: Retouch Lokal (Spot Healing otomatis & Clone Stamp dengan titik sumber) */
 
-import { esc } from '../core/dom.js?v=20261212165437';
-import { t as tr } from '../core/i18n.js?v=20261212165437';
-import { BLEND_MODES, MASKER_PARAM } from './logika.js?v=20261212165437';
-import { muatWatermarkTersimpan } from './simpan.js?v=20261212165437';
-import { renderKartuWatermark } from './panel-fase4.js?v=20261212165437';
-import { KATEGORI_STIKER, STIKER_BAWAAN, WARNA_STIKER_HAMOJI, daftarStikerHamoji } from './stiker.js?v=20261212165437';
-import { LAYER_MASK_JENIS, BENTUK_VEKTOR } from './desain-pro.js?v=20261212165437';
-import { ikon } from './ikon.js?v=20261212165437';
+import { esc } from '../core/dom.js?v=20261212190821';
+import { t as tr } from '../core/i18n.js?v=20261212190821';
+import { BLEND_MODES, MASKER_PARAM } from './logika.js?v=20261212190821';
+import { muatWatermarkTersimpan } from './simpan.js?v=20261212190821';
+import { renderKartuWatermark } from './panel-fase4.js?v=20261212190821';
+import { KATEGORI_STIKER, STIKER_BAWAAN, WARNA_STIKER_HAMOJI, daftarStikerHamoji } from './stiker.js?v=20261212190821';
+import { LAYER_MASK_JENIS, BENTUK_VEKTOR } from './desain-pro.js?v=20261212190821';
+import { ikon } from './ikon.js?v=20261212190821';
 
 const RATA_6_OPSI = [
   { id: 'kiri',     label: 'Kiri' },
@@ -225,7 +225,9 @@ export function renderPanelMasker(resep, ui) {
   if (!aktif) {
     return `<div class="ft-panel-isi ft-panel-tengah">
       <div class="ft-strip-chip" style="justify-content:center">
-        <button type="button" class="ft-btn-utama" data-ft-msk-tambah="linear">${ikon('tambah')} ${tr('Gradien Linear')}</button>
+        <button type="button" class="ft-btn-utama" data-ft-msk-tambah="subjek">${ikon('efek')} ${tr('Subjek AI')}</button>
+        <button type="button" class="ft-btn-sekunder" data-ft-msk-tambah="latar">${ikon('efek')} ${tr('Latar AI')}</button>
+        <button type="button" class="ft-btn-sekunder" data-ft-msk-tambah="linear">${ikon('tambah')} ${tr('Gradien Linear')}</button>
         <button type="button" class="ft-btn-sekunder" data-ft-msk-tambah="radial">${ikon('tambah')} ${tr('Gradien Radial')}</button>
         <button type="button" class="ft-btn-sekunder" data-ft-msk-tambah="kuas">${ikon('tambah')} ${tr('Kuas Masker')}</button>
         <button type="button" class="ft-btn-sekunder" data-ft-msk-tambah="luminance">${ikon('tambah')} ${tr('Masker Kecerahan')}</button>
@@ -240,6 +242,8 @@ export function renderPanelMasker(resep, ui) {
 
   return `<div class="ft-panel-isi">
     <div class="ft-param-strip">
+      <button type="button" class="ft-chip ft-chip-aksen" data-ft-msk-tambah="subjek">+ ${tr('Subjek AI')}</button>
+      <button type="button" class="ft-chip ft-chip-aksen" data-ft-msk-tambah="latar">+ ${tr('Latar AI')}</button>
       <button type="button" class="ft-chip ft-chip-aksen" data-ft-msk-tambah="linear">+ ${tr('Linear')}</button>
       <button type="button" class="ft-chip ft-chip-aksen" data-ft-msk-tambah="radial">+ ${tr('Radial')}</button>
       <button type="button" class="ft-chip ft-chip-aksen" data-ft-msk-tambah="kuas">+ ${tr('Kuas')}</button>

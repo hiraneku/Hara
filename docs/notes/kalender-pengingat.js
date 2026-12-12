@@ -1,13 +1,13 @@
 /* Pengingat kalender lokal. Web Notifications hanya dijadwalkan selama halaman
    aplikasi hidup; browser/Android dapat membekukan tab di latar. Tidak ada
    klaim pengiriman latar yang terjamin. */
-import { state, onAfterSave } from '../core/store.js?v=20261212165437';
-import { t as tr } from '../core/i18n.js?v=20261212165437';
-import { toast } from '../core/toast.js?v=20261212165437';
+import { state, onAfterSave } from '../core/store.js?v=20261212190821';
+import { t as tr } from '../core/i18n.js?v=20261212190821';
+import { toast } from '../core/toast.js?v=20261212190821';
 import {
   PENGINGAT_KUNCI, PENGINGAT_DEFAULT, normalisasiPreferensiPengingat,
   rencanaPengingat, waktuTundaPilihan, hormatiJamTenang,
-} from './kalender-pengingat-murni.js?v=20261212165437';
+} from './kalender-pengingat-murni.js?v=20261212190821';
 
 const KUNCI_STATUS = 'hara.kalender.pengingat-status.v1';
 let prefs = bacaPrefs();

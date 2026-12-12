@@ -15,24 +15,27 @@ import {
   bangunLutGabunganKurva, hslKeRgb, hitungGeometriBingkai, ekstrakPaletWarna,
   daftarSlotScrapbook, maskerPunyaEdit, adaEfekAktif, adaWatermarkAktif,
   adaKeystoneAktif, adaLensaAktif, jepit,
-} from './logika.js?v=20261212165437';
-import { semuaPreset } from './preset.js?v=20261212165437';
-import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261212165437';
+} from './logika.js?v=20261212190821';
+import { semuaPreset } from './preset.js?v=20261212190821';
+import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261212190821';
 import {
   hitungStatistikLab, terapkanMatchColorData, terapkanChromaKeyData,
   terapkanScanDokumenData, deteksiWarnaTepiHex, terapkanKeystoneKeKanvas,
-} from './alat-cerdas.js?v=20261212165437';
+} from './alat-cerdas.js?v=20261212190821';
 import {
   terapkanDehazeData, terapkanDenoiseBilateralData, terapkanSharpenProData,
   terapkanDistorsiLensaKeKanvas, terapkanDefringeData, terapkanOverlayClippingData,
   parseHexRgb, hitungBobotMaskerRentang, terapkanRetouchProData, terapkanLiquifyKeKanvas,
-} from './darkroom-pro.js?v=20261212165437';
+} from './darkroom-pro.js?v=20261212190821';
 import {
   adaMaskerLapisan, buatKanvasLapisanBermasker,
   adalahJenisMockup, gambarLatarMeshNoise, gambarMockupBingkai,
   gambarOutpaintFill, cariFontKustom,
-} from './desain-pro.js?v=20261212165437';
-import { gambarAnotasiModern } from './produksi-pro.js?v=20261212165437';
+} from './desain-pro.js?v=20261212190821';
+import { gambarAnotasiModern } from './produksi-pro.js?v=20261212190821';
+import {
+  terapkanLatarAiSubjek, ambilBobotMaskerSubjek, gambarTeksDenganDepthSubjek,
+} from './ai-subjek.js?v=20261212190821';
 
 export const MAKS_PREVIEW_SISI = 1440;
 export const MAKS_DRAFT_SISI = 640;
@@ -1498,7 +1501,7 @@ function bangunPetaKuasMasker(w, h, m) {
   return peta;
 }
 
-function terapkanMaskerSelektif(kanvas, daftarMasker, overlayMaskerId = '') {
+function terapkanMaskerSelektif(kanvas, daftarMasker, overlayMaskerId = '', aiSubjekMask = '') {
   if (!Array.isArray(daftarMasker) || !daftarMasker.length) return;
   const perluKerja = daftarMasker.some(m => m && ((m.tampil && maskerPunyaEdit(m)) || m.id === overlayMaskerId));
   if (!perluKerja) return;
@@ -1517,6 +1520,10 @@ function terapkanMaskerSelektif(kanvas, daftarMasker, overlayMaskerId = '') {
     if (!adaEdit && !adalahOverlay) continue;
 
     const petaKuas = m.jenis === 'kuas' ? bangunPetaKuasMasker(w, h, m) : null;
+    const petaSubjek = (m.jenis === 'subjek' || m.jenis === 'latar')
+      ? ambilBobotMaskerSubjek(w, h, aiSubjekMask, m.jenis === 'latar', !!m.balik)
+      : null;
+    if ((m.jenis === 'subjek' || m.jenis === 'latar') && !petaSubjek) continue;
     const adalahRentang = m.jenis === 'luminance' || m.jenis === 'color';
     const rgbTarget = m.jenis === 'color' ? parseHexRgb(m.cTarget) : null;
     const paramLokal = adaEdit ? gabungParameterEfektif({
@@ -1533,9 +1540,11 @@ function terapkanMaskerSelektif(kanvas, daftarMasker, overlayMaskerId = '') {
       for (let px = 0; px < w; px++) {
         const idx = py * w + px;
         const i = idx * 4;
-        const a = adalahRentang
-          ? hitungBobotMaskerRentang(data[i], data[i + 1], data[i + 2], m, rgbTarget)
-          : (petaKuas ? petaKuas[idx] : hitungBobotMasker(px, py, w, h, m));
+        const a = petaSubjek
+          ? petaSubjek[idx]
+          : (adalahRentang
+            ? hitungBobotMaskerRentang(data[i], data[i + 1], data[i + 2], m, rgbTarget)
+            : (petaKuas ? petaKuas[idx] : hitungBobotMasker(px, py, w, h, m)));
         if (a <= 0.004) continue;
         if (adaEdit && paramLokal) {
           const [nr, ng, nb] = terapkanWarnaPiksel(
@@ -2330,6 +2339,7 @@ function terapkanEfekOptik(kanvas, efek) {
   terapkanRainbowFlare(kanvas, efek);
   terapkanDebuFilm(kanvas, efek);
   terapkanChromaKey(kanvas, efek);
+  terapkanLatarAiSubjek(kanvas, efek);
   gambarStempelTanggal(kanvas, efek);
 }
 
@@ -2572,13 +2582,13 @@ export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
     if (lut) terapkanLutKeKanvas(hasil, lut, r.lutIntensitas / 100);
   }
 
-  /* Tahap Kreatif & Pro (Fase 2 + Fase 3 + Fase 4) dilewati saat Before/After Asli atau tab Potong */
+  /* Tahap Kreatif & Pro (Fase 2 + Fase 3 + Fase 4 + Fase 6 AI) dilewati saat Before/After Asli atau tab Potong */
   if (!opsi.tanpaWarna && !opsi.abaikanCrop && !opsi.tanpaKreatif) {
-    if (r.masker.length) terapkanMaskerSelektif(hasil, r.masker, opsi.overlayMaskerId || '');
+    if (r.masker.length) terapkanMaskerSelektif(hasil, r.masker, opsi.overlayMaskerId || '', r.efek?.aiSubjekMask || '');
     if (adaEfekAktif(r.efek)) terapkanEfekOptik(hasil, r.efek);
     if (r.lapisan.length) gambarLapisanOverlay(hasil, r.lapisan, opsi.onAssetSiap);
     if (r.goresan.length) gambarGoresan(hasil, r.goresan);
-    if (r.teks.length) gambarLapisanTeks(hasil, r.teks);
+    if (r.teks.length) gambarTeksDenganDepthSubjek(hasil, r.teks, r.efek, gambarLapisanTeks);
     if (adaWatermarkAktif(r.watermark)) gambarWatermark(hasil, r.watermark);
     if (r.bingkai.jenis !== 'tanpa') hasil = terapkanBingkai(hasil, r.bingkai);
   }

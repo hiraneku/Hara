@@ -1,0 +1,74 @@
+# Roadmap Pusat AI Lokal On-Demand Hara
+
+Dokumen rencana menyeluruh untuk penambahan mesin AI lokal (*on-demand*, 100% privasi di perangkat, tanpa memperbesar ukuran APK awal) di ekosistem **Hara** (PWA & Android WebView).
+
+---
+
+## Prinsip Arsitektur On-Demand
+
+1. **APK & OTA Tetap Ultra-Ringan:** Tidak ada bobot model `.onnx` yang dibundel di dalam repo atau APK. Tambahan kode hanya pengelola model + UI + mesin cadangan lokal ringan.
+2. **Unduh Otomatis Saat Pertama Dipakai (Tanpa Konfirmasi):** Ketika pengguna mengetuk fitur AI untuk pertama kalinya, model yang diperlukan langsung otomatis diunduh dengan indikator progres real-time — tanpa pop-up konfirmasi.
+3. **Simpan Permanen di IndexedDB (`hara-ai-models`) & 100% Offline:** Terpisah dari `hara-files`, `hara-foto`, dan `hara-musik` sehingga aman dari sapuan cache dan **tetap utuh saat pembaruan OTA**. Pemakaian ke-2 dan seterusnya langsung berjalan offline di perangkat.
+4. **Manajemen RAM Aman untuk Android:** Hanya 1 sesi inferensi ONNX yang aktif pada satu waktu; sesi sebelumnya otomatis dilepas (`dispose`) saat berganti model agar bebas *out-of-memory*.
+5. **Mesin Instan Cadangan (0 MB):** Jika perangkat benar-benar tanpa internet saat pemakaian pertama sebelum model terunduh, setiap alat tetap menyediakan algoritma pemrosesan citra lokal cerdas agar fitur tetap dapat bekerja.
+6. **Kendali Ruang Penyimpanan:** Dialog **Pusat Model AI** menampilkan ukuran tiap model tersimpan, tombol **Unduh** (pra-unduh saat Wi-Fi), **Impor `.onnx` Lokal**, serta **Hapus** per model atau bersihkan semua cache AI.
+
+---
+
+## Bagian A — Mesin AI Studio Foto (`docs/foto/`)
+
+Dibagi menjadi **4 Batch** terstruktur agar setiap fitur matang, terintegrasi penuh ke pipeline non-destruktif `resep`, dan memiliki uji regresi otomatis.
+
+### Batch 1 — Pondasi Pusat Model AI & Segmentasi Subjek (`F6.20`) *(Selesai)*
+- **Pondasi (`docs/foto/ai-manajer.js`):**
+  - Runtime bersama `ONNX Runtime Web` (`ort.wasm.min.mjs`) + katalog 10 mesin AI Bagian A.
+  - Database IndexedDB `hara-ai-models`, unduhan streaming berprogres otomatis (tanpa konfirmasi), auto-dispose RAM, impor berkas `.onnx` lokal, & dialog **Pusat Model AI**.
+- **AI-1: Segmentasi Subjek Umum (`RMBG-1.4` / `MODNet` ONNX Quantized, ~20–44 MB) (`docs/foto/ai-subjek.js`):**
+  - **Hapus & Ganti Latar 1-Ketuk** (transparan PNG, warna solid/pas foto, gradien estetik, latar kustom) + *Feather* & *Perluas/Ciutkan Tepi*.
+  - **Portrait Bokeh Otomatis AI** (buram latar halus mengikuti siluet subjek).
+  - **Auto Subject Mask & Auto Background Mask** langsung di tab **Selektif** (termasuk 1-ketuk **Color Pop Subjek**).
+  - **Teks di Belakang Subjek (*Depth Text*)** di tab **Teks** (teks muncul di belakang kepala/bahu subjek ala sampul majalah).
+
+### Batch 2 — Potret Multi-Bagian, Wajah, & Smart Crop (`AI-2`, `AI-3`) *(Direncanakan)*
+- **AI-2: Deteksi Wajah & Segmentasi Potret Multi-Bagian (`MediaPipe Face/Selfie`, ~4–15 MB):**
+  - **Auto Sensor / Blur Wajah 1-Ketuk** (multi-wajah: Mozaik, Blur, atau Stiker/Emoji).
+  - **Segmentasi Rambut, Kulit Wajah, Kulit Tubuh, & Pakaian** → **Auto Soft Skin** (hanya kulit, mata/bibir tetap tajam), **Auto Terangkan Wajah**, **Ganti Warna Rambut/Pakaian**, **Auto Red-Eye**, & **Auto Pusatkan Pas Foto**.
+- **AI-3: Deteksi Objek & Smart Crop (`YOLOv8n` / `Object Detector`, ~4–7 MB):**
+  - **Auto Smart Crop** ke rasio `1:1`, `4:5`, `9:16`, `16:9` tanpa memotong subjek utama.
+  - **Auto Tag** proyek di Galeri Studio Foto.
+
+### Batch 3 — Penghapus Objek, Malam Gelap, Upscaler, & Restorasi Wajah (`AI-4`–`AI-7`) *(Direncanakan)*
+- **AI-4: Magic Eraser / Hapus Objek (`LaMa Inpainting` ONNX, ~25–50 MB):**
+  - Coret objek besar (orang lewat, tiang, kabel, sampah, watermark) → AI mengisi ulang tekstur latar belakang secara alami.
+- **AI-5: AI Low-Light / Night Enhancer (`Zero-DCE` ONNX, ~1–5 MB):**
+  - Menerangkan foto malam super gelap secara cerdas tanpa noise pecah atau warna pucat.
+- **AI-6: AI Super-Resolution / Upscaler 2×–4× (`Real-ESRGAN` mini ONNX, ~5–18 MB):**
+  - Memperbesar & menajamkan foto buram, foto lawas, gambar kecil, atau screenshot pecah.
+- **AI-7: AI Restorasi Wajah (`GFPGAN` / `CodeFormer` mini, ~30–45 MB):**
+  - Memulihkan ketajaman mata, kulit, dan detail wajah pada foto buram/jadul/grup.
+
+### Batch 4 — Kedalaman 3D, Langit, Pewarnaan B&W, & Gaya Ilustrasi (`AI-8`–`AI-11`) *(Direncanakan)*
+- **AI-8: Peta Kedalaman 3D (`Depth Anything V2 Small` ONNX, ~25 MB):**
+  - **Lens Blur 3D Realistis** (ketuk titik fokus di kanvas → bokeh bertahap sesuai jarak), **Atmosfer Kabut 3D**, & **Depth Text 3D** untuk benda/pemandangan.
+- **AI-9: Select Sky & Sky Replacement (`Sky Segmentation` ONNX, ~10–15 MB):**
+  - **Auto Sky Mask** 1-ketuk di tab *Selektif* + **Ganti Langit** (Biru Cerah, Senja Emas, Awan Dramatis, Bintang Malam) + harmonisasi warna daratan.
+- **AI-10: AI Pewarna Foto Hitam-Putih (`DDColor` ONNX, ~20–35 MB):**
+  - Mewarnai ulang foto jadul hitam-putih menjadi berwarna alami 1-ketuk.
+- **AI-11: AI Gaya Artistik Nyata (`AnimeGANv2` / `CartoonGAN` ONNX, ~4–9 MB):**
+  - Mengubah foto menjadi ilustrasi **Anime**, **Ghibli**, **Sketsa Tinta**, & **Lukisan Cat Minyak** secara nyata.
+
+---
+
+## Bagian B — Mesin AI Lintas Modul Hara *(Roadmap Berikutnya)*
+
+### Catatan (`docs/notes/`)
+- **B1 — Transkripsi Suara ke Teks Offline (`Whisper Tiny / Base` ONNX, ~40–75 MB):**
+  - Transkripsi rekaman suara di Catatan (ID/EN/JA) menjadi teks 100% offline.
+- **B2 — Pencarian Makna / Semantic Search (`MiniLM / E5 Multilingual` ONNX, ~30–60 MB):**
+  - Pencarian catatan berdasarkan makna kalimat & rekomendasi *Catatan Terkait* otomatis.
+- **B3 — Upgrade OCR Dokumen (`PaddleOCR` / `TrOCR` On-Demand):**
+  - Akurasi lebih tinggi dibanding Tesseract untuk struk miring, papan tulis, & campuran ID/EN/JA.
+
+### Musik (`docs/musik/`)
+- **B4 — Deteksi BPM & Nada Dasar (DSP Ringan) + Opsional Pemisah Vokal (`Demucs` / `Spleeter`, ~40–80 MB):**
+  - Deteksi tempo/key ringan instan, serta opsi pemisah vokal/instrumen on-demand untuk latihan/karaoke.
