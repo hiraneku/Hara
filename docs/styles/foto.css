@@ -2181,6 +2181,34 @@
 }
 .ft-inspektor-salin:hover { background: rgba(96, 165, 250, 0.3); }
 
+/* Fase 6B: Color Range Mask swatch picker */
+.ft-warna-pick-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--ft-border-strong);
+  background: var(--ft-panel);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.ft-warna-pick-wrap input[type="color"] {
+  width: 24px;
+  height: 22px;
+  border: none;
+  padding: 0;
+  background: transparent;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.ft-warna-pick-wrap input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.ft-warna-pick-wrap input[type="color"]::-webkit-color-swatch {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+}
+
 @media (max-width: 480px) {
   .ft-tombol-mini span { display: none; }
   .ft-kanvas { max-height: calc(100dvh - 56px - env(safe-area-inset-top, 0px) - 275px); }

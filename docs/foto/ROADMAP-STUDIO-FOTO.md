@@ -119,7 +119,7 @@ Dokumen rencana pengembangan modul **Studio Foto** (`docs/foto/`) — pengedit g
 | **F6.5** | **Koreksi Lensa (Distorsi & Defringe)** | Koreksi distorsi *Barrel/Pincushion* (Brown-Conrady + *auto-scale* anti tepi hitam) dan peredam *chromatic aberration* / fringing ungu-hijau pada tepi kontras tinggi. |
 | **F6.6** | **Analisis Pro (Zebra Clipping, RGB Parade/Waveform, & Color Inspector)** | Sorotan *Clipping Warning* (merah *overexposed* / biru *crushed black* khusus pratinjau), grafik analisis 3-mode (**Histogram / RGB Parade / Luma Waveform**), dan **Color Inspector** live (`#HEX`, `RGB`, `HSL` + salin 1-ketuk). |
 
-### Gelombang 2 — Masking & Retouch Kelas Studio *(Direncanakan)*
+### Gelombang 2 — Masking & Retouch Kelas Studio *(Selesai)*
 
 | Kode | Fitur | Ringkasan |
 |---|---|---|

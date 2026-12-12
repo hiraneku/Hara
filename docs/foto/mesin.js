@@ -15,17 +15,18 @@ import {
   bangunLutGabunganKurva, hslKeRgb, hitungGeometriBingkai, ekstrakPaletWarna,
   daftarSlotScrapbook, maskerPunyaEdit, adaEfekAktif, adaWatermarkAktif,
   adaKeystoneAktif, adaLensaAktif, jepit,
-} from './logika.js?v=20261212153842';
-import { semuaPreset } from './preset.js?v=20261212153842';
-import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261212153842';
+} from './logika.js?v=20261212155858';
+import { semuaPreset } from './preset.js?v=20261212155858';
+import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261212155858';
 import {
   hitungStatistikLab, terapkanMatchColorData, terapkanChromaKeyData,
   terapkanScanDokumenData, deteksiWarnaTepiHex, terapkanKeystoneKeKanvas,
-} from './alat-cerdas.js?v=20261212153842';
+} from './alat-cerdas.js?v=20261212155858';
 import {
   terapkanDehazeData, terapkanDenoiseBilateralData, terapkanSharpenProData,
   terapkanDistorsiLensaKeKanvas, terapkanDefringeData, terapkanOverlayClippingData,
-} from './darkroom-pro.js?v=20261212153842';
+  parseHexRgb, hitungBobotMaskerRentang, terapkanRetouchProData, terapkanLiquifyKeKanvas,
+} from './darkroom-pro.js?v=20261212155858';
 
 export const MAKS_PREVIEW_SISI = 1440;
 export const MAKS_DRAFT_SISI = 640;
@@ -1331,6 +1332,11 @@ function terapkanRetouch(kanvas, daftarRetouch) {
   const salin = new Uint8ClampedArray(data);
 
   for (const r of daftarRetouch) {
+    /* F6.8: Kuas Retouch Pro (Dodge, Burn, Soft Skin, Detail Brush, Red-Eye Fix) */
+    if (r.jenis !== 'heal' && r.jenis !== 'clone') {
+      terapkanRetouchProData(data, salin, w, h, r);
+      continue;
+    }
     const rad = Math.max(2, Math.round((r.ukuran / 100) * minSisi * 0.5));
     const lembut = jepit((r.lembut ?? 65) / 100, 0.05, 1);
     const opas = jepit((r.opasitas ?? 100) / 100, 0.1, 1);
@@ -1485,6 +1491,8 @@ function terapkanMaskerSelektif(kanvas, daftarMasker, overlayMaskerId = '') {
     if (!adaEdit && !adalahOverlay) continue;
 
     const petaKuas = m.jenis === 'kuas' ? bangunPetaKuasMasker(w, h, m) : null;
+    const adalahRentang = m.jenis === 'luminance' || m.jenis === 'color';
+    const rgbTarget = m.jenis === 'color' ? parseHexRgb(m.cTarget) : null;
     const paramLokal = adaEdit ? gabungParameterEfektif({
       exposure: m.exposure,
       contrast: m.contrast,
@@ -1498,9 +1506,11 @@ function terapkanMaskerSelektif(kanvas, daftarMasker, overlayMaskerId = '') {
     for (let py = 0; py < h; py++) {
       for (let px = 0; px < w; px++) {
         const idx = py * w + px;
-        const a = petaKuas ? petaKuas[idx] : hitungBobotMasker(px, py, w, h, m);
-        if (a <= 0.004) continue;
         const i = idx * 4;
+        const a = adalahRentang
+          ? hitungBobotMaskerRentang(data[i], data[i + 1], data[i + 2], m, rgbTarget)
+          : (petaKuas ? petaKuas[idx] : hitungBobotMasker(px, py, w, h, m));
+        if (a <= 0.004) continue;
         if (adaEdit && paramLokal) {
           const [nr, ng, nb] = terapkanWarnaPiksel(
             data[i] / 255, data[i + 1] / 255, data[i + 2] / 255,
@@ -2455,7 +2465,7 @@ export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
   const pakaiKeystone = !opsi.abaikanKeystone && adaKeystoneAktif(r.keystone);
   const pakaiDistorsi = !opsi.abaikanKeystone && Math.abs(r.lensa?.distorsi || 0) >= 1;
   const pakaiSharpenPro = r.sharpen > 0 && (r.sharpenMask > 0 || r.sharpenRadius !== 10);
-  const beratCpu = r.masker.length > 0 || r.retouch.length > 0 || !!r.lutId || pakaiKeystone
+  const beratCpu = r.masker.length > 0 || r.retouch.length > 0 || r.liquify.length > 0 || !!r.lutId || pakaiKeystone
     || pakaiDistorsi || r.dehaze !== 0 || r.denoise > 0 || (r.lensa?.defringe || 0) > 0 || pakaiSharpenPro
     || (r.efek.bokehJenis !== 'tanpa' && r.efek.bokehKuat > 0);
   const pakaiDraft = !!(opsi.draft && (beratCpu || opsi.paksaDraft));
@@ -2483,7 +2493,12 @@ export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
     }
   }
 
-  /* F3.3: Retouch Lokal (Healing / Clone Stamp) tepat sebelum warna global agar menyatu dengan tone */
+  /* F6.9: Liquify / Warp Mesh non-destruktif sebelum retouch & warna agar tekstur tetap menyatu */
+  if (!opsi.tanpaWarna && !opsi.abaikanCrop && !opsi.tanpaKreatif && r.liquify.length) {
+    terapkanLiquifyKeKanvas(geo, r.liquify);
+  }
+
+  /* F3.3 & F6.8: Retouch Lokal (Healing, Clone, Dodge, Burn, Soft Skin, Detail, Red-Eye) */
   if (!opsi.tanpaWarna && !opsi.abaikanCrop && !opsi.tanpaKreatif && r.retouch.length) {
     terapkanRetouch(geo, r.retouch);
   }

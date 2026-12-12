@@ -9,52 +9,52 @@
    - Undo/Redo 60 langkah, Salin/Tempel Resep, Reset, Ekspor Resolusi Penuh,
      & Integrasi 2-Arah dengan Catatan. */
 
-import { esc } from '../core/dom.js?v=20261212153842';
-import { t as tr } from '../core/i18n.js?v=20261212153842';
-import { toast } from '../core/toast.js?v=20261212153842';
-import { cur, kembali } from '../core/router.js?v=20261212153842';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212153842';
-import { simpanBlob } from '../core/blobs.js?v=20261212153842';
+import { esc } from '../core/dom.js?v=20261212155858';
+import { t as tr } from '../core/i18n.js?v=20261212155858';
+import { toast } from '../core/toast.js?v=20261212155858';
+import { cur, kembali } from '../core/router.js?v=20261212155858';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212155858';
+import { simpanBlob } from '../core/blobs.js?v=20261212155858';
 import {
   resepAwal, normalisasiResep, klonResep, adaPerubahanResep,
   keystoneAwal, adaKeystoneAktif, kalibrasiAwal, bwAwal, KALIBRASI_PRESET,
   RASIO_CROP, BATAS_ATUR, KURVA_PRESET, MAKS_TEKS, MAKS_GORESAN,
-  MAKS_LAPISAN, MAKS_MASKER, MAKS_RETOUCH, PANDUAN_KOMPOSISI,
+  MAKS_LAPISAN, MAKS_MASKER, MAKS_RETOUCH, MAKS_LIQUIFY, PANDUAN_KOMPOSISI,
   jepit, jepitCrop, dimensiSetelahRotasi,
   hitungKotakCropRasio, hitungAutoCahaya, buatRiwayat,
   buatLapisanTeks, buatTeksDariTemplat, terapkanTemplatKeTeks, normalisasiTitikKurva,
-  buatLapisanOverlay, buatMasker, buatGoresanRetouch, pilihOffsetHealOtomatis, ringkasResep,
+  buatLapisanOverlay, buatMasker, buatGoresanRetouch, buatGoresanLiquify, pilihOffsetHealOtomatis, ringkasResep,
   tabAktifBerisiEdit, resetBagianResep, hitungWhiteBalanceDariRgb,
-} from './logika.js?v=20261212153842';
-import { ambilStikerDenganId } from './stiker.js?v=20261212153842';
+} from './logika.js?v=20261212155858';
+import { ambilStikerDenganId } from './stiker.js?v=20261212155858';
 import {
   GRUP_PRESET, semuaPreset, hapusPresetKustom,
   daftarFavoritPreset, toggleFavoritPreset,
   salinResep, ambilResepTersalin, adaResepTersalin,
   eksporPresetKustomJson, imporPresetKustomJson,
-} from './preset.js?v=20261212153842';
-import { daftarLut, simpanLutDariTeks, hapusLut } from './lut.js?v=20261212153842';
+} from './preset.js?v=20261212155858';
+import { daftarLut, simpanLutDariTeks, hapusLut } from './lut.js?v=20261212155858';
 import {
   muatGambarDariBlob, buatSumberPreview, renderKeKanvas, buatThumbDataUrl,
   ambilHistogramDariKanvas, muatOverlayDataUrl, hitungKotakItem, ambilSampelRgbDasar,
   hitungStatistikReferensiDariBlob, deteksiWarnaLatarDariKanvas,
-} from './mesin.js?v=20261212153842';
-import { bukaDialogPasFoto, bukaDialogCarousel } from './alat-cerdas.js?v=20261212153842';
-import { hitungParadeDanWaveform, rgbKeInfoWarna } from './darkroom-pro.js?v=20261212153842';
-import { bacaExifDariBlob } from './exif.js?v=20261212153842';
-import * as P from './simpan.js?v=20261212153842';
-import { bukaDialogEkspor, bukaDialogSimpanPreset, tutupDialogFoto } from './panel-ekspor.js?v=20261212153842';
+} from './mesin.js?v=20261212155858';
+import { bukaDialogPasFoto, bukaDialogCarousel } from './alat-cerdas.js?v=20261212155858';
+import { hitungParadeDanWaveform, rgbKeInfoWarna } from './darkroom-pro.js?v=20261212155858';
+import { bacaExifDariBlob } from './exif.js?v=20261212155858';
+import * as P from './simpan.js?v=20261212155858';
+import { bukaDialogEkspor, bukaDialogSimpanPreset, tutupDialogFoto } from './panel-ekspor.js?v=20261212155858';
 import {
   renderPanelHsl, renderPanelKurva, bangunPathKurvaSvg,
   renderPanelTeks, renderPanelCoret, renderPanelBingkai,
-} from './panel-pro.js?v=20261212153842';
+} from './panel-pro.js?v=20261212155858';
 import {
   renderPanelLapisan, renderPanelMasker, renderPanelRetouch,
-} from './panel-fase3.js?v=20261212153842';
-import { renderPanelEfek, bukaDialogInfoFoto } from './panel-fase4.js?v=20261212153842';
-import { bukaDialogKolase } from './kolase.js?v=20261212153842';
-import { bukaDialogBatch } from './batch.js?v=20261212153842';
-import { ikon } from './ikon.js?v=20261212153842';
+} from './panel-fase3.js?v=20261212155858';
+import { renderPanelEfek, bukaDialogInfoFoto } from './panel-fase4.js?v=20261212155858';
+import { bukaDialogKolase } from './kolase.js?v=20261212155858';
+import { bukaDialogBatch } from './batch.js?v=20261212155858';
+import { ikon } from './ikon.js?v=20261212155858';
 
 /* 14 Tab Alat (Fase 1 + Fase 2 + Fase 3 + Fase 4) */
 const TAB_ALAT = [
@@ -156,13 +156,18 @@ const uiPro = {
   modeKeystone: false,    /* F5.8: mode tarik 4-sudut homografi */
   snapshotA: null,        /* F5.10: A/B Snapshot perbandingan 2 versi edit */
   lihatSnapA: false,
-  /* Fase 6 Gelombang 1: Darkroom Pro */
+  /* Fase 6 Gelombang 1 & 2: Darkroom Pro + Masking & Retouch Studio */
   kalPrimer: 'b',         /* 'shadow' | 'r' | 'g' | 'b' */
   bwSaluran: 'biru',
   tampilClipping: false,
   scopeMode: 'hist',      /* 'hist' | 'parade' | 'waveform' */
   inspektorAktif: false,
   inspektorWarna: null,
+  maskerPipetWarna: false,
+  retouchSub: 'retouch',  /* 'retouch' | 'liquify' */
+  liquifyMode: 'push',    /* 'push' | 'bloat' | 'pinch' | 'reconstruct' */
+  liquifyUkuran: 14,
+  liquifyKuat: 55,
 };
 
 let cacheThumbPreset = new Map();
@@ -215,6 +220,7 @@ function lepasSumberSesi() {
   uiPro.tampilClipping = false;
   uiPro.inspektorAktif = false;
   uiPro.inspektorWarna = null;
+  uiPro.maskerPipetWarna = false;
 }
 
 function jadwalkanSimpanProyek() {
@@ -533,8 +539,12 @@ function diameterKuasAktifPersen() {
   const basis = Math.min(w, h);
   let diamPx = 0;
   if (tabAktif === 'retouch') {
-    if (uiPro.retouchMode === 'clone' && uiPro.retouchPilihSumber) return null;
-    diamPx = Math.max(8, uiPro.retouchUkuran * 0.01 * basis);
+    if (uiPro.retouchSub === 'liquify') {
+      diamPx = Math.max(12, (uiPro.liquifyUkuran || 14) * 0.011 * basis);
+    } else {
+      if (uiPro.retouchMode === 'clone' && uiPro.retouchPilihSumber) return null;
+      diamPx = Math.max(8, uiPro.retouchUkuran * 0.01 * basis);
+    }
   } else if (tabAktif === 'masker') {
     const m = ambilMaskerAktif();
     if (!m || m.jenis !== 'kuas') return null;
@@ -606,7 +616,7 @@ function segarkanIndikatorScrollTab() {
 function segarkanPenandaClone() {
   const penanda = document.getElementById('ft-clone-target');
   if (!penanda) return;
-  const tampil = tabAktif === 'retouch' && uiPro.retouchMode === 'clone';
+  const tampil = tabAktif === 'retouch' && uiPro.retouchSub !== 'liquify' && uiPro.retouchMode === 'clone';
   penanda.hidden = !tampil;
   penanda.style.display = tampil ? 'grid' : 'none';
   if (tampil) {
@@ -1104,7 +1114,7 @@ function renderEditorHtml() {
       </div>
     </header>
 
-    <div class="ft-kanvas-area${sedangGambar ? ' mode-coret' : ''}${sedangTeks ? ' mode-teks' : ''}${(uiPro.pipetWbAktif && tabAktif === 'warna') || uiPro.inspektorAktif ? ' mode-pipet' : ''}" id="ft-viewport">
+    <div class="ft-kanvas-area${sedangGambar ? ' mode-coret' : ''}${sedangTeks ? ' mode-teks' : ''}${(uiPro.pipetWbAktif && tabAktif === 'warna') || uiPro.inspektorAktif || (tabAktif === 'masker' && uiPro.maskerPipetWarna) ? ' mode-pipet' : ''}" id="ft-viewport">
       ${tampilHistogram ? `<div class="ft-scope-wrap" id="ft-scope-wrap">
         <div class="ft-scope-head">
           <button type="button" class="ft-scope-mode-btn" data-ft-aksi="scope-mode" title="${tr('Ketuk untuk ganti mode grafik')}">${tr(uiPro.scopeMode === 'parade' ? 'RGB Parade' : (uiPro.scopeMode === 'waveform' ? 'Waveform' : 'Histogram'))}</button>
@@ -1327,10 +1337,10 @@ async function simpanKeCatatanBaru(blob, namaFile) {
   try {
     const idBlob = 'ftimg_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
     await simpanBlob(idBlob, blob);
-    const { newNote, openNote } = await import('../notes/model.js?v=20261212153842');
-    const { state } = await import('../core/store.js?v=20261212153842');
-    const { save } = await import('../core/autosave.js?v=20261212153842');
-    const { makeBlock } = await import('../notes/note-model.js?v=20261212153842');
+    const { newNote, openNote } = await import('../notes/model.js?v=20261212155858');
+    const { state } = await import('../core/store.js?v=20261212155858');
+    const { save } = await import('../core/autosave.js?v=20261212155858');
+    const { makeBlock } = await import('../notes/note-model.js?v=20261212155858');
     const note = newNote();
     const n = state.notes.find(x => x.id === (note?.id || state.openId));
     if (n) {
@@ -1506,6 +1516,7 @@ function onClick(e) {
       tabAktif = baru;
       menuAksiTerbuka = false;
       uiPro.pipetWbAktif = false;
+      uiPro.maskerPipetWarna = false;
       uiPro.modeKeystone = false;
       if (tabAktif === 'crop') { modeSplit = false; resetZoomPan(); }
       gambarUlangLayar();
@@ -2173,6 +2184,13 @@ function onClick(e) {
       return;
     }
     if (!m) return;
+    if (a === 'pipet-warna') {
+      uiPro.maskerPipetWarna = !uiPro.maskerPipetWarna;
+      document.getElementById('ft-viewport')?.classList.toggle('mode-pipet', uiPro.maskerPipetWarna);
+      gambarUlangPanelSaja();
+      if (uiPro.maskerPipetWarna) toast(tr('Ketuk warna di foto untuk target masker'));
+      return;
+    }
     if (a === 'balik') m.balik = !m.balik;
     else if (a === 'tampil') m.tampil = !m.tampil;
     else if (a === 'bersih-kuas') m.titik = [];
@@ -2185,8 +2203,45 @@ function onClick(e) {
     jadwalkanRenderKanvas();
     return;
   }
+  const mskLPreset = e.target.closest('[data-ft-msk-lpreset]');
+  if (mskLPreset && sesi) {
+    const m = ambilMaskerAktif();
+    if (m && m.jenis === 'luminance') {
+      const p = mskLPreset.dataset.ftMskLpreset;
+      if (p === 'bayangan') { m.lMin = 0; m.lMax = 35; m.lHalus = 15; }
+      else if (p === 'tengah') { m.lMin = 30; m.lMax = 70; m.lHalus = 18; }
+      else { m.lMin = 65; m.lMax = 100; m.lHalus = 15; }
+      komitResep();
+      gambarUlangPanelSaja();
+      jadwalkanRenderKanvas();
+    }
+    return;
+  }
 
-  /* ── Handler Fase 3.3: Retouch Lokal (Heal / Clone) ── */
+  /* ── Handler Fase 3.3, F6.8, & F6.9: Retouch Pro & Liquify Warp ── */
+  const rtSub = e.target.closest('[data-ft-rt-sub]');
+  if (rtSub && sesi) {
+    uiPro.retouchSub = rtSub.dataset.ftRtSub;
+    gambarUlangPanelSaja();
+    segarkanPenandaClone();
+    return;
+  }
+  const lqMode = e.target.closest('[data-ft-lq-mode]');
+  if (lqMode && sesi) {
+    uiPro.liquifyMode = lqMode.dataset.ftLqMode;
+    gambarUlangPanelSaja();
+    return;
+  }
+  const lqAksi = e.target.closest('[data-ft-lq-aksi]');
+  if (lqAksi && sesi) {
+    const a = lqAksi.dataset.ftLqAksi;
+    if (a === 'urungkan' && sesi.resep.liquify.length) sesi.resep.liquify.pop();
+    else if (a === 'bersihkan' && sesi.resep.liquify.length) sesi.resep.liquify = [];
+    komitResep();
+    gambarUlangPanelSaja();
+    jadwalkanRenderKanvas();
+    return;
+  }
   const rtMode = e.target.closest('[data-ft-rt-mode]');
   if (rtMode && sesi) {
     uiPro.retouchMode = rtMode.dataset.ftRtMode;
@@ -2910,6 +2965,20 @@ function onInput(e) {
       } else if (k === 'feather') {
         const b = document.querySelector('[data-ft-val-mfth]');
         if (b) b.textContent = `${v}%`;
+      } else if (k === 'lMin') {
+        if (v > m.lMax) m.lMax = v;
+        const b = document.querySelector('[data-ft-val-mlmin]');
+        if (b) b.textContent = `${v}%`;
+      } else if (k === 'lMax') {
+        if (v < m.lMin) m.lMin = v;
+        const b = document.querySelector('[data-ft-val-mlmax]');
+        if (b) b.textContent = `${v}%`;
+      } else if (k === 'cRentang') {
+        const b = document.querySelector('[data-ft-val-mcren]');
+        if (b) b.textContent = String(v);
+      } else if (k === 'cHalus') {
+        const b = document.querySelector('[data-ft-val-mchal]');
+        if (b) b.textContent = String(v);
       } else {
         const b = document.querySelector('[data-ft-val-mparam]');
         if (b) b.textContent = `${v > 0 ? '+' : ''}${v}`;
@@ -2917,6 +2986,32 @@ function onInput(e) {
         if (pill) pill.classList.toggle('berubah', v !== 0);
       }
       jadwalkanRenderKanvas({ draft: true });
+    }
+    return;
+  }
+  if (el?.matches?.('[data-ft-msk-warna]')) {
+    const m = ambilMaskerAktif();
+    if (m && m.jenis === 'color') {
+      m.cTarget = el.value;
+      jadwalkanRenderKanvas({ draft: true });
+    }
+    return;
+  }
+
+  /* F6.9: Slider Liquify Warp */
+  const lqSl = el?.closest?.('[data-ft-lq-sl]');
+  if (lqSl) {
+    const k = lqSl.dataset.ftLqSl;
+    const v = Number(lqSl.value) || 0;
+    if (k === 'ukuran') {
+      uiPro.liquifyUkuran = v;
+      const b = document.querySelector('[data-ft-val-lquk]');
+      if (b) b.textContent = `${v}%`;
+      tampilkanPratinjauKuas(0.5, 0.5, 750);
+    } else if (k === 'kuat') {
+      uiPro.liquifyKuat = v;
+      const b = document.querySelector('[data-ft-val-lqkuat]');
+      if (b) b.textContent = `${v}%`;
     }
     return;
   }
@@ -3098,7 +3193,7 @@ function onChange(e) {
     }
     return;
   }
-  if (sesi && e.target?.matches?.('[data-ft-slider], [data-ft-lensa], [data-ft-kal], [data-ft-bw-sl], [data-ft-hsl], [data-ft-grading], [data-ft-teks-isi], [data-ft-teks-sl], [data-ft-teks-warna-pick], [data-ft-bingkai-sl], [data-ft-bingkai-teks], [data-ft-bingkai-judul], [data-ft-bingkai-sub], [data-ft-bingkai-warna-pick], [data-ft-lay-sl], [data-ft-msk-sl], [data-ft-efek-sl], [data-ft-efek-chroma-target], [data-ft-efek-tgl-teks], [data-ft-wm-teks], [data-ft-wm-sl]')) {
+  if (sesi && e.target?.matches?.('[data-ft-slider], [data-ft-lensa], [data-ft-kal], [data-ft-bw-sl], [data-ft-hsl], [data-ft-grading], [data-ft-teks-isi], [data-ft-teks-sl], [data-ft-teks-warna-pick], [data-ft-bingkai-sl], [data-ft-bingkai-teks], [data-ft-bingkai-judul], [data-ft-bingkai-sub], [data-ft-bingkai-warna-pick], [data-ft-lay-sl], [data-ft-msk-sl], [data-ft-msk-warna], [data-ft-efek-sl], [data-ft-efek-chroma-target], [data-ft-efek-tgl-teks], [data-ft-wm-teks], [data-ft-wm-sl]')) {
     komitResep();
     if (lastRenderDraft) renderKanvasSekarang(false);
   }
@@ -3398,47 +3493,81 @@ function onPointerDown(e) {
     }
   }
 
-  /* 2e. Interaksi Masker Selektif langsung di Kanvas: Linear, Radial, & Kuas (F3.2) */
+  /* 2e. Interaksi Masker Selektif langsung di Kanvas: Linear, Radial, Kuas, & Pipet Warna (F3.2 / F6.7) */
   if (tabAktif === 'masker' && sesi.resep.masker.length && !modeSplit) {
     const m = ambilMaskerAktif();
     const pos = koordinatKanvasNorm(e);
     if (m && pos) {
-      e.preventDefault();
-      if (m.jenis === 'linear') {
-        m.x1 = pos.x; m.y1 = pos.y;
-        m.x2 = jepit(pos.x, 0, 1); m.y2 = jepit(pos.y + 0.05, 0, 1);
-        gestur = { jenis: 'masker-linear', id: e.pointerId, masker: m };
-      } else if (m.jenis === 'radial') {
-        const d = Math.hypot((pos.x - m.cx) / Math.max(0.05, m.rx), (pos.y - m.cy) / Math.max(0.05, m.ry));
-        if (d > 0.65 && d < 1.35) {
-          gestur = { jenis: 'masker-radial-ukuran', id: e.pointerId, masker: m };
-        } else {
-          gestur = {
-            jenis: 'masker-radial-geser',
-            id: e.pointerId,
-            masker: m,
-            rect: pos.rect,
-            startX: e.clientX,
-            startY: e.clientY,
-            awalCx: m.cx,
-            awalCy: m.cy,
-          };
+      if (m.jenis === 'color' && uiPro.maskerPipetWarna) {
+        e.preventDefault();
+        const rgb = ambilSampelRgbDasar(sesi.preview, sesi.resep, pos.x, pos.y);
+        uiPro.maskerPipetWarna = false;
+        vp.classList.remove('mode-pipet');
+        if (rgb) {
+          const info = rgbKeInfoWarna(rgb.r, rgb.g, rgb.b);
+          m.cTarget = info.hex.toLowerCase();
+          komitResep();
+          gambarUlangPanelSaja();
+          renderKanvasSekarang(false);
+          toast(`${tr('Warna masker dipilih')}: ${info.hex}`);
         }
-      } else if (m.jenis === 'kuas') {
-        if (m.titik.length < 260) m.titik.push([pos.x, pos.y]);
-        gestur = { jenis: 'masker-kuas', id: e.pointerId, masker: m };
-        tampilkanPratinjauKuas(pos.x, pos.y);
+        return;
       }
-      jadwalkanRenderKanvas({ draft: true });
-      return;
+      if (m.jenis !== 'luminance' && m.jenis !== 'color') {
+        e.preventDefault();
+        if (m.jenis === 'linear') {
+          m.x1 = pos.x; m.y1 = pos.y;
+          m.x2 = jepit(pos.x, 0, 1); m.y2 = jepit(pos.y + 0.05, 0, 1);
+          gestur = { jenis: 'masker-linear', id: e.pointerId, masker: m };
+        } else if (m.jenis === 'radial') {
+          const d = Math.hypot((pos.x - m.cx) / Math.max(0.05, m.rx), (pos.y - m.cy) / Math.max(0.05, m.ry));
+          if (d > 0.65 && d < 1.35) {
+            gestur = { jenis: 'masker-radial-ukuran', id: e.pointerId, masker: m };
+          } else {
+            gestur = {
+              jenis: 'masker-radial-geser',
+              id: e.pointerId,
+              masker: m,
+              rect: pos.rect,
+              startX: e.clientX,
+              startY: e.clientY,
+              awalCx: m.cx,
+              awalCy: m.cy,
+            };
+          }
+        } else if (m.jenis === 'kuas') {
+          if (m.titik.length < 260) m.titik.push([pos.x, pos.y]);
+          gestur = { jenis: 'masker-kuas', id: e.pointerId, masker: m };
+          tampilkanPratinjauKuas(pos.x, pos.y);
+        }
+        jadwalkanRenderKanvas({ draft: true });
+        return;
+      }
     }
   }
 
-  /* 2f. Retouch Lokal langsung di Kanvas: Spot Heal & Clone Stamp (F3.3) */
+  /* 2f. Retouch Lokal & Liquify Warp langsung di Kanvas (F3.3 / F6.8 / F6.9) */
   if (tabAktif === 'retouch' && !modeSplit) {
     const pos = koordinatKanvasNorm(e);
     if (pos) {
       e.preventDefault();
+      if (uiPro.retouchSub === 'liquify') {
+        if (sesi.resep.liquify.length >= MAKS_LIQUIFY) {
+          toast(tr('Batas maksimal sapuan Liquify tercapai'));
+          return;
+        }
+        const baruLq = buatGoresanLiquify({
+          mode: uiPro.liquifyMode || 'push',
+          ukuran: uiPro.liquifyUkuran || 14,
+          kuat: uiPro.liquifyKuat ?? 55,
+          titik: [[pos.x, pos.y]],
+        });
+        sesi.resep.liquify.push(baruLq);
+        gestur = { jenis: 'liquify', id: e.pointerId, goresan: baruLq };
+        tampilkanPratinjauKuas(pos.x, pos.y);
+        jadwalkanRenderKanvas({ draft: true });
+        return;
+      }
       if (uiPro.retouchMode === 'clone' && (uiPro.retouchPilihSumber || e.altKey)) {
         uiPro.retouchSrcX = pos.x;
         uiPro.retouchSrcY = pos.y;
@@ -3510,8 +3639,8 @@ function onPointerDown(e) {
 function onPointerMove(e) {
   if (cur !== 'foto' || !sesi) return;
 
-  /* F4.2: Pratinjau lingkaran ukuran kuas mengikuti pointer pada tab Retouch / Kuas Masker / Coret */
-  if (!gestur || gestur.jenis === 'retouch' || gestur.jenis === 'masker-kuas' || gestur.jenis === 'coret') {
+  /* F4.2: Pratinjau lingkaran ukuran kuas mengikuti pointer pada tab Retouch / Liquify / Kuas Masker / Coret */
+  if (!gestur || gestur.jenis === 'retouch' || gestur.jenis === 'liquify' || gestur.jenis === 'masker-kuas' || gestur.jenis === 'coret') {
     const vp = document.getElementById('ft-viewport');
     if (vp && vp.contains(e.target) && (tabAktif === 'retouch' || tabAktif === 'masker' || tabAktif === 'coret')) {
       const posKuas = koordinatKanvasNorm(e);
@@ -3696,13 +3825,13 @@ function onPointerMove(e) {
     return;
   }
 
-  if (gestur.jenis === 'retouch' && e.pointerId === gestur.id) {
+  if ((gestur.jenis === 'retouch' || gestur.jenis === 'liquify') && e.pointerId === gestur.id) {
     const pos = koordinatKanvasNorm(e);
     if (!pos) return;
     const g = gestur.goresan;
     const last = g.titik[g.titik.length - 1];
-    if (!last || Math.hypot(pos.x - last[0], pos.y - last[1]) > 0.014) {
-      if (g.titik.length < 120) g.titik.push([pos.x, pos.y]);
+    if (!last || Math.hypot(pos.x - last[0], pos.y - last[1]) > 0.012) {
+      if (g.titik.length < 130) g.titik.push([pos.x, pos.y]);
       jadwalkanRenderKanvas({ draft: true });
     }
     return;
@@ -3800,7 +3929,7 @@ function onPointerUp(e) {
   } else if ((gestur.jenis === 'bokeh-fokus' || gestur.jenis === 'flare-fokus') && e.pointerId === gestur.id) {
     komitResep();
     renderKanvasSekarang(false);
-  } else if (gestur.jenis === 'retouch' && e.pointerId === gestur.id) {
+  } else if ((gestur.jenis === 'retouch' || gestur.jenis === 'liquify') && e.pointerId === gestur.id) {
     sembunyikanPratinjauKuas();
     komitResep();
     gambarUlangPanelSaja();

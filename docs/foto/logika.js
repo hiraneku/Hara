@@ -129,6 +129,15 @@ export const MAKS_GORESAN = 120;
 export const MAKS_LAPISAN = 12;
 export const MAKS_MASKER = 10;
 export const MAKS_RETOUCH = 120;
+export const MAKS_LIQUIFY = 48;
+
+export const RETOUCH_JENIS = Object.freeze(['heal', 'clone', 'dodge', 'burn', 'skin', 'detail', 'redeye']);
+export const LIQUIFY_MODE = Object.freeze([
+  { id: 'push',        label: 'Dorong' },
+  { id: 'bloat',       label: 'Kembung' },
+  { id: 'pinch',       label: 'Kecilkan' },
+  { id: 'reconstruct', label: 'Pulihkan' },
+]);
 
 export const BLEND_MODES = Object.freeze([
   { id: 'source-over', label: 'Normal' },
@@ -520,6 +529,8 @@ export function resepAwal() {
     lapisan: [],
     masker: [],
     retouch: [],
+    /* Fase 6 Gelombang 2: Liquify / Warp Mesh */
+    liquify: [],
     /* Fase 4 Bagian 2 */
     efek: efekAwal(),
     watermark: watermarkAwal(),
@@ -785,13 +796,16 @@ export function adaLapisanAktif(arr) {
 
 export function normalisasiSatuMasker(m, idx = 0) {
   const o = m && typeof m === 'object' ? m : {};
-  const jenis = (o.jenis === 'linear' || o.jenis === 'radial' || o.jenis === 'kuas') ? o.jenis : 'radial';
+  const jenisValid = ['linear', 'radial', 'kuas', 'luminance', 'color'];
+  const jenis = jenisValid.includes(o.jenis) ? o.jenis : 'radial';
   const titik = Array.isArray(o.titik)
     ? o.titik
         .filter(p => Array.isArray(p) && p.length >= 2)
         .slice(0, 260)
         .map(p => [jepit(p[0], 0, 1), jepit(p[1], 0, 1)])
     : [];
+  const lMin = Math.round(jepit(o.lMin ?? 60, 0, 100));
+  const lMax = Math.round(jepit(o.lMax ?? 100, lMin, 100));
   return {
     id: typeof o.id === 'string' && o.id.trim() ? o.id.trim() : `msk_${idx}_${Date.now().toString(36)}`,
     nama: String(o.nama || `Masker ${idx + 1}`).slice(0, 48),
@@ -812,6 +826,14 @@ export function normalisasiSatuMasker(m, idx = 0) {
     titik,
     ukuran: Math.round(jepit(o.ukuran ?? 14, 2, 40)),
     feather: Math.round(jepit(o.feather ?? 55, 0, 100)),
+    /* F6.7: Rentang Kecerahan (Luminance Range Mask) */
+    lMin,
+    lMax,
+    lHalus: Math.round(jepit(o.lHalus ?? 16, 0, 50)),
+    /* F6.7: Rentang Warna (Color Range Mask) */
+    cTarget: typeof o.cTarget === 'string' && /^#[0-9a-f]{6}$/i.test(o.cTarget.trim()) ? o.cTarget.trim().toLowerCase() : '#3b82f6',
+    cRentang: Math.round(jepit(o.cRentang ?? 34, 5, 100)),
+    cHalus: Math.round(jepit(o.cHalus ?? 18, 5, 60)),
     /* Penyesuaian lokal */
     exposure: Math.round(jepit(o.exposure ?? 0, -100, 100)),
     contrast: Math.round(jepit(o.contrast ?? 0, -100, 100)),
@@ -830,8 +852,14 @@ export function normalisasiMasker(arr) {
 
 export function buatMasker(jenis = 'radial', opsi = {}) {
   const id = opsi.id || ('msk_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6));
-  const defaultNama = jenis === 'linear' ? 'Gradien Linear' : (jenis === 'kuas' ? 'Kuas Masker' : 'Gradien Radial');
-  return normalisasiSatuMasker({ nama: defaultNama, ...opsi, id, jenis });
+  const petaNama = {
+    linear: 'Gradien Linear',
+    radial: 'Gradien Radial',
+    kuas: 'Kuas Masker',
+    luminance: 'Masker Kecerahan',
+    color: 'Masker Warna',
+  };
+  return normalisasiSatuMasker({ nama: petaNama[jenis] || 'Gradien Radial', ...opsi, id, jenis });
 }
 
 export function maskerPunyaEdit(m) {
@@ -856,7 +884,7 @@ export function normalisasiRetouch(arr) {
   const out = [];
   for (const r of arr.slice(0, MAKS_RETOUCH)) {
     if (!r || typeof r !== 'object') continue;
-    const jenis = r.jenis === 'clone' ? 'clone' : 'heal';
+    const jenis = RETOUCH_JENIS.includes(r.jenis) ? r.jenis : 'heal';
     const titik = Array.isArray(r.titik)
       ? r.titik
           .filter(p => Array.isArray(p) && p.length >= 2)
@@ -889,6 +917,38 @@ export function buatGoresanRetouch(opsi = {}) {
 
 export function adaRetouchAktif(arr) {
   return Array.isArray(arr) && arr.length > 0;
+}
+
+/* F6.9: Liquify / Warp Mesh stroke non-destruktif */
+export function normalisasiLiquify(arr) {
+  if (!Array.isArray(arr)) return [];
+  const validMode = ['push', 'bloat', 'pinch', 'reconstruct'];
+  const out = [];
+  for (const l of arr.slice(0, MAKS_LIQUIFY)) {
+    if (!l || typeof l !== 'object') continue;
+    const mode = validMode.includes(l.mode) ? l.mode : 'push';
+    const titik = Array.isArray(l.titik)
+      ? l.titik
+          .filter(p => Array.isArray(p) && p.length >= 2)
+          .slice(0, 140)
+          .map(p => [jepit(p[0], 0, 1), jepit(p[1], 0, 1)])
+      : [];
+    if (!titik.length) continue;
+    out.push({
+      id: typeof l.id === 'string' && l.id.trim() ? l.id.trim() : `lq_${out.length}_${Date.now().toString(36)}`,
+      mode,
+      ukuran: Math.round(jepit(l.ukuran ?? 16, 3, 45)),
+      kuat: Math.round(jepit(l.kuat ?? 55, 10, 100)),
+      titik,
+    });
+  }
+  return out;
+}
+
+export function buatGoresanLiquify(opsi = {}) {
+  const id = opsi.id || ('lq_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6));
+  const titik = Array.isArray(opsi.titik) && opsi.titik.length ? opsi.titik : [[0.5, 0.5]];
+  return normalisasiLiquify([{ ...opsi, id, titik }])[0];
 }
 
 export function normalisasiEfek(e) {
@@ -1053,6 +1113,7 @@ export function normalisasiResep(masuk) {
   dasar.lapisan = normalisasiLapisan(masuk.lapisan);
   dasar.masker = normalisasiMasker(masuk.masker);
   dasar.retouch = normalisasiRetouch(masuk.retouch);
+  dasar.liquify = normalisasiLiquify(masuk.liquify);
   /* Fase 4 Bagian 2 */
   dasar.efek = normalisasiEfek(masuk.efek);
   dasar.watermark = normalisasiWatermark(masuk.watermark);
@@ -1089,7 +1150,7 @@ export function tabAktifBerisiEdit(r) {
     detail: KUNCI_DETAIL.some(k => n[k] !== 0) || n.sharpenMask !== 0 || (n.sharpen > 0 && n.sharpenRadius !== 10),
     efek: adaEfekAktif(n.efek),
     masker: n.masker.length > 0,
-    retouch: n.retouch.length > 0,
+    retouch: n.retouch.length > 0 || n.liquify.length > 0,
     lapisan: n.lapisan.length > 0 || adaWatermarkAktif(n.watermark),
     teks: n.teks.length > 0,
     coret: n.goresan.length > 0,
@@ -1137,6 +1198,7 @@ export function resetBagianResep(r, tab) {
     n.masker = [];
   } else if (tab === 'retouch') {
     n.retouch = [];
+    n.liquify = [];
   } else if (tab === 'lapisan') {
     n.lapisan = [];
     n.watermark = awal.watermark;

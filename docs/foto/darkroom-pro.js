@@ -4,7 +4,7 @@
    - F6.5: Koreksi Lensa (Distorsi Barrel/Pincushion Brown-Conrady + Defringe Ungu/Hijau)
    - F6.6: Analisis Pro (Clipping Warning Zebra, RGB Parade, Luma Waveform, & Color Inspector) */
 
-import { jepit, rgbKeHsl } from './logika.js?v=20261212153842';
+import { jepit, rgbKeHsl } from './logika.js?v=20261212155858';
 
 /* Separable box blur 1-kanal (Float32Array) — sangat cepat O(W×H) untuk dark channel & unsharp mask */
 function boxBlur1Kanal(src, w, h, radius) {
@@ -372,3 +372,320 @@ export function rgbKeInfoWarna(r, g, b) {
     hslTeks: `HSL(${hDeg}°, ${sPct}%, ${lPct}%)`,
   };
 }
+
+/* ════════════════════════════════════════════════════════════════
+   FASE 6 GELOMBANG 2: MASKING & RETOUCH KELAS STUDIO (F6.7–F6.9)
+   ════════════════════════════════════════════════════════════════ */
+
+export function parseHexRgb(hex) {
+  const s = String(hex || '#3b82f6').replace('#', '');
+  if (s.length !== 6) return [59, 130, 246];
+  return [
+    parseInt(s.slice(0, 2), 16) || 0,
+    parseInt(s.slice(2, 4), 16) || 0,
+    parseInt(s.slice(4, 6), 16) || 0,
+  ];
+}
+
+function smoothstep01(t) {
+  const u = jepit(t, 0, 1);
+  return u * u * (3 - 2 * u);
+}
+
+/* ── F6.7: Luminance Range Mask & Color Range Mask ── */
+export function hitungBobotMaskerRentang(r, g, b, m, rgbTarget = null) {
+  let w = 0;
+  if (m.jenis === 'luminance') {
+    const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 2.55; /* 0..100 */
+    const lMin = m.lMin ?? 60;
+    const lMax = Math.max(lMin, m.lMax ?? 100);
+    const halus = Math.max(1, m.lHalus ?? 16);
+    if (lum >= lMin && lum <= lMax) {
+      w = 1;
+    } else if (lum < lMin) {
+      w = 1 - smoothstep01((lMin - lum) / halus);
+    } else {
+      w = 1 - smoothstep01((lum - lMax) / halus);
+    }
+  } else if (m.jenis === 'color') {
+    const [tr, tg, tb] = rgbTarget || parseHexRgb(m.cTarget);
+    const rmean = (r + tr) * 0.5;
+    const dr = r - tr, dg = g - tg, db = b - tb;
+    const dist = Math.sqrt(
+      (2 + rmean / 256) * dr * dr +
+      4 * dg * dg +
+      (2 + (255 - rmean) / 256) * db * db
+    ) / 7.65; /* ~0..100 */
+    const rentang = m.cRentang ?? 34;
+    const halus = Math.max(2, m.cHalus ?? 18);
+    if (dist <= rentang) w = 1;
+    else if (dist < rentang + halus) w = 1 - smoothstep01((dist - rentang) / halus);
+    else w = 0;
+  }
+  return m.balik ? 1 - w : w;
+}
+
+/* ── F6.8: Kuas Retouch Pro (Dodge, Burn, Soft Skin, Detail Brush, Red-Eye Fix) ── */
+export function terapkanRetouchProData(data, salin, w, h, r) {
+  const minSisi = Math.min(w, h);
+  const rad = Math.max(2, Math.round(((r.ukuran ?? 7) / 100) * minSisi * 0.5));
+  const lembut = jepit((r.lembut ?? 65) / 100, 0.05, 1);
+  const opas = jepit((r.opasitas ?? 100) / 100, 0.1, 1);
+  const titik = Array.isArray(r.titik) && r.titik.length ? r.titik : [[r.dx ?? 0.5, r.dy ?? 0.5]];
+
+  /* Hitung bounding box sapuan agar proses bilateral/sharpen hanya berjalan di area yang disapu */
+  let bx0 = w - 1, by0 = h - 1, bx1 = 0, by1 = 0;
+  for (const [nx, ny] of titik) {
+    const cx = Math.round(nx * w), cy = Math.round(ny * h);
+    bx0 = Math.min(bx0, Math.max(0, cx - rad));
+    by0 = Math.min(by0, Math.max(0, cy - rad));
+    bx1 = Math.max(bx1, Math.min(w - 1, cx + rad));
+    by1 = Math.max(by1, Math.min(h - 1, cy + rad));
+  }
+  if (bx1 < bx0 || by1 < by0) return;
+
+  const bw = bx1 - bx0 + 1;
+  const bh = by1 - by0 + 1;
+  const peta = new Float32Array(bw * bh);
+  const inti = rad * (1 - lembut * 0.85);
+  const bentang = Math.max(1, rad - inti);
+
+  for (const [nx, ny] of titik) {
+    const cx = Math.round(nx * w), cy = Math.round(ny * h);
+    const x0 = Math.max(bx0, cx - rad), x1 = Math.min(bx1, cx + rad);
+    const y0 = Math.max(by0, cy - rad), y1 = Math.min(by1, cy + rad);
+    for (let py = y0; py <= y1; py++) {
+      const dy = py - cy;
+      for (let px = x0; px <= x1; px++) {
+        const dist = Math.hypot(px - cx, dy);
+        if (dist > rad) continue;
+        let a = 1;
+        if (dist > inti) {
+          const t = (dist - inti) / bentang;
+          a = 0.5 * (1 + Math.cos(Math.PI * jepit(t, 0, 1)));
+        }
+        const pi = (py - by0) * bw + (px - bx0);
+        if (a > peta[pi]) peta[pi] = a;
+      }
+    }
+  }
+
+  /* Ambil snapshot data saat ini sebagai sumber lokal agar sapuan berurutan menumpuk mulus */
+  const snap = new Uint8ClampedArray(data);
+  const jenis = r.jenis;
+
+  for (let py = by0; py <= by1; py++) {
+    for (let px = bx0; px <= bx1; px++) {
+      const a0 = peta[(py - by0) * bw + (px - bx0)];
+      if (a0 <= 0.004) continue;
+      const a = a0 * opas;
+      const i = (py * w + px) * 4;
+      const sr = snap[i], sg = snap[i + 1], sb = snap[i + 2];
+
+      if (jenis === 'dodge') {
+        const k = 0.54 * a;
+        const lift = v => {
+          const n = v / 255;
+          return jepit(Math.round((n + (1 - n) * (0.32 + 0.68 * n) * k) * 255), 0, 255);
+        };
+        data[i] = lift(sr); data[i + 1] = lift(sg); data[i + 2] = lift(sb);
+      } else if (jenis === 'burn') {
+        const f = 1 - 0.48 * a;
+        data[i]     = jepit(Math.round(sr * f), 0, 255);
+        data[i + 1] = jepit(Math.round(sg * f), 0, 255);
+        data[i + 2] = jepit(Math.round(sb * f), 0, 255);
+      } else if (jenis === 'redeye') {
+        const avgGB = 0.5 * (sg + sb);
+        const redness = sr / (avgGB + 1);
+        /* Hanya netralkan piksel merah pupil & lindungi catchlight putih */
+        if (sr > 55 && redness > 1.35 && Math.min(sg, sb) < 175) {
+          const faktor = jepit((redness - 1.35) / 0.85, 0, 1) * a;
+          const targetGelap = Math.round(avgGB * 0.52);
+          data[i]     = jepit(Math.round(sr + (targetGelap - sr) * faktor), 0, 255);
+          data[i + 1] = jepit(Math.round(sg + (targetGelap - sg) * faktor * 0.45), 0, 255);
+          data[i + 2] = jepit(Math.round(sb + (targetGelap - sb) * faktor * 0.45), 0, 255);
+        }
+      } else if (jenis === 'skin') {
+        /* Bilateral edge-preserving lokal 5×5 khusus area kuas: haluskan kulit, jaga tepi mata/bibir */
+        const cL = 0.299 * sr + 0.587 * sg + 0.114 * sb;
+        let sumR = 0, sumG = 0, sumB = 0, sumW = 0;
+        const inv2Sig = 1 / (2 * 28 * 28);
+        for (let dy = -2; dy <= 2; dy++) {
+          const sy = jepit(py + dy, 0, h - 1);
+          for (let dx = -2; dx <= 2; dx++) {
+            const sx = jepit(px + dx, 0, w - 1);
+            const si = (sy * w + sx) * 4;
+            const tr = snap[si], tg = snap[si + 1], tb = snap[si + 2];
+            const tL = 0.299 * tr + 0.587 * tg + 0.114 * tb;
+            const dL = tL - cL;
+            const wr = Math.exp(-(dL * dL) * inv2Sig);
+            const ws = Math.exp(-(dx * dx + dy * dy) / 6.5);
+            const wt = wr * ws;
+            sumR += tr * wt; sumG += tg * wt; sumB += tb * wt; sumW += wt;
+          }
+        }
+        if (sumW > 0) {
+          const campur = a * 0.85;
+          data[i]     = jepit(Math.round(sr + (sumR / sumW - sr) * campur), 0, 255);
+          data[i + 1] = jepit(Math.round(sg + (sumG / sumW - sg) * campur), 0, 255);
+          data[i + 2] = jepit(Math.round(sb + (sumB / sumW - sb) * campur), 0, 255);
+        }
+      } else if (jenis === 'detail') {
+        /* Unsharp Mask mikro lokal 3×3 untuk pertajam mata/rambut/detail produk */
+        let sR = 0, sG = 0, sB = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          const sy = jepit(py + dy, 0, h - 1);
+          for (let dx = -1; dx <= 1; dx++) {
+            const sx = jepit(px + dx, 0, w - 1);
+            const si = (sy * w + sx) * 4;
+            sR += snap[si]; sG += snap[si + 1]; sB += snap[si + 2];
+          }
+        }
+        const gain = 1.65 * a;
+        data[i]     = jepit(Math.round(sr + (sr - sR / 9) * gain), 0, 255);
+        data[i + 1] = jepit(Math.round(sg + (sg - sG / 9) * gain), 0, 255);
+        data[i + 2] = jepit(Math.round(sb + (sb - sB / 9) * gain), 0, 255);
+      }
+    }
+  }
+}
+
+/* ── F6.9: Liquify / Warp Mesh Non-Destruktif (Push, Bloat, Pinch, Reconstruct) ── */
+export function terapkanLiquifyKeKanvas(kanvas, daftarLiquify) {
+  if (!Array.isArray(daftarLiquify) || !daftarLiquify.length) return;
+  const ctx = kanvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return;
+  const w = kanvas.width, h = kanvas.height;
+  if (w < 4 || h < 4) return;
+
+  let img;
+  try { img = ctx.getImageData(0, 0, w, h); } catch { return; }
+  const src = new Uint8ClampedArray(img.data);
+  const dst = img.data;
+
+  /* Grid displacement field beresolusi 64×64 (sangat cepat & mulus diinterpolasi bilinear) */
+  const gw = Math.min(w, 64);
+  const gh = Math.min(h, 64);
+  const nGrid = gw * gh;
+  const mapX = new Float32Array(nGrid);
+  const mapY = new Float32Array(nGrid);
+  for (let gy = 0; gy < gh; gy++) {
+    const ny = gy / (gh - 1);
+    for (let gx = 0; gx < gw; gx++) {
+      const idx = gy * gw + gx;
+      mapX[idx] = gx / (gw - 1);
+      mapY[idx] = ny;
+    }
+  }
+
+  const rasio = w / h;
+  const skalaR = Math.min(1, rasio);
+  for (const stroke of daftarLiquify) {
+    const pts = stroke.titik;
+    if (!pts || !pts.length) continue;
+    const R = ((stroke.ukuran ?? 16) / 100) * 0.55 * skalaR;
+    const R2 = R * R;
+    const kuat = (stroke.kuat ?? 55) / 100;
+    const mode = stroke.mode || 'push';
+
+    if (mode === 'push') {
+      if (pts.length < 2) continue;
+      for (let s = 1; s < pts.length; s++) {
+        const [x0, y0] = pts[s - 1];
+        const [x1, y1] = pts[s];
+        const vx = x1 - x0;
+        const vy = y1 - y0;
+        if (Math.hypot(vx, vy) < 1e-4) continue;
+        for (let gy = 0; gy < gh; gy++) {
+          const py = gy / (gh - 1);
+          const dy = py - y1;
+          if (Math.abs(dy) > R) continue;
+          for (let gx = 0; gx < gw; gx++) {
+            const px = gx / (gw - 1);
+            const dx = (px - x1) * rasio;
+            const d2 = dx * dx + dy * dy;
+            if (d2 >= R2) continue;
+            const f = 1 - d2 / R2;
+            const wgt = f * f * kuat * 0.9;
+            const idx = gy * gw + gx;
+            /* Inverse mapping: dorong piksel ke arah (vx,vy) -> ambil sampel dari arah berlawanan */
+            mapX[idx] = jepit(mapX[idx] - vx * wgt, 0, 1);
+            mapY[idx] = jepit(mapY[idx] - vy * wgt, 0, 1);
+          }
+        }
+      }
+    } else {
+      /* Bloat, Pinch, atau Reconstruct di setiap titik stroke */
+      const langkah = Math.max(1, Math.floor(pts.length / 24));
+      for (let s = 0; s < pts.length; s += langkah) {
+        const [cx, cy] = pts[s];
+        for (let gy = 0; gy < gh; gy++) {
+          const py = gy / (gh - 1);
+          const dy = py - cy;
+          if (Math.abs(dy) > R) continue;
+          for (let gx = 0; gx < gw; gx++) {
+            const px = gx / (gw - 1);
+            const dxRaw = px - cx;
+            const dx = dxRaw * rasio;
+            const d2 = dx * dx + dy * dy;
+            if (d2 >= R2) continue;
+            const f = 1 - d2 / R2;
+            const idx = gy * gw + gx;
+            if (mode === 'reconstruct') {
+              const t = jepit(f * kuat * 0.78, 0, 1);
+              mapX[idx] += (px - mapX[idx]) * t;
+              mapY[idx] += (py - mapY[idx]) * t;
+            } else {
+              /* Bloat (-): tarik sampel dari dekat pusat agar gambar membesar; Pinch (+): dorong dari tepi agar mengecil */
+              const tanda = mode === 'bloat' ? -1 : 1;
+              const amp = tanda * jepit(0.38 * f * kuat, 0, 0.55);
+              mapX[idx] = jepit(mapX[idx] + dxRaw * amp, 0, 1);
+              mapY[idx] = jepit(mapY[idx] + dy * amp, 0, 1);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  /* Interpolasi bilinear dari grid displacement -> piksel kanvas output */
+  const sw1 = w - 1, sh1 = h - 1;
+  const gw1 = gw - 1, gh1 = gh - 1;
+  for (let y = 0; y < h; y++) {
+    const gyF = (y / sh1) * gh1;
+    const gy0 = Math.min(gh1, gyF | 0);
+    const gy1 = Math.min(gh1, gy0 + 1);
+    const fyG = gyF - gy0;
+    const row0 = gy0 * gw, row1 = gy1 * gw;
+
+    for (let x = 0; x < w; x++) {
+      const gxF = (x / sw1) * gw1;
+      const gx0 = Math.min(gw1, gxF | 0);
+      const gx1 = Math.min(gw1, gx0 + 1);
+      const fxG = gxF - gx0;
+
+      const wg00 = (1 - fxG) * (1 - fyG), wg10 = fxG * (1 - fyG);
+      const wg01 = (1 - fxG) * fyG,       wg11 = fxG * fyG;
+      const uNorm = mapX[row0 + gx0] * wg00 + mapX[row0 + gx1] * wg10 + mapX[row1 + gx0] * wg01 + mapX[row1 + gx1] * wg11;
+      const vNorm = mapY[row0 + gx0] * wg00 + mapY[row0 + gx1] * wg10 + mapY[row1 + gx0] * wg01 + mapY[row1 + gx1] * wg11;
+
+      const u = jepit(uNorm * sw1, 0, sw1);
+      const v = jepit(vNorm * sh1, 0, sh1);
+      const x0 = u | 0, y0 = v | 0;
+      const x1 = x0 < sw1 ? x0 + 1 : sw1;
+      const y1 = y0 < sh1 ? y0 + 1 : sh1;
+      const fx = u - x0, fy = v - y0;
+      const w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy);
+      const w01 = (1 - fx) * fy,       w11 = fx * fy;
+      const i00 = (y0 * w + x0) * 4, i10 = (y0 * w + x1) * 4;
+      const i01 = (y1 * w + x0) * 4, i11 = (y1 * w + x1) * 4;
+      const di = (y * w + x) * 4;
+      dst[di]     = (src[i00]     * w00 + src[i10]     * w10 + src[i01]     * w01 + src[i11]     * w11) + 0.5;
+      dst[di + 1] = (src[i00 + 1] * w00 + src[i10 + 1] * w10 + src[i01 + 1] * w01 + src[i11 + 1] * w11) + 0.5;
+      dst[di + 2] = (src[i00 + 2] * w00 + src[i10 + 2] * w10 + src[i01 + 2] * w01 + src[i11 + 2] * w11) + 0.5;
+      dst[di + 3] = (src[i00 + 3] * w00 + src[i10 + 3] * w10 + src[i01 + 3] * w01 + src[i11 + 3] * w11) + 0.5;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+

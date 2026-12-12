@@ -3,13 +3,13 @@
    - F3.2: Selective Edit & Masking (Gradien Linear, Radial, Kuas Masker + 7 Parameter Lokal)
    - F3.3: Retouch Lokal (Spot Healing otomatis & Clone Stamp dengan titik sumber) */
 
-import { esc } from '../core/dom.js?v=20261212153842';
-import { t as tr } from '../core/i18n.js?v=20261212153842';
-import { BLEND_MODES, MASKER_PARAM } from './logika.js?v=20261212153842';
-import { muatWatermarkTersimpan } from './simpan.js?v=20261212153842';
-import { renderKartuWatermark } from './panel-fase4.js?v=20261212153842';
-import { KATEGORI_STIKER, STIKER_BAWAAN, WARNA_STIKER_HAMOJI, daftarStikerHamoji } from './stiker.js?v=20261212153842';
-import { ikon } from './ikon.js?v=20261212153842';
+import { esc } from '../core/dom.js?v=20261212155858';
+import { t as tr } from '../core/i18n.js?v=20261212155858';
+import { BLEND_MODES, MASKER_PARAM } from './logika.js?v=20261212155858';
+import { muatWatermarkTersimpan } from './simpan.js?v=20261212155858';
+import { renderKartuWatermark } from './panel-fase4.js?v=20261212155858';
+import { KATEGORI_STIKER, STIKER_BAWAAN, WARNA_STIKER_HAMOJI, daftarStikerHamoji } from './stiker.js?v=20261212155858';
+import { ikon } from './ikon.js?v=20261212155858';
 
 function renderLaciStiker(ui) {
   const kat = ui.stikerGrup || 'kilau';
@@ -121,6 +121,8 @@ export function renderPanelMasker(resep, ui) {
         <button type="button" class="ft-btn-utama" data-ft-msk-tambah="linear">${ikon('tambah')} ${tr('Gradien Linear')}</button>
         <button type="button" class="ft-btn-sekunder" data-ft-msk-tambah="radial">${ikon('tambah')} ${tr('Gradien Radial')}</button>
         <button type="button" class="ft-btn-sekunder" data-ft-msk-tambah="kuas">${ikon('tambah')} ${tr('Kuas Masker')}</button>
+        <button type="button" class="ft-btn-sekunder" data-ft-msk-tambah="luminance">${ikon('tambah')} ${tr('Masker Kecerahan')}</button>
+        <button type="button" class="ft-btn-sekunder" data-ft-msk-tambah="color">${ikon('tambah')} ${tr('Masker Warna')}</button>
       </div>
       <small class="ft-kurva-tip">${tr('Edit sebagian area foto saja (mis. gelapkan langit atau sorot wajah) dengan masker halus.')}</small>
     </div>`;
@@ -134,6 +136,8 @@ export function renderPanelMasker(resep, ui) {
       <button type="button" class="ft-chip ft-chip-aksen" data-ft-msk-tambah="linear">+ ${tr('Linear')}</button>
       <button type="button" class="ft-chip ft-chip-aksen" data-ft-msk-tambah="radial">+ ${tr('Radial')}</button>
       <button type="button" class="ft-chip ft-chip-aksen" data-ft-msk-tambah="kuas">+ ${tr('Kuas')}</button>
+      <button type="button" class="ft-chip ft-chip-aksen" data-ft-msk-tambah="luminance">+ ${tr('Kecerahan')}</button>
+      <button type="button" class="ft-chip ft-chip-aksen" data-ft-msk-tambah="color">+ ${tr('Warna')}</button>
       ${daftar.map((m, i) => `<button type="button" class="ft-pill${m.id === aktif.id ? ' on' : ''}${!m.tampil ? ' ft-redup' : ''}" data-ft-msk-pilih="${esc(m.id)}">
         ${esc(tr(m.nama))} ${i + 1}
       </button>`).join('')}
@@ -144,6 +148,17 @@ export function renderPanelMasker(resep, ui) {
       <button type="button" class="ft-chip${aktif.balik ? ' on' : ''}" data-ft-msk-aksi="balik">${ikon('balikMask')} ${tr('Balik Masker')}</button>
       <button type="button" class="ft-chip${aktif.tampil ? ' on' : ''}" data-ft-msk-aksi="tampil">${ikon(aktif.tampil ? 'mata' : 'mataTutup')}</button>
       ${aktif.jenis === 'kuas' ? `<button type="button" class="ft-chip" data-ft-msk-aksi="bersih-kuas">${ikon('reset')} ${tr('Bersihkan sapuan')}</button>` : ''}
+      ${aktif.jenis === 'luminance' ? `
+        <button type="button" class="ft-chip" data-ft-msk-lpreset="bayangan">${tr('Bayangan')}</button>
+        <button type="button" class="ft-chip" data-ft-msk-lpreset="tengah">${tr('Midtones')}</button>
+        <button type="button" class="ft-chip" data-ft-msk-lpreset="sorot">${tr('Sorotan')}</button>
+      ` : ''}
+      ${aktif.jenis === 'color' ? `
+        <button type="button" class="ft-chip${ui.maskerPipetWarna ? ' on' : ' ft-chip-aksen'}" data-ft-msk-aksi="pipet-warna">${ikon('pipet')} ${tr(ui.maskerPipetWarna ? 'Ketuk foto…' : 'Pilih di Foto')}</button>
+        <label class="ft-warna-pick-wrap" title="${tr('Warna target masker')}">
+          <input type="color" data-ft-msk-warna value="${esc(aktif.cTarget || '#3b82f6')}" aria-label="${tr('Warna target masker')}">
+        </label>
+      ` : ''}
       <button type="button" class="ft-chip ft-chip-bahaya" data-ft-msk-aksi="hapus">${ikon('hapus')}</button>
     </div>
 
@@ -154,7 +169,33 @@ export function renderPanelMasker(resep, ui) {
       }).join('')}
     </div>
 
-    <div class="ft-grid-slider-2">
+    ${aktif.jenis === 'luminance' ? `<div class="ft-grid-slider-3">
+      <label class="ft-mini-sl">
+        <span>${tr(pDef.label)} <b data-ft-val-mparam>${valP > 0 ? '+' : ''}${valP}</b></span>
+        <input class="ft-slider" type="range" data-ft-msk-sl="${pDef.id}" min="-100" max="100" step="1" value="${valP}">
+      </label>
+      <label class="ft-mini-sl">
+        <span>${tr('Rentang Min')} <b data-ft-val-mlmin>${aktif.lMin ?? 60}%</b></span>
+        <input class="ft-slider" type="range" data-ft-msk-sl="lMin" min="0" max="98" step="1" value="${aktif.lMin ?? 60}">
+      </label>
+      <label class="ft-mini-sl">
+        <span>${tr('Rentang Maks')} <b data-ft-val-mlmax>${aktif.lMax ?? 100}%</b></span>
+        <input class="ft-slider" type="range" data-ft-msk-sl="lMax" min="2" max="100" step="1" value="${aktif.lMax ?? 100}">
+      </label>
+    </div>` : (aktif.jenis === 'color' ? `<div class="ft-grid-slider-3">
+      <label class="ft-mini-sl">
+        <span>${tr(pDef.label)} <b data-ft-val-mparam>${valP > 0 ? '+' : ''}${valP}</b></span>
+        <input class="ft-slider" type="range" data-ft-msk-sl="${pDef.id}" min="-100" max="100" step="1" value="${valP}">
+      </label>
+      <label class="ft-mini-sl">
+        <span>${tr('Toleransi')} <b data-ft-val-mcren>${aktif.cRentang ?? 34}</b></span>
+        <input class="ft-slider" type="range" data-ft-msk-sl="cRentang" min="5" max="100" step="1" value="${aktif.cRentang ?? 34}">
+      </label>
+      <label class="ft-mini-sl">
+        <span>${tr('Halus Tepi')} <b data-ft-val-mchal>${aktif.cHalus ?? 18}</b></span>
+        <input class="ft-slider" type="range" data-ft-msk-sl="cHalus" min="5" max="60" step="1" value="${aktif.cHalus ?? 18}">
+      </label>
+    </div>` : `<div class="ft-grid-slider-2">
       <label class="ft-mini-sl">
         <span>${tr(pDef.label)} <b data-ft-val-mparam>${valP > 0 ? '+' : ''}${valP}</b></span>
         <input class="ft-slider" type="range" data-ft-msk-sl="${pDef.id}" min="-100" max="100" step="1" value="${valP}">
@@ -166,31 +207,94 @@ export function renderPanelMasker(resep, ui) {
         <span>${tr('Kelembutan tepi')} <b data-ft-val-mfth>${aktif.feather}%</b></span>
         <input class="ft-slider" type="range" data-ft-msk-sl="feather" min="0" max="100" step="1" value="${aktif.feather}">
       </label>`}
-    </div>
+    </div>`)}
     <small class="ft-kurva-tip">${aktif.jenis === 'linear'
       ? tr('Seret di kanvas untuk menarik arah gradien linear.')
       : (aktif.jenis === 'radial'
         ? tr('Seret di kanvas untuk memindahkan pusat & jangkauan gradien radial.')
-        : tr('Sapu jari/kursor langsung di kanvas untuk mewarnai area masker.'))}</small>
+        : (aktif.jenis === 'luminance'
+          ? tr('Pilih Bayangan/Midtones/Sorotan atau geser batas kecerahan untuk masking otomatis.')
+          : (aktif.jenis === 'color'
+            ? tr('Ketuk Pilih di Foto lalu sentuh warna langit/objek yang ingin diedit terpisah.')
+            : tr('Sapu jari/kursor langsung di kanvas untuk mewarnai area masker.'))))}</small>
   </div>`;
 }
 
-/* ── F3.3: Panel Retouch Lokal (Spot Healing & Clone Stamp) ── */
+/* ── F3.3, F6.8, & F6.9: Panel Retouch Pro (7 Kuas) & Liquify Warp ── */
 export function renderPanelRetouch(resep, ui) {
+  const sub = ui.retouchSub || 'retouch'; /* 'retouch' | 'liquify' */
+  const jmlRt = (resep.retouch || []).length;
+  const jmlLq = (resep.liquify || []).length;
+
+  if (sub === 'liquify') {
+    const lqMode = ui.liquifyMode || 'push';
+    const lqUk = ui.liquifyUkuran || 14;
+    const lqKuat = ui.liquifyKuat ?? 55;
+    const tipLq = {
+      push:        'Geser jari/kursor di foto untuk mendorong bentuk secara halus.',
+      bloat:       'Tekan atau sapu area foto untuk menggembungkan ukuran secara halus.',
+      pinch:       'Tekan atau sapu area foto untuk merampingkan/mengecilkan bentuk.',
+      reconstruct: 'Usap area yang pernah diubah untuk memulihkannya ke bentuk semula.',
+    }[lqMode];
+    return `<div class="ft-panel-isi">
+      <div class="ft-submode-bar">
+        <button type="button" class="ft-pill" data-ft-rt-sub="retouch">${tr('Retouch Pro')}</button>
+        <button type="button" class="ft-pill on" data-ft-rt-sub="liquify">${tr('Liquify Warp')}</button>
+        <button type="button" class="ft-pill ft-pill-kanan" data-ft-lq-aksi="urungkan"${jmlLq ? '' : ' disabled'}>${ikon('undo')}</button>
+        <button type="button" class="ft-pill" data-ft-lq-aksi="bersihkan"${jmlLq ? '' : ' disabled'}>${ikon('hapus')} (${jmlLq})</button>
+      </div>
+      <div class="ft-strip-chip">
+        ${[
+          { id: 'push',        label: 'Dorong' },
+          { id: 'bloat',       label: 'Kembung' },
+          { id: 'pinch',       label: 'Kecilkan' },
+          { id: 'reconstruct', label: 'Pulihkan' },
+        ].map(m => `<button type="button" class="ft-pill${lqMode === m.id ? ' on' : ''}" data-ft-lq-mode="${m.id}">${tr(m.label)}</button>`).join('')}
+      </div>
+      <div class="ft-grid-slider-2">
+        <label class="ft-mini-sl">
+          <span>${tr('Ukuran')} <b data-ft-val-lquk>${lqUk}%</b></span>
+          <input class="ft-slider" type="range" data-ft-lq-sl="ukuran" min="3" max="45" step="1" value="${lqUk}">
+        </label>
+        <label class="ft-mini-sl">
+          <span>${tr('Kekuatan')} <b data-ft-val-lqkuat>${lqKuat}%</b></span>
+          <input class="ft-slider" type="range" data-ft-lq-sl="kuat" min="10" max="100" step="1" value="${lqKuat}">
+        </label>
+      </div>
+      <small class="ft-kurva-tip">${tr(tipLq)}</small>
+    </div>`;
+  }
+
   const mode = ui.retouchMode || 'heal';
-  const jumlah = (resep.retouch || []).length;
   const siapSumber = !!ui.retouchPilihSumber;
+  const tipRt = {
+    heal:   'Ketuk atau sapu noda kecil di foto — tekstur sekitar otomatis menyatu halus.',
+    clone:  'Tetapkan titik sumber terlebih dulu, lalu sapu area yang ingin ditimpa.',
+    dodge:  'Sapu area wajah/objek untuk menerangkan sorotan & membentuk dimensi.',
+    burn:   'Sapu area bayangan untuk memperdalam kontras & drama lokal.',
+    skin:   'Sapu area kulit untuk menghaluskan tekstur tanpa mengaburkan mata/bibir.',
+    detail: 'Sapu mata, rambut, atau detail produk untuk menajamkan tekstur lokal.',
+    redeye: 'Ketuk tepat di pupil mata merah akibat flash untuk menetralkannya 1-ketuk.',
+  }[mode] || '';
 
   return `<div class="ft-panel-isi">
+    <div class="ft-submode-bar">
+      <button type="button" class="ft-pill on" data-ft-rt-sub="retouch">${tr('Retouch Pro')}</button>
+      <button type="button" class="ft-pill" data-ft-rt-sub="liquify">${tr('Liquify Warp')}</button>
+      <button type="button" class="ft-pill ft-pill-kanan" data-ft-rt-aksi="urungkan"${jmlRt ? '' : ' disabled'}>${ikon('undo')}</button>
+      <button type="button" class="ft-pill" data-ft-rt-aksi="bersihkan"${jmlRt ? '' : ' disabled'}>${ikon('hapus')} (${jmlRt})</button>
+    </div>
     <div class="ft-strip-chip">
       <button type="button" class="ft-pill${mode === 'heal' ? ' on' : ''}" data-ft-rt-mode="heal">${ikon('retouch')} ${tr('Spot Heal')}</button>
       <button type="button" class="ft-pill${mode === 'clone' ? ' on' : ''}" data-ft-rt-mode="clone">${ikon('target')} ${tr('Clone Stamp')}</button>
+      <button type="button" class="ft-pill${mode === 'dodge' ? ' on' : ''}" data-ft-rt-mode="dodge">${tr('Dodge')}</button>
+      <button type="button" class="ft-pill${mode === 'burn' ? ' on' : ''}" data-ft-rt-mode="burn">${tr('Burn')}</button>
+      <button type="button" class="ft-pill${mode === 'skin' ? ' on' : ''}" data-ft-rt-mode="skin">${tr('Soft Skin')}</button>
+      <button type="button" class="ft-pill${mode === 'detail' ? ' on' : ''}" data-ft-rt-mode="detail">${tr('Detail')}</button>
+      <button type="button" class="ft-pill${mode === 'redeye' ? ' on' : ''}" data-ft-rt-mode="redeye">${tr('Red-Eye')}</button>
       ${mode === 'clone' ? `<button type="button" class="ft-chip${siapSumber ? ' on' : ' ft-chip-aksen'}" data-ft-rt-aksi="pilih-sumber">
         ${ikon('target')} ${tr(siapSumber ? 'Ketuk foto utk sumber…' : 'Pilih Titik Sumber')}
       </button>` : ''}
-      <span class="ft-pemisah"></span>
-      <button type="button" class="ft-chip" data-ft-rt-aksi="urungkan"${jumlah ? '' : ' disabled'}>${ikon('undo')} ${tr('Hapus terakhir')}</button>
-      <button type="button" class="ft-chip ft-chip-bahaya" data-ft-rt-aksi="bersihkan"${jumlah ? '' : ' disabled'}>${ikon('hapus')} ${tr('Bersihkan')} (${jumlah})</button>
     </div>
 
     <div class="ft-grid-slider-3">
@@ -207,8 +311,6 @@ export function renderPanelRetouch(resep, ui) {
         <input class="ft-slider" type="range" data-ft-rt-sl="opasitas" min="15" max="100" step="1" value="${ui.retouchOpasitas ?? 100}">
       </label>
     </div>
-    <small class="ft-kurva-tip">${mode === 'heal'
-      ? tr('Ketuk atau sapu noda kecil di foto — tekstur sekitar otomatis menyatu halus.')
-      : tr('Tetapkan titik sumber terlebih dulu, lalu sapu area yang ingin ditimpa.')}</small>
+    <small class="ft-kurva-tip">${tr(tipRt)}</small>
   </div>`;
 }
