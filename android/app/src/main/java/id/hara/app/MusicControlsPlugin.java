@@ -281,23 +281,4 @@ public final class MusicControlsPlugin extends Plugin {
             call.reject("Kontrol media Android tidak dapat dihentikan", e);
         }
     }
-
-    @Override
-    protected void handleOnDestroy() {
-        try {
-            if (noisyReceiverRegistered && noisyReceiver != null) {
-                getContext().unregisterReceiver(noisyReceiver);
-                noisyReceiverRegistered = false;
-            }
-        } catch (Exception ignored) {}
-        try {
-            if (session != null) {
-                session.setActive(false);
-                session.release();
-                session = null;
-            }
-        } catch (Exception ignored) {}
-        if (activeInstance == this) activeInstance = null;
-        super.handleOnDestroy();
-    }
 }
