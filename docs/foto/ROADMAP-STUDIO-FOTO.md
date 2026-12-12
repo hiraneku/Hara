@@ -74,3 +74,33 @@ Dokumen rencana pengembangan modul **Studio Foto** (`docs/foto/`) — pengedit g
 | **F4.7** | **Watermark Preset Sekali Simpan** | Simpan nama/logo watermark favorit (posisi pojok atau pola miring transparan) untuk tempel 1-ketuk di editor & otomatis di Batch Edit. |
 | **F4.8** | **Ambil Foto dari Kamera & Info Foto / EXIF** | Tombol Kamera langsung di Beranda Studio Foto + panel Info Foto & EXIF (resolusi, rasio, kamera/ISO/tanggal JPEG) dengan konfirmasi bebas metadata GPS saat ekspor. |
 | **F4.9** | **Impor / Ekspor Preset Kustom (`.json`)** | Cadangkan dan bagikan preset kustom buatan pengguna antar perangkat dalam berkas `.json`. |
+
+---
+
+## Fase 5 — Ekspansi Koleksi Kreatif, Efek, & Alat Pro
+
+### Gelombang A — Filter Pro, Favorit, 3D LUT `.CUBE`, & 7 Bingkai Estetik *(Selesai)*
+
+| Kode | Fitur | Lingkup & Kriteria Selesai |
+|---|---|---|
+| **F5.1** | **45+ Preset Editorial, Film, Kuliner, Jalanan, Lanskap, & Artistik** | Memperluas 18 → 45 preset terkalibrasi (Kodak Portra 400, Gold 200, Cinestill 800T, Fuji Velvia, Ilford HP5, Tri-X 400, Kuliner, Jalanan/Malam, Lanskap, Duotone, Cyanotype, & Infrared Pink berbasis *channel-mix* & *duotone* nyata). |
+| **F5.2** | **Filter Favorit (Pin Bintang 1-Ketuk)** | Sematkan preset favorit dengan tombol bintang, filter grup *Favorit*, tersimpan permanen di perangkat. |
+| **F5.3** | **Impor 3D LUT `.CUBE` Standar Industri (100% Offline)** | Parser `.CUBE` (Adobe/DaVinci/Lightroom) dengan interpolasi trilinear 3D cepat, penyimpanan lokal hingga 12 LUT, grup khusus *LUT*, dan slider intensitas 0–100%. |
+| **F5.4** | **7 Bingkai Estetik Baru + Kustomisasi Pro** | Tambah **Kamera EXIF** (otomatis baca EXIF kamera/aperture/shutter/ISO ala Leica), **Roll Film 35mm** (sproket & nomor frame), **Instax Mini**, **Galeri Museum** (bevel ganda), **Majalah / Kartu Pos**, **Kartu Palet Warna** (ekstraksi 5 warna dominan + `#HEX` otomatis), dan **Scrapbook Washi Tape** — dilengkapi **Bayangan Jatuh**, **Garis Dalam**, dan **8 Latar Gradien Estetik**. |
+
+### Gelombang B — Efek Visual Kreatif, Stiker Vektor, & Templat Tipografi *(Direncanakan)*
+
+| Kode | Fitur | Ringkasan |
+|---|---|---|
+| **F5.5** | **Efek Optik & Artistik Lanjutan** | *CineBloom / Halation* (pendar cahaya lembut), *Debu & Goresan Film* prosedural, *Chromatic Aberration / RGB Split*, *Rainbow Flare* geser jari, *Color Pop* (1 warna hidup, sisanya B&W), *Mirror / Refleksi*, serta *Halftone / Pixel Art / Sketsa Pensil*. |
+| **F5.6** | **Stiker Vektor SVG Offline & Integrasi Hamoji** | Paket stiker vektor tajam (cuaca, travel, kilau, panah, stempel, gelembung komik) + tempel Hamoji Hara sebagai lapisan langsung di kanvas. |
+| **F5.7** | **Templat Teks 1-Ketuk, Teks Gradien, & Glassmorphism** | 10+ gaya tipografi siap pakai (Sampul Majalah, Kutipan, Tag Lokasi, Neon Glow, Teks Melengkung) serta latar kaca buram (*glass pill*). |
+
+### Gelombang C — Alat Utilitas Cerdas & Alur Kerja Pro *(Direncanakan)*
+
+| Kode | Fitur | Ringkasan |
+|---|---|---|
+| **F5.8** | **Perspektif Keystone & Mode Pindai Dokumen** | Koreksi perspektif 4-sudut + pindai kertas/papan tulis anti-bayangan langsung ke Catatan Hara + panduan komposisi *Golden Ratio / Fibonacci Spiral / Grid 4×4*. |
+| **F5.9** | **Photobooth Strip (4-Pose) & Freestyle Scrapbook Collage** | Template *Life4Cuts / Photobooth 4-pose* vertikal lengkap warna & teks, serta mode kolase bebas. |
+| **F5.10** | **Alat Cerdas Offline (Match Color, Pas Foto, Carousel, & Target KB)** | *Reinhard Color Transfer* (tiru mood warna foto referensi), *Chroma Key / Hapus Latar Seragam*, *Pembuat Pas Foto 3×4 / 4×6 + Lembar Cetak 4R*, *Carousel Splitter* 2–4 slide IG seamless, *A/B Snapshot*, dan ekspor kompresi otomatis target ukuran (KB). |
+

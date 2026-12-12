@@ -9,13 +9,14 @@
    - Plus: Render Kolase Multi-Foto (2–6 foto) & Ekspor Resolusi Penuh. */
 
 import {
-  HSL_SALURAN, FONT_TEKS,
+  HSL_SALURAN, FONT_TEKS, GRADIEN_BINGKAI,
   normalisasiResep, dimensiSetelahRotasi, skalaAutoLurus, dimensiOutput,
   gabungParameterEfektif, terapkanWarnaPiksel, hitungHistogram,
-  bangunLutGabunganKurva, hslKeRgb, hitungGeometriBingkai,
+  bangunLutGabunganKurva, hslKeRgb, hitungGeometriBingkai, ekstrakPaletWarna,
   maskerPunyaEdit, adaEfekAktif, adaWatermarkAktif, jepit,
-} from './logika.js?v=20261212064643';
-import { semuaPreset } from './preset.js?v=20261212064643';
+} from './logika.js?v=20261212072122';
+import { semuaPreset } from './preset.js?v=20261212072122';
+import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261212072122';
 
 export const MAKS_PREVIEW_SISI = 1440;
 export const MAKS_DRAFT_SISI = 640;
@@ -484,7 +485,8 @@ function parameterNol(p) {
     && !p.saturation && !p.clarity && !p.sharpen && !p.vignette && !p.grain && !p.fade
     && !p.tintBayangan[0] && !p.tintBayangan[1] && !p.tintBayangan[2]
     && !p.tintSorot[0] && !p.tintSorot[1] && !p.tintSorot[2]
-    && !p.kurvaAktif && !p.hslAktif && !p.gradingAktif;
+    && !p.kurvaAktif && !p.hslAktif && !p.gradingAktif
+    && !p.duotone && !p.channelMix;
 }
 
 function terapkanWarnaWebGL(kanvasSumber, param) {
@@ -873,7 +875,14 @@ function gambarLapisanTeks(kanvas, daftarTeks) {
   }
 }
 
-/* ── Tahap 5: Bingkai Estetik (Polos, Polaroid + Caption, Rasio Tanpa Potong, Latar Buram) ── */
+/* ── Tahap 5: Bingkai Estetik (13 Jenis Pro: Polos, Polaroid, Kamera EXIF, Film 35mm,
+   Instax Mini, Galeri Museum, Majalah, Kartu Palet Warna, Washi Tape, & 4 Rasio Sosial) ── */
+function lumWarnaHex(hex, defaultLum = 255) {
+  const s = String(hex || '').replace('#', '');
+  if (s.length < 6) return defaultLum;
+  return parseInt(s.slice(0, 2), 16) * 0.299 + parseInt(s.slice(2, 4), 16) * 0.587 + parseInt(s.slice(4, 6), 16) * 0.114;
+}
+
 function terapkanBingkai(kanvasFoto, bingkai) {
   if (!bingkai || bingkai.jenis === 'tanpa') return kanvasFoto;
   const g = hitungGeometriBingkai(kanvasFoto.width, kanvasFoto.height, bingkai);
@@ -883,8 +892,13 @@ function terapkanBingkai(kanvasFoto, bingkai) {
   const ctx = out.getContext('2d');
   if (!ctx) return kanvasFoto;
 
-  /* 1. Latar belakang: warna solid atau latar buram dari foto itu sendiri */
-  if (bingkai.latarBuram && bingkai.jenis !== 'polaroid') {
+  const jenis = bingkai.jenis;
+  const filmMode = jenis === 'film-35mm';
+  const warnaDasar = filmMode && bingkai.warna.toLowerCase() === '#ffffff' ? '#111214' : (bingkai.warna || '#ffffff');
+  const gradDef = bingkai.gradien ? GRADIEN_BINGKAI.find(x => x.id === bingkai.gradien) : null;
+
+  /* 1. Latar belakang: latar buram / gradien estetik / warna solid */
+  if (bingkai.latarBuram && jenis !== 'polaroid' && jenis !== 'instax-mini' && !filmMode) {
     const buram = buatKanvasSensor(kanvasFoto, 'sensor-blur', 85);
     const scale = Math.max(g.outW / buram.width, g.outH / buram.height);
     const dw = buram.width * scale;
@@ -892,36 +906,289 @@ function terapkanBingkai(kanvasFoto, bingkai) {
     ctx.drawImage(buram, (g.outW - dw) / 2, (g.outH - dh) / 2, dw, dh);
     ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
     ctx.fillRect(0, 0, g.outW, g.outH);
+  } else if (gradDef && !filmMode) {
+    const rad = ((gradDef.sudut || 135) * Math.PI) / 180;
+    const cx = g.outW / 2, cy = g.outH / 2;
+    const dx = Math.cos(rad) * g.outW * 0.6;
+    const dy = Math.sin(rad) * g.outH * 0.6;
+    const lg = ctx.createLinearGradient(cx - dx, cy - dy, cx + dx, cy + dy);
+    lg.addColorStop(0, gradDef.dari);
+    lg.addColorStop(1, gradDef.ke);
+    ctx.fillStyle = lg;
+    ctx.fillRect(0, 0, g.outW, g.outH);
   } else {
-    ctx.fillStyle = bingkai.warna || '#ffffff';
+    ctx.fillStyle = warnaDasar;
     ctx.fillRect(0, 0, g.outW, g.outH);
   }
 
-  /* 2. Gambar foto di tengah (dengan sudut melengkung opsional) */
+  /* Tentukan kecerahan latar agar teks & garis aksen selalu kontras */
+  const lumLatar = bingkai.latarBuram
+    ? 80
+    : (gradDef ? (lumWarnaHex(gradDef.dari) + lumWarnaHex(gradDef.ke)) * 0.5 : lumWarnaHex(warnaDasar));
+  const teksGelap = lumLatar > 135;
+  const warnaTeksUtama = teksGelap ? '#18181b' : '#f4f4f5';
+  const warnaTeksSub = teksGelap ? 'rgba(24,24,27,0.62)' : 'rgba(244,244,245,0.68)';
+
+  /* Efek tekstur kertas halus khusus Instax & Washi */
+  if (jenis === 'instax-mini' || jenis === 'washi') {
+    ctx.save();
+    ctx.fillStyle = teksGelap ? 'rgba(120,90,45,0.035)' : 'rgba(255,255,255,0.03)';
+    ctx.fillRect(0, 0, g.outW, g.outH);
+    ctx.restore();
+  }
+
+  /* 2. Bayangan jatuh 3D lembut (bila aktif atau bawaan Galeri Museum) */
+  const radSudut = bingkai.sudut > 0
+    ? Math.round((bingkai.sudut / 100) * Math.min(g.fw, g.fh) * 0.5)
+    : 0;
+  const kuatBay = bingkai.bayangan > 0 ? bingkai.bayangan : (jenis === 'galeri' ? 28 : 0);
+  if (kuatBay > 0 && !filmMode) {
+    ctx.save();
+    const sisi = Math.min(g.outW, g.outH);
+    ctx.shadowColor = `rgba(0, 0, 0, ${(0.12 + (kuatBay / 100) * 0.34).toFixed(3)})`;
+    ctx.shadowBlur = Math.max(8, Math.round(sisi * (0.015 + (kuatBay / 100) * 0.055)));
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = Math.max(3, Math.round(sisi * (0.006 + (kuatBay / 100) * 0.02)));
+    ctx.fillStyle = teksGelap ? '#ffffff' : '#111111';
+    if (radSudut > 0) {
+      gambarRectBulat(ctx, g.fx, g.fy, g.fw, g.fh, radSudut);
+      ctx.fill();
+    } else {
+      ctx.fillRect(g.fx, g.fy, g.fw, g.fh);
+    }
+    ctx.restore();
+  }
+
+  /* 3. Gambar foto di tengah (dengan sudut melengkung opsional) */
   ctx.save();
-  if (bingkai.sudut > 0) {
-    const rad = Math.round((bingkai.sudut / 100) * Math.min(g.fw, g.fh) * 0.5);
-    gambarRectBulat(ctx, g.fx, g.fy, g.fw, g.fh, rad);
+  if (radSudut > 0) {
+    gambarRectBulat(ctx, g.fx, g.fy, g.fw, g.fh, radSudut);
     ctx.clip();
   }
   ctx.drawImage(kanvasFoto, g.fx, g.fy, g.fw, g.fh);
   ctx.restore();
 
-  /* 3. Caption bawah khusus Polaroid */
-  if (bingkai.jenis === 'polaroid' && bingkai.teksBawah && bingkai.teksBawah.trim()) {
-    const px = Math.max(14, Math.round((g.ruangBawah || 60) * 0.34));
+  /* 4. Garis tepi dalam (Inner Border) atau Passe-Partout Galeri Museum */
+  if (bingkai.garisDalam || jenis === 'galeri' || jenis === 'instax-mini') {
+    ctx.save();
+    const lw = Math.max(1, Math.round(Math.min(g.outW, g.outH) * 0.0025));
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = teksGelap ? 'rgba(0, 0, 0, 0.16)' : 'rgba(255, 255, 255, 0.24)';
+    if (radSudut > 0) {
+      gambarRectBulat(ctx, g.fx, g.fy, g.fw, g.fh, radSudut);
+      ctx.stroke();
+    } else {
+      ctx.strokeRect(g.fx + lw * 0.5, g.fy + lw * 0.5, g.fw - lw, g.fh - lw);
+    }
+    /* Garis luar tipis passe-partout khusus Galeri */
+    if (jenis === 'galeri') {
+      const m = Math.max(6, Math.round(g.fx * 0.28));
+      ctx.strokeStyle = teksGelap ? 'rgba(0, 0, 0, 0.10)' : 'rgba(255, 255, 255, 0.14)';
+      ctx.strokeRect(m, m, g.outW - m * 2, g.outH - m * 2);
+    }
+    ctx.restore();
+  }
+
+  /* 5. Detail khusus tiap jenis bingkai */
+  const ruangBawah = g.ruangBawah || 60;
+
+  if (jenis === 'polaroid' && bingkai.teksBawah && bingkai.teksBawah.trim()) {
+    const px = Math.max(14, Math.round(ruangBawah * 0.34));
     ctx.save();
     ctx.font = `400 ${px}px "Instrument Serif", Georgia, serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    /* Kontras otomatis teks caption terhadap warna bingkai */
-    const hex = String(bingkai.warna || '#ffffff').replace('#', '');
-    const lum = hex.length >= 6
-      ? (parseInt(hex.slice(0, 2), 16) * 0.299 + parseInt(hex.slice(2, 4), 16) * 0.587 + parseInt(hex.slice(4, 6), 16) * 0.114)
-      : 255;
-    ctx.fillStyle = lum > 130 ? '#1f2937' : '#f3f4f6';
-    ctx.fillText(bingkai.teksBawah.trim(), g.outW / 2, g.fy + g.fh + (g.ruangBawah || 60) * 0.52);
+    ctx.fillStyle = warnaTeksUtama;
+    ctx.fillText(bingkai.teksBawah.trim(), g.outW / 2, g.fy + g.fh + ruangBawah * 0.52);
     ctx.restore();
+  } else if (jenis === 'instax-mini') {
+    const teksUtama = (bingkai.teksBawah || '').trim();
+    const teksTgl = (bingkai.teksSub || '').trim();
+    if (teksUtama) {
+      const px = Math.max(13, Math.round(ruangBawah * 0.28));
+      ctx.save();
+      ctx.font = `italic 400 ${px}px "Instrument Serif", Georgia, serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = warnaTeksUtama;
+      ctx.fillText(teksUtama, g.outW / 2, g.fy + g.fh + ruangBawah * 0.44);
+      ctx.restore();
+    }
+    if (teksTgl) {
+      const pxSub = Math.max(10, Math.round(ruangBawah * 0.14));
+      ctx.save();
+      ctx.font = `500 ${pxSub}px "JetBrains Mono", ui-monospace, monospace`;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = warnaTeksSub;
+      ctx.fillText(teksTgl, g.fx + g.fw, g.fy + g.fh + ruangBawah * 0.8);
+      ctx.restore();
+    }
+  } else if (jenis === 'exif-kamera') {
+    /* Gaya Leica / Fujifilm: nama kamera di kiri, garis aksen merah & detail lensa/ISO di kanan */
+    const judul = (bingkai.teksJudul || '').trim() || 'HARA CAMERA';
+    const sub = (bingkai.teksSub || '').trim() || '28mm · f/1.8 · 1/125s · ISO 100';
+    const cy = g.fy + g.fh + ruangBawah * 0.52;
+    const padX = Math.max(16, g.fx + Math.round(g.fw * 0.025));
+    const pxJudul = Math.max(13, Math.round(ruangBawah * 0.24));
+    const pxSub = Math.max(10, Math.round(ruangBawah * 0.165));
+
+    ctx.save();
+    /* Titik aksen merah Leica + nama kamera di kiri */
+    const dotR = Math.max(3, Math.round(pxJudul * 0.26));
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.arc(padX + dotR, cy, dotR, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.font = `700 ${pxJudul}px Inter, system-ui, sans-serif`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = warnaTeksUtama;
+    ctx.fillText(judul, padX + dotR * 3, cy);
+
+    /* Info parameter kamera di kanan */
+    ctx.font = `500 ${pxSub}px "JetBrains Mono", ui-monospace, monospace`;
+    ctx.textAlign = 'right';
+    ctx.fillStyle = warnaTeksSub;
+    ctx.fillText(sub, g.outW - padX, cy);
+    ctx.restore();
+  } else if (jenis === 'film-35mm') {
+    /* Lubang perforasi sproket 35mm di tepi atas & bawah + label film analog */
+    const pTepi = g.ruangAtas || Math.max(22, g.fy);
+    const holeH = Math.max(7, Math.round(pTepi * 0.42));
+    const holeW = Math.round(holeH * 0.72);
+    const step = Math.max(holeW + 8, Math.round(holeW * 2.15));
+    const jumlah = Math.max(4, Math.floor((g.outW - 12) / step));
+    const offsetX = Math.round((g.outW - (jumlah - 1) * step - holeW) / 2);
+    const radH = Math.max(2, Math.round(holeW * 0.24));
+
+    ctx.save();
+    ctx.fillStyle = teksGelap ? 'rgba(20,20,24,0.75)' : 'rgba(245,245,240,0.88)';
+    for (let i = 0; i < jumlah; i++) {
+      const hx = offsetX + i * step;
+      const yAtas = Math.round((pTepi - holeH) * 0.45);
+      const yBawah = g.fy + g.fh + Math.round((pTepi - holeH) * 0.55);
+      gambarRectBulat(ctx, hx, yAtas, holeW, holeH, radH);
+      ctx.fill();
+      gambarRectBulat(ctx, hx, yBawah, holeW, holeH, radH);
+      ctx.fill();
+    }
+
+    /* Teks kode film & nomor frame khas Kodak warna kuning-oranye */
+    const labelFilm = (bingkai.teksJudul || '').trim() || 'HARA PORTRA 400';
+    const noFrame = (bingkai.teksSub || '').trim() || '36A';
+    const pxFilm = Math.max(9, Math.round(pTepi * 0.2));
+    ctx.font = `700 ${pxFilm}px "JetBrains Mono", ui-monospace, monospace`;
+    ctx.fillStyle = '#f59e0b';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillText(labelFilm, Math.max(10, g.fx), g.fy + g.fh + pTepi * 0.22);
+    ctx.textAlign = 'right';
+    ctx.fillText(`▸ ${noFrame}`, g.outW - Math.max(10, g.fx), g.fy + g.fh + pTepi * 0.22);
+    ctx.restore();
+  } else if (jenis === 'majalah') {
+    const judul = (bingkai.teksJudul || '').trim() || 'HARA JOURNAL';
+    const sub = (bingkai.teksSub || '').trim() || 'VOL. 01 · ARCHIVE EDITION';
+    const pxJudul = Math.max(16, Math.round(ruangBawah * 0.34));
+    const pxSub = Math.max(10, Math.round(ruangBawah * 0.145));
+    const yJudul = g.fy + g.fh + ruangBawah * 0.38;
+    const yGaris = g.fy + g.fh + ruangBawah * 0.62;
+    const ySub = g.fy + g.fh + ruangBawah * 0.78;
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `400 ${pxJudul}px "Instrument Serif", Georgia, serif`;
+    ctx.fillStyle = warnaTeksUtama;
+    ctx.fillText(judul, g.outW / 2, yJudul);
+
+    ctx.strokeStyle = warnaTeksSub;
+    ctx.lineWidth = Math.max(1, Math.round(g.outW * 0.0018));
+    const halfLine = Math.min(g.fw * 0.14, 48);
+    ctx.beginPath();
+    ctx.moveTo(g.outW / 2 - halfLine, yGaris);
+    ctx.lineTo(g.outW / 2 + halfLine, yGaris);
+    ctx.stroke();
+
+    ctx.font = `600 ${pxSub}px Inter, system-ui, sans-serif`;
+    ctx.fillStyle = warnaTeksSub;
+    gambarTeksBerjarak(ctx, sub.toUpperCase(), g.outW / 2, ySub, Math.max(1.5, pxSub * 0.2), false);
+    ctx.restore();
+  } else if (jenis === 'palet-warna') {
+    /* Ekstrak 5 warna dominan dari foto secara real-time lalu tampilkan swatch + kode #HEX */
+    let palet = ['#264653', '#2A9D8F', '#E9C46A', '#F4A261', '#E76F51'];
+    try {
+      const fctx = kanvasFoto.getContext('2d', { willReadFrequently: true });
+      if (fctx) {
+        const rgba = fctx.getImageData(0, 0, kanvasFoto.width, kanvasFoto.height).data;
+        palet = ekstrakPaletWarna(rgba, 5);
+      }
+    } catch {}
+
+    const jml = palet.length;
+    const celah = Math.max(6, Math.round(g.fw * 0.022));
+    const swW = Math.max(16, Math.floor((g.fw - celah * (jml - 1)) / jml));
+    const swH = Math.max(16, Math.round(ruangBawah * 0.44));
+    const startX = g.fx + Math.round((g.fw - (swW * jml + celah * (jml - 1))) / 2);
+    const swY = g.fy + g.fh + Math.round(ruangBawah * 0.18);
+    const swRad = Math.max(4, Math.round(Math.min(swW, swH) * 0.18));
+    const pxHex = Math.max(9, Math.round(ruangBawah * 0.155));
+
+    ctx.save();
+    ctx.font = `600 ${pxHex}px "JetBrains Mono", ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    for (let i = 0; i < jml; i++) {
+      const x = startX + i * (swW + celah);
+      ctx.fillStyle = palet[i];
+      gambarRectBulat(ctx, x, swY, swW, swH, swRad);
+      ctx.fill();
+      ctx.strokeStyle = teksGelap ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.2)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = warnaTeksSub;
+      ctx.fillText(palet[i], x + swW / 2, swY + swH + Math.round(ruangBawah * 0.22));
+    }
+    ctx.restore();
+  } else if (jenis === 'washi') {
+    /* Dua selotip washi tape semi-transparan di sudut kiri-atas & kanan-atas foto */
+    const tapeW = Math.max(36, Math.round(g.fw * 0.22));
+    const tapeH = Math.max(12, Math.round(tapeW * 0.28));
+    const sudutTape = [
+      { cx: g.fx + tapeW * 0.28, cy: g.fy + tapeH * 0.1, rot: -0.58, warna: 'rgba(244, 162, 97, 0.52)' },
+      { cx: g.fx + g.fw - tapeW * 0.28, cy: g.fy + tapeH * 0.1, rot: 0.56, warna: 'rgba(138, 177, 125, 0.52)' },
+    ];
+    for (const tp of sudutTape) {
+      ctx.save();
+      ctx.translate(tp.cx, tp.cy);
+      ctx.rotate(tp.rot);
+      ctx.fillStyle = tp.warna;
+      ctx.fillRect(-tapeW / 2, -tapeH / 2, tapeW, tapeH);
+      /* Motif garis diagonal halus pada washi tape */
+      ctx.strokeStyle = 'rgba(255,255,255,0.38)';
+      ctx.lineWidth = Math.max(1, Math.round(tapeH * 0.08));
+      const jarakGaris = Math.max(6, Math.round(tapeH * 0.45));
+      for (let gx = -tapeW / 2 + 4; gx < tapeW / 2; gx += jarakGaris) {
+        ctx.beginPath();
+        ctx.moveTo(gx, -tapeH / 2);
+        ctx.lineTo(gx - tapeH * 0.35, tapeH / 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if (bingkai.teksBawah && bingkai.teksBawah.trim()) {
+      const px = Math.max(13, Math.round(ruangBawah * 0.34));
+      ctx.save();
+      ctx.font = `italic 400 ${px}px "Instrument Serif", Georgia, serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = warnaTeksUtama;
+      ctx.fillText(bingkai.teksBawah.trim(), g.outW / 2, g.fy + g.fh + ruangBawah * 0.54);
+      ctx.restore();
+    }
   }
 
   return out;
@@ -1608,7 +1875,8 @@ export function hitungKotakItem(kanvas, jenis, item) {
 export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
   if (!sumber || !targetCanvas) return { w: 0, h: 0, draft: false };
   const r = normalisasiResep(resep);
-  const beratCpu = r.masker.length > 0 || r.retouch.length > 0 || (r.efek.bokehJenis !== 'tanpa' && r.efek.bokehKuat > 0);
+  const beratCpu = r.masker.length > 0 || r.retouch.length > 0 || !!r.lutId
+    || (r.efek.bokehJenis !== 'tanpa' && r.efek.bokehKuat > 0);
   const pakaiDraft = !!(opsi.draft && (beratCpu || opsi.paksaDraft));
   const maksSisiEfektif = pakaiDraft
     ? (opsi.maksSisi ? Math.min(opsi.maksSisi, MAKS_DRAFT_SISI) : MAKS_DRAFT_SISI)
@@ -1629,8 +1897,9 @@ export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
     : gabungParameterEfektif(r, opsi.daftarPreset || semuaPreset());
 
   let hasil = geo;
+  const butuh2DKhusus = !!(param.duotone || param.channelMix);
   if (!opsi.tanpaWarna && !parameterNol(param)) {
-    const glOut = opsi.paksa2D ? null : terapkanWarnaWebGL(geo, param);
+    const glOut = (opsi.paksa2D || butuh2DKhusus) ? null : terapkanWarnaWebGL(geo, param);
     if (glOut) {
       const kerja = document.createElement('canvas');
       kerja.width = glOut.width;
@@ -1641,6 +1910,12 @@ export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
     } else {
       hasil = terapkanWarna2D(geo, param);
     }
+  }
+
+  /* F5.3: Terapkan 3D LUT (.CUBE) bila dipilih */
+  if (!opsi.tanpaWarna && r.lutId && r.lutIntensitas > 0) {
+    const lut = opsi.lutObj || ambilLut(r.lutId);
+    if (lut) terapkanLutKeKanvas(hasil, lut, r.lutIntensitas / 100);
   }
 
   /* Tahap Kreatif & Pro (Fase 2 + Fase 3 + Fase 4) dilewati saat Before/After Asli atau tab Potong */

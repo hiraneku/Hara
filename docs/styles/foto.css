@@ -1814,11 +1814,107 @@
 .ft-privasi-lencana strong { display: block; font-size: 12.5px; margin-bottom: 2px; color: #ecfdf5; }
 .ft-privasi-lencana p { margin: 0; font-size: 11.5px; line-height: 1.45; color: #d1fae5; }
 
+/* Fase 5A: Bintang Favorit Filter, 3D LUT .CUBE, Swatch Gradien & Input Ganda Bingkai */
+.ft-preset-fav {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(12, 14, 18, 0.62);
+  color: rgba(255, 255, 255, 0.72);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  z-index: 2;
+  transition: transform .12s ease, color .15s ease, background .15s ease;
+}
+.ft-preset-fav .ft-ico { width: 12px; height: 12px; }
+.ft-preset-fav.on { color: #fbbf24; background: rgba(12, 14, 18, 0.84); }
+.ft-preset-fav:active { transform: scale(0.9); }
+
+.ft-lut-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 0 4px;
+  scrollbar-width: none;
+}
+.ft-lut-strip::-webkit-scrollbar { display: none; }
+
+.ft-lut-kartu {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  background: var(--ft-panel-2, rgba(255,255,255,.06));
+  border: 1px solid var(--ft-border-strong, rgba(255,255,255,.14));
+  border-radius: 12px;
+  padding: 2px;
+}
+.ft-lut-kartu.on {
+  border-color: var(--ft-accent, #60a5fa);
+  background: rgba(96, 165, 250, 0.16);
+}
+.ft-lut-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  text-align: left;
+}
+.ft-lut-btn .ft-ico { width: 16px; height: 16px; opacity: 0.85; flex-shrink: 0; }
+.ft-lut-btn small { display: block; font-size: 10.5px; opacity: 0.65; }
+.ft-lut-x {
+  width: 24px;
+  height: 24px;
+  margin-right: 4px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255,255,255,.08);
+  color: inherit;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.ft-lut-x .ft-ico { width: 12px; height: 12px; }
+
+.ft-grad-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.24);
+  flex-shrink: 0;
+  cursor: pointer;
+  padding: 0;
+}
+.ft-grad-dot.on {
+  border-color: var(--ft-accent, #60a5fa);
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.35);
+}
+
+.ft-grid-input-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
 @media (max-width: 480px) {
   .ft-tombol-mini span { display: none; }
   .ft-kanvas { max-height: calc(100dvh - 56px - env(safe-area-inset-top, 0px) - 275px); }
   .ft-grid-slider-4 { grid-template-columns: repeat(2, 1fr); }
   .ft-grid-slider-3 { grid-template-columns: repeat(3, 1fr); gap: 6px 8px; }
+  .ft-grid-input-2 { grid-template-columns: 1fr; }
   .ft-kurva-layout { grid-template-columns: 152px 1fr; gap: 8px; }
   .ft-kurva-svg { height: 96px; }
 }

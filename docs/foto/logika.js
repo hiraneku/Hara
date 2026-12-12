@@ -66,13 +66,31 @@ export const FONT_TEKS = Object.freeze([
 ]);
 
 export const BINGKAI_JENIS = Object.freeze([
-  { id: 'tanpa',      label: 'Tanpa' },
-  { id: 'polos',      label: 'Polos' },
-  { id: 'polaroid',   label: 'Polaroid' },
-  { id: 'rasio-1:1',  label: 'Feed 1:1',   rasio: 1 },
-  { id: 'rasio-4:5',  label: 'Feed 4:5',   rasio: 4 / 5 },
-  { id: 'rasio-16:9', label: 'Layar 16:9', rasio: 16 / 9 },
-  { id: 'rasio-9:16', label: 'Story 9:16', rasio: 9 / 16 },
+  { id: 'tanpa',       label: 'Tanpa' },
+  { id: 'polos',       label: 'Polos' },
+  { id: 'polaroid',    label: 'Polaroid' },
+  { id: 'exif-kamera', label: 'Kamera EXIF' },
+  { id: 'film-35mm',   label: 'Film 35mm' },
+  { id: 'instax-mini', label: 'Instax Mini' },
+  { id: 'galeri',      label: 'Galeri' },
+  { id: 'majalah',     label: 'Majalah' },
+  { id: 'palet-warna', label: 'Palet Warna' },
+  { id: 'washi',       label: 'Washi Tape' },
+  { id: 'rasio-1:1',   label: 'Feed 1:1',   rasio: 1 },
+  { id: 'rasio-4:5',   label: 'Feed 4:5',   rasio: 4 / 5 },
+  { id: 'rasio-16:9',  label: 'Layar 16:9', rasio: 16 / 9 },
+  { id: 'rasio-9:16',  label: 'Story 9:16', rasio: 9 / 16 },
+]);
+
+export const GRADIEN_BINGKAI = Object.freeze([
+  { id: 'senja',    label: 'Senja',    dari: '#ff9a76', ke: '#6a4c93', sudut: 135 },
+  { id: 'samudra',  label: 'Samudra',  dari: '#2b5876', ke: '#4e4376', sudut: 135 },
+  { id: 'krem',     label: 'Krem',     dari: '#fbf6ee', ke: '#e7d9c4', sudut: 160 },
+  { id: 'lavendel', label: 'Lavendel', dari: '#d9c5f4', ke: '#f7d6e0', sudut: 135 },
+  { id: 'hutan',    label: 'Hutan',    dari: '#134e5e', ke: '#71b280', sudut: 135 },
+  { id: 'arang',    label: 'Arang',    dari: '#232526', ke: '#414345', sudut: 145 },
+  { id: 'mawar',    label: 'Mawar',    dari: '#f6d5f7', ke: '#fbe9d7', sudut: 135 },
+  { id: 'fajar',    label: 'Fajar',    dari: '#1d2b64', ke: '#f8cdda', sudut: 135 },
 ]);
 
 export const KURVA_PRESET = Object.freeze([
@@ -146,9 +164,14 @@ export function bingkaiAwal() {
     jenis: 'tanpa',
     tebal: 18,
     warna: '#ffffff',
+    gradien: '',
     latarBuram: false,
     sudut: 0,
+    bayangan: 0,
+    garisDalam: false,
     teksBawah: '',
+    teksJudul: '',
+    teksSub: '',
   };
 }
 
@@ -217,6 +240,8 @@ export function resepAwal() {
     fade: 0,
     presetId: 'asli',
     presetIntensitas: 100,
+    lutId: '',
+    lutIntensitas: 100,
     /* Fase 2 */
     kurva: kurvaAwal(),
     hsl: hslAwal(),
@@ -425,9 +450,14 @@ export function normalisasiBingkai(b) {
   d.jenis = BINGKAI_JENIS.some(x => x.id === b.jenis) ? b.jenis : 'tanpa';
   d.tebal = Math.round(jepit(b.tebal ?? 18, 0, 100));
   d.warna = typeof b.warna === 'string' && /^#[0-9a-f]{3,8}$/i.test(b.warna) ? b.warna : '#ffffff';
+  d.gradien = typeof b.gradien === 'string' && GRADIEN_BINGKAI.some(x => x.id === b.gradien) ? b.gradien : '';
   d.latarBuram = !!b.latarBuram;
   d.sudut = Math.round(jepit(b.sudut ?? 0, 0, 40));
+  d.bayangan = Math.round(jepit(b.bayangan ?? 0, 0, 100));
+  d.garisDalam = !!b.garisDalam;
   d.teksBawah = String(b.teksBawah || '').slice(0, 64);
+  d.teksJudul = String(b.teksJudul || '').slice(0, 48);
+  d.teksSub = String(b.teksSub || '').slice(0, 64);
   return d;
 }
 
@@ -640,6 +670,7 @@ export function ringkasResep(r) {
   let warna = 0;
   for (const k of KUNCI_ATUR) if (n[k] !== 0) warna++;
   if (n.presetId !== 'asli' && n.presetIntensitas > 0) warna++;
+  if (n.lutId && n.lutIntensitas > 0) warna++;
   if (adaKurvaAktif(n.kurva)) warna++;
   if (adaHslAktif(n.hsl)) warna++;
   if (adaGradingAktif(n.grading)) warna++;
@@ -676,6 +707,8 @@ export function normalisasiResep(masuk) {
     ? masuk.presetId.trim()
     : 'asli';
   dasar.presetIntensitas = Math.round(jepit(masuk.presetIntensitas ?? 100, 0, 100));
+  dasar.lutId = typeof masuk.lutId === 'string' ? masuk.lutId.trim().slice(0, 64) : '';
+  dasar.lutIntensitas = Math.round(jepit(masuk.lutIntensitas ?? 100, 0, 100));
   /* Fase 2 */
   dasar.kurva = normalisasiKurva(masuk.kurva);
   dasar.hsl = normalisasiHsl(masuk.hsl);
@@ -714,7 +747,7 @@ export function tabAktifBerisiEdit(r) {
     crop: n.rotasi !== 0 || n.lurus !== 0 || n.balikH || n.balikV ||
       n.perspektifH !== 0 || n.perspektifV !== 0 ||
       n.crop.x > 0.001 || n.crop.y > 0.001 || n.crop.w < 0.999 || n.crop.h < 0.999,
-    preset: n.presetId !== 'asli' && n.presetIntensitas > 0,
+    preset: (n.presetId !== 'asli' && n.presetIntensitas > 0) || !!(n.lutId && n.lutIntensitas > 0),
     cahaya: KUNCI_CAHAYA.some(k => n[k] !== 0),
     warna: KUNCI_WARNA.some(k => n[k] !== 0),
     hsl: adaHslAktif(n.hsl) || adaGradingAktif(n.grading),
@@ -745,6 +778,8 @@ export function resetBagianResep(r, tab) {
   } else if (tab === 'preset') {
     n.presetId = awal.presetId;
     n.presetIntensitas = awal.presetIntensitas;
+    n.lutId = awal.lutId;
+    n.lutIntensitas = awal.lutIntensitas;
   } else if (tab === 'cahaya') {
     for (const k of KUNCI_CAHAYA) n[k] = 0;
   } else if (tab === 'warna') {
@@ -831,6 +866,82 @@ export function hitungGeometriBingkai(fotoW, fotoH, bingkai) {
       fh,
       ruangBawah: pBawah,
     };
+  }
+  if (b.jenis === 'instax-mini') {
+    const pSamping = Math.max(14, Math.round(sisiMin * (0.055 + (b.tebal / 100) * 0.075)));
+    const pAtas = Math.round(pSamping * 1.15);
+    const pBawah = Math.round(pSamping * 3.6);
+    return {
+      outW: fw + pSamping * 2,
+      outH: fh + pAtas + pBawah,
+      fx: pSamping,
+      fy: pAtas,
+      fw,
+      fh,
+      ruangBawah: pBawah,
+    };
+  }
+  if (b.jenis === 'exif-kamera') {
+    const pSamping = Math.max(8, Math.round(sisiMin * (0.02 + (b.tebal / 100) * 0.06)));
+    const pBawah = Math.max(44, Math.round(sisiMin * (0.14 + (b.tebal / 100) * 0.05)));
+    return {
+      outW: fw + pSamping * 2,
+      outH: fh + pSamping + pBawah,
+      fx: pSamping,
+      fy: pSamping,
+      fw,
+      fh,
+      ruangBawah: pBawah,
+    };
+  }
+  if (b.jenis === 'film-35mm') {
+    const pTepi = Math.max(22, Math.round(sisiMin * (0.075 + (b.tebal / 100) * 0.06)));
+    const pSamping = Math.max(10, Math.round(pTepi * 0.48));
+    return {
+      outW: fw + pSamping * 2,
+      outH: fh + pTepi * 2,
+      fx: pSamping,
+      fy: pTepi,
+      fw,
+      fh,
+      ruangAtas: pTepi,
+      ruangBawah: pTepi,
+    };
+  }
+  if (b.jenis === 'galeri') {
+    const p = Math.max(20, Math.round(sisiMin * (0.09 + (b.tebal / 100) * 0.14)));
+    return { outW: fw + p * 2, outH: fh + p * 2, fx: p, fy: p, fw, fh, ruangBawah: p };
+  }
+  if (b.jenis === 'majalah') {
+    const pSamping = Math.max(16, Math.round(sisiMin * (0.05 + (b.tebal / 100) * 0.08)));
+    const pBawah = Math.max(58, Math.round(sisiMin * (0.18 + (b.tebal / 100) * 0.06)));
+    return {
+      outW: fw + pSamping * 2,
+      outH: fh + pSamping + pBawah,
+      fx: pSamping,
+      fy: pSamping,
+      fw,
+      fh,
+      ruangBawah: pBawah,
+    };
+  }
+  if (b.jenis === 'palet-warna') {
+    const pSamping = Math.max(12, Math.round(sisiMin * (0.035 + (b.tebal / 100) * 0.06)));
+    const pBawah = Math.max(56, Math.round(sisiMin * (0.18 + (b.tebal / 100) * 0.05)));
+    return {
+      outW: fw + pSamping * 2,
+      outH: fh + pSamping + pBawah,
+      fx: pSamping,
+      fy: pSamping,
+      fw,
+      fh,
+      ruangBawah: pBawah,
+    };
+  }
+  if (b.jenis === 'washi') {
+    const p = Math.max(18, Math.round(sisiMin * (0.07 + (b.tebal / 100) * 0.1)));
+    const pBawah = Math.round(p * 1.45);
+    return { outW: fw + p * 2, outH: fh + p + pBawah, fx: p, fy: p, fw, fh, ruangBawah: pBawah };
   }
   const def = BINGKAI_JENIS.find(x => x.id === b.jenis);
   const rasio = def?.rasio || 1;
@@ -1067,6 +1178,13 @@ export function gabungParameterEfektif(resep, daftarPreset = []) {
   hasil.hslAktif = adaHslAktif(n.hsl);
   hasil.grading = n.grading;
   hasil.gradingAktif = adaGradingAktif(n.grading);
+  /* Fase 5A: Duotone & Channel Mix (Infrared/Artistik) dari preset */
+  hasil.duotone = preset?.duotone && intensitas > 0
+    ? { gelap: preset.duotone.gelap, terang: preset.duotone.terang, kuat: intensitas }
+    : null;
+  hasil.channelMix = preset?.channelMix && intensitas > 0
+    ? { matriks: preset.channelMix, kuat: intensitas }
+    : null;
   return hasil;
 }
 
@@ -1186,7 +1304,87 @@ export function terapkanWarnaPiksel(r0, g0, b0, p, uvX = 0.5, uvY = 0.5, benih =
     r += n * gAmp; g += n * gAmp; b += n * gAmp;
   }
 
+  /* Fase 5A: Channel Mix (Infrared Pink / Aerochrome) */
+  if (p.channelMix && p.channelMix.kuat > 0) {
+    const m = p.channelMix.matriks;
+    const k = p.channelMix.kuat;
+    const mr = r * m[0] + g * m[1] + b * m[2];
+    const mg = r * m[3] + g * m[4] + b * m[5];
+    const mb = r * m[6] + g * m[7] + b * m[8];
+    r = r + (mr - r) * k;
+    g = g + (mg - g) * k;
+    b = b + (mb - b) * k;
+  }
+
+  /* Fase 5A: Duotone Artistik (Cyanotype, Duotone Senja, Duotone Mint, Sepia Kuno) */
+  if (p.duotone && p.duotone.kuat > 0) {
+    const l = jepit(0.2126 * r + 0.7152 * g + 0.0722 * b, 0, 1);
+    const gl = p.duotone.gelap;
+    const tr = p.duotone.terang;
+    const k = p.duotone.kuat;
+    const dr = gl[0] + (tr[0] - gl[0]) * l;
+    const dg = gl[1] + (tr[1] - gl[1]) * l;
+    const db = gl[2] + (tr[2] - gl[2]) * l;
+    r = r + (dr - r) * k;
+    g = g + (dg - g) * k;
+    b = b + (db - b) * k;
+  }
+
   return [jepit(r, 0, 1), jepit(g, 0, 1), jepit(b, 0, 1)];
+}
+
+/* F5.4: Ekstrak 5 warna dominan & beragam dari piksel foto (untuk Bingkai Kartu Palet Warna). */
+export function ekstrakPaletWarna(rgba, jumlah = 5) {
+  const n = Math.max(2, Math.min(8, Math.round(Number(jumlah) || 5)));
+  const fallback = ['#264653', '#2a9d8f', '#e9c46a', '#f4a261', '#e76f51'].slice(0, n);
+  if (!rgba || rgba.length < 4) return fallback;
+
+  /* Kuantisasi 4-bit per saluran (16×16×16 = 4096 ember) dengan sampling cepat */
+  const ember = new Map();
+  const totalPx = rgba.length >> 2;
+  const langkah = Math.max(1, Math.floor(totalPx / 2400)) * 4;
+
+  for (let i = 0; i < rgba.length; i += langkah) {
+    if (rgba[i + 3] < 128) continue;
+    const r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
+    const kunci = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
+    let e = ember.get(kunci);
+    if (!e) { e = { r: 0, g: 0, b: 0, c: 0 }; ember.set(kunci, e); }
+    e.r += r; e.g += g; e.b += b; e.c++;
+  }
+  if (!ember.size) return fallback;
+
+  /* Urutkan berdasarkan bobot frekuensi × sedikit preferensi saturasi agar warna estetik naik */
+  const kandidat = [];
+  for (const e of ember.values()) {
+    const r = Math.round(e.r / e.c);
+    const g = Math.round(e.g / e.c);
+    const b = Math.round(e.b / e.c);
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    const sat = mx > 0 ? (mx - mn) / mx : 0;
+    const skor = e.c * (1 + sat * 0.65);
+    kandidat.push({ r, g, b, skor });
+  }
+  kandidat.sort((a, b) => b.skor - a.skor);
+
+  const terpilih = [];
+  const jarak = (a, b) => Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
+
+  /* Pilih warna yang saling berbeda (jarak RGB >= 42, lalu longgarkan bila perlu) */
+  for (const ambang of [48, 28, 12, 0]) {
+    for (const k of kandidat) {
+      if (terpilih.length >= n) break;
+      if (terpilih.every(t => jarak(t, k) >= ambang)) terpilih.push(k);
+    }
+    if (terpilih.length >= n) break;
+  }
+
+  /* Urutkan dari gelap ke terang supaya tampilan palet rapi & harmonis */
+  terpilih.sort((a, b) => (a.r * 0.299 + a.g * 0.587 + a.b * 0.114) - (b.r * 0.299 + b.g * 0.587 + b.b * 0.114));
+  const keHex = c => '#' + [c.r, c.g, c.b].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+  const out = terpilih.map(keHex);
+  while (out.length < n) out.push(fallback[out.length % fallback.length]);
+  return out;
 }
 
 /* ── F2.6: Tata Letak Kolase Multi-Foto (2–6 foto, koordinat ternormalisasi 0..1) ── */

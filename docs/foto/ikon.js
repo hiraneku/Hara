@@ -63,6 +63,10 @@ const P = {
   watermark: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 15 3-6 2 4 2-3 3 5"/>',
   impor:     '<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 20h16"/>',
   perisai:   '<path d="M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3z"/><path d="m9 12 2 2 4-4"/>',
+  /* Fase 5A: Filter Favorit, 3D LUT .CUBE, & Bingkai Estetik */
+  bintang:      '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3z"/>',
+  bintangPenuh: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3z" fill="currentColor"/>',
+  lut:          '<path d="M12 3 3 7.5 12 12l9-4.5L12 3z"/><path d="M3 7.5v9L12 21l9-4.5v-9"/><path d="M12 12v9"/>',
 };
 
 export function ikon(nama, kelas = '') {

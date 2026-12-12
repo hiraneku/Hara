@@ -9,12 +9,12 @@
    - Undo/Redo 60 langkah, Salin/Tempel Resep, Reset, Ekspor Resolusi Penuh,
      & Integrasi 2-Arah dengan Catatan. */
 
-import { esc } from '../core/dom.js?v=20261212064643';
-import { t as tr } from '../core/i18n.js?v=20261212064643';
-import { toast } from '../core/toast.js?v=20261212064643';
-import { cur, kembali } from '../core/router.js?v=20261212064643';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212064643';
-import { simpanBlob } from '../core/blobs.js?v=20261212064643';
+import { esc } from '../core/dom.js?v=20261212072122';
+import { t as tr } from '../core/i18n.js?v=20261212072122';
+import { toast } from '../core/toast.js?v=20261212072122';
+import { cur, kembali } from '../core/router.js?v=20261212072122';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212072122';
+import { simpanBlob } from '../core/blobs.js?v=20261212072122';
 import {
   resepAwal, normalisasiResep, klonResep, adaPerubahanResep,
   RASIO_CROP, BATAS_ATUR, KURVA_PRESET, MAKS_TEKS, MAKS_GORESAN,
@@ -24,30 +24,32 @@ import {
   buatLapisanTeks, normalisasiTitikKurva,
   buatLapisanOverlay, buatMasker, buatGoresanRetouch, pilihOffsetHealOtomatis, ringkasResep,
   tabAktifBerisiEdit, resetBagianResep, hitungWhiteBalanceDariRgb,
-} from './logika.js?v=20261212064643';
+} from './logika.js?v=20261212072122';
 import {
   GRUP_PRESET, semuaPreset, hapusPresetKustom,
+  daftarFavoritPreset, toggleFavoritPreset,
   salinResep, ambilResepTersalin, adaResepTersalin,
   eksporPresetKustomJson, imporPresetKustomJson,
-} from './preset.js?v=20261212064643';
+} from './preset.js?v=20261212072122';
+import { daftarLut, simpanLutDariTeks, hapusLut } from './lut.js?v=20261212072122';
 import {
   muatGambarDariBlob, buatSumberPreview, renderKeKanvas, buatThumbDataUrl,
   ambilHistogramDariKanvas, muatOverlayDataUrl, hitungKotakItem, ambilSampelRgbDasar,
-} from './mesin.js?v=20261212064643';
-import { bacaExifDariBlob } from './exif.js?v=20261212064643';
-import * as P from './simpan.js?v=20261212064643';
-import { bukaDialogEkspor, bukaDialogSimpanPreset, tutupDialogFoto } from './panel-ekspor.js?v=20261212064643';
+} from './mesin.js?v=20261212072122';
+import { bacaExifDariBlob } from './exif.js?v=20261212072122';
+import * as P from './simpan.js?v=20261212072122';
+import { bukaDialogEkspor, bukaDialogSimpanPreset, tutupDialogFoto } from './panel-ekspor.js?v=20261212072122';
 import {
   renderPanelHsl, renderPanelKurva, bangunPathKurvaSvg,
   renderPanelTeks, renderPanelCoret, renderPanelBingkai,
-} from './panel-pro.js?v=20261212064643';
+} from './panel-pro.js?v=20261212072122';
 import {
   renderPanelLapisan, renderPanelMasker, renderPanelRetouch,
-} from './panel-fase3.js?v=20261212064643';
-import { renderPanelEfek, bukaDialogInfoFoto } from './panel-fase4.js?v=20261212064643';
-import { bukaDialogKolase } from './kolase.js?v=20261212064643';
-import { bukaDialogBatch } from './batch.js?v=20261212064643';
-import { ikon } from './ikon.js?v=20261212064643';
+} from './panel-fase3.js?v=20261212072122';
+import { renderPanelEfek, bukaDialogInfoFoto } from './panel-fase4.js?v=20261212072122';
+import { bukaDialogKolase } from './kolase.js?v=20261212072122';
+import { bukaDialogBatch } from './batch.js?v=20261212072122';
+import { ikon } from './ikon.js?v=20261212072122';
 
 /* 14 Tab Alat (Fase 1 + Fase 2 + Fase 3 + Fase 4) */
 const TAB_ALAT = [
@@ -683,30 +685,61 @@ function renderPanelPotong() {
 function renderPanelPreset() {
   const r = sesi.resep;
   const semua = semuaPreset();
-  const saring = grupPresetAktif === 'semua'
-    ? semua
-    : (grupPresetAktif === 'kustom'
-      ? semua.filter(p => p.kustom)
-      : [semua[0], ...semua.filter(p => p.grup === grupPresetAktif)]);
+  const favSet = new Set(daftarFavoritPreset());
+  const modeLut = grupPresetAktif === 'lut';
+  const daftarLutAktif = modeLut ? daftarLut() : [];
+
+  let saring = [];
+  if (!modeLut) {
+    if (grupPresetAktif === 'semua') {
+      /* Urutkan: Asli paling kiri, lalu preset Favorit, lalu sisanya */
+      const favItem = semua.filter(p => p.id !== 'asli' && favSet.has(p.id));
+      const lain = semua.filter(p => p.id !== 'asli' && !favSet.has(p.id));
+      saring = [semua[0], ...favItem, ...lain];
+    } else if (grupPresetAktif === 'favorit') {
+      saring = semua.filter(p => favSet.has(p.id));
+    } else if (grupPresetAktif === 'kustom') {
+      saring = semua.filter(p => p.kustom);
+    } else {
+      saring = [semua[0], ...semua.filter(p => p.grup === grupPresetAktif)];
+    }
+  }
+
   const pakaiPreset = r.presetId && r.presetId !== 'asli';
+  const pakaiLut = !!r.lutId;
 
   return `<div class="ft-panel-isi">
     <div class="ft-strip-chip ft-preset-grup-bar">
-      ${GRUP_PRESET.map(g => `<button type="button" class="ft-chip${grupPresetAktif === g.id ? ' on' : ''}" data-ft-preset-grup="${g.id}">${tr(g.label)}</button>`).join('')}
+      ${GRUP_PRESET.map(g => `<button type="button" class="ft-chip${grupPresetAktif === g.id ? ' on' : ''}" data-ft-preset-grup="${g.id}">${g.id === 'favorit' ? `${ikon('bintangPenuh')} ` : ''}${tr(g.label)}</button>`).join('')}
       <button type="button" class="ft-chip ft-chip-aksen" data-ft-aksi="simpan-preset">${ikon('tambah')} ${tr('Simpan')}</button>
+      <button type="button" class="ft-chip" data-ft-aksi="impor-lut" title="${tr('Impor 3D LUT (.CUBE)')}">${ikon('lut')} ${tr('Impor .CUBE')}</button>
       <button type="button" class="ft-chip" data-ft-aksi="ekspor-preset" title="${tr('Ekspor preset kustom (.json)')}">${ikon('ekspor')} ${tr('Ekspor')}</button>
       <button type="button" class="ft-chip" data-ft-aksi="impor-preset" title="${tr('Impor preset kustom (.json)')}">${ikon('impor')} ${tr('Impor')}</button>
     </div>
 
-    ${pakaiPreset ? `<div class="ft-intensitas-bar">
+    ${modeLut ? (pakaiLut ? `<div class="ft-intensitas-bar">
+      <span>${tr('Intensitas LUT')}</span>
+      <input class="ft-slider" type="range" data-ft-slider="lutIntensitas" min="0" max="100" step="1" value="${r.lutIntensitas}" aria-label="${tr('Intensitas LUT')}">
+      <strong data-ft-slider-val>${r.lutIntensitas}%</strong>
+    </div>` : '') : (pakaiPreset ? `<div class="ft-intensitas-bar">
       <span>${tr('Intensitas')}</span>
       <input class="ft-slider" type="range" data-ft-slider="presetIntensitas" min="0" max="100" step="1" value="${r.presetIntensitas}" aria-label="${tr('Intensitas filter')}">
       <strong data-ft-slider-val>${r.presetIntensitas}%</strong>
-    </div>` : ''}
+    </div>` : '')}
 
-    <div class="ft-preset-strip">
+    ${modeLut ? `<div class="ft-lut-strip">
+      <div class="ft-lut-kartu${!r.lutId ? ' on' : ''}">
+        <button type="button" class="ft-lut-btn" data-ft-lut="">${ikon('lut')}<span><b>${tr('Tanpa LUT')}</b><small>${tr('Warna normal')}</small></span></button>
+      </div>
+      ${daftarLutAktif.map(l => `<div class="ft-lut-kartu${r.lutId === l.id ? ' on' : ''}">
+        <button type="button" class="ft-lut-btn" data-ft-lut="${esc(l.id)}">${ikon('lut')}<span><b>${esc(l.nama)}</b><small>${l.ukuran}³ LUT</small></span></button>
+        <button type="button" class="ft-lut-x" data-ft-hapus-lut="${esc(l.id)}" aria-label="${tr('Hapus LUT')}">${ikon('tutup')}</button>
+      </div>`).join('')}
+      ${!daftarLutAktif.length ? `<p class="ft-kosong-mini">${tr('Belum ada 3D LUT. Ketuk Impor .CUBE untuk memuat LUT dari Lightroom/DaVinci.')}</p>` : ''}
+    </div>` : `<div class="ft-preset-strip">
       ${saring.length ? saring.map(p => {
         const aktif = r.presetId === p.id;
+        const fav = favSet.has(p.id);
         const cached = cacheThumbPreset.get(p.id) || '';
         return `<div class="ft-preset-item${aktif ? ' on' : ''}">
           <button type="button" class="ft-preset-btn" data-ft-preset="${esc(p.id)}" aria-pressed="${aktif}">
@@ -715,10 +748,13 @@ function renderPanelPreset() {
             </span>
             <span class="ft-preset-nama">${esc(p.kustom ? p.nama : tr(p.nama))}</span>
           </button>
+          ${p.id !== 'asli' ? `<button type="button" class="ft-preset-fav${fav ? ' on' : ''}" data-ft-fav-preset="${esc(p.id)}" aria-pressed="${fav}" aria-label="${tr(fav ? 'Hapus dari favorit' : 'Simpan ke favorit')}" title="${tr(fav ? 'Hapus dari favorit' : 'Simpan ke favorit')}">${ikon(fav ? 'bintangPenuh' : 'bintang')}</button>` : ''}
           ${p.kustom ? `<button type="button" class="ft-preset-x" data-ft-hapus-preset="${esc(p.id)}" aria-label="${tr('Hapus preset')}">${ikon('tutup')}</button>` : ''}
         </div>`;
-      }).join('') : `<p class="ft-kosong-mini">${tr('Belum ada preset kustom. Atur cahaya/warna lalu ketuk Simpan.')}</p>`}
-    </div>
+      }).join('') : `<p class="ft-kosong-mini">${grupPresetAktif === 'favorit'
+        ? tr('Belum ada filter favorit. Ketuk ikon bintang pada filter untuk menyematkannya.')
+        : tr('Belum ada preset kustom. Atur cahaya/warna lalu ketuk Simpan.')}</p>`}
+    </div>`}
   </div>`;
 }
 
@@ -881,6 +917,7 @@ export function fotoView() {
     <input type="file" id="ft-kamera-input" accept="image/*" capture="environment" hidden>
     <input type="file" id="ft-overlay-input" accept="image/*" hidden>
     <input type="file" id="ft-preset-import-input" accept=".json,application/json" hidden>
+    <input type="file" id="ft-lut-import-input" accept=".cube,.CUBE,text/plain" hidden>
     ${sesi ? renderEditorHtml() : renderBerandaHtml()}
   </div>`;
 }
@@ -891,7 +928,8 @@ function gambarUlangLayar() {
   const inputHtml = '<input type="file" id="ft-file-input" accept="image/*" hidden>'
     + '<input type="file" id="ft-kamera-input" accept="image/*" capture="environment" hidden>'
     + '<input type="file" id="ft-overlay-input" accept="image/*" hidden>'
-    + '<input type="file" id="ft-preset-import-input" accept=".json,application/json" hidden>';
+    + '<input type="file" id="ft-preset-import-input" accept=".json,application/json" hidden>'
+    + '<input type="file" id="ft-lut-import-input" accept=".cube,.CUBE,text/plain" hidden>';
   root.innerHTML = inputHtml + (sesi ? renderEditorHtml() : renderBerandaHtml());
   if (sesi) {
     terapkanTransformViewport();
@@ -1011,10 +1049,10 @@ async function simpanKeCatatanBaru(blob, namaFile) {
   try {
     const idBlob = 'ftimg_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
     await simpanBlob(idBlob, blob);
-    const { newNote, openNote } = await import('../notes/model.js?v=20261212064643');
-    const { state } = await import('../core/store.js?v=20261212064643');
-    const { save } = await import('../core/autosave.js?v=20261212064643');
-    const { makeBlock } = await import('../notes/note-model.js?v=20261212064643');
+    const { newNote, openNote } = await import('../notes/model.js?v=20261212072122');
+    const { state } = await import('../core/store.js?v=20261212072122');
+    const { save } = await import('../core/autosave.js?v=20261212072122');
+    const { makeBlock } = await import('../notes/note-model.js?v=20261212072122');
     const note = newNote();
     const n = state.notes.find(x => x.id === (note?.id || state.openId));
     if (n) {
@@ -1484,13 +1522,30 @@ function onClick(e) {
     return;
   }
 
-  /* ── Handler Fase 2: Bingkai Estetik ── */
+  /* ── Handler Fase 2 + Fase 5A: Bingkai Estetik ── */
   const bingkaiJenis = e.target.closest('[data-ft-bingkai-jenis]');
   if (bingkaiJenis && sesi) {
-    sesi.resep.bingkai.jenis = bingkaiJenis.dataset.ftBingkaiJenis;
-    if (sesi.resep.bingkai.jenis === 'polaroid') {
-      sesi.resep.bingkai.latarBuram = false;
-      if (sesi.resep.bingkai.tebal < 15) sesi.resep.bingkai.tebal = 28;
+    const jenisBaru = bingkaiJenis.dataset.ftBingkaiJenis;
+    const b = sesi.resep.bingkai;
+    b.jenis = jenisBaru;
+    if (jenisBaru === 'polaroid' || jenisBaru === 'instax-mini') {
+      b.latarBuram = false;
+      if (b.tebal < 15) b.tebal = 28;
+    } else if (jenisBaru === 'film-35mm') {
+      b.latarBuram = false;
+      b.gradien = '';
+      if (b.warna.toLowerCase() === '#ffffff') b.warna = '#111214';
+    } else if (jenisBaru === 'exif-kamera') {
+      /* Auto-isi metadata EXIF kamera & lensa bila tersedia */
+      const ex = sesi.exif;
+      if (ex && !b.teksJudul) {
+        const kam = [ex.merk, ex.model].filter(Boolean).join(' ').trim();
+        if (kam) b.teksJudul = kam.slice(0, 48);
+      }
+      if (ex && !b.teksSub) {
+        const det = [ex.fokal, ex.bukaan, ex.rana, ex.iso ? `ISO ${ex.iso}` : ''].filter(Boolean).join(' · ');
+        if (det) b.teksSub = det.slice(0, 64);
+      }
     }
     komitResep();
     gambarUlangPanelSaja();
@@ -1500,6 +1555,17 @@ function onClick(e) {
   const bingkaiWarna = e.target.closest('[data-ft-bingkai-warna]');
   if (bingkaiWarna && sesi) {
     sesi.resep.bingkai.warna = bingkaiWarna.dataset.ftBingkaiWarna;
+    sesi.resep.bingkai.gradien = '';
+    sesi.resep.bingkai.latarBuram = false;
+    komitResep();
+    gambarUlangPanelSaja();
+    jadwalkanRenderKanvas();
+    return;
+  }
+  const bingkaiGrad = e.target.closest('[data-ft-bingkai-gradien]');
+  if (bingkaiGrad && sesi) {
+    const idG = bingkaiGrad.dataset.ftBingkaiGradien;
+    sesi.resep.bingkai.gradien = sesi.resep.bingkai.gradien === idG ? '' : idG;
     sesi.resep.bingkai.latarBuram = false;
     komitResep();
     gambarUlangPanelSaja();
@@ -1508,6 +1574,14 @@ function onClick(e) {
   }
   if (e.target.closest('[data-ft-bingkai-buram]') && sesi) {
     sesi.resep.bingkai.latarBuram = !sesi.resep.bingkai.latarBuram;
+    if (sesi.resep.bingkai.latarBuram) sesi.resep.bingkai.gradien = '';
+    komitResep();
+    gambarUlangPanelSaja();
+    jadwalkanRenderKanvas();
+    return;
+  }
+  if (e.target.closest('[data-ft-bingkai-garis]') && sesi) {
+    sesi.resep.bingkai.garisDalam = !sesi.resep.bingkai.garisDalam;
     komitResep();
     gambarUlangPanelSaja();
     jadwalkanRenderKanvas();
@@ -1685,6 +1759,39 @@ function onClick(e) {
     return;
   }
 
+  const favPr = e.target.closest('[data-ft-fav-preset]');
+  if (favPr && sesi) {
+    const id = favPr.dataset.ftFavPreset;
+    const sekarangFav = toggleFavoritPreset(id);
+    toast(tr(sekarangFav ? 'Ditambahkan ke filter favorit' : 'Dihapus dari filter favorit'));
+    gambarUlangPanelSaja();
+    return;
+  }
+
+  const lutBtn = e.target.closest('[data-ft-lut]');
+  if (lutBtn && sesi) {
+    const id = lutBtn.dataset.ftLut || '';
+    sesi.resep.lutId = id;
+    if (id && sesi.resep.lutIntensitas === 0) sesi.resep.lutIntensitas = 100;
+    komitResep();
+    gambarUlangPanelSaja();
+    jadwalkanRenderKanvas();
+    return;
+  }
+
+  const hapusLutBtn = e.target.closest('[data-ft-hapus-lut]');
+  if (hapusLutBtn && sesi) {
+    const id = hapusLutBtn.dataset.ftHapusLut;
+    if (hapusLut(id)) {
+      if (sesi.resep.lutId === id) sesi.resep.lutId = '';
+      toast(tr('LUT dihapus'));
+      komitResep();
+      gambarUlangPanelSaja();
+      jadwalkanRenderKanvas();
+    }
+    return;
+  }
+
   const hapusPr = e.target.closest('[data-ft-hapus-preset]');
   if (hapusPr && sesi) {
     const id = hapusPr.dataset.ftHapusPreset;
@@ -1780,6 +1887,10 @@ function onClick(e) {
   }
   if (k === 'impor-preset') {
     document.getElementById('ft-preset-import-input')?.click();
+    return;
+  }
+  if (k === 'impor-lut') {
+    document.getElementById('ft-lut-import-input')?.click();
     return;
   }
   if (k === 'kolase') {
@@ -1929,8 +2040,9 @@ function onInput(e) {
     sesi.resep[k] = v;
     const labelVal = sl.closest('.ft-slider-grup, .ft-intensitas-bar')?.querySelector('[data-ft-slider-val]');
     if (labelVal) {
-      const unit = k === 'lurus' ? '°' : (k === 'presetIntensitas' ? '%' : '');
-      const tanda = (v > 0 && k !== 'presetIntensitas') ? '+' : '';
+      const adalahPersen = k === 'presetIntensitas' || k === 'lutIntensitas';
+      const unit = k === 'lurus' ? '°' : (adalahPersen ? '%' : '');
+      const tanda = (v > 0 && !adalahPersen) ? '+' : '';
       labelVal.textContent = `${tanda}${v}${unit}`;
     }
     const pill = document.querySelector(`[data-ft-param="${k}"], [data-ft-crop-sub="${k}"]`);
@@ -2039,6 +2151,7 @@ function onInput(e) {
   /* Input Bingkai */
   if (el?.matches?.('[data-ft-bingkai-warna-pick]')) {
     sesi.resep.bingkai.warna = el.value;
+    sesi.resep.bingkai.gradien = '';
     sesi.resep.bingkai.latarBuram = false;
     jadwalkanRenderKanvas();
     return;
@@ -2048,13 +2161,25 @@ function onInput(e) {
     const k = bingkaiSl.dataset.ftBingkaiSl;
     const v = Number(bingkaiSl.value) || 0;
     sesi.resep.bingkai[k] = v;
-    const b = document.querySelector(k === 'tebal' ? '[data-ft-val-btebal]' : '[data-ft-val-bsudut]');
+    const sel = k === 'tebal' ? '[data-ft-val-btebal]'
+      : (k === 'sudut' ? '[data-ft-val-bsudut]' : '[data-ft-val-bbay]');
+    const b = document.querySelector(sel);
     if (b) b.textContent = `${v}%`;
     jadwalkanRenderKanvas();
     return;
   }
   if (el?.matches?.('[data-ft-bingkai-teks]')) {
     sesi.resep.bingkai.teksBawah = el.value.slice(0, 64);
+    jadwalkanRenderKanvas();
+    return;
+  }
+  if (el?.matches?.('[data-ft-bingkai-judul]')) {
+    sesi.resep.bingkai.teksJudul = el.value.slice(0, 48);
+    jadwalkanRenderKanvas();
+    return;
+  }
+  if (el?.matches?.('[data-ft-bingkai-sub]')) {
+    sesi.resep.bingkai.teksSub = el.value.slice(0, 64);
     jadwalkanRenderKanvas();
     return;
   }
@@ -2200,6 +2325,37 @@ function onChange(e) {
     }
     return;
   }
+  if (e.target && e.target.id === 'ft-lut-import-input') {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) {
+      const baca = typeof file.text === 'function'
+        ? file.text()
+        : new Promise((res, rej) => {
+            const fr = new FileReader();
+            fr.onload = () => res(String(fr.result || ''));
+            fr.onerror = () => rej(fr.error);
+            fr.readAsText(file);
+          });
+      baca.then(txt => {
+        const hasil = simpanLutDariTeks(txt, file.name);
+        if (hasil.ok) {
+          grupPresetAktif = 'lut';
+          if (sesi) {
+            sesi.resep.lutId = hasil.lut.id;
+            sesi.resep.lutIntensitas = 100;
+            komitResep();
+            gambarUlangPanelSaja();
+            jadwalkanRenderKanvas();
+          }
+          toast(`${tr('3D LUT dimuat')}: ${hasil.lut.nama}`);
+        } else {
+          toast(tr(hasil.alasan || 'Gagal memuat berkas .CUBE'));
+        }
+      }).catch(() => toast(tr('Gagal memuat berkas .CUBE')));
+    }
+    return;
+  }
   if (e.target && e.target.id === 'ft-overlay-input' && sesi) {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -2221,7 +2377,7 @@ function onChange(e) {
     }
     return;
   }
-  if (sesi && e.target?.matches?.('[data-ft-slider], [data-ft-hsl], [data-ft-grading], [data-ft-teks-isi], [data-ft-teks-sl], [data-ft-teks-warna-pick], [data-ft-bingkai-sl], [data-ft-bingkai-teks], [data-ft-bingkai-warna-pick], [data-ft-lay-sl], [data-ft-msk-sl], [data-ft-efek-sl], [data-ft-efek-tgl-teks], [data-ft-wm-teks], [data-ft-wm-sl]')) {
+  if (sesi && e.target?.matches?.('[data-ft-slider], [data-ft-hsl], [data-ft-grading], [data-ft-teks-isi], [data-ft-teks-sl], [data-ft-teks-warna-pick], [data-ft-bingkai-sl], [data-ft-bingkai-teks], [data-ft-bingkai-judul], [data-ft-bingkai-sub], [data-ft-bingkai-warna-pick], [data-ft-lay-sl], [data-ft-msk-sl], [data-ft-efek-sl], [data-ft-efek-tgl-teks], [data-ft-wm-teks], [data-ft-wm-sl]')) {
     komitResep();
     if (lastRenderDraft) renderKanvasSekarang(false);
   }

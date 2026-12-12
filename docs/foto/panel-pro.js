@@ -5,13 +5,13 @@
    - F2.5: Coretan, Bentuk, & Sensor Privasi (Kuas, Panah, Kotak, Lingkaran, Mosaic, Blur)
    - F2.6: Bingkai Estetik (Polos, Polaroid + Caption, Feed 1:1/4:5/16:9/9:16, Latar Buram) */
 
-import { esc } from '../core/dom.js?v=20261212064643';
-import { t as tr } from '../core/i18n.js?v=20261212064643';
+import { esc } from '../core/dom.js?v=20261212072122';
+import { t as tr } from '../core/i18n.js?v=20261212072122';
 import {
-  HSL_SALURAN, FONT_TEKS, BINGKAI_JENIS, KURVA_PRESET,
+  HSL_SALURAN, FONT_TEKS, BINGKAI_JENIS, GRADIEN_BINGKAI, KURVA_PRESET,
   bangunLutKurva, warnaDariHue, kurvaAdalahIdentitas,
-} from './logika.js?v=20261212064643';
-import { ikon } from './ikon.js?v=20261212064643';
+} from './logika.js?v=20261212072122';
+import { ikon } from './ikon.js?v=20261212072122';
 
 const WARNA_CEPAT = ['#ffffff', '#0f1115', '#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899'];
 const WARNA_BINGKAI = ['#ffffff', '#0f1115', '#f5efe6', '#e5e7eb', '#1e293b', '#fef3c7'];
@@ -262,10 +262,48 @@ export function renderPanelCoret(resep, ui) {
   </div>`;
 }
 
-/* ── F2.6: Panel Bingkai Estetik ── */
+/* ── F2.6 + F5.4: Panel Bingkai Estetik (13 Jenis Pro + Gradien + Bayangan + Garis Dalam) ── */
 export function renderPanelBingkai(resep) {
   const b = resep.bingkai;
   const aktif = b.jenis !== 'tanpa';
+  const bolehBuram = b.jenis !== 'polaroid' && b.jenis !== 'instax-mini' && b.jenis !== 'film-35mm';
+  const bolehGradien = b.jenis !== 'film-35mm';
+
+  let blokTeks = '';
+  if (b.jenis === 'polaroid' || b.jenis === 'washi') {
+    blokTeks = `<input type="text" class="ft-input-mini" data-ft-bingkai-teks value="${esc(b.teksBawah)}" maxlength="64"
+      placeholder="${esc(tr('Tulis catatan kecil di bawah foto…'))}" aria-label="${tr('Caption Polaroid')}">`;
+  } else if (b.jenis === 'instax-mini') {
+    blokTeks = `<div class="ft-grid-input-2">
+      <input type="text" class="ft-input-mini" data-ft-bingkai-teks value="${esc(b.teksBawah)}" maxlength="64"
+        placeholder="${esc(tr('Tulis kenangan Instax…'))}" aria-label="${tr('Caption Instax')}">
+      <input type="text" class="ft-input-mini" data-ft-bingkai-sub value="${esc(b.teksSub)}" maxlength="32"
+        placeholder="${esc(tr('Tanggal (mis. 12.12.26)'))}" aria-label="${tr('Tanggal Instax')}">
+    </div>`;
+  } else if (b.jenis === 'exif-kamera') {
+    blokTeks = `<div class="ft-grid-input-2">
+      <input type="text" class="ft-input-mini" data-ft-bingkai-judul value="${esc(b.teksJudul)}" maxlength="48"
+        placeholder="${esc(tr('Nama kamera (otomatis EXIF)'))}" aria-label="${tr('Nama kamera')}">
+      <input type="text" class="ft-input-mini" data-ft-bingkai-sub value="${esc(b.teksSub)}" maxlength="64"
+        placeholder="${esc(tr('28mm · f/1.8 · 1/125s · ISO 100'))}" aria-label="${tr('Detail lensa EXIF')}">
+    </div>`;
+  } else if (b.jenis === 'film-35mm') {
+    blokTeks = `<div class="ft-grid-input-2">
+      <input type="text" class="ft-input-mini" data-ft-bingkai-judul value="${esc(b.teksJudul)}" maxlength="48"
+        placeholder="${esc(tr('Label film (mis. KODAK 400)'))}" aria-label="${tr('Label film')}">
+      <input type="text" class="ft-input-mini" data-ft-bingkai-sub value="${esc(b.teksSub)}" maxlength="16"
+        placeholder="${esc(tr('No. frame (mis. 36A)'))}" aria-label="${tr('Nomor frame')}">
+    </div>`;
+  } else if (b.jenis === 'majalah') {
+    blokTeks = `<div class="ft-grid-input-2">
+      <input type="text" class="ft-input-mini" data-ft-bingkai-judul value="${esc(b.teksJudul)}" maxlength="48"
+        placeholder="${esc(tr('Judul majalah / perjalanan…'))}" aria-label="${tr('Judul majalah')}">
+      <input type="text" class="ft-input-mini" data-ft-bingkai-sub value="${esc(b.teksSub)}" maxlength="64"
+        placeholder="${esc(tr('Lokasi atau edisi…'))}" aria-label="${tr('Subjudul majalah')}">
+    </div>`;
+  } else if (b.jenis === 'palet-warna') {
+    blokTeks = `<small class="ft-kurva-tip">${tr('5 warna dominan & kode #HEX diekstrak otomatis dari fotomu.')}</small>`;
+  }
 
   return `<div class="ft-panel-isi">
     <div class="ft-strip-chip">
@@ -273,24 +311,29 @@ export function renderPanelBingkai(resep) {
     </div>
 
     ${aktif ? `<div class="ft-strip-chip">
-      ${WARNA_BINGKAI.map(w => `<button type="button" class="ft-warna-dot${!b.latarBuram && b.warna.toLowerCase() === w ? ' on' : ''}" data-ft-bingkai-warna="${w}" style="background:${w}" aria-label="${w}"></button>`).join('')}
+      ${WARNA_BINGKAI.map(w => `<button type="button" class="ft-warna-dot${!b.latarBuram && !b.gradien && b.warna.toLowerCase() === w ? ' on' : ''}" data-ft-bingkai-warna="${w}" style="background:${w}" aria-label="${w}"></button>`).join('')}
       <input type="color" class="ft-color-pick" data-ft-bingkai-warna-pick value="${esc(b.warna)}" aria-label="${tr('Warna bingkai')}">
-      ${b.jenis !== 'polaroid' ? `<button type="button" class="ft-chip${b.latarBuram ? ' on' : ''}" data-ft-bingkai-buram>${tr('Latar buram')}</button>` : ''}
+      ${bolehGradien ? GRADIEN_BINGKAI.map(g => `<button type="button" class="ft-grad-dot${!b.latarBuram && b.gradien === g.id ? ' on' : ''}" data-ft-bingkai-gradien="${g.id}" style="background:linear-gradient(${g.sudut}deg,${g.dari},${g.ke})" title="${esc(tr(g.label))}" aria-label="${esc(tr(g.label))}"></button>`).join('') : ''}
+      ${bolehBuram ? `<button type="button" class="ft-chip${b.latarBuram ? ' on' : ''}" data-ft-bingkai-buram>${tr('Latar buram')}</button>` : ''}
+      <button type="button" class="ft-chip${b.garisDalam ? ' on' : ''}" data-ft-bingkai-garis>${tr('Garis dalam')}</button>
     </div>
 
-    <div class="ft-grid-slider-2">
+    <div class="ft-grid-slider-3">
       <label class="ft-mini-sl">
-        <span>${tr('Tebal bingkai')} <b data-ft-val-btebal>${b.tebal}%</b></span>
+        <span>${tr('Tebal')} <b data-ft-val-btebal>${b.tebal}%</b></span>
         <input class="ft-slider" type="range" data-ft-bingkai-sl="tebal" min="0" max="100" step="1" value="${b.tebal}">
       </label>
       <label class="ft-mini-sl">
-        <span>${tr('Sudut melengkung')} <b data-ft-val-bsudut>${b.sudut}%</b></span>
+        <span>${tr('Sudut')} <b data-ft-val-bsudut>${b.sudut}%</b></span>
         <input class="ft-slider" type="range" data-ft-bingkai-sl="sudut" min="0" max="40" step="1" value="${b.sudut}">
+      </label>
+      <label class="ft-mini-sl">
+        <span>${tr('Bayangan')} <b data-ft-val-bbay>${b.bayangan}%</b></span>
+        <input class="ft-slider" type="range" data-ft-bingkai-sl="bayangan" min="0" max="100" step="1" value="${b.bayangan}">
       </label>
     </div>
 
-    ${b.jenis === 'polaroid' ? `<input type="text" class="ft-input-mini" data-ft-bingkai-teks value="${esc(b.teksBawah)}" maxlength="64"
-      placeholder="${esc(tr('Tulis catatan kecil di bawah foto Polaroid…'))}" aria-label="${tr('Caption Polaroid')}">` : ''}
-    ` : `<small class="ft-kurva-tip">${tr('Pilih bingkai polos, Polaroid, atau rasio media sosial tanpa memotong foto.')}</small>`}
+    ${blokTeks}
+    ` : `<small class="ft-kurva-tip">${tr('Pilih bingkai polos, Polaroid, Kamera EXIF, Film 35mm, Instax, Palet Warna, atau rasio media sosial.')}</small>`}
   </div>`;
 }

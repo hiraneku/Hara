@@ -2,7 +2,7 @@
    pustaka lagu di localStorage. Pengaturan lain di masa depan cukup
    ditambahkan ke SET_AWAL dan ke daftar bagian di pengaturan.js. */
 
-import { normalisasiSet, SET_AWAL } from './logika.js?v=20261212064643';
+import { normalisasiSet, SET_AWAL } from './logika.js?v=20261212072122';
 
 const KUNCI = 'hara.v1.musik.set';
 
