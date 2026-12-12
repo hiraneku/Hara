@@ -15,31 +15,35 @@ import {
   bangunLutGabunganKurva, hslKeRgb, hitungGeometriBingkai, ekstrakPaletWarna,
   daftarSlotScrapbook, maskerPunyaEdit, adaEfekAktif, adaWatermarkAktif,
   adaKeystoneAktif, adaLensaAktif, jepit,
-} from './logika.js?v=20261212192415';
-import { semuaPreset } from './preset.js?v=20261212192415';
-import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261212192415';
+} from './logika.js?v=20261212193327';
+import { semuaPreset } from './preset.js?v=20261212193327';
+import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261212193327';
 import {
   hitungStatistikLab, terapkanMatchColorData, terapkanChromaKeyData,
   terapkanScanDokumenData, deteksiWarnaTepiHex, terapkanKeystoneKeKanvas,
-} from './alat-cerdas.js?v=20261212192415';
+} from './alat-cerdas.js?v=20261212193327';
 import {
   terapkanDehazeData, terapkanDenoiseBilateralData, terapkanSharpenProData,
   terapkanDistorsiLensaKeKanvas, terapkanDefringeData, terapkanOverlayClippingData,
   parseHexRgb, hitungBobotMaskerRentang, terapkanRetouchProData, terapkanLiquifyKeKanvas,
-} from './darkroom-pro.js?v=20261212192415';
+} from './darkroom-pro.js?v=20261212193327';
 import {
   adaMaskerLapisan, buatKanvasLapisanBermasker,
   adalahJenisMockup, gambarLatarMeshNoise, gambarMockupBingkai,
   gambarOutpaintFill, cariFontKustom,
-} from './desain-pro.js?v=20261212192415';
-import { gambarAnotasiModern } from './produksi-pro.js?v=20261212192415';
+} from './desain-pro.js?v=20261212193327';
+import { gambarAnotasiModern } from './produksi-pro.js?v=20261212193327';
 import {
   terapkanLatarAiSubjek, ambilBobotMaskerSubjek, gambarTeksDenganDepthSubjek,
-} from './ai-subjek.js?v=20261212192415';
-import { terapkanPotretAi } from './ai-wajah-objek.js?v=20261212192415';
+} from './ai-subjek.js?v=20261212193327';
+import { terapkanPotretAi } from './ai-wajah-objek.js?v=20261212193327';
 import {
   terapkanMagicEraserData, terapkanFotoMalamAi, terapkanRestorasiWajahAi,
-} from './ai-restorasi.js?v=20261212192415';
+} from './ai-restorasi.js?v=20261212193327';
+import {
+  ambilBobotMaskerLangit, terapkanDepth3dAi, terapkanLangitAi,
+  terapkanPewarnaBwAi, terapkanGayaIlustrasiAi,
+} from './ai-kreatif.js?v=20261212193327';
 
 export const MAKS_PREVIEW_SISI = 1440;
 export const MAKS_DRAFT_SISI = 640;
@@ -1511,7 +1515,7 @@ function bangunPetaKuasMasker(w, h, m) {
   return peta;
 }
 
-function terapkanMaskerSelektif(kanvas, daftarMasker, overlayMaskerId = '', aiSubjekMask = '') {
+function terapkanMaskerSelektif(kanvas, daftarMasker, overlayMaskerId = '', aiSubjekMask = '', aiLangitMask = '') {
   if (!Array.isArray(daftarMasker) || !daftarMasker.length) return;
   const perluKerja = daftarMasker.some(m => m && ((m.tampil && maskerPunyaEdit(m)) || m.id === overlayMaskerId));
   if (!perluKerja) return;
@@ -1532,8 +1536,8 @@ function terapkanMaskerSelektif(kanvas, daftarMasker, overlayMaskerId = '', aiSu
     const petaKuas = m.jenis === 'kuas' ? bangunPetaKuasMasker(w, h, m) : null;
     const petaSubjek = (m.jenis === 'subjek' || m.jenis === 'latar')
       ? ambilBobotMaskerSubjek(w, h, aiSubjekMask, m.jenis === 'latar', !!m.balik)
-      : null;
-    if ((m.jenis === 'subjek' || m.jenis === 'latar') && !petaSubjek) continue;
+      : (m.jenis === 'langit' ? ambilBobotMaskerLangit(w, h, aiLangitMask, !!m.balik) : null);
+    if ((m.jenis === 'subjek' || m.jenis === 'latar' || m.jenis === 'langit') && !petaSubjek) continue;
     const adalahRentang = m.jenis === 'luminance' || m.jenis === 'color';
     const rgbTarget = m.jenis === 'color' ? parseHexRgb(m.cTarget) : null;
     const paramLokal = adaEdit ? gabungParameterEfektif({
@@ -2338,13 +2342,17 @@ export function deteksiWarnaLatarDariKanvas(kanvas) {
 function terapkanEfekOptik(kanvas, efek) {
   if (!adaEfekAktif(efek)) return;
   terapkanFotoMalamAi(kanvas, efek.aiMalamKuat);
+  terapkanPewarnaBwAi(kanvas, efek.aiWarnaBwKuat);
   terapkanPotretAi(kanvas, efek);
   terapkanRestorasiWajahAi(kanvas, efek);
+  terapkanLangitAi(kanvas, efek);
   terapkanMatchColor(kanvas, efek);
   terapkanScanDokumen(kanvas, efek);
   terapkanCermin(kanvas, efek.cermin);
   terapkanColorPop(kanvas, efek);
   terapkanGayaArtistik(kanvas, efek);
+  terapkanGayaIlustrasiAi(kanvas, efek.aiIlustrasiJenis, efek.aiIlustrasiKuat);
+  terapkanDepth3dAi(kanvas, efek);
   terapkanBokehTiltShift(kanvas, efek);
   terapkanRgbSplit(kanvas, efek);
   terapkanCineBloom(kanvas, efek);
@@ -2597,7 +2605,7 @@ export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
 
   /* Tahap Kreatif & Pro (Fase 2 + Fase 3 + Fase 4 + Fase 6 AI) dilewati saat Before/After Asli atau tab Potong */
   if (!opsi.tanpaWarna && !opsi.abaikanCrop && !opsi.tanpaKreatif) {
-    if (r.masker.length) terapkanMaskerSelektif(hasil, r.masker, opsi.overlayMaskerId || '', r.efek?.aiSubjekMask || '');
+    if (r.masker.length) terapkanMaskerSelektif(hasil, r.masker, opsi.overlayMaskerId || '', r.efek?.aiSubjekMask || '', r.efek?.aiLangitMask || '');
     if (adaEfekAktif(r.efek)) terapkanEfekOptik(hasil, r.efek);
     if (r.lapisan.length) gambarLapisanOverlay(hasil, r.lapisan, opsi.onAssetSiap);
     if (r.goresan.length) gambarGoresan(hasil, r.goresan);

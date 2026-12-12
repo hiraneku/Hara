@@ -4,7 +4,7 @@
    - Disimpan permanen di IndexedDB terpisah (`hara-ai-models`) agar aman saat pembaruan OTA & 100% offline setelah unduhan pertama.
    - Manajemen RAM Android: maksimal 1 sesi inferensi ONNX aktif; otomatis dilepas (`release`) saat berpindah model. */
 
-import { t as tr } from '../core/i18n.js?v=20261212192415';
+import { t as tr } from '../core/i18n.js?v=20261212193327';
 
 const DB_NAMA = 'hara-ai-models';
 const DB_VERSI = 1;
@@ -125,20 +125,21 @@ export const KATALOG_AI_MODEL = Object.freeze([
   {
     id: 'depth-v2',
     batch: 4,
-    siap: false,
+    siap: true,
     nama: 'AI Kedalaman 3D (Depth Anything V2)',
     singkat: 'Depth 3D',
-    deskripsi: 'Lens Blur 3D realistis (ketuk titik fokus), Kabut 3D, & Depth Text untuk pemandangan.',
+    deskripsi: 'Lens Blur 3D realistis (atur titik fokus), Kabut 3D, & efek kedalaman pemandangan.',
     perkiraanMb: 25,
     inputSize: 518,
     urls: [
       'https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_quantized.onnx',
+      'https://hf-mirror.com/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_quantized.onnx',
     ],
   },
   {
     id: 'sky-seg',
     batch: 4,
-    siap: false,
+    siap: true,
     nama: 'AI Select Sky & Ganti Langit',
     singkat: 'Langit AI',
     deskripsi: 'Deteksi langit otomatis di sela pohon/gedung untuk Masker Langit & Ganti Langit.',
@@ -146,12 +147,13 @@ export const KATALOG_AI_MODEL = Object.freeze([
     inputSize: 384,
     urls: [
       'https://huggingface.co/onnx-community/sky-segmentation/resolve/main/onnx/model_quantized.onnx',
+      'https://hf-mirror.com/onnx-community/sky-segmentation/resolve/main/onnx/model_quantized.onnx',
     ],
   },
   {
     id: 'colorize-bw',
     batch: 4,
-    siap: false,
+    siap: true,
     nama: 'AI Pewarna Foto B&W (DDColor)',
     singkat: 'Warna B&W',
     deskripsi: 'Warnai ulang foto jadul hitam-putih menjadi berwarna alami 1-ketuk.',
@@ -159,12 +161,13 @@ export const KATALOG_AI_MODEL = Object.freeze([
     inputSize: 512,
     urls: [
       'https://huggingface.co/onnx-community/ddcolor/resolve/main/onnx/model_quantized.onnx',
+      'https://hf-mirror.com/onnx-community/ddcolor/resolve/main/onnx/model_quantized.onnx',
     ],
   },
   {
     id: 'anime-style',
     batch: 4,
-    siap: false,
+    siap: true,
     nama: 'AI Gaya Ilustrasi (AnimeGANv2)',
     singkat: 'Gaya AI',
     deskripsi: 'Ubah foto menjadi ilustrasi Anime, Ghibli, Sketsa Tinta, atau Lukisan Cat Minyak.',
@@ -172,6 +175,7 @@ export const KATALOG_AI_MODEL = Object.freeze([
     inputSize: 512,
     urls: [
       'https://huggingface.co/onnx-community/animegan-v2/resolve/main/onnx/model_quantized.onnx',
+      'https://hf-mirror.com/onnx-community/animegan-v2/resolve/main/onnx/model_quantized.onnx',
     ],
   },
 ]);

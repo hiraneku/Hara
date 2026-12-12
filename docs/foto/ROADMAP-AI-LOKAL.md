@@ -47,15 +47,15 @@ Dibagi menjadi **4 Batch** terstruktur agar setiap fitur matang, terintegrasi pe
 - **AI-7: AI Restorasi Wajah (`GFPGAN` / `CodeFormer` mini, ~30–45 MB):**
   - Memulihkan ketajaman mata, kulit, dan detail wajah pada foto buram/jadul/grup.
 
-### Batch 4 — Kedalaman 3D, Langit, Pewarnaan B&W, & Gaya Ilustrasi (`AI-8`–`AI-11`) *(Direncanakan)*
-- **AI-8: Peta Kedalaman 3D (`Depth Anything V2 Small` ONNX, ~25 MB):**
-  - **Lens Blur 3D Realistis** (ketuk titik fokus di kanvas → bokeh bertahap sesuai jarak), **Atmosfer Kabut 3D**, & **Depth Text 3D** untuk benda/pemandangan.
-- **AI-9: Select Sky & Sky Replacement (`Sky Segmentation` ONNX, ~10–15 MB):**
-  - **Auto Sky Mask** 1-ketuk di tab *Selektif* + **Ganti Langit** (Biru Cerah, Senja Emas, Awan Dramatis, Bintang Malam) + harmonisasi warna daratan.
-- **AI-10: AI Pewarna Foto Hitam-Putih (`DDColor` ONNX, ~20–35 MB):**
-  - Mewarnai ulang foto jadul hitam-putih menjadi berwarna alami 1-ketuk.
-- **AI-11: AI Gaya Artistik Nyata (`AnimeGANv2` / `CartoonGAN` ONNX, ~4–9 MB):**
-  - Mengubah foto menjadi ilustrasi **Anime**, **Ghibli**, **Sketsa Tinta**, & **Lukisan Cat Minyak** secara nyata.
+### Batch 4 — Kedalaman 3D, Langit, Pewarnaan B&W, & Gaya Ilustrasi (`AI-8`–`AI-11`) *(Selesai)*
+- **AI-8: Peta Kedalaman 3D (`Depth Anything V2 Small` ONNX + fallback perspektif/kontras — `docs/foto/ai-kreatif.js`):**
+  - **Lens Blur 3D Realistis** dengan slider **Titik Fokus** (`aiDepthFokus`) & **Atmosfer Kabut 3D** (`aiDepthKabut`).
+- **AI-9: Select Sky & Sky Replacement (`Sky Segmentation` ONNX + fallback Top-Flood Edge Barrier — `docs/foto/ai-kreatif.js`):**
+  - **Auto Sky Mask (`+ Langit AI`)** 1-ketuk di tab *Selektif* + **Ganti Langit** (`Biru Cerah`, `Senja Emas`, `Awan Dramatis`, `Bintang Malam`) + harmonisasi warna daratan.
+- **AI-10: AI Pewarna Foto Hitam-Putih (`DDColor` ONNX + Semantic Zone Colorization — `docs/foto/ai-kreatif.js`):**
+  - Slider **Warnai Foto B&W AI** non-destruktif di `Efek → Artistik` untuk menghidupkan warna foto lama 1-ketuk.
+- **AI-11: AI Gaya Artistik Nyata (`AnimeGANv2` ONNX + Cel-Shading / Pastel Ghibli / Color-Dodge Sketsa / Kuwahara Minyak — `docs/foto/ai-kreatif.js`):**
+  - Mengubah foto menjadi ilustrasi **Anime**, **Ghibli**, **Sketsa Tinta**, & **Cat Minyak** secara nyata di `Efek → Artistik`.
 
 ---
 

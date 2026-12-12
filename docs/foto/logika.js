@@ -402,6 +402,17 @@ export function efekAwal() {
     /* AI Batch 3: Foto Malam (Zero-DCE) & Restorasi Wajah */
     aiMalamKuat: 0,         /* 0..100 */
     aiRestorasiWajah: 0,    /* 0..100 */
+    /* AI Batch 4: Depth 3D, Select Sky, Pewarna B&W, & Gaya Ilustrasi */
+    aiDepthMask: '',
+    aiDepthBlur: 0,         /* 0..100 */
+    aiDepthFokus: 75,       /* 0..100 (100=depan/dekat, 0=belakang/jauh) */
+    aiDepthKabut: 0,        /* 0..100 */
+    aiLangitMask: '',
+    aiLangitPreset: 'asli', /* 'asli' | 'biru' | 'senja' | 'dramatis' | 'malam' */
+    aiLangitKuat: 85,       /* 10..100 */
+    aiWarnaBwKuat: 0,       /* 0..100 */
+    aiIlustrasiJenis: 'tanpa', /* 'tanpa' | 'anime' | 'ghibli' | 'sketsa' | 'minyak' */
+    aiIlustrasiKuat: 75,    /* 10..100 */
   };
 }
 
@@ -848,7 +859,7 @@ export function adaLapisanAktif(arr) {
 
 export function normalisasiSatuMasker(m, idx = 0) {
   const o = m && typeof m === 'object' ? m : {};
-  const jenisValid = ['linear', 'radial', 'kuas', 'luminance', 'color', 'subjek', 'latar'];
+  const jenisValid = ['linear', 'radial', 'kuas', 'luminance', 'color', 'subjek', 'latar', 'langit'];
   const jenis = jenisValid.includes(o.jenis) ? o.jenis : 'radial';
   const titik = Array.isArray(o.titik)
     ? o.titik
@@ -912,6 +923,7 @@ export function buatMasker(jenis = 'radial', opsi = {}) {
     color: 'Masker Warna',
     subjek: 'Subjek AI',
     latar: 'Latar AI',
+    langit: 'Langit AI',
   };
   return normalisasiSatuMasker({ nama: petaNama[jenis] || 'Gradien Radial', ...opsi, id, jenis });
 }
@@ -1074,6 +1086,17 @@ export function normalisasiEfek(e) {
   /* AI Batch 3 */
   d.aiMalamKuat = Math.round(jepit(e.aiMalamKuat ?? 0, 0, 100));
   d.aiRestorasiWajah = Math.round(jepit(e.aiRestorasiWajah ?? 0, 0, 100));
+  /* AI Batch 4 */
+  d.aiDepthMask = typeof e.aiDepthMask === 'string' && e.aiDepthMask.startsWith('hm1:') ? e.aiDepthMask : '';
+  d.aiDepthBlur = Math.round(jepit(e.aiDepthBlur ?? 0, 0, 100));
+  d.aiDepthFokus = Math.round(jepit(e.aiDepthFokus ?? 75, 0, 100));
+  d.aiDepthKabut = Math.round(jepit(e.aiDepthKabut ?? 0, 0, 100));
+  d.aiLangitMask = typeof e.aiLangitMask === 'string' && e.aiLangitMask.startsWith('hm1:') ? e.aiLangitMask : '';
+  d.aiLangitPreset = ['asli', 'biru', 'senja', 'dramatis', 'malam'].includes(e.aiLangitPreset) ? e.aiLangitPreset : 'asli';
+  d.aiLangitKuat = Math.round(jepit(e.aiLangitKuat ?? 85, 10, 100));
+  d.aiWarnaBwKuat = Math.round(jepit(e.aiWarnaBwKuat ?? 0, 0, 100));
+  d.aiIlustrasiJenis = ['tanpa', 'anime', 'ghibli', 'sketsa', 'minyak'].includes(e.aiIlustrasiJenis) ? e.aiIlustrasiJenis : 'tanpa';
+  d.aiIlustrasiKuat = Math.round(jepit(e.aiIlustrasiKuat ?? 75, 10, 100));
   return d;
 }
 
@@ -1096,7 +1119,11 @@ export function adaEfekAktif(e) {
     (!!n.aiKulitMask && n.aiSoftSkin > 0) ||
     (!!n.aiWajahMask && (n.aiTerangWajah !== 0 || n.aiRestorasiWajah > 0)) ||
     (!!n.aiRambutMask && n.aiRambutKuat > 0) ||
-    n.aiMalamKuat > 0;
+    n.aiMalamKuat > 0 ||
+    (!!n.aiDepthMask && (n.aiDepthBlur > 0 || n.aiDepthKabut > 0)) ||
+    (!!n.aiLangitMask && n.aiLangitPreset !== 'asli') ||
+    n.aiWarnaBwKuat > 0 ||
+    n.aiIlustrasiJenis !== 'tanpa';
 }
 
 export function normalisasiWatermark(w) {

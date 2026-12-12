@@ -9,12 +9,12 @@
    - Undo/Redo 60 langkah, Salin/Tempel Resep, Reset, Ekspor Resolusi Penuh,
      & Integrasi 2-Arah dengan Catatan. */
 
-import { esc } from '../core/dom.js?v=20261212192415';
-import { t as tr } from '../core/i18n.js?v=20261212192415';
-import { toast } from '../core/toast.js?v=20261212192415';
-import { cur, kembali } from '../core/router.js?v=20261212192415';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212192415';
-import { simpanBlob } from '../core/blobs.js?v=20261212192415';
+import { esc } from '../core/dom.js?v=20261212193327';
+import { t as tr } from '../core/i18n.js?v=20261212193327';
+import { toast } from '../core/toast.js?v=20261212193327';
+import { cur, kembali } from '../core/router.js?v=20261212193327';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261212193327';
+import { simpanBlob } from '../core/blobs.js?v=20261212193327';
 import {
   resepAwal, normalisasiResep, klonResep, adaPerubahanResep,
   keystoneAwal, adaKeystoneAktif, kalibrasiAwal, bwAwal, KALIBRASI_PRESET,
@@ -25,52 +25,53 @@ import {
   buatLapisanTeks, buatTeksDariTemplat, terapkanTemplatKeTeks, normalisasiTitikKurva,
   buatLapisanOverlay, buatMasker, buatGoresanRetouch, buatGoresanLiquify, pilihOffsetHealOtomatis, ringkasResep,
   tabAktifBerisiEdit, resetBagianResep, hitungWhiteBalanceDariRgb,
-} from './logika.js?v=20261212192415';
-import { ambilStikerDenganId } from './stiker.js?v=20261212192415';
+} from './logika.js?v=20261212193327';
+import { ambilStikerDenganId } from './stiker.js?v=20261212193327';
 import {
   GRUP_PRESET, semuaPreset, hapusPresetKustom,
   daftarFavoritPreset, toggleFavoritPreset,
   salinResep, ambilResepTersalin, adaResepTersalin,
   eksporPresetKustomJson, imporPresetKustomJson,
-} from './preset.js?v=20261212192415';
-import { daftarLut, simpanLutDariTeks, hapusLut } from './lut.js?v=20261212192415';
+} from './preset.js?v=20261212193327';
+import { daftarLut, simpanLutDariTeks, hapusLut } from './lut.js?v=20261212193327';
 import {
   muatGambarDariBlob, buatSumberPreview, renderKeKanvas, buatThumbDataUrl,
   ambilHistogramDariKanvas, muatOverlayDataUrl, hitungKotakItem, ambilSampelRgbDasar,
   hitungStatistikReferensiDariBlob, deteksiWarnaLatarDariKanvas,
-} from './mesin.js?v=20261212192415';
-import { bukaDialogPasFoto, bukaDialogCarousel } from './alat-cerdas.js?v=20261212192415';
-import { hitungParadeDanWaveform, rgbKeInfoWarna } from './darkroom-pro.js?v=20261212192415';
+} from './mesin.js?v=20261212193327';
+import { bukaDialogPasFoto, bukaDialogCarousel } from './alat-cerdas.js?v=20261212193327';
+import { hitungParadeDanWaveform, rgbKeInfoWarna } from './darkroom-pro.js?v=20261212193327';
 import {
   kanvasKeLokalLapisan, buatDataUrlBentukVektor, buatDataUrlQrCode,
   inisialisasiFontKustom, simpanFontKustom, ratakanItem6Arah, hitungSnapPosisi,
   adalahJenisMockup,
-} from './desain-pro.js?v=20261212192415';
+} from './desain-pro.js?v=20261212193327';
 import {
   nomorLangkahBerikutnya, deteksiSudutHorizon,
   bukaDialogStitcher, bukaDialogRiwayatSnapshot,
-} from './produksi-pro.js?v=20261212192415';
-import { bukaDialogPusatAi, buatOverlayProgresAi } from './ai-manajer.js?v=20261212192415';
-import { deteksiSubjekCerdas } from './ai-subjek.js?v=20261212192415';
+} from './produksi-pro.js?v=20261212193327';
+import { bukaDialogPusatAi, buatOverlayProgresAi } from './ai-manajer.js?v=20261212193327';
+import { deteksiSubjekCerdas } from './ai-subjek.js?v=20261212193327';
 import {
   deteksiWajahDanPotret, buatGoresanSensorWajah, deteksiTitikRedEyePadaWajah,
   deteksiObjekDanSmartCrop,
-} from './ai-wajah-objek.js?v=20261212192415';
-import { prosesMagicEraserAi, perbesarGambarAi } from './ai-restorasi.js?v=20261212192415';
-import { bacaExifDariBlob } from './exif.js?v=20261212192415';
-import * as P from './simpan.js?v=20261212192415';
-import { bukaDialogEkspor, bukaDialogSimpanPreset, tutupDialogFoto } from './panel-ekspor.js?v=20261212192415';
+} from './ai-wajah-objek.js?v=20261212193327';
+import { prosesMagicEraserAi, perbesarGambarAi } from './ai-restorasi.js?v=20261212193327';
+import { deteksiDepth3d, deteksiLangitAi } from './ai-kreatif.js?v=20261212193327';
+import { bacaExifDariBlob } from './exif.js?v=20261212193327';
+import * as P from './simpan.js?v=20261212193327';
+import { bukaDialogEkspor, bukaDialogSimpanPreset, tutupDialogFoto } from './panel-ekspor.js?v=20261212193327';
 import {
   renderPanelHsl, renderPanelKurva, bangunPathKurvaSvg,
   renderPanelTeks, renderPanelCoret, renderPanelBingkai,
-} from './panel-pro.js?v=20261212192415';
+} from './panel-pro.js?v=20261212193327';
 import {
   renderPanelLapisan, renderPanelMasker, renderPanelRetouch,
-} from './panel-fase3.js?v=20261212192415';
-import { renderPanelEfek, bukaDialogInfoFoto } from './panel-fase4.js?v=20261212192415';
-import { bukaDialogKolase } from './kolase.js?v=20261212192415';
-import { bukaDialogBatch } from './batch.js?v=20261212192415';
-import { ikon } from './ikon.js?v=20261212192415';
+} from './panel-fase3.js?v=20261212193327';
+import { renderPanelEfek, bukaDialogInfoFoto } from './panel-fase4.js?v=20261212193327';
+import { bukaDialogKolase } from './kolase.js?v=20261212193327';
+import { bukaDialogBatch } from './batch.js?v=20261212193327';
+import { ikon } from './ikon.js?v=20261212193327';
 
 /* 14 Tab Alat (Fase 1 + Fase 2 + Fase 3 + Fase 4) */
 const TAB_ALAT = [
@@ -785,6 +786,63 @@ async function pastikanPotretAi({ paksaUlang = false } = {}) {
   }
 }
 
+async function pastikanDepth3dAi({ paksaUlang = false } = {}) {
+  if (!sesi) return false;
+  if (sesi.resep.efek.aiDepthMask && !paksaUlang) return true;
+  if (aiSedangProses) return false;
+  aiSedangProses = true;
+  const prog = buatOverlayProgresAi(tr('Membuat peta kedalaman 3D AI...'));
+  try {
+    const sumber = document.createElement('canvas');
+    renderKeKanvas(sesi.preview || sesi.asli, sesi.resep, sumber, {
+      maksSisi: 768,
+      tanpaKreatif: true,
+      daftarPreset: semuaPreset(),
+    });
+    const hasil = await deteksiDepth3d(sumber, {
+      onProgress: p => prog.perbarui(p),
+      aiSubjekMask: sesi.resep.efek.aiSubjekMask || '',
+    });
+    if (!sesi || !hasil?.maskKompak) return false;
+    sesi.resep.efek.aiDepthMask = hasil.maskKompak;
+    toast(tr('Peta kedalaman 3D siap!'));
+    return true;
+  } catch {
+    toast(tr('Gagal membuat peta kedalaman 3D'));
+    return false;
+  } finally {
+    aiSedangProses = false;
+    prog.tutup();
+  }
+}
+
+async function pastikanLangitAi({ paksaUlang = false } = {}) {
+  if (!sesi) return false;
+  if (sesi.resep.efek.aiLangitMask && !paksaUlang) return true;
+  if (aiSedangProses) return false;
+  aiSedangProses = true;
+  const prog = buatOverlayProgresAi(tr('Mendeteksi langit AI...'));
+  try {
+    const sumber = document.createElement('canvas');
+    renderKeKanvas(sesi.preview || sesi.asli, sesi.resep, sumber, {
+      maksSisi: 768,
+      tanpaKreatif: true,
+      daftarPreset: semuaPreset(),
+    });
+    const hasil = await deteksiLangitAi(sumber, { onProgress: p => prog.perbarui(p) });
+    if (!sesi || !hasil?.maskKompak) return false;
+    sesi.resep.efek.aiLangitMask = hasil.maskKompak;
+    toast(tr('Area langit terdeteksi!'));
+    return true;
+  } catch {
+    toast(tr('Gagal mendeteksi langit'));
+    return false;
+  } finally {
+    aiSedangProses = false;
+    prog.tutup();
+  }
+}
+
 function perbaruiTombolRiwayat() {
   if (!sesi) return;
   const u = document.querySelector('[data-ft-aksi="undo"]');
@@ -1469,10 +1527,10 @@ async function simpanKeCatatanBaru(blob, namaFile) {
   try {
     const idBlob = 'ftimg_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
     await simpanBlob(idBlob, blob);
-    const { newNote, openNote } = await import('../notes/model.js?v=20261212192415');
-    const { state } = await import('../core/store.js?v=20261212192415');
-    const { save } = await import('../core/autosave.js?v=20261212192415');
-    const { makeBlock } = await import('../notes/note-model.js?v=20261212192415');
+    const { newNote, openNote } = await import('../notes/model.js?v=20261212193327');
+    const { state } = await import('../core/store.js?v=20261212193327');
+    const { save } = await import('../core/autosave.js?v=20261212193327');
+    const { makeBlock } = await import('../notes/note-model.js?v=20261212193327');
     const note = newNote();
     const n = state.notes.find(x => x.id === (note?.id || state.openId));
     if (n) {
@@ -1860,6 +1918,45 @@ function onClick(e) {
         toast(`${tr('Foto diperbesar')} ${faktor}× (${res.canvas.width}×${res.canvas.height})`);
       }, 'image/png');
     }).catch(() => toast(tr('Gagal memperbesar foto'))).finally(() => prog.tutup());
+    return;
+  }
+  /* ── AI Batch 4: Depth 3D, Langit AI, & Gaya Ilustrasi AI ── */
+  if (e.target.closest('[data-ft-ai-depth]') && sesi) {
+    pastikanDepth3dAi({ paksaUlang: !!sesi.resep.efek.aiDepthMask }).then(ok => {
+      if (!ok || !sesi) return;
+      if ((sesi.resep.efek.aiDepthBlur || 0) === 0 && (sesi.resep.efek.aiDepthKabut || 0) === 0) {
+        sesi.resep.efek.aiDepthBlur = 45;
+      }
+      komitResep(tr('Depth 3D AI'));
+      gambarUlangPanelSaja();
+      jadwalkanRenderKanvas();
+    });
+    return;
+  }
+  if (e.target.closest('[data-ft-ai-langit]') && sesi) {
+    pastikanLangitAi({ paksaUlang: !!sesi.resep.efek.aiLangitMask }).then(ok => {
+      if (!ok || !sesi) return;
+      if (sesi.resep.efek.aiLangitPreset === 'asli') sesi.resep.efek.aiLangitPreset = 'biru';
+      komitResep(tr('Langit AI'));
+      gambarUlangPanelSaja();
+      jadwalkanRenderKanvas();
+    });
+    return;
+  }
+  const aiLangitPresetBtn = e.target.closest('[data-ft-ai-langit-preset]');
+  if (aiLangitPresetBtn && sesi) {
+    sesi.resep.efek.aiLangitPreset = aiLangitPresetBtn.dataset.ftAiLangitPreset;
+    komitResep(tr('Langit AI'));
+    gambarUlangPanelSaja();
+    jadwalkanRenderKanvas();
+    return;
+  }
+  const aiIlusBtn = e.target.closest('[data-ft-ai-ilustrasi]');
+  if (aiIlusBtn && sesi) {
+    sesi.resep.efek.aiIlustrasiJenis = aiIlusBtn.dataset.ftAiIlustrasi;
+    komitResep(tr('Gaya Ilustrasi AI'));
+    gambarUlangPanelSaja();
+    jadwalkanRenderKanvas();
     return;
   }
   const efekChroma = e.target.closest('[data-ft-efek-chroma]');
@@ -2622,16 +2719,20 @@ function onClick(e) {
     const jenis = mskTambah.dataset.ftMskTambah;
     const tambahMaskerSekarang = () => {
       if (!sesi) return;
-      const baru = buatMasker(jenis, { exposure: jenis === 'linear' || jenis === 'latar' ? -25 : 20 });
+      const baru = buatMasker(jenis, { exposure: jenis === 'linear' || jenis === 'latar' || jenis === 'langit' ? -25 : 20 });
       sesi.resep.masker.push(baru);
       uiPro.maskerId = baru.id;
       uiPro.tampilOverlayMasker = true;
-      komitResep(tr(jenis === 'subjek' ? 'Subjek AI' : (jenis === 'latar' ? 'Latar AI' : 'Selektif')));
+      komitResep(tr(jenis === 'subjek' ? 'Subjek AI' : (jenis === 'latar' ? 'Latar AI' : (jenis === 'langit' ? 'Langit AI' : 'Selektif'))));
       gambarUlangPanelSaja();
       jadwalkanRenderKanvas();
     };
     if ((jenis === 'subjek' || jenis === 'latar') && !sesi.resep.efek.aiSubjekMask) {
       pastikanMaskerSubjekAi().then(ok => { if (ok) tambahMaskerSekarang(); });
+      return;
+    }
+    if (jenis === 'langit' && !sesi.resep.efek.aiLangitMask) {
+      pastikanLangitAi().then(ok => { if (ok) tambahMaskerSekarang(); });
       return;
     }
     tambahMaskerSekarang();
@@ -3693,6 +3794,12 @@ function onInput(e) {
       aiRambutKuat:    ['[data-ft-val-airambut]',  `${v}%`],
       aiMalamKuat:     ['[data-ft-val-aimalam]',   `${v}%`],
       aiRestorasiWajah:['[data-ft-val-airest]',    `${v}%`],
+      aiDepthBlur:     ['[data-ft-val-aidblur]',   `${v}%`],
+      aiDepthFokus:    ['[data-ft-val-aidfok]',    `${v}%`],
+      aiDepthKabut:    ['[data-ft-val-aidkab]',    `${v}%`],
+      aiLangitKuat:    ['[data-ft-val-ailangit]',  `${v}%`],
+      aiWarnaBwKuat:   ['[data-ft-val-aibw]',      `${v}%`],
+      aiIlustrasiKuat: ['[data-ft-val-aiilus]',    `${v}%`],
     };
     const entri = petaEfek[k];
     if (entri) { const b = document.querySelector(entri[0]); if (b) b.textContent = entri[1]; }

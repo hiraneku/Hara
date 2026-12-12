@@ -3,14 +3,15 @@
    - F4.7: Kartu Watermark Preset Sekali Simpan (1-ketuk & Pola Miring Transparan)
    - F4.8: Modal Info Foto & EXIF (Kamera, Lensa, ISO, Shutter, Tanggal, + Status Bersih GPS) */
 
-import { esc } from '../core/dom.js?v=20261212192415';
-import { t as tr } from '../core/i18n.js?v=20261212192415';
+import { esc } from '../core/dom.js?v=20261212193327';
+import { t as tr } from '../core/i18n.js?v=20261212193327';
 import {
   LEAK_PRESET, FLARE_PRESET, CERMIN_MODE, GAYA_ARTISTIK, WARNA_COLOR_POP,
   SCAN_DOKUMEN_MODE, GRADIEN_BINGKAI, dimensiOutput,
-} from './logika.js?v=20261212192415';
-import { tutupDialogFoto } from './panel-ekspor.js?v=20261212192415';
-import { ikon } from './ikon.js?v=20261212192415';
+} from './logika.js?v=20261212193327';
+import { LANGIT_PRESET, AI_ILUSTRASI_OPSI } from './ai-kreatif.js?v=20261212193327';
+import { tutupDialogFoto } from './panel-ekspor.js?v=20261212193327';
+import { ikon } from './ikon.js?v=20261212193327';
 
 const WARNA_TANGGAL = ['#ff7b29', '#ef4444', '#facc15', '#ffffff'];
 const WARNA_WM = ['#ffffff', '#000000', '#facc15', '#93c5fd'];
@@ -21,8 +22,8 @@ export function renderPanelEfek(resep, ui) {
   const sub = ui.efekSub || 'bokeh';
   const cahayaBerubah = (e.leakJenis !== 'tanpa' && e.leakKuat > 0) || e.bloomKuat > 0 || e.debuKuat > 0 || (e.flareJenis !== 'tanpa' && e.flareKuat > 0);
   const distorsiBerubah = e.rgbSplit > 0 || e.cermin !== 'tanpa';
-  const artistikBerubah = e.colorPopAktif || e.gayaJenis !== 'tanpa';
-  const cerdasBerubah = e.scanDokumen !== 'tanpa' || e.chromaAktif;
+  const artistikBerubah = e.colorPopAktif || e.gayaJenis !== 'tanpa' || e.aiIlustrasiJenis !== 'tanpa' || (e.aiWarnaBwKuat || 0) > 0;
+  const cerdasBerubah = e.scanDokumen !== 'tanpa' || e.chromaAktif || (!!e.aiSubjekMask && e.aiSubjekMode !== 'asli') || (e.aiMalamKuat || 0) > 0 || (!!e.aiDepthMask && ((e.aiDepthBlur || 0) > 0 || (e.aiDepthKabut || 0) > 0)) || (!!e.aiLangitMask && e.aiLangitPreset !== 'asli');
 
   const subNav = `<div class="ft-param-strip">
     <button type="button" class="ft-pill${sub === 'bokeh' ? ' on' : ''}${e.bokehJenis !== 'tanpa' && e.bokehKuat > 0 ? ' berubah' : ''}" data-ft-efek-sub="bokeh">${tr('Bokeh / Tilt-Shift')}</button>
@@ -131,6 +132,21 @@ export function renderPanelEfek(resep, ui) {
           <input class="ft-slider" type="range" data-ft-efek-sl="gayaKuat" min="10" max="100" step="1" value="${e.gayaKuat}">
         </label>` : ''}
       </div>` : `<small class="ft-kurva-tip">${tr('Aktifkan Color Pop agar hanya 1 warna tetap hidup, atau ubah foto jadi Pixel Art, Halftone, & Sketsa Pensil.')}</small>`}
+      <div class="ft-ai-blok">
+        <div class="ft-strip-chip">
+          ${AI_ILUSTRASI_OPSI.map(g => `<button type="button" class="ft-chip${e.aiIlustrasiJenis === g.id ? ' on' : ''}" data-ft-ai-ilustrasi="${g.id}">${tr(g.label)}</button>`).join('')}
+        </div>
+        <div class="ft-grid-slider-2">
+          ${e.aiIlustrasiJenis !== 'tanpa' ? `<label class="ft-mini-sl">
+            <span>${tr('Intensitas Ilustrasi AI')} <b data-ft-val-aiilus>${e.aiIlustrasiKuat}%</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="aiIlustrasiKuat" min="10" max="100" step="1" value="${e.aiIlustrasiKuat}">
+          </label>` : ''}
+          <label class="ft-mini-sl">
+            <span>${tr('Warnai Foto B&W AI')} <b data-ft-val-aibw>${e.aiWarnaBwKuat || 0}%</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="aiWarnaBwKuat" min="0" max="100" step="1" value="${e.aiWarnaBwKuat || 0}">
+          </label>
+        </div>
+      </div>
     </div>`;
   }
 
@@ -188,7 +204,33 @@ export function renderPanelEfek(resep, ui) {
         <div class="ft-strip-chip">
           <button type="button" class="ft-chip" data-ft-ai-upscale="2">${ikon('efek')} ${tr('Perbesar AI 2×')}</button>
           <button type="button" class="ft-chip" data-ft-ai-upscale="4">${ikon('efek')} ${tr('Perbesar AI 4×')}</button>
+          <button type="button" class="ft-chip${e.aiDepthMask ? ' on' : ''}" data-ft-ai-depth>${ikon('efek')} ${tr('Depth 3D AI')}</button>
+          <button type="button" class="ft-chip${e.aiLangitMask ? ' on' : ''}" data-ft-ai-langit>${ikon('efek')} ${tr('Langit AI')}</button>
         </div>
+        ${e.aiDepthMask ? `<div class="ft-grid-slider-3">
+          <label class="ft-mini-sl">
+            <span>${tr('Lens Blur 3D')} <b data-ft-val-aidblur>${e.aiDepthBlur || 0}%</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="aiDepthBlur" min="0" max="100" step="1" value="${e.aiDepthBlur || 0}">
+          </label>
+          <label class="ft-mini-sl">
+            <span>${tr('Titik Fokus')} <b data-ft-val-aidfok>${e.aiDepthFokus ?? 75}%</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="aiDepthFokus" min="0" max="100" step="1" value="${e.aiDepthFokus ?? 75}">
+          </label>
+          <label class="ft-mini-sl">
+            <span>${tr('Kabut 3D')} <b data-ft-val-aidkab>${e.aiDepthKabut || 0}%</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="aiDepthKabut" min="0" max="100" step="1" value="${e.aiDepthKabut || 0}">
+          </label>
+        </div>` : ''}
+        ${e.aiLangitMask ? `<div class="ft-strip-chip">
+          ${LANGIT_PRESET.map(p => `<button type="button" class="ft-chip${e.aiLangitPreset === p.id ? ' on' : ''}" data-ft-ai-langit-preset="${p.id}">${tr(p.label)}</button>`).join('')}
+        </div>
+        ${e.aiLangitPreset !== 'asli' ? `<div class="ft-slider-grup">
+          <div class="ft-slider-kepala">
+            <span class="ft-slider-nama">${tr('Kekuatan Langit')}</span>
+            <strong data-ft-val-ailangit>${e.aiLangitKuat ?? 85}%</strong>
+          </div>
+          <input class="ft-slider" type="range" data-ft-efek-sl="aiLangitKuat" min="10" max="100" step="1" value="${e.aiLangitKuat ?? 85}">
+        </div>` : ''}` : ''}
         <div class="ft-slider-grup">
           <div class="ft-slider-kepala">
             <span class="ft-slider-nama">${tr('AI Foto Malam (Zero-DCE)')}</span>
