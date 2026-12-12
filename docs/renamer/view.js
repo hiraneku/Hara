@@ -4,14 +4,14 @@
  * Desain bersih, proporsional, lurus (tidak miring), dan nyaman untuk jempol.
  */
 
-import { esc } from '../core/dom.js?v=20261212190821';
-import { t as tr } from '../core/i18n.js?v=20261212190821';
+import { esc } from '../core/dom.js?v=20261212191804';
+import { t as tr } from '../core/i18n.js?v=20261212191804';
 import {
   RULE_TYPES,
   RULE_METADATA,
   FILE_STATUS,
   formatFileSize,
-} from './model.js?v=20261212190821';
+} from './model.js?v=20261212191804';
 
 export function renderRuleInputs(rule) {
   const p = rule.params || {};

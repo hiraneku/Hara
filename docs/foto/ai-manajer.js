@@ -4,7 +4,7 @@
    - Disimpan permanen di IndexedDB terpisah (`hara-ai-models`) agar aman saat pembaruan OTA & 100% offline setelah unduhan pertama.
    - Manajemen RAM Android: maksimal 1 sesi inferensi ONNX aktif; otomatis dilepas (`release`) saat berpindah model. */
 
-import { t as tr } from '../core/i18n.js?v=20261212190821';
+import { t as tr } from '../core/i18n.js?v=20261212191804';
 
 const DB_NAMA = 'hara-ai-models';
 const DB_VERSI = 1;
@@ -41,27 +41,29 @@ export const KATALOG_AI_MODEL = Object.freeze([
   {
     id: 'face-portrait',
     batch: 2,
-    siap: false,
+    siap: true,
     nama: 'AI Wajah & Potret Multi-Bagian',
     singkat: 'Wajah AI',
-    deskripsi: 'Auto Sensor Wajah, Soft Skin khusus kulit, Terangkan Wajah, & ganti warna rambut/pakaian.',
+    deskripsi: 'Auto Sensor Wajah, Soft Skin khusus kulit, Terangkan Wajah, Auto Red-Eye, & ganti warna rambut.',
     perkiraanMb: 12,
-    inputSize: 256,
+    inputSize: 512,
     urls: [
-      'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite',
+      'https://huggingface.co/onnx-community/face-parsing/resolve/main/onnx/model_quantized.onnx',
+      'https://hf-mirror.com/onnx-community/face-parsing/resolve/main/onnx/model_quantized.onnx',
     ],
   },
   {
     id: 'smart-crop-obj',
     batch: 2,
-    siap: false,
+    siap: true,
     nama: 'AI Deteksi Objek & Smart Crop',
     singkat: 'Objek AI',
-    deskripsi: 'Kenali posisi subjek utama untuk Auto Smart Crop 1:1, 4:5, 9:16 tanpa memotong objek.',
+    deskripsi: 'Kenali posisi subjek utama untuk Auto Smart Crop 1:1, 4:5, 9:16, 16:9 tanpa memotong objek.',
     perkiraanMb: 6,
     inputSize: 320,
     urls: [
       'https://huggingface.co/Xenova/yolov8n/resolve/main/onnx/model_quantized.onnx',
+      'https://hf-mirror.com/Xenova/yolov8n/resolve/main/onnx/model_quantized.onnx',
     ],
   },
   {

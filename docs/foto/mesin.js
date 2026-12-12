@@ -15,27 +15,28 @@ import {
   bangunLutGabunganKurva, hslKeRgb, hitungGeometriBingkai, ekstrakPaletWarna,
   daftarSlotScrapbook, maskerPunyaEdit, adaEfekAktif, adaWatermarkAktif,
   adaKeystoneAktif, adaLensaAktif, jepit,
-} from './logika.js?v=20261212190821';
-import { semuaPreset } from './preset.js?v=20261212190821';
-import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261212190821';
+} from './logika.js?v=20261212191804';
+import { semuaPreset } from './preset.js?v=20261212191804';
+import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261212191804';
 import {
   hitungStatistikLab, terapkanMatchColorData, terapkanChromaKeyData,
   terapkanScanDokumenData, deteksiWarnaTepiHex, terapkanKeystoneKeKanvas,
-} from './alat-cerdas.js?v=20261212190821';
+} from './alat-cerdas.js?v=20261212191804';
 import {
   terapkanDehazeData, terapkanDenoiseBilateralData, terapkanSharpenProData,
   terapkanDistorsiLensaKeKanvas, terapkanDefringeData, terapkanOverlayClippingData,
   parseHexRgb, hitungBobotMaskerRentang, terapkanRetouchProData, terapkanLiquifyKeKanvas,
-} from './darkroom-pro.js?v=20261212190821';
+} from './darkroom-pro.js?v=20261212191804';
 import {
   adaMaskerLapisan, buatKanvasLapisanBermasker,
   adalahJenisMockup, gambarLatarMeshNoise, gambarMockupBingkai,
   gambarOutpaintFill, cariFontKustom,
-} from './desain-pro.js?v=20261212190821';
-import { gambarAnotasiModern } from './produksi-pro.js?v=20261212190821';
+} from './desain-pro.js?v=20261212191804';
+import { gambarAnotasiModern } from './produksi-pro.js?v=20261212191804';
 import {
   terapkanLatarAiSubjek, ambilBobotMaskerSubjek, gambarTeksDenganDepthSubjek,
-} from './ai-subjek.js?v=20261212190821';
+} from './ai-subjek.js?v=20261212191804';
+import { terapkanPotretAi } from './ai-wajah-objek.js?v=20261212191804';
 
 export const MAKS_PREVIEW_SISI = 1440;
 export const MAKS_DRAFT_SISI = 640;
@@ -2327,6 +2328,7 @@ export function deteksiWarnaLatarDariKanvas(kanvas) {
 
 function terapkanEfekOptik(kanvas, efek) {
   if (!adaEfekAktif(efek)) return;
+  terapkanPotretAi(kanvas, efek);
   terapkanMatchColor(kanvas, efek);
   terapkanScanDokumen(kanvas, efek);
   terapkanCermin(kanvas, efek.cermin);

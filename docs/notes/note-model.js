@@ -28,13 +28,13 @@
    reference, undo per-blok, dan sinkronisasi nanti bisa diandalkan. */
 
 /* ── jenis blok yang dikenal ── */
-import { t as tr } from '../core/i18n.js?v=20261212190821';
-import { ukuranTerbaca } from '../core/blobs.js?v=20261212190821';
-import { hitungTabel, lolosSaring, ambilKeadaanTabel, adalahRumus } from './tabel-rumus.js?v=20261212190821';
-import { adalahPdf } from './pdf/logika.js?v=20261212190821';
-import { tautanAman } from './url-aman.js?v=20261212190821';
-import { bersihKutipan, escHtml } from './tautan-murni.js?v=20261212190821';
-import { bersihkanHtmlBlok, PERLU_SARING } from './html-aman.js?v=20261212190821';
+import { t as tr } from '../core/i18n.js?v=20261212191804';
+import { ukuranTerbaca } from '../core/blobs.js?v=20261212191804';
+import { hitungTabel, lolosSaring, ambilKeadaanTabel, adalahRumus } from './tabel-rumus.js?v=20261212191804';
+import { adalahPdf } from './pdf/logika.js?v=20261212191804';
+import { tautanAman } from './url-aman.js?v=20261212191804';
+import { bersihKutipan, escHtml } from './tautan-murni.js?v=20261212191804';
+import { bersihkanHtmlBlok, PERLU_SARING } from './html-aman.js?v=20261212191804';
 
 export const BLOCK_TYPES = [
   'paragraph',

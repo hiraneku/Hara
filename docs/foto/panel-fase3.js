@@ -3,14 +3,14 @@
    - F3.2: Selective Edit & Masking (Gradien Linear, Radial, Kuas Masker + 7 Parameter Lokal)
    - F3.3: Retouch Lokal (Spot Healing otomatis & Clone Stamp dengan titik sumber) */
 
-import { esc } from '../core/dom.js?v=20261212190821';
-import { t as tr } from '../core/i18n.js?v=20261212190821';
-import { BLEND_MODES, MASKER_PARAM } from './logika.js?v=20261212190821';
-import { muatWatermarkTersimpan } from './simpan.js?v=20261212190821';
-import { renderKartuWatermark } from './panel-fase4.js?v=20261212190821';
-import { KATEGORI_STIKER, STIKER_BAWAAN, WARNA_STIKER_HAMOJI, daftarStikerHamoji } from './stiker.js?v=20261212190821';
-import { LAYER_MASK_JENIS, BENTUK_VEKTOR } from './desain-pro.js?v=20261212190821';
-import { ikon } from './ikon.js?v=20261212190821';
+import { esc } from '../core/dom.js?v=20261212191804';
+import { t as tr } from '../core/i18n.js?v=20261212191804';
+import { BLEND_MODES, MASKER_PARAM } from './logika.js?v=20261212191804';
+import { muatWatermarkTersimpan } from './simpan.js?v=20261212191804';
+import { renderKartuWatermark } from './panel-fase4.js?v=20261212191804';
+import { KATEGORI_STIKER, STIKER_BAWAAN, WARNA_STIKER_HAMOJI, daftarStikerHamoji } from './stiker.js?v=20261212191804';
+import { LAYER_MASK_JENIS, BENTUK_VEKTOR } from './desain-pro.js?v=20261212191804';
+import { ikon } from './ikon.js?v=20261212191804';
 
 const RATA_6_OPSI = [
   { id: 'kiri',     label: 'Kiri' },
@@ -331,11 +331,49 @@ export function renderPanelMasker(resep, ui) {
   </div>`;
 }
 
-/* ── F3.3, F6.8, & F6.9: Panel Retouch Pro (7 Kuas) & Liquify Warp ── */
+/* ── F3.3, F6.8, F6.9, & AI Batch 2: Panel Retouch Pro, Liquify Warp, & Wajah AI ── */
 export function renderPanelRetouch(resep, ui) {
-  const sub = ui.retouchSub || 'retouch'; /* 'retouch' | 'liquify' */
+  const sub = ui.retouchSub || 'retouch'; /* 'retouch' | 'liquify' | 'wajah-ai' */
   const jmlRt = (resep.retouch || []).length;
   const jmlLq = (resep.liquify || []).length;
+
+  if (sub === 'wajah-ai') {
+    const e = resep.efek || {};
+    const adaMaskWajah = !!(e.aiKulitMask || e.aiWajahMask || e.aiRambutMask);
+    const warnaRambutCepat = ['#4a2511', '#92400e', '#b91c1c', '#7c3aed', '#2563eb', '#e11d48', '#d4d4d8'];
+    return `<div class="ft-panel-isi">
+      <div class="ft-submode-bar">
+        <button type="button" class="ft-pill" data-ft-rt-sub="retouch">${tr('Retouch Pro')}</button>
+        <button type="button" class="ft-pill" data-ft-rt-sub="liquify">${tr('Liquify Warp')}</button>
+        <button type="button" class="ft-pill on" data-ft-rt-sub="wajah-ai">${tr('Wajah AI')}</button>
+        ${adaMaskWajah ? `<button type="button" class="ft-pill ft-pill-kanan" data-ft-ai-potret="reset">${tr('Reset AI')}</button>` : ''}
+      </div>
+      <div class="ft-strip-chip">
+        <button type="button" class="ft-chip ft-chip-aksen${adaMaskWajah ? ' on' : ''}" data-ft-ai-potret="deteksi">${ikon('efek')} ${tr(adaMaskWajah ? 'Deteksi Ulang Wajah' : 'Deteksi Wajah AI')}</button>
+        <button type="button" class="ft-chip" data-ft-ai-potret="sensor-mosaic">${tr('Sensor Mozaik Wajah')}</button>
+        <button type="button" class="ft-chip" data-ft-ai-potret="sensor-blur">${tr('Blur Wajah')}</button>
+        <button type="button" class="ft-chip" data-ft-ai-potret="auto-redeye">${tr('Auto Red-Eye')}</button>
+      </div>
+      ${adaMaskWajah ? `<div class="ft-grid-slider-3">
+        <label class="ft-mini-sl">
+          <span>${tr('Soft Skin AI')} <b data-ft-val-aiskin>${e.aiSoftSkin || 0}%</b></span>
+          <input class="ft-slider" type="range" data-ft-efek-sl="aiSoftSkin" min="0" max="100" step="1" value="${e.aiSoftSkin || 0}">
+        </label>
+        <label class="ft-mini-sl">
+          <span>${tr('Terangkan Wajah')} <b data-ft-val-aiterang>${(e.aiTerangWajah || 0) > 0 ? '+' : ''}${e.aiTerangWajah || 0}</b></span>
+          <input class="ft-slider" type="range" data-ft-efek-sl="aiTerangWajah" min="-50" max="100" step="1" value="${e.aiTerangWajah || 0}">
+        </label>
+        <label class="ft-mini-sl">
+          <span>${tr('Warna Rambut')} <b data-ft-val-airambut>${e.aiRambutKuat || 0}%</b></span>
+          <input class="ft-slider" type="range" data-ft-efek-sl="aiRambutKuat" min="0" max="100" step="1" value="${e.aiRambutKuat || 0}">
+        </label>
+      </div>
+      <div class="ft-warna-baris">
+        ${warnaRambutCepat.map(w => `<button type="button" class="ft-warna-dot${(e.aiRambutWarna || '').toLowerCase() === w ? ' on' : ''}" data-ft-ai-rambut-warna="${w}" style="--c:${w};background:${w}" aria-label="${w}"></button>`).join('')}
+        <input type="color" class="ft-color-pick" data-ft-ai-rambut-pick value="${esc(e.aiRambutWarna || '#7c3aed')}" aria-label="${tr('Warna rambut AI')}">
+      </div>` : `<small class="ft-kurva-tip">${tr('Ketuk Deteksi Wajah AI untuk Soft Skin khusus kulit (mata/bibir tetap tajam), Terangkan Wajah, ganti warna rambut, atau Sensor Wajah 1-ketuk.')}</small>`}
+    </div>`;
+  }
 
   if (sub === 'liquify') {
     const lqMode = ui.liquifyMode || 'push';
@@ -351,6 +389,7 @@ export function renderPanelRetouch(resep, ui) {
       <div class="ft-submode-bar">
         <button type="button" class="ft-pill" data-ft-rt-sub="retouch">${tr('Retouch Pro')}</button>
         <button type="button" class="ft-pill on" data-ft-rt-sub="liquify">${tr('Liquify Warp')}</button>
+        <button type="button" class="ft-pill" data-ft-rt-sub="wajah-ai">${tr('Wajah AI')}</button>
         <button type="button" class="ft-pill ft-pill-kanan" data-ft-lq-aksi="urungkan"${jmlLq ? '' : ' disabled'}>${ikon('undo')}</button>
         <button type="button" class="ft-pill" data-ft-lq-aksi="bersihkan"${jmlLq ? '' : ' disabled'}>${ikon('hapus')} (${jmlLq})</button>
       </div>
@@ -392,6 +431,7 @@ export function renderPanelRetouch(resep, ui) {
     <div class="ft-submode-bar">
       <button type="button" class="ft-pill on" data-ft-rt-sub="retouch">${tr('Retouch Pro')}</button>
       <button type="button" class="ft-pill" data-ft-rt-sub="liquify">${tr('Liquify Warp')}</button>
+      <button type="button" class="ft-pill" data-ft-rt-sub="wajah-ai">${tr('Wajah AI')}</button>
       <button type="button" class="ft-pill ft-pill-kanan" data-ft-rt-aksi="urungkan"${jmlRt ? '' : ' disabled'}>${ikon('undo')}</button>
       <button type="button" class="ft-pill" data-ft-rt-aksi="bersihkan"${jmlRt ? '' : ' disabled'}>${ikon('hapus')} (${jmlRt})</button>
     </div>

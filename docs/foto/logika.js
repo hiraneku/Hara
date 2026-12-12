@@ -391,6 +391,14 @@ export function efekAwal() {
     aiSubjekBokeh: 55,      /* 5..100 */
     aiSubjekFeather: 2,     /* 0..20 */
     aiSubjekKoreksi: 0,     /* -6..+6 */
+    /* AI Batch 2: Potret Multi-Bagian & Wajah */
+    aiKulitMask: '',
+    aiWajahMask: '',
+    aiRambutMask: '',
+    aiSoftSkin: 0,          /* 0..100 */
+    aiTerangWajah: 0,       /* -50..100 */
+    aiRambutWarna: '#7c3aed',
+    aiRambutKuat: 0,        /* 0..100 */
   };
 }
 
@@ -1052,6 +1060,14 @@ export function normalisasiEfek(e) {
   d.aiSubjekBokeh = Math.round(jepit(e.aiSubjekBokeh ?? 55, 5, 100));
   d.aiSubjekFeather = Math.round(jepit(e.aiSubjekFeather ?? 2, 0, 20));
   d.aiSubjekKoreksi = Math.round(jepit(e.aiSubjekKoreksi ?? 0, -6, 6));
+  /* AI Batch 2: Potret Multi-Bagian & Wajah */
+  d.aiKulitMask = typeof e.aiKulitMask === 'string' && e.aiKulitMask.startsWith('hm1:') ? e.aiKulitMask : '';
+  d.aiWajahMask = typeof e.aiWajahMask === 'string' && e.aiWajahMask.startsWith('hm1:') ? e.aiWajahMask : '';
+  d.aiRambutMask = typeof e.aiRambutMask === 'string' && e.aiRambutMask.startsWith('hm1:') ? e.aiRambutMask : '';
+  d.aiSoftSkin = Math.round(jepit(e.aiSoftSkin ?? 0, 0, 100));
+  d.aiTerangWajah = Math.round(jepit(e.aiTerangWajah ?? 0, -50, 100));
+  d.aiRambutWarna = typeof e.aiRambutWarna === 'string' && /^#[0-9a-f]{3,6}$/i.test(e.aiRambutWarna) ? e.aiRambutWarna : '#7c3aed';
+  d.aiRambutKuat = Math.round(jepit(e.aiRambutKuat ?? 0, 0, 100));
   return d;
 }
 
@@ -1070,7 +1086,10 @@ export function adaEfekAktif(e) {
     n.scanDokumen !== 'tanpa' ||
     (!!n.matchStat && n.matchKuat > 0) ||
     n.chromaAktif ||
-    (!!n.aiSubjekMask && n.aiSubjekMode !== 'asli');
+    (!!n.aiSubjekMask && n.aiSubjekMode !== 'asli') ||
+    (!!n.aiKulitMask && n.aiSoftSkin > 0) ||
+    (!!n.aiWajahMask && n.aiTerangWajah !== 0) ||
+    (!!n.aiRambutMask && n.aiRambutKuat > 0);
 }
 
 export function normalisasiWatermark(w) {

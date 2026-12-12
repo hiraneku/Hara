@@ -29,7 +29,7 @@ Dibagi menjadi **4 Batch** terstruktur agar setiap fitur matang, terintegrasi pe
   - **Auto Subject Mask & Auto Background Mask** langsung di tab **Selektif** (termasuk 1-ketuk **Color Pop Subjek**).
   - **Teks di Belakang Subjek (*Depth Text*)** di tab **Teks** (teks muncul di belakang kepala/bahu subjek ala sampul majalah).
 
-### Batch 2 — Potret Multi-Bagian, Wajah, & Smart Crop (`AI-2`, `AI-3`) *(Direncanakan)*
+### Batch 2 — Potret Multi-Bagian, Wajah, & Smart Crop (`AI-2`, `AI-3`) *(Selesai)*
 - **AI-2: Deteksi Wajah & Segmentasi Potret Multi-Bagian (`MediaPipe Face/Selfie`, ~4–15 MB):**
   - **Auto Sensor / Blur Wajah 1-Ketuk** (multi-wajah: Mozaik, Blur, atau Stiker/Emoji).
   - **Segmentasi Rambut, Kulit Wajah, Kulit Tubuh, & Pakaian** → **Auto Soft Skin** (hanya kulit, mata/bibir tetap tajam), **Auto Terangkan Wajah**, **Ganti Warna Rambut/Pakaian**, **Auto Red-Eye**, & **Auto Pusatkan Pas Foto**.
