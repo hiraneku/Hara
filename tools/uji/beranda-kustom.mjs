@@ -190,6 +190,11 @@ await uji('3. Integrasi 1-ketuk Pasang ke Beranda (Atas, Latar, Bawah) di Studio
   assert.match(ft, /data-ft-ekspor="beranda-latar"/, 'Studio Foto punya tombol Beranda Latar');
   assert.match(ft, /data-ft-ekspor="beranda-bawah"/, 'Studio Foto punya tombol Beranda Bawah');
 
+  assert.match(css, /body\.layar-beranda\s+\.head\s*\{\s*display:\s*none/, 'Bar atas (.head) tetap disembunyikan di Beranda');
+  assert.match(css, /body\.layar-beranda\s+\.page\s*\{[^}]*padding:\s*0/, 'Padding .page dinolkan di Beranda agar hero full-bleed');
+  assert.match(css, /\.bh-kalender-head\s*\{/, 'Styling header kartu Agenda (.bh-kalender-head) tetap utuh');
+  assert.match(css, /\.bh-kal-sel\s*\{/, 'Styling dropdown Agenda (.bh-kal-sel) tetap utuh');
+  assert.match(css, /\.bh-sapa\s*\{[^}]*font-family:\s*var\(--serif\)/, 'Tipografi serif .bh-sapa tetap utuh');
   assert.match(css, /\.beranda\.bh-android\s+\.bh-hero/, 'CSS perbaikan padding safe-area status bar Android tersedia');
   assert.match(css, /mask-image:\s*linear-gradient/, 'Hero & slot bawah menyatu melebur mulus ke latar dasar via mask-image');
 });

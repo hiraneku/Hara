@@ -2,10 +2,10 @@
    dan Cincin Radial secara real-time via AnalyserNode on-demand.
    0% beban CPU saat layar ini ditutup atau tab aplikasi disembunyikan. */
 
-import { cur, go, onAfterRender } from '../core/router.js?v=20261213121516';
-import { t as tr } from '../core/i18n.js?v=20261213121516';
-import * as M from './mesin.js?v=20261213121516';
-import { ikon } from './ikon.js?v=20261213121516';
+import { cur, go, onAfterRender } from '../core/router.js?v=20261213123005';
+import { t as tr } from '../core/i18n.js?v=20261213123005';
+import * as M from './mesin.js?v=20261213123005';
+import { ikon } from './ikon.js?v=20261213123005';
 
 export const VISUAL_MODE = Object.freeze([
   { id: 'bars', nama: 'Spektrum Bar' },

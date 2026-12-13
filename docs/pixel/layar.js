@@ -7,45 +7,45 @@
      Shading Brush (Lighten/Darken + Hue-Shift), Custom Stamp Brush, Efek 1-Ketuk (Auto-Outline, Drop Shadow,
      Color Swap, HSB, Invert, Desaturate), Tiled Mode 3×3 Seamless, Isometric Grid 2:1, & Reference Image Overlay */
 
-import { esc } from '../core/dom.js?v=20261213121516';
-import { toast } from '../core/toast.js?v=20261213121516';
-import { t as tr } from '../core/i18n.js?v=20261213121516';
-import { go } from '../core/router.js?v=20261213121516';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261213121516';
-import { state as appState, save as saveApp } from '../core/store.js?v=20261213121516';
-import { makeNote, makeBlock, touch } from '../notes/note-model.js?v=20261213121516';
-import { openNote } from '../notes/model.js?v=20261213121516';
+import { esc } from '../core/dom.js?v=20261213123005';
+import { toast } from '../core/toast.js?v=20261213123005';
+import { t as tr } from '../core/i18n.js?v=20261213123005';
+import { go } from '../core/router.js?v=20261213123005';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261213123005';
+import { state as appState, save as saveApp } from '../core/store.js?v=20261213123005';
+import { makeNote, makeBlock, touch } from '../notes/note-model.js?v=20261213123005';
+import { openNote } from '../notes/model.js?v=20261213123005';
 import {
   PRESET_KANVAS, buatProyekBaru, buatRiwayat, buatSnapshotStruktur, renderKeKanvas,
   tambahLayer, hapusLayer, duplikatLayer, gabungKeBawah, geserUrutanLayer, kunciCel,
-} from './mesin.js?v=20261213121516';
+} from './mesin.js?v=20261213123005';
 import {
   ubahUkuranKanvas, pangkasKanvas, hitungBboxKonten,
-} from './seleksi-transform.js?v=20261213121516';
+} from './seleksi-transform.js?v=20261213123005';
 import {
   MODE_SIMETRI, POLA_DITHER,
-} from './artistik.js?v=20261213121516';
+} from './artistik.js?v=20261213123005';
 import {
   WARNA_TAG, tambahFrame, duplikatFrame, hapusFrame,
   aturDurasiFrame, aturFpsSemuaFrame, tautkanCel, lepasTautanCel,
   tambahTag, hapusTag, buatPemutarAnimasi,
-} from './animasi.js?v=20261213121516';
+} from './animasi.js?v=20261213123005';
 import {
   encodeGifAnimasi, buatSpriteSheet, spriteSheetKeKanvas,
   eksporZipPerFrame, serialisasiHarapx, deserialisasiHarapx,
-} from './ekspor-industri.js?v=20261213121516';
-import { pixelateRgbaKeBuffer, gambarKeRgba } from './pixelate.js?v=20261213121516';
+} from './ekspor-industri.js?v=20261213123005';
+import { pixelateRgbaKeBuffer, gambarKeRgba } from './pixelate.js?v=20261213123005';
 import {
   PALET_KURASI, cariPalet, hexKeU32, u32KeHex, u32KeRgba, rgbaKeU32, rgbKeHsv, hsvKeRgb,
   buatRampHueShift, uraiBerkasPalet, buatTeksGpl,
-} from './warna.js?v=20261213121516';
+} from './warna.js?v=20261213123005';
 import {
   daftarProyek, muatProyek, simpanProyek, hapusProyek, duplikatProyek,
-} from './simpan.js?v=20261213121516';
-import { buatKontrolKanvas } from './kanvas-view.js?v=20261213121516';
-import { renderIsiPalet, pasangSeretSv } from './panel-palet.js?v=20261213121516';
-import { renderIsiLayer } from './panel-layer.js?v=20261213121516';
-import { renderIsiTimeline } from './panel-timeline.js?v=20261213121516';
+} from './simpan.js?v=20261213123005';
+import { buatKontrolKanvas } from './kanvas-view.js?v=20261213123005';
+import { renderIsiPalet, pasangSeretSv } from './panel-palet.js?v=20261213123005';
+import { renderIsiLayer } from './panel-layer.js?v=20261213123005';
+import { renderIsiTimeline } from './panel-timeline.js?v=20261213123005';
 
 const pxIco = id => `<svg class="px-ico-sm" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -1713,7 +1713,7 @@ export function pasangEventPiksel() {
       await simpanProyek(proyekAktif);
       modalAktif = null;
       sinkronKelasBody(false);
-      const { bukaBlobKeStudio } = await import('../foto/layar.js?v=20261213121516');
+      const { bukaBlobKeStudio } = await import('../foto/layar.js?v=20261213123005');
       go('foto');
       await bukaBlobKeStudio(blob, { nama: namaBerkas });
       toast(tr('Dibuka di Studio Foto Hara'));
@@ -1724,7 +1724,7 @@ export function pasangEventPiksel() {
     const stBtn = e.target.closest('[data-px-soundtrack]');
     if (stBtn) {
       try {
-        const M = await import('../musik/mesin.js?v=20261213121516');
+        const M = await import('../musik/mesin.js?v=20261213123005');
         const st = typeof M.keadaan === 'function' ? M.keadaan() : null;
         if (st && st.id && typeof M.togglePutar === 'function') {
           const sedangMain = st.status === 'putar';
@@ -1805,7 +1805,7 @@ export function pasangEventPiksel() {
           blob = await new Promise(res => cv.toBlob(b => res(b), 'image/png'));
         }
         if (blob) {
-          const { pasangMediaKeBeranda } = await import('../home/beranda-tema.js?v=20261213121516');
+          const { pasangMediaKeBeranda } = await import('../home/beranda-tema.js?v=20261213123005');
           await pasangMediaKeBeranda(slot, blob, { pixelArt: true });
           tutupModalAktif();
           toast(slot === 'atas'

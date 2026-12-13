@@ -6,19 +6,19 @@
    - Sapaan & tanggal real-time, quote acak, cuaca (Open-Meteo), kartu musik terakhir diputar,
      ringkasan Agenda 1 baris, bilah 5 alat, transparansi kartu kaca, & warna aksen serasi. */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213121516';
-import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261213121516';
-import { bukaMenuFitur, pasangMenuFitur } from './menu-fitur.js?v=20261213121516';
-import { toast } from '../core/toast.js?v=20261213121516';
-import { namaSekarang, setNama } from './nama.js?v=20261213121516';
-import { kartuMusikHtml } from '../musik/kartu.js?v=20261213121516';
-import { togglePutarMusik } from '../musik/index.js?v=20261213121516';
-import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261213121516';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213123005';
+import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261213123005';
+import { bukaMenuFitur, pasangMenuFitur } from './menu-fitur.js?v=20261213123005';
+import { toast } from '../core/toast.js?v=20261213123005';
+import { namaSekarang, setNama } from './nama.js?v=20261213123005';
+import { kartuMusikHtml } from '../musik/kartu.js?v=20261213123005';
+import { togglePutarMusik } from '../musik/index.js?v=20261213123005';
+import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261213123005';
 import {
   ambilTemaBeranda, onTemaBerandaUbah, muatUrlMediaBeranda, lepaskanUrlMediaBeranda,
   warnaAksenAktif, hexKeRgbTriplet, pasanganGradasiLatar,
-} from './beranda-tema.js?v=20261213121516';
-import { bukaAturBeranda, tutupAturBeranda } from './beranda-atur.js?v=20261213121516';
+} from './beranda-tema.js?v=20261213123005';
+import { bukaAturBeranda, tutupAturBeranda } from './beranda-atur.js?v=20261213123005';
 
 const escHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
