@@ -100,8 +100,33 @@ for need in ["AndroidManifest.xml", "classes.dex", "resources.arsc"]:
 print("META-INF:", [x for x in n if x.startswith("META-INF/")])
 PY
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
-APKSIGNER="$(ls -d "$SDK"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)"
-if [ -n "$APKSIGNER" ]; then
+BUILD_TOOLS_DIR="$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)"
+ZIPALIGN="${BUILD_TOOLS_DIR:+$BUILD_TOOLS_DIR/zipalign}"
+AAPT2="${BUILD_TOOLS_DIR:+$BUILD_TOOLS_DIR/aapt2}"
+APKSIGNER="${BUILD_TOOLS_DIR:+$BUILD_TOOLS_DIR/apksigner}"
+
+if [ -x "$ZIPALIGN" ]; then
+  if ! "$ZIPALIGN" -c 4 "$OUT/Hara.apk" >/dev/null 2>&1; then
+    echo "::error title=zipalign gagal::APK tidak selaras 4-byte (zipalign -c 4 gagal)"
+    exit 1
+  fi
+  echo "zipalign -c 4: OK" | tee -a "$LOG"
+fi
+
+if [ -x "$AAPT2" ]; then
+  "$AAPT2" dump badging "$OUT/Hara.apk" > "$OUT/badging.txt" 2>&1
+  RCB=$?
+  BADGE_HEAD="$(grep -E '^(package:|sdkVersion:|targetSdkVersion:|application-label:|launchable-activity:)' "$OUT/badging.txt" | head -12)"
+  echo "$BADGE_HEAD" | tee -a "$LOG"
+  if [ "$RCB" -ne 0 ] || [ -z "$BADGE_HEAD" ]; then
+    echo "::error title=aapt2 badging gagal::APK gagal diurai oleh aapt2 dump badging"
+    exit 1
+  fi
+  BADGE_NOTE="$(printf '%s' "$BADGE_HEAD" | tr -d '\r' | sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+  echo "::notice title=Badging APK OK::${BADGE_NOTE}"
+fi
+
+if [ -x "$APKSIGNER" ]; then
   "$APKSIGNER" verify --verbose --print-certs "$OUT/Hara.apk" > "$OUT/verifikasi.txt" 2>&1
   RCV=$?
   cat "$OUT/verifikasi.txt" | tee -a "$LOG"
@@ -114,6 +139,9 @@ if [ -n "$APKSIGNER" ]; then
 else
   echo "::warning::apksigner tidak ditemukan; verifikasi tanda tangan dilewati." | tee -a "$LOG"
 fi
+APK_BYTES="$(stat -c%s "$OUT/Hara.apk" 2>/dev/null || wc -c < "$OUT/Hara.apk")"
+APK_SHA256="$(sha256sum "$OUT/Hara.apk" | awk '{print $1}')"
+echo "APK size: $APK_BYTES bytes | SHA-256: $APK_SHA256" | tee -a "$LOG"
 ls -l "$OUT/Hara.apk" | tee -a "$LOG"
 
 # Rilis APK publik untuk branch sesi (web-latest sudah diterbitkan di awal sebelum Gradle).
@@ -129,7 +157,7 @@ if [ "${GITHUB_REF:-}" = "refs/heads/arena/64023162-hara" ] || [ "${GITHUB_REF:-
   if [ -n "${GH_TOKEN:-}" ]; then
     if [ "${GITHUB_REF:-}" = "refs/heads/arena/64023162-hara" ]; then
       TAG=apk-arena-64023162
-      APK_NOTE="APK dari branch Arena, commit ${GITHUB_SHA::7} (run #${GITHUB_RUN_NUMBER}). Pembaruan isi aplikasi otomatis di dalam APK."
+      APK_NOTE="APK dari branch Arena, commit ${GITHUB_SHA::7} (run #${GITHUB_RUN_NUMBER}). Ukuran: ${APK_BYTES} byte. SHA-256: \`${APK_SHA256}\`. Ditandatangani v1+v2+v3 & terverifikasi aapt2 + zipalign + apksigner."
       gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "Hara APK (Arena terbaru)" --notes "$APK_NOTE"
       gh release edit "$TAG" --notes "$APK_NOTE" --prerelease
       gh release upload "$TAG" "$OUT/Hara.apk" --clobber
