@@ -1,0 +1,42 @@
+# Roadmap Peningkatan Estetika & Performa Beranda Hara
+
+Catatan induk untuk 4 paket peningkatan Beranda setelah rampungnya Fondasi Beranda (#1 Spotlight, #2 Grid Bento, #3 Strip Lanjutkan, #4 Jam Live & Mantra, #5 Gaya Kartu, Preset 1-Ketuk & Pengelola Widget).
+
+---
+
+## Paket 1 — Estetika Visual, Atmosfer Hidup & Optimasi Anti-Lag *(Tahap Aktif)*
+- **Optimasi Performa & Anti-Lag (60fps mobile/Android WebView):**
+  - Pengurangan pass `backdrop-filter` berlapis pada kartu & carousel horizontal (`.bh-ln-card`, `.bh-surf-bening`, `.bh-spot-bar`), penghapusan SVG `filter: drop-shadow` mahal, isolasi `contain: layout style`, dan opsi **Mode Gerak (`Halus` / `Hemat`)**.
+- **4 Gaya Font Hero:** Modern Sans (`sans`), Editorial Serif (`serif`), Retro Mono (`mono`), dan Santai Jurnal (`santai`).
+- **Bingkai Estetik Slot Media Bawah:** tambahan gaya **Polaroid** (bingkai foto hangat + caption jurnal) dan **Film 35mm** (perforasi sinematik + stamp frame).
+- **Efek Partikel Atmosfer Super Ringan (`docs/home/beranda-atmosfer.js`):**
+  - Mode `Mati` / `Otomatis (ikut cuaca & waktu)` / `Kunang-kunang` / `Hujan` / `Sakura` / `Bintang`.
+  - Kanvas tunggal DPR terbatas, ~30fps, otomatis pause di latar belakang & mode hemat.
+- **Nuansa Warna Adaptif Waktu:** tint lembut mengikuti fase **Pagi · Siang · Senja · Malam**.
+- **Parallax Hero + Sticky Glass Mini-Bar saat Scroll:** muncul bar kaca ringkas (Jam + Spotlight + Atur) saat layar digulir.
+- **Animasi Masuk Berurutan (*Staggered Entrance*):** GPU-composited (`opacity` + `translate3d`), menghormati *Reduce Motion* dan mode Hemat.
+
+---
+
+## Paket 2 — Kartu Musik "Living Aura" & Integrasi Ambience Pomodoro *(Berikutnya)*
+- **Adaptive Cover Glow:** pendar warna halus dari sampul lagu pada kartu Musik saat diputar.
+- **Mini Visualizer 3–4 bar + Progress Bar tipis** di tepi bawah kartu Musik.
+- **Tombol Prev / Next** langsung di kartu Musik Beranda.
+- **Chip Suara Ambience Fokus** (*Hujan · Kafe · Api · Malam*) langsung di kartu Pomodoro Bento (memakai mesin `docs/notes/ambience.js`).
+
+---
+
+## Paket 3 — Mode "StandBy / Meja Kerja" & Cuaca Interaktif
+- **Mode StandBy Layar Penuh:** ketuk Jam Hero untuk masuk ke mode meja kerja estetik (Wallpaper/GIF + Jam besar + Mantra + kontrol Musik/Pomodoro ringkas).
+- **Glass Weather Sheet + Ganti Kota:** detail suhu terasa, kelembapan, angin, prakiraan per jam, fase matahari/bulan, dan pilihan kota/lokasi kustom.
+
+---
+
+## Paket 4 — Galeri Tema Kurasi, Preset Pribadi & Widget Opsional Baru
+- **Galeri Tema Kurasi:** *Warm Matcha*, *Kyoto Rain*, *Midnight Editorial*, *Sakura Glass*, *Cyber Pixel*.
+- **Simpan Preset Pribadi:** simpan & terapkan ulang kombinasi pengaturan buatan pengguna.
+- **Widget Opsional Baru** (bisa di-On/Off & diurutkan di tab Widget):
+  - **Coretan Cepat / Mini Scratchpad** (auto-save + 1-ketuk jadi Catatan Penuh).
+  - **Habit Dots / Kebiasaan Harian** (3–5 kebiasaan + *streak*).
+  - **Kilas Balik Catatan** (*Memory / Rediscover*, menghormati catatan terkunci).
+- **Drag-to-Reorder** langsung di tab Widget + tombol **Intip** pada bottom sheet *Atur Beranda*.

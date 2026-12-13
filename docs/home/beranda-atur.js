@@ -5,15 +5,15 @@
    3. Bawah (Gambar/GIF, Kartu Estetik vs Menyatu Full-Bleed, ukuran, caption, Pixel Art)
    4. Gaya (Nama panggilan, Transparansi Kartu Kaca, & Warna Aksen Serasi) */
 
-import { t as tr } from '../core/i18n.js?v=20261213143300';
-import { esc } from '../core/dom.js?v=20261213143300';
-import { toast } from '../core/toast.js?v=20261213143300';
-import { namaSekarang, setNama } from './nama.js?v=20261213143300';
+import { t as tr } from '../core/i18n.js?v=20261213161145';
+import { esc } from '../core/dom.js?v=20261213161145';
+import { toast } from '../core/toast.js?v=20261213161145';
+import { namaSekarang, setNama } from './nama.js?v=20261213161145';
 import {
   ambilTemaBeranda, ubahTemaBeranda, pasangMediaKeBeranda, resetSlotBeranda,
   terapkanPresetBeranda, URUTAN_WIDGET_BAWAAN, DAFTAR_WIDGET_BERANDA, PRESET_GAYA_BERANDA,
   PALET_AKSEN_BERANDA, PALET_LATAR_BERANDA, warnaAksenAktif, BATAS_UKURAN_MEDIA,
-} from './beranda-tema.js?v=20261213143300';
+} from './beranda-tema.js?v=20261213161145';
 
 const ICO = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -174,6 +174,11 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
             ).join('')}
           </div>
         </div>
+
+        <label class="bh-sh-tog">
+          <span><b>${tr('Nuansa adaptif waktu')}</b><small>${tr('Sentuhan warna tipis yang berubah halus saat Pagi, Siang, Senja, & Malam.')}</small></span>
+          <input type="checkbox" ${l.nuansaWaktu ? 'checked' : ''} data-bha-chk="latar.nuansaWaktu">
+        </label>
       `;
     } else if (tabAktif === 'bawah') {
       const b = t.bawah;
@@ -190,9 +195,15 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
 
         <div class="bh-sh-grp">
           <div class="bh-sh-lbl">${tr('Gaya tampilan')}</div>
-          <div class="bh-sh-seg">
-            <button type="button" class="bh-sh-seg-b${b.gaya === 'kartu' ? ' on' : ''}" data-bha-set="bawah.gaya" data-val="kartu">${tr('Kartu Estetik')}</button>
-            <button type="button" class="bh-sh-seg-b${b.gaya === 'menyatu' ? ' on' : ''}" data-bha-set="bawah.gaya" data-val="menyatu">${tr('Menyatu (Full-Bleed)')}</button>
+          <div class="bh-sh-seg bh-sh-seg-grid2">
+            ${[
+              ['kartu', 'Kartu Estetik'],
+              ['menyatu', 'Menyatu (Full-Bleed)'],
+              ['polaroid', 'Bingkai Polaroid'],
+              ['film', 'Film 35mm'],
+            ].map(([v, lbl]) =>
+              `<button type="button" class="bh-sh-seg-b${b.gaya === v ? ' on' : ''}" data-bha-set="bawah.gaya" data-val="${v}">${tr(lbl)}</button>`
+            ).join('')}
           </div>
         </div>
 
@@ -277,6 +288,20 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
         </div>
 
         <div class="bh-sh-grp">
+          <div class="bh-sh-lbl">${tr('Gaya huruf Hero')}</div>
+          <div class="bh-sh-seg bh-sh-seg-grid2">
+            ${[
+              ['sans', 'Modern Sans'],
+              ['serif', 'Editorial Serif'],
+              ['mono', 'Retro Mono'],
+              ['santai', 'Santai Jurnal'],
+            ].map(([v, l]) =>
+              `<button type="button" class="bh-sh-seg-b bh-sh-f-${v}${h.font === v ? ' on' : ''}" data-bha-set="hero.font" data-val="${v}">${tr(l)}</button>`
+            ).join('')}
+          </div>
+        </div>
+
+        <div class="bh-sh-grp">
           <div class="bh-sh-lbl">${tr('Jam live minimalis di Hero')}</div>
           <div class="bh-sh-seg">
             ${[['mati', 'Mati'], ['tipis', 'Tipis Modern'], ['mono', 'Mono Retro']].map(([v, l]) =>
@@ -288,6 +313,33 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
         <div class="bh-sh-grp">
           <label class="bh-sh-lbl" for="bha-quote">${tr('Quote / mantra pribadi (opsional)')}</label>
           <input id="bha-quote" type="text" class="bh-sh-in" maxlength="120" placeholder="${tr('Kosongkan untuk quote acak bawaan…')}" value="${esc(h.quoteKustom)}" data-bha-quote>
+        </div>
+
+        <div class="bh-sh-grp">
+          <div class="bh-sh-lbl">${tr('Atmosfer partikel Hero')}</div>
+          <div class="bh-sh-seg bh-sh-seg-grid3">
+            ${[
+              ['mati', 'Mati'],
+              ['auto', 'Otomatis'],
+              ['kunang', 'Kunang'],
+              ['hujan', 'Hujan'],
+              ['sakura', 'Sakura'],
+              ['bintang', 'Bintang'],
+            ].map(([v, l]) =>
+              `<button type="button" class="bh-sh-seg-b${h.partikel === v ? ' on' : ''}" data-bha-set="hero.partikel" data-val="${v}">${tr(l)}</button>`
+            ).join('')}
+          </div>
+          <p class="bh-sh-hint">${tr('Mode Otomatis mengikuti cuaca (gerimis saat hujan, bintang di malam hari).')}</p>
+        </div>
+
+        <div class="bh-sh-grp">
+          <div class="bh-sh-lbl">${tr('Animasi & performa')}</div>
+          <div class="bh-sh-seg">
+            ${[['halus', 'Halus & Parallax'], ['hemat', 'Mode Ringan']].map(([v, l]) =>
+              `<button type="button" class="bh-sh-seg-b${h.gerak === v ? ' on' : ''}" data-bha-set="hero.gerak" data-val="${v}">${tr(l)}</button>`
+            ).join('')}
+          </div>
+          <p class="bh-sh-hint">${tr('Mode Ringan mematikan partikel, parallax, & memperingan blur agar super mulus.')}</p>
         </div>
 
         <div class="bh-sh-grp">

@@ -44,9 +44,10 @@ export const PRESET_GAYA_BERANDA = Object.freeze([
   {
     id: 'zen',
     nama: 'Zen Minimalis',
-    ket: 'Wallpaper dominan, kaca bening, hanya kartu inti',
+    ket: 'Wallpaper dominan, serif estetik, kaca bening & kartu inti',
     patch: {
-      hero: { jam: 'tipis' },
+      hero: { jam: 'tipis', font: 'serif', partikel: 'kunang' },
+      latar: { nuansaWaktu: true },
       kartu: { gaya: 'bening', opasitas: 34 },
       widget: {
         urutan: ['spotlight', 'musik', 'agenda', 'alat', 'bento', 'lanjut'],
@@ -59,7 +60,7 @@ export const PRESET_GAYA_BERANDA = Object.freeze([
     nama: 'Produktif',
     ket: 'Spotlight, Agenda, Pomodoro Fokus & Progres di atas',
     patch: {
-      hero: { jam: 'tipis' },
+      hero: { jam: 'tipis', font: 'sans', partikel: 'mati' },
       kartu: { gaya: 'kaca', opasitas: 54 },
       widget: {
         urutan: ['spotlight', 'agenda', 'bento', 'musik', 'lanjut', 'alat'],
@@ -70,9 +71,9 @@ export const PRESET_GAYA_BERANDA = Object.freeze([
   {
     id: 'kreatif',
     nama: 'Kreatif',
-    ket: 'Sorot karya Studio Piksel/Foto, Catatan & Musik',
+    ket: 'Tipografi mono, atmosfer hidup, sorot karya Piksel/Foto & Musik',
     patch: {
-      hero: { jam: 'mono' },
+      hero: { jam: 'mono', font: 'mono', partikel: 'auto' },
       kartu: { gaya: 'kaca', opasitas: 46 },
       widget: {
         urutan: ['spotlight', 'lanjut', 'musik', 'bento', 'agenda', 'alat'],
@@ -106,11 +107,12 @@ export const TEMA_AWAL = Object.freeze({
     gelap: 58,          // 0..88 %
     pixelArt: false,
     pola: 'mati',       // 'mati' | 'pijar' | 'titik' | 'grain'
+    nuansaWaktu: false, // tint atmosfer lembut mengikuti Pagi / Siang / Senja / Malam
   },
   bawah: {
     tampil: true,
     adaMedia: false,
-    gaya: 'kartu',     // 'kartu' | 'menyatu'
+    gaya: 'kartu',     // 'kartu' | 'menyatu' | 'polaroid' | 'film'
     ukuran: 'sedang',  // 'kecil' | 'sedang' | 'besar'
     posX: 50,
     posY: 50,
@@ -122,6 +124,9 @@ export const TEMA_AWAL = Object.freeze({
   hero: {
     jam: 'mati',        // 'mati' | 'tipis' | 'mono'
     quoteKustom: '',    // mantra / kutipan kustom (kosong = quote acak bawaan)
+    font: 'sans',       // 'sans' | 'serif' | 'mono' | 'santai'
+    partikel: 'mati',   // 'mati' | 'auto' | 'kunang' | 'hujan' | 'sakura' | 'bintang'
+    gerak: 'halus',     // 'halus' | 'hemat' (hemat matikan parallax/stagger/partikel & ringan GPU)
   },
   kartu: {
     opasitas: 52,      // 18..82 % transparansi kartu kaca
@@ -171,9 +176,12 @@ export function normalisasiTemaBeranda(raw = {}) {
   const modeLatarValid = ['bawaan', 'serasi', 'gradasi', 'lanjut', 'gambar'];
   const presetLatarValid = ['malam', 'senja', 'hutan', 'plum', 'samudra', 'kustom'];
   const polaValid = ['mati', 'pijar', 'titik', 'grain'];
-  const gayaValid = ['kartu', 'menyatu'];
+  const gayaValid = ['kartu', 'menyatu', 'polaroid', 'film'];
   const ukuranValid = ['kecil', 'sedang', 'besar'];
   const jamValid = ['mati', 'tipis', 'mono'];
+  const fontValid = ['sans', 'serif', 'mono', 'santai'];
+  const partikelValid = ['mati', 'auto', 'kunang', 'hujan', 'sakura', 'bintang'];
+  const gerakValid = ['halus', 'hemat'];
   const gayaKartuValid = ['kaca', 'bening', 'garis'];
   const modeAksenValid = ['bawaan', 'auto', 'kustom'];
 
@@ -220,6 +228,7 @@ export function normalisasiTemaBeranda(raw = {}) {
       gelap: klamp(l.gelap, 0, 88, TEMA_AWAL.latar.gelap),
       pixelArt: !!l.pixelArt,
       pola: polaValid.includes(l.pola) ? l.pola : TEMA_AWAL.latar.pola,
+      nuansaWaktu: !!l.nuansaWaktu,
     },
     bawah: {
       tampil: b.tampil !== false,
@@ -236,6 +245,9 @@ export function normalisasiTemaBeranda(raw = {}) {
     hero: {
       jam: jamValid.includes(h.jam) ? h.jam : TEMA_AWAL.hero.jam,
       quoteKustom: String(h.quoteKustom || '').trim().slice(0, 120),
+      font: fontValid.includes(h.font) ? h.font : TEMA_AWAL.hero.font,
+      partikel: partikelValid.includes(h.partikel) ? h.partikel : TEMA_AWAL.hero.partikel,
+      gerak: gerakValid.includes(h.gerak) ? h.gerak : TEMA_AWAL.hero.gerak,
     },
     kartu: {
       opasitas: klamp(c.opasitas, 18, 82, TEMA_AWAL.kartu.opasitas),
@@ -258,6 +270,7 @@ export function terapkanPresetBeranda(presetId) {
   if (!preset) return null;
   return ubahTemaBeranda(cur => ({
     ...cur,
+    latar: { ...cur.latar, ...(preset.patch.latar || {}) },
     hero: { ...cur.hero, ...(preset.patch.hero || {}) },
     kartu: {
       ...cur.kartu,

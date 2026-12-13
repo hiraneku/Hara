@@ -6,30 +6,33 @@
    - Sapaan & tanggal real-time, quote acak, cuaca (Open-Meteo), kartu musik terakhir diputar,
      ringkasan Agenda 1 baris, bilah 5 alat, transparansi kartu kaca, & warna aksen serasi. */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213143300';
-import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261213143300';
-import { bukaMenuFitur, pasangMenuFitur } from './menu-fitur.js?v=20261213143300';
-import { toast } from '../core/toast.js?v=20261213143300';
-import { namaSekarang, setNama } from './nama.js?v=20261213143300';
-import { kartuMusikHtml } from '../musik/kartu.js?v=20261213143300';
-import { togglePutarMusik } from '../musik/index.js?v=20261213143300';
-import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261213143300';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213161145';
+import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261213161145';
+import { bukaMenuFitur, pasangMenuFitur } from './menu-fitur.js?v=20261213161145';
+import { toast } from '../core/toast.js?v=20261213161145';
+import { namaSekarang, setNama } from './nama.js?v=20261213161145';
+import { kartuMusikHtml } from '../musik/kartu.js?v=20261213161145';
+import { togglePutarMusik } from '../musik/index.js?v=20261213161145';
+import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261213161145';
 import {
   ambilTemaBeranda, onTemaBerandaUbah, muatUrlMediaBeranda, lepaskanUrlMediaBeranda,
   warnaAksenAktif, hexKeRgbTriplet, pasanganGradasiLatar,
-} from './beranda-tema.js?v=20261213143300';
-import { bukaAturBeranda, tutupAturBeranda } from './beranda-atur.js?v=20261213143300';
+} from './beranda-tema.js?v=20261213161145';
+import { bukaAturBeranda, tutupAturBeranda } from './beranda-atur.js?v=20261213161145';
 import {
-  spotlightPillHtml, pasangSpotlightBeranda,
+  spotlightPillHtml, pasangSpotlightBeranda, bukaSpotlight,
   mulaiRotasiHintSpotlight, hentikanRotasiHintSpotlight, tutupSpotlight,
-} from './beranda-spotlight.js?v=20261213143300';
+} from './beranda-spotlight.js?v=20261213161145';
+import {
+  sinkronAtmosfer, hentikanAtmosfer, faseWaktuSekarang,
+} from './beranda-atmosfer.js?v=20261213161145';
 import {
   bentoDeckHtml, pasangBentoBeranda, segarkanBentoDOM,
   mulaiTickBento, hentikanTickBento, tutupModalCountdown,
-} from './beranda-bento.js?v=20261213143300';
+} from './beranda-bento.js?v=20261213161145';
 import {
   lanjutDockHtml, pasangLanjutBeranda, segarkanLanjutDOM, muatUlangMediaLanjut,
-} from './beranda-lanjut.js?v=20261213143300';
+} from './beranda-lanjut.js?v=20261213161145';
 
 const escHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -82,6 +85,7 @@ const IKON = {
   cal: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   task: '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8 12l3 3 5-6"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/>',
   play: '<path d="M7 5v14l12-7z"/>',
   pause: '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>',
   spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
@@ -157,10 +161,17 @@ function kelasLatar(t) {
   return `bh-bg-layer bh-bg-${t.latar.mode} bh-pola-${t.latar.pola}`;
 }
 
+function kelasGayaBawah(gaya) {
+  if (gaya === 'menyatu') return 'bh-bawah-menyatu';
+  if (gaya === 'polaroid') return 'bh-bawah-polaroid';
+  if (gaya === 'film') return 'bh-bawah-film';
+  return 'bh-bawah-kartu';
+}
+
 function slotBawahHtml(t) {
   const b = t.bawah;
   if (!b.tampil) return '';
-  const gaya = b.gaya === 'menyatu' ? 'bh-bawah-menyatu' : 'bh-bawah-kartu';
+  const gaya = kelasGayaBawah(b.gaya);
   const ukur = `bh-bawah-${b.ukuran || 'sedang'}`;
   const crisp = b.pixelArt ? ' bh-crisp' : '';
   if (!b.adaMedia) {
@@ -174,12 +185,18 @@ function slotBawahHtml(t) {
       </button>
     </section>`;
   }
+  const adalahBingkai = b.gaya === 'polaroid' || b.gaya === 'film';
   return `<section class="bh-bawah ${gaya} ${ukur} bh-bawah-isi" id="bh-slot-bawah" aria-label="${tr('Visual bawah Beranda')}">
-    <div class="bh-bawah-media">
-      <img id="bh-img-bawah" class="bh-bawah-img${crisp}" alt="${escHtml(b.caption || tr('Visual bawah Beranda'))}" decoding="async">
-      <div class="bh-bawah-scrim" aria-hidden="true"></div>
-      ${b.caption ? `<div class="bh-bawah-cap" id="bh-bawah-cap">${escHtml(b.caption)}</div>` : ''}
-      <button type="button" class="bh-bawah-edit" data-bh="atur-bawah" title="${tr('Atur visual bawah')}" aria-label="${tr('Atur visual bawah')}">${ikon('edit')}</button>
+    <div class="bh-bawah-frame">
+      ${b.gaya === 'film' ? '<div class="bh-film-perf" aria-hidden="true"></div>' : ''}
+      <div class="bh-bawah-media">
+        <img id="bh-img-bawah" class="bh-bawah-img${crisp}" alt="${escHtml(b.caption || tr('Visual bawah Beranda'))}" decoding="async">
+        <div class="bh-bawah-scrim" aria-hidden="true"></div>
+        ${!adalahBingkai && b.caption ? `<div class="bh-bawah-cap" id="bh-bawah-cap">${escHtml(b.caption)}</div>` : ''}
+        <button type="button" class="bh-bawah-edit" data-bh="atur-bawah" title="${tr('Atur visual bawah')}" aria-label="${tr('Atur visual bawah')}">${ikon('edit')}</button>
+      </div>
+      ${b.gaya === 'polaroid' ? `<div class="bh-pol-foot"><span class="bh-pol-cap" id="bh-bawah-cap">${escHtml(b.caption || tanggal(new Date()))}</span></div>` : ''}
+      ${b.gaya === 'film' ? `<div class="bh-film-foot"><span class="bh-film-stamp">HARA · 35MM</span><span class="bh-film-cap" id="bh-bawah-cap">${escHtml(b.caption || '')}</span></div><div class="bh-film-perf" aria-hidden="true"></div>` : ''}
     </div>
   </section>`;
 }
@@ -219,7 +236,7 @@ function alatNavHtml() {
   </nav>`;
 }
 
-function widgetSlotHtml(id, t) {
+function widgetSlotHtml(id, t, idx = 0) {
   const tampil = t.widget?.tampil?.[id] !== false;
   let isi = '';
   if (id === 'spotlight') isi = `<div id="bh-spot-wadah">${spotlightPillHtml(t)}</div>`;
@@ -229,7 +246,19 @@ function widgetSlotHtml(id, t) {
   else if (id === 'lanjut') isi = `<div id="bh-lanjut-wadah">${lanjutDockHtml(t)}</div>`;
   else if (id === 'alat') isi = alatNavHtml();
   else return '';
-  return `<div class="bh-wslot" data-bh-widget="${id}"${tampil ? '' : ' hidden'}>${isi}</div>`;
+  return `<div class="bh-wslot" data-bh-widget="${id}" style="--bh-i:${idx}"${tampil ? '' : ' hidden'}>${isi}</div>`;
+}
+
+function kelasRootBeranda(t, d = new Date()) {
+  const cls = [
+    'beranda',
+    `bh-surf-${t.kartu.gaya || 'kaca'}`,
+    `bh-font-${t.hero?.font || 'sans'}`,
+    `bh-gerak-${t.hero?.gerak || 'halus'}`,
+  ];
+  if (adalahAndroid()) cls.push('bh-android');
+  if (t.latar?.nuansaWaktu) cls.push(`bh-waktu-${faseWaktuSekarang(d)}`);
+  return cls.join(' ');
 }
 
 /* ── tampilan ── */
@@ -242,21 +271,31 @@ export function berandaView() {
   const crispLatar = (t.latar.mode === 'gambar' && t.latar.pixelArt) || (t.latar.mode === 'lanjut' && t.atas.pixelArt) ? ' bh-crisp' : '';
   const tinggiAtas = `bh-hero-${t.atas.tinggi || 'normal'}`;
   const pakaiBawaanAtas = !t.atas.adaMedia;
-  const androidCls = adalahAndroid() ? ' bh-android' : '';
-  const surfCls = ` bh-surf-${t.kartu.gaya || 'kaca'}`;
   const urutan = t.widget?.urutan || ['spotlight', 'musik', 'agenda', 'bento', 'lanjut', 'alat'];
+  const { hm } = formatJamHero(d);
 
-  return `<div class="beranda${androidCls}${surfCls}" id="bh-root" style="${styleTemaRoot(t)}">
+  return `<div class="${kelasRootBeranda(t, d)}" id="bh-root" style="${styleTemaRoot(t)}">
   <div class="${kelasLatar(t)}" id="bh-bg-layer" aria-hidden="true">
     <img id="bh-img-latar" class="bh-bg-img${crispLatar}" alt="" decoding="async" hidden>
     <div class="bh-bg-scrim"></div>
     <div class="bh-bg-pola"></div>
   </div>
 
+  <div class="bh-sticky-bar" id="bh-sticky-bar" aria-hidden="true">
+    <span class="bh-sticky-jam" id="bh-sticky-jam">${hm}</span>
+    <span class="bh-sticky-sapa">${escHtml(nama || 'Hara')}</span>
+    <div class="bh-sticky-acts">
+      <button type="button" class="bh-sticky-btn" data-bh="sticky-cari" title="${tr('Spotlight & Tangkap Cepat')}" aria-label="${tr('Spotlight & Tangkap Cepat')}">${ikon('search')}</button>
+      <button type="button" class="bh-sticky-btn" data-bh="atur" title="${tr('Atur Beranda')}" aria-label="${tr('Atur Beranda')}">${ikon('sliders')}</button>
+    </div>
+  </div>
+
   <div class="bh-hero ${tinggiAtas}${pakaiBawaanAtas ? ' bh-hero-bawaan' : ''}" id="bh-hero">
     <div class="bh-hero-bg" aria-hidden="true">
       <img id="bh-img-atas" class="bh-hero-img${crispAtas}" src="${pakaiBawaanAtas ? WALLPAPER_BAWAAN : ''}" alt="" decoding="async">
+      <canvas id="bh-partikel-canvas" class="bh-partikel" aria-hidden="true" hidden></canvas>
       <div class="bh-hero-scrim"></div>
+      <div class="bh-hero-waktu" aria-hidden="true"></div>
     </div>
 
     <div class="bh-topbar">
@@ -285,7 +324,7 @@ export function berandaView() {
     </header>
 
     <div class="bh-tumpuk" id="bh-tumpuk">
-      ${urutan.map(id => widgetSlotHtml(id, t)).join('')}
+      ${urutan.map((id, idx) => widgetSlotHtml(id, t, idx)).join('')}
     </div>
   </div>
 
@@ -304,6 +343,17 @@ function segarkanCuacaDOM() {
   el('bh-cuaca-label').textContent = c.label;
   const ikonEl = document.querySelector('.bh-cuaca-ikon');
   if (ikonEl) ikonEl.outerHTML = ikon(c.ikon, 'bh-cuaca-ikon');
+  // Sinkronkan partikel mode 'auto' bila cuaca baru saja diperbarui
+  if (cur === 'home') {
+    const t = ambilTemaBeranda();
+    if (t.hero?.partikel === 'auto') {
+      sinkronAtmosfer(el('bh-partikel-canvas'), 'auto', {
+        cuacaIkon: c.ikon,
+        aksenRgb: hexKeRgbTriplet(warnaAksenAktif(t)),
+        hemat: t.hero?.gerak === 'hemat',
+      });
+    }
+  }
 }
 
 function segarkanSapaanDOM() {
@@ -320,16 +370,68 @@ function segarkanSapaanDOM() {
     }
   }
   if (el('bh-tgl')) el('bh-tgl').textContent = tanggal(d);
+  const sJam = el('bh-sticky-jam');
+  if (sJam) sJam.textContent = formatJamHero(d).hm;
 }
 
 let timerJamHero = null;
 function segarkanJamHeroDOM() {
+  const d = new Date();
+  const { hm, det } = formatJamHero(d);
   const hmEl = el('bh-jam-hm');
   const detEl = el('bh-jam-det');
-  if (!hmEl) return;
-  const { hm, det } = formatJamHero(new Date());
-  if (hmEl.textContent !== hm) hmEl.textContent = hm;
+  if (hmEl && hmEl.textContent !== hm) hmEl.textContent = hm;
   if (detEl && detEl.textContent !== det) detEl.textContent = det;
+  const sJam = el('bh-sticky-jam');
+  if (sJam && sJam.textContent !== hm) sJam.textContent = hm;
+}
+
+/* ── Parallax Hero ringan + Sticky Glass Mini-Bar saat scroll (1 listener pasif, rAF-batched) ── */
+let scrollRaf = 0;
+let scrollTerpasang = false;
+let stickyAktif = false;
+
+function perbaruiEfekScroll() {
+  scrollRaf = 0;
+  if (cur !== 'home') return;
+  const root = el('bh-root');
+  if (!root) return;
+  const y = Math.max(0, window.scrollY || document.documentElement?.scrollTop || 0);
+  const bar = el('bh-sticky-bar');
+  const tampil = y > 165;
+  if (bar && tampil !== stickyAktif) {
+    stickyAktif = tampil;
+    bar.classList.toggle('tampil', tampil);
+    bar.setAttribute('aria-hidden', tampil ? 'false' : 'true');
+  }
+  if (!root.classList.contains('bh-gerak-hemat')) {
+    const heroBg = root.querySelector('.bh-hero-bg');
+    if (heroBg) {
+      const py = Math.min(y * 0.22, 54);
+      heroBg.style.setProperty('--bh-par-y', `${py.toFixed(1)}px`);
+    }
+  }
+}
+
+function onBerandaScroll() {
+  if (cur !== 'home' || scrollRaf) return;
+  scrollRaf = requestAnimationFrame(perbaruiEfekScroll);
+}
+
+function pasangEfekScroll() {
+  if (scrollTerpasang) return;
+  scrollTerpasang = true;
+  window.addEventListener('scroll', onBerandaScroll, { passive: true });
+}
+
+function resetEfekScroll() {
+  if (scrollRaf) { cancelAnimationFrame(scrollRaf); scrollRaf = 0; }
+  stickyAktif = false;
+  const bar = el('bh-sticky-bar');
+  if (bar) {
+    bar.classList.remove('tampil');
+    bar.setAttribute('aria-hidden', 'true');
+  }
 }
 
 function hentikanTickJamHero() {
@@ -368,8 +470,7 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda()) {
   const root = el('bh-root');
   if (!root) return;
   root.setAttribute('style', styleTemaRoot(tema));
-  root.classList.remove('bh-surf-kaca', 'bh-surf-bening', 'bh-surf-garis');
-  root.classList.add(`bh-surf-${tema.kartu.gaya || 'kaca'}`);
+  root.className = kelasRootBeranda(tema);
 
   const bgLayer = el('bh-bg-layer');
   if (bgLayer) bgLayer.className = kelasLatar(tema);
@@ -379,7 +480,17 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda()) {
     hero.classList.remove('bh-hero-ringkas', 'bh-hero-normal', 'bh-hero-tinggi');
     hero.classList.add(`bh-hero-${tema.atas.tinggi || 'normal'}`);
     hero.classList.toggle('bh-hero-bawaan', !tema.atas.adaMedia);
+    if (tema.hero?.gerak === 'hemat') {
+      hero.querySelector('.bh-hero-bg')?.style.setProperty('--bh-par-y', '0px');
+    }
   }
+
+  // Partikel Atmosfer Hero (ringan, ~30fps, otomatis mati di mode hemat)
+  sinkronAtmosfer(el('bh-partikel-canvas'), tema.hero?.partikel || 'mati', {
+    cuacaIkon: isiCuaca().ikon,
+    aksenRgb: hexKeRgbTriplet(warnaAksenAktif(tema)),
+    hemat: tema.hero?.gerak === 'hemat',
+  });
 
   // Jam live minimalis & Quote kustom di Hero
   const jamWadah = el('bh-jam-wadah');
@@ -434,19 +545,22 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda()) {
   const wadahBawah = el('bh-bawah-wadah');
   if (wadahBawah) {
     const slotAda = el('bh-slot-bawah');
+    const kelasGayaBaru = kelasGayaBawah(tema.bawah.gaya);
     const perluGantiStruktur =
       (!tema.bawah.tampil && !!slotAda) ||
       (tema.bawah.tampil && !slotAda) ||
-      (!!slotAda && slotAda.classList.contains('bh-bawah-kosong') === !!tema.bawah.adaMedia);
+      (!!slotAda && slotAda.classList.contains('bh-bawah-kosong') === !!tema.bawah.adaMedia) ||
+      (!!slotAda && !slotAda.classList.contains(kelasGayaBaru));
     if (perluGantiStruktur) {
       wadahBawah.innerHTML = slotBawahHtml(tema);
     } else if (slotAda) {
-      slotAda.classList.toggle('bh-bawah-kartu', tema.bawah.gaya !== 'menyatu');
-      slotAda.classList.toggle('bh-bawah-menyatu', tema.bawah.gaya === 'menyatu');
       slotAda.classList.remove('bh-bawah-kecil', 'bh-bawah-sedang', 'bh-bawah-besar');
       slotAda.classList.add(`bh-bawah-${tema.bawah.ukuran || 'sedang'}`);
       const cap = el('bh-bawah-cap');
-      if (tema.bawah.caption) {
+      const adalahBingkai = tema.bawah.gaya === 'polaroid' || tema.bawah.gaya === 'film';
+      if (adalahBingkai) {
+        if (cap) cap.textContent = tema.bawah.caption || (tema.bawah.gaya === 'polaroid' ? tanggal(new Date()) : '');
+      } else if (tema.bawah.caption) {
         if (cap) cap.textContent = tema.bawah.caption;
         else {
           const media = slotAda.querySelector('.bh-bawah-media');
@@ -563,6 +677,7 @@ export function mulaiBeranda() {
   pasangSpotlightBeranda({ onBerandaBerubah: segarkanAgendaBeranda });
   pasangBentoBeranda();
   pasangLanjutBeranda();
+  pasangEfekScroll();
 
   onTemaBerandaUbah(tema => {
     if (cur === 'home') segarkanTemaDOM(tema);
@@ -581,6 +696,7 @@ export function mulaiBeranda() {
     const a = b.dataset.bh;
     if (a === 'quote') gantiQuote();
     else if (a === 'cuaca') ambilCuaca(true);
+    else if (a === 'sticky-cari') bukaSpotlight({ mode: 'cari', onBerandaBerubah: segarkanAgendaBeranda });
     else if (a === 'atur') bukaAturBeranda({ tab: 'latar', onSapaanUbah: segarkanSapaanDOM });
     else if (a === 'atur-bawah') bukaAturBeranda({ tab: 'bawah', onSapaanUbah: segarkanSapaanDOM });
     else if (a === 'nama') bukaAturBeranda({ tab: 'aksen', onSapaanUbah: segarkanSapaanDOM });
@@ -605,6 +721,8 @@ export function mulaiBeranda() {
       hentikanRotasiHintSpotlight();
       hentikanTickBento();
       hentikanTickJamHero();
+      hentikanAtmosfer();
+      resetEfekScroll();
       lepaskanUrlMediaBeranda();
     }
   });
@@ -613,6 +731,7 @@ export function mulaiBeranda() {
   onAfterRender(() => {
     document.body.classList.toggle('layar-beranda', cur === 'home');
     if (cur === 'home') {
+      resetEfekScroll();
       segarkanSapaanDOM();
       segarkanCuacaDOM();
       segarkanTemaDOM();

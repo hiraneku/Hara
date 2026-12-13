@@ -4,11 +4,11 @@
    3. Crowd / Tourist Remover (Median Stack lintas 3–8 frame — menghapus orang/kendaraan yang melintas)
    + Dialog modal siap pakai `bukaDialogMultiFrame({ onHasil })`. */
 
-import { esc } from '../core/dom.js?v=20261213143300';
-import { t as tr } from '../core/i18n.js?v=20261213143300';
-import { toast } from '../core/toast.js?v=20261213143300';
-import { ikon } from './ikon.js?v=20261213143300';
-import { tutupDialogFoto } from './panel-ekspor.js?v=20261213143300';
+import { esc } from '../core/dom.js?v=20261213161145';
+import { t as tr } from '../core/i18n.js?v=20261213161145';
+import { toast } from '../core/toast.js?v=20261213161145';
+import { ikon } from './ikon.js?v=20261213161145';
+import { tutupDialogFoto } from './panel-ekspor.js?v=20261213161145';
 
 const jepit = (v, a, b) => Math.min(b, Math.max(a, Number(v) || 0));
 
