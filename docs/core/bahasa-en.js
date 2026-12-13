@@ -4267,4 +4267,16 @@ export const EN = {
   "Hitung mundur dihapus": "Countdown deleted",
   "Grid Bento (Fokus & Progres)": "Bento Grid (Focus & Progress)",
   "Kartu Pomodoro Fokus Ring berdampingan dengan Progres Tugas, Mood 7 hari, & Hitung Mundur.": "Pomodoro Focus Ring paired with Task Progress, 7-day Mood, & Countdown.",
+  /* Beranda Strip Lanjutkan Terakhir */
+  "Ketuk untuk lanjut menulis…": "Tap to continue writing…",
+  "Buat sprite, animasi GIF & tilemap": "Create sprites, animated GIFs & tilemaps",
+  "Editan Foto": "Photo Edit",
+  "Darkroom, kolase, LUT & retouch offline": "Darkroom, collage, LUTs & offline retouch",
+  "Ubah nama massal, aturan cerdas & ZIP": "Batch rename, smart rules & ZIP",
+  "Lanjutkan Terakhir": "Continue Where You Left Off",
+  "Lanjutkan": "Continue",
+  "Piksel": "Pixel",
+  "Foto": "Photo",
+  "Strip Lanjutkan & Studio Kreatif": "Continue & Creative Studio Strip",
+  "Geser kartu Catatan terbaru, karya Studio Piksel, Studio Foto, & pintasan Renamer.": "Swipe recent Notes, Pixel Studio art, Photo Studio edits, & Renamer shortcut.",
 };

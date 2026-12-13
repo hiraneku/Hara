@@ -2061,4 +2061,260 @@ body.layar-beranda .page { padding: 0; max-width: none; background: transparent;
   .bh-bento { grid-template-columns: 1fr; }
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   STRIP "LANJUTKAN TERAKHIR" ("CONTINUE & CREATIVE DOCK")
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.bh-lanjut {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bh-ln-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.bh-ln-h-l {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  color: rgba(243, 242, 236, .88);
+}
+.bh-ln-h-l .bh-ln-ico { color: var(--bh-aksen, #A9CFA6); }
+.bh-ln-ico { width: 13px; height: 13px; flex: none; display: block; }
+
+.bh-ln-chips {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.bh-ln-chip {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .13);
+  background: rgba(19, 21, 22, calc(var(--bh-kartu-op, .52) * .95));
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: rgba(243, 242, 236, .84);
+  font-size: 10.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: border-color 140ms, background 140ms, color 140ms;
+}
+.bh-ln-chip .bh-ln-ico { width: 11px; height: 11px; color: var(--bh-aksen, #A9CFA6); }
+.bh-ln-chip:hover {
+  border-color: rgba(var(--bh-aksen-rgb, 169, 207, 166), .45);
+  background: rgba(var(--bh-aksen-rgb, 169, 207, 166), .18);
+  color: #fff;
+}
+
+.bh-ln-rail {
+  display: flex;
+  gap: 9px;
+  overflow-x: auto;
+  padding: 2px 2px 4px;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.bh-ln-rail::-webkit-scrollbar { display: none; }
+
+.bh-ln-card {
+  flex: none;
+  width: 174px;
+  height: 136px;
+  padding: 11px;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: left;
+  color: #F3F2EC;
+  cursor: pointer;
+  scroll-snap-align: start;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .14),
+    0 8px 22px rgba(0, 0, 0, .22);
+  transition: border-color 160ms, transform 140ms ease;
+}
+.bh-ln-card:hover {
+  border-color: rgba(var(--bh-aksen-rgb, 169, 207, 166), .40);
+  transform: translateY(-1px);
+}
+.bh-ln-card:active { transform: scale(.97); }
+
+/* ── Kartu Catatan ── */
+.bh-ln-ctop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.bh-ln-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px 2px 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .08);
+  color: rgba(243, 242, 236, .82);
+  font-size: 10px;
+  font-weight: 700;
+}
+.bh-ln-badge.pin {
+  background: rgba(var(--bh-aksen-rgb, 169, 207, 166), .20);
+  color: var(--bh-aksen, #A9CFA6);
+}
+.bh-ln-badge .bh-ln-ico { width: 10.5px; height: 10.5px; }
+.bh-ln-wkt {
+  font-size: 10px;
+  color: rgba(243, 242, 236, .52);
+  white-space: nowrap;
+}
+
+.bh-ln-jdl {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bh-ln-cup {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.38;
+  color: rgba(243, 242, 236, .66);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.bh-ln-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: auto;
+}
+.bh-ln-tags {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+.bh-ln-tags span {
+  font-size: 9.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(var(--bh-aksen-rgb, 169, 207, 166), .15);
+  color: var(--bh-aksen, #A9CFA6);
+  white-space: nowrap;
+}
+.bh-ln-go { color: rgba(243, 242, 236, .45); flex: none; }
+
+/* ── Kartu Karya Media (Studio Piksel & Studio Foto) ── */
+.bh-ln-media { padding: 7px; gap: 7px; }
+.bh-ln-prev {
+  position: relative;
+  width: 100%;
+  height: 78px;
+  border-radius: 12px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, .09);
+}
+.bh-ln-prev-pix {
+  background: repeating-conic-gradient(#262a31 0% 25%, #1c1f24 0% 50%) 50% / 12px 12px;
+}
+.bh-ln-prev-pix img {
+  max-width: 90%;
+  max-height: 90%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.bh-ln-prev-foto { background: rgba(0, 0, 0, .35); }
+.bh-ln-prev-foto img { width: 100%; height: 100%; object-fit: cover; }
+.bh-ln-prev-ph { color: rgba(243, 242, 236, .45); }
+.bh-ln-prev-ph .bh-ln-ico { width: 22px; height: 22px; }
+.bh-ln-dim {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(11, 13, 15, .74);
+  border: 1px solid rgba(255, 255, 255, .14);
+  font-size: 9.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: rgba(243, 242, 236, .88);
+}
+.bh-ln-mtxt {
+  padding: 0 4px 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.bh-ln-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--bh-aksen, #A9CFA6);
+}
+.bh-ln-sub .bh-ln-ico { width: 10.5px; height: 10.5px; }
+
+/* ── Kartu Pintasan Studio Kreatif ── */
+.bh-ln-t-orb {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: rgba(var(--bh-aksen-rgb, 169, 207, 166), .18);
+  border: 1px solid rgba(var(--bh-aksen-rgb, 169, 207, 166), .30);
+  color: var(--bh-aksen, #A9CFA6);
+}
+.bh-ln-t-orb .bh-ln-ico { width: 15px; height: 15px; }
+.bh-ln-t-fot .bh-ln-t-orb {
+  background: rgba(240, 182, 138, .18);
+  border-color: rgba(240, 182, 138, .34);
+  color: #F0B68A;
+}
+.bh-ln-t-ren .bh-ln-t-orb {
+  background: rgba(140, 200, 240, .18);
+  border-color: rgba(140, 200, 240, .34);
+  color: #8CC8F0;
+}
+.bh-ln-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--bh-aksen, #A9CFA6);
+  margin-top: auto;
+}
+.bh-ln-open .bh-ln-ico { width: 12px; height: 12px; }
+
+
 

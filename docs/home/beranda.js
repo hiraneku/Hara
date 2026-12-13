@@ -6,27 +6,30 @@
    - Sapaan & tanggal real-time, quote acak, cuaca (Open-Meteo), kartu musik terakhir diputar,
      ringkasan Agenda 1 baris, bilah 5 alat, transparansi kartu kaca, & warna aksen serasi. */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213142006';
-import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261213142006';
-import { bukaMenuFitur, pasangMenuFitur } from './menu-fitur.js?v=20261213142006';
-import { toast } from '../core/toast.js?v=20261213142006';
-import { namaSekarang, setNama } from './nama.js?v=20261213142006';
-import { kartuMusikHtml } from '../musik/kartu.js?v=20261213142006';
-import { togglePutarMusik } from '../musik/index.js?v=20261213142006';
-import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261213142006';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213142505';
+import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261213142505';
+import { bukaMenuFitur, pasangMenuFitur } from './menu-fitur.js?v=20261213142505';
+import { toast } from '../core/toast.js?v=20261213142505';
+import { namaSekarang, setNama } from './nama.js?v=20261213142505';
+import { kartuMusikHtml } from '../musik/kartu.js?v=20261213142505';
+import { togglePutarMusik } from '../musik/index.js?v=20261213142505';
+import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261213142505';
 import {
   ambilTemaBeranda, onTemaBerandaUbah, muatUrlMediaBeranda, lepaskanUrlMediaBeranda,
   warnaAksenAktif, hexKeRgbTriplet, pasanganGradasiLatar,
-} from './beranda-tema.js?v=20261213142006';
-import { bukaAturBeranda, tutupAturBeranda } from './beranda-atur.js?v=20261213142006';
+} from './beranda-tema.js?v=20261213142505';
+import { bukaAturBeranda, tutupAturBeranda } from './beranda-atur.js?v=20261213142505';
 import {
   spotlightPillHtml, pasangSpotlightBeranda,
   mulaiRotasiHintSpotlight, hentikanRotasiHintSpotlight, tutupSpotlight,
-} from './beranda-spotlight.js?v=20261213142006';
+} from './beranda-spotlight.js?v=20261213142505';
 import {
   bentoDeckHtml, pasangBentoBeranda, segarkanBentoDOM,
   mulaiTickBento, hentikanTickBento, tutupModalCountdown,
-} from './beranda-bento.js?v=20261213142006';
+} from './beranda-bento.js?v=20261213142505';
+import {
+  lanjutDockHtml, pasangLanjutBeranda, segarkanLanjutDOM, muatUlangMediaLanjut,
+} from './beranda-lanjut.js?v=20261213142505';
 
 const escHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -235,6 +238,7 @@ export function berandaView() {
       ${kartuMusikHtml()}
       ${kalenderRingkasHtml()}
       <div id="bh-bento-wadah">${bentoDeckHtml(t)}</div>
+      <div id="bh-lanjut-wadah">${lanjutDockHtml(t)}</div>
 
       <nav class="bh-kartu bh-alat" aria-label="${tr('Alat')}">
         <button type="button" class="bh-alat-item aktif" data-go="notes">
@@ -315,6 +319,15 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda()) {
     const adaBento = !!wadahBento.querySelector('#bh-bento');
     if (tampilBento !== adaBento) {
       wadahBento.innerHTML = bentoDeckHtml(tema);
+    }
+  }
+
+  const wadahLanjut = el('bh-lanjut-wadah');
+  if (wadahLanjut) {
+    const tampilLanjut = tema.kartu.lanjut !== false;
+    const adaLanjut = !!wadahLanjut.querySelector('#bh-lanjut');
+    if (tampilLanjut !== adaLanjut) {
+      wadahLanjut.innerHTML = lanjutDockHtml(tema);
     }
   }
 
@@ -434,6 +447,7 @@ function segarkanAgendaBeranda() {
   const kal = document.querySelector('#bh-root .bh-kalender');
   if (kal) kal.outerHTML = kalenderRingkasHtml();
   segarkanBentoDOM();
+  segarkanLanjutDOM();
 }
 
 export function mulaiBeranda() {
@@ -443,6 +457,7 @@ export function mulaiBeranda() {
   bindKalenderRingkas();
   pasangSpotlightBeranda({ onBerandaBerubah: segarkanAgendaBeranda });
   pasangBentoBeranda();
+  pasangLanjutBeranda();
 
   onTemaBerandaUbah(tema => {
     if (cur === 'home') segarkanTemaDOM(tema);
@@ -497,6 +512,7 @@ export function mulaiBeranda() {
       segarkanTemaDOM();
       mulaiRotasiHintSpotlight();
       mulaiTickBento();
+      muatUlangMediaLanjut();
       ambilCuaca(false);
     }
   });

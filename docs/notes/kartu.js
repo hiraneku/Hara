@@ -6,14 +6,14 @@
    • Hitungan benar/salah disimpan per kartu. Tidak ada penjadwalan ulang (§2.7).
    Logika murni ada di kartu-murni.js. */
 
-import { state, save } from '../core/store.js?v=20261213142006';
-import { openPop, setPopIsi, closeAll, pop } from './menus/pop.js?v=20261213142006';
-import { sheet } from './sheet.js?v=20261213142006';
-import { docEl, sel } from './editor/caret.js?v=20261213142006';
-import { toast } from '../core/toast.js?v=20261213142006';
-import { esc } from '../core/dom.js?v=20261213142006';
-import { t as tr } from '../core/i18n.js?v=20261213142006';
-import { buatKartu, catatNilai, antrianAwal, kartuBerikutnya, langkahAntrean, ringkasLatihanKartu } from './kartu-murni.js?v=20261213142006';
+import { state, save } from '../core/store.js?v=20261213142505';
+import { openPop, setPopIsi, closeAll, pop } from './menus/pop.js?v=20261213142505';
+import { sheet } from './sheet.js?v=20261213142505';
+import { docEl, sel } from './editor/caret.js?v=20261213142505';
+import { toast } from '../core/toast.js?v=20261213142505';
+import { esc } from '../core/dom.js?v=20261213142505';
+import { t as tr } from '../core/i18n.js?v=20261213142505';
+import { buatKartu, catatNilai, antrianAwal, kartuBerikutnya, langkahAntrean, ringkasLatihanKartu } from './kartu-murni.js?v=20261213142505';
 
 const PESAN = {
   'depan-kosong': 'Isi bagian depan kartu (pertanyaan).',

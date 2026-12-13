@@ -4234,4 +4234,16 @@ export const JA = {
   "Hitung mundur dihapus": "カウントダウンを削除しました",
   "Grid Bento (Fokus & Progres)": "ベントーグリッド（集中＆進捗）",
   "Kartu Pomodoro Fokus Ring berdampingan dengan Progres Tugas, Mood 7 hari, & Hitung Mundur.": "ポモドーロ集中リングとタスク進捗・7日間の気分・カウントダウンを並べて表示します。",
+  /* Beranda Strip Lanjutkan Terakhir */
+  "Ketuk untuk lanjut menulis…": "タップして続きを書く…",
+  "Buat sprite, animasi GIF & tilemap": "ドット絵・アニメGIF・タイルマップを作成",
+  "Editan Foto": "写真編集",
+  "Darkroom, kolase, LUT & retouch offline": "暗室現像・コラージュ・LUT・オフライン補正",
+  "Ubah nama massal, aturan cerdas & ZIP": "一括リネーム・スマート規則・ZIP対応",
+  "Lanjutkan Terakhir": "最近の続きを開く",
+  "Lanjutkan": "続きから",
+  "Piksel": "ドット絵",
+  "Foto": "写真",
+  "Strip Lanjutkan & Studio Kreatif": "続き＆クリエイティブバー",
+  "Geser kartu Catatan terbaru, karya Studio Piksel, Studio Foto, & pintasan Renamer.": "最近のノート・ドット絵・写真編集・リネーマーのショートカットを横スクロール表示します。",
 };

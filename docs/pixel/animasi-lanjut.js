@@ -1,10 +1,10 @@
 /* Studio Piksel Hara — Animasi Lanjutan: Tween / In-Between, Motion Trail,
    & Ekspor Video WebM / Stiker WebP (Fase 6 · P6.4) */
 
-import { kunciCel, resolveKunciCel, komposisiFrame } from './mesin.js?v=20261213142006';
-import { tambahFrame, MAKS_FRAME } from './animasi.js?v=20261213142006';
-import { geserBuffer, rotSprite } from './seleksi-transform.js?v=20261213142006';
-import { hexKeU32 } from './warna.js?v=20261213142006';
+import { kunciCel, resolveKunciCel, komposisiFrame } from './mesin.js?v=20261213142505';
+import { tambahFrame, MAKS_FRAME } from './animasi.js?v=20261213142505';
+import { geserBuffer, rotSprite } from './seleksi-transform.js?v=20261213142505';
+import { hexKeU32 } from './warna.js?v=20261213142505';
 
 export const KECEPATAN_PUTAR = Object.freeze([0.25, 0.5, 1, 1.5, 2]);
 
