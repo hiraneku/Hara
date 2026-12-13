@@ -1,12 +1,13 @@
 /* Studio Piksel Hara — Penyimpanan Proyek Offline (IndexedDB + Fallback Memori)
    Menyimpan proyek pixel art lengkap dengan seluruh cel Uint32Array & thumbnail tajam. */
 
-import { buatProyekBaru, buatProyekStarter, renderKeKanvas, kunciCel, normalisasiLayer } from './mesin.js?v=20261213102240';
+import { buatProyekBaru, buatProyekStarter, renderKeKanvas, kunciCel, normalisasiLayer } from './mesin.js?v=20261213104502';
 
 const DB_NAMA = 'hara.pixel.v1';
 const DB_VERSI = 1;
 const STORE_NAMA = 'proyek';
 const KEY_TERAKHIR = 'hara.pixel.lastId';
+const KEY_STARTER = 'hara.pixel.starterInit';
 
 let dbPromise = null;
 const memFallback = new Map();
@@ -139,9 +140,16 @@ export async function daftarProyek() {
     });
   }
   if (!semua.length) {
-    const starter = buatProyekStarter();
-    await simpanProyek(starter);
-    semua = [serialisasiProyek(starter)];
+    let sudahInit = false;
+    try { sudahInit = localStorage.getItem(KEY_STARTER) === '1'; } catch {}
+    if (!sudahInit) {
+      const starter = buatProyekStarter();
+      await simpanProyek(starter);
+      try { localStorage.setItem(KEY_STARTER, '1'); } catch {}
+      semua = [serialisasiProyek(starter)];
+    }
+  } else {
+    try { localStorage.setItem(KEY_STARTER, '1'); } catch {}
   }
   return semua.sort((a, b) => (b.diubah || 0) - (a.diubah || 0));
 }

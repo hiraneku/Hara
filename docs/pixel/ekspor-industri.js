@@ -4,8 +4,8 @@
    - P5.1c Arsip ZIP Per-Frame (Store ZIP + CRC-32 IEEE murni tanpa dependensi)
    - P5.1d Format proyek portabel `.harapx` (serialisasi & deserialisasi base64 penuh) */
 
-import { buatProyekBaru, komposisiFrame, normalisasiLayer, kunciCel } from './mesin.js?v=20261213102240';
-import { hexKeU32 } from './warna.js?v=20261213102240';
+import { buatProyekBaru, komposisiFrame, normalisasiLayer, kunciCel } from './mesin.js?v=20261213104502';
+import { hexKeU32 } from './warna.js?v=20261213104502';
 
 /* ══════════════ UTILITAS BINER & BASE64 ══════════════ */
 
@@ -178,6 +178,9 @@ function encodeLzwGif(indeksPiksel, minCodeSize) {
         emit(prefix);
         if (nextCode < 4096) {
           dict.set(key, nextCode++);
+          /* Standar GIF89a LZW: decoder tertinggal 1 entri di belakang encoder saat menyisipkan
+             kode ke kamus, sehingga decoder menaikkan codeSize setelah menerima simbol berikutnya
+             (tepat ketika nextCode melampaui 1 << codeSize). */
           if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
         } else {
           emit(clearCode);
@@ -404,11 +407,12 @@ export function buatArsipZip(daftarBerkas) {
     const data = item.data instanceof Uint8Array ? item.data : enc.encode(String(item.data));
     const crc = hitungCrc32(data);
 
-    /* Local File Header (30 + nama + data) */
+    /* Local File Header (30 + nama + data), flag 0x0800 = UTF-8 filename */
     const lh = new Uint8Array(30 + namaBytes.length);
     tulisU32(lh, 0, 0x04034b50);
-    tulisU16(lh, 4, 20); // version needed
-    tulisU16(lh, 8, 0);  // method = Store
+    tulisU16(lh, 4, 20);     // version needed
+    tulisU16(lh, 6, 0x0800); // UTF-8 filename flag
+    tulisU16(lh, 8, 0);      // method = Store
     tulisU32(lh, 14, crc);
     tulisU32(lh, 18, data.length);
     tulisU32(lh, 22, data.length);
@@ -422,6 +426,7 @@ export function buatArsipZip(daftarBerkas) {
     tulisU32(cd, 0, 0x02014b50);
     tulisU16(cd, 4, 20);
     tulisU16(cd, 6, 20);
+    tulisU16(cd, 8, 0x0800); // UTF-8 filename flag
     tulisU16(cd, 10, 0);
     tulisU32(cd, 16, crc);
     tulisU32(cd, 20, data.length);
@@ -529,12 +534,29 @@ export function deserialisasiHarapx(teksJson) {
     p.layer = raw.layer.map((l, i) => normalisasiLayer(l, i));
   }
   if (Array.isArray(raw.frame) && raw.frame.length) {
-    p.frame = raw.frame.map(f => ({ id: String(f.id || 'F1'), durasi: Number(f.durasi) || 120 }));
+    p.frame = raw.frame.map((f, i) => ({
+      id: String(f?.id || `F${i + 1}`),
+      durasi: Math.max(20, Math.min(5000, Math.round(Number(f?.durasi)) || 120)),
+    }));
   }
-  p.tags = Array.isArray(raw.tags) ? raw.tags.map(t => ({ ...t })) : [];
-  p.celLinks = raw.celLinks && typeof raw.celLinks === 'object' ? { ...raw.celLinks } : {};
-  p.layerAktif = Math.min(p.layer.length - 1, Math.max(0, raw.layerAktif || 0));
-  p.frameAktif = Math.min(p.frame.length - 1, Math.max(0, raw.frameAktif || 0));
+  const maksF = p.frame.length - 1;
+  p.tags = Array.isArray(raw.tags)
+    ? raw.tags
+        .filter(t => t && typeof t === 'object')
+        .map((t, i) => {
+          const a = Math.max(0, Math.min(maksF, Math.round(Number(t.dari)) || 0));
+          const b = Math.max(a, Math.min(maksF, Math.round(Number(t.ke)) || a));
+          return {
+            id: String(t.id || `T${i + 1}`),
+            nama: String(t.nama || 'tag').trim().slice(0, 24) || 'tag',
+            dari: a,
+            ke: b,
+            warna: String(t.warna || '#38bdf8'),
+          };
+        })
+    : [];
+  p.layerAktif = Math.min(p.layer.length - 1, Math.max(0, Math.round(Number(raw.layerAktif)) || 0));
+  p.frameAktif = Math.min(p.frame.length - 1, Math.max(0, Math.round(Number(raw.frameAktif)) || 0));
 
   const len = p.lebar * p.tinggi;
   p.cels = {};
@@ -545,7 +567,16 @@ export function deserialisasiHarapx(teksJson) {
       p.cels[k] = new Uint32Array(bytes.buffer.slice(0));
     }
   }
+  /* Bersihkan celLinks agar hanya mempertahankan tautan valid tanpa self-loop/yatim */
+  p.celLinks = {};
+  if (raw.celLinks && typeof raw.celLinks === 'object') {
+    for (const [k, v] of Object.entries(raw.celLinks)) {
+      if (typeof v === 'string' && v !== k && p.cels[v] instanceof Uint32Array) {
+        p.celLinks[k] = v;
+      }
+    }
+  }
   const k0 = kunciCel(p.layer[0].id, p.frame[0].id);
-  if (!p.cels[k0]) p.cels[k0] = new Uint32Array(len);
+  if (!p.cels[k0] && !p.celLinks[k0]) p.cels[k0] = new Uint32Array(len);
   return p;
 }

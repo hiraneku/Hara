@@ -4,12 +4,12 @@
    - 6 Palet Kurasi Industri + Palet Kustom Proyek + Warna Terakhir (Recent)
    - Impor & Ekspor palet standar .hex / .gpl */
 
-import { esc } from '../core/dom.js?v=20261213102240';
-import { t as tr } from '../core/i18n.js?v=20261213102240';
+import { esc } from '../core/dom.js?v=20261213104502';
+import { t as tr } from '../core/i18n.js?v=20261213104502';
 import {
   PALET_KURASI, cariPalet, u32KeRgba, rgbaKeU32, u32KeHex, hexKeU32,
   rgbKeHsv, hsvKeRgb, buatRampHueShift,
-} from './warna.js?v=20261213102240';
+} from './warna.js?v=20261213104502';
 
 export function renderIsiPalet({ proyek, warnaPrimer, warnaSekunder, riwayatWarna }) {
   const { r, g, b, a } = u32KeRgba(warnaPrimer);
@@ -115,15 +115,16 @@ export function renderIsiPalet({ proyek, warnaPrimer, warnaSekunder, riwayatWarn
 export function pasangSeretSv(panelEl, getWarna, setWarna) {
   let aktif = false;
   let box = null;
+  let hueDrag = 0;
 
   const update = e => {
     if (!box) return;
     const rect = box.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
     const s = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
     const v = Math.max(0, Math.min(1, 1 - (e.clientY - rect.top) / rect.height));
     const cur = u32KeRgba(getWarna());
-    const { h } = rgbKeHsv(cur.r, cur.g, cur.b);
-    const rgb = hsvKeRgb(h, s, v);
+    const rgb = hsvKeRgb(hueDrag, s, v);
     setWarna(rgbaKeU32(rgb.r, rgb.g, rgb.b, cur.a || 255), false);
     const dot = box.querySelector('.px-sv-dot');
     if (dot) {
@@ -138,6 +139,14 @@ export function pasangSeretSv(panelEl, getWarna, setWarna) {
     e.preventDefault();
     aktif = true;
     box = sv;
+    /* Kunci hue dari slider agar menyeret ke tepi abu-abu/hitam tidak melompatkan hue ke 0 (merah)! */
+    const hueIn = panelEl.querySelector('[data-px-hue]');
+    if (hueIn) {
+      hueDrag = Number(hueIn.value) || 0;
+    } else {
+      const cur = u32KeRgba(getWarna());
+      hueDrag = rgbKeHsv(cur.r, cur.g, cur.b).h;
+    }
     sv.setPointerCapture?.(e.pointerId);
     update(e);
   });

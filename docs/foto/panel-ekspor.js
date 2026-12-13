@@ -1,19 +1,19 @@
 /* Dialog Ekspor Resolusi Penuh & Dialog Simpan Preset Kustom untuk Studio Foto. */
 
-import { esc } from '../core/dom.js?v=20261213102240';
-import { t as tr } from '../core/i18n.js?v=20261213102240';
-import { toast } from '../core/toast.js?v=20261213102240';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261213102240';
-import { dimensiOutput, namaBerkasEkspor, resepAwal } from './logika.js?v=20261213102240';
-import { eksporGambar, renderKeKanvas } from './mesin.js?v=20261213102240';
+import { esc } from '../core/dom.js?v=20261213104502';
+import { t as tr } from '../core/i18n.js?v=20261213104502';
+import { toast } from '../core/toast.js?v=20261213104502';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261213104502';
+import { dimensiOutput, namaBerkasEkspor, resepAwal } from './logika.js?v=20261213104502';
+import { eksporGambar, renderKeKanvas } from './mesin.js?v=20261213104502';
 import {
   bangunTeksCubeLut, renderBeforeAfterKeKanvas, bukaDialogPdfMultiHalaman,
-} from './produksi-pro.js?v=20261213102240';
+} from './produksi-pro.js?v=20261213104502';
 import {
   muatPreferensiExif, simpanPreferensiExif, terapkanPrivasiExifJpegBlob,
-} from './produksi-cetak.js?v=20261213102240';
-import { simpanPresetKustom } from './preset.js?v=20261213102240';
-import { ikon } from './ikon.js?v=20261213102240';
+} from './produksi-cetak.js?v=20261213104502';
+import { simpanPresetKustom } from './preset.js?v=20261213104502';
+import { ikon } from './ikon.js?v=20261213104502';
 
 const UKURAN_OPSI = [
   { nilai: 0,    label: 'Asli' },

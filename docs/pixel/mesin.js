@@ -2,7 +2,7 @@
    Algoritma Gambar Presisi Piksel (Bresenham, Pixel-Perfect L-Corner Removal, Elips,
    Poligon, Scanline Flood Fill Contiguous/Global, Color Replacer), & Undo/Redo berbasis Diff. */
 
-import { rgbaKeU32, u32KeRgba, hexKeU32 } from './warna.js?v=20261213102240';
+import { rgbaKeU32, u32KeRgba, hexKeU32 } from './warna.js?v=20261213104502';
 
 export const BATAS_UKURAN = { min: 4, max: 512 };
 export const BATAS_RIWAYAT = 120;
@@ -157,7 +157,9 @@ export function hapusLayer(proyek, idx = proyek.layerAktif) {
     if (proyek.celLinks) delete proyek.celLinks[k];
   }
   if (proyek.layer[0]) proyek.layer[0].clipping = false;
-  proyek.layerAktif = Math.max(0, Math.min(proyek.layer.length - 1, idx > 0 ? idx - 1 : 0));
+  if (idx < proyek.layerAktif) proyek.layerAktif--;
+  else if (idx === proyek.layerAktif) proyek.layerAktif = Math.max(0, Math.min(proyek.layer.length - 1, idx > 0 ? idx - 1 : 0));
+  else proyek.layerAktif = Math.min(proyek.layer.length - 1, proyek.layerAktif);
   proyek.diubah = Date.now();
   return true;
 }
@@ -200,17 +202,28 @@ export function gabungKeBawah(proyek, idx = proyek.layerAktif) {
   const len = proyek.lebar * proyek.tinggi;
   const op = Math.max(0, Math.min(1, atas.opacity ?? 1));
 
+  /* Pra-materialisasi semua cel layer bawah yang tertaut sebelum modifikasi
+     agar merge pada frame induk tidak bocor ke frame anak Linked Cel! */
+  if (proyek.celLinks) {
+    const salinanBawah = new Map();
+    for (const f of proyek.frame) {
+      const kBawahAsli = kunciCel(bawah.id, f.id);
+      const kBawahRes = resolveKunciCel(proyek, bawah.id, f.id);
+      if (kBawahRes !== kBawahAsli) {
+        const asalB = proyek.cels[kBawahRes];
+        salinanBawah.set(kBawahAsli, asalB instanceof Uint32Array ? asalB.slice() : new Uint32Array(len));
+      }
+    }
+    for (const [k, bufSalin] of salinanBawah.entries()) {
+      proyek.cels[k] = bufSalin;
+      delete proyek.celLinks[k];
+    }
+  }
+
   for (const f of proyek.frame) {
     const kBawahAsli = kunciCel(bawah.id, f.id);
-    const kBawahRes = resolveKunciCel(proyek, bawah.id, f.id);
     const kAtasAsli = kunciCel(atas.id, f.id);
     const kAtasRes = resolveKunciCel(proyek, atas.id, f.id);
-    /* Jika cel bawah tertaut, lepaskan tautan dulu agar merge tidak merusak frame lain */
-    if (kBawahRes !== kBawahAsli && proyek.celLinks) {
-      const asalB = proyek.cels[kBawahRes];
-      proyek.cels[kBawahAsli] = asalB instanceof Uint32Array ? asalB.slice() : new Uint32Array(len);
-      delete proyek.celLinks[kBawahAsli];
-    }
     if (!(proyek.cels[kBawahAsli] instanceof Uint32Array)) proyek.cels[kBawahAsli] = new Uint32Array(len);
     const dst = proyek.cels[kBawahAsli];
     const srcBuf = proyek.cels[kAtasRes];
@@ -300,7 +313,10 @@ export function buatRiwayat() {
       }
       const buf = proyek.cels[patch.kunci];
       if (!buf) return false;
-      for (let i = 0; i < patch.idx.length; i++) buf[patch.idx[i]] = patch.lama[i];
+      for (let i = 0; i < patch.idx.length; i++) {
+        const pos = patch.idx[i];
+        if (pos < buf.length) buf[pos] = patch.lama[i];
+      }
       redoStack.push(patch);
       proyek.diubah = Date.now();
       return true;
@@ -315,7 +331,10 @@ export function buatRiwayat() {
       }
       const buf = proyek.cels[patch.kunci];
       if (!buf) return false;
-      for (let i = 0; i < patch.idx.length; i++) buf[patch.idx[i]] = patch.baru[i];
+      for (let i = 0; i < patch.idx.length; i++) {
+        const pos = patch.idx[i];
+        if (pos < buf.length) buf[pos] = patch.baru[i];
+      }
       undoStack.push(patch);
       proyek.diubah = Date.now();
       return true;

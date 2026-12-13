@@ -5,8 +5,8 @@
    - Transformasi Tajam 0% Blur: Balik H/V, Putar 90° CW/CCW, RotSprite (EPX 3x -> Rotate -> Center Sample),
      Skala Nearest-Neighbor, Resize Kanvas 9-Jangkar, Rescale, & Pangkas / Auto-Trim */
 
-import { u32KeRgba } from './warna.js?v=20261213102240';
-import { titikGaris, titikElips, titikPoligon, gabungPiksel, kunciCel } from './mesin.js?v=20261213102240';
+import { u32KeRgba } from './warna.js?v=20261213104502';
+import { titikGaris, titikElips, titikPoligon, gabungPiksel, resolveKunciCel } from './mesin.js?v=20261213104502';
 
 /* ── 1. Pembentuk Mask Seleksi (Uint8Array: 0 = luar, 1 = terpilih) ── */
 
@@ -428,10 +428,10 @@ export function ubahUkuranKanvas(proyek, baruW, baruH, { jangkar = 'mc', skalaKo
 export function pangkasKanvas(proyek, kotak) {
   if (!kotak) return false;
   const ow = proyek.lebar, oh = proyek.tinggi;
-  const sx = Math.max(0, Math.min(ow - 1, Math.round(kotak.x)));
-  const sy = Math.max(0, Math.min(oh - 1, Math.round(kotak.y)));
-  const nw = Math.max(4, Math.min(ow - sx, Math.round(kotak.w)));
-  const nh = Math.max(4, Math.min(oh - sy, Math.round(kotak.h)));
+  const nw = Math.min(ow, Math.max(4, Math.round(kotak.w) || ow));
+  const nh = Math.min(oh, Math.max(4, Math.round(kotak.h) || oh));
+  const sx = Math.max(0, Math.min(ow - nw, Math.round(kotak.x) || 0));
+  const sy = Math.max(0, Math.min(oh - nh, Math.round(kotak.y) || 0));
   if (sx === 0 && sy === 0 && nw === ow && nh === oh) return false;
 
   const celsBaru = {};
@@ -452,14 +452,14 @@ export function pangkasKanvas(proyek, kotak) {
   return true;
 }
 
-/** Hitung bounding box piksel tak-transparan dari seluruh layer tampak untuk Auto-Trim. */
+/** Hitung bounding box piksel tak-transparan dari seluruh layer tampak untuk Auto-Trim (menghormati Linked Cel). */
 export function hitungBboxKonten(proyek) {
   const ow = proyek.lebar, oh = proyek.tinggi;
   let minX = ow, minY = oh, maxX = -1, maxY = -1;
   for (const f of proyek.frame) {
     for (const l of proyek.layer) {
       if (!l.tampil) continue;
-      const buf = proyek.cels[kunciCel(l.id, f.id)];
+      const buf = proyek.cels[resolveKunciCel(proyek, l.id, f.id)];
       if (!buf) continue;
       for (let y = 0; y < oh; y++) {
         const row = y * ow;

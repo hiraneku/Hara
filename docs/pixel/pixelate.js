@@ -4,7 +4,7 @@
    - Kuantisasi Warna Perseptual (Redmean Distance) ke Palet Kurasi / Kustom / Adaptif Median-Cut
    - 3 Mode Dithering: Tanpa Dither ('none'), Bayer 4×4 ('bayer4'), & Floyd-Steinberg ('floyd') */
 
-import { hexKeU32, u32KeRgba, rgbaKeU32 } from './warna.js?v=20261213102240';
+import { hexKeU32, u32KeRgba, rgbaKeU32 } from './warna.js?v=20261213104502';
 
 const BAYER_4 = [
   0, 8, 2, 10,
@@ -116,7 +116,7 @@ export function pixelateRgbaKeBuffer(rgba, srcW, srcH, targetW, targetH, {
     const sy0 = offY + y * scale;
     const sy1 = sy0 + scale;
     const iy0 = Math.max(0, Math.floor(sy0));
-    const iy1 = Math.min(srcH - 1, Math.floor(sy1));
+    const iy1 = Math.min(srcH - 1, Math.max(iy0, Math.ceil(sy1) - 1));
 
     for (let x = 0; x < tw; x++) {
       const idx = y * tw + x;
@@ -127,7 +127,7 @@ export function pixelateRgbaKeBuffer(rgba, srcW, srcH, targetW, targetH, {
         continue;
       }
       const ix0 = Math.max(0, Math.floor(sx0));
-      const ix1 = Math.min(srcW - 1, Math.floor(sx1));
+      const ix1 = Math.min(srcW - 1, Math.max(ix0, Math.ceil(sx1) - 1));
 
       let sr = 0, sg = 0, sb = 0, sa = 0, cnt = 0;
       for (let py = iy0; py <= iy1; py++) {
@@ -227,14 +227,19 @@ export function pixelateRgbaKeBuffer(rgba, srcW, srcH, targetW, targetH, {
   return out;
 }
 
-/** Baca objek HTMLImageElement menjadi ImageData RGBA memakai offscreen canvas. */
-export function gambarKeRgba(img) {
-  const w = img.naturalWidth || img.width;
-  const h = img.naturalHeight || img.height;
+/** Baca objek HTMLImageElement menjadi ImageData RGBA memakai offscreen canvas (pra-skala maks 512px agar 60 FPS di HP). */
+export function gambarKeRgba(img, maksSisi = 512) {
+  const natW = img.naturalWidth || img.width;
+  const natH = img.naturalHeight || img.height;
+  const rasio = maksSisi > 0 && Math.max(natW, natH) > maksSisi ? maksSisi / Math.max(natW, natH) : 1;
+  const w = Math.max(1, Math.round(natW * rasio));
+  const h = Math.max(1, Math.round(natH * rasio));
   const cv = document.createElement('canvas');
   cv.width = w;
   cv.height = h;
   const ctx = cv.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, 0, 0, w, h);
   return { data: ctx.getImageData(0, 0, w, h).data, w, h };
 }

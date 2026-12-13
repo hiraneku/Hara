@@ -12,20 +12,20 @@
 import {
   ambilCelAktif, buatPatchDiff, tulisKuas, titikGaris, filterPixelPerfect,
   titikPersegi, titikElips, titikPoligon, floodFill, gantiWarnaCel, komposisiFrame,
-} from './mesin.js?v=20261213102240';
+} from './mesin.js?v=20261213104502';
 import {
   seleksiKotak, seleksiElips, seleksiLasso, seleksiMagicWand, seleksiSemua,
   gabungMask, inversiMask, hitungBboxMask, ekstrakTepiMask,
   salinFragmen, hapusAreaMask, tempelFragmen,
   geserBuffer, balikHorizontal, balikVertikal, putar90, rotSprite, skalaNearest,
-} from './seleksi-transform.js?v=20261213102240';
+} from './seleksi-transform.js?v=20261213104502';
 import {
   hitungTitikSimetri, tulisKuasDither, gambarGradienDither,
   tulisKuasShading, tulisStamp,
   efekAutoOutline, efekDropShadow, efekColorSwap, efekHSB, efekInvert, efekDesaturate,
-} from './artistik.js?v=20261213102240';
-import { daftarFrameOnion, buatBufferOnionTint } from './animasi.js?v=20261213102240';
-import { u32KeHex } from './warna.js?v=20261213102240';
+} from './artistik.js?v=20261213104502';
+import { daftarFrameOnion, buatBufferOnionTint } from './animasi.js?v=20261213104502';
+import { u32KeHex } from './warna.js?v=20261213104502';
 
 const ALAT_SELEKSI = new Set(['sel-kotak', 'sel-elips', 'sel-lasso', 'sel-wand']);
 
@@ -247,6 +247,23 @@ export function buatKontrolKanvas({
     return true;
   }
 
+  /** Batalkan Floating Selection tanpa menyimpan (pulihkan cel ke keadaan sebelum diangkat — untuk Ctrl+Z!). */
+  function batalFloating() {
+    if (!floating) return false;
+    const p = getProyek();
+    if (p && floating.sebelumBuf) {
+      const { buf } = ambilCelAktif(p);
+      if (buf.length === floating.sebelumBuf.length) buf.set(floating.sebelumBuf);
+    }
+    floating = null;
+    sedangGeserFloat = false;
+    floatGeserAwal = null;
+    aturSeleksiMask(null);
+    kirimStatus();
+    jadwalRender();
+    return true;
+  }
+
   /** Angkat isi seleksi aktif pada cel menjadi Floating Selection agar bisa digeser/ditransformasi bebas. */
   function angkatSeleksiKeFloating() {
     if (floating) return true;
@@ -277,9 +294,13 @@ export function buatKontrolKanvas({
       onionImgData = offOnionCtx.createImageData(p.lebar, p.tinggi);
       if (seleksiMask && seleksiMask.length !== p.lebar * p.tinggi) aturSeleksiMask(null);
       floating = null;
+      /* Hanya pusatkan kursor presisi saat proyek/ukuran baru — bukan tiap kali ganti warna/undo! */
+      kursorPresisi.x = Math.max(0, Math.min(p.lebar - 1, Math.floor(p.lebar / 2)));
+      kursorPresisi.y = Math.max(0, Math.min(p.tinggi - 1, Math.floor(p.tinggi / 2)));
+    } else {
+      kursorPresisi.x = Math.max(0, Math.min(p.lebar - 1, kursorPresisi.x));
+      kursorPresisi.y = Math.max(0, Math.min(p.tinggi - 1, kursorPresisi.y));
     }
-    kursorPresisi.x = Math.max(0, Math.min(p.lebar - 1, Math.floor(p.lebar / 2)));
-    kursorPresisi.y = Math.max(0, Math.min(p.tinggi - 1, Math.floor(p.tinggi / 2)));
   }
 
   function sesuaikanUkuranStage() {
@@ -417,7 +438,7 @@ export function buatKontrolKanvas({
       }
 
       sedangGambar = true;
-      bentukAwal = { x, y, sekunder };
+      bentukAwal = { x, y, sekunder, alat };
       if (alat === 'sel-lasso') {
         lassoTitik = [[x, y]];
         pratinjauSelMask = null;
@@ -487,7 +508,7 @@ export function buatKontrolKanvas({
     snapshotSebelum = buf.slice();
     sedangGambar = true;
     jalurMentah = [[x, y]];
-    bentukAwal = { x, y, sekunder };
+    bentukAwal = { x, y, sekunder, alat };
     sudahDisentuhShading = alat === 'shading' ? new Set() : null;
     gradienAkhir = alat === 'grad-dither' ? { x, y } : null;
 
@@ -526,7 +547,7 @@ export function buatKontrolKanvas({
     const p = getProyek();
     const o = getOpsi();
     if (!p) return;
-    const alat = o.alat;
+    const alat = bentukAwal.alat || o.alat;
 
     if (alat === 'sel-kotak' || alat === 'sel-elips') {
       perbaruiPratinjauSeleksi(x, y);
@@ -594,11 +615,12 @@ export function buatKontrolKanvas({
     if (!sedangGambar) return;
     const p = getProyek();
     const o = getOpsi();
+    const alat = bentukAwal?.alat || o.alat;
     sedangGambar = false;
 
-    if (p && (o.alat === 'sel-kotak' || o.alat === 'sel-elips' || o.alat === 'sel-lasso')) {
+    if (p && (alat === 'sel-kotak' || alat === 'sel-elips' || alat === 'sel-lasso')) {
       let maskHasil = null;
-      if (o.alat === 'sel-lasso') {
+      if (alat === 'sel-lasso') {
         if (lassoTitik.length >= 3) maskHasil = seleksiLasso(p.lebar, p.tinggi, lassoTitik);
         lassoTitik = [];
       } else {
@@ -624,7 +646,7 @@ export function buatKontrolKanvas({
 
     if (p && snapshotSebelum) {
       const { buf, layer } = ambilCelAktif(p);
-      if (o.alat === 'grad-dither' && bentukAwal && gradienAkhir) {
+      if (alat === 'grad-dither' && bentukAwal && gradienAkhir) {
         const wA = warnaAktif(bentukAwal.sekunder);
         const wB = bentukAwal.sekunder ? o.warnaPrimer : (o.ditherTransparan ? 0 : o.warnaSekunder);
         gambarGradienDither(buf, p.lebar, p.tinggi, bentukAwal.x, bentukAwal.y, gradienAkhir.x, gradienAkhir.y, wA, wB, {
@@ -632,9 +654,9 @@ export function buatKontrolKanvas({
           alphaLock: layer.alphaLock,
           mask: seleksiMask,
         });
-      } else if (titikPratinjau.length && (o.alat === 'garis' || o.alat === 'persegi' || o.alat === 'elips')) {
+      } else if (titikPratinjau.length && (alat === 'garis' || alat === 'persegi' || alat === 'elips')) {
         const warna = warnaAktif(bentukAwal?.sekunder);
-        const uk = o.isiBentuk && o.alat !== 'garis' ? 1 : o.ukuranKuas;
+        const uk = o.isiBentuk && alat !== 'garis' ? 1 : o.ukuranKuas;
         const wrap = !!o.tiledMode;
         for (const [px, py] of titikPratinjau) {
           for (const [sx, sy] of daftarSimetri(p, o, px, py)) {
@@ -856,14 +878,13 @@ export function buatKontrolKanvas({
     /* Jika ada floating atau seleksi → transformasikan sebagai floating agar posisinya bisa digeser lagi! */
     if (floating || seleksiMask) {
       if (!floating && !angkatSeleksiKeFloating()) return false;
+      const lamaW = floating.frag.w;
+      const lamaH = floating.frag.h;
+      const cx = floating.x + lamaW / 2;
+      const cy = floating.y + lamaH / 2;
       const hasil = olahFrag(floating.frag);
       floating.frag = hasil;
-      if (jenis === 'rotsprite' || jenis === 'skala') {
-        floating.x = hasil.x;
-        floating.y = hasil.y;
-      } else if (jenis === 'putar-cw' || jenis === 'putar-ccw') {
-        const cx = floating.x + floating.frag.h / 2;
-        const cy = floating.y + floating.frag.w / 2;
+      if (jenis === 'rotsprite' || jenis === 'skala' || jenis === 'putar-cw' || jenis === 'putar-ccw') {
         floating.x = Math.round(cx - hasil.w / 2);
         floating.y = Math.round(cy - hasil.h / 2);
       }
@@ -1074,14 +1095,41 @@ export function buatKontrolKanvas({
       ctx.restore();
     }
 
-    /* Pratinjau bentuk live (Garis / Persegi / Elips / Poligon — mendukung Simetri!) */
+    /* Pratinjau bentuk live (Garis / Persegi / Elips / Poligon — menghormati Simetri, Ukuran Kuas, & Tiled Wrap!) */
     if (titikPratinjau.length) {
       ctx.fillStyle = u32KeHex(warnaAktif(bentukAwal?.sekunder), true);
+      const alatPrat = bentukAwal?.alat || o.alat;
+      const uk = o.isiBentuk && alatPrat !== 'garis' ? 1 : Math.max(1, Math.min(16, Math.round(o.ukuranKuas) || 1));
+      const offK = Math.floor((uk - 1) / 2);
+      const rad = uk / 2;
+      const rad2 = rad * rad;
+      const wrap = !!o.tiledMode;
       for (const [px, py] of titikPratinjau) {
         for (const [sx, sy] of daftarSimetri(p, o, px, py)) {
-          if (sx < 0 || sy < 0 || sx >= p.lebar || sy >= p.tinggi) continue;
-          if (seleksiMask && !seleksiMask[sy * p.lebar + sx]) continue;
-          ctx.fillRect(panX + sx * zoom, panY + sy * zoom, zoom, zoom);
+          if (uk === 1) {
+            let rx = sx, ry = sy;
+            if (wrap) { rx = ((rx % p.lebar) + p.lebar) % p.lebar; ry = ((ry % p.tinggi) + p.tinggi) % p.tinggi; }
+            else if (rx < 0 || ry < 0 || rx >= p.lebar || ry >= p.tinggi) continue;
+            if (seleksiMask && !seleksiMask[ry * p.lebar + rx]) continue;
+            ctx.fillRect(panX + rx * zoom, panY + ry * zoom, zoom, zoom);
+          } else {
+            for (let dy = 0; dy < uk; dy++) {
+              let ry = sy - offK + dy;
+              if (wrap) ry = ((ry % p.tinggi) + p.tinggi) % p.tinggi;
+              else if (ry < 0 || ry >= p.tinggi) continue;
+              for (let dx = 0; dx < uk; dx++) {
+                if (o.bentukKuas === 'bulat') {
+                  const rxC = dx + 0.5 - rad, ryC = dy + 0.5 - rad;
+                  if (rxC * rxC + ryC * ryC > rad2 + 0.15) continue;
+                }
+                let rx = sx - offK + dx;
+                if (wrap) rx = ((rx % p.lebar) + p.lebar) % p.lebar;
+                else if (rx < 0 || rx >= p.lebar) continue;
+                if (seleksiMask && !seleksiMask[ry * p.lebar + rx]) continue;
+                ctx.fillRect(panX + rx * zoom, panY + ry * zoom, zoom, zoom);
+              }
+            }
+          }
         }
       }
     }
@@ -1530,6 +1578,7 @@ export function buatKontrolKanvas({
       return seleksiMask ? hitungBboxMask(seleksiMask, p.lebar, p.tinggi) : null;
     },
     komitFloating,
+    batalFloating,
     pilihSemua,
     batalSeleksi,
     inversiSeleksi,
