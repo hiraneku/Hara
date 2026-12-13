@@ -4,17 +4,17 @@
    dari catatan aktif; belum ada → dibuat dengan blok kosong siap tulis
    (pola templat bawaan jurnal). */
 
-import { state, save } from '../core/store.js?v=20261213060504';
-import { go } from '../core/router.js?v=20261213060504';
-import { toast } from '../core/toast.js?v=20261213060504';
-import { makeNote, makeBlock } from './note-model.js?v=20261213060504';
-import { openNote, findNote } from './model.js?v=20261213060504';
-import { terkunciAktif } from './kunci.js?v=20261213060504';
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213060504';
-import { flush } from '../core/autosave.js?v=20261213060504';
-import { esc } from '../core/dom.js?v=20261213060504';
-import { judulJurnal, tanggalJurnal, cariJurnal, tanggalDariJudul } from './jurnal-tanggal.js?v=20261213060504';
-import { tampilkanKalenderTanggal } from './views/tugas.js?v=20261213060504';
+import { state, save } from '../core/store.js?v=20261213062623';
+import { go } from '../core/router.js?v=20261213062623';
+import { toast } from '../core/toast.js?v=20261213062623';
+import { makeNote, makeBlock } from './note-model.js?v=20261213062623';
+import { openNote, findNote } from './model.js?v=20261213062623';
+import { terkunciAktif } from './kunci.js?v=20261213062623';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213062623';
+import { flush } from '../core/autosave.js?v=20261213062623';
+import { esc } from '../core/dom.js?v=20261213062623';
+import { judulJurnal, tanggalJurnal, cariJurnal, tanggalDariJudul } from './jurnal-tanggal.js?v=20261213062623';
+import { tampilkanKalenderTanggal } from './views/tugas.js?v=20261213062623';
 
 export function tanggalHariIni() {
   return tanggalJurnal(bahasaSekarang(), new Date());

@@ -8,29 +8,29 @@
  * - Pindah Ruang / Folder & Riwayat Versi Lokal Catatan
  */
 
-import { state, save } from '../core/store.js?v=20261213060504';
-import { go, cur } from '../core/router.js?v=20261213060504';
-import { flush } from '../core/autosave.js?v=20261213060504';
-import { toast } from '../core/toast.js?v=20261213060504';
-import { stamp } from '../core/dom.js?v=20261213060504';
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213060504';
-import { bacaKeras, hentikanBaca, mulaiDikte, tersediaDikte } from '../core/suara.js?v=20261213060504';
+import { state, save } from '../core/store.js?v=20261213062623';
+import { go, cur } from '../core/router.js?v=20261213062623';
+import { flush } from '../core/autosave.js?v=20261213062623';
+import { toast } from '../core/toast.js?v=20261213062623';
+import { stamp } from '../core/dom.js?v=20261213062623';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213062623';
+import { bacaKeras, hentikanBaca, mulaiDikte, tersediaDikte } from '../core/suara.js?v=20261213062623';
 export { hentikanBaca };
-import { buatCadanganTerenkripsi, bukaCadanganTerenkripsi, adalahCadanganTerenkripsi, MIN_FRASA } from '../core/enkripsi.js?v=20261213060504';
-import { makeNote, makeBlock, plainText, touch } from './note-model.js?v=20261213060504';
-import { openNote } from './model.js?v=20261213060504';
-import { waktuTenggat } from './pengingat.js?v=20261213060504';
-import { terlihat } from './kunci.js?v=20261213060504';
-import { hitungRollupCatatan } from './relasi-rollup.js?v=20261213060504';
-import { cadanganJson, siapImporJson, terapkanImporJson, unduh, namaHariIni } from './data-io.js?v=20261213060504';
-import { openPop, closeAll } from './menus/pop.js?v=20261213060504';
+import { buatCadanganTerenkripsi, bukaCadanganTerenkripsi, adalahCadanganTerenkripsi, MIN_FRASA } from '../core/enkripsi.js?v=20261213062623';
+import { makeNote, makeBlock, plainText, touch } from './note-model.js?v=20261213062623';
+import { openNote } from './model.js?v=20261213062623';
+import { waktuTenggat } from './pengingat.js?v=20261213062623';
+import { terlihat } from './kunci.js?v=20261213062623';
+import { hitungRollupCatatan } from './relasi-rollup.js?v=20261213062623';
+import { cadanganJson, siapImporJson, terapkanImporJson, unduh, namaHariIni } from './data-io.js?v=20261213062623';
+import { openPop, closeAll } from './menus/pop.js?v=20261213062623';
 import { htmlKanban, htmlKalender, pindahKeKolom, ubahPropCatatanInline, buatCatatanDiKolom,
-         geserKalender, pilihHariKalender, setKelompok, setKalenderKunci } from './papan.js?v=20261213060504';
-import { inputSheet } from './sheet.js?v=20261213060504';
+         geserKalender, pilihHariKalender, setKelompok, setKalenderKunci } from './papan.js?v=20261213062623';
+import { inputSheet } from './sheet.js?v=20261213062623';
 import {
   daftarRuang, jalurRuang, tambahRuang, pindahkanCatatanKeRuang,
   ambilVersiCatatan, pulihkanVersiCatatan, bandingVersiDenganSekarang,
-} from './ruang.js?v=20261213060504';
+} from './ruang.js?v=20261213062623';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KODE_BAHASA = { id: 'id-ID', en: 'en-US', ja: 'ja-JP' };
@@ -259,6 +259,12 @@ export function bukaTabelProperti(modeAwal = '') {
       }
     }
   };
+  pop.onkeydown = e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      const card = e.target.closest('.fl-gcard[data-buka]');
+      if (card) { e.preventDefault(); closeAll(); openNote(card.dataset.buka); }
+    }
+  };
   pop.onclick = async e => {
     const modeBtn = e.target.closest('[data-db-mode]');
     if (modeBtn) { bukaTabelProperti(modeBtn.dataset.dbMode); return; }
@@ -449,6 +455,7 @@ export async function bukaPanelVersiCatatan(anchor) {
     openPop(`
     <div class="rn-modal-box" role="dialog" aria-modal="true" aria-labelledby="versi-dialog-title" tabindex="-1" style="max-width:460px;max-height:76vh;overflow:auto">
       ${kepala(tr('Riwayat versi lokal'))}
+      ${versi.length > 0 ? `<div style="margin:8px 0"><button type="button" class="btn btn-pri" style="height:34px;font-size:12px" data-versi-tt="1">⏳ ${esc(tr('Buka Time-Travel & Diff Kata'))}</button></div>` : ''}
       ${versi.length === 0
         ? `<p style="font-size:12.5px;color:var(--muted)">${tr('Belum ada versi tersimpan untuk catatan ini. Versi direkam otomatis tiap 5 menit saat kamu menyunting, disimpan 30 hari.')}</p>`
         : versi.map((v, i) => `
@@ -508,6 +515,10 @@ export async function bukaPanelVersiCatatan(anchor) {
     const popEl = document.getElementById('pop');
     if (!popEl) return;
     popEl.onclick = async e => {
+      if (e.target.closest('[data-versi-tt]')) {
+        import('./riwayat-diff.js?v=20261213062623').then(m => m.bukaTimeTravelVersi());
+        return;
+      }
       if (e.target.closest('[data-versi-kembali]')) { tampilDaftar(); return; }
       const bd = e.target.closest('[data-versi-banding]');
       if (bd) { tampilBanding(Number(bd.dataset.versiBanding)); return; }
@@ -534,4 +545,4 @@ export async function bukaPanelVersiCatatan(anchor) {
 /* ───────── K30 · sumber pencarian lintas modul (dipakai palette) ───────── */
 
 /* sumberTugasTerbuka di-re-export dari tugas-sumber.js (ringan untuk palette) */
-export { sumberTugasTerbuka } from './tugas-sumber.js?v=20261213060504';
+export { sumberTugasTerbuka } from './tugas-sumber.js?v=20261213062623';

@@ -28,19 +28,20 @@
    reference, undo per-blok, dan sinkronisasi nanti bisa diandalkan. */
 
 /* ── jenis blok yang dikenal ── */
-import { t as tr } from '../core/i18n.js?v=20261213060504';
-import { ukuranTerbaca } from '../core/blobs.js?v=20261213060504';
-import { hitungTabel, lolosSaring, ambilKeadaanTabel, adalahRumus, ringkasanKolomTabel } from './tabel-rumus.js?v=20261213060504';
-import { adalahPdf } from './pdf/logika.js?v=20261213060504';
-import { tautanAman } from './url-aman.js?v=20261213060504';
-import { bersihKutipan, escHtml } from './tautan-murni.js?v=20261213060504';
-import { bersihkanHtmlBlok, PERLU_SARING } from './html-aman.js?v=20261213060504';
-import { plainTextBlokV3, blockV3ToHtml, bacaMetaBlokV3 } from './editor/blok-v3-model.js?v=20261213060504';
+import { t as tr } from '../core/i18n.js?v=20261213062623';
+import { ukuranTerbaca } from '../core/blobs.js?v=20261213062623';
+import { hitungTabel, lolosSaring, ambilKeadaanTabel, adalahRumus, ringkasanKolomTabel } from './tabel-rumus.js?v=20261213062623';
+import { adalahPdf } from './pdf/logika.js?v=20261213062623';
+import { tautanAman } from './url-aman.js?v=20261213062623';
+import { bersihKutipan, escHtml } from './tautan-murni.js?v=20261213062623';
+import { bersihkanHtmlBlok, PERLU_SARING } from './html-aman.js?v=20261213062623';
+import { plainTextBlokV3, blockV3ToHtml, bacaMetaBlokV3 } from './editor/blok-v3-model.js?v=20261213062623';
 
 export const BLOCK_TYPES = [
   'paragraph', 'heading', 'bullet', 'ordered-list', 'todo', 'quote', 'code',
   'divider', 'image', 'callout', 'toggle', 'table', 'audio', 'math', 'bookmark', 'file',
   'calc', 'chart', 'diagram', 'columns', 'query',
+  'habit', 'progress', 'tabs', 'timeline', 'richcard', 'sandbox',
 ];
 
 /* Pemetaan jenis blok <-> kelas CSS yang dipakai editor saat ini. */
@@ -50,6 +51,7 @@ const TYPE_TO_CLASS = {
   callout: 'b-cal', toggle: 'b-toggle', table: 'b-table', audio: 'b-audio',
   math: 'b-math', bookmark: 'b-bmk', file: 'b-file',
   calc: 'b-calc', chart: 'b-chart', diagram: 'b-diagram', columns: 'b-cols', query: 'b-query',
+  habit: 'b-habit', progress: 'b-progress', tabs: 'b-tabs', timeline: 'b-timeline', richcard: 'b-richcard', sandbox: 'b-sandbox',
 };
 
 const CLASS_TO_TYPE = {
@@ -58,6 +60,7 @@ const CLASS_TO_TYPE = {
   'b-code': 'code', 'b-div': 'divider', 'b-img': 'image', 'b-cal': 'callout',
   'b-toggle': 'toggle', 'b-table': 'table', 'b-audio': 'audio', 'b-math': 'math',
   'b-bmk': 'bookmark', 'b-calc': 'calc', 'b-chart': 'chart', 'b-diagram': 'diagram', 'b-cols': 'columns', 'b-query': 'query',
+  'b-habit': 'habit', 'b-progress': 'progress', 'b-tabs': 'tabs', 'b-timeline': 'timeline', 'b-richcard': 'richcard', 'b-sandbox': 'sandbox',
   'b-file': 'file',
 };
 

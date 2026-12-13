@@ -1,14 +1,19 @@
-/* Helper model untuk 4 blok Catatan V3 (calc, chart, diagram, columns):
-   Menjaga docs/notes/note-model.js tetap ramping (< 1000 LOC) & modular. */
+/* Pembantu serialisasi blok V3 (Bagian 1, 3, & 4) agar note-model.js tetap ramping (< 1.000 LOC):
+   calc · chart · diagram · columns · query · habit · progress · tabs · timeline · richcard · sandbox. */
 
-import { renderHtmlBlokCalc, evaluasiDokumenCalc } from './blok-calc.js?v=20261213060504';
-import { renderHtmlBlokChart } from './blok-chart.js?v=20261213060504';
-import { renderHtmlBlokDiagram } from './blok-diagram.js?v=20261213060504';
-import { renderHtmlBlokKolom, normalRasioKolom } from './blok-kolom.js?v=20261213060504';
-import { renderHtmlBlokQuery, normalMetaQuery } from './blok-query.js?v=20261213060504';
+import { renderHtmlBlokCalc, evaluasiDokumenCalc } from './blok-calc.js?v=20261213062623';
+import { renderHtmlBlokChart } from './blok-chart.js?v=20261213062623';
+import { renderHtmlBlokDiagram } from './blok-diagram.js?v=20261213062623';
+import { renderHtmlBlokKolom, normalRasioKolom } from './blok-kolom.js?v=20261213062623';
+import { renderHtmlBlokQuery, normalMetaQuery } from './blok-query.js?v=20261213062623';
+import { renderHtmlBlokHabit, normalMetaHabit, renderHtmlBlokProgress, normalMetaProgress } from './blok-habit-progress.js?v=20261213062623';
+import { renderHtmlBlokTabs, normalMetaTabs, renderHtmlBlokTimeline, normalMetaTimeline } from './blok-tabs-timeline.js?v=20261213062623';
+import { renderHtmlBlokKartu, normalMetaKartu } from './blok-kartu-kaya.js?v=20261213062623';
+import { renderHtmlBlokSandbox, normalMetaSandbox } from './blok-sandbox.js?v=20261213062623';
 
 const escAttr = s => String(s ?? '').replace(/"/g, '&quot;');
 const stripHtml = s => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+const parseAttr = (el, attr) => { try { return JSON.parse(el.getAttribute(attr) || '{}'); } catch { return {}; } };
 
 export function plainTextBlokV3(b) {
   const m = b.meta || {};
@@ -21,6 +26,12 @@ export function plainTextBlokV3(b) {
   if (b.type === 'diagram') return String(m.kode || '');
   if (b.type === 'columns') return (Array.isArray(m.kolom) ? m.kolom : []).map(stripHtml).filter(Boolean).join(' ');
   if (b.type === 'query') return [m.judul, m.tag ? '#' + m.tag : '', m.propK ? `${m.propK}=${m.propV || ''}` : ''].filter(Boolean).join(' ');
+  if (b.type === 'habit') return [m.judul, ...(Array.isArray(m.items) ? m.items.map(i => i?.nama) : [])].filter(Boolean).join(' ');
+  if (b.type === 'progress') return `${m.judul || ''} ${m.nilai ?? 0}/${m.target ?? 100}${m.satuan || ''}`.trim();
+  if (b.type === 'tabs') return (Array.isArray(m.tabs) ? m.tabs : []).map(t => `${t?.judul || ''} ${stripHtml(t?.isi)}`).join(' ').trim();
+  if (b.type === 'timeline') return [m.judul, ...(Array.isArray(m.items) ? m.items.map(i => `${i?.tanggal || ''} ${i?.judul || ''} ${i?.catatan || ''}`) : [])].filter(Boolean).join(' ').trim();
+  if (b.type === 'richcard') return [m.judul, m.sub, m.bahan, m.langkah, m.tagihan, m.ulasan].filter(Boolean).join(' ').trim();
+  if (b.type === 'sandbox') return [m.kodeA, m.kodeB].filter(Boolean).join('\n');
   return null;
 }
 
@@ -48,8 +59,31 @@ export function blockV3ToHtml(b, { bid, ref, bgAttr, pegangan }) {
   }
   if (b.type === 'query') {
     const q = normalMetaQuery(m);
-    const enc = escAttr(JSON.stringify(q));
-    return `<div class="b-query" contenteditable="false" data-qry="${enc}"${bid}${ref}${bgAttr}>${renderHtmlBlokQuery(q)}${pegangan}</div>`;
+    return `<div class="b-query" contenteditable="false" data-qry="${escAttr(JSON.stringify(q))}"${bid}${ref}${bgAttr}>${renderHtmlBlokQuery(q)}${pegangan}</div>`;
+  }
+  if (b.type === 'habit') {
+    const h = normalMetaHabit(m);
+    return `<div class="b-habit" contenteditable="false" data-habit="${escAttr(JSON.stringify(h))}"${bid}${ref}${bgAttr}>${renderHtmlBlokHabit(h)}${pegangan}</div>`;
+  }
+  if (b.type === 'progress') {
+    const p = normalMetaProgress(m);
+    return `<div class="b-progress" contenteditable="false" data-progress="${escAttr(JSON.stringify(p))}"${bid}${ref}${bgAttr}>${renderHtmlBlokProgress(p)}${pegangan}</div>`;
+  }
+  if (b.type === 'tabs') {
+    const t = normalMetaTabs(m);
+    return `<div class="b-tabs" contenteditable="false" data-tabs="${escAttr(JSON.stringify(t))}"${bid}${ref}${bgAttr}>${renderHtmlBlokTabs(t)}${pegangan}</div>`;
+  }
+  if (b.type === 'timeline') {
+    const tl = normalMetaTimeline(m);
+    return `<div class="b-timeline" contenteditable="false" data-timeline="${escAttr(JSON.stringify(tl))}"${bid}${ref}${bgAttr}>${renderHtmlBlokTimeline(tl)}${pegangan}</div>`;
+  }
+  if (b.type === 'richcard') {
+    const rc = normalMetaKartu(m);
+    return `<div class="b-richcard" contenteditable="false" data-richcard="${escAttr(JSON.stringify(rc))}"${bid}${ref}${bgAttr}>${renderHtmlBlokKartu(rc)}${pegangan}</div>`;
+  }
+  if (b.type === 'sandbox') {
+    const sb = normalMetaSandbox(m);
+    return `<div class="b-sandbox" contenteditable="false" data-sandbox="${escAttr(JSON.stringify(sb))}"${bid}${ref}${bgAttr}>${renderHtmlBlokSandbox(sb)}${pegangan}</div>`;
   }
   return null;
 }
@@ -81,12 +115,24 @@ export function bacaMetaBlokV3(type, el, meta) {
     return true;
   }
   if (type === 'query') {
-    let base = {};
-    try { base = JSON.parse(el.getAttribute('data-qry') || '{}'); } catch {}
+    const base = parseAttr(el, 'data-qry');
     const fields = el.querySelectorAll ? Array.from(el.querySelectorAll('[data-qf]')) : [];
     for (const f of fields) base[f.getAttribute('data-qf')] = f.value;
     Object.assign(meta, normalMetaQuery(base));
     return true;
   }
+  if (type === 'habit') { Object.assign(meta, normalMetaHabit(parseAttr(el, 'data-habit'))); return true; }
+  if (type === 'progress') { Object.assign(meta, normalMetaProgress(parseAttr(el, 'data-progress'))); return true; }
+  if (type === 'tabs') {
+    const base = normalMetaTabs(parseAttr(el, 'data-tabs'));
+    const inputs = el.querySelectorAll ? Array.from(el.querySelectorAll('[data-tb-judul]')) : [];
+    const panes = el.querySelectorAll ? Array.from(el.querySelectorAll('[data-tb-pane]')) : [];
+    if (inputs.length) base.tabs = inputs.map((inp, i) => ({ judul: inp.value, isi: panes[i]?.innerHTML || '' }));
+    Object.assign(meta, normalMetaTabs(base));
+    return true;
+  }
+  if (type === 'timeline') { Object.assign(meta, normalMetaTimeline(parseAttr(el, 'data-timeline'))); return true; }
+  if (type === 'richcard') { Object.assign(meta, normalMetaKartu(parseAttr(el, 'data-richcard'))); return true; }
+  if (type === 'sandbox') { Object.assign(meta, normalMetaSandbox(parseAttr(el, 'data-sandbox'))); return true; }
   return false;
 }

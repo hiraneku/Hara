@@ -1,14 +1,14 @@
 /* Ubah beberapa blok terpilih dengan pratinjau. Hanya blok teks biasa yang
    dikenal editor yang boleh diubah; blok khusus/lampiran membatalkan operasi. */
-import { docEl, sel, caretEnd } from './caret.js?v=20261213060504';
-import { openPop, closeAll } from '../menus/pop.js?v=20261213060504';
-import { kartuBuatMenu } from '../kartu.js?v=20261213060504';
-import { blockToHtml, newBlockId } from '../note-model.js?v=20261213060504';
-import { renumber } from './blocks.js?v=20261213060504';
-import { refresh } from './cleanup.js?v=20261213060504';
-import { snap } from './history.js?v=20261213060504';
-import { esc } from '../../core/dom.js?v=20261213060504';
-import { t as tr } from '../../core/i18n.js?v=20261213060504';
+import { docEl, sel, caretEnd } from './caret.js?v=20261213062623';
+import { openPop, closeAll } from '../menus/pop.js?v=20261213062623';
+import { kartuBuatMenu } from '../kartu.js?v=20261213062623';
+import { blockToHtml, newBlockId } from '../note-model.js?v=20261213062623';
+import { renumber } from './blocks.js?v=20261213062623';
+import { refresh } from './cleanup.js?v=20261213062623';
+import { snap } from './history.js?v=20261213062623';
+import { esc } from '../../core/dom.js?v=20261213062623';
+import { t as tr } from '../../core/i18n.js?v=20261213062623';
 
 const JENIS = ['b-p','b-h1','b-h2','b-h3','b-li','b-ol','b-todo','b-quote','b-cal'];
 const LABEL = {

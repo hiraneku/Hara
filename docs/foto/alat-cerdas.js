@@ -5,12 +5,12 @@
    - Pembuat Pas Foto / ID Photo Maker (2x3, 3x4, 4x6, 5x5 + Lembar Cetak 4R 300 DPI)
    - Pemecah Carousel Instagram Seamless (2–4 slide rasio 1:1 / 4:5) */
 
-import { esc } from '../core/dom.js?v=20261213060504';
-import { t as tr } from '../core/i18n.js?v=20261213060504';
-import { toast } from '../core/toast.js?v=20261213060504';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261213060504';
-import { jepit } from './logika.js?v=20261213060504';
-import { ikon } from './ikon.js?v=20261213060504';
+import { esc } from '../core/dom.js?v=20261213062623';
+import { t as tr } from '../core/i18n.js?v=20261213062623';
+import { toast } from '../core/toast.js?v=20261213062623';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261213062623';
+import { jepit } from './logika.js?v=20261213062623';
+import { ikon } from './ikon.js?v=20261213062623';
 
 /* ── 1. Konversi RGB <-> CIE Lab untuk Reinhard Color Transfer (Match Color) ── */
 function srgbKeLin(c) {

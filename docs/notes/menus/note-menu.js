@@ -9,13 +9,13 @@
 
    Aksi dijalankan lewat delegasi klik global di app.js (`data-note-act`)
    dan baca-plus.js / navigasi-fokus.js (`data-et` + `data-pop-baca`). */
-import { state } from '../../core/store.js?v=20261213060504';
-import { esc } from '../../core/dom.js?v=20261213060504';
-import { punyaKunci, terbukaSesi } from '../kunci.js?v=20261213060504';
-import { belajarAktif } from '../belajar-jembatan.js?v=20261213060504';
-import { namaRuangUntuk } from '../ruang.js?v=20261213060504';
-import { sheet } from '../sheet.js?v=20261213060504';
-import { t as tr } from '../../core/i18n.js?v=20261213060504';
+import { state } from '../../core/store.js?v=20261213062623';
+import { esc } from '../../core/dom.js?v=20261213062623';
+import { punyaKunci, terbukaSesi } from '../kunci.js?v=20261213062623';
+import { belajarAktif } from '../belajar-jembatan.js?v=20261213062623';
+import { namaRuangUntuk } from '../ruang.js?v=20261213062623';
+import { sheet } from '../sheet.js?v=20261213062623';
+import { t as tr } from '../../core/i18n.js?v=20261213062623';
 
 const item = (act, ikon, label, { danger = false, pressed = null } = {}) =>
   `<button type="button" class="pop-i nm-i${danger ? ' pop-danger' : ''}" data-note-act="${act}"` +
@@ -93,6 +93,8 @@ export function menuCatatan() {
       ${item('kertas', 'i-note', tr('Latar kertas…'))}
       ${item('ruang', 'i-arch', tr('Pindahkan ke ruang…'))}
       ${item('belajar', 'i-book', tr('Mode belajar: materi dan catatan'), { pressed: belajarAktif() })}
+      ${item('split-view', 'i-table', tr('Split-View berdampingan'))}
+      ${item('presentasi', 'i-print', tr('Presentasi slide otomatis'))}
       ${sedangTerbukaPin ? item('kunci-ulang', 'i-lock', tr('Kunci lagi sekarang')) : ''}
     </div>
   </section>`;
@@ -104,6 +106,8 @@ export function menuCatatan() {
       ${item('tanya-vault', 'i-search', tr('Tanya Vault AI…'))}
       ${item('mindmap', 'i-graph', tr('Mindmap dari outline catatan…'))}
       ${item('entitas', 'i-link', tr('Entitas cerdas (tanggal/uang/kontak)…'))}
+      ${item('writing-coach', 'i-bulb', tr('Writing Coach & komentar margin…'))}
+      ${item('snippets', 'i-code', tr('Text Expander & snippet pribadi…'))}
       ${item('tts', 'i-volume', tr('Baca keras (TTS)'))}
       ${item('dikte', 'i-mic', tr('Dikte suara (catatan baru)'))}
       ${item('pintar', 'i-bulb', tr('Ringkas catatan (lokal)'))}
@@ -122,6 +126,7 @@ export function menuCatatan() {
       ${item('kartu-gambar', 'i-img', tr('Kartu gambar & HTML…'))}
       ${item('cetak', 'i-print', tr('Cetak / PDF…'))}
       ${item('versi', 'i-history', tr('Riwayat versi lokal…'))}
+      ${item('time-travel', 'i-history', tr('Time-Travel & diff kata…'))}
       ${item('info', 'i-info', tr('Info catatan'))}
     </div>
   </section>`;

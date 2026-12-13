@@ -41,19 +41,19 @@ Dokumen ini mencatat seluruh **36 fitur & mesin (engine) generasi baru** untuk m
 
 ---
 
-## Bagian 4 — Blok Kaya Tambahan & Mesin Menulis/Presentasi *(Direncanakan)*
+## Bagian 4 — Blok Kaya Tambahan & Mesin Menulis/Presentasi *(Selesai)*
 
-| Kode | Fitur / Mesin | Ringkasan |
-|---|---|---|
-| **C3.17** | **Blok Habit Tracker (`/habit`) & Progress Bar (`/progress`)** | Pelacak kebiasaan mingguan/bulanan inline dengan *streak counter*, persentase progres, & heatmap warna. |
-| **C3.18** | **Blok Tab Bersarang (`/tabs`) & Timeline Kronologis (`/timeline`)** | Mengelompokkan sub-isi dalam tab di satu catatan & garis waktu perjalanan/proyek. |
-| **C3.19** | **Blok Kartu Resep / Buku / Film / Patungan (Rich Cards)** | Kartu terstruktur dengan skala porsi otomatis & kalkulasi *split bill* instan. |
-| **C3.20** | **Blok Code Sandbox Mini (Preview SVG/HTML/JSON & Diff Viewer)** | Pratinjau aman hasil SVG/HTML, pohon JSON interaktif, & pembanding diff kode. |
-| **C3.21** | **Mode Split-View / Dual-Pane Editor** | Buka 2 catatan berdampingan atau PDF + Catatan sekaligus untuk riset & merangkum. |
-| **C3.22** | **Mesin Presentasi Slide Otomatis dari Catatan** | Ubah catatan menjadi slide layar penuh per Heading/`---` dengan swipe, laser pointer sentuh, & *speaker notes*. |
-| **C3.23** | **Mesin Text Expander & Snippet Pribadi** | Ketik pemicu seperti `;tgl`, `;ttd`, `;rapat` untuk mengembangkan teks/templat dengan variabel dinamis. |
-| **C3.24** | **Writing Coach, Typewriter Focus & Komentar Margin** | Fokus baris tengah, target kata, analisis keterbacaan lokal, & komentar pinggir tanpa merusak teks utama. |
-| **C3.25** | **Diff & Time-Travel Slider Riwayat Versi** | Geser linimasa versi dengan sorotan kata ditambah/dihapus & pulihkan 1 blok secara selektif. |
+| Kode | Fitur / Mesin | Ringkasan | Status |
+|---|---|---|---|
+| **C3.17** | **Blok Habit Tracker (`/habit`) & Progress Bar (`/progress`)** (`editor/blok-habit-progress.js`) | Pelacak kebiasaan 7/14/28 hari inline dengan *streak counter*, persentase progres, & heatmap warna + bilah progres interaktif. | ✅ Selesai |
+| **C3.18** | **Blok Tab Bersarang (`/tabs`) & Timeline Kronologis (`/timeline`)** (`editor/blok-tabs-timeline.js`) | Mengelompokkan sub-isi dalam tab di satu catatan & garis waktu perjalanan/proyek berstatus. | ✅ Selesai |
+| **C3.19** | **Blok Kartu Kaya (`/card`: Resep / Patungan / Buku / Film)** (`editor/blok-kartu-kaya.js`) | Kartu terstruktur dengan skala porsi resep otomatis, kalkulasi *split bill* instan, & rating bintang interaktif. | ✅ Selesai |
+| **C3.20** | **Blok Code Sandbox Mini (`/sandbox`)** (`editor/blok-sandbox.js`) | Pratinjau aman hasil SVG/HTML (sanitasi anti-XSS), pohon JSON interaktif, & pembanding diff kode. | ✅ Selesai |
+| **C3.21** | **Mode Split-View / Dual-Pane Editor** (`split-view.js`) | Buka 2 catatan berdampingan dengan pencarian cepat, tukar panel, & 1-ketuk sisip tautan `[[…]]`. | ✅ Selesai |
+| **C3.22** | **Mesin Presentasi Slide Otomatis dari Catatan** (`presentasi.js`) | Ubah catatan menjadi slide layar penuh per Heading/`---` dengan keyboard/swipe, laser pointer sentuh, & *speaker notes*. | ✅ Selesai |
+| **C3.23** | **Mesin Text Expander & Snippet Pribadi** (`text-expander.js`) | Ketik pemicu seperti `;tgl`, `;jam`, `;hari`, `;ttd`, `;rapat` atau snippet pribadi + variabel dinamis (`{{tanggal}}`, `{{jam}}`, `{{judul}}`). | ✅ Selesai |
+| **C3.24** | **Writing Coach, Typewriter Focus & Komentar Margin** (`writing-coach.js`) | Fokus baris tengah, target kata, analisis keterbacaan lokal, & komentar pinggir tanpa merusak teks utama. | ✅ Selesai |
+| **C3.25** | **Diff & Time-Travel Slider Riwayat Versi** (`riwayat-diff.js`) | Geser linimasa versi dengan sorotan kata ditambah/dihapus (`<ins>`/`<del>`) & pulihkan 1 blok secara selektif. | ✅ Selesai |
 
 ---
 

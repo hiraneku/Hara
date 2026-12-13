@@ -3689,6 +3689,176 @@ body.sedang-pilih .card.card-grid .row .pinx{display:none}
 .rl-chip{font-size:11.5px;padding:3px 8px;border-radius:8px;background:var(--sunken);
   border:1px solid var(--border);color:var(--text)}
 
+/* ════════ CATATAN V3 BAGIAN 4 (C3.17–C3.25) ════════ */
+/* C3.17 · Habit Tracker & Progress Bar */
+.b-habit,.b-progress,.b-tabs,.b-timeline,.b-richcard,.b-sandbox{margin:10px 0;padding:11px 13px;
+  border-radius:12px;border:1px solid var(--border);background:var(--sunken);position:relative}
+.hb-hd,.pg-hd,.tl-hd,.rc-hd,.sb-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.hb-title,.pg-title{flex:1;min-width:120px;background:transparent;border:none;font-weight:700;
+  font-size:13.5px;color:var(--text);outline:none;padding:2px 0}
+.hb-badge{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;
+  background:var(--accent-weak);color:var(--accent)}
+.hb-acts,.rc-tabs,.sb-tabs{display:flex;gap:4px;flex-wrap:wrap}
+.hb-list{display:flex;flex-direction:column;gap:6px}
+.hb-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:9px;
+  background:var(--surface);border:1px solid var(--border);flex-wrap:wrap}
+.hb-name-col{display:flex;flex-direction:column;min-width:120px;flex:1}
+.hb-name{background:transparent;border:none;font-size:13px;font-weight:600;color:var(--text);outline:none}
+.hb-stat{font-size:11px;color:var(--muted)}
+.hb-days{display:flex;gap:3px;flex-wrap:wrap}
+.hb-cell{width:24px;height:24px;border-radius:6px;border:1px solid var(--border);background:var(--sunken);
+  color:var(--muted);font-size:10.5px;font-weight:600;cursor:pointer;display:grid;place-items:center}
+.hb-cell.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.hb-del,.tb-x{background:transparent;border:none;color:var(--muted);font-size:16px;line-height:1;
+  cursor:pointer;padding:2px 5px;border-radius:6px}
+.hb-del:hover,.tb-x:hover{color:#e5534b;background:rgba(229,83,75,.12)}
+
+.pg-val{font-size:12.5px;color:var(--accent);font-variant-numeric:tabular-nums}
+.pg-track{height:10px;border-radius:999px;background:var(--surface);border:1px solid var(--border);overflow:hidden;margin-bottom:8px}
+.pg-fill{display:block;height:100%;border-radius:999px;background:var(--accent);transition:width .2s ease}
+.pg-fill.pg-ok{background:#2ea043}
+.pg-fill.pg-warn{background:#d29922}
+.pg-fill.pg-hi{background:#e5534b}
+.pg-ctrl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pg-range{flex:1;min-width:90px;accent-color:var(--accent)}
+.pg-mini{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)}
+.pg-in{width:64px;height:28px;font-size:12px;padding:2px 6px}
+
+/* C3.18 · Tab Bersarang & Timeline Kronologis */
+.tb-bar{display:flex;align-items:center;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:6px;margin-bottom:8px}
+.tb-tab{display:inline-flex;align-items:center;gap:2px;padding:3px 8px;border-radius:8px;
+  border:1px solid var(--border);background:var(--surface);cursor:pointer}
+.tb-tab.on{background:var(--accent-weak);border-color:var(--accent)}
+.tb-tab-in{width:84px;background:transparent;border:none;font-size:12.5px;font-weight:600;color:var(--text);outline:none}
+.tb-pane{min-height:54px;padding:6px 4px;font-size:13.5px;line-height:1.6;outline:none}
+.tb-pane:empty::before{content:attr(data-ph);color:var(--muted);pointer-events:none}
+
+.tl-body{display:flex;flex-direction:column;gap:8px;position:relative;padding-left:14px}
+.tl-body::before{content:'';position:absolute;left:5px;top:8px;bottom:8px;width:2px;background:var(--border-strong)}
+.tl-item{display:flex;align-items:flex-start;gap:10px;position:relative}
+.tl-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--border-strong);background:var(--surface);
+  cursor:pointer;position:absolute;left:-15px;top:9px;padding:0;flex:none}
+.tl-item.tl-selesai .tl-dot{background:#2ea043;border-color:#2ea043}
+.tl-item.tl-proses .tl-dot{background:var(--accent);border-color:var(--accent)}
+.tl-card{flex:1;padding:7px 9px;border-radius:9px;background:var(--surface);border:1px solid var(--border);display:flex;flex-direction:column;gap:4px}
+.tl-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tl-date{width:96px;font-size:11.5px;font-weight:700;color:var(--accent);background:transparent;border:none;outline:none}
+.tl-t{flex:1;min-width:110px;font-size:13px;font-weight:600;color:var(--text);background:transparent;border:none;outline:none}
+.tl-desc{width:100%;font-size:12px;color:var(--muted);background:transparent;border:none;outline:none}
+
+/* C3.19 · Rich Cards */
+.rc-meta-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.rc-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;
+  background:var(--surface);border:1px solid var(--border);font-size:12px;color:var(--text)}
+.rc-in-sm{width:64px;border:none;background:transparent;font-size:12px;color:var(--text);outline:none}
+.rc-in-num{width:46px;border:none;background:transparent;font-size:12px;font-weight:700;color:var(--accent);outline:none}
+.rc-step{border:1px solid var(--border);background:var(--sunken);color:var(--text);border-radius:6px;
+  padding:1px 6px;font-size:11.5px;font-weight:700;cursor:pointer}
+.rc-split{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.rc-sub{font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.rc-list{margin:0 0 6px;padding-left:18px;font-size:12.5px;line-height:1.5}
+.rc-ta{width:100%;font-size:12.5px;padding:6px 8px;resize:vertical}
+.rc-bill-sum{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+  margin-top:8px;padding:8px 10px;border-radius:9px;background:var(--accent-weak);color:var(--text);font-size:12.5px}
+.rc-per b{color:var(--accent);font-size:13.5px}
+.rc-in-sub{flex:1;min-width:140px;height:32px;font-size:12.5px}
+.rc-sel{height:32px;font-size:12.5px;width:auto}
+.rc-stars{display:inline-flex;gap:2px}
+.rc-star{background:transparent;border:none;font-size:18px;line-height:1;color:var(--border-strong);cursor:pointer;padding:1px}
+.rc-star.on{color:#e6a119}
+
+/* C3.20 · Code Sandbox Mini */
+.sb-ins{display:grid;grid-template-columns:1fr;gap:6px;margin-bottom:8px}
+.sb-ins.two{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.sb-ta{width:100%;font-family:var(--mono,monospace);font-size:12px;padding:7px 8px;resize:vertical}
+.sb-out{padding:9px;border-radius:9px;background:var(--surface);border:1px solid var(--border);overflow:auto;max-height:260px}
+.sb-prev{display:flex;align-items:center;justify-content:center;min-height:48px}
+.sb-err{color:#e5534b;font-size:12px;font-family:var(--mono,monospace)}
+.sb-json{font-family:var(--mono,monospace);font-size:12px;line-height:1.5}
+.sb-jdet summary{cursor:pointer;color:var(--muted)}
+.sb-jch{padding-left:14px;border-left:1px dashed var(--border)}
+.sb-jk{color:var(--accent);font-weight:600}
+.sb-js{color:#2ea043}
+.sb-jnum{color:#d29922}
+.sb-jb,.sb-jn{color:#9b6bff}
+.sb-diff{font-family:var(--mono,monospace);font-size:12px;display:flex;flex-direction:column;gap:2px}
+.sb-dl{display:flex;gap:8px;padding:2px 6px;border-radius:4px;white-space:pre-wrap;word-break:break-word}
+.sb-dl.add{background:rgba(46,160,67,.16)}
+.sb-dl.del{background:rgba(229,83,75,.16);text-decoration:line-through;opacity:.85}
+
+/* C3.21 · Mode Split-View */
+.sp-pane{position:fixed;top:0;right:0;bottom:0;width:min(44vw,460px);z-index:85;background:var(--surface);
+  border-left:1px solid var(--border-strong);box-shadow:-8px 0 28px rgba(0,0,0,.14);
+  display:flex;flex-direction:column;padding:12px;gap:8px}
+.sp-hd{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.sp-lbl{font-size:13.5px}
+.sp-acts{display:flex;align-items:center;gap:5px}
+.sp-pick{display:flex;gap:6px;flex-wrap:wrap}
+.sp-q,.sp-sel{height:34px;font-size:12.5px;flex:1;min-width:120px}
+.sp-body{flex:1;overflow:auto;padding-right:4px}
+.sp-doc-t{margin:4px 0 8px;font-size:17px}
+.sp-doc-b{font-size:13.5px;line-height:1.65;color:var(--text)}
+@media(min-width:960px){body.split-on #s-editor{padding-right:min(45vw,470px)}}
+@media(max-width:720px){.sp-pane{width:100vw;top:40vh;border-left:none;border-top:2px solid var(--accent)}}
+
+/* C3.22 · Mesin Presentasi Slide + Laser Pointer */
+.pr-ov{position:fixed;inset:0;z-index:260;background:var(--bg,#111318);color:var(--text);
+  display:flex;flex-direction:column;padding:14px 18px;gap:10px}
+.pr-bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pr-cnt{font-size:13px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.pr-tools{display:flex;gap:6px;flex-wrap:wrap}
+.pr-prog{height:4px;border-radius:999px;background:var(--sunken);overflow:hidden}
+.pr-prog i{display:block;height:100%;background:var(--accent);transition:width .25s ease}
+.pr-stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;
+  overflow:auto;padding:24px;border-radius:16px;background:var(--surface);border:1px solid var(--border)}
+.pr-slide{max-width:860px;width:100%}
+.pr-h{font-size:clamp(26px,4.5vw,46px);margin:0 0 18px;line-height:1.2}
+.pr-b{font-size:clamp(16px,2.2vw,23px);line-height:1.65}
+.pr-empty{color:var(--muted);font-style:italic}
+.pr-spk{padding:10px 14px;border-radius:10px;background:var(--sunken);border:1px solid var(--border);font-size:13px;color:var(--muted)}
+.pr-nav{display:flex;justify-content:space-between;gap:10px}
+.pr-laser-dot{position:absolute;width:16px;height:16px;border-radius:50%;background:#ff2e2e;
+  box-shadow:0 0 14px 5px rgba(255,46,46,.65);pointer-events:none;transform:translate(-50%,-50%)}
+
+/* C3.23 & C3.24 · Snippet, Writing Coach, Typewriter Focus */
+.sn-form{display:flex;gap:6px;margin-bottom:10px}
+.sn-list{display:flex;flex-direction:column;gap:6px}
+.sn-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;
+  border-radius:9px;background:var(--sunken);border:1px solid var(--border)}
+.sn-meta{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.sn-trig{font-weight:700;color:var(--accent);font-size:12.5px;flex:none}
+.sn-val{font-size:12.5px;color:var(--text);word-break:break-word}
+.sn-tag{font-size:10.5px;padding:2px 6px;border-radius:999px;background:var(--surface);color:var(--muted)}
+
+.wc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+.wc-stat{padding:8px;border-radius:10px;background:var(--sunken);border:1px solid var(--border);
+  display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.wc-stat b{font-size:16px;color:var(--accent)}
+.wc-stat span{font-size:11px;color:var(--muted)}
+.wc-box{padding:10px;border-radius:10px;background:var(--sunken);border:1px solid var(--border);display:flex;flex-direction:column;gap:6px}
+.wc-tgt{width:70px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:6px;padding:2px 5px;font-size:12px}
+.wc-note{font-size:12px;color:var(--muted)}
+.wc-rep{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:11.5px;color:var(--muted)}
+.wc-row{margin:10px 0}
+.wc-km h4{margin:6px 0;font-size:13px}
+body.typewriter-on #ed{padding-top:32vh;padding-bottom:44vh}
+body.typewriter-on #ed > div{opacity:.48;transition:opacity .15s}
+body.typewriter-on #ed > div:focus-within,body.typewriter-on #ed > div:hover{opacity:1}
+
+/* C3.25 · Time-Travel Riwayat Versi & Diff Kata */
+.tt-slider-box{margin:10px 0;padding:10px;border-radius:10px;background:var(--sunken);border:1px solid var(--border);display:flex;flex-direction:column;gap:6px}
+.tt-sec{margin-top:10px}
+.tt-sub{font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:5px}
+.tt-diff{padding:10px;border-radius:10px;background:var(--sunken);border:1px solid var(--border);
+  font-size:13px;line-height:1.65;max-height:190px;overflow:auto;word-break:break-word}
+.tt-ins{background:rgba(46,160,67,.22);color:var(--text);text-decoration:none;padding:1px 3px;border-radius:4px}
+.tt-del{background:rgba(229,83,75,.2);color:var(--text);padding:1px 3px;border-radius:4px}
+.tt-blks{display:flex;flex-direction:column;gap:5px;max-height:180px;overflow:auto}
+.tt-blk{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;
+  border-radius:8px;background:var(--sunken);border:1px solid var(--border)}
+.tt-blk-t{font-size:12px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+
+
 
 
 

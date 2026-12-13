@@ -3,8 +3,8 @@
    Hanya blok dasar; command lanjutan sengaja tidak dimasukkan.
    Bisa difilter dengan mengetik, dipilih lewat sentuh maupun papan ketik. */
 
-import { esc } from '../../core/dom.js?v=20261213060504';
-import { t as tr } from '../../core/i18n.js?v=20261213060504';
+import { esc } from '../../core/dom.js?v=20261213062623';
+import { t as tr } from '../../core/i18n.js?v=20261213062623';
 
 /* [ikon, nama, pintasan markdown, aksi, kata kunci pencarian] */
 export const SLASH = [
@@ -29,6 +29,12 @@ export const SLASH = [
   ['i-graph',  'Diagram dari teks','/diagram','diagram',  'diagram alur flowchart mindmap timeline sequence mermaid'],
   ['i-table',  'Multi-kolom',      '/columns','columns',  'kolom columns tata letak layout berdampingan 2 3'],
   ['i-filter', 'Query dinamis',    '/query',  'query',    'query saring daftar dinamis database live filter tag tugas'],
+  ['i-check2', 'Pelacak kebiasaan','/habit',  'habit',    'habit kebiasaan streak heatmap rutin mingguan'],
+  ['i-target', 'Bilah progres',    '/progress','progress','progress bar bilah progres target persen'],
+  ['i-list',   'Tab bersarang',    '/tabs',   'tabs',     'tabs tab panel bagian kelompok'],
+  ['i-history','Timeline',         '/timeline','timeline','timeline linimasa kronologis tonggak proyek'],
+  ['i-note',   'Kartu kaya',       '/card',   'richcard', 'card kartu resep patungan split bill buku film'],
+  ['i-code',   'Code Sandbox',     '/sandbox','sandbox',  'sandbox preview svg html json tree diff kode'],
   ['i-link2',  'Kartu tautan',     '',        'bookmark', 'bookmark kartu tautan link url web'],
   ['i-clip',   'Lampiran berkas',  '',        'file',     'lampiran berkas file pdf dokumen attachment'],
   /* aksi cepat tambahan (B13) — bukan blok, tapi jalan pintas yang
