@@ -16,10 +16,10 @@
    Warna teks dan sorotan berdiri sendiri-sendiri; keduanya boleh aktif
    bersamaan (span bersarang: wsr di luar, wrn di dalam). */
 
-import { docEl, sel, curBlock, seleksiDiEditor, ensureCaret } from './caret.js?v=20261213062623';
-import { refresh } from './cleanup.js?v=20261213062623';
-import { bungkusKomposisi } from './komposisi.js?v=20261213062623';
-import { normalizeWarna } from './warna.js?v=20261213062623';
+import { docEl, sel, curBlock, seleksiDiEditor, ensureCaret } from './caret.js?v=20261213065736';
+import { refresh } from './cleanup.js?v=20261213065736';
+import { bungkusKomposisi } from './komposisi.js?v=20261213065736';
+import { normalizeWarna } from './warna.js?v=20261213065736';
 
 /* Elemen sorotan yang membungkus sebuah node. */
 export function sorotAround(node) {

@@ -8,7 +8,7 @@
  * Modul ini murni logika (tanpa DOM) supaya bisa diuji di Node.
  */
 
-import { GAYA_GORESAN } from './goresan.js?v=20261213062623';
+import { GAYA_GORESAN } from './goresan.js?v=20261213065736';
 
 export const KUNCI_PRESET = 'hara.pena.v1';
 export const MAKS_PRESET_KUSTOM = 8;

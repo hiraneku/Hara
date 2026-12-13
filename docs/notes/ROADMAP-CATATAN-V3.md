@@ -57,15 +57,15 @@ Dokumen ini mencatat seluruh **36 fitur & mesin (engine) generasi baru** untuk m
 
 ---
 
-## Bagian 5 — Produktivitas, Jurnal & Belajar Generasi Baru *(Direncanakan)*
+## Bagian 5 — Produktivitas, Jurnal & Belajar Generasi Baru *(Selesai)*
 
-| Kode | Fitur / Mesin | Ringkasan |
-|---|---|---|
-| **C3.26** | **Mesin Time-Blocking & Daily Planner Interaktif** | Linimasa jam (`06:00–23:00`) di Catatan Harian untuk menjadwalkan To-Do & sinkron ke Kalender/Pengingat. |
-| **C3.27** | **Tugas Berulang (Recurring Tasks), Prioritas & Sub-Tugas** | Jadwal berulang harian/mingguan/bulanan, prioritas `P1–P3`, & sub-checklist bersarang. |
-| **C3.28** | **Pomodoro & Deep Work Timer Terikat Catatan** | Catat jam kerja aktual per proyek/catatan, terintegrasi dengan suara latar `ambience.js`. |
-| **C3.29** | **Jurnal Cerdas: Mood Tracker, Prompts & "On This Day"** | Pencatatan suasana hati/energi, refleksi harian, grafik tren mood, & kilas balik tahunan. |
-| **C3.30** | **Active Recall Cloze Deletion `{{...}}` & Cornell Notes** | Sintaks `{{jawaban}}` otomatis menjadi kartu tutup-buka hafalan + templat Cornell Notes terhubung ke SRS SM-2. |
+| Kode | Fitur / Mesin | Ringkasan | Status |
+|---|---|---|---|
+| **C3.26** | **Mesin Time-Blocking & Daily Planner Interaktif** (`time-blocking.js`) | Linimasa jam (`06:00–23:00`) di Catatan Harian & menu untuk menjadwalkan To-Do, deteksi benturan, & sinkron langsung ke `state.blokKalender`. | ✅ Selesai |
+| **C3.27** | **Tugas Berulang (Recurring Tasks), Prioritas & Sub-Tugas** (`tugas-lanjutan.js`) | Jadwal berulang harian/mingguan/bulanan (aman akhir bulan), prioritas `P1–P3`, & sub-checklist bersarang per tugas. | ✅ Selesai |
+| **C3.28** | **Pomodoro & Deep Work Timer Terikat Catatan** (`pomodoro-catatan.js`) | Timer 25/5 · 50/10 · 90/15 dengan pil melayang, catat jam kerja aktual per proyek/catatan, & integrasi `ambience.js`. | ✅ Selesai |
+| **C3.29** | **Jurnal Cerdas: Mood Tracker, Prompts & "On This Day"** (`jurnal-cerdas.js`) | Pencatatan mood/energi, grafik SVG tren mood 14 hari, prompts refleksi ID/EN/JA, & kilas balik tahunan/bulanan. | ✅ Selesai |
+| **C3.30** | **Active Recall Cloze Deletion `{{...}}` & Cornell Notes** (`belajar-cloze.js`) | Sintaks `{{jawaban}}` / `{{jawaban::petunjuk}}` otomatis jadi kartu hafalan + kirim ke SRS SM-2 (`state.ujian`) & templat Cornell Notes. | ✅ Selesai |
 
 ---
 

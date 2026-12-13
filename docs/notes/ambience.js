@@ -7,14 +7,14 @@
    • Browser bisa memblokir audio sebelum ada ketukan pengguna. Pemutaran dimulai hanya dari tombol Putar.
    • Di HP, browser bisa menghentikan audio saat layar terkunci. Belum diuji di perangkat sungguhan. */
 
-import { t as tr } from '../core/i18n.js?v=20261213062623';
-import { toast } from '../core/toast.js?v=20261213062623';
-import { esc } from '../core/dom.js?v=20261213062623';
-import { openPop, pop } from './menus/pop.js?v=20261213062623';
-import { sheet } from './sheet.js?v=20261213062623';
+import { t as tr } from '../core/i18n.js?v=20261213065736';
+import { toast } from '../core/toast.js?v=20261213065736';
+import { esc } from '../core/dom.js?v=20261213065736';
+import { openPop, pop } from './menus/pop.js?v=20261213065736';
+import { sheet } from './sheet.js?v=20261213065736';
 import {
   JENIS, HENTI_MENIT, normalisasi, buatSampel, gainUntuk, sisaHenti, sudahHabis, PANJANG_DETIK,
-} from './ambience-murni.js?v=20261213062623';
+} from './ambience-murni.js?v=20261213065736';
 
 const KUNCI = 'hara.ambience.v1';
 const LABEL_JENIS = { 'putih': 'Derau putih', 'merah-muda': 'Derau merah muda', 'cokelat': 'Derau cokelat' };
