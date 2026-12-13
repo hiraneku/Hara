@@ -2,52 +2,52 @@
    menghubungkan event mesin ke penyimpanan dan layar, serta memasang kontrol
    layar kunci. Dipasang dari app.js seperti modul lain. */
 
-import { registerViews, cur, go, onAfterRender } from '../core/router.js?v=20261213161145';
-import { t as tr } from '../core/i18n.js?v=20261213161145';
-import * as M from './mesin.js?v=20261213161145';
-import * as A from './aksi.js?v=20261213161145';
-import { musikView, pasangLayar, segarkanLayar } from './layar.js?v=20261213161145';
-import { pengaturanView, pasangPengaturan } from './pengaturan.js?v=20261213161145';
-import { daftarView, pasangDaftar } from './daftar-layar.js?v=20261213161145';
-import { eqView, pasangEq, terapkanEqTersimpan } from './eq-layar.js?v=20261213161145';
-import { efekView, effectView, pasangEfek } from './efek-layar.js?v=20261213161145';
-import { terapkanEfekTersimpan } from './efek.js?v=20261213161145';
-import { pustakaView, pasangPustakaLagu } from './pustaka-layar.js?v=20261213161145';
-import { pasangKontrolNotifikasi, sinkronkanKontrolNotifikasi } from './kontrol-notif.js?v=20261213161145';
-import * as S from './simpan.js?v=20261213161145';
-import { ambilSet } from './set.js?v=20261213161145';
-import { segarkanKartuMusik } from './kartu.js?v=20261213161145';
-import { pasangMiniPlayer, segarkanMiniPlayer } from './mini-player.js?v=20261213161145';
-import { pasangLirikPenuh, segarkanLirikPenuh } from './lirik-penuh.js?v=20261213161145';
-import { pasangTautanMomenMusik } from './momen-catatan.js?v=20261213161145';
-import { segarSampul } from './sampul-dom.js?v=20261213161145';
-import * as R from './riwayat.js?v=20261213161145';
+import { registerViews, cur, go, onAfterRender } from '../core/router.js?v=20261213161740';
+import { t as tr } from '../core/i18n.js?v=20261213161740';
+import * as M from './mesin.js?v=20261213161740';
+import * as A from './aksi.js?v=20261213161740';
+import { musikView, pasangLayar, segarkanLayar } from './layar.js?v=20261213161740';
+import { pengaturanView, pasangPengaturan } from './pengaturan.js?v=20261213161740';
+import { daftarView, pasangDaftar } from './daftar-layar.js?v=20261213161740';
+import { eqView, pasangEq, terapkanEqTersimpan } from './eq-layar.js?v=20261213161740';
+import { efekView, effectView, pasangEfek } from './efek-layar.js?v=20261213161740';
+import { terapkanEfekTersimpan } from './efek.js?v=20261213161740';
+import { pustakaView, pasangPustakaLagu } from './pustaka-layar.js?v=20261213161740';
+import { pasangKontrolNotifikasi, sinkronkanKontrolNotifikasi } from './kontrol-notif.js?v=20261213161740';
+import * as S from './simpan.js?v=20261213161740';
+import { ambilSet } from './set.js?v=20261213161740';
+import { segarkanKartuMusik } from './kartu.js?v=20261213161740';
+import { pasangMiniPlayer, segarkanMiniPlayer } from './mini-player.js?v=20261213161740';
+import { pasangLirikPenuh, segarkanLirikPenuh } from './lirik-penuh.js?v=20261213161740';
+import { pasangTautanMomenMusik } from './momen-catatan.js?v=20261213161740';
+import { segarSampul } from './sampul-dom.js?v=20261213161740';
+import * as R from './riwayat.js?v=20261213161740';
 
 /* B15: Lazy-load sub-layar sekunder Musik agar cold start aplikasi tetap ringan.
    Modul baru dimuat on-demand saat layar pertama kali dibuka lalu di-cache di memori. */
 const LAZY_SUBLAYAR = {
   'musik-visual': {
-    muat: () => import('./visual-layar.js?v=20261213161145'),
+    muat: () => import('./visual-layar.js?v=20261213161740'),
     view: 'visualView',
     pasang: 'pasangVisual',
   },
   'musik-antrean': {
-    muat: () => import('./antrean-layar.js?v=20261213161145'),
+    muat: () => import('./antrean-layar.js?v=20261213161740'),
     view: 'antreanView',
     pasang: 'pasangAntrean',
   },
   'musik-pintar': {
-    muat: () => import('./pintar-layar.js?v=20261213161145'),
+    muat: () => import('./pintar-layar.js?v=20261213161740'),
     view: 'pintarView',
     pasang: 'pasangPintar',
   },
   'musik-riwayat': {
-    muat: () => import('./riwayat-layar.js?v=20261213161145'),
+    muat: () => import('./riwayat-layar.js?v=20261213161740'),
     view: 'riwayatView',
     pasang: 'pasangRiwayat',
   },
   'musik-ai': {
-    muat: () => import('./ai-layar.js?v=20261213161145'),
+    muat: () => import('./ai-layar.js?v=20261213161740'),
     view: 'aiMusikView',
     pasang: 'pasangAiMusik',
   },
@@ -183,10 +183,14 @@ function onMesin(jenis, k) {
   segarkanMiniPlayer(jenis);
   segarkanLirikPenuh(jenis);
   if (cur === 'home') {
-    /* Lagu baru dimuat mengubah kartu beranda (judul & durasi) — render ulang;
-       selainnya cukup perbarui angka di kartu. */
-    if (jenis === 'lagu') go('home', { segar: true });
-    else segarkanKartuMusik();
+    /* Perbarui kartu musik secara in-place (termasuk saat ganti lagu) agar Beranda bebas kedip & lag. */
+    if (jenis === 'lagu') {
+      const adaKartu = document.querySelector('.mk[data-mk-id]');
+      if (adaKartu) segarkanKartuMusik({ gantiLagu: true });
+      else go('home', { segar: true });
+    } else {
+      segarkanKartuMusik();
+    }
   }
 }
 
@@ -245,5 +249,7 @@ export const musikModule = {
   },
 };
 
-/* Dipakai kartu beranda: putar/jeda lagu terakhir. */
+/* Dipakai kartu beranda: putar/jeda, lagu sebelumnya, & lagu berikutnya. */
 export const togglePutarMusik = () => A.togglePutarUtama();
+export const prevLaguMusik = () => A.gantiLagu(-1);
+export const nextLaguMusik = () => A.gantiLagu(1);

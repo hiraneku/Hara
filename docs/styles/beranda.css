@@ -2941,6 +2941,251 @@ body.layar-beranda .page { padding: 0; max-width: none; background: transparent;
   gap: 5px;
 }
 
+/* ============================================================================
+   PAKET 2 — KARTU MUSIK "LIVING AURA" & CHIP AMBIENCE POMODORO
+   ============================================================================ */
+
+/* ── 1. Kartu Musik "Living Aura" ── */
+.beranda .mk.mk-aura {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 11px 12px 13px;
+  gap: 8px;
+  transition: border-color 260ms ease, box-shadow 260ms ease;
+}
+
+.beranda .mk.mk-aura::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .38;
+  background:
+    radial-gradient(62% 130% at 12% 50%, hsla(var(--mk-hue, 128), 64%, 56%, .26) 0%, transparent 72%),
+    radial-gradient(48% 100% at 92% 10%, hsla(var(--mk-hue, 128), 58%, 62%, .12) 0%, transparent 70%);
+  transition: opacity 320ms ease;
+}
+
+.beranda .mk.mk-aura.mk-main {
+  border-color: hsla(var(--mk-hue, 128), 68%, 74%, .38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .18),
+    0 10px 26px rgba(0, 0, 0, .28),
+    0 0 22px hsla(var(--mk-hue, 128), 66%, 54%, .14);
+}
+.beranda .mk.mk-aura.mk-main::before {
+  opacity: 1;
+}
+
+.beranda .mk.mk-aura .mk-art {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  transition: box-shadow 260ms ease, transform 220ms ease;
+}
+.beranda .mk.mk-aura.mk-main .mk-art {
+  box-shadow: 0 4px 16px hsla(var(--mk-hue, 128), 70%, 52%, .34);
+}
+
+.mk-head-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Mini Equalizer 4-Bar (100% GPU transform: scaleY) */
+.mk-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+  flex: none;
+}
+.mk-eq i {
+  display: block;
+  width: 2px;
+  height: 100%;
+  border-radius: 2px;
+  background: hsla(var(--mk-hue, 128), 62%, 74%, .45);
+  transform-origin: bottom center;
+  transform: scaleY(.28);
+}
+.mk-eq i:nth-child(2) { transform: scaleY(.52); }
+.mk-eq i:nth-child(3) { transform: scaleY(.36); }
+.mk-eq i:nth-child(4) { transform: scaleY(.62); }
+
+@keyframes mk-eq-dance {
+  0%, 100% { transform: scaleY(.24); }
+  50%      { transform: scaleY(.98); }
+}
+
+.beranda .mk.mk-main .mk-eq i {
+  background: hsl(var(--mk-hue, 128), 72%, 76%);
+  animation: mk-eq-dance 680ms ease-in-out infinite;
+}
+.beranda .mk.mk-main .mk-eq i:nth-child(1) { animation-duration: 620ms; animation-delay: 0ms; }
+.beranda .mk.mk-main .mk-eq i:nth-child(2) { animation-duration: 740ms; animation-delay: -190ms; }
+.beranda .mk.mk-main .mk-eq i:nth-child(3) { animation-duration: 560ms; animation-delay: -340ms; }
+.beranda .mk.mk-main .mk-eq i:nth-child(4) { animation-duration: 700ms; animation-delay: -110ms; }
+
+.beranda.bh-gerak-hemat .mk.mk-main .mk-eq i { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .beranda .mk.mk-main .mk-eq i { animation: none !important; }
+}
+
+.beranda .mk.mk-aura .mk-waktu {
+  justify-content: flex-start;
+  gap: 5px;
+  font-size: 10.5px;
+  color: rgba(243, 242, 236, .62);
+}
+.mk-sep { opacity: .55; }
+
+/* Grup Kontrol Prev · Play/Pause · Next */
+.mk-kontrol {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.mk-nav {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .10);
+  background: rgba(255, 255, 255, .05);
+  color: rgba(243, 242, 236, .82);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, transform 120ms ease, color 140ms ease;
+}
+.mk-nav .mus-ico { width: 13px; height: 13px; }
+.mk-nav:hover {
+  background: rgba(255, 255, 255, .12);
+  border-color: rgba(255, 255, 255, .22);
+  color: #fff;
+}
+.mk-nav:active { transform: scale(.90); }
+
+.beranda .mk.mk-aura .mk-putar {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(255, 255, 255, .10);
+  color: #F4F5F8;
+  transition: transform 130ms ease, background 200ms ease, border-color 200ms ease, color 200ms ease;
+}
+.beranda .mk.mk-aura .mk-putar .mus-ico { width: 16px; height: 16px; }
+.beranda .mk.mk-aura .mk-putar:active { transform: scale(.92); }
+.beranda .mk.mk-aura.mk-main .mk-putar {
+  background: hsl(var(--mk-hue, 128), 58%, 74%);
+  border-color: hsla(var(--mk-hue, 128), 75%, 85%, .65);
+  color: #101412;
+  box-shadow: 0 4px 14px hsla(var(--mk-hue, 128), 66%, 54%, .34);
+}
+
+/* Garis Progres Tipis di Tepi Bawah Kartu */
+.mk-edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: rgba(255, 255, 255, .08);
+  pointer-events: none;
+}
+.mk-edge-isi {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(
+    90deg,
+    hsla(var(--mk-hue, 128), 66%, 68%, .72) 0%,
+    hsl(var(--mk-hue, 128), 76%, 78%) 100%
+  );
+  transition: width 260ms linear;
+}
+
+/* ── 2. Chip Suara Ambience Fokus di Kartu Pomodoro Bento ── */
+.bh-bn-amb {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 3px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(255, 255, 255, .08);
+}
+
+.bh-bn-achip {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, .09);
+  background: rgba(255, 255, 255, .045);
+  color: rgba(243, 242, 236, .74);
+  font-size: 9.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease, transform 110ms ease;
+}
+.bh-bn-achip .bh-bn-ico {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  opacity: .84;
+}
+.bh-bn-achip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bh-bn-achip:hover {
+  border-color: rgba(255, 255, 255, .20);
+  color: #F4F5F8;
+}
+.bh-bn-achip:active { transform: scale(.94); }
+.bh-bn-achip.on {
+  background: rgba(var(--bh-aksen-rgb, 169, 207, 166), .22);
+  border-color: rgba(var(--bh-aksen-rgb, 169, 207, 166), .52);
+  color: var(--bh-aksen, #A9CFA6);
+}
+.bh-bn-achip.on .bh-bn-ico { opacity: 1; }
+
+.bh-bn-aset {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, .09);
+  background: rgba(255, 255, 255, .04);
+  color: rgba(243, 242, 236, .66);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.bh-bn-aset .bh-bn-ico { width: 11px; height: 11px; }
+.bh-bn-aset:hover {
+  border-color: rgba(var(--bh-aksen-rgb, 169, 207, 166), .42);
+  color: var(--bh-aksen, #A9CFA6);
+}
+
+
 
 
 

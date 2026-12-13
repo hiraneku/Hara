@@ -4,7 +4,7 @@ Catatan induk untuk 4 paket peningkatan Beranda setelah rampungnya Fondasi Beran
 
 ---
 
-## Paket 1 — Estetika Visual, Atmosfer Hidup & Optimasi Anti-Lag *(Tahap Aktif)*
+## Paket 1 — Estetika Visual, Atmosfer Hidup & Optimasi Anti-Lag *(Selesai — `f542ee78`)*
 - **Optimasi Performa & Anti-Lag (60fps mobile/Android WebView):**
   - Pengurangan pass `backdrop-filter` berlapis pada kartu & carousel horizontal (`.bh-ln-card`, `.bh-surf-bening`, `.bh-spot-bar`), penghapusan SVG `filter: drop-shadow` mahal, isolasi `contain: layout style`, dan opsi **Mode Gerak (`Halus` / `Hemat`)**.
 - **4 Gaya Font Hero:** Modern Sans (`sans`), Editorial Serif (`serif`), Retro Mono (`mono`), dan Santai Jurnal (`santai`).
@@ -18,7 +18,7 @@ Catatan induk untuk 4 paket peningkatan Beranda setelah rampungnya Fondasi Beran
 
 ---
 
-## Paket 2 — Kartu Musik "Living Aura" & Integrasi Ambience Pomodoro *(Berikutnya)*
+## Paket 2 — Kartu Musik "Living Aura" & Integrasi Ambience Pomodoro *(Selesai)*
 - **Adaptive Cover Glow:** pendar warna halus dari sampul lagu pada kartu Musik saat diputar.
 - **Mini Visualizer 3–4 bar + Progress Bar tipis** di tepi bawah kartu Musik.
 - **Tombol Prev / Next** langsung di kartu Musik Beranda.

@@ -10,13 +10,16 @@
       • Tab Countdown: hitung mundur ke momen penting + progress bar tipis + switcher
         multi-target + Mini Modal Liquid Glass untuk tambah/edit/hapus countdown. */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213161145';
-import { esc } from '../core/dom.js?v=20261213161145';
-import { go, cur } from '../core/router.js?v=20261213161145';
-import { toast } from '../core/toast.js?v=20261213161145';
-import { state } from '../core/store.js?v=20261213161145';
-import { terlihat } from '../notes/kunci.js?v=20261213161145';
-import { tenggatBlok } from '../notes/pengingat.js?v=20261213161145';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213161740';
+import { esc } from '../core/dom.js?v=20261213161740';
+import { go, cur } from '../core/router.js?v=20261213161740';
+import { toast } from '../core/toast.js?v=20261213161740';
+import { state } from '../core/store.js?v=20261213161740';
+import { terlihat } from '../notes/kunci.js?v=20261213161740';
+import { tenggatBlok } from '../notes/pengingat.js?v=20261213161740';
+import {
+  ambienceKeadaan, toggleAmbienceJenis, bukaAmbience, onAmbienceUbah,
+} from '../notes/ambience.js?v=20261213161740';
 
 const KUNCI_FOKUS = 'hara.beranda.bento.fokus.v1';
 const KUNCI_MOOD = 'hara.beranda.bento.mood.v1';
@@ -25,6 +28,12 @@ const KUNCI_TAB_KANAN = 'hara.beranda.bento.tabkanan.v1';
 
 export const PRESET_FOKUS_MENIT = [15, 25, 45];
 const DURASI_ISTIRAHAT_MENIT = 5;
+
+export const CHIP_AMBIENCE_FOKUS = Object.freeze([
+  { jenis: 'cokelat',    label: 'Hujan', ikon: 'rain' },
+  { jenis: 'merah-muda', label: 'Kafe',  ikon: 'coffee' },
+  { jenis: 'putih',      label: 'Fokus', ikon: 'wave' },
+]);
 
 export const DAFTAR_MOOD = [
   { id: 'cerah',  nama: 'Cerah',  warna: '#F4C97A' },
@@ -57,6 +66,9 @@ const ICO = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   chevL: '<path d="m15 18-6-6 6-6"/>',
   chevR: '<path d="m9 6 6 6-6 6"/>',
+  rain: '<path d="M7 15h9.5a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.6 1.5A3 3 0 0 0 7 15z"/><path d="M9 18l-1 2M13 18l-1 2M17 18l-1 2"/>',
+  wave: '<path d="M3 12h2l2-5 3 10 3-8 2 3h6"/>',
+  sliders: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
   // Mood vector icons
   cerah: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><circle cx="9" cy="10" r=".9" fill="currentColor"/><circle cx="15" cy="10" r=".9" fill="currentColor"/>',
   tenang: '<circle cx="12" cy="12" r="9"/><path d="M9 14.5c1 .9 2 .9 3 .9s2 0 3-.9"/><path d="M8 10.5c.6-.7 1.4-.7 2 0M14 10.5c.6-.7 1.4-.7 2 0"/>',
@@ -477,7 +489,36 @@ function kartuFokusHtml() {
         ${ico('reset')}
       </button>
     </div>
+
+    ${(() => {
+      const amb = ambienceKeadaan();
+      const aktif = amb.status === 'putar';
+      return `<div class="bh-bn-amb${aktif ? ' aktif' : ''}" id="bh-bn-amb" role="group" aria-label="${esc(tr('Suara latar'))}">
+        ${CHIP_AMBIENCE_FOKUS.map(c => {
+          const on = aktif && amb.suara === c.jenis;
+          return `<button type="button" class="bh-bn-achip${on ? ' on' : ''}" data-bn-amb="${c.jenis}" aria-pressed="${on}" title="${esc(tr('Suara latar'))}: ${esc(tr(c.label))}">
+            ${ico(c.ikon)}<span>${esc(tr(c.label))}</span>
+          </button>`;
+        }).join('')}
+        <button type="button" class="bh-bn-aset" data-bn="amb-atur" title="${esc(tr('Atur suara latar'))}" aria-label="${esc(tr('Atur suara latar'))}">
+          ${ico('sliders')}
+        </button>
+      </div>`;
+    })()}
   </article>`;
+}
+
+export function segarkanAmbienceBentoDOM() {
+  const wrap = document.getElementById('bh-bn-amb');
+  if (!wrap) return;
+  const amb = ambienceKeadaan();
+  const aktif = amb.status === 'putar';
+  wrap.classList.toggle('aktif', aktif);
+  for (const btn of wrap.querySelectorAll('[data-bn-amb]')) {
+    const on = aktif && amb.suara === btn.dataset.bnAmb;
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
 }
 
 function kartuKananHtml() {
@@ -782,8 +823,18 @@ export function pasangBentoBeranda() {
   if (bentoTerpasang) return;
   bentoTerpasang = true;
 
+  onAmbienceUbah(() => {
+    if (cur === 'home') segarkanAmbienceBentoDOM();
+  });
+
   document.addEventListener('click', e => {
     if (cur !== 'home') return;
+
+    const ambBtn = e.target.closest?.('[data-bn-amb]');
+    if (ambBtn) {
+      toggleAmbienceJenis(ambBtn.dataset.bnAmb);
+      return;
+    }
 
     const pre = e.target.closest?.('[data-bn-pre]');
     if (pre) { aturPresetFokus(Number(pre.dataset.bnPre)); return; }
@@ -805,6 +856,7 @@ export function pasangBentoBeranda() {
     if (cmd === 'play-fokus') toggleMulaiFokus();
     else if (cmd === 'reset-fokus') resetFokus();
     else if (cmd === 'toggle-mode') toggleModeFokus();
+    else if (cmd === 'amb-atur') bukaAmbience();
     else if (cmd === 'buka-tugas') go('task');
     else if (cmd === 'cd-tambah' || cmd === 'cd-atur') bukaModalCountdown();
     else if (cmd === 'cd-next' && stCountdown.daftar.length > 1) {

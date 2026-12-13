@@ -7,14 +7,14 @@
    • Browser bisa memblokir audio sebelum ada ketukan pengguna. Pemutaran dimulai hanya dari tombol Putar.
    • Di HP, browser bisa menghentikan audio saat layar terkunci. Belum diuji di perangkat sungguhan. */
 
-import { t as tr } from '../core/i18n.js?v=20261213161145';
-import { toast } from '../core/toast.js?v=20261213161145';
-import { esc } from '../core/dom.js?v=20261213161145';
-import { openPop, pop } from './menus/pop.js?v=20261213161145';
-import { sheet } from './sheet.js?v=20261213161145';
+import { t as tr } from '../core/i18n.js?v=20261213161740';
+import { toast } from '../core/toast.js?v=20261213161740';
+import { esc } from '../core/dom.js?v=20261213161740';
+import { openPop, pop } from './menus/pop.js?v=20261213161740';
+import { sheet } from './sheet.js?v=20261213161740';
 import {
   JENIS, HENTI_MENIT, normalisasi, buatSampel, gainUntuk, sisaHenti, sudahHabis, PANJANG_DETIK,
-} from './ambience-murni.js?v=20261213161145';
+} from './ambience-murni.js?v=20261213161740';
 
 const KUNCI = 'hara.ambience.v1';
 const LABEL_JENIS = { 'putih': 'Derau putih', 'merah-muda': 'Derau merah muda', 'cokelat': 'Derau cokelat' };
@@ -37,6 +37,47 @@ let status = 'henti';          /* 'putar' | 'henti' */
 let timerHenti = null;
 let tik = null;
 const cacheBuffer = new Map();
+const pendengar = new Set();
+
+function kabariPendengar() {
+  const st = ambienceKeadaan();
+  for (const fn of pendengar) {
+    try { fn(st); } catch {}
+  }
+}
+
+export function onAmbienceUbah(fn) {
+  if (typeof fn !== 'function') return () => {};
+  pendengar.add(fn);
+  return () => pendengar.delete(fn);
+}
+
+/**
+ * Toggle 1-ketuk dari Kartu Pomodoro Beranda:
+ * - Jika `jenis` yang sama sedang diputar -> berhenti.
+ * - Jika sedang berhenti -> set jenis & putar.
+ * - Jika jenis lain sedang diputar -> langsung ganti suara tanpa putus.
+ */
+export async function toggleAmbienceJenis(jenis) {
+  const target = JENIS.includes(jenis) ? jenis : p.suara;
+  if (status === 'putar' && p.suara === target) {
+    henti();
+    return ambienceKeadaan();
+  }
+  if (p.suara !== target) {
+    p = normalisasi({ ...p, suara: target });
+    simpanPengaturan();
+    if (status === 'putar' && ctx) {
+      const lama = sumber;
+      sumber = mulaiSumber();
+      if (lama) { try { lama.stop(ctx.currentTime + 0.1); } catch (e) { /* abaikan */ } }
+      segarkan();
+      return ambienceKeadaan();
+    }
+  }
+  await putar();
+  return ambienceKeadaan();
+}
 
 /* Buffer loop per jenis dan laju sampel. Dibuat sekali, dipakai ulang. */
 function bufferUntuk(jenis, sr) {
@@ -177,8 +218,9 @@ function segarkanStatus() {
   if (sudahHabis(mulaiMs, p.henti, Date.now())) henti();
 }
 
-/* Segarkan isi lembar bila sedang terbuka. */
+/* Segarkan isi lembar bila sedang terbuka & kabari pendengar (mis. kartu Bento Beranda). */
 function segarkan() {
+  kabariPendengar();
   const el = pop();
   if (!el || !el.classList.contains('on')) return;
   const w = el.querySelector('.ab-wrap');

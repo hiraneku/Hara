@@ -4332,4 +4332,8 @@ export const EN = {
   "Bintang": "Stars",
   "Halus & Parallax": "Smooth & Parallax",
   "Mode Ringan": "Lite Mode",
+  "Kafe": "Cafe",
+  "Atur suara latar": "Ambience settings",
+  "Lagu sebelumnya": "Previous track",
+  "Lagu berikutnya": "Next track",
 };

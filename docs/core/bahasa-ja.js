@@ -4299,4 +4299,8 @@ export const JA = {
   "Bintang": "星空",
   "Halus & Parallax": "滑らか＆視差",
   "Mode Ringan": "軽量モード",
+  "Kafe": "カフェ",
+  "Atur suara latar": "環境音の設定",
+  "Lagu sebelumnya": "前の曲",
+  "Lagu berikutnya": "次の曲",
 };
