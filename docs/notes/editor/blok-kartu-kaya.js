@@ -4,8 +4,8 @@
    - Patungan: hitung total, pajak/tip %, & biaya per orang secara instan.
    - Buku / Film: rating bintang interaktif (1–5), status, progres, & ulasan. */
 
-import { esc } from '../../core/dom.js?v=20261213071800';
-import { t as tr } from '../../core/i18n.js?v=20261213071800';
+import { esc } from '../../core/dom.js?v=20261213075940';
+import { t as tr } from '../../core/i18n.js?v=20261213075940';
 
 export const JENIS_KARTU = ['resep', 'patungan', 'buku', 'film'];
 

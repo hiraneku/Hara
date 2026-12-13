@@ -12,29 +12,29 @@
    POSISI di susunan; `srcSekarang(s)` memberi nomor halaman asli (0 = kosong).
    Anotasi selalu diindeks per halaman asli. */
 
-import { muatPdfJs, OPSI_WASM_PDFJS } from './muat-pdfjs.js?v=20261213071800';
-import { inputSheet, infoSheet } from '../sheet.js?v=20261213071800';
+import { muatPdfJs, OPSI_WASM_PDFJS } from './muat-pdfjs.js?v=20261213075940';
+import { inputSheet, infoSheet } from '../sheet.js?v=20261213075940';
 import {
   ZOOM_BAWAAN, zoomBerikut, zoomSebelumnya, halamanBerikut, halamanSebelumnya,
   halamanTerjepit, skalaPasLebar,
-} from './logika.js?v=20261213071800';
-import { muatAnotasi } from './anotasi-simpan.js?v=20261213071800';
+} from './logika.js?v=20261213075940';
+import { muatAnotasi } from './anotasi-simpan.js?v=20261213075940';
 import {
   buatLapisanAnot, gambarAnot, setStatusAnot, segarkanAlatAnot,
   eksporAnot, batalAnotHalaman,
-} from './penampil-anotasi.js?v=20261213071800';
+} from './penampil-anotasi.js?v=20261213075940';
 import {
   asliUrut, gandakanPos, hapusPos, pindahPos, posisiSrc, sisipKosongSetelah, srcDi, susunanAwal,
-} from './susunan.js?v=20261213071800';
-import { muatSusunan, simpanSusunan } from './susunan-simpan.js?v=20261213071800';
+} from './susunan.js?v=20261213075940';
+import { muatSusunan, simpanSusunan } from './susunan-simpan.js?v=20261213075940';
 import {
   bangunIndeks, daftarKomentar, hasilBerikut, hasilSebelumnya, kumpulkanHasil, normalisasiCari,
-} from './cari-pdf.js?v=20261213071800';
-import { kenali } from '../ocr/mesin.js?v=20261213071800';
-import { muatOcrPdf, simpanOcrPdf } from '../ocr/ocr-simpan.js?v=20261213071800';
-import { SISI_OCR, MAKS_HURUF_LAPISAN_SEDIKIT, hitungHuruf, perluOcr, gabungLapisanOcr } from '../ocr/ocr-teks.js?v=20261213071800';
-import { esc } from '../../core/dom.js?v=20261213071800';
-import { t as tr } from '../../core/i18n.js?v=20261213071800';
+} from './cari-pdf.js?v=20261213075940';
+import { kenali } from '../ocr/mesin.js?v=20261213075940';
+import { muatOcrPdf, simpanOcrPdf } from '../ocr/ocr-simpan.js?v=20261213075940';
+import { SISI_OCR, MAKS_HURUF_LAPISAN_SEDIKIT, hitungHuruf, perluOcr, gabungLapisanOcr } from '../ocr/ocr-teks.js?v=20261213075940';
+import { esc } from '../../core/dom.js?v=20261213075940';
+import { t as tr } from '../../core/i18n.js?v=20261213075940';
 
 let aktif = null;   /* sesi penampil yang sedang terbuka (satu saja) */
 
@@ -458,11 +458,11 @@ export async function bukaPenampilPdf(data, nama = 'PDF', opsi = {}) {
         okLabel: tr('Sisipkan ke catatan'),
       }).then(teks => {
         if (teks === null) return;
-        import('../editor/blok-v3-interaksi.js?v=20261213071800').then(({ sisipKutipanPdf }) => {
+        import('../editor/blok-v3-interaksi.js?v=20261213075940').then(({ sisipKutipanPdf }) => {
           const ok = sisipKutipanPdf({ namaPdf: nama, blobId: s.blobId, halaman: halAsli, kutipan: teks });
           if (ok) {
             tutupPenampilPdf();
-            import('../../core/toast.js?v=20261213071800').then(({ toast }) => toast(tr('Kutipan halaman {n} disisipkan', { n: halAsli })));
+            import('../../core/toast.js?v=20261213075940').then(({ toast }) => toast(tr('Kutipan halaman {n} disisipkan', { n: halAsli })));
           }
         });
       });

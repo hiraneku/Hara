@@ -7,14 +7,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600&family=Instrument+Serif&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles/tokens.css?v=20261213071800">
-<link rel="stylesheet" href="./styles/base.css?v=20261213071800">
-<link rel="stylesheet" href="./styles/shell.css?v=20261213071800">
-<link rel="stylesheet" href="./styles/notes.css?v=20261213071800">
-<link rel="stylesheet" href="./styles/renamer.css?v=20261213071800">
-<link rel="stylesheet" href="./styles/beranda.css?v=20261213071800">
-<link rel="stylesheet" href="./styles/musik.css?v=20261213071800">
-<link rel="stylesheet" href="./styles/foto.css?v=20261213071800">
+<link rel="stylesheet" href="./styles/tokens.css?v=20261213075940">
+<link rel="stylesheet" href="./styles/base.css?v=20261213075940">
+<link rel="stylesheet" href="./styles/shell.css?v=20261213075940">
+<link rel="stylesheet" href="./styles/notes.css?v=20261213075940">
+<link rel="stylesheet" href="./styles/renamer.css?v=20261213075940">
+<link rel="stylesheet" href="./styles/beranda.css?v=20261213075940">
+<link rel="stylesheet" href="./styles/musik.css?v=20261213075940">
+<link rel="stylesheet" href="./styles/foto.css?v=20261213075940">
+<link rel="stylesheet" href="./styles/pixel.css?v=20261213075940">
 </head>
 <body>
 <svg style="display:none">
@@ -115,6 +116,7 @@
 <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
 <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3"/></symbol>
 <symbol id="i-warning" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+<symbol id="i-pixel" viewBox="0 0 24 24"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/></symbol>
 </svg>
 
 <div class="app">
@@ -126,6 +128,8 @@
   <button class="nav-i" data-go="task"><svg class="ico"><use href="#i-check2"/></svg><span data-i18n="Tugas">Tugas</span></button>
   <button class="nav-i" data-go="renamer"><svg class="ico"><use href="#i-rename"/></svg><span data-i18n="Ganti Nama">Ganti Nama</span></button>
   <button class="nav-i" data-go="musik"><svg class="ico"><use href="#i-music"/></svg><span data-i18n="Musik">Musik</span></button>
+  <button class="nav-i" data-go="foto"><svg class="ico"><use href="#i-foto"/></svg><span data-i18n="Studio Foto">Studio Foto</span></button>
+  <button class="nav-i" data-go="pixel"><svg class="ico"><use href="#i-pixel"/></svg><span data-i18n="Studio Piksel">Studio Piksel</span></button>
   <div class="nav-sep"></div>
   <button class="nav-i" data-go="search"><svg class="ico"><use href="#i-search"/></svg><span data-i18n="Cari">Cari</span></button>
   <button class="nav-i" data-go="tags"><svg class="ico"><use href="#i-tag"/></svg><span data-i18n="Tag">Tag</span></button>
@@ -160,6 +164,8 @@
   <button class="sheet-i" data-aksi-cepat="suara"><svg class="ico" style="color:var(--accent)"><use href="#i-music"/></svg><span data-i18n="Suara latar">Suara latar</span></button>
   <button class="sheet-i" data-aksi-cepat="ujian"><svg class="ico" style="color:var(--accent)"><use href="#i-book"/></svg><span data-i18n="Persiapan ujian">Persiapan ujian</span></button>
   <button class="sheet-i" data-go="musik"><svg class="ico" style="color:var(--accent)"><use href="#i-music"/></svg><span data-i18n="Musik">Musik</span></button>
+  <button class="sheet-i" data-go="foto"><svg class="ico" style="color:var(--accent)"><use href="#i-foto"/></svg><span data-i18n="Studio Foto">Studio Foto</span></button>
+  <button class="sheet-i" data-go="pixel"><svg class="ico" style="color:var(--accent)"><use href="#i-pixel"/></svg><span data-i18n="Studio Piksel">Studio Piksel</span></button>
   <button class="sheet-i" data-go="renamer"><svg class="ico" style="color:var(--accent)"><use href="#i-rename"/></svg><span data-i18n="Ganti Nama Massal">Ganti Nama Massal</span></button>
 </div>
 
@@ -181,6 +187,6 @@
   <button data-go="search"><svg class="ico"><use href="#i-search"/></svg><span data-i18n="Cari">Cari</span></button>
 </nav>
 
-<script type="module" src="./app.js?v=20261213071800"></script>
+<script type="module" src="./app.js?v=20261213075940"></script>
 </body>
 </html>

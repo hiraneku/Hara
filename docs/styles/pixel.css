@@ -1,0 +1,648 @@
+/* ════════════ STUDIO PIKSEL HARA — ZEN CANVAS FIRST ════════════
+   Ruang kerja gelap modern netral untuk akurasi warna pixel art.
+   Responsif penuh: HP 360px+ (navigasi jempol satu tangan + Mode Presisi)
+   hingga Desktop 1024px+ (rail kiri + kanvas lega + dock palet kanan). */
+
+.px-root {
+  --px-bg: #0d0f14;
+  --px-surf: #151821;
+  --px-surf2: #1e2330;
+  --px-bd: rgba(255, 255, 255, 0.09);
+  --px-bd-s: rgba(255, 255, 255, 0.18);
+  --px-fg: #f3f4f6;
+  --px-mut: #9ca3af;
+  --px-acc: #38bdf8;
+  --px-acc-bg: rgba(56, 189, 248, 0.16);
+  --px-danger: #f87171;
+  width: 100%;
+  max-width: 100%;
+  min-height: calc(100dvh - 56px - env(safe-area-inset-top, 0px));
+  background: var(--px-bg);
+  color: var(--px-fg);
+  font-family: var(--font, system-ui, -apple-system, sans-serif);
+  overflow-x: clip;
+}
+
+.px-root [hidden] { display: none !important; }
+.px-root button { font: inherit; color: inherit; }
+
+/* ── Beranda Galeri ── */
+.px-galeri {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 20px 16px 88px;
+}
+.px-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.px-h2 { margin: 0 0 4px; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+.px-sub { margin: 0; font-size: 13px; color: var(--px-mut); max-width: 540px; line-height: 1.5; }
+
+.px-btn-pri {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 11px;
+  border: none;
+  background: var(--px-acc);
+  color: #06131f;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+.px-btn-pri:active { transform: scale(0.97); }
+.px-btn-sec {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 11px;
+  border: 1px solid var(--px-bd-s);
+  background: var(--px-surf2);
+  color: var(--px-fg);
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.px-quick-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+.px-preset-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--px-bd);
+  background: var(--px-surf);
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.px-preset-pill:hover { border-color: var(--px-acc); background: var(--px-acc-bg); }
+.px-preset-pill b { font-size: 13px; font-family: var(--mono, monospace); color: var(--px-acc); }
+.px-preset-pill span { font-size: 11.5px; color: var(--px-mut); }
+
+.px-gal-head { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--px-mut); margin: 6px 0 10px; }
+.px-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; }
+.px-card {
+  position: relative;
+  border-radius: 14px;
+  border: 1px solid var(--px-bd);
+  background: var(--px-surf);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+.px-card:hover { transform: translateY(-2px); border-color: var(--px-acc); }
+.px-card-thumb {
+  height: 136px;
+  display: grid;
+  place-items: center;
+  background-image: linear-gradient(45deg, #1b1f28 25%, transparent 25%),
+    linear-gradient(-45deg, #1b1f28 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #1b1f28 75%),
+    linear-gradient(-45deg, transparent 75%, #1b1f28 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  background-color: #242936;
+  padding: 10px;
+}
+.px-card-thumb img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.px-thumb-ph { font-family: var(--mono, monospace); font-size: 12px; color: var(--px-mut); }
+.px-card-meta { padding: 9px 11px 10px; }
+.px-card-t { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.px-card-s { font-size: 11.5px; color: var(--px-mut); margin-top: 2px; font-family: var(--mono, monospace); }
+.px-card-acts {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: flex;
+  gap: 4px;
+}
+.px-ib-sm {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid var(--px-bd-s);
+  background: rgba(13, 15, 20, 0.78);
+  color: var(--px-fg);
+  font-size: 12px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.px-ib-sm.danger:hover { color: var(--px-danger); border-color: var(--px-danger); }
+
+/* ── Ruang Kerja Studio (Zen Canvas First) ── */
+.px-ws {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 56px - env(safe-area-inset-top, 0px));
+  min-height: 460px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.px-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  background: var(--px-surf);
+  border-bottom: 1px solid var(--px-bd);
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: none;
+}
+.px-top::-webkit-scrollbar { display: none; }
+.px-sp { flex: 1; min-width: 4px; }
+
+.px-nama-in {
+  min-width: 90px;
+  max-width: 170px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--px-fg);
+  font-weight: 700;
+  font-size: 13.5px;
+}
+.px-nama-in:focus { outline: none; border-color: var(--px-acc); background: var(--px-surf2); }
+.px-dim-badge {
+  font-size: 11px;
+  font-family: var(--mono, monospace);
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--px-surf2);
+  color: var(--px-mut);
+  border: 1px solid var(--px-bd);
+  flex: none;
+}
+
+.px-ib {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 7px;
+  border-radius: 9px;
+  border: 1px solid var(--px-bd);
+  background: var(--px-surf2);
+  color: var(--px-fg);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.px-ib:disabled { opacity: 0.35; cursor: default; }
+.px-ib.on { background: var(--px-acc-bg); border-color: var(--px-acc); color: var(--px-acc); }
+
+.px-btn-exp {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: none;
+  background: var(--px-acc);
+  color: #06131f;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  flex: none;
+}
+
+/* Bar Opsi Kontekstual */
+.px-optbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: #12151d;
+  border-bottom: 1px solid var(--px-bd);
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-height: 38px;
+  flex: none;
+}
+.px-optbar::-webkit-scrollbar { display: none; }
+.px-opt-grp {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--px-mut);
+  flex: none;
+}
+.px-opt-grp b { color: var(--px-fg); font-family: var(--mono, monospace); min-width: 28px; }
+.px-opt-grp input[type="range"] { width: 88px; accent-color: var(--px-acc); }
+.px-opt-pill {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--px-bd);
+  background: var(--px-surf2);
+  color: var(--px-mut);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  flex: none;
+}
+.px-opt-pill.on { background: var(--px-acc-bg); border-color: var(--px-acc); color: var(--px-acc); }
+
+/* Area Utama 3 Kolom (Desktop) */
+.px-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.px-rail {
+  width: 54px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 6px;
+  background: var(--px-surf);
+  border-right: 1px solid var(--px-bd);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.px-rail::-webkit-scrollbar { display: none; }
+
+.px-tool {
+  position: relative;
+  width: 40px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--px-mut);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  flex: none;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.px-tool:hover { background: var(--px-surf2); color: var(--px-fg); }
+.px-tool.on { background: var(--px-acc-bg); border-color: var(--px-acc); color: var(--px-acc); }
+.px-ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.px-tool-k { position: absolute; right: 3px; bottom: 2px; font-size: 8.5px; font-weight: 700; opacity: 0.55; }
+
+.px-rail-sep { width: 26px; height: 1px; background: var(--px-bd); margin: 3px 0; flex: none; }
+.px-rail-col {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  flex: none;
+}
+.px-rc-pri, .px-rc-sec {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.px-rc-pri { top: 2px; left: 2px; z-index: 2; }
+.px-rc-sec { bottom: 2px; right: 2px; z-index: 1; border-color: rgba(255, 255, 255, 0.65); }
+
+/* Kanvas Viewport */
+.px-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: var(--px-bg);
+  overflow: hidden;
+}
+.px-canvas {
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+/* Loupe 7×7 (Mode Kursor Presisi HP) */
+.px-loupe {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 5px;
+  border-radius: 12px;
+  background: rgba(21, 24, 33, 0.92);
+  border: 1.5px solid var(--px-acc);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  pointer-events: none;
+}
+.px-loupe canvas { border-radius: 7px; image-rendering: pixelated; }
+.px-loupe span { font-size: 10px; font-weight: 700; color: var(--px-acc); }
+
+/* Mini Live Preview Mengambang */
+.px-mini {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--px-bd-s);
+  background: rgba(21, 24, 33, 0.88);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+.px-mini canvas {
+  display: block;
+  image-rendering: pixelated;
+  background: #232833;
+  border-radius: 5px;
+}
+.px-mini span { font-size: 10px; font-family: var(--mono, monospace); color: var(--px-mut); font-weight: 700; }
+
+/* Tombol Jempol Mode Presisi HP */
+.px-thumb-draw {
+  position: absolute;
+  right: 14px;
+  bottom: 42px;
+  height: 50px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  background: var(--px-acc);
+  color: #06131f;
+  font-weight: 800;
+  font-size: 13.5px;
+  box-shadow: 0 10px 24px rgba(56, 189, 248, 0.35);
+  touch-action: none;
+  cursor: pointer;
+  z-index: 5;
+}
+.px-thumb-draw:active { transform: scale(0.95); }
+
+/* Status Bar */
+.px-status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 28px;
+  padding: 0 10px;
+  background: rgba(15, 18, 25, 0.88);
+  border-top: 1px solid var(--px-bd);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-family: var(--mono, monospace);
+  color: var(--px-mut);
+}
+.px-st-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1px solid var(--px-bd);
+  background: var(--px-surf2);
+  color: var(--px-fg);
+  cursor: pointer;
+  line-height: 1;
+}
+
+/* ── Panel Palet Kanan (Desktop Dock) ── */
+.px-pal {
+  width: 268px;
+  flex: none;
+  background: var(--px-surf);
+  border-left: 1px solid var(--px-bd);
+  padding: 10px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.px-pal-head { display: flex; align-items: center; justify-content: space-between; }
+.px-pal-ttl { font-size: 12.5px; font-weight: 800; letter-spacing: 0.02em; }
+.px-pal-close { display: none; }
+
+.px-hsv-wrap { display: flex; flex-direction: column; gap: 8px; }
+.px-sv-box {
+  position: relative;
+  width: 100%;
+  height: 116px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--px-bd-s);
+  touch-action: none;
+  cursor: crosshair;
+}
+.px-sv-w { position: absolute; inset: 0; background: linear-gradient(to right, #fff, transparent); }
+.px-sv-b { position: absolute; inset: 0; background: linear-gradient(to top, #000, transparent); }
+.px-sv-dot {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.75);
+  pointer-events: none;
+}
+
+.px-sliders { display: flex; flex-direction: column; gap: 5px; }
+.px-sl-row { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--px-mut); font-family: var(--mono, monospace); }
+.px-sl-row input { flex: 1; }
+.px-hue {
+  appearance: none;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+}
+.px-alpha { accent-color: var(--px-acc); }
+
+.px-hex-row { display: flex; align-items: center; gap: 7px; }
+.px-swatch-pair { position: relative; width: 34px; height: 28px; flex: none; }
+.px-sw-main, .px-sw-sub {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1.5px solid #fff;
+  cursor: pointer;
+}
+.px-sw-main { top: 0; left: 0; z-index: 2; }
+.px-sw-sub { bottom: 0; right: 0; z-index: 1; }
+.px-hex-in {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 7px;
+  border: 1px solid var(--px-bd-s);
+  background: var(--px-surf2);
+  color: var(--px-fg);
+  font-family: var(--mono, monospace);
+  font-size: 12px;
+}
+.px-chip-btn {
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid var(--px-bd-s);
+  background: var(--px-surf2);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  flex: none;
+}
+
+.px-sec { display: flex; flex-direction: column; gap: 6px; }
+.px-sec-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--px-mut);
+}
+.px-sel {
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--px-bd-s);
+  background: var(--px-surf2);
+  color: var(--px-fg);
+  font-size: 11px;
+  padding: 0 5px;
+}
+.px-ramp { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.px-ramp-c {
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+}
+.px-ramp-c.mid { outline: 2px solid #fff; outline-offset: -2px; }
+
+.px-sw-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.px-sw-recent { grid-template-columns: repeat(6, 1fr); }
+.px-sw {
+  aspect-ratio: 1;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+.px-sw:hover { transform: scale(1.1); z-index: 2; }
+.px-sw.on { outline: 2px solid #fff; box-shadow: 0 0 0 3px var(--px-acc); z-index: 3; }
+
+.px-sec-acts { display: inline-flex; gap: 8px; }
+.px-mini-link {
+  border: none;
+  background: none;
+  color: var(--px-acc);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+.px-empty-sm { margin: 0; font-size: 11.5px; color: var(--px-mut); line-height: 1.45; }
+
+/* ── Modal Proyek Baru & Ekspor ── */
+.px-modal-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 7, 11, 0.72);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 120;
+}
+.px-modal {
+  width: 100%;
+  max-width: 440px;
+  border-radius: 16px;
+  border: 1px solid var(--px-bd-s);
+  background: var(--px-surf);
+  padding: 16px;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
+}
+.px-modal-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.px-modal-h h3 { margin: 0; font-size: 15.5px; font-weight: 800; }
+.px-f { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+.px-f label { font-size: 12px; font-weight: 600; color: var(--px-mut); }
+.px-f-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.px-in {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--px-bd-s);
+  background: var(--px-surf2);
+  color: var(--px-fg);
+  font-size: 13px;
+}
+.px-modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+/* ── Tata Letak Mobile & Tablet (<= 880px): Rail Alat di Bawah + Palet Drawer ── */
+@media (max-width: 880px) {
+  .px-ws { height: calc(100dvh - 56px - 58px - env(safe-area-inset-bottom, 0px)); }
+  .px-body { flex-direction: column-reverse; }
+  .px-rail {
+    width: 100%;
+    height: 52px;
+    flex-direction: row;
+    border-right: none;
+    border-top: 1px solid var(--px-bd);
+    padding: 5px 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .px-rail-sep { width: 1px; height: 26px; margin: 0 3px; }
+  .px-tool-k { display: none; }
+  .px-pal {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 52px;
+    width: 100%;
+    max-height: 68%;
+    border-left: none;
+    border-top: 1px solid var(--px-bd-s);
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -14px 36px rgba(0, 0, 0, 0.55);
+    transform: translateY(110%);
+    transition: transform 0.2s ease;
+    z-index: 20;
+  }
+  .px-ws.pal-open .px-pal { transform: translateY(0); }
+  .px-pal-close { display: inline-flex; }
+}
