@@ -1,17 +1,44 @@
 /**
- * Tampilan & Antarmuka Pengguna Modul Bulk Renamer — Hara
+ * Tampilan & Antarmuka Pengguna Modul Bulk Renamer V2 — Hara
  *
- * Desain bersih, proporsional, lurus (tidak miring), dan nyaman untuk jempol.
+ * Desain Studio Pengolah Nama:
+ * - Split Workspace 2-Kolom (Desktop/Tablet) & Sticky Live Sample + Tab Cepat (HP)
+ * - Kartu berkas Character-Level Diff + Thumbnail foto + Seleksi granular + Override Manual
+ * - Kartu aturan Collapsible Accordion + Drag-to-Reorder + Lencana Dampak + Toolbar Alat Cerdas
  */
 
-import { esc } from '../core/dom.js?v=20261213231807';
-import { t as tr } from '../core/i18n.js?v=20261213231807';
+import { esc } from '../core/dom.js?v=20261213235756';
+import { t as tr } from '../core/i18n.js?v=20261213235756';
 import {
   RULE_TYPES,
   RULE_METADATA,
   FILE_STATUS,
   formatFileSize,
-} from './model.js?v=20261213231807';
+} from './model.js?v=20261213235756';
+import {
+  renderDiffHtml,
+  kategoriBerkas,
+  ringkasAturan,
+} from './diff-nama.js?v=20261213235756';
+
+const ICO = {
+  grip: '<circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/>',
+  chev: '<path d="M6 9l6 6 6-6"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  spark: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>',
+  pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+  check: '<path d="M5 13l4 4L19 7"/>',
+  x: '<path d="M18 6L6 18M6 6l12 12"/>',
+  io: '<path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+  regex: '<circle cx="6.5" cy="16.5" r="2"/><path d="M15 5v10M10.7 7.5l8.6 5M19.3 7.5l-8.6 5"/>',
+  layers: '<path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5L12 21l9-4.5"/>',
+};
+
+function svg(name, cls = 'rn-ico') {
+  return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[name] || ''}</svg>`;
+}
 
 export function renderRuleInputs(rule) {
   const p = rule.params || {};
@@ -27,9 +54,9 @@ export function renderRuleInputs(rule) {
             <label>${tr('Ganti Menjadi:')}</label>
             <input type="text" class="rn-input-text" data-rn-param="replaceWith" data-rn-id="${rule.id}" value="${esc(p.replaceWith || '')}" placeholder="${tr('Misal: Foto_ atau $1')}">
           </div>
-          <div class="rn-field-inline" style="grid-column: 1 / -1; padding-top: 2px">
-            <label><input type="checkbox" data-rn-param-bool="matchCase" data-rn-id="${rule.id}" ${p.matchCase ? 'checked' : ''}> ${tr('Peka Huruf Besar/Kecil (Aa)')}</label>
-            <label style="margin-left: 12px"><input type="checkbox" data-rn-param-bool="isRegex" data-rn-id="${rule.id}" ${p.isRegex ? 'checked' : ''}> ${tr('Mode Regex ($1, $2)')}</label>
+          <div class="rn-field-inline rn-span-full">
+            <label class="rn-chk-pill"><input type="checkbox" data-rn-param-bool="matchCase" data-rn-id="${rule.id}" ${p.matchCase ? 'checked' : ''}> <span>${tr('Peka Huruf (Aa)')}</span></label>
+            <label class="rn-chk-pill"><input type="checkbox" data-rn-param-bool="isRegex" data-rn-id="${rule.id}" ${p.isRegex ? 'checked' : ''}> <span>${tr('Mode Regex ($1, $2)')}</span></label>
           </div>
         </div>
       `;
@@ -63,15 +90,15 @@ export function renderRuleInputs(rule) {
         <div class="rn-form-grid">
           <div class="rn-field">
             <label>${tr('Mulai dari Nomor:')}</label>
-            <input type="number" class="rn-input-text" data-rn-param="start" data-rn-id="${rule.id}" value="${p.start || 1}" min="0">
+            <input type="number" class="rn-input-text" data-rn-param="start" data-rn-id="${rule.id}" value="${p.start ?? 1}" min="0">
           </div>
           <div class="rn-field">
             <label>${tr('Format Digit (Padding 0):')}</label>
             <select class="rn-select-clean" data-rn-param="digits" data-rn-id="${rule.id}">
-              <option value="1" ${p.digits === 1 ? 'selected' : ''}>1 Digit (1, 2, 3...)</option>
-              <option value="2" ${p.digits === 2 ? 'selected' : ''}>2 Digit (01, 02, 03...)</option>
-              <option value="3" ${p.digits === 3 ? 'selected' : ''}>3 Digit (001, 002, 003...)</option>
-              <option value="4" ${p.digits === 4 ? 'selected' : ''}>4 Digit (0001, 0002...)</option>
+              <option value="1" ${p.digits === 1 ? 'selected' : ''}>1 Digit (1, 2, 3…)</option>
+              <option value="2" ${p.digits === 2 ? 'selected' : ''}>2 Digit (01, 02, 03…)</option>
+              <option value="3" ${p.digits === 3 ? 'selected' : ''}>3 Digit (001, 002, 003…)</option>
+              <option value="4" ${p.digits === 4 ? 'selected' : ''}>4 Digit (0001, 0002…)</option>
             </select>
           </div>
           <div class="rn-field">
@@ -165,18 +192,18 @@ export function renderRuleInputs(rule) {
 
     case RULE_TYPES.CLEAN:
       return `
-        <div class="rn-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr))">
-          <label class="rn-field-inline"><input type="checkbox" data-rn-param-bool="removeWebSpam" data-rn-id="${rule.id}" ${p.removeWebSpam ? 'checked' : ''}> ${tr('Bersihkan %20 dan kode URL')}</label>
-          <label class="rn-field-inline"><input type="checkbox" data-rn-param-bool="collapseSpaces" data-rn-id="${rule.id}" ${p.collapseSpaces ? 'checked' : ''}> ${tr('Rapikan spasi / strip berlebih')}</label>
-          <label class="rn-field-inline"><input type="checkbox" data-rn-param-bool="sanitizeOS" data-rn-id="${rule.id}" ${p.sanitizeOS ? 'checked' : ''}> ${tr('Sanitasi karakter terlarang OS')}</label>
-          <label class="rn-field-inline"><input type="checkbox" data-rn-param-bool="removeBrackets" data-rn-id="${rule.id}" ${p.removeBrackets ? 'checked' : ''}> ${tr('Hapus tanda kurung [ ] ( )')}</label>
+        <div class="rn-chk-grid">
+          <label class="rn-chk-pill"><input type="checkbox" data-rn-param-bool="removeWebSpam" data-rn-id="${rule.id}" ${p.removeWebSpam ? 'checked' : ''}> <span>${tr('Bersihkan %20 & kode URL')}</span></label>
+          <label class="rn-chk-pill"><input type="checkbox" data-rn-param-bool="collapseSpaces" data-rn-id="${rule.id}" ${p.collapseSpaces ? 'checked' : ''}> <span>${tr('Rapikan spasi / strip')}</span></label>
+          <label class="rn-chk-pill"><input type="checkbox" data-rn-param-bool="sanitizeOS" data-rn-id="${rule.id}" ${p.sanitizeOS ? 'checked' : ''}> <span>${tr('Sanitasi karakter OS')}</span></label>
+          <label class="rn-chk-pill"><input type="checkbox" data-rn-param-bool="removeBrackets" data-rn-id="${rule.id}" ${p.removeBrackets ? 'checked' : ''}> <span>${tr('Hapus kurung [ ] ( )')}</span></label>
         </div>
       `;
 
     case RULE_TYPES.NORMALIZE:
       return `
         <div class="rn-form-grid">
-          <div class="rn-field" style="grid-column: 1 / -1">
+          <div class="rn-field rn-span-full">
             <label>${tr('Bentuk normalisasi:')}</label>
             <select class="rn-select-clean" data-rn-param="form" data-rn-id="${rule.id}">
               <option value="nfc" ${p.form === 'nfc' || !p.form ? 'selected' : ''}>${tr('NFC (gabungkan karakter, standar umum)')}</option>
@@ -190,30 +217,15 @@ export function renderRuleInputs(rule) {
     case RULE_TYPES.TOKEN:
       return `
         <div class="rn-form-grid">
-          <div class="rn-field" style="grid-column: 1 / -1">
+          <div class="rn-field rn-span-full">
             <label>${tr('Pola Format Berkas:')}</label>
-            <input type="text" class="rn-input-text" data-rn-param="pattern" data-rn-id="${rule.id}" value="${esc(p.pattern || '{name}_{num}')}" placeholder="{date}_{name}_{num}">
+            <input type="text" class="rn-input-text rn-mono-in" data-rn-param="pattern" data-rn-id="${rule.id}" value="${esc(p.pattern || '{name}_{num}')}" placeholder="{date}_{name}_{num}">
           </div>
-          <div class="rn-tokens-bar">
-            <span style="font-size:11.5px;color:var(--muted);margin-right:2px">${tr('Klik untuk menyisipkan token:')}</span>
-            <span class="rn-token-chip" data-rn-insert-token="{name}">{name}</span>
-            <span class="rn-token-chip" data-rn-insert-token="{num}">{num}</span>
-            <span class="rn-token-chip" data-rn-insert-token="{date}">{date}</span>
-            <span class="rn-token-chip" data-rn-insert-token="{time}">{time}</span>
-            <span class="rn-token-chip" data-rn-insert-token="{track}">{track}</span>
-            <span class="rn-token-chip" data-rn-insert-token="{artist}">{artist}</span>
-            <span class="rn-token-chip" data-rn-insert-token="{title}">{title}</span>
-            <span class="rn-token-chip" data-rn-insert-token="{album}">{album}</span>
-            <span class="rn-token-chip" data-rn-insert-token="{camera}">{camera}</span>
-            <span class="rn-token-chip" data-rn-insert-token="{genre}">{genre}</span>
-            <span class="rn-token-chip" data-rn-insert-token="{iso}">{iso}</span>
-            <span class="rn-token-chip" data-rn-insert-token="{aperture}">{aperture}</span>
-            <span class="rn-token-chip" data-rn-insert-token="{shutter}">{shutter}</span>
-            <span class="rn-token-chip" data-rn-insert-token="{focal}">{focal}</span>
-            <span class="rn-token-chip" data-rn-insert-token="{res}">{res}</span>
-            <span class="rn-token-chip" data-rn-insert-token="{size}">{size}</span>
-            <span class="rn-token-chip" data-rn-insert-token="{ext}">{ext}</span>
-            <span class="rn-token-chip" data-rn-insert-token="{parent}">{parent}</span>
+          <div class="rn-tokens-bar rn-span-full">
+            <span class="rn-tokens-lbl">${tr('Sisipkan token:')}</span>
+            ${['{name}', '{num}', '{date}', '{time}', '{camera}', '{artist}', '{title}', '{album}', '{track}', '{genre}', '{iso}', '{aperture}', '{shutter}', '{focal}', '{res}', '{size}', '{ext}', '{parent}']
+              .map(tk => `<button type="button" class="rn-token-chip" data-rn-insert-token="${tk}" data-rn-target-rule="${rule.id}">${tk}</button>`)
+              .join('')}
           </div>
         </div>
       `;
@@ -224,14 +236,21 @@ export function renderRuleInputs(rule) {
 }
 
 /**
- * Filter dan saring daftar item preview
+ * Filter dan saring daftar item preview (mendukung filter status, ekstensi, & pencarian).
  */
-export function filterAndSearchItems(items, filter, searchQuery) {
+export function filterAndSearchItems(items, filter, searchQuery, extFilter = 'all') {
   let displayItems = items || [];
   if (filter === 'changed') {
     displayItems = displayItems.filter(x => x.status === FILE_STATUS.OK);
   } else if (filter === 'conflict') {
     displayItems = displayItems.filter(x => x.status === FILE_STATUS.CONFLICT || x.status === FILE_STATUS.INVALID);
+  } else if (filter === 'skipped') {
+    displayItems = displayItems.filter(x => x.status === FILE_STATUS.SKIPPED);
+  }
+
+  if (extFilter && extFilter !== 'all') {
+    const target = extFilter.toLowerCase();
+    displayItems = displayItems.filter(x => (x.ext || '').replace(/^\./, '').toLowerCase() === target);
   }
 
   if (searchQuery) {
@@ -244,96 +263,186 @@ export function filterAndSearchItems(items, filter, searchQuery) {
 }
 
 /**
- * Render tombol tab filter
+ * Sticky Live Sample Banner: menampilkan pratinjau diff nyata 1 berkas tepat di atas layar
+ * sehingga pengguna HP maupun desktop langsung melihat dampak setiap ketikan.
  */
-export function renderFilterTabsContent(state, pipelineResult) {
-  const { filter = 'all' } = state;
-  const { total = 0, changedCount = 0, conflictCount = 0, invalidCount = 0 } = pipelineResult;
+export function renderLiveSampleBanner(pipelineResult) {
+  const items = pipelineResult?.items || [];
+  if (items.length === 0) return '';
+
+  const contoh =
+    items.find(x => x.status === FILE_STATUS.CONFLICT || x.status === FILE_STATUS.INVALID) ||
+    items.find(x => x.status === FILE_STATUS.OK) ||
+    items.find(x => x.status !== FILE_STATUS.SKIPPED) ||
+    items[0];
+
+  const { lamaHtml, baruHtml } = renderDiffHtml(contoh.originalName, contoh.newName, esc);
+  const { changedCount = 0, conflictCount = 0, invalidCount = 0, selectedCount = items.length } = pipelineResult;
+  const errCount = conflictCount + invalidCount;
+
   return `
-    <button class="rn-filter-btn ${filter === 'all' ? 'active' : ''}" data-rn-filter="all">${tr('Semua')} (${total})</button>
-    <button class="rn-filter-btn ${filter === 'changed' ? 'active' : ''}" data-rn-filter="changed">${tr('Berubah')} (${changedCount})</button>
-    <button class="rn-filter-btn ${filter === 'conflict' ? 'active' : ''}" data-rn-filter="conflict" style="${conflictCount + invalidCount > 0 ? 'color:var(--danger)' : ''}">
-      ${tr('Konflik / Error')} (${conflictCount + invalidCount})
-    </button>
+    <div class="rn-sample-bar ${errCount > 0 ? 'has-err' : ''}" id="rn-sample-bar">
+      <div class="rn-sample-tag">
+        <span class="rn-sample-dot"></span>
+        <span>${tr('Contoh Live')}</span>
+        <span class="rn-sample-stat">${changedCount}/${selectedCount} ${tr('berubah')}${errCount > 0 ? ` · <b>${errCount} ${tr('masalah')}</b>` : ''}</span>
+      </div>
+      <div class="rn-sample-diff">
+        <span class="rn-sample-old">${lamaHtml}</span>
+        <span class="rn-sample-arr" aria-hidden="true">→</span>
+        <span class="rn-sample-new">${baruHtml}</span>
+      </div>
+    </div>
   `;
 }
 
 /**
- * Render isi tabel preview
+ * Chip filter ekstensi dinamis berdasarkan berkas yang sedang dimuat.
  */
-export function renderTableContainerContent(displayItems, filesCount) {
+export function renderExtChips(files = [], extFilter = 'all') {
+  const counts = new Map();
+  for (const f of files) {
+    const e = (f.ext || '').replace(/^\./, '').toLowerCase();
+    if (!e) continue;
+    counts.set(e, (counts.get(e) || 0) + 1);
+  }
+  if (counts.size <= 1) return '';
+
+  const entries = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+  return `
+    <div class="rn-ext-bar" role="group" aria-label="${esc(tr('Filter Ekstensi'))}">
+      <button type="button" class="rn-ext-chip ${extFilter === 'all' ? 'active' : ''}" data-rn-ext="all">${tr('Semua Ekstensi')}</button>
+      ${entries.map(([ext, cnt]) => `
+        <button type="button" class="rn-ext-chip ${extFilter === ext ? 'active' : ''}" data-rn-ext="${esc(ext)}">.${esc(ext)} <span>${cnt}</span></button>
+      `).join('')}
+    </div>
+  `;
+}
+
+/**
+ * Render tombol tab filter status
+ */
+export function renderFilterTabsContent(state, pipelineResult) {
+  const { filter = 'all' } = state;
+  const { total = 0, changedCount = 0, conflictCount = 0, invalidCount = 0, skippedCount = 0 } = pipelineResult;
+  const masalah = conflictCount + invalidCount;
+  return `
+    <button type="button" class="rn-filter-btn ${filter === 'all' ? 'active' : ''}" data-rn-filter="all">${tr('Semua')} <span>${total}</span></button>
+    <button type="button" class="rn-filter-btn ${filter === 'changed' ? 'active' : ''}" data-rn-filter="changed">${tr('Berubah')} <span>${changedCount}</span></button>
+    ${masalah > 0 || filter === 'conflict' ? `
+      <button type="button" class="rn-filter-btn rn-filter-err ${filter === 'conflict' ? 'active' : ''}" data-rn-filter="conflict">${tr('Konflik')} <span>${masalah}</span></button>
+    ` : ''}
+    ${skippedCount > 0 || filter === 'skipped' ? `
+      <button type="button" class="rn-filter-btn ${filter === 'skipped' ? 'active' : ''}" data-rn-filter="skipped">${tr('Dilewati')} <span>${skippedCount}</span></button>
+    ` : ''}
+  `;
+}
+
+/**
+ * Render daftar kartu berkas bergaya Diff (menggantikan tabel 5 kolom sempit).
+ */
+export function renderTableContainerContent(displayItems, filesCount, opts = {}) {
+  const { editingId = null, thumbMap = null } = opts;
+
   if (displayItems.length === 0) {
     return `
-      <div style="padding:40px;text-align:center;color:var(--muted)">
-        ${filesCount === 0 ? tr('Belum ada berkas untuk dipratinjau') : tr('Tidak ada berkas yang sesuai filter')}
+      <div class="rn-empty-preview">
+        <div class="rn-empty-ico">${svg('layers')}</div>
+        <p>${filesCount === 0 ? tr('Belum ada berkas untuk dipratinjau') : tr('Tidak ada berkas yang sesuai filter')}</p>
       </div>
     `;
   }
 
   return `
-    <table class="rn-preview-table">
-      <thead>
-        <tr>
-          <th style="width:5%;text-align:center">#</th>
-          <th style="width:40%">${tr('Nama Asli')}</th>
-          <th class="rn-arrow-cell"></th>
-          <th style="width:40%">${tr('Nama Baru')}</th>
-          <th style="width:15%;text-align:right">${tr('Status')}</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${displayItems.map((item, rowIdx) => {
-          const isChanged = item.status === FILE_STATUS.OK;
-          const isConflict = item.status === FILE_STATUS.CONFLICT;
-          const isInvalid = item.status === FILE_STATUS.INVALID;
+    <div class="rn-file-list">
+      ${displayItems.map((item, rowIdx) => {
+        const isSkipped = item.status === FILE_STATUS.SKIPPED;
+        const isChanged = item.status === FILE_STATUS.OK;
+        const isConflict = item.status === FILE_STATUS.CONFLICT;
+        const isInvalid = item.status === FILE_STATUS.INVALID;
+        const isEditing = editingId === item.id;
 
-          let badgeClass = 'rn-pill-same';
-          let badgeText = tr('Sama');
-          if (isChanged) {
-            badgeClass = 'rn-pill-ok';
-            badgeText = tr('Siap');
-          } else if (isConflict) {
-            badgeClass = 'rn-pill-conflict';
-            badgeText = tr('Konflik');
-          } else if (isInvalid) {
-            badgeClass = 'rn-pill-invalid';
-            badgeText = tr('Invalid');
-          }
+        const info = kategoriBerkas(item.originalName);
+        const thumbUrl = thumbMap ? thumbMap.get(item.id) : null;
+        const { lamaHtml, baruHtml } = isSkipped
+          ? { lamaHtml: esc(item.originalName), baruHtml: esc(item.originalName) }
+          : renderDiffHtml(item.originalName, item.newName, esc);
 
-          return `
-            <tr title="${item.errorMsg ? esc(item.errorMsg) : ''}">
-              <td style="text-align:center;padding:6px 4px">
-                <div style="display:flex;align-items:center;justify-content:center;gap:2px">
-                  <button class="rn-btn-micro" data-rn-act="file-up" data-rn-id="${item.id}" ${rowIdx === 0 ? 'disabled' : ''} title="${tr('Pindah ke atas')}">▲</button>
-                  <button class="rn-btn-micro" data-rn-act="file-down" data-rn-id="${item.id}" ${rowIdx === displayItems.length - 1 ? 'disabled' : ''} title="${tr('Pindah ke bawah')}">▼</button>
+        let badgeClass = 'rn-pill-same';
+        let badgeText = tr('Sama');
+        if (isSkipped) { badgeClass = 'rn-pill-skip'; badgeText = tr('Lewati'); }
+        else if (isChanged) { badgeClass = 'rn-pill-ok'; badgeText = tr('Siap'); }
+        else if (isConflict) { badgeClass = 'rn-pill-conflict'; badgeText = tr('Konflik'); }
+        else if (isInvalid) { badgeClass = 'rn-pill-invalid'; badgeText = tr('Invalid'); }
+
+        const metaChips = [];
+        if (item.size > 0) metaChips.push(formatFileSize(item.size));
+        if (item.meta?.exif?.model) metaChips.push(item.meta.exif.model);
+        if (item.meta?.id3?.artist) metaChips.push(item.meta.id3.artist);
+
+        return `
+          <div class="rn-file-card ${isSkipped ? 'is-skipped' : ''} ${isConflict || isInvalid ? 'is-err' : ''} ${isChanged ? 'is-ok' : ''}"
+               draggable="true" data-rn-frow="${esc(item.id)}">
+            <div class="rn-file-left">
+              <span class="rn-drag-handle" title="${esc(tr('Seret untuk ubah urutan'))}">${svg('grip')}</span>
+              <input type="checkbox" class="rn-file-chk" data-rn-act="toggle-file" data-rn-id="${esc(item.id)}" ${!isSkipped ? 'checked' : ''} aria-label="${esc(tr('Pilih berkas'))}">
+              <div class="rn-thumb rn-kat-${info.kat}">
+                ${thumbUrl
+                  ? `<img src="${esc(thumbUrl)}" alt="" loading="lazy">`
+                  : `<span>${esc(info.label)}</span>`}
+              </div>
+            </div>
+
+            <div class="rn-file-mid">
+              <div class="rn-name-old">${lamaHtml}</div>
+              ${isEditing ? `
+                <div class="rn-manual-row">
+                  <input type="text" class="rn-input-text rn-manual-in" data-rn-manual-in="${esc(item.id)}" value="${esc(item.manualName || item.newName)}" aria-label="${esc(tr('Edit nama manual'))}">
+                  <button type="button" class="rn-btn-mini pri" data-rn-act="save-manual" data-rn-id="${esc(item.id)}" title="${esc(tr('Simpan'))}">${svg('check')}</button>
+                  <button type="button" class="rn-btn-mini" data-rn-act="cancel-manual" title="${esc(tr('Batal'))}">${svg('x')}</button>
                 </div>
-              </td>
-              <td>
-                <div class="rn-name-old">${esc(item.originalName)}</div>
-              </td>
-              <td class="rn-arrow-cell">➔</td>
-              <td>
-                <div class="rn-name-target ${isChanged ? 'is-changed' : ''}">${esc(item.newName)}</div>
-                ${item.errorMsg ? `<div style="font-size:11px;color:var(--danger);margin-top:2px">${esc(item.errorMsg)}</div>` : ''}
-              </td>
-              <td style="text-align:right">
-                <span class="rn-pill ${badgeClass}">${badgeText}</span>
-              </td>
-            </tr>
-          `;
-        }).join('')}
-      </tbody>
-    </table>
+              ` : `
+                <div class="rn-name-new-row">
+                  <span class="rn-arr-mini" aria-hidden="true">↳</span>
+                  <div class="rn-name-target ${isChanged ? 'is-changed' : ''}">${baruHtml}</div>
+                  ${item.isManual ? `<span class="rn-manual-tag">${tr('Manual')}</span>` : ''}
+                </div>
+              `}
+              ${item.errorMsg ? `<div class="rn-file-err">${esc(item.errorMsg)}</div>` : ''}
+              ${metaChips.length ? `
+                <div class="rn-file-meta">
+                  ${metaChips.map(m => `<span>${esc(m)}</span>`).join('')}
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="rn-file-right">
+              <span class="rn-pill ${badgeClass}">${badgeText}</span>
+              <div class="rn-file-tools">
+                ${item.isManual ? `
+                  <button type="button" class="rn-btn-micro" data-rn-act="clear-manual" data-rn-id="${esc(item.id)}" title="${esc(tr('Kembalikan ke nama otomatis'))}">${svg('reset')}</button>
+                ` : ''}
+                <button type="button" class="rn-btn-micro" data-rn-act="edit-manual" data-rn-id="${esc(item.id)}" title="${esc(tr('Edit nama berkas ini secara manual'))}">${svg('pen')}</button>
+                <button type="button" class="rn-btn-micro" data-rn-act="file-up" data-rn-id="${esc(item.id)}" ${rowIdx === 0 ? 'disabled' : ''} title="${esc(tr('Pindah ke atas'))}">▲</button>
+                <button type="button" class="rn-btn-micro" data-rn-act="file-down" data-rn-id="${esc(item.id)}" ${rowIdx === displayItems.length - 1 ? 'disabled' : ''} title="${esc(tr('Pindah ke bawah'))}">▼</button>
+                <button type="button" class="rn-btn-micro rn-danger" data-rn-act="remove-file" data-rn-id="${esc(item.id)}" title="${esc(tr('Keluarkan dari antrean'))}">${svg('x')}</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
   `;
 }
 
 /**
- * Render footer bar
+ * Render floating footer bar
  */
 export function renderFooterBar(state, pipelineResult) {
   const { files = [] } = state;
   const {
     total = 0,
+    selectedCount = total,
     changedCount = 0,
     conflictCount = 0,
     invalidCount = 0,
@@ -345,86 +454,130 @@ export function renderFooterBar(state, pipelineResult) {
   return `
     <div class="rn-footer-bar">
       <div class="rn-footer-info">
-        <b>${total}</b> ${tr('berkas')} · <span style="color:var(--accent)"><b>${changedCount}</b> ${tr('akan diubah')}</span>
-        ${conflictCount > 0 ? ` · <span class="rn-footer-error"><b>${conflictCount}</b> ${tr('konflik nama')}</span>` : ''}
+        <b>${selectedCount}/${total}</b> ${tr('dipilih')} · <span class="rn-accent-txt"><b>${changedCount}</b> ${tr('akan diubah')}</span>
+        ${conflictCount > 0 ? ` · <span class="rn-footer-error"><b>${conflictCount}</b> ${tr('konflik')}</span>` : ''}
         ${invalidCount > 0 ? ` · <span class="rn-footer-error"><b>${invalidCount}</b> ${tr('tidak valid')}</span>` : ''}
       </div>
-      <div class="rn-actions-top">
-        <button class="btn btn-sec" data-rn-act="config-zip-name" title="${tr('Ubah nama berkas .zip hasil unduhan')}">
-          <svg class="ico"><use href="#i-cog"/></svg> <span style="font-family:var(--mono);font-size:12px">${esc(state.exportZipName || 'Arsip_Terganti_Nama.zip')}</span>
+      <div class="rn-footer-btns">
+        <button type="button" class="btn btn-sec rn-zip-name-btn" data-rn-act="config-zip-name" title="${esc(tr('Ubah nama berkas .zip hasil unduhan'))}">
+          <svg class="ico"><use href="#i-cog"/></svg> <span>${esc(state.exportZipName || 'Arsip_Terganti_Nama.zip')}</span>
         </button>
-        <button class="btn btn-sec" data-rn-act="export-zip" ${hasErrors || changedCount === 0 ? 'disabled style="opacity:.5;cursor:not-allowed"' : ''} title="${tr('Unduh semua berkas dengan nama baru ke berkas ZIP')}">
+        <button type="button" class="btn btn-sec" data-rn-act="export-zip" ${hasErrors || changedCount === 0 ? 'disabled' : ''} title="${esc(tr('Unduh semua berkas dengan nama baru ke berkas ZIP'))}">
           <svg class="ico"><use href="#i-dl"/></svg> ${tr('Unduh ZIP')}
         </button>
-        <button class="btn btn-pri" data-rn-act="apply-rename" ${hasErrors || changedCount === 0 ? 'disabled style="opacity:.5;cursor:not-allowed"' : ''}>
-          <svg class="ico"><use href="#i-pen"/></svg> ${tr('Ganti Nama ({n} Berkas)', { n: changedCount })}
+        <button type="button" class="btn btn-pri" data-rn-act="apply-rename" ${hasErrors || changedCount === 0 ? 'disabled' : ''}>
+          <svg class="ico"><use href="#i-pen"/></svg> ${tr('Ganti Nama ({n})', { n: changedCount })}
         </button>
       </div>
     </div>
   `;
 }
 
+/**
+ * Render seluruh layar Renamer V2
+ */
 export function renamerView(state, pipelineResult) {
   const {
     files = [],
     rules = [],
     filter = 'all',
+    extFilter = 'all',
     searchQuery = '',
     sortBy = 'name-asc',
     collisionStrategy = 'warn',
     hasUndo = false,
+    mobileTab = 'rules',
+    collapsedRules = {},
+    editingFileId = null,
+    ruleImpacts = {},
+    thumbMap = null,
   } = state;
+
   const {
     items = [],
+    changedCount = 0,
+    conflictCount = 0,
+    invalidCount = 0,
   } = pipelineResult;
 
   const totalSize = files.reduce((acc, f) => acc + (f.size || 0), 0);
-  const displayItems = filterAndSearchItems(items, filter, searchQuery);
+  const displayItems = filterAndSearchItems(items, filter, searchQuery, extFilter);
+  const activeRuleCount = rules.filter(r => r.enabled).length;
+  const masalahCount = conflictCount + invalidCount;
 
   return `
-    <div class="rn-container">
-      <!-- Header Modul -->
-      <div class="rn-header">
+    <div class="rn-container rn-v2">
+      <!-- Header Studio -->
+      <header class="rn-header">
         <div class="rn-header-left">
-          <h2 class="rn-title">${tr('Bulk File Renamer')}</h2>
-          <span class="rn-subtitle">${tr('Ubah nama ratusan berkas & foto seketika tanpa risiko salah!')}</span>
+          <div class="rn-title-row">
+            <h2 class="rn-title">${tr('Studio Renamer')}</h2>
+            <span class="rn-ver-pill">V2</span>
+          </div>
+          <span class="rn-subtitle">${tr('Susun aturan, lihat diff langsung, ubah ratusan berkas tanpa salah.')}</span>
         </div>
         <div class="rn-header-actions">
           ${hasUndo ? `
-            <button class="btn btn-sec" data-rn-act="undo" title="${tr('Kembalikan nama berkas sebelumnya (Undo)')}">
+            <button type="button" class="btn btn-sec" data-rn-act="undo" title="${esc(tr('Kembalikan nama berkas sebelumnya (Undo)'))}">
               <svg class="ico"><use href="#i-undo"/></svg> ${tr('Undo')}
             </button>
           ` : ''}
-          <button class="btn btn-sec" data-rn-act="presets" title="${tr('Buka resep & template aturan')}">
+          <button type="button" class="btn btn-sec" data-rn-act="presets" title="${esc(tr('Buka resep & template aturan'))}">
             <svg class="ico"><use href="#i-book"/></svg> ${tr('Resep Cepat')}
           </button>
-          <button class="btn btn-sec" data-rn-act="save-preset" ${rules.length === 0 ? 'disabled style="opacity:.5"' : ''} title="${tr('Simpan susunan aturan ini sebagai resep baru')}">
-            <svg class="ico"><use href="#i-save"/></svg> ${tr('Simpan Resep')}
+          <button type="button" class="btn btn-sec" data-rn-act="save-preset" ${rules.length === 0 ? 'disabled' : ''} title="${esc(tr('Simpan susunan aturan ini sebagai resep baru'))}">
+            <svg class="ico"><use href="#i-save"/></svg> ${tr('Simpan')}
           </button>
         </div>
+      </header>
+
+      <!-- Toolbar Alat Cerdas (mengangkat semua fitur pro yang sebelumnya tersembunyi) -->
+      <div class="rn-smart-bar" role="toolbar" aria-label="${esc(tr('Alat Cerdas Renamer'))}">
+        <button type="button" class="rn-tool-chip rn-tool-accent" data-rn-act="tool-flashfill" title="${esc(tr('Ubah 1–2 contoh nama agar Renamer otomatis menebak polanya'))}">
+          ${svg('spark')}<span>${tr('Belajar dari Contoh')}</span>
+        </button>
+        <button type="button" class="rn-tool-chip" data-rn-act="tool-regex" title="${esc(tr('Buka penjelas Regex & pustaka pola siap pakai'))}">
+          ${svg('regex')}<span>${tr('Pustaka Regex')}</span>
+        </button>
+        <button type="button" class="rn-tool-chip" data-rn-act="tool-conditions" title="${esc(tr('Tambahkan syarat khusus (ekstensi, ukuran, teks) pada aturan'))}">
+          ${svg('bolt')}<span>${tr('Syarat Aturan')}</span>
+        </button>
+        <button type="button" class="rn-tool-chip" data-rn-act="tool-duplicates" title="${esc(tr('Cari berkas kembar persis (SHA-256) atau foto mirip'))}">
+          ${svg('copy')}<span>${tr('Cari Duplikat')}</span>
+        </button>
+        <button type="button" class="rn-tool-chip" data-rn-act="tool-export-recipe" title="${esc(tr('Ekspor resep aturan ke berkas JSON'))}">
+          ${svg('io')}<span>${tr('Ekspor JSON')}</span>
+        </button>
+        <button type="button" class="rn-tool-chip" data-rn-act="tool-import-recipe" title="${esc(tr('Impor resep aturan dari berkas JSON'))}">
+          ${svg('io')}<span>${tr('Impor JSON')}</span>
+        </button>
       </div>
 
-      <!-- Area Dropzone / Sumber Berkas -->
+      <!-- Sumber Berkas / Dropzone Hero -->
       ${files.length === 0 ? `
         <div class="rn-dropzone" id="rn-dropzone">
+          <div class="rn-drop-glow" aria-hidden="true"></div>
           <div class="rn-drop-icon">
-            <svg class="ico" style="width:40px;height:40px"><use href="#i-arch"/></svg>
+            <svg class="ico" style="width:36px;height:36px"><use href="#i-arch"/></svg>
           </div>
-          <div class="rn-drop-title">${tr('Tarik & letakkan berkas, folder, atau file .zip di sini')}</div>
-          <div class="rn-drop-sub">${tr('Bisa memproses foto kamera, musik MP3, dokumen, manga, hingga ribuan file seketika')}</div>
+          <div class="rn-drop-title">${tr('Tarik & letakkan berkas, folder, atau arsip .zip di sini')}</div>
+          <div class="rn-drop-sub">${tr('Mendukung foto EXIF kamera, musik ID3, dokumen, komik, catatan Hara, & ribuan berkas sekaligus')}</div>
           <div class="rn-drop-actions">
-            <button class="btn btn-pri" data-rn-act="pick-files">
+            <button type="button" class="btn btn-pri" data-rn-act="pick-files">
               <svg class="ico"><use href="#i-plus"/></svg> ${tr('Pilih Berkas / ZIP')}
             </button>
-            <button class="btn btn-sec" data-rn-act="pick-folder">
+            <button type="button" class="btn btn-sec" data-rn-act="pick-folder">
               <svg class="ico"><use href="#i-arch"/></svg> ${tr('Pilih Folder')}
             </button>
-            <button class="btn btn-sec" data-rn-act="import-hara-notes" title="${tr('Impor seluruh catatan aktif di Hara ke Renamer')}">
+            <button type="button" class="btn btn-sec" data-rn-act="import-hara-notes">
               <svg class="ico"><use href="#i-pen"/></svg> ${tr('Catatan Hara')}
             </button>
-            <button class="btn btn-sec" data-rn-act="demo">
+            <button type="button" class="btn btn-sec" data-rn-act="demo">
               <svg class="ico"><use href="#i-bulb"/></svg> ${tr('Muat Contoh')}
             </button>
+          </div>
+          <div class="rn-drop-caps">
+            <span>EXIF Foto</span><span>ID3 Musik</span><span>Auto-ZIP</span><span>Flash Fill</span><span>Character Diff</span>
           </div>
           <input type="file" id="rn-file-input" multiple style="display:none">
           <input type="file" id="rn-folder-input" webkitdirectory multiple style="display:none">
@@ -432,125 +585,158 @@ export function renamerView(state, pipelineResult) {
       ` : `
         <div class="rn-source-bar">
           <div class="rn-source-info">
-            <div class="rn-source-icon">
-              <svg class="ico"><use href="#i-arch"/></svg>
-            </div>
+            <div class="rn-source-icon"><svg class="ico"><use href="#i-arch"/></svg></div>
             <div>
               <div class="rn-source-title">${files.length} ${tr('Berkas Dimuat')}</div>
-              <div class="rn-source-meta">${formatFileSize(totalSize)} · ${files.filter(f => f.isZip).length > 0 ? tr('Termasuk arsip ZIP') : tr('Siap ditransformasikan')}</div>
+              <div class="rn-source-meta">${formatFileSize(totalSize)} · ${tr('Urutkan & saring bebas')}</div>
             </div>
           </div>
-          <div class="rn-actions-top">
-            <div style="display:flex;align-items:center;gap:6px">
-              <span style="font-size:12px;color:var(--muted)">${tr('Urutkan Asal:')}</span>
-              <select class="rn-select-clean" id="rn-sort-select" style="height:32px;font-size:12px">
-                <option value="name-asc" ${sortBy === 'name-asc' ? 'selected' : ''}>${tr('Nama (A-Z, Alami 1,2,10)')}</option>
-                <option value="name-desc" ${sortBy === 'name-desc' ? 'selected' : ''}>${tr('Nama (Z-A)')}</option>
-                <option value="date-asc" ${sortBy === 'date-asc' ? 'selected' : ''}>${tr('Tanggal (Terlama)')}</option>
-                <option value="date-desc" ${sortBy === 'date-desc' ? 'selected' : ''}>${tr('Tanggal (Terbaru)')}</option>
-                <option value="size-asc" ${sortBy === 'size-asc' ? 'selected' : ''}>${tr('Ukuran (Terkecil)')}</option>
-                <option value="size-desc" ${sortBy === 'size-desc' ? 'selected' : ''}>${tr('Ukuran (Terbesar)')}</option>
-              </select>
-            </div>
-            <button class="btn btn-sec" data-rn-act="import-hara-notes" style="height:32px;font-size:12px" title="${tr('Impor seluruh catatan aktif di Hara ke Renamer')}">
-              <svg class="ico"><use href="#i-pen"/></svg> ${tr('+ Catatan')}
-            </button>
-            <button class="btn btn-sec" data-rn-act="pick-files" style="height:32px;font-size:12px">
-              <svg class="ico"><use href="#i-plus"/></svg> ${tr('Tambah / ZIP')}
-            </button>
-            <button class="btn btn-sec" data-rn-act="pick-folder" style="height:32px;font-size:12px">
-              <svg class="ico"><use href="#i-arch"/></svg> ${tr('Folder')}
-            </button>
-            <button class="btn btn-sec" data-rn-act="clear-files" style="height:32px;font-size:12px;color:var(--danger)">
-              <svg class="ico"><use href="#i-trash"/></svg> ${tr('Kosongkan')}
-            </button>
+          <div class="rn-source-acts">
+            <select class="rn-select-clean rn-sel-sm" id="rn-sort-select" aria-label="${esc(tr('Urutkan Asal:'))}">
+              <option value="name-asc" ${sortBy === 'name-asc' ? 'selected' : ''}>${tr('Nama A–Z (Alami)')}</option>
+              <option value="name-desc" ${sortBy === 'name-desc' ? 'selected' : ''}>${tr('Nama Z–A')}</option>
+              <option value="date-asc" ${sortBy === 'date-asc' ? 'selected' : ''}>${tr('Tanggal Terlama')}</option>
+              <option value="date-desc" ${sortBy === 'date-desc' ? 'selected' : ''}>${tr('Tanggal Terbaru')}</option>
+              <option value="size-asc" ${sortBy === 'size-asc' ? 'selected' : ''}>${tr('Ukuran Terkecil')}</option>
+              <option value="size-desc" ${sortBy === 'size-desc' ? 'selected' : ''}>${tr('Ukuran Terbesar')}</option>
+            </select>
+            <button type="button" class="btn btn-sec rn-btn-sm" data-rn-act="pick-files"><svg class="ico"><use href="#i-plus"/></svg> ${tr('Tambah')}</button>
+            <button type="button" class="btn btn-sec rn-btn-sm" data-rn-act="pick-folder"><svg class="ico"><use href="#i-arch"/></svg> ${tr('Folder')}</button>
+            <button type="button" class="btn btn-sec rn-btn-sm" data-rn-act="import-hara-notes"><svg class="ico"><use href="#i-pen"/></svg> ${tr('+ Catatan')}</button>
+            <button type="button" class="btn btn-sec rn-btn-sm rn-danger-btn" data-rn-act="clear-files"><svg class="ico"><use href="#i-trash"/></svg> ${tr('Kosongkan')}</button>
           </div>
           <input type="file" id="rn-file-input" multiple style="display:none">
           <input type="file" id="rn-folder-input" webkitdirectory multiple style="display:none">
         </div>
+
+        <!-- Sticky Live Sample Banner (selalu terlihat saat edit aturan) -->
+        ${renderLiveSampleBanner(pipelineResult)}
+
+        <!-- Segmented Tab khusus HP/layar sempit -->
+        <div class="rn-mobile-tabs" role="tablist">
+          <button type="button" role="tab" class="rn-mtab ${mobileTab === 'rules' ? 'active' : ''}" data-rn-mtab="rules" aria-selected="${mobileTab === 'rules'}">
+            ${tr('Aturan')} <span>${activeRuleCount}/${rules.length}</span>
+          </button>
+          <button type="button" role="tab" class="rn-mtab ${mobileTab === 'preview' ? 'active' : ''}" data-rn-mtab="preview" aria-selected="${mobileTab === 'preview'}">
+            ${tr('Pratinjau')} <span>${changedCount}${masalahCount ? ` · !${masalahCount}` : ''}</span>
+          </button>
+        </div>
       `}
 
-      <!-- Rantai Aturan (Pipeline Builder) -->
-      <div class="rn-card">
-        <div class="rn-card-head">
-          <div class="rn-card-title">
-            <svg class="ico"><use href="#i-listol"/></svg>
-            ${tr('Aturan Transformasi (Pipeline)')}
-            <span class="chip chip-a">${rules.filter(r => r.enabled).length}/${rules.length}</span>
-          </div>
-          <div class="rn-actions-top">
-            <div style="display:flex;align-items:center;gap:6px">
-              <span style="font-size:12px;color:var(--muted)">${tr('Konflik:')}</span>
-              <select class="rn-select-clean" id="rn-collision-select" style="height:30px;width:auto;font-size:12px">
-                <option value="warn" ${collisionStrategy === 'warn' ? 'selected' : ''}>${tr('Peringatkan / Blokir')}</option>
-                <option value="auto-number-parens" ${collisionStrategy === 'auto-number-parens' ? 'selected' : ''}>${tr('Auto-nomor (1), (2)')}</option>
-                <option value="auto-number-underscore" ${collisionStrategy === 'auto-number-underscore' ? 'selected' : ''}>${tr('Auto-nomor _1, _2')}</option>
-              </select>
-            </div>
-            <button class="btn btn-sec" data-rn-act="add-rule" style="height:30px;font-size:12px">
-              <svg class="ico"><use href="#i-plus"/></svg> ${tr('Tambah Aturan')}
-            </button>
-          </div>
-        </div>
-
-        <div class="rn-rules-list">
-          ${rules.length === 0 ? `
-            <div class="rn-empty-rules">
-              ${tr('Belum ada aturan aktif. Klik "+ Tambah Aturan" atau gunakan "Resep Cepat" di atas.')}
-            </div>
-          ` : rules.map((rule, idx) => {
-            const meta = RULE_METADATA[rule.type] || { label: rule.type, icon: 'i-cog' };
-            return `
-              <div class="rn-rule-item ${rule.enabled ? '' : 'disabled'}" data-rule-card="${rule.id}">
-                <div class="rn-rule-header-row">
-                  <div class="rn-rule-left">
-                    <div class="rn-rule-order-btns">
-                      <button class="rn-btn-micro" data-rn-act="move-up" data-rn-id="${rule.id}" ${idx === 0 ? 'disabled' : ''} title="${tr('Pindah ke atas')}">▲</button>
-                      <button class="rn-btn-micro" data-rn-act="move-down" data-rn-id="${rule.id}" ${idx === rules.length - 1 ? 'disabled' : ''} title="${tr('Pindah ke bawah')}">▼</button>
-                    </div>
-                    <input type="checkbox" data-rn-act="toggle-rule" data-rn-id="${rule.id}" ${rule.enabled ? 'checked' : ''} title="${tr('Aktifkan/nonaktifkan aturan')}" style="cursor:pointer">
-                    <span class="rn-rule-tag">${meta.label}</span>
-                    <span class="rn-rule-desc">${meta.desc}</span>
-                  </div>
-                  <div>
-                    <button class="rn-btn-micro" data-rn-act="del-rule" data-rn-id="${rule.id}" title="${tr('Hapus aturan')}" style="color:var(--danger)">
-                      <svg class="ico" style="width:13px;height:13px"><use href="#i-x"/></svg>
-                    </button>
-                  </div>
-                </div>
-                <div>
-                  ${renderRuleInputs(rule)}
-                </div>
+      <!-- Split Workspace 2-Kolom (Desktop) / Tabbed (HP) -->
+      <div class="rn-workspace ${files.length === 0 ? 'is-solo' : ''}" data-rn-mtab-active="${esc(mobileTab)}">
+        <!-- Kolom Kiri: Pipeline Aturan -->
+        <section class="rn-pane rn-pane-rules" aria-label="${esc(tr('Aturan Transformasi (Pipeline)'))}">
+          <div class="rn-card">
+            <div class="rn-card-head">
+              <div class="rn-card-title">
+                <svg class="ico"><use href="#i-listol"/></svg>
+                ${tr('Aturan Pipeline')}
+                <span class="chip chip-a" id="rn-rules-count">${activeRuleCount}/${rules.length}</span>
               </div>
-            `;
-          }).join('')}
-        </div>
+              <div class="rn-actions-top">
+                <select class="rn-select-clean rn-sel-sm" id="rn-collision-select" title="${esc(tr('Penanganan Tabrakan Nama'))}">
+                  <option value="warn" ${collisionStrategy === 'warn' ? 'selected' : ''}>${tr('Konflik: Peringatkan')}</option>
+                  <option value="auto-number-parens" ${collisionStrategy === 'auto-number-parens' ? 'selected' : ''}>${tr('Auto (1), (2)')}</option>
+                  <option value="auto-number-underscore" ${collisionStrategy === 'auto-number-underscore' ? 'selected' : ''}>${tr('Auto _1, _2')}</option>
+                </select>
+                ${rules.length > 0 ? `
+                  <button type="button" class="rn-btn-micro rn-danger" data-rn-act="clear-rules" title="${esc(tr('Hapus semua aturan'))}">${svg('x')}</button>
+                ` : ''}
+                <button type="button" class="btn btn-pri rn-btn-sm" data-rn-act="add-rule">
+                  <svg class="ico"><use href="#i-plus"/></svg> ${tr('Aturan')}
+                </button>
+              </div>
+            </div>
+
+            <!-- Quick Actions 1-Ketuk tambah aturan umum tanpa modal -->
+            <div class="rn-quick-bar">
+              <span class="rn-quick-lbl">${tr('Cepat:')}</span>
+              <button type="button" class="rn-qchip" data-rn-quick="replace">+ ${tr('Ganti Teks')}</button>
+              <button type="button" class="rn-qchip" data-rn-quick="numbering">+ ${tr('Nomor')}</button>
+              <button type="button" class="rn-qchip" data-rn-quick="insert">+ ${tr('Awalan/Akhiran')}</button>
+              <button type="button" class="rn-qchip" data-rn-quick="case">+ ${tr('Huruf')}</button>
+              <button type="button" class="rn-qchip" data-rn-quick="token">+ ${tr('Pola/Tanggal')}</button>
+              <button type="button" class="rn-qchip" data-rn-quick="clean">+ ${tr('Rapikan')}</button>
+            </div>
+
+            <div class="rn-rules-list">
+              ${rules.length === 0 ? `
+                <div class="rn-empty-rules">
+                  ${tr('Belum ada aturan aktif. Ketuk tombol Cepat di atas atau pilih "Resep Cepat".')}
+                </div>
+              ` : rules.map((rule, idx) => {
+                const meta = RULE_METADATA[rule.type] || { label: rule.type, icon: 'i-cog' };
+                const isCollapsed = !!collapsedRules[rule.id];
+                const dampak = ruleImpacts[rule.id] || 0;
+                const punyaSyarat = !!(rule.when && Array.isArray(rule.when.conds) && rule.when.conds.length > 0);
+                return `
+                  <div class="rn-rule-item ${rule.enabled ? '' : 'disabled'} ${isCollapsed ? 'is-collapsed' : ''}"
+                       draggable="true" data-rule-card="${esc(rule.id)}" data-rn-rrow="${esc(rule.id)}">
+                    <div class="rn-rule-header-row">
+                      <div class="rn-rule-left">
+                        <span class="rn-drag-handle" title="${esc(tr('Seret untuk ubah urutan aturan'))}">${svg('grip')}</span>
+                        <span class="rn-rule-step">${idx + 1}</span>
+                        <input type="checkbox" class="rn-rule-chk" data-rn-act="toggle-rule" data-rn-id="${esc(rule.id)}" ${rule.enabled ? 'checked' : ''} aria-label="${esc(tr('Aktifkan/nonaktifkan aturan'))}">
+                        <button type="button" class="rn-rule-head-btn" data-rn-act="toggle-collapse" data-rn-id="${esc(rule.id)}">
+                          <span class="rn-rule-tag">${esc(meta.label)}</span>
+                          <span class="rn-rule-summary" data-rn-rsummary="${esc(rule.id)}">${esc(ringkasAturan(rule))}</span>
+                        </button>
+                      </div>
+                      <div class="rn-rule-right">
+                        ${punyaSyarat ? `<span class="rn-cond-pill" title="${esc(tr('Aturan bersyarat aktif'))}">${svg('bolt')}</span>` : ''}
+                        <span class="rn-impact-pill ${dampak > 0 ? 'on' : ''}" data-rn-impact="${esc(rule.id)}" title="${esc(tr('Jumlah berkas yang berubah oleh langkah ini'))}">${dampak}</span>
+                        <button type="button" class="rn-btn-micro" data-rn-act="dup-rule" data-rn-id="${esc(rule.id)}" title="${esc(tr('Duplikat aturan'))}">${svg('copy')}</button>
+                        <button type="button" class="rn-btn-micro" data-rn-act="move-up" data-rn-id="${esc(rule.id)}" ${idx === 0 ? 'disabled' : ''} title="${esc(tr('Pindah ke atas'))}">▲</button>
+                        <button type="button" class="rn-btn-micro" data-rn-act="move-down" data-rn-id="${esc(rule.id)}" ${idx === rules.length - 1 ? 'disabled' : ''} title="${esc(tr('Pindah ke bawah'))}">▼</button>
+                        <button type="button" class="rn-btn-micro rn-chev-btn" data-rn-act="toggle-collapse" data-rn-id="${esc(rule.id)}" title="${esc(isCollapsed ? tr('Buka pengaturan') : tr('Lipat pengaturan'))}">${svg('chev')}</button>
+                        <button type="button" class="rn-btn-micro rn-danger" data-rn-act="del-rule" data-rn-id="${esc(rule.id)}" title="${esc(tr('Hapus aturan'))}">${svg('x')}</button>
+                      </div>
+                    </div>
+                    ${!isCollapsed ? `<div class="rn-rule-body">${renderRuleInputs(rule)}</div>` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </section>
+
+        <!-- Kolom Kanan: Live Diff Preview -->
+        <section class="rn-pane rn-pane-preview" aria-label="${esc(tr('Live Preview'))}">
+          <div class="rn-card">
+            <div class="rn-card-head">
+              <div class="rn-card-title">
+                <svg class="ico"><use href="#i-search"/></svg>
+                ${tr('Pratinjau Diff')}
+              </div>
+              <div class="rn-actions-top">
+                <input type="text" class="rn-input-text rn-search-in" id="rn-search-preview" placeholder="${esc(tr('Cari berkas…'))}" value="${esc(searchQuery)}">
+              </div>
+            </div>
+
+            <div class="rn-table-toolbar">
+              <div class="rn-filter-tabs">
+                ${renderFilterTabsContent(state, pipelineResult)}
+              </div>
+              ${files.length > 0 ? `
+                <div class="rn-sel-tools">
+                  <button type="button" class="rn-sel-link" data-rn-act="select-all">${tr('Pilih Semua')}</button>
+                  <button type="button" class="rn-sel-link" data-rn-act="select-changed">${tr('Hanya Berubah')}</button>
+                  <button type="button" class="rn-sel-link" data-rn-act="invert-select">${tr('Balik')}</button>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="rn-ext-host">${renderExtChips(files, extFilter)}</div>
+
+            <div class="rn-table-container">
+              ${renderTableContainerContent(displayItems, files.length, { editingId: editingFileId, thumbMap })}
+            </div>
+          </div>
+        </section>
       </div>
 
-      <!-- Live Preview Table -->
-      <div class="rn-card">
-        <div class="rn-card-head">
-          <div class="rn-card-title">
-            <svg class="ico"><use href="#i-search"/></svg>
-            ${tr('Live Preview')}
-          </div>
-          <div class="rn-actions-top">
-            <input type="text" class="rn-input-text" id="rn-search-preview" style="height:30px;width:180px;font-size:12px" placeholder="${tr('Saring hasil...')}" value="${esc(searchQuery)}">
-          </div>
-        </div>
-
-        <div class="rn-table-toolbar">
-          <div class="rn-filter-tabs">
-            ${renderFilterTabsContent(state, pipelineResult)}
-          </div>
-        </div>
-
-        <div class="rn-table-container">
-          ${renderTableContainerContent(displayItems, files.length)}
-        </div>
-      </div>
-
-      <!-- Bilah Aksi Bawah (Sticky Bottom Action Bar) -->
+      <!-- Bilah Aksi Bawah -->
       ${renderFooterBar(state, pipelineResult)}
     </div>
   `;

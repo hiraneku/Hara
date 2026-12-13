@@ -6,14 +6,15 @@
  * memvalidasi integritas sistem berkas OS, dan menyelesaikan tabrakan nama.
  */
 
-import { cocokGrupDanKondisi } from './lanjutan.js?v=20261213231807';
+import { cocokGrupDanKondisi } from './lanjutan.js?v=20261213235756';
 import {
   RULE_TYPES,
   FILE_STATUS,
   ILLEGAL_CHARS_REGEX,
+  parseFileName,
   sanitizeFileName,
   formatFileSize,
-} from './model.js?v=20261213231807';
+} from './model.js?v=20261213235756';
 
 /**
  * Daftar nama terlarang yang diproteksi sistem operasi (Windows, DOS, FAT32):
@@ -400,6 +401,9 @@ export function runPipeline(fileItems = [], rules = [], options = {}) {
     return {
       items: [],
       total: 0,
+      selectedCount: 0,
+      skippedCount: 0,
+      manualCount: 0,
       changedCount: 0,
       conflictCount: 0,
       invalidCount: 0,
@@ -409,9 +413,41 @@ export function runPipeline(fileItems = [], rules = [], options = {}) {
 
   const totalCount = fileItems.length;
   const activeRules = rules.filter(r => r && r.enabled);
+  const selectedTotal = fileItems.filter(it => it && it.selected !== false).length;
 
-  // 1. Eksekusi transformasi untuk tiap berkas
-  const evaluatedItems = fileItems.map((item, index) => {
+  // 1. Eksekusi transformasi untuk tiap berkas (menghormati selected & manualName override)
+  let activeIndex = 0;
+  const evaluatedItems = fileItems.map(item => {
+    const isSelected = item.selected !== false;
+    if (!isSelected) {
+      return {
+        ...item,
+        selected: false,
+        isManual: false,
+        calculatedBaseName: item.baseName,
+        calculatedExt: item.ext,
+        newName: item.originalName,
+        status: FILE_STATUS.SKIPPED,
+        errorMsg: '',
+      };
+    }
+
+    const index = activeIndex++;
+    const manual = typeof item.manualName === 'string' ? item.manualName.trim() : '';
+    if (manual) {
+      const parsed = parseFileName(manual);
+      return {
+        ...item,
+        selected: true,
+        isManual: true,
+        calculatedBaseName: parsed.baseName,
+        calculatedExt: parsed.ext,
+        newName: manual,
+        status: FILE_STATUS.UNCHANGED,
+        errorMsg: '',
+      };
+    }
+
     let state = { baseName: item.baseName, ext: item.ext };
 
     const ctx = {
@@ -423,7 +459,7 @@ export function runPipeline(fileItems = [], rules = [], options = {}) {
     for (const rule of activeRules) {
       // K23: grup aturan dan kondisi per-aturan (lihat lanjutan.js)
       if (!cocokGrupDanKondisi(rule, ctx, groups)) continue;
-      state = applyRule(state, rule, index, totalCount, {
+      state = applyRule(state, rule, index, selectedTotal, {
         lastModified: item.lastModified,
         size: item.size,
         path: item.path,
@@ -435,6 +471,8 @@ export function runPipeline(fileItems = [], rules = [], options = {}) {
     const calculatedName = `${state.baseName}${state.ext}`;
     return {
       ...item,
+      selected: true,
+      isManual: false,
       calculatedBaseName: state.baseName,
       calculatedExt: state.ext,
       newName: calculatedName,
@@ -443,8 +481,10 @@ export function runPipeline(fileItems = [], rules = [], options = {}) {
     };
   });
 
-  // 2. Validasi Integritas Sistem Berkas
+  // 2. Validasi Integritas Sistem Berkas (lewati berkas SKIPPED)
   evaluatedItems.forEach(item => {
+    if (item.status === FILE_STATUS.SKIPPED) return;
+
     // Validasi nama kosong
     if (!item.calculatedBaseName && !item.calculatedExt) {
       item.status = FILE_STATUS.INVALID;
@@ -499,13 +539,17 @@ export function runPipeline(fileItems = [], rules = [], options = {}) {
     nameOccurrences.get(key).push(item);
   });
 
-  // Opsi Auto-Resolve Tabrakan Nama
+  // Opsi Auto-Resolve Tabrakan Nama (hanya ubah berkas yang aktif, bukan SKIPPED)
   if (collisionStrategy === 'auto-number-parens' || collisionStrategy === 'auto-number-underscore') {
     nameOccurrences.forEach((group) => {
       if (group.length > 1) {
+        let seq = 0;
+        const adaSkipped = group.some(x => x.status === FILE_STATUS.SKIPPED);
         group.forEach((item, idx) => {
-          if (idx > 0) {
-            const suffix = collisionStrategy === 'auto-number-parens' ? ` (${idx})` : `_${idx}`;
+          if (item.status === FILE_STATUS.SKIPPED) return;
+          if (idx > 0 || adaSkipped) {
+            seq++;
+            const suffix = collisionStrategy === 'auto-number-parens' ? ` (${seq})` : `_${seq}`;
             item.calculatedBaseName = `${item.calculatedBaseName}${suffix}`;
             item.newName = `${item.calculatedBaseName}${item.calculatedExt}`;
           }
@@ -529,8 +573,16 @@ export function runPipeline(fileItems = [], rules = [], options = {}) {
   let changedCount = 0;
   let conflictCount = 0;
   let invalidCount = 0;
+  let skippedCount = 0;
+  let manualCount = 0;
 
   evaluatedItems.forEach(item => {
+    if (item.status === FILE_STATUS.SKIPPED) {
+      skippedCount++;
+      return;
+    }
+    if (item.isManual) manualCount++;
+
     if (item.status === FILE_STATUS.INVALID) {
       invalidCount++;
       return;
@@ -554,6 +606,9 @@ export function runPipeline(fileItems = [], rules = [], options = {}) {
   return {
     items: evaluatedItems,
     total: totalCount,
+    selectedCount: totalCount - skippedCount,
+    skippedCount,
+    manualCount,
     changedCount,
     conflictCount,
     invalidCount,

@@ -76,6 +76,7 @@ export const FILE_STATUS = {
   UNCHANGED: 'unchanged',
   CONFLICT: 'conflict',
   INVALID: 'invalid',
+  SKIPPED: 'skipped',
 };
 
 /**
@@ -100,6 +101,8 @@ export function createRenamerItem({
   handle = null,
   file = null,
   meta = {},
+  selected = true,
+  manualName = '',
 }) {
   const { baseName, ext } = parseFileName(originalName);
   return {
@@ -116,6 +119,8 @@ export function createRenamerItem({
     handle,
     file,
     meta: { ...meta },
+    selected: selected !== false,
+    manualName: String(manualName || ''),
   };
 }
 

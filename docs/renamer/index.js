@@ -7,40 +7,48 @@
  * - integrasi UI, preset, file picker, auto ZIP extractor, audio ID3 metadata parser, EXIF parser, manual reordering, dan ekspor catatan Hara
  */
 
-import { registerViews, onAfterRender, cur, go } from '../core/router.js?v=20261213231807';
-import { toast } from '../core/toast.js?v=20261213231807';
-import { t as tr } from '../core/i18n.js?v=20261213231807';
-import { openPop, closeAll } from '../notes/menus/pop.js?v=20261213231807';
-import { unduh, namaBerkasAman } from '../notes/berkas-unduh.js?v=20261213231807';
-import { muatDataIo } from '../notes/lazy-loader.js?v=20261213231807';
-import { terlihat } from '../notes/kunci.js?v=20261213231807';
-import { state as haraStoreState } from '../core/store.js?v=20261213231807';
-import { esc } from '../core/dom.js?v=20261213231807';
+import { registerViews, onAfterRender, cur, go } from '../core/router.js?v=20261213235756';
+import { toast } from '../core/toast.js?v=20261213235756';
+import { t as tr } from '../core/i18n.js?v=20261213235756';
+import { openPop, closeAll } from '../notes/menus/pop.js?v=20261213235756';
+import { unduh, namaBerkasAman } from '../notes/berkas-unduh.js?v=20261213235756';
+import { muatDataIo, muatRenamerAlat } from '../notes/lazy-loader.js?v=20261213235756';
+import { terlihat } from '../notes/kunci.js?v=20261213235756';
+import { state as haraStoreState } from '../core/store.js?v=20261213235756';
+import { esc } from '../core/dom.js?v=20261213235756';
 import {
   createRenamerItem,
   createRule,
   cloneRule,
+  parseFileName,
   RULE_TYPES,
   RULE_METADATA,
   DEFAULT_PRESETS,
   FILE_STATUS,
   formatFileSize,
   sanitizeFileName,
-} from './model.js?v=20261213231807';
-import { runPipeline, sortFiles } from './engine.js?v=20261213231807';
+} from './model.js?v=20261213235756';
+import { runPipeline, sortFiles } from './engine.js?v=20261213235756';
 import {
   renamerView,
   filterAndSearchItems,
   renderFilterTabsContent,
   renderTableContainerContent,
   renderFooterBar,
-} from './view.js?v=20261213231807';
-import { createZipBlob } from './zip.js?v=20261213231807';
-import { extractZip, CATEGORY_LABELS } from './unzip.js?v=20261213231807';
-import { parseExif } from './exif.js?v=20261213231807';
-import { parseId3 } from './id3.js?v=20261213231807';
-import { simpanKvSoon, muatKv } from '../core/riwayat-sesi.js?v=20261213231807';
-import { buatCsvLog, MAKS_LOG } from './log.js?v=20261213231807';
+  renderLiveSampleBanner,
+  renderExtChips,
+} from './view.js?v=20261213235756';
+import {
+  kategoriBerkas,
+  ringkasAturan,
+  hitungDampakAturan,
+} from './diff-nama.js?v=20261213235756';
+import { createZipBlob } from './zip.js?v=20261213235756';
+import { extractZip, CATEGORY_LABELS } from './unzip.js?v=20261213235756';
+import { parseExif } from './exif.js?v=20261213235756';
+import { parseId3 } from './id3.js?v=20261213235756';
+import { simpanKvSoon, muatKv } from '../core/riwayat-sesi.js?v=20261213235756';
+import { buatCsvLog, MAKS_LOG } from './log.js?v=20261213235756';
 
 /* ── K26 · log ganti nama lintas sesi (IndexedDB) ──
    Riwayat UNDO renamer tetap di memori: undo memulihkan objek berkas yang
@@ -90,6 +98,7 @@ export const renamerState = {
     createRule(RULE_TYPES.EXTENSION, { mode: 'lower' }),
   ],
   filter: 'all',
+  extFilter: 'all',
   searchQuery: '',
   sortBy: 'name-asc',
   collisionStrategy: 'warn',
@@ -97,7 +106,63 @@ export const renamerState = {
   undoStack: [],
   log: [],
   directoryHandle: null,
+  mobileTab: 'rules',
+  collapsedRules: {},
+  editingFileId: null,
 };
+
+// Cache objectURL thumbnail foto (dikelola aman dengan revoke agar 0 memory leak)
+const _thumbMap = new Map();
+function siapkanThumbnail(files = []) {
+  if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return _thumbMap;
+  const activeIds = new Set(files.map(f => f.id));
+  for (const [id, url] of _thumbMap.entries()) {
+    if (!activeIds.has(id)) {
+      try { URL.revokeObjectURL(url); } catch {}
+      _thumbMap.delete(id);
+    }
+  }
+  for (const f of files) {
+    if (_thumbMap.has(f.id)) continue;
+    const info = kategoriBerkas(f.originalName);
+    if (info.isFoto && f.file && typeof Blob !== 'undefined' && f.file instanceof Blob && /^image\//i.test(f.file.type || '')) {
+      try { _thumbMap.set(f.id, URL.createObjectURL(f.file)); } catch {}
+    }
+  }
+  return _thumbMap;
+}
+function bersihkanSemuaThumbnail() {
+  if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+    for (const url of _thumbMap.values()) {
+      try { URL.revokeObjectURL(url); } catch {}
+    }
+  }
+  _thumbMap.clear();
+}
+
+function bangunViewState(pipelineRes) {
+  siapkanThumbnail(renamerState.files);
+  const ruleImpacts = hitungDampakAturan(renamerState.files, renamerState.rules, {
+    groups: renamerState.groups || {},
+  });
+  return {
+    files: renamerState.files,
+    rules: renamerState.rules,
+    filter: renamerState.filter,
+    extFilter: renamerState.extFilter,
+    searchQuery: renamerState.searchQuery,
+    sortBy: renamerState.sortBy,
+    collisionStrategy: renamerState.collisionStrategy,
+    exportZipName: renamerState.exportZipName,
+    hasUndo: renamerState.undoStack.length > 0,
+    mobileTab: renamerState.mobileTab,
+    collapsedRules: renamerState.collapsedRules,
+    editingFileId: renamerState.editingFileId,
+    ruleImpacts,
+    thumbMap: _thumbMap,
+    pipelineRes,
+  };
+}
 
 // State sementara dialog ekstraksi ZIP
 let _pendingZipExtract = null;
@@ -185,21 +250,10 @@ export function renderRenamerScreen() {
 
   const pipelineRes = runPipeline(renamerState.files, renamerState.rules, {
     collisionStrategy: renamerState.collisionStrategy,
+    groups: renamerState.groups || {},
   });
   const scrollY = wrap.scrollTop;
-  wrap.innerHTML = renamerView(
-    {
-      files: renamerState.files,
-      rules: renamerState.rules,
-      filter: renamerState.filter,
-      searchQuery: renamerState.searchQuery,
-      sortBy: renamerState.sortBy,
-      collisionStrategy: renamerState.collisionStrategy,
-      exportZipName: renamerState.exportZipName,
-      hasUndo: renamerState.undoStack.length > 0,
-    },
-    pipelineRes
-  );
+  wrap.innerHTML = renamerView(bangunViewState(pipelineRes), pipelineRes);
   wrap.scrollTop = scrollY;
 }
 
@@ -214,26 +268,51 @@ export function updateLivePreviewOnly() {
     return renderRenamerScreen();
   }
 
+  siapkanThumbnail(renamerState.files);
   const pipelineRes = runPipeline(renamerState.files, renamerState.rules, {
     collisionStrategy: renamerState.collisionStrategy,
+    groups: renamerState.groups || {},
   });
 
   const displayItems = filterAndSearchItems(
     pipelineRes.items,
     renamerState.filter,
-    renamerState.searchQuery
+    renamerState.searchQuery,
+    renamerState.extFilter
   );
 
-  // 1. Update tabel preview
-  tableContainer.innerHTML = renderTableContainerContent(displayItems, renamerState.files.length);
+  // 1. Update daftar kartu berkas diff
+  tableContainer.innerHTML = renderTableContainerContent(displayItems, renamerState.files.length, {
+    editingId: renamerState.editingFileId,
+    thumbMap: _thumbMap,
+  });
 
-  // 2. Update tab filter & angka
+  // 2. Update Sticky Live Sample Banner
+  const sampleEl = document.getElementById('rn-sample-bar');
+  const newSampleHtml = renderLiveSampleBanner(pipelineRes);
+  if (sampleEl && newSampleHtml) sampleEl.outerHTML = newSampleHtml;
+
+  // 3. Update tab filter & chip ekstensi
   const filterTabs = document.querySelector('.rn-filter-tabs');
   if (filterTabs) {
     filterTabs.innerHTML = renderFilterTabsContent(renamerState, pipelineRes);
   }
+  const extHost = document.querySelector('.rn-ext-host');
+  if (extHost) {
+    extHost.innerHTML = renderExtChips(renamerState.files, renamerState.extFilter);
+  }
 
-  // 3. Update footer bar
+  // 4. Update tab mobile badges
+  const mTabRules = document.querySelector('[data-rn-mtab="rules"] span');
+  const activeCount = renamerState.rules.filter(r => r.enabled).length;
+  if (mTabRules) mTabRules.textContent = `${activeCount}/${renamerState.rules.length}`;
+  const mTabPrev = document.querySelector('[data-rn-mtab="preview"] span');
+  if (mTabPrev) {
+    const err = pipelineRes.conflictCount + pipelineRes.invalidCount;
+    mTabPrev.textContent = `${pipelineRes.changedCount}${err ? ` · !${err}` : ''}`;
+  }
+
+  // 5. Update footer bar
   const footerBar = document.querySelector('.rn-footer-bar');
   const newFooterHtml = renderFooterBar(renamerState, pipelineRes);
   if (footerBar) {
@@ -249,11 +328,22 @@ export function updateLivePreviewOnly() {
     }
   }
 
-  // 4. Update badge jumlah aturan aktif
-  const chipRules = document.querySelector('.rn-card-title .chip-a');
-  if (chipRules) {
-    const activeCount = renamerState.rules.filter(r => r.enabled).length;
-    chipRules.textContent = `${activeCount}/${renamerState.rules.length}`;
+  // 6. Update badge jumlah aturan aktif, ringkasan aturan, & lencana dampak per aturan
+  const chipRules = document.getElementById('rn-rules-count');
+  if (chipRules) chipRules.textContent = `${activeCount}/${renamerState.rules.length}`;
+
+  const dampak = hitungDampakAturan(renamerState.files, renamerState.rules, {
+    groups: renamerState.groups || {},
+  });
+  for (const r of renamerState.rules) {
+    const sumEl = document.querySelector(`[data-rn-rsummary="${r.id}"]`);
+    if (sumEl) sumEl.textContent = ringkasAturan(r);
+    const impEl = document.querySelector(`[data-rn-impact="${r.id}"]`);
+    if (impEl) {
+      const n = dampak[r.id] || 0;
+      impEl.textContent = String(n);
+      impEl.classList.toggle('on', n > 0);
+    }
   }
 }
 
@@ -493,6 +583,7 @@ async function prosesInputFiles(fileList) {
 async function terapkanGantiNama() {
   const pipelineRes = runPipeline(renamerState.files, renamerState.rules, {
     collisionStrategy: renamerState.collisionStrategy,
+    groups: renamerState.groups || {},
   });
 
   if (pipelineRes.hasErrors) {
@@ -513,13 +604,14 @@ async function terapkanGantiNama() {
       for (const item of toRename) {
         if (item.meta && item.meta.handle) {
           await item.meta.handle.move(item.newName);
-          item.originalName = item.newName;
-          const [b, e] = (function (fn) {
-            const idx = fn.lastIndexOf('.');
-            return idx > 0 ? [fn.slice(0, idx), fn.slice(idx + 1)] : [fn, ''];
-          })(item.newName);
-          item.baseName = b;
-          item.ext = e;
+          const target = renamerState.files.find(f => f.id === item.id);
+          if (target) {
+            const parsed = parseFileName(item.newName);
+            target.originalName = item.newName;
+            target.baseName = parsed.baseName;
+            target.ext = parsed.ext;
+            target.manualName = '';
+          }
           success++;
         }
       }
@@ -531,11 +623,12 @@ async function terapkanGantiNama() {
     }
   }
 
-  // Fallback: Kemas seluruh file ke ZIP dengan nama baru
+  // Fallback: Kemas seluruh file terpilih ke ZIP dengan nama baru
   try {
     toast(tr('Sedang mengemas berkas ke dalam ZIP...'));
     const zipEntries = [];
-    for (const item of pipelineRes.items) {
+    const activeItems = pipelineRes.items.filter(x => x.status !== FILE_STATUS.SKIPPED);
+    for (const item of activeItems) {
       let contentBlob = item.file;
       if (!contentBlob) {
         contentBlob = new Blob([`Contoh dummy ${item.newName}`], { type: 'text/plain' });
@@ -564,7 +657,7 @@ async function terapkanGantiNama() {
     // K26: catat setiap berkas yang namanya berubah untuk log CSV
     const waktuLog = new Date().toISOString();
     const jumlahAturan = renamerState.rules.filter(r => r.enabled).length;
-    for (const it of pipelineRes.items) {
+    for (const it of activeItems) {
       if (it.newName !== it.originalName) {
         renamerState.log.push({ waktu: waktuLog, dari: it.originalName, ke: it.newName, aturan: jumlahAturan });
       }
@@ -572,13 +665,14 @@ async function terapkanGantiNama() {
     renamerState.log = renamerState.log.slice(-MAKS_LOG);
     simpanLogSoon();
 
-    // Update in-memory state nama berkas
-    pipelineRes.items.forEach(it => {
+    // Update in-memory state nama berkas (perbaikan: gunakan calculatedBaseName & calculatedExt!)
+    activeItems.forEach(it => {
       const target = renamerState.files.find(f => f.id === it.id);
       if (target) {
         target.originalName = it.newName;
-        target.baseName = it.baseName;
-        target.ext = it.ext;
+        target.baseName = it.calculatedBaseName;
+        target.ext = it.calculatedExt;
+        target.manualName = '';
       }
     });
 
@@ -596,6 +690,7 @@ async function terapkanGantiNama() {
 async function unduhArsipZip() {
   const pipelineRes = runPipeline(renamerState.files, renamerState.rules, {
     collisionStrategy: renamerState.collisionStrategy,
+    groups: renamerState.groups || {},
   });
 
   if (pipelineRes.hasErrors) {
@@ -606,7 +701,8 @@ async function unduhArsipZip() {
   try {
     toast(tr('Sedang membuat arsip ZIP...'));
     const zipEntries = [];
-    for (const item of pipelineRes.items) {
+    const activeItems = pipelineRes.items.filter(x => x.status !== FILE_STATUS.SKIPPED);
+    for (const item of activeItems) {
       let contentBlob = item.file;
       if (!contentBlob) {
         contentBlob = new Blob([`Dummy ${item.newName}`], { type: 'text/plain' });
@@ -809,20 +905,9 @@ export const renamerModule = {
       renamer: () => {
         const pipelineRes = runPipeline(renamerState.files, renamerState.rules, {
           collisionStrategy: renamerState.collisionStrategy,
+          groups: renamerState.groups || {},
         });
-        return renamerView(
-          {
-            files: renamerState.files,
-            rules: renamerState.rules,
-            filter: renamerState.filter,
-            searchQuery: renamerState.searchQuery,
-            sortBy: renamerState.sortBy,
-            collisionStrategy: renamerState.collisionStrategy,
-            exportZipName: renamerState.exportZipName,
-            hasUndo: renamerState.undoStack.length > 0,
-          },
-          pipelineRes
-        );
+        return renamerView(bangunViewState(pipelineRes), pipelineRes);
       },
     });
 
@@ -859,9 +944,38 @@ export const renamerModule = {
         if (act === 'demo') return muatBerkasDemo();
         if (act === 'import-hara-notes') return imporCatatanHara();
         if (act === 'clear-files') {
+          bersihkanSemuaThumbnail();
           renamerState.files = [];
+          renamerState.extFilter = 'all';
+          renamerState.editingFileId = null;
           toast(tr('Daftar berkas dikosongkan'));
           return renderRenamerScreen();
+        }
+
+        // Aksi Toolbar Alat Cerdas (mengangkat alat.js langsung ke layar Renamer)
+        if (act === 'tool-flashfill') {
+          muatRenamerAlat().then(m => m.bukaBelajarContoh(renamerAlatCtx()));
+          return;
+        }
+        if (act === 'tool-regex') {
+          muatRenamerAlat().then(m => m.bukaRegex(renamerAlatCtx()));
+          return;
+        }
+        if (act === 'tool-conditions') {
+          muatRenamerAlat().then(m => m.bukaSyaratAturan(renamerAlatCtx()));
+          return;
+        }
+        if (act === 'tool-duplicates') {
+          muatRenamerAlat().then(m => m.bukaDuplikat(renamerAlatCtx()));
+          return;
+        }
+        if (act === 'tool-export-recipe') {
+          muatRenamerAlat().then(m => m.eksporResep(renamerAlatCtx()));
+          return;
+        }
+        if (act === 'tool-import-recipe') {
+          muatRenamerAlat().then(m => m.pilihResepUntukImpor(renamerAlatCtx()));
+          return;
         }
 
         // Aksi Aturan & Preset
@@ -872,6 +986,70 @@ export const renamerModule = {
         if (act === 'undo') return bukaDialogUndo();
         if (act === 'export-zip') return unduhArsipZip();
         if (act === 'apply-rename') return terapkanGantiNama();
+        if (act === 'clear-rules') {
+          renamerState.rules = [];
+          renamerState.collapsedRules = {};
+          toast(tr('Semua aturan dihapus'));
+          return renderRenamerScreen();
+        }
+
+        // Seleksi berkas massal & keluarkan satu berkas
+        if (act === 'select-all') {
+          renamerState.files.forEach(f => { f.selected = true; });
+          updateLivePreviewOnly();
+          return;
+        }
+        if (act === 'select-changed') {
+          const prev = runPipeline(
+            renamerState.files.map(f => ({ ...f, selected: true })),
+            renamerState.rules,
+            { collisionStrategy: renamerState.collisionStrategy, groups: renamerState.groups || {} }
+          );
+          const berubahIds = new Set(prev.items.filter(x => x.status === FILE_STATUS.OK).map(x => x.id));
+          renamerState.files.forEach(f => { f.selected = berubahIds.has(f.id); });
+          updateLivePreviewOnly();
+          return;
+        }
+        if (act === 'invert-select') {
+          renamerState.files.forEach(f => { f.selected = f.selected === false; });
+          updateLivePreviewOnly();
+          return;
+        }
+        if (act === 'remove-file' && id) {
+          renamerState.files = renamerState.files.filter(f => f.id !== id);
+          if (renamerState.editingFileId === id) renamerState.editingFileId = null;
+          return renderRenamerScreen();
+        }
+
+        // Inline Manual Override per berkas
+        if (act === 'edit-manual' && id) {
+          renamerState.editingFileId = id;
+          updateLivePreviewOnly();
+          const inp = document.querySelector(`[data-rn-manual-in="${id}"]`);
+          if (inp) { inp.focus(); inp.select(); }
+          return;
+        }
+        if (act === 'cancel-manual') {
+          renamerState.editingFileId = null;
+          updateLivePreviewOnly();
+          return;
+        }
+        if (act === 'save-manual' && id) {
+          const inp = document.querySelector(`[data-rn-manual-in="${id}"]`);
+          const val = (inp ? inp.value : '').trim();
+          const target = renamerState.files.find(f => f.id === id);
+          if (target) target.manualName = val;
+          renamerState.editingFileId = null;
+          updateLivePreviewOnly();
+          return;
+        }
+        if (act === 'clear-manual' && id) {
+          const target = renamerState.files.find(f => f.id === id);
+          if (target) target.manualName = '';
+          updateLivePreviewOnly();
+          toast(tr('Nama berkas dikembalikan ke otomatis'));
+          return;
+        }
 
         // Operasi geser baris file manual
         if (act === 'file-up' && id) {
@@ -895,7 +1073,20 @@ export const renamerModule = {
           }
         }
 
-        // Operasi per aturan
+        // Operasi per aturan (lipat/buka, duplikat, hapus, geser)
+        if (act === 'toggle-collapse' && id) {
+          renamerState.collapsedRules[id] = !renamerState.collapsedRules[id];
+          return renderRenamerScreen();
+        }
+        if (act === 'dup-rule' && id) {
+          const idx = renamerState.rules.findIndex(r => r.id === id);
+          if (idx >= 0) {
+            const copy = cloneRule(renamerState.rules[idx]);
+            renamerState.rules.splice(idx + 1, 0, copy);
+            toast(tr('Aturan diduplikasi'));
+            return renderRenamerScreen();
+          }
+        }
         if (act === 'del-rule' && id) {
           renamerState.rules = renamerState.rules.filter(r => r.id !== id);
           return renderRenamerScreen();
@@ -1050,6 +1241,39 @@ export const renamerModule = {
         return;
       }
 
+      // Filter ekstensi dinamis
+      const extBtn = e.target.closest('[data-rn-ext]');
+      if (extBtn) {
+        renamerState.extFilter = extBtn.dataset.rnExt || 'all';
+        updateLivePreviewOnly();
+        return;
+      }
+
+      // Segmented tab mobile (Aturan / Pratinjau)
+      const mTabBtn = e.target.closest('[data-rn-mtab]');
+      if (mTabBtn) {
+        renamerState.mobileTab = mTabBtn.dataset.rnMtab || 'rules';
+        const ws = document.querySelector('.rn-workspace');
+        if (ws) ws.dataset.rnMtabActive = renamerState.mobileTab;
+        document.querySelectorAll('[data-rn-mtab]').forEach(b => {
+          const on = b.dataset.rnMtab === renamerState.mobileTab;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-selected', String(on));
+        });
+        return;
+      }
+
+      // Quick Actions 1-ketuk tambah aturan
+      const quickBtn = e.target.closest('[data-rn-quick]');
+      if (quickBtn) {
+        const type = quickBtn.dataset.rnQuick;
+        const baru = createRule(type);
+        renamerState.rules.push(baru);
+        renamerState.collapsedRules[baru.id] = false;
+        toast(tr('Aturan baru ditambahkan'));
+        return renderRenamerScreen();
+      }
+
       // Tambah tipe aturan dari modal
       const addTypeBtn = e.target.closest('[data-rn-add-type]');
       if (addTypeBtn) {
@@ -1077,7 +1301,10 @@ export const renamerModule = {
       const tokenChip = e.target.closest('[data-rn-insert-token]');
       if (tokenChip) {
         const token = tokenChip.dataset.rnInsertToken;
-        const input = document.querySelector('[data-rn-param="pattern"]');
+        const targetRuleId = tokenChip.dataset.rnTargetRule;
+        const input = targetRuleId
+          ? document.querySelector(`[data-rn-param="pattern"][data-rn-id="${targetRuleId}"]`)
+          : document.querySelector('[data-rn-param="pattern"]');
         if (input) {
           const startPos = input.selectionStart ?? input.value.length;
           const endPos = input.selectionEnd ?? input.value.length;
@@ -1169,6 +1396,17 @@ export const renamerModule = {
         updateLivePreviewOnly();
       }
 
+      // Toggle pilih/lewati berkas
+      const fileToggle = e.target.closest('[data-rn-act="toggle-file"]');
+      if (fileToggle) {
+        const id = fileToggle.dataset.rnId;
+        const f = renamerState.files.find(x => x.id === id);
+        if (f) {
+          f.selected = fileToggle.checked;
+          updateLivePreviewOnly();
+        }
+      }
+
       // Toggle aktifkan/nonaktifkan aturan
       const toggle = e.target.closest('[data-rn-act="toggle-rule"]');
       if (toggle) {
@@ -1192,18 +1430,76 @@ export const renamerModule = {
       }
     });
 
-    // Drag and drop handler pada dropzone
+    // Enter / Escape pada input Manual Override
+    document.addEventListener('keydown', e => {
+      const mIn = e.target.closest?.('[data-rn-manual-in]');
+      if (!mIn) return;
+      const id = mIn.dataset.rnManualIn;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const target = renamerState.files.find(f => f.id === id);
+        if (target) target.manualName = mIn.value.trim();
+        renamerState.editingFileId = null;
+        updateLivePreviewOnly();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        renamerState.editingFileId = null;
+        updateLivePreviewOnly();
+      }
+    });
+
+    // Drag-to-Reorder untuk Kartu Aturan ([data-rn-rrow]) & Kartu Berkas ([data-rn-frow]) + Dropzone
+    let dragKind = null; // 'rule' | 'file'
+    let dragId = null;
+
+    document.addEventListener('dragstart', e => {
+      if (cur !== 'renamer') return;
+      const rRow = e.target.closest?.('[data-rn-rrow]');
+      if (rRow) {
+        dragKind = 'rule';
+        dragId = rRow.dataset.rnRrow;
+        rRow.classList.add('rn-dragging');
+        try { e.dataTransfer?.setData('text/plain', dragId); } catch {}
+        return;
+      }
+      const fRow = e.target.closest?.('[data-rn-frow]');
+      if (fRow) {
+        dragKind = 'file';
+        dragId = fRow.dataset.rnFrow;
+        fRow.classList.add('rn-dragging');
+        try { e.dataTransfer?.setData('text/plain', dragId); } catch {}
+      }
+    });
+
     document.addEventListener('dragover', e => {
       const dz = e.target.closest('#rn-dropzone') || e.target.closest('#rn-dz');
       if (dz) {
         e.preventDefault();
         dz.classList.add('dragover');
+        return;
+      }
+      if (dragKind === 'rule' && dragId) {
+        const rRow = e.target.closest?.('[data-rn-rrow]');
+        if (rRow && rRow.dataset.rnRrow !== dragId) {
+          e.preventDefault();
+          document.querySelectorAll('.rn-rule-item.rn-drag-over').forEach(x => x.classList.remove('rn-drag-over'));
+          rRow.classList.add('rn-drag-over');
+        }
+      } else if (dragKind === 'file' && dragId) {
+        const fRow = e.target.closest?.('[data-rn-frow]');
+        if (fRow && fRow.dataset.rnFrow !== dragId) {
+          e.preventDefault();
+          document.querySelectorAll('.rn-file-card.rn-drag-over').forEach(x => x.classList.remove('rn-drag-over'));
+          fRow.classList.add('rn-drag-over');
+        }
       }
     });
+
     document.addEventListener('dragleave', e => {
       const dz = e.target.closest('#rn-dropzone') || e.target.closest('#rn-dz');
       if (dz) dz.classList.remove('dragover');
     });
+
     document.addEventListener('drop', e => {
       const dz = e.target.closest('#rn-dropzone') || e.target.closest('#rn-dz');
       if (dz) {
@@ -1212,7 +1508,49 @@ export const renamerModule = {
         if (e.dataTransfer && e.dataTransfer.files) {
           prosesInputFiles(e.dataTransfer.files);
         }
+        return;
       }
+      if (dragKind === 'rule' && dragId) {
+        const rRow = e.target.closest?.('[data-rn-rrow]');
+        const targetId = rRow?.dataset?.rnRrow;
+        const fromId = dragId;
+        dragKind = null; dragId = null;
+        if (targetId && targetId !== fromId) {
+          e.preventDefault();
+          const fromIdx = renamerState.rules.findIndex(r => r.id === fromId);
+          const toIdx = renamerState.rules.findIndex(r => r.id === targetId);
+          if (fromIdx >= 0 && toIdx >= 0) {
+            const [moved] = renamerState.rules.splice(fromIdx, 1);
+            renamerState.rules.splice(toIdx, 0, moved);
+            renderRenamerScreen();
+          }
+        }
+        return;
+      }
+      if (dragKind === 'file' && dragId) {
+        const fRow = e.target.closest?.('[data-rn-frow]');
+        const targetId = fRow?.dataset?.rnFrow;
+        const fromId = dragId;
+        dragKind = null; dragId = null;
+        if (targetId && targetId !== fromId) {
+          e.preventDefault();
+          const fromIdx = renamerState.files.findIndex(f => f.id === fromId);
+          const toIdx = renamerState.files.findIndex(f => f.id === targetId);
+          if (fromIdx >= 0 && toIdx >= 0) {
+            const [moved] = renamerState.files.splice(fromIdx, 1);
+            renamerState.files.splice(toIdx, 0, moved);
+            updateLivePreviewOnly();
+          }
+        }
+      }
+    });
+
+    document.addEventListener('dragend', () => {
+      dragKind = null;
+      dragId = null;
+      document.querySelectorAll('.rn-dragging, .rn-drag-over').forEach(el => {
+        el.classList.remove('rn-dragging', 'rn-drag-over');
+      });
     });
   },
 };
