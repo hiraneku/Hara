@@ -2,7 +2,7 @@
    Algoritma Gambar Presisi Piksel (Bresenham, Pixel-Perfect L-Corner Removal, Elips,
    Poligon, Scanline Flood Fill Contiguous/Global, Color Replacer), & Undo/Redo berbasis Diff. */
 
-import { rgbaKeU32, u32KeRgba, hexKeU32 } from './warna.js?v=20261213092449';
+import { rgbaKeU32, u32KeRgba, hexKeU32 } from './warna.js?v=20261213094515';
 
 export const BATAS_UKURAN = { min: 4, max: 512 };
 export const BATAS_RIWAYAT = 120;
@@ -348,6 +348,7 @@ export function tulisKuas(buf, w, h, cx, cy, warna, {
   timpa = false,
   alphaLock = false,
   mask = null,
+  wrap = false,
 } = {}) {
   const tulisSatu = i => {
     if (mask && !mask[i]) return;
@@ -364,19 +365,23 @@ export function tulisKuas(buf, w, h, cx, cy, warna, {
 
   const sz = Math.max(1, Math.min(16, Math.round(ukuran) || 1));
   if (sz === 1) {
-    if (cx < 0 || cy < 0 || cx >= w || cy >= h) return;
-    tulisSatu(cy * w + cx);
+    let px = Math.round(cx), py = Math.round(cy);
+    if (wrap) { px = ((px % w) + w) % w; py = ((py % h) + h) % h; }
+    else if (px < 0 || py < 0 || px >= w || py >= h) return;
+    tulisSatu(py * w + px);
     return;
   }
   const offset = Math.floor((sz - 1) / 2);
   const r = sz / 2;
   const r2 = r * r;
   for (let dy = 0; dy < sz; dy++) {
-    const py = cy - offset + dy;
-    if (py < 0 || py >= h) continue;
+    let py = Math.round(cy) - offset + dy;
+    if (wrap) py = ((py % h) + h) % h;
+    else if (py < 0 || py >= h) continue;
     for (let dx = 0; dx < sz; dx++) {
-      const px = cx - offset + dx;
-      if (px < 0 || px >= w) continue;
+      let px = Math.round(cx) - offset + dx;
+      if (wrap) px = ((px % w) + w) % w;
+      else if (px < 0 || px >= w) continue;
       if (bentuk === 'bulat') {
         const rx = dx + 0.5 - r;
         const ry = dy + 0.5 - r;

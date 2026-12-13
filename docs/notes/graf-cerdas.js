@@ -6,17 +6,17 @@
    - Filter Ruang (termasuk sub-ruang), Filter #Tag, pencarian instan, & sorotan/filter Catatan Yatim.
    - Ketuk simpul menampilkan pratinjau mini + tombol Buka Catatan (ketuk ganda langsung buka). */
 
-import { state } from '../core/store.js?v=20261213092449';
-import { flush } from '../core/autosave.js?v=20261213092449';
-import { esc } from '../core/dom.js?v=20261213092449';
-import { t as tr } from '../core/i18n.js?v=20261213092449';
-import { terlihat } from './kunci.js?v=20261213092449';
-import { daftarRuang, turunanRuang } from './ruang.js?v=20261213092449';
-import { plainText, excerptOf } from './note-model.js?v=20261213092449';
-import { pisahTautan } from './wikilink.js?v=20261213092449';
-import { aliasCatatan } from './panels.js?v=20261213092449';
-import { vektorSemantikLokal, similaritasKosinus } from './ai-semantik.js?v=20261213092449';
-import { openNote } from './model.js?v=20261213092449';
+import { state } from '../core/store.js?v=20261213094515';
+import { flush } from '../core/autosave.js?v=20261213094515';
+import { esc } from '../core/dom.js?v=20261213094515';
+import { t as tr } from '../core/i18n.js?v=20261213094515';
+import { terlihat } from './kunci.js?v=20261213094515';
+import { daftarRuang, turunanRuang } from './ruang.js?v=20261213094515';
+import { plainText, excerptOf } from './note-model.js?v=20261213094515';
+import { pisahTautan } from './wikilink.js?v=20261213094515';
+import { aliasCatatan } from './panels.js?v=20261213094515';
+import { vektorSemantikLokal, similaritasKosinus } from './ai-semantik.js?v=20261213094515';
+import { openNote } from './model.js?v=20261213094515';
 
 function ekstrakWikilinkDariNote(n) {
   const hasil = [];
@@ -226,7 +226,7 @@ let sudahHangatGraf = false;
 function hangatSemantikGrafOtomatis() {
   if (sudahHangatGraf || typeof window === 'undefined') return;
   sudahHangatGraf = true;
-  import('../foto/ai-manajer.js?v=20261213092449').then(({ pastikanModelSiap }) => {
+  import('../foto/ai-manajer.js?v=20261213094515').then(({ pastikanModelSiap }) => {
     pastikanModelSiap('semantic-minilm').catch(() => {});
   }).catch(() => {});
 }

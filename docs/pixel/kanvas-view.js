@@ -12,14 +12,19 @@
 import {
   ambilCelAktif, buatPatchDiff, tulisKuas, titikGaris, filterPixelPerfect,
   titikPersegi, titikElips, titikPoligon, floodFill, gantiWarnaCel, komposisiFrame,
-} from './mesin.js?v=20261213092449';
+} from './mesin.js?v=20261213094515';
 import {
   seleksiKotak, seleksiElips, seleksiLasso, seleksiMagicWand, seleksiSemua,
   gabungMask, inversiMask, hitungBboxMask, ekstrakTepiMask,
   salinFragmen, hapusAreaMask, tempelFragmen,
   geserBuffer, balikHorizontal, balikVertikal, putar90, rotSprite, skalaNearest,
-} from './seleksi-transform.js?v=20261213092449';
-import { u32KeHex } from './warna.js?v=20261213092449';
+} from './seleksi-transform.js?v=20261213094515';
+import {
+  hitungTitikSimetri, tulisKuasDither, gambarGradienDither,
+  tulisKuasShading, tulisStamp,
+  efekAutoOutline, efekDropShadow, efekColorSwap, efekHSB, efekInvert, efekDesaturate,
+} from './artistik.js?v=20261213094515';
+import { u32KeHex } from './warna.js?v=20261213094515';
 
 const ALAT_SELEKSI = new Set(['sel-kotak', 'sel-elips', 'sel-lasso', 'sel-wand']);
 
@@ -83,8 +88,87 @@ export function buatKontrolKanvas({
   let antsPhase = 0;
   let antsTimer = null;
 
+  /* Fase 3: Alat Artistik Pro (Shading stroke guard, Gradient preview, Stamp, Reference Image, Pinch guard) */
+  let sudahDisentuhShading = null;
+  let gradienAkhir = null;
+  let stampAktif = null;
+  let refImg = null;
+  let abstainSetelahPinch = false;
+
   let rafId = 0;
   let skalaMini = 2;
+
+  function daftarSimetri(p, o, x, y) {
+    if (!o.simetri || o.simetri === 'off') return [[x, y]];
+    const sx = Number.isFinite(o.simetriX) ? o.simetriX : p.lebar / 2;
+    const sy = Number.isFinite(o.simetriY) ? o.simetriY : p.tinggi / 2;
+    return hitungTitikSimetri(x, y, p.lebar, p.tinggi, {
+      mode: o.simetri,
+      sumbuX: sx,
+      sumbuY: sy,
+      segmenRadial: o.simetriSegmen || 6,
+    });
+  }
+
+  function gambarTitikAlat(buf, p, o, layer, x, y, alat, sekunder) {
+    const wrap = !!o.tiledMode;
+    const pts = daftarSimetri(p, o, x, y);
+    if (alat === 'dither') {
+      const wA = warnaAktif(sekunder);
+      const wB = sekunder ? o.warnaPrimer : (o.ditherTransparan ? 0 : o.warnaSekunder);
+      for (const [px, py] of pts) {
+        tulisKuasDither(buf, p.lebar, p.tinggi, px, py, wA, wB, {
+          ukuran: o.ukuranKuas,
+          bentuk: o.bentukKuas,
+          pola: o.ditherPola || 'bayer4',
+          densitas: (o.ditherDensitas ?? 50) / 100,
+          alphaLock: layer.alphaLock,
+          mask: seleksiMask,
+          wrap,
+        });
+      }
+      return;
+    }
+    if (alat === 'shading') {
+      const mode = sekunder ? (o.shadingMode === 'lighten' ? 'darken' : 'lighten') : (o.shadingMode || 'darken');
+      for (const [px, py] of pts) {
+        tulisKuasShading(buf, p.lebar, p.tinggi, px, py, {
+          ukuran: o.ukuranKuas,
+          bentuk: o.bentukKuas,
+          mode,
+          kekuatan: (o.shadingKekuatan ?? 14) / 100,
+          hueShift: o.shadingHueShift !== false,
+          mask: seleksiMask,
+          wrap,
+          sudahDisentuh: sudahDisentuhShading,
+        });
+      }
+      return;
+    }
+    if (alat === 'stamp') {
+      if (!stampAktif) return;
+      for (const [px, py] of pts) {
+        tulisStamp(buf, p.lebar, p.tinggi, px, py, stampAktif, {
+          alphaLock: layer.alphaLock,
+          mask: seleksiMask,
+          wrap,
+        });
+      }
+      return;
+    }
+    const warna = alat === 'hapus' ? 0 : warnaAktif(sekunder);
+    const timpa = alat === 'hapus' || ((warna >>> 24) === 255);
+    for (const [px, py] of pts) {
+      tulisKuas(buf, p.lebar, p.tinggi, px, py, warna, {
+        ukuran: o.ukuranKuas,
+        bentuk: o.bentukKuas,
+        timpa,
+        alphaLock: layer.alphaLock,
+        mask: seleksiMask,
+        wrap,
+      });
+    }
+  }
 
   function jadwalRender() {
     if (rafId) return;
@@ -397,17 +481,14 @@ export function buatKontrolKanvas({
     sedangGambar = true;
     jalurMentah = [[x, y]];
     bentukAwal = { x, y, sekunder };
+    sudahDisentuhShading = alat === 'shading' ? new Set() : null;
+    gradienAkhir = alat === 'grad-dither' ? { x, y } : null;
 
-    if (alat === 'pensil' || alat === 'hapus') {
-      const warna = alat === 'hapus' ? 0 : warnaAktif(sekunder);
-      const timpa = alat === 'hapus' || ((warna >>> 24) === 255);
-      tulisKuas(buf, p.lebar, p.tinggi, x, y, warna, {
-        ukuran: o.ukuranKuas,
-        bentuk: o.bentukKuas,
-        timpa,
-        alphaLock: layer.alphaLock,
-        mask: seleksiMask,
-      });
+    if (alat === 'pensil' || alat === 'hapus' || alat === 'dither' || alat === 'shading' || alat === 'stamp') {
+      gambarTitikAlat(buf, p, o, layer, x, y, alat, sekunder);
+      jadwalRender();
+    } else if (alat === 'grad-dither') {
+      kirimStatus();
       jadwalRender();
     } else {
       perbaruiPratinjauBentuk(x, y);
@@ -452,28 +533,28 @@ export function buatKontrolKanvas({
     }
 
     const { buf, layer } = ambilCelAktif(p);
-    if (alat === 'pensil' || alat === 'hapus') {
+    if (alat === 'grad-dither') {
+      gradienAkhir = { x, y };
+      kirimStatus(`${Math.round(Math.hypot(x - bentukAwal.x, y - bentukAwal.y))}px`);
+      jadwalRender();
+      return;
+    }
+
+    if (alat === 'pensil' || alat === 'hapus' || alat === 'dither' || alat === 'shading' || alat === 'stamp') {
       const akhir = jalurMentah[jalurMentah.length - 1];
       if (akhir && akhir[0] === x && akhir[1] === y) return;
       const segmen = akhir ? titikGaris(akhir[0], akhir[1], x, y) : [[x, y]];
       for (let i = akhir ? 1 : 0; i < segmen.length; i++) jalurMentah.push(segmen[i]);
 
-      const warna = alat === 'hapus' ? 0 : warnaAktif(bentukAwal.sekunder);
-      const timpa = alat === 'hapus' || ((warna >>> 24) === 255);
-
-      if (o.pixelPerfect && o.ukuranKuas === 1 && snapshotSebelum) {
+      if ((alat === 'pensil' || alat === 'hapus') && o.pixelPerfect && o.ukuranKuas === 1 && snapshotSebelum) {
         buf.set(snapshotSebelum);
         const mulus = filterPixelPerfect(jalurMentah);
         for (const [px, py] of mulus) {
-          tulisKuas(buf, p.lebar, p.tinggi, px, py, warna, {
-            ukuran: 1, bentuk: o.bentukKuas, timpa, alphaLock: layer.alphaLock, mask: seleksiMask,
-          });
+          gambarTitikAlat(buf, p, o, layer, px, py, alat, bentukAwal.sekunder);
         }
       } else {
         for (const [px, py] of segmen) {
-          tulisKuas(buf, p.lebar, p.tinggi, px, py, warna, {
-            ukuran: o.ukuranKuas, bentuk: o.bentukKuas, timpa, alphaLock: layer.alphaLock, mask: seleksiMask,
-          });
+          gambarTitikAlat(buf, p, o, layer, px, py, alat, bentukAwal.sekunder);
         }
       }
       jadwalRender();
@@ -536,13 +617,24 @@ export function buatKontrolKanvas({
 
     if (p && snapshotSebelum) {
       const { buf, layer } = ambilCelAktif(p);
-      if (titikPratinjau.length && (o.alat === 'garis' || o.alat === 'persegi' || o.alat === 'elips')) {
+      if (o.alat === 'grad-dither' && bentukAwal && gradienAkhir) {
+        const wA = warnaAktif(bentukAwal.sekunder);
+        const wB = bentukAwal.sekunder ? o.warnaPrimer : (o.ditherTransparan ? 0 : o.warnaSekunder);
+        gambarGradienDither(buf, p.lebar, p.tinggi, bentukAwal.x, bentukAwal.y, gradienAkhir.x, gradienAkhir.y, wA, wB, {
+          pola: o.ditherPola || 'bayer4',
+          alphaLock: layer.alphaLock,
+          mask: seleksiMask,
+        });
+      } else if (titikPratinjau.length && (o.alat === 'garis' || o.alat === 'persegi' || o.alat === 'elips')) {
         const warna = warnaAktif(bentukAwal?.sekunder);
         const uk = o.isiBentuk && o.alat !== 'garis' ? 1 : o.ukuranKuas;
+        const wrap = !!o.tiledMode;
         for (const [px, py] of titikPratinjau) {
-          tulisKuas(buf, p.lebar, p.tinggi, px, py, warna, {
-            ukuran: uk, bentuk: o.bentukKuas, alphaLock: layer.alphaLock, mask: seleksiMask,
-          });
+          for (const [sx, sy] of daftarSimetri(p, o, px, py)) {
+            tulisKuas(buf, p.lebar, p.tinggi, sx, sy, warna, {
+              ukuran: uk, bentuk: o.bentukKuas, alphaLock: layer.alphaLock, mask: seleksiMask, wrap,
+            });
+          }
         }
       }
       selesaiOperasi(snapshotSebelum);
@@ -551,6 +643,8 @@ export function buatKontrolKanvas({
     bentukAwal = null;
     jalurMentah = [];
     titikPratinjau = [];
+    sudahDisentuhShading = null;
+    gradienAkhir = null;
     kirimStatus();
     jadwalRender();
   }
@@ -565,10 +659,13 @@ export function buatKontrolKanvas({
     const pts = titikPoligon(poligonVerteks, o.isiBentuk);
     const warna = warnaAktif(sekunder);
     const uk = o.isiBentuk ? 1 : o.ukuranKuas;
+    const wrap = !!o.tiledMode;
     for (const [px, py] of pts) {
-      tulisKuas(buf, p.lebar, p.tinggi, px, py, warna, {
-        ukuran: uk, bentuk: o.bentukKuas, alphaLock: layer.alphaLock, mask: seleksiMask,
-      });
+      for (const [sx, sy] of daftarSimetri(p, o, px, py)) {
+        tulisKuas(buf, p.lebar, p.tinggi, sx, sy, warna, {
+          ukuran: uk, bentuk: o.bentukKuas, alphaLock: layer.alphaLock, mask: seleksiMask, wrap,
+        });
+      }
     }
     poligonVerteks = [];
     titikPratinjau = [];
@@ -810,6 +907,61 @@ export function buatKontrolKanvas({
     return out;
   }
 
+  /* ── Fase 3: Custom Stamp & Efek 1-Ketuk ── */
+  function buatStampDariKanvas() {
+    const p = getProyek();
+    if (!p) return false;
+    komitFloating({ pertahankanSeleksi: true });
+    const { buf } = ambilCelAktif(p);
+    const frag = salinFragmen(buf, p.lebar, p.tinggi, seleksiMask);
+    if (!frag) return false;
+    stampAktif = { w: frag.w, h: frag.h, data: frag.data };
+    jadwalRender();
+    return true;
+  }
+
+  function terapkanEfek(jenis, param = {}) {
+    const p = getProyek();
+    const o = getOpsi();
+    if (!p) return false;
+    komitFloating({ pertahankanSeleksi: true });
+    const { buf, layer } = ambilCelAktif(p);
+    if (layer.kunci) return false;
+
+    const sebelum = buf.slice();
+    let berubah = 0;
+    if (jenis === 'outline') {
+      berubah = efekAutoOutline(buf, p.lebar, p.tinggi, param.warna ?? o.warnaPrimer, {
+        arah: param.arah === 8 ? 8 : 4,
+        posisi: param.posisi === 'dalam' ? 'dalam' : 'luar',
+        mask: seleksiMask,
+      });
+    } else if (jenis === 'shadow') {
+      berubah = efekDropShadow(buf, p.lebar, p.tinggi, {
+        dx: Number(param.dx ?? 2),
+        dy: Number(param.dy ?? 2),
+        warna: param.warna ?? o.warnaSekunder,
+        opacity: Number(param.opacity ?? 0.65),
+        mask: seleksiMask,
+      });
+    } else if (jenis === 'swap') {
+      berubah = efekColorSwap(buf, o.warnaPrimer, o.warnaSekunder, { mask: seleksiMask });
+    } else if (jenis === 'hsb') {
+      berubah = efekHSB(buf, {
+        hue: Number(param.hue || 0),
+        sat: Number(param.sat || 0),
+        bright: Number(param.bright || 0),
+        mask: seleksiMask,
+      });
+    } else if (jenis === 'invert') {
+      berubah = efekInvert(buf, { mask: seleksiMask });
+    } else if (jenis === 'desaturate') {
+      berubah = efekDesaturate(buf, { mask: seleksiMask });
+    }
+    if (berubah > 0) selesaiOperasi(sebelum);
+    return berubah > 0;
+  }
+
   /* ── Render utama 60 FPS ── */
   function render() {
     const p = getProyek();
@@ -829,6 +981,27 @@ export function buatKontrolKanvas({
 
     const cw = p.lebar * zoom;
     const ch = p.tinggi * zoom;
+
+    /* Fase 3: Tiled Mode 3×3 Real-Time (8 ubin sekeliling seamless) */
+    if (o.tiledMode) {
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.globalAlpha = 0.72;
+      for (let ty = -1; ty <= 1; ty++) {
+        for (let tx = -1; tx <= 1; tx++) {
+          if (tx === 0 && ty === 0) continue;
+          const bx = panX + tx * cw;
+          const by = panY + ty * ch;
+          ctx.fillStyle = '#1d212a';
+          ctx.fillRect(bx, by, cw, ch);
+          ctx.drawImage(offCv, bx, by, cw, ch);
+          ctx.strokeStyle = 'rgba(56,189,248,0.18)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(Math.round(bx) + 0.5, Math.round(by) + 0.5, Math.round(cw), Math.round(ch));
+        }
+      }
+      ctx.restore();
+    }
 
     /* Bayangan lembut bingkai kanvas */
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
@@ -851,18 +1024,51 @@ export function buatKontrolKanvas({
       }
     }
 
+    /* Fase 3: Reference Image Overlay (di bawah piksel) */
+    if (refImg && o.refTampil && !o.refDiAtas) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.05, Math.min(0.95, (o.refOpacity ?? 45) / 100));
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(refImg, panX, panY, cw, ch);
+      ctx.restore();
+    }
+
     /* Blit kanvas piksel tajam */
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(offCv, panX, panY, cw, ch);
 
-    /* Pratinjau bentuk live (Garis / Persegi / Elips / Poligon) */
+    /* Fase 3: Reference Image Overlay (di atas piksel untuk tracing) */
+    if (refImg && o.refTampil && o.refDiAtas) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.05, Math.min(0.95, (o.refOpacity ?? 45) / 100));
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(refImg, panX, panY, cw, ch);
+      ctx.restore();
+    }
+
+    /* Pratinjau bentuk live (Garis / Persegi / Elips / Poligon — mendukung Simetri!) */
     if (titikPratinjau.length) {
       ctx.fillStyle = u32KeHex(warnaAktif(bentukAwal?.sekunder), true);
       for (const [px, py] of titikPratinjau) {
-        if (px < 0 || py < 0 || px >= p.lebar || py >= p.tinggi) continue;
-        if (seleksiMask && !seleksiMask[py * p.lebar + px]) continue;
-        ctx.fillRect(panX + px * zoom, panY + py * zoom, zoom, zoom);
+        for (const [sx, sy] of daftarSimetri(p, o, px, py)) {
+          if (sx < 0 || sy < 0 || sx >= p.lebar || sy >= p.tinggi) continue;
+          if (seleksiMask && !seleksiMask[sy * p.lebar + sx]) continue;
+          ctx.fillRect(panX + sx * zoom, panY + sy * zoom, zoom, zoom);
+        }
       }
+    }
+
+    /* Pratinjau garis vektor Gradient Dither */
+    if (o.alat === 'grad-dither' && sedangGambar && bentukAwal && gradienAkhir) {
+      ctx.save();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      ctx.moveTo(panX + (bentukAwal.x + 0.5) * zoom, panY + (bentukAwal.y + 0.5) * zoom);
+      ctx.lineTo(panX + (gradienAkhir.x + 0.5) * zoom, panY + (gradienAkhir.y + 0.5) * zoom);
+      ctx.stroke();
+      ctx.restore();
     }
 
     /* Pixel Grid adaptif (tampil halus saat zoom >= 5) */
@@ -895,6 +1101,63 @@ export function buatKontrolKanvas({
         ctx.moveTo(panX, ly); ctx.lineTo(panX + cw, ly);
       }
       ctx.stroke();
+    }
+
+    /* Fase 3: Isometric Grid 2:1 (slope ±0.5) */
+    if (o.isoGrid && zoom >= 2) {
+      const step = Math.max(8, o.subGrid || 16);
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.28)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let off = -p.tinggi * 2; off <= p.lebar + p.tinggi * 2; off += step) {
+        /* Garis turun ke kanan (slope +0.5) */
+        ctx.moveTo(panX + off * zoom, panY);
+        ctx.lineTo(panX + (off + p.tinggi * 2) * zoom, panY + ch);
+        /* Garis turun ke kiri (slope -0.5) */
+        ctx.moveTo(panX + off * zoom, panY);
+        ctx.lineTo(panX + (off - p.tinggi * 2) * zoom, panY + ch);
+      }
+      ctx.stroke();
+    }
+
+    /* Fase 3: Garis Panduan Sumbu Simetri Real-Time */
+    if (o.simetri && o.simetri !== 'off') {
+      const sx = Number.isFinite(o.simetriX) ? o.simetriX : p.lebar / 2;
+      const sy = Number.isFinite(o.simetriY) ? o.simetriY : p.tinggi / 2;
+      const gx = panX + sx * zoom;
+      const gy = panY + sy * zoom;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(244, 114, 182, 0.78)';
+      ctx.lineWidth = 1.25;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      if (o.simetri === 'h' || o.simetri === 'hv') {
+        ctx.moveTo(gx, panY); ctx.lineTo(gx, panY + ch);
+      }
+      if (o.simetri === 'v' || o.simetri === 'hv') {
+        ctx.moveTo(panX, gy); ctx.lineTo(panX + cw, gy);
+      }
+      if (o.simetri === 'diag') {
+        const d = Math.max(cw, ch);
+        ctx.moveTo(gx - d, gy - d); ctx.lineTo(gx + d, gy + d);
+        ctx.moveTo(gx - d, gy + d); ctx.lineTo(gx + d, gy - d);
+      }
+      if (o.simetri === 'radial') {
+        const n = Math.max(3, Math.min(12, o.simetriSegmen || 6));
+        const rad = Math.hypot(cw, ch);
+        for (let k = 0; k < n; k++) {
+          const ang = (k * Math.PI * 2) / n;
+          ctx.moveTo(gx, gy);
+          ctx.lineTo(gx + Math.cos(ang) * rad, gy + Math.sin(ang) * rad);
+        }
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#f472b6';
+      ctx.beginPath();
+      ctx.arc(gx, gy, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
     ctx.restore();
 
@@ -940,29 +1203,40 @@ export function buatKontrolKanvas({
     /* Kursor piksel aktif (hover desktop atau Mode Kursor Presisi HP) */
     const pos = o.modePresisi ? kursorPresisi : (kursor.valid ? kursor : null);
     if (pos && pos.x >= 0 && pos.y >= 0 && pos.x < p.lebar && pos.y < p.tinggi) {
-      const sz = (o.alat === 'pensil' || o.alat === 'hapus') ? o.ukuranKuas : 1;
-      const off = Math.floor((sz - 1) / 2);
-      const rx = panX + (pos.x - off) * zoom;
-      const ry = panY + (pos.y - off) * zoom;
-      const rw = sz * zoom;
-      ctx.strokeStyle = o.modePresisi ? '#38bdf8' : 'rgba(255,255,255,0.9)';
-      ctx.lineWidth = o.modePresisi ? 2 : 1.2;
-      ctx.strokeRect(rx + 0.5, ry + 0.5, rw - 1, rw - 1);
-      ctx.strokeStyle = 'rgba(0,0,0,0.65)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(rx - 0.5, ry - 0.5, rw + 1, rw + 1);
+      if (o.alat === 'stamp' && stampAktif) {
+        const ox = pos.x - Math.floor(stampAktif.w / 2);
+        const oy = pos.y - Math.floor(stampAktif.h / 2);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 3]);
+        ctx.strokeRect(panX + ox * zoom + 0.5, panY + oy * zoom + 0.5, stampAktif.w * zoom - 1, stampAktif.h * zoom - 1);
+        ctx.setLineDash([]);
+      } else {
+        const kuasAktif = o.alat === 'pensil' || o.alat === 'hapus' || o.alat === 'dither' || o.alat === 'shading';
+        const sz = kuasAktif ? o.ukuranKuas : 1;
+        const off = Math.floor((sz - 1) / 2);
+        const rx = panX + (pos.x - off) * zoom;
+        const ry = panY + (pos.y - off) * zoom;
+        const rw = sz * zoom;
+        ctx.strokeStyle = o.modePresisi ? '#38bdf8' : 'rgba(255,255,255,0.9)';
+        ctx.lineWidth = o.modePresisi ? 2 : 1.2;
+        ctx.strokeRect(rx + 0.5, ry + 0.5, rw - 1, rw - 1);
+        ctx.strokeStyle = 'rgba(0,0,0,0.65)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(rx - 0.5, ry - 0.5, rw + 1, rw + 1);
 
-      if (o.modePresisi) {
-        const cx = panX + (pos.x + 0.5) * zoom;
-        const cy = panY + (pos.y + 0.5) * zoom;
-        ctx.strokeStyle = 'rgba(56,189,248,0.85)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(cx - rw * 0.85, cy); ctx.lineTo(cx - rw * 0.55, cy);
-        ctx.moveTo(cx + rw * 0.55, cy); ctx.lineTo(cx + rw * 0.85, cy);
-        ctx.moveTo(cx, cy - rw * 0.85); ctx.lineTo(cx, cy - rw * 0.55);
-        ctx.moveTo(cx, cy + rw * 0.55); ctx.lineTo(cx, cy + rw * 0.85);
-        ctx.stroke();
+        if (o.modePresisi) {
+          const cx = panX + (pos.x + 0.5) * zoom;
+          const cy = panY + (pos.y + 0.5) * zoom;
+          ctx.strokeStyle = 'rgba(56,189,248,0.85)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(cx - rw * 0.85, cy); ctx.lineTo(cx - rw * 0.55, cy);
+          ctx.moveTo(cx + rw * 0.55, cy); ctx.lineTo(cx + rw * 0.85, cy);
+          ctx.moveTo(cx, cy - rw * 0.85); ctx.lineTo(cx, cy - rw * 0.55);
+          ctx.moveTo(cx, cy + rw * 0.55); ctx.lineTo(cx, cy + rw * 0.85);
+          ctx.stroke();
+        }
       }
     }
 
@@ -992,15 +1266,21 @@ export function buatKontrolKanvas({
     if (!previewEl || previewEl.hidden) return;
     const cv = previewEl.querySelector('canvas');
     if (!cv) return;
-    const maxSisi = 92;
-    const s = Math.max(1, Math.min(skalaMini, Math.floor(maxSisi / Math.max(p.lebar, p.tinggi)) || 1));
-    const w = Math.min(maxSisi, p.lebar * s);
-    const h = Math.min(maxSisi, p.tinggi * s);
+    const maxSisi = 84;
+    const fitRatio = maxSisi / Math.max(p.lebar, p.tinggi);
+    const downscale = fitRatio < 1;
+    const effScale = downscale ? fitRatio : Math.min(skalaMini, Math.floor(fitRatio) || 1);
+    const w = Math.max(1, Math.round(p.lebar * effScale));
+    const h = Math.max(1, Math.round(p.tinggi * effScale));
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     const mctx = cv.getContext('2d');
     mctx.clearRect(0, 0, w, h);
-    mctx.imageSmoothingEnabled = false;
+    /* Fix Bug #3: saat downscale kanvas besar (mis. 256×256) gunakan high-quality smoothing agar garis 1px tetap utuh, tidak putus-putus! */
+    mctx.imageSmoothingEnabled = downscale;
+    if (downscale) mctx.imageSmoothingQuality = 'high';
     mctx.drawImage(offCv, 0, 0, w, h);
+    const lbl = previewEl.querySelector('#px-mini-sc');
+    if (lbl) lbl.textContent = downscale ? 'Fit' : `${effScale}×`;
   }
 
   function renderLoupe(p, o) {
@@ -1049,6 +1329,7 @@ export function buatKontrolKanvas({
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     if (pointers.size === 2) {
+      abstainSetelahPinch = true;
       if (sedangGambar) {
         const p = getProyek();
         if (p && snapshotSebelum) ambilCelAktif(p).buf.set(snapshotSebelum);
@@ -1057,6 +1338,8 @@ export function buatKontrolKanvas({
         titikPratinjau = [];
         pratinjauSelMask = null;
         lassoTitik = [];
+        gradienAkhir = null;
+        sudahDisentuhShading = null;
       }
       const [a, b] = [...pointers.values()];
       const rect = canvasEl.getBoundingClientRect();
@@ -1112,6 +1395,8 @@ export function buatKontrolKanvas({
       return;
     }
 
+    if (abstainSetelahPinch) return;
+
     const { x, y, lx, ly } = layarKePiksel(e.clientX, e.clientY);
     const p = getProyek();
     const o = getOpsi();
@@ -1146,6 +1431,7 @@ export function buatKontrolKanvas({
   function onPointerUp(e) {
     pointers.delete(e.pointerId);
     if (pointers.size < 2) gesturePinch = null;
+    if (pointers.size === 0) abstainSetelahPinch = false;
     if (sedangPan && pointers.size === 0) { sedangPan = false; panAwal = null; }
     presisiTerakhir = null;
     if ((sedangGambar || sedangGeserFloat) && !presisiTahanGambar) akhiriGoresan();
@@ -1225,6 +1511,13 @@ export function buatKontrolKanvas({
     hapusSeleksi,
     nudge,
     terapkanTransformasi,
+    /* API Alat Artistik & Viewport Fase 3 */
+    buatStampDariKanvas,
+    adaStamp: () => !!stampAktif,
+    infoStamp: () => (stampAktif ? `${stampAktif.w}×${stampAktif.h}` : ''),
+    setGambarReferensi(img) { refImg = img || null; jadwalRender(); },
+    adaReferensi: () => !!refImg,
+    terapkanEfek,
     hancurkan() {
       if (rafId) cancelAnimationFrame(rafId);
       if (antsTimer) clearInterval(antsTimer);

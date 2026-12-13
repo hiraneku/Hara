@@ -364,7 +364,7 @@
 .px-loupe canvas { border-radius: 7px; image-rendering: pixelated; }
 .px-loupe span { font-size: 10px; font-weight: 700; color: var(--px-acc); }
 
-/* Mini Live Preview Mengambang */
+/* ── Mini Live Preview Mengambang (dengan tombol tutup + aspek rasio akurat) ── */
 .px-mini {
   position: absolute;
   top: 10px;
@@ -372,18 +372,36 @@
   padding: 6px;
   border-radius: 12px;
   border: 1px solid var(--px-bd-s);
-  background: rgba(21, 24, 33, 0.88);
+  background: rgba(21, 24, 33, 0.9);
   backdrop-filter: blur(8px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+  z-index: 6;
+}
+.px-mini-hit {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
   cursor: pointer;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
 }
+.px-mini-x {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--px-bd-s);
+  background: var(--px-surf2);
+  color: var(--px-fg);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+.px-mini-x .px-ico-sm { width: 11px; height: 11px; }
 .px-mini canvas {
   display: block;
-  image-rendering: pixelated;
   background: #232833;
   border-radius: 5px;
 }
@@ -576,7 +594,7 @@
 }
 .px-empty-sm { margin: 0; font-size: 11.5px; color: var(--px-mut); line-height: 1.45; }
 
-/* ── Modal Proyek Baru & Ekspor ── */
+/* ── Modal Proyek Baru, Efek, Simetri, Transformasi & Ekspor ── */
 .px-modal-bg {
   position: fixed;
   inset: 0;
@@ -584,12 +602,15 @@
   backdrop-filter: blur(4px);
   display: grid;
   place-items: center;
-  padding: 16px;
+  padding: 14px;
   z-index: 120;
 }
 .px-modal {
   width: 100%;
   max-width: 440px;
+  max-height: 86dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   border-radius: 16px;
   border: 1px solid var(--px-bd-s);
   background: var(--px-surf);
@@ -612,36 +633,61 @@
 }
 .px-modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 
-/* ── Tata Letak Mobile & Tablet (<= 880px): Rail Alat di Bawah + Palet Drawer ── */
+/* ── Sembunyikan Bottom Nav Global saat di Ruang Kerja Kanvas Piksel (Fix Rail Alat Mobile) ── */
+body.px-ws-aktif .bnav { display: none !important; }
+.px-drawer-bg { display: none; }
+
+/* ── Tata Letak Mobile & Tablet (<= 880px): Rail Alat Penuh di Bawah + Palet/Layer Drawer ── */
 @media (max-width: 880px) {
-  .px-ws { height: calc(100dvh - 56px - 58px - env(safe-area-inset-bottom, 0px)); }
+  .px-ws {
+    height: calc(100dvh - 56px - env(safe-area-inset-top, 0px));
+    min-height: 380px;
+  }
+  .px-top { padding: 6px 14px 6px 8px; gap: 5px; -webkit-overflow-scrolling: touch; }
+  .px-optbar { padding: 6px 14px 6px 10px; -webkit-overflow-scrolling: touch; }
+  .px-nama-in { min-width: 64px; max-width: 96px; font-size: 12.5px; padding: 0 5px; }
   .px-body { flex-direction: column-reverse; }
   .px-rail {
     width: 100%;
-    height: 52px;
+    height: auto;
+    min-height: calc(56px + env(safe-area-inset-bottom, 0px));
     flex-direction: row;
+    align-items: center;
     border-right: none;
-    border-top: 1px solid var(--px-bd);
-    padding: 5px 8px;
+    border-top: 1px solid var(--px-bd-s);
+    padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px));
     overflow-x: auto;
     overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    z-index: 25;
   }
   .px-rail-sep { width: 1px; height: 26px; margin: 0 3px; }
   .px-tool-k { display: none; }
+  .px-drawer-bg {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 7, 11, 0.48);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    display: block;
+    z-index: 18;
+  }
+  .px-ws.pal-open .px-drawer-bg { opacity: 1; pointer-events: auto; }
   .px-pal {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: 52px;
+    bottom: calc(56px + env(safe-area-inset-bottom, 0px));
     width: 100%;
     max-height: 68%;
     border-left: none;
     border-top: 1px solid var(--px-bd-s);
     border-radius: 16px 16px 0 0;
     box-shadow: 0 -14px 36px rgba(0, 0, 0, 0.55);
-    transform: translateY(110%);
+    transform: translateY(115%);
     transition: transform 0.2s ease;
-    z-index: 20;
+    z-index: 22;
   }
   .px-ws.pal-open .px-pal { transform: translateY(0); }
   .px-pal-close { display: inline-flex; }
@@ -666,7 +712,13 @@
 }
 .px-h2 { display: flex; }
 
-/* ── Fase 2: Dock Tabbed, Panel Multi-Layer, Seleksi & Transformasi ── */
+/* ── Fase 2 & Fase 3: Dock Tabbed, Panel Multi-Layer, Seleksi, Simetri, Efek & Transformasi ── */
+.px-opt-note {
+  font-size: 11.5px;
+  color: var(--px-mut);
+  white-space: nowrap;
+  flex: none;
+}
 .px-dim-badge {
   cursor: pointer;
   border: 1px solid var(--px-bd-s);
@@ -674,7 +726,7 @@
 }
 .px-dim-badge:hover {
   border-color: var(--px-acc);
-  background: var(--px-acc-soft);
+  background: var(--px-acc-bg);
   color: var(--px-acc);
 }
 
@@ -702,9 +754,9 @@
   cursor: pointer;
   transition: all 0.14s;
 }
-.px-dock-tab:hover { color: var(--px-txt); background: var(--px-panel-2); }
+.px-dock-tab:hover { color: var(--px-fg); background: var(--px-surf2); }
 .px-dock-tab.on {
-  background: var(--px-acc-soft);
+  background: var(--px-acc-bg);
   border-color: var(--px-acc);
   color: var(--px-acc);
 }
@@ -716,11 +768,11 @@
 }
 .px-dock-body { display: flex; flex-direction: column; gap: 10px; }
 
-/* Segmented bar mode seleksi */
+/* Segmented bar mode seleksi & shading */
 .px-seg {
   display: inline-flex;
   border-radius: 8px;
-  background: var(--px-panel-2);
+  background: var(--px-surf2);
   border: 1px solid var(--px-bd);
   overflow: hidden;
   flex: none;
@@ -735,7 +787,7 @@
   font-weight: 600;
   cursor: pointer;
 }
-.px-seg button.on { background: var(--px-acc-soft); color: var(--px-acc); }
+.px-seg button.on { background: var(--px-acc-bg); color: var(--px-acc); }
 
 /* Panel Multi-Layer */
 .px-lyr-bar {
@@ -748,8 +800,8 @@
   height: 28px;
   border-radius: 7px;
   border: 1px solid var(--px-bd);
-  background: var(--px-panel-2);
-  color: var(--px-txt);
+  background: var(--px-surf2);
+  color: var(--px-fg);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -759,7 +811,7 @@
 }
 .px-ib-xs:hover:not(:disabled) { border-color: var(--px-bd-s); background: rgba(255, 255, 255, 0.08); }
 .px-ib-xs:disabled { opacity: 0.32; cursor: not-allowed; }
-.px-ib-xs.pri { background: var(--px-acc-soft); border-color: var(--px-acc); color: var(--px-acc); }
+.px-ib-xs.pri { background: var(--px-acc-bg); border-color: var(--px-acc); color: var(--px-acc); }
 .px-ib-xs.danger:hover:not(:disabled) { border-color: var(--px-danger); color: var(--px-danger); }
 .px-ib-xs.muted { opacity: 0.45; }
 .px-ib-xs.warn { color: #fbbf24; border-color: rgba(251, 191, 36, 0.4); }
@@ -770,7 +822,7 @@
   gap: 8px;
   padding: 9px;
   border-radius: 10px;
-  background: var(--px-panel-2);
+  background: var(--px-surf2);
   border: 1px solid var(--px-bd);
 }
 .px-lyr-row-c { display: flex; gap: 6px; align-items: center; }
@@ -782,7 +834,7 @@
   border-radius: 7px;
   border: 1px solid var(--px-bd);
   background: var(--px-bg);
-  color: var(--px-txt);
+  color: var(--px-fg);
   font-size: 12px;
   font-weight: 600;
 }
@@ -799,12 +851,12 @@
   padding: 6px 7px;
   border-radius: 9px;
   border: 1px solid var(--px-bd);
-  background: var(--px-panel-2);
+  background: var(--px-surf2);
   cursor: pointer;
   transition: border-color 0.13s, background 0.13s;
 }
 .px-lyr-row:hover { border-color: var(--px-bd-s); }
-.px-lyr-row.on { border-color: var(--px-acc); background: var(--px-acc-soft); }
+.px-lyr-row.on { border-color: var(--px-acc); background: var(--px-acc-bg); }
 .px-lyr-row.off { opacity: 0.55; }
 .px-lyr-row.clip { margin-left: 12px; }
 .px-lyr-clip-ind { font-size: 12px; color: var(--px-acc); font-weight: 800; flex: none; }
@@ -826,11 +878,12 @@
 .px-lyr-meta { font-size: 10.5px; color: var(--px-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .px-lyr-btns { display: flex; gap: 3px; flex: none; }
 
-/* Modal Transformasi & Ukuran Kanvas */
+/* Modal Transformasi, Efek, Simetri & Ukuran Kanvas */
 .px-tr-sub { font-size: 12px; color: var(--px-mut); margin-bottom: 10px; }
 .px-tr-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
-.px-tr-grid .px-opt-pill { justify-content: center; height: 34px; }
-.px-tr-row { display: flex; align-items: center; gap: 8px; }
+.px-tr-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.px-tr-grid .px-opt-pill, .px-tr-grid-3 .px-opt-pill { justify-content: center; height: 34px; }
+.px-tr-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .px-anchor-grid {
   display: grid;
   grid-template-columns: repeat(3, 30px);
@@ -842,7 +895,7 @@
   height: 30px;
   border-radius: 7px;
   border: 1px solid var(--px-bd-s);
-  background: var(--px-panel-2);
+  background: var(--px-surf2);
   cursor: pointer;
   position: relative;
 }
@@ -854,7 +907,7 @@
   background: var(--px-mut);
   opacity: 0.45;
 }
-.px-anchor-btn.on { border-color: var(--px-acc); background: var(--px-acc-soft); }
+.px-anchor-btn.on { border-color: var(--px-acc); background: var(--px-acc-bg); }
 .px-anchor-btn.on::after { background: var(--px-acc); opacity: 1; }
 
 

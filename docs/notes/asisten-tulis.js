@@ -7,17 +7,17 @@
    5. Saran Judul & #Tag Otomatis (memakai KLASTER_KONSEP semantik)
    6. Buat Flashcard / Kuis Hafalan otomatis dari definisi & sub-judul */
 
-import { state, save } from '../core/store.js?v=20261213092449';
-import { esc } from '../core/dom.js?v=20261213092449';
-import { toast } from '../core/toast.js?v=20261213092449';
-import { t as tr } from '../core/i18n.js?v=20261213092449';
-import { plainText, makeBlock, blockToHtml, touch } from './note-model.js?v=20261213092449';
-import { KLASTER_KONSEP, ekstrakToken } from './ai-semantik.js?v=20261213092449';
-import { openPop, closeAll, pop } from './menus/pop.js?v=20261213092449';
-import { docEl } from './editor/caret.js?v=20261213092449';
-import { snap } from './editor/history.js?v=20261213092449';
-import { refresh } from './editor/cleanup.js?v=20261213092449';
-import { pastikanKolomAkhir } from './editor/blocks.js?v=20261213092449';
+import { state, save } from '../core/store.js?v=20261213094515';
+import { esc } from '../core/dom.js?v=20261213094515';
+import { toast } from '../core/toast.js?v=20261213094515';
+import { t as tr } from '../core/i18n.js?v=20261213094515';
+import { plainText, makeBlock, blockToHtml, touch } from './note-model.js?v=20261213094515';
+import { KLASTER_KONSEP, ekstrakToken } from './ai-semantik.js?v=20261213094515';
+import { openPop, closeAll, pop } from './menus/pop.js?v=20261213094515';
+import { docEl } from './editor/caret.js?v=20261213094515';
+import { snap } from './editor/history.js?v=20261213094515';
+import { refresh } from './editor/cleanup.js?v=20261213094515';
+import { pastikanKolomAkhir } from './editor/blocks.js?v=20261213094515';
 
 const stripHtml = s => String(s || '')
   .replace(/<br\s*\/?>/gi, '\n')

@@ -1,40 +1,50 @@
-/* Studio Piksel Hara — Layar Galeri & Ruang Kerja Pro (Fase 1 + Fase 2):
+/* Studio Piksel Hara — Layar Galeri & Ruang Kerja Pro (Fase 1 + Fase 2 + Fase 3):
    - Galeri proyek IndexedDB dengan pratinjau tajam & quick-preset
-   - Ruang kerja Zen Canvas First (mobile satu tangan + desktop dock & shortcut ala Aseprite)
-   - Fase 2: Dock Tabbed (Warna & Palet + Multi-Layer Pro dengan Blend Modes, Alpha Lock, Clipping Mask),
-     4 Alat Seleksi (Kotak, Elips, Lasso, Magic Wand) + Floating Selection + Clipboard,
-     Modal Transformasi Tajam (Balik H/V, Putar 90°, RotSprite Sudut Bebas, Skala Nearest, Nudge 1px),
-     & Modal Ubah Ukuran / Pangkas / Auto-Trim Kanvas (9 Titik Jangkar) */
+   - Ruang kerja Zen Canvas First (mobile satu tangan full-viewport tanpa tertutup bottom nav + desktop dock)
+   - Fase 2: Dock Tabbed (Warna & Palet + Multi-Layer Pro), 4 Alat Seleksi + Floating Selection,
+     Modal Transformasi Tajam (Balik, Putar 90°, RotSprite, Skala Nearest), & Ukuran/Pangkas/Auto-Trim Kanvas
+   - Fase 3: Simetri Real-Time (6 mode + sumbu geser), Dithering Brush & Gradient Dither (Bayer 2/4/8, Checker, Noise),
+     Shading Brush (Lighten/Darken + Hue-Shift), Custom Stamp Brush, Efek 1-Ketuk (Auto-Outline, Drop Shadow,
+     Color Swap, HSB, Invert, Desaturate), Tiled Mode 3×3 Seamless, Isometric Grid 2:1, & Reference Image Overlay */
 
-import { esc } from '../core/dom.js?v=20261213092449';
-import { toast } from '../core/toast.js?v=20261213092449';
-import { t as tr } from '../core/i18n.js?v=20261213092449';
-import { state as appState, save as saveApp } from '../core/store.js?v=20261213092449';
-import { makeNote, makeBlock, touch } from '../notes/note-model.js?v=20261213092449';
-import { openNote } from '../notes/model.js?v=20261213092449';
+import { esc } from '../core/dom.js?v=20261213094515';
+import { toast } from '../core/toast.js?v=20261213094515';
+import { t as tr } from '../core/i18n.js?v=20261213094515';
+import { state as appState, save as saveApp } from '../core/store.js?v=20261213094515';
+import { makeNote, makeBlock, touch } from '../notes/note-model.js?v=20261213094515';
+import { openNote } from '../notes/model.js?v=20261213094515';
 import {
   PRESET_KANVAS, buatProyekBaru, buatRiwayat, buatSnapshotStruktur, renderKeKanvas,
   tambahLayer, hapusLayer, duplikatLayer, gabungKeBawah, geserUrutanLayer,
-} from './mesin.js?v=20261213092449';
+} from './mesin.js?v=20261213094515';
 import {
   ubahUkuranKanvas, pangkasKanvas, hitungBboxKonten,
-} from './seleksi-transform.js?v=20261213092449';
+} from './seleksi-transform.js?v=20261213094515';
+import {
+  MODE_SIMETRI, POLA_DITHER,
+} from './artistik.js?v=20261213094515';
 import {
   PALET_KURASI, hexKeU32, u32KeHex, u32KeRgba, rgbaKeU32, rgbKeHsv, hsvKeRgb,
   uraiBerkasPalet, buatTeksGpl,
-} from './warna.js?v=20261213092449';
+} from './warna.js?v=20261213094515';
 import {
   daftarProyek, muatProyek, simpanProyek, hapusProyek, duplikatProyek,
-} from './simpan.js?v=20261213092449';
-import { buatKontrolKanvas } from './kanvas-view.js?v=20261213092449';
-import { renderIsiPalet, pasangSeretSv } from './panel-palet.js?v=20261213092449';
-import { renderIsiLayer } from './panel-layer.js?v=20261213092449';
+} from './simpan.js?v=20261213094515';
+import { buatKontrolKanvas } from './kanvas-view.js?v=20261213094515';
+import { renderIsiPalet, pasangSeretSv } from './panel-palet.js?v=20261213094515';
+import { renderIsiLayer } from './panel-layer.js?v=20261213094515';
 
 const pxIco = id => `<svg class="px-ico-sm" aria-hidden="true"><use href="#${id}"/></svg>`;
 
 const DAFTAR_ALAT = [
   { id: 'pensil', nama: 'Pensil', key: 'B', svg: '<path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>' },
   { id: 'hapus', nama: 'Penghapus', key: 'E', svg: '<path d="m7 21-4.3-4.3a2 2 0 0 1 0-2.8L12.6 4a2 2 0 0 1 2.8 0l5.9 5.9a2 2 0 0 1 0 2.8L13 21Z"/><path d="M22 21H7"/>' },
+  /* Fase 3: Kuas Artistik Pro */
+  { id: 'dither', nama: 'Kuas Dither', key: 'D', svg: '<rect x="4" y="4" width="4" height="4"/><rect x="12" y="4" width="4" height="4"/><rect x="8" y="8" width="4" height="4"/><rect x="16" y="8" width="4" height="4"/><rect x="4" y="12" width="4" height="4"/><rect x="12" y="12" width="4" height="4"/><rect x="8" y="16" width="4" height="4"/><rect x="16" y="16" width="4" height="4"/>' },
+  { id: 'grad-dither', nama: 'Gradien Dither', key: 'J', svg: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M9 4v16M15 4v16" stroke-dasharray="2 2"/>' },
+  { id: 'shading', nama: 'Kuas Shading', key: 'S', svg: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" stroke="none" opacity="0.55"/>' },
+  { id: 'stamp', nama: 'Kuas Stamp', key: 'K', svg: '<path d="M5 20h14"/><path d="M7 16h10l-1-4H8l-1 4Z"/><path d="M10 12V7a2 2 0 1 1 4 0v5"/>' },
+  /* Bentuk & Isi */
   { id: 'garis', nama: 'Garis', key: 'L', svg: '<path d="M5 19 19 5"/><circle cx="5" cy="19" r="1.5"/><circle cx="19" cy="5" r="1.5"/>' },
   { id: 'persegi', nama: 'Persegi', key: 'U', svg: '<rect x="4" y="5" width="16" height="14" rx="1.2"/>' },
   { id: 'elips', nama: 'Elips', key: 'O', svg: '<ellipse cx="12" cy="12" rx="8.5" ry="6.5"/>' },
@@ -58,11 +68,14 @@ let proyekAktif = null;
 let kontrolKanvas = null;
 let timerSimpan = 0;
 let daftarCache = [];
-let modalAktif = null; // 'baru' | 'ekspor' | 'transform' | 'kanvas' | null
+let modalAktif = null; // 'baru' | 'ekspor' | 'transform' | 'kanvas' | 'efek' | 'tampilan' | null
 let panelPaletMobileBuka = false;
 let tabDockAktif = 'palet'; // 'palet' | 'layer'
 let jangkarKanvas = 'mc';
 let terpasangGlobal = false;
+let refImgCache = null;
+
+const isLayarKecil = () => typeof window !== 'undefined' && window.innerWidth <= 680;
 
 const opsi = {
   alat: 'pensil',
@@ -72,15 +85,37 @@ const opsi = {
   isiBentuk: false,
   emberGlobal: false,
   toleransi: 0,
-  modeSeleksi: 'ganti', // 'ganti' | 'tambah' | 'kurang'
+  modeSeleksi: 'ganti',
   tampilGrid: true,
   subGrid: 8,
   modePresisi: false,
-  tampilMini: true,
+  tampilMini: !isLayarKecil(),
+  /* Fase 3: Simetri, Dither, Shading, & Mode Viewport */
+  simetri: 'off',       // 'off' | 'h' | 'v' | 'hv' | 'diag' | 'radial'
+  simetriX: null,       // null = otomatis tengah kanvas
+  simetriY: null,
+  simetriSegmen: 6,
+  ditherPola: 'bayer4',
+  ditherDensitas: 50,
+  ditherTransparan: false,
+  shadingMode: 'darken',
+  shadingKekuatan: 14,
+  shadingHueShift: true,
+  tiledMode: false,
+  isoGrid: false,
+  refTampil: true,
+  refOpacity: 45,
+  refDiAtas: false,
   warnaPrimer: hexKeU32('#41a6f6'),
   warnaSekunder: hexKeU32('#1a1c2c'),
   riwayatWarna: [hexKeU32('#41a6f6'), hexKeU32('#ffcd75'), hexKeU32('#ef7d57'), hexKeU32('#38b764'), hexKeU32('#f4f4f4'), hexKeU32('#1a1c2c')],
 };
+
+function sinkronKelasBody(aktif) {
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.toggle('px-ws-aktif', !!aktif);
+  }
+}
 
 function catatWarnaBaru(u) {
   const bersih = u >>> 0;
@@ -148,7 +183,7 @@ function renderGaleriHtml() {
     <div class="px-hero">
       <div>
         <h2 class="px-h2">${pxIco('i-pixel')} ${esc(tr('Studio Piksel'))}</h2>
-        <p class="px-sub">${esc(tr('Editor Pixel Art pro 100% offline dengan Multi-Layer, Seleksi Presisi, RotSprite, & Mode Presisi HP.'))}</p>
+        <p class="px-sub">${esc(tr('Editor Pixel Art pro 100% offline dengan Multi-Layer, Seleksi Presisi, RotSprite, Simetri, Dithering, & Mode Presisi HP.'))}</p>
       </div>
       <button type="button" class="px-btn-pri" data-px-modal="baru">${pxIco('i-plus')} ${esc(tr('Kanvas Baru'))}</button>
     </div>
@@ -170,7 +205,16 @@ function renderOpsiAlatHtml() {
   const adaSel = !!kontrolKanvas?.adaSeleksi?.();
   const adaFloat = !!kontrolKanvas?.adaFloating?.();
 
-  if (a === 'pensil' || a === 'hapus' || a === 'garis' || a === 'persegi' || a === 'elips' || a === 'poligon') {
+  /* Indikator cepat Simetri & Tiled aktif agar pengguna selalu sadar mode aktif */
+  if (opsi.simetri !== 'off') {
+    const lbl = MODE_SIMETRI.find(m => m.id === opsi.simetri)?.label || opsi.simetri;
+    parts.push(`<button type="button" class="px-opt-pill on" data-px-modal="tampilan">${pxIco('i-flip')} ${esc(tr('Simetri'))}: ${esc(tr(lbl))}</button>`);
+  }
+  if (opsi.tiledMode) {
+    parts.push(`<button type="button" class="px-opt-pill on" data-px-toggle="tiledMode">${pxIco('i-grid-canvas')} 3×3</button>`);
+  }
+
+  if (a === 'pensil' || a === 'hapus' || a === 'garis' || a === 'persegi' || a === 'elips' || a === 'poligon' || a === 'dither' || a === 'shading') {
     parts.push(`<label class="px-opt-grp"><span>${esc(tr('Ukuran'))} <b>${opsi.ukuranKuas}px</b></span>
       <input type="range" data-px-uk min="1" max="16" value="${opsi.ukuranKuas}"></label>`);
     parts.push(`<button type="button" class="px-opt-pill${opsi.bentukKuas === 'kotak' ? ' on' : ''}" data-px-bentuk="kotak" title="${esc(tr('Kuas kotak'))}">${pxIco('i-square')}</button>
@@ -178,6 +222,30 @@ function renderOpsiAlatHtml() {
   }
   if (a === 'pensil') {
     parts.push(`<button type="button" class="px-opt-pill${opsi.pixelPerfect ? ' on' : ''}" data-px-toggle="pixelPerfect" title="${esc(tr('Hapus sudut L otomatis pada kuas 1px'))}">${pxIco('i-sparkle')} ${esc(tr('Pixel-Perfect'))}</button>`);
+  }
+  if (a === 'dither' || a === 'grad-dither') {
+    parts.push(`<select class="px-sel" data-px-dither-pola aria-label="${esc(tr('Pola Dither'))}">
+      ${POLA_DITHER.map(pl => `<option value="${pl.id}"${opsi.ditherPola === pl.id ? ' selected' : ''}>${esc(pl.label)}</option>`).join('')}
+    </select>`);
+    if (a === 'dither') {
+      parts.push(`<label class="px-opt-grp"><span>${esc(tr('Densitas'))} <b>${opsi.ditherDensitas}%</b></span>
+        <input type="range" data-px-dither-dens min="10" max="90" step="5" value="${opsi.ditherDensitas}"></label>`);
+    }
+    parts.push(`<button type="button" class="px-opt-pill${opsi.ditherTransparan ? ' on' : ''}" data-px-toggle="ditherTransparan">${esc(tr('Ke Transparan'))}</button>`);
+  }
+  if (a === 'shading') {
+    parts.push(`<div class="px-seg">
+      <button type="button" class="${opsi.shadingMode === 'darken' ? 'on' : ''}" data-px-sh-mode="darken">${esc(tr('Bayangan'))}</button>
+      <button type="button" class="${opsi.shadingMode === 'lighten' ? 'on' : ''}" data-px-sh-mode="lighten">${esc(tr('Sorotan'))}</button>
+    </div>`);
+    parts.push(`<label class="px-opt-grp"><span>${esc(tr('Kekuatan'))} <b>${opsi.shadingKekuatan}%</b></span>
+      <input type="range" data-px-sh-kek min="5" max="40" value="${opsi.shadingKekuatan}"></label>`);
+    parts.push(`<button type="button" class="px-opt-pill${opsi.shadingHueShift ? ' on' : ''}" data-px-toggle="shadingHueShift">${pxIco('i-sparkle')} Hue-Shift</button>`);
+  }
+  if (a === 'stamp') {
+    const info = kontrolKanvas?.infoStamp?.();
+    parts.push(`<button type="button" class="px-opt-pill on" data-px-buat-stamp>${pxIco('i-plus')} ${esc(tr('Ambil Stamp'))}</button>`);
+    parts.push(`<span class="px-opt-note">${info ? `${esc(tr('Stamp aktif'))}: ${esc(info)}` : esc(tr('Seleksi area lalu ketuk Ambil Stamp'))}</span>`);
   }
   if (a === 'persegi' || a === 'elips' || a === 'poligon') {
     parts.push(`<button type="button" class="px-opt-pill${opsi.isiBentuk ? ' on' : ''}" data-px-toggle="isiBentuk">${pxIco('i-square')} ${opsi.isiBentuk ? esc(tr('Penuh')) : esc(tr('Garis'))}</button>`);
@@ -210,6 +278,7 @@ function renderOpsiAlatHtml() {
       parts.push(`<button type="button" class="px-opt-pill" data-px-sel-act="salin">${pxIco('i-copy')} ${esc(tr('Salin'))}</button>`);
       parts.push(`<button type="button" class="px-opt-pill" data-px-sel-act="potong">${esc(tr('Potong'))}</button>`);
       parts.push(`<button type="button" class="px-opt-pill" data-px-sel-act="hapus">${pxIco('i-trash')}</button>`);
+      parts.push(`<button type="button" class="px-opt-pill" data-px-buat-stamp title="${esc(tr('Jadikan seleksi sebagai Kuas Stamp'))}">${esc(tr('→ Stamp'))}</button>`);
       parts.push(`<button type="button" class="px-opt-pill" data-px-sel-act="pangkas" title="${esc(tr('Pangkas kanvas ke seleksi'))}">${esc(tr('Pangkas'))}</button>`);
       parts.push(`<button type="button" class="px-opt-pill" data-px-sel-act="batal">${pxIco('i-x')}</button>`);
     }
@@ -244,8 +313,9 @@ function renderDockIsiHtml() {
 function renderWorkspaceHtml() {
   const p = proyekAktif;
   const subLabel = opsi.subGrid === 0 ? 'Off' : `${opsi.subGrid}×${opsi.subGrid}`;
+  const tampilanOn = opsi.simetri !== 'off' || opsi.tiledMode || opsi.isoGrid || !!refImgCache;
   return `<div class="px-ws${panelPaletMobileBuka ? ' pal-open' : ''}">
-    <!-- Top Bar Studio -->
+    <!-- Top Bar Studio (urutan prioritas ergonomis di HP & Desktop) -->
     <div class="px-top">
       <button type="button" class="px-ib" data-px-ke-galeri title="${esc(tr('Daftar proyek'))}">${pxIco('i-back')}</button>
       <input type="text" class="px-nama-in" id="px-nama" value="${esc(p.nama)}" maxlength="48" aria-label="${esc(tr('Nama proyek'))}">
@@ -253,10 +323,13 @@ function renderWorkspaceHtml() {
       <div class="px-sp"></div>
       <button type="button" class="px-ib" data-px-undo id="px-undo" ${riwayat.bisaUndo() ? '' : 'disabled'} title="${esc(tr('Urungkan'))} (Ctrl+Z)">${pxIco('i-undo')}</button>
       <button type="button" class="px-ib" data-px-redo id="px-redo" ${riwayat.bisaRedo() ? '' : 'disabled'} title="${esc(tr('Ulangi'))} (Ctrl+Y)">${pxIco('i-redo')}</button>
+      <button type="button" class="px-ib${tampilanOn ? ' on' : ''}" data-px-modal="tampilan" title="${esc(tr('Simetri, Tiled 3×3, Grid Isometrik, & Referensi'))}">${pxIco('i-grid-canvas')}</button>
+      <button type="button" class="px-ib" data-px-modal="efek" title="${esc(tr('Efek 1-Ketuk: Auto-Outline, Drop Shadow, HSB, Invert'))}">${pxIco('i-sparkle')}</button>
       <button type="button" class="px-ib" data-px-modal="transform" title="${esc(tr('Transformasi: Balik, Putar 90°, RotSprite, Skala'))}">${pxIco('i-flip')}</button>
+      <button type="button" class="px-ib${opsi.modePresisi ? ' on' : ''}" data-px-toggle="modePresisi" title="${esc(tr('Mode Kursor Presisi + Loupe (HP)'))}">${pxIco('i-target')}</button>
       <button type="button" class="px-ib${opsi.tampilGrid ? ' on' : ''}" data-px-toggle="tampilGrid" title="${esc(tr('Grid piksel'))}">${pxIco('i-hash')}</button>
       <button type="button" class="px-ib${opsi.subGrid ? ' on' : ''}" data-px-subgrid title="${esc(tr('Sub-grid tile'))}">${subLabel}</button>
-      <button type="button" class="px-ib${opsi.modePresisi ? ' on' : ''}" data-px-toggle="modePresisi" title="${esc(tr('Mode Kursor Presisi + Loupe (HP)'))}">${pxIco('i-target')}</button>
+      <button type="button" class="px-ib${opsi.tampilMini ? ' on' : ''}" data-px-toggle="tampilMini" title="${esc(tr('Mini Live Preview'))}">${pxIco('i-eye')}</button>
       <button type="button" class="px-ib" data-px-fit title="${esc(tr('Sesuaikan layar (0)'))}">${pxIco('i-zen')}</button>
       <button type="button" class="px-btn-exp" data-px-modal="ekspor">${pxIco('i-dl')} ${esc(tr('Ekspor'))}</button>
     </div>
@@ -267,18 +340,18 @@ function renderWorkspaceHtml() {
     <!-- Area Tengah: Rail Alat + Kanvas 60 FPS + Dock Palet & Layer -->
     <div class="px-body">
       <aside class="px-rail" aria-label="${esc(tr('Alat gambar'))}">
-        ${DAFTAR_ALAT.map(a => `<button type="button" class="px-tool${opsi.alat === a.id ? ' on' : ''}" data-px-alat="${a.id}" title="${esc(tr(a.nama))} (${a.key})">
-          <svg class="px-ico" viewBox="0 0 24 24">${a.svg}</svg>
-          <span class="px-tool-k">${a.key}</span>
-        </button>`).join('')}
-        <div class="px-rail-sep"></div>
-        <button type="button" class="px-tool" data-px-buka-dock="layer" title="${esc(tr('Panel Multi-Layer'))}">
-          <svg class="px-ico" viewBox="0 0 24 24"><use href="#i-grid-canvas"/></svg>
-        </button>
         <button type="button" class="px-rail-col" data-px-buka-dock="palet" title="${esc(tr('Warna & Palet'))}">
           <span class="px-rc-pri" id="px-rc-pri" style="background:${u32KeHex(opsi.warnaPrimer, true)}"></span>
           <span class="px-rc-sec" id="px-rc-sec" style="background:${u32KeHex(opsi.warnaSekunder, true)}"></span>
         </button>
+        <button type="button" class="px-tool" data-px-buka-dock="layer" title="${esc(tr('Panel Multi-Layer'))}">
+          <svg class="px-ico" viewBox="0 0 24 24"><use href="#i-grid-canvas"/></svg>
+        </button>
+        <div class="px-rail-sep"></div>
+        ${DAFTAR_ALAT.map(a => `<button type="button" class="px-tool${opsi.alat === a.id ? ' on' : ''}" data-px-alat="${a.id}" title="${esc(tr(a.nama))} (${a.key})">
+          <svg class="px-ico" viewBox="0 0 24 24">${a.svg}</svg>
+          <span class="px-tool-k">${a.key}</span>
+        </button>`).join('')}
       </aside>
 
       <div class="px-stage" id="px-stage">
@@ -290,11 +363,14 @@ function renderWorkspaceHtml() {
           <span>${esc(tr('Presisi'))}</span>
         </div>
 
-        <!-- Mini Live Preview Mengambang -->
-        <button type="button" class="px-mini" id="px-mini" ${opsi.tampilMini ? '' : 'hidden'} title="${esc(tr('Ketuk untuk ubah skala pratinjau'))}">
-          <canvas></canvas>
-          <span id="px-mini-sc">2×</span>
-        </button>
+        <!-- Mini Live Preview Mengambang (dengan tombol tutup + aspek rasio akurat) -->
+        <div class="px-mini" id="px-mini" ${opsi.tampilMini ? '' : 'hidden'}>
+          <button type="button" class="px-mini-x" data-px-toggle="tampilMini" aria-label="${esc(tr('Tutup'))}">${pxIco('i-x')}</button>
+          <div class="px-mini-hit" data-px-mini-scale title="${esc(tr('Ketuk untuk ubah skala pratinjau'))}">
+            <canvas></canvas>
+            <span id="px-mini-sc">2×</span>
+          </div>
+        </div>
 
         <!-- Tombol Jempol Mode Kursor Presisi (HP) -->
         <button type="button" class="px-thumb-draw" id="px-thumb-draw" ${opsi.modePresisi ? '' : 'hidden'}>
@@ -313,6 +389,7 @@ function renderWorkspaceHtml() {
         </div>
       </div>
 
+      <div class="px-drawer-bg" data-px-tutup-pal></div>
       <aside class="px-pal" id="px-pal">${renderDockIsiHtml()}</aside>
     </div>
   </div>`;
@@ -346,6 +423,124 @@ function renderModalHtml() {
         <div class="px-modal-foot">
           <button type="button" class="px-btn-sec" data-px-modal-tutup>${esc(tr('Batal'))}</button>
           <button type="button" class="px-btn-pri" data-px-buat-ok>${esc(tr('Buat Kanvas'))}</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  /* ── Fase 3: Modal Simetri Real-Time, Tiled 3×3, Grid Isometrik & Gambar Referensi ── */
+  if (modalAktif === 'tampilan' && proyekAktif) {
+    const p = proyekAktif;
+    const sx = Number.isFinite(opsi.simetriX) ? opsi.simetriX : p.lebar / 2;
+    const sy = Number.isFinite(opsi.simetriY) ? opsi.simetriY : p.tinggi / 2;
+    return `<div class="px-modal-bg" data-px-modal-tutup>
+      <div class="px-modal" role="dialog" aria-modal="true">
+        <div class="px-modal-h">
+          <h3>${pxIco('i-grid-canvas')} ${esc(tr('Simetri & Mode Kanvas'))}</h3>
+          <button type="button" class="px-ib" data-px-modal-tutup>${pxIco('i-x')}</button>
+        </div>
+
+        <div class="px-f">
+          <label>${esc(tr('Simetri Real-Time'))}</label>
+          <div class="px-tr-grid-3">
+            ${MODE_SIMETRI.map(m => `<button type="button" class="px-opt-pill${opsi.simetri === m.id ? ' on' : ''}" data-px-sim="${m.id}">${esc(tr(m.label))}</button>`).join('')}
+          </div>
+        </div>
+
+        <div class="px-f">
+          <div class="px-sec-h">
+            <span>${esc(tr('Sumbu Simetri'))} (<b id="px-sim-xy">${sx}, ${sy}</b>)</span>
+            <button type="button" class="px-mini-link" data-px-sim-reset>${esc(tr('Tengah Kanvas'))}</button>
+          </div>
+          <div class="px-f-2">
+            <label class="px-sl-row"><span>X</span><input type="range" id="px-sim-x" min="1" max="${p.lebar - 1}" step="0.5" value="${sx}"></label>
+            <label class="px-sl-row"><span>Y</span><input type="range" id="px-sim-y" min="1" max="${p.tinggi - 1}" step="0.5" value="${sy}"></label>
+          </div>
+          ${opsi.simetri === 'radial' ? `<label class="px-sl-row"><span>${esc(tr('Segmen'))}</span><input type="range" id="px-sim-seg" min="3" max="12" value="${opsi.simetriSegmen}"><b id="px-sim-seg-v">${opsi.simetriSegmen}</b></label>` : ''}
+        </div>
+
+        <div class="px-f">
+          <label>${esc(tr('Pola & Grid Panduan'))}</label>
+          <div class="px-tr-grid">
+            <button type="button" class="px-opt-pill${opsi.tiledMode ? ' on' : ''}" data-px-toggle="tiledMode">${pxIco('i-grid-canvas')} ${esc(tr('Tiled Mode 3×3'))}</button>
+            <button type="button" class="px-opt-pill${opsi.isoGrid ? ' on' : ''}" data-px-toggle="isoGrid">${pxIco('i-hash')} ${esc(tr('Grid Isometrik'))}</button>
+            <button type="button" class="px-opt-pill${opsi.tampilGrid ? ' on' : ''}" data-px-toggle="tampilGrid">${pxIco('i-hash')} ${esc(tr('Grid Piksel'))}</button>
+            <button type="button" class="px-opt-pill${opsi.tampilMini ? ' on' : ''}" data-px-toggle="tampilMini">${pxIco('i-eye')} ${esc(tr('Mini Preview'))}</button>
+          </div>
+        </div>
+
+        <div class="px-f">
+          <label>${esc(tr('Gambar Referensi (Overlay Offline)'))}</label>
+          <div class="px-tr-row">
+            <label class="px-btn-sec" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px">
+              ${pxIco('i-dl')} ${esc(tr('Pilih Gambar'))}
+              <input type="file" accept="image/*" data-px-ref-file hidden>
+            </label>
+            ${refImgCache ? `
+              <button type="button" class="px-opt-pill${opsi.refTampil ? ' on' : ''}" data-px-toggle="refTampil">${esc(tr('Tampil'))}</button>
+              <button type="button" class="px-opt-pill${opsi.refDiAtas ? ' on' : ''}" data-px-toggle="refDiAtas">${opsi.refDiAtas ? esc(tr('Di Atas')) : esc(tr('Di Bawah'))}</button>
+              <button type="button" class="px-ib-xs danger" data-px-ref-hapus title="${esc(tr('Hapus referensi'))}">${pxIco('i-trash')}</button>
+            ` : `<span class="px-opt-note">${esc(tr('Belum ada gambar referensi'))}</span>`}
+          </div>
+          ${refImgCache ? `<label class="px-sl-row" style="margin-top:6px"><span>${esc(tr('Opasitas'))}</span><input type="range" id="px-ref-op" min="10" max="90" value="${opsi.refOpacity}"><b id="px-ref-op-v">${opsi.refOpacity}%</b></label>` : ''}
+        </div>
+
+        <div class="px-modal-foot">
+          <button type="button" class="px-btn-pri" data-px-modal-tutup>${esc(tr('Selesai'))}</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  /* ── Fase 3: Modal Efek 1-Ketuk (Auto-Outline, Drop Shadow, Color Swap, HSB, Invert, Desaturate) ── */
+  if (modalAktif === 'efek' && proyekAktif) {
+    const scope = kontrolKanvas?.adaSeleksi?.() ? tr('Area Seleksi') : tr('Layer Aktif');
+    return `<div class="px-modal-bg" data-px-modal-tutup>
+      <div class="px-modal" role="dialog" aria-modal="true">
+        <div class="px-modal-h">
+          <h3>${pxIco('i-sparkle')} ${esc(tr('Efek Piksel 1-Ketuk'))}</h3>
+          <button type="button" class="px-ib" data-px-modal-tutup>${pxIco('i-x')}</button>
+        </div>
+        <div class="px-tr-sub">${esc(tr('Target'))}: <b>${esc(scope)}</b> · ${esc(tr('Garis memakai Warna Primer'))}</div>
+
+        <div class="px-f">
+          <label>${esc(tr('Auto-Outline'))}</label>
+          <div class="px-tr-grid">
+            <button type="button" class="px-opt-pill" data-px-efek="outline:4:luar">${esc(tr('Luar 4-Arah'))}</button>
+            <button type="button" class="px-opt-pill" data-px-efek="outline:8:luar">${esc(tr('Luar 8-Arah'))}</button>
+            <button type="button" class="px-opt-pill" data-px-efek="outline:4:dalam">${esc(tr('Dalam 4-Arah'))}</button>
+            <button type="button" class="px-opt-pill" data-px-efek="outline:8:dalam">${esc(tr('Dalam 8-Arah'))}</button>
+          </div>
+        </div>
+
+        <div class="px-f">
+          <label>${esc(tr('Drop Shadow'))} (X:<b id="px-shx-v">2</b> Y:<b id="px-shy-v">2</b>)</label>
+          <div class="px-tr-row">
+            <input type="range" id="px-sh-dx" min="-6" max="6" value="2" style="flex:1;accent-color:var(--px-acc)">
+            <input type="range" id="px-sh-dy" min="-6" max="6" value="2" style="flex:1;accent-color:var(--px-acc)">
+            <button type="button" class="px-btn-sec" data-px-efek-shadow>${esc(tr('Terapkan'))}</button>
+          </div>
+        </div>
+
+        <div class="px-f">
+          <label>${esc(tr('Hue / Saturasi / Kecerahan (HSB)'))}</label>
+          <label class="px-sl-row"><span>H</span><input type="range" id="px-hsb-h" min="-180" max="180" value="0"><b id="px-hsb-hv">0°</b></label>
+          <label class="px-sl-row"><span>S</span><input type="range" id="px-hsb-s" min="-100" max="100" value="0"><b id="px-hsb-sv">0%</b></label>
+          <label class="px-sl-row"><span>B</span><input type="range" id="px-hsb-b" min="-100" max="100" value="0"><b id="px-hsb-bv">0%</b></label>
+          <button type="button" class="px-btn-pri" data-px-efek-hsb style="margin-top:4px;justify-content:center">${esc(tr('Terapkan HSB'))}</button>
+        </div>
+
+        <div class="px-f">
+          <label>${esc(tr('Aksi Warna Instan'))}</label>
+          <div class="px-tr-grid-3">
+            <button type="button" class="px-opt-pill" data-px-efek="swap">${esc(tr('Tukar Warna'))}</button>
+            <button type="button" class="px-opt-pill" data-px-efek="invert">${esc(tr('Inversi Warna'))}</button>
+            <button type="button" class="px-opt-pill" data-px-efek="desaturate">${esc(tr('Desaturate'))}</button>
+          </div>
+        </div>
+
+        <div class="px-modal-foot">
+          <button type="button" class="px-btn-pri" data-px-modal-tutup>${esc(tr('Selesai'))}</button>
         </div>
       </div>
     </div>`;
@@ -490,6 +685,13 @@ function segarkanTombolRiwayat() {
   if (r) r.disabled = !riwayat.bisaRedo();
 }
 
+function segarkanModalDom() {
+  const root = document.getElementById('px-root');
+  if (!root || !modalAktif) return;
+  root.querySelector('.px-modal-bg')?.remove();
+  root.insertAdjacentHTML('beforeend', renderModalHtml());
+}
+
 function tutupModalAktif() {
   const root = document.getElementById('px-root');
   modalAktif = null;
@@ -501,6 +703,7 @@ function renderRoot() {
   const root = document.getElementById('px-root');
   if (!root) return;
   if (kontrolKanvas) { kontrolKanvas.hancurkan(); kontrolKanvas = null; }
+  sinkronKelasBody(!!proyekAktif);
 
   root.innerHTML = (proyekAktif ? renderWorkspaceHtml() : renderGaleriHtml()) + renderModalHtml();
 
@@ -540,6 +743,7 @@ function renderRoot() {
       },
       onSeleksiUbah: () => segarkanOptBar(),
     });
+    if (refImgCache) kontrolKanvas.setGambarReferensi(refImgCache);
     kontrolKanvas.fitLayar();
 
     if (palEl) {
@@ -575,6 +779,8 @@ async function bukaProyek(id) {
   const p = await muatProyek(id);
   if (!p) { toast(tr('Proyek tidak ditemukan')); return; }
   proyekAktif = p;
+  opsi.simetriX = null;
+  opsi.simetriY = null;
   riwayat.kosongkan();
   modalAktif = null;
   panelPaletMobileBuka = false;
@@ -585,8 +791,11 @@ async function buatDanBuka({ nama, lebar, tinggi, paletId = 'endesga32' }) {
   const p = buatProyekBaru({ nama, lebar, tinggi, paletId });
   await simpanProyek(p);
   proyekAktif = p;
+  opsi.simetriX = null;
+  opsi.simetriY = null;
   riwayat.kosongkan();
   modalAktif = null;
+  panelPaletMobileBuka = false;
   renderRoot();
 }
 
@@ -596,6 +805,7 @@ export async function segarkanSesudahRender() {
 }
 
 export function saatMeninggalkanPiksel() {
+  sinkronKelasBody(false);
   kontrolKanvas?.komitFloating({ pertahankanSeleksi: false });
   if (proyekAktif) simpanProyek(proyekAktif);
   if (kontrolKanvas) { kontrolKanvas.hancurkan(); kontrolKanvas = null; }
@@ -664,12 +874,11 @@ export function pasangEventPiksel() {
       return;
     }
 
-    /* Buka modal baru / ekspor / transform / kanvas */
+    /* Buka modal baru / ekspor / transform / kanvas / efek / tampilan */
     const modBtn = e.target.closest('[data-px-modal]');
     if (modBtn) {
       modalAktif = modBtn.dataset.pxModal;
-      root.querySelector('.px-modal-bg')?.remove();
-      root.insertAdjacentHTML('beforeend', renderModalHtml());
+      segarkanModalDom();
       return;
     }
 
@@ -692,7 +901,82 @@ export function pasangEventPiksel() {
       return;
     }
 
-    /* ── Fase 2: Modal Transformasi Tajam (Balik, Putar 90°, RotSprite, Skala, Nudge) ── */
+    /* ── Fase 3: Event Modal Simetri & Tampilan ── */
+    const simBtn = e.target.closest('[data-px-sim]');
+    if (simBtn && proyekAktif) {
+      opsi.simetri = simBtn.dataset.pxSim;
+      segarkanOptBar();
+      segarkanModalDom();
+      const topBtn = root.querySelector('[data-px-modal="tampilan"]');
+      if (topBtn) topBtn.classList.toggle('on', opsi.simetri !== 'off' || opsi.tiledMode || opsi.isoGrid || !!refImgCache);
+      kontrolKanvas?.segarkan();
+      return;
+    }
+    if (e.target.closest('[data-px-sim-reset]') && proyekAktif) {
+      opsi.simetriX = null;
+      opsi.simetriY = null;
+      segarkanModalDom();
+      kontrolKanvas?.segarkan();
+      return;
+    }
+    if (e.target.closest('[data-px-ref-hapus]')) {
+      refImgCache = null;
+      kontrolKanvas?.setGambarReferensi(null);
+      segarkanModalDom();
+      toast(tr('Gambar referensi dihapus'));
+      return;
+    }
+
+    /* ── Fase 3: Event Modal Efek 1-Ketuk ── */
+    const efBtn = e.target.closest('[data-px-efek]');
+    if (efBtn && proyekAktif) {
+      const spec = efBtn.dataset.pxEfek;
+      let ok = false;
+      if (spec.startsWith('outline:')) {
+        const [, arah, posisi] = spec.split(':');
+        ok = kontrolKanvas?.terapkanEfek('outline', { arah: Number(arah), posisi });
+      } else {
+        ok = kontrolKanvas?.terapkanEfek(spec);
+      }
+      toast(ok ? tr('Efek diterapkan') : tr('Tidak ada piksel yang berubah'));
+      return;
+    }
+    if (e.target.closest('[data-px-efek-shadow]') && proyekAktif) {
+      const dx = Number(document.getElementById('px-sh-dx')?.value) || 0;
+      const dy = Number(document.getElementById('px-sh-dy')?.value) || 0;
+      const ok = kontrolKanvas?.terapkanEfek('shadow', { dx, dy, opacity: 0.65 });
+      toast(ok ? tr('Drop Shadow diterapkan') : tr('Tidak ada piksel yang berubah'));
+      return;
+    }
+    if (e.target.closest('[data-px-efek-hsb]') && proyekAktif) {
+      const hue = Number(document.getElementById('px-hsb-h')?.value) || 0;
+      const sat = Number(document.getElementById('px-hsb-s')?.value) || 0;
+      const bright = Number(document.getElementById('px-hsb-b')?.value) || 0;
+      const ok = kontrolKanvas?.terapkanEfek('hsb', { hue, sat, bright });
+      toast(ok ? tr('Penyesuaian HSB diterapkan') : tr('Tidak ada piksel yang berubah'));
+      return;
+    }
+
+    /* ── Fase 3: Custom Stamp & Shading Mode ── */
+    if (e.target.closest('[data-px-buat-stamp]') && proyekAktif) {
+      if (kontrolKanvas?.buatStampDariKanvas()) {
+        opsi.alat = 'stamp';
+        root.querySelectorAll('[data-px-alat]').forEach(b => b.classList.toggle('on', b.dataset.pxAlat === 'stamp'));
+        segarkanOptBar();
+        toast(`${tr('Stamp siap')}: ${kontrolKanvas.infoStamp()}`);
+      } else {
+        toast(tr('Area kosong — gambar sesuatu terlebih dulu'));
+      }
+      return;
+    }
+    const shMode = e.target.closest('[data-px-sh-mode]');
+    if (shMode) {
+      opsi.shadingMode = shMode.dataset.pxShMode;
+      segarkanOptBar();
+      return;
+    }
+
+    /* ── Fase 2: Modal Transformasi Tajam ── */
     const trBtn = e.target.closest('[data-px-tr]');
     if (trBtn && proyekAktif) {
       if (kontrolKanvas?.terapkanTransformasi(trBtn.dataset.pxTr)) toast(tr('Transformasi diterapkan'));
@@ -730,6 +1014,8 @@ export function pasangEventPiksel() {
       const h = Number(document.getElementById('px-cv-h')?.value) || proyekAktif.tinggi;
       const skalaKonten = !!document.getElementById('px-cv-skala')?.checked;
       if (jalankanAksiStruktur(p => ubahUkuranKanvas(p, w, h, { jangkar: jangkarKanvas, skalaKonten }))) {
+        opsi.simetriX = null;
+        opsi.simetriY = null;
         kontrolKanvas?.fitLayar();
         toast(`${tr('Ukuran kanvas')} ${proyekAktif.lebar}×${proyekAktif.tinggi}`);
       }
@@ -740,6 +1026,8 @@ export function pasangEventPiksel() {
       const bbox = hitungBboxKonten(proyekAktif);
       if (!bbox) { toast(tr('Kanvas masih kosong')); return; }
       if (jalankanAksiStruktur(p => pangkasKanvas(p, bbox))) {
+        opsi.simetriX = null;
+        opsi.simetriY = null;
         kontrolKanvas?.fitLayar();
         toast(`${tr('Auto-Trim selesai')}: ${proyekAktif.lebar}×${proyekAktif.tinggi}`);
       }
@@ -789,6 +1077,7 @@ export function pasangEventPiksel() {
       touch(n);
       saveApp();
       modalAktif = null;
+      sinkronKelasBody(false);
       openNote(n.id);
       toast(tr('Karya piksel disimpan ke Catatan'));
       return;
@@ -842,6 +1131,8 @@ export function pasangEventPiksel() {
         const bb = kontrolKanvas?.bboxSeleksi();
         if (bb && jalankanAksiStruktur(p => pangkasKanvas(p, bb))) {
           kontrolKanvas?.batalSeleksi();
+          opsi.simetriX = null;
+          opsi.simetriY = null;
           kontrolKanvas?.fitLayar();
           toast(`${tr('Kanvas dipangkas')}: ${proyekAktif.lebar}×${proyekAktif.tinggi}`);
         }
@@ -856,13 +1147,24 @@ export function pasangEventPiksel() {
     if (tog) {
       const k = tog.dataset.pxToggle;
       opsi[k] = !opsi[k];
-      tog.classList.toggle('on', !!opsi[k]);
+      root.querySelectorAll(`[data-px-toggle="${k}"]`).forEach(b => b.classList.toggle('on', !!opsi[k]));
       if (k === 'modePresisi') {
         const tb = document.getElementById('px-thumb-draw');
         if (tb) tb.hidden = !opsi.modePresisi;
         toast(opsi.modePresisi ? tr('Mode Kursor Presisi aktif — geser layar & ketuk tombol Gambar') : tr('Mode Sentuh Langsung aktif'));
       }
-      if (k === 'pixelPerfect' || k === 'isiBentuk' || k === 'emberGlobal') segarkanOptBar();
+      if (k === 'tampilMini') {
+        const mn = document.getElementById('px-mini');
+        if (mn) mn.hidden = !opsi.tampilMini;
+      }
+      if (k === 'tiledMode' || k === 'isoGrid' || k === 'refTampil' || k === 'refDiAtas') {
+        const topBtn = root.querySelector('[data-px-modal="tampilan"]');
+        if (topBtn) topBtn.classList.toggle('on', opsi.simetri !== 'off' || opsi.tiledMode || opsi.isoGrid || !!refImgCache);
+        if (modalAktif === 'tampilan') segarkanModalDom();
+      }
+      if (k === 'pixelPerfect' || k === 'isiBentuk' || k === 'emberGlobal' || k === 'ditherTransparan' || k === 'shadingHueShift' || k === 'tiledMode') {
+        segarkanOptBar();
+      }
       kontrolKanvas?.segarkan();
       return;
     }
@@ -882,10 +1184,8 @@ export function pasangEventPiksel() {
     if (e.target.closest('[data-px-zin]')) { kontrolKanvas?.zoomIn(); return; }
     if (e.target.closest('[data-px-zout]')) { kontrolKanvas?.zoomOut(); return; }
 
-    if (e.target.closest('#px-mini')) {
-      const sc = kontrolKanvas?.gantiSkalaMini() || 2;
-      const lbl = document.getElementById('px-mini-sc');
-      if (lbl) lbl.textContent = `${sc}×`;
+    if (e.target.closest('[data-px-mini-scale]')) {
+      kontrolKanvas?.gantiSkalaMini();
       return;
     }
 
@@ -1027,6 +1327,59 @@ export function pasangEventPiksel() {
       if (v) v.textContent = `${e.target.value}%`;
       return;
     }
+    /* Slider Fase 3: Simetri, Referensi, Shadow, HSB, Dither, Shading */
+    if (e.target.id === 'px-sim-x' || e.target.id === 'px-sim-y') {
+      if (e.target.id === 'px-sim-x') opsi.simetriX = Number(e.target.value);
+      else opsi.simetriY = Number(e.target.value);
+      const xy = document.getElementById('px-sim-xy');
+      if (xy && proyekAktif) {
+        const sx = Number.isFinite(opsi.simetriX) ? opsi.simetriX : proyekAktif.lebar / 2;
+        const sy = Number.isFinite(opsi.simetriY) ? opsi.simetriY : proyekAktif.tinggi / 2;
+        xy.textContent = `${sx}, ${sy}`;
+      }
+      kontrolKanvas?.segarkan();
+      return;
+    }
+    if (e.target.id === 'px-sim-seg') {
+      opsi.simetriSegmen = Number(e.target.value) || 6;
+      const v = document.getElementById('px-sim-seg-v');
+      if (v) v.textContent = String(opsi.simetriSegmen);
+      kontrolKanvas?.segarkan();
+      return;
+    }
+    if (e.target.id === 'px-ref-op') {
+      opsi.refOpacity = Number(e.target.value) || 45;
+      const v = document.getElementById('px-ref-op-v');
+      if (v) v.textContent = `${opsi.refOpacity}%`;
+      kontrolKanvas?.segarkan();
+      return;
+    }
+    if (e.target.id === 'px-sh-dx') {
+      const v = document.getElementById('px-shx-v');
+      if (v) v.textContent = e.target.value;
+      return;
+    }
+    if (e.target.id === 'px-sh-dy') {
+      const v = document.getElementById('px-shy-v');
+      if (v) v.textContent = e.target.value;
+      return;
+    }
+    if (e.target.id === 'px-hsb-h') { const v = document.getElementById('px-hsb-hv'); if (v) v.textContent = `${e.target.value}°`; return; }
+    if (e.target.id === 'px-hsb-s') { const v = document.getElementById('px-hsb-sv'); if (v) v.textContent = `${e.target.value}%`; return; }
+    if (e.target.id === 'px-hsb-b') { const v = document.getElementById('px-hsb-bv'); if (v) v.textContent = `${e.target.value}%`; return; }
+
+    if (e.target.matches('[data-px-dither-dens]')) {
+      opsi.ditherDensitas = Number(e.target.value) || 50;
+      const b = e.target.parentElement?.querySelector('b');
+      if (b) b.textContent = `${opsi.ditherDensitas}%`;
+      return;
+    }
+    if (e.target.matches('[data-px-sh-kek]')) {
+      opsi.shadingKekuatan = Number(e.target.value) || 14;
+      const b = e.target.parentElement?.querySelector('b');
+      if (b) b.textContent = `${opsi.shadingKekuatan}%`;
+      return;
+    }
     if (e.target.matches('[data-px-l-opacity]') && proyekAktif) {
       const l = proyekAktif.layer[proyekAktif.layerAktif];
       if (!l) return;
@@ -1093,6 +1446,29 @@ export function pasangEventPiksel() {
     const root = document.getElementById('px-root');
     if (!root || !root.contains(e.target)) return;
 
+    if (e.target.matches('[data-px-dither-pola]')) {
+      opsi.ditherPola = e.target.value;
+      return;
+    }
+    if (e.target.matches('[data-px-ref-file]')) {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const url = URL.createObjectURL(f);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        refImgCache = img;
+        opsi.refTampil = true;
+        kontrolKanvas?.setGambarReferensi(img);
+        const topBtn = root.querySelector('[data-px-modal="tampilan"]');
+        if (topBtn) topBtn.classList.add('on');
+        if (modalAktif === 'tampilan') segarkanModalDom();
+        toast(tr('Gambar referensi dimuat'));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); toast(tr('Gagal memuat gambar referensi')); };
+      img.src = url;
+      return;
+    }
     if (e.target.matches('[data-px-l-blend]') && proyekAktif) {
       const blendBaru = e.target.value;
       jalankanAksiStruktur(p => {
@@ -1121,7 +1497,7 @@ export function pasangEventPiksel() {
     }
   });
 
-  /* Pintasan keyboard standar Aseprite (Desktop — Fase 1 + Fase 2) */
+  /* Pintasan keyboard standar Aseprite (Desktop — Fase 1 + Fase 2 + Fase 3) */
   window.addEventListener('keydown', e => {
     const root = document.getElementById('px-root');
     if (!root || !proyekAktif || !document.body.contains(root)) return;
@@ -1146,7 +1522,6 @@ export function pasangEventPiksel() {
       if (riwayat.redo(proyekAktif)) { kontrolKanvas?.segarkan(); segarkanDockDom(); segarkanTombolRiwayat(); segarkanInfoDimensi(); jadwalSimpan(); }
       return;
     }
-    /* Pintasan Seleksi & Clipboard Fase 2 */
     if (mod && k === 'a') { e.preventDefault(); kontrolKanvas?.pilihSemua(); return; }
     if (mod && k === 'd') { e.preventDefault(); kontrolKanvas?.batalSeleksi(); return; }
     if (mod && e.shiftKey && k === 'i') { e.preventDefault(); kontrolKanvas?.inversiSeleksi(); return; }
@@ -1155,7 +1530,6 @@ export function pasangEventPiksel() {
     if (mod && k === 'v') { e.preventDefault(); if (kontrolKanvas?.tempelClipboard()) toast(tr('Ditempel — seret untuk atur posisi')); return; }
     if (mod || e.altKey) return;
 
-    /* Nudge 1px (Shift = 8px) dengan tombol panah */
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault();
       const step = e.shiftKey ? 8 : 1;
@@ -1184,6 +1558,7 @@ export function pasangEventPiksel() {
       b: 'pensil', e: 'hapus', l: 'garis', u: 'persegi', o: 'elips', p: 'poligon',
       g: 'ember', i: 'pipet', r: 'ganti-warna', h: 'tangan',
       m: 'sel-kotak', c: 'sel-elips', q: 'sel-lasso', w: 'sel-wand',
+      d: 'dither', j: 'grad-dither', s: 'shading', k: 'stamp',
     };
     if (mapAlat[k]) {
       opsi.alat = mapAlat[k];

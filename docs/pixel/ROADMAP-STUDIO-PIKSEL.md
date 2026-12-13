@@ -25,13 +25,13 @@ Studio Pixel Art offline-first bergaya modern khas Hara (*Zen Canvas First*) yan
 
 ---
 
-## Fase 3 — Alat Artistik Advanced (Level Aseprite / Pixelorama) *(Direncanakan)*
+## Fase 3 — Alat Artistik Advanced (Level Aseprite / Pixelorama) *(Selesai)*
 
-- **Simetri Real-Time**: Horizontal, Vertikal, 4-Arah, Diagonal, & Radial/Mandala dengan sumbu yang bisa digeser.
-- **Dithering Brush & Gradient Dither**: Bayer 2×2 / 4×4 / 8×8, Checker, Ordered, & Noise.
-- **Shading Brush** (Lighten/Darken dengan Hue-Shift) & **Custom Stamp Brush** dari area seleksi.
-- **Efek 1-Ketuk**: Auto-Outline (4/8-arah, luar/dalam), Drop Shadow, Color Swap, Hue/Saturation/Brightness, Invert, & Desaturate.
-- **Tiled Mode 3×3 Real-Time** (*seamless pattern*), **Isometric Grid**, & **Reference Image Overlay**.
+- [x] `P3.1` **Simetri Real-Time**: Horizontal, Vertikal, 4-Arah, Diagonal, & Radial/Mandala (3–12 segmen) dengan sumbu X/Y yang dapat digeser bebas & garis panduan live (`docs/pixel/artistik.js`, `docs/pixel/kanvas-view.js`).
+- [x] `P3.2` **Dithering Brush & Gradient Dither**: Checker 2×2, Bayer 2×2 / 4×4 / 8×8, & Noise — kuas (`D`) dengan densitas 10–90% & gradien linear (`J`) 100% bebas blur.
+- [x] `P3.3` **Shading Brush & Custom Stamp Brush**: Kuas Shading (`S`, Bayangan/Sorotan + Auto Hue-Shift + guard anti double-shade per goresan) & Custom Stamp Brush (`K`) dari area seleksi/kanvas dengan pratinjau hantu.
+- [x] `P3.4` **Efek 1-Ketuk Pro**: Auto-Outline (4/8-arah, luar/dalam), Drop Shadow (`dx, dy`, opacity), Color Swap, Hue/Saturation/Brightness (HSB), Invert Warna, & Desaturate Rec.709 (menghormati seleksi & Undo Stack).
+- [x] `P3.5` **Mode Viewport Pro & Perbaikan Mobile**: Tiled Mode 3×3 Real-Time (*seamless wrap-around*), Isometric Grid 2:1, Reference Image Overlay (offline, opacity, depan/belakang), serta perbaikan layout mobile (rail alat penuh tanpa tertindih bottom nav, mini preview bebas distorsi/putus-putus + tombol tutup, modal scrollable).
 
 ---
 
