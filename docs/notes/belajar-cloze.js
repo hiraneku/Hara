@@ -3,14 +3,14 @@
      diekstrak menjadi kartu tutup-buka hafalan + bisa dikirim langsung ke Ruang Ujian SRS SM-2 (`state.ujian`).
    - Templat Cornell Notes 1-ketuk (kolom Kata Kunci/Pemicu 30% + Catatan Utama 70% + Ringkasan). */
 
-import { state, save } from '../core/store.js?v=20261213075940';
-import { esc } from '../core/dom.js?v=20261213075940';
-import { toast } from '../core/toast.js?v=20261213075940';
-import { t as tr } from '../core/i18n.js?v=20261213075940';
-import { makeBlock, makeNote, plainText, touch } from './note-model.js?v=20261213075940';
-import { openNote } from './model.js?v=20261213075940';
-import { buatRuang, tambahSoal, catatNilaiSoalSrs, buatSoal } from './ujian-murni.js?v=20261213075940';
-import { openPop, closeAll } from './menus/pop.js?v=20261213075940';
+import { state, save } from '../core/store.js?v=20261213083342';
+import { esc } from '../core/dom.js?v=20261213083342';
+import { toast } from '../core/toast.js?v=20261213083342';
+import { t as tr } from '../core/i18n.js?v=20261213083342';
+import { makeBlock, makeNote, plainText, touch } from './note-model.js?v=20261213083342';
+import { openNote } from './model.js?v=20261213083342';
+import { buatRuang, tambahSoal, catatNilaiSoalSrs, buatSoal } from './ujian-murni.js?v=20261213083342';
+import { openPop, closeAll } from './menus/pop.js?v=20261213083342';
 
 const CLOZE_RE = /\{\{([^{}]+?)\}\}/g;
 
@@ -144,13 +144,13 @@ export function bukaLatihanCloze() {
 
     openPop(`<div class="rn-modal-box" style="max-width:500px;max-height:82vh;overflow:auto">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-        <h3 class="rn-modal-title" style="margin:0">🧠 ${esc(tr('Active Recall Cloze & Cornell'))}</h3>
+        <h3 class="rn-modal-title" style="margin:0"><svg class="ico-sm" aria-hidden="true"><use href="#i-brain"/></svg> ${esc(tr('Active Recall Cloze & Cornell'))}</h3>
         <button type="button" class="iconbtn" data-pop-close style="width:28px;height:28px"><svg class="ico"><use href="#i-x"/></svg></button>
       </div>
       ${isi}
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">
-        ${kartu.length && n ? `<button type="button" class="btn btn-pri" id="cl-srs-send" style="height:34px;font-size:12px">⚡ ${esc(tr('Kirim ke SRS SM-2 ({n} kartu)', { n: kartu.length }))}</button>` : ''}
-        <button type="button" class="btn btn-sec" id="cl-cornell" style="height:34px;font-size:12px">📝 ${esc(tr('Buat Cornell Notes baru'))}</button>
+        ${kartu.length && n ? `<button type="button" class="btn btn-pri" id="cl-srs-send" style="height:34px;font-size:12px"><svg class="ico-sm" aria-hidden="true"><use href="#i-bolt"/></svg> ${esc(tr('Kirim ke SRS SM-2 ({n} kartu)', { n: kartu.length }))}</button>` : ''}
+        <button type="button" class="btn btn-sec" id="cl-cornell" style="height:34px;font-size:12px"><svg class="ico-sm" aria-hidden="true"><use href="#i-note"/></svg> ${esc(tr('Buat Cornell Notes baru'))}</button>
       </div>
     </div>`);
 

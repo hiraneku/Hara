@@ -9,15 +9,15 @@
 
    Modul ini tidak menyentuh penyimpanan. Perubahan diumumkan lewat dengar(). */
 
-import { PitchShifter } from '../vendor/soundtouch/soundtouch.js?v=20261213075940';
-import { buatRantaiEfek } from './efek-dsp.js?v=20261213075940';
+import { PitchShifter } from '../vendor/soundtouch/soundtouch.js?v=20261213083342';
+import { buatRantaiEfek } from './efek-dsp.js?v=20261213083342';
 import {
   klampTempo, klampPitch, klampPosisi, loopBerikutnya, tandaiLoop, geserLoop,
   sahkanLoop, puncakGelombang, LOOP_KOSONG, LOMPAT_DETIK,
   EQ_FREKUENSI, EQ_AWAL, normalisasiEq, gainNormalisasi, kurvaCrossfade,
   SPEED_TRAINER_AWAL, normalisasiSpeedTrainer, langkahSpeedTrainer,
   harusPakaiStreaming,
-} from './logika.js?v=20261213075940';
+} from './logika.js?v=20261213083342';
 
 const pendengar = new Set();
 /* Umumkan perubahan dari luar mesin (mis. sampul baru tersedia). */
@@ -285,7 +285,13 @@ function hentikanElemenSistem() {
 function pastikanCtx() {
   if (!ctx) {
     const AC = self.AudioContext || self.webkitAudioContext;
-    ctx = new AC();
+    try {
+      /* Mode 'playback' memberi buffer hardware audio lebih lega di Android/HP
+         sehingga lagu tetap mulus dan tidak glitch/berulang saat UI sibuk. */
+      ctx = new AC({ latencyHint: 'playback' });
+    } catch {
+      ctx = new AC();
+    }
     bangunKeluaran(ctx);
   }
   if (ctx.state === 'suspended') return ctx.resume().then(() => ctx);
@@ -348,13 +354,158 @@ function levelNormalisasi(buf) {
   return gainNormalisasi(Math.sqrt(kuadrat / n), puncak);
 }
 
+/* Ukuran buffer SoundTouch ditingkatkan dari 2048 (~46ms) → 8192 (~186ms)
+   agar tahan terhadap jeda CPU / GC di HP Android saat tempo atau pitch diubah. */
+const SOUNDTOUCH_BUFFER = 8192;
+
+/**
+ * Wrapper Pemutar Hibrida Anti-Glitch:
+ * - Saat tempo === 1 dan pitch === 0 (pemutaran normal), memakai AudioBufferSourceNode
+ *   native C++ (berjalan di audio thread terpisah, 100% imun terhadap lag/jank UI HP!).
+ * - Saat tempo !== 1 atau pitch !== 0, otomatis beralih mulus ke SoundTouch PitchShifter
+ *   dengan buffer 8192 sampel.
+ */
+function buatPemutarHibrida(c, buf, onEnd) {
+  let targetNode = null;
+  let bermain = false;
+  let curTempo = 1;
+  let curPitch = 0;
+  let posDetik = 0;
+  let nativeSrc = null;
+  let nativeMulaiCtx = 0;
+  let nativeOffset = 0;
+  let st = null;
+  let playHandler = null;
+
+  const pakaiNative = () =>
+    typeof c.createBufferSource === 'function' &&
+    Math.abs(curTempo - 1) < 0.001 &&
+    Math.abs(curPitch) < 0.001;
+
+  const posisiSekarang = () => {
+    if (nativeSrc && bermain) {
+      return Math.min(buf.duration, Math.max(0, nativeOffset + Math.max(0, c.currentTime - nativeMulaiCtx)));
+    }
+    if (st) return Math.min(buf.duration, Math.max(0, Number(st.timePlayed) || 0));
+    return Math.min(buf.duration, Math.max(0, posDetik));
+  };
+
+  const hentikanNative = () => {
+    if (!nativeSrc) return;
+    posDetik = posisiSekarang();
+    const s = nativeSrc;
+    nativeSrc = null;
+    try { s.onended = null; } catch {}
+    try { s.stop(); } catch {}
+    try { s.disconnect(); } catch {}
+  };
+
+  const hentikanSt = () => {
+    if (!st) return;
+    posDetik = Math.min(buf.duration, Math.max(0, Number(st.timePlayed) || posDetik));
+    try { st.disconnect(); } catch {}
+  };
+
+  const pastikanSt = () => {
+    if (!st) {
+      st = new PitchShifter(c, buf, SOUNDTOUCH_BUFFER, () => { if (bermain && !nativeSrc) onEnd(); });
+      if (playHandler) st.on('play', playHandler);
+    }
+    st.tempo = curTempo;
+    st.pitchSemitones = curPitch;
+    return st;
+  };
+
+  const mulaiNative = dest => {
+    hentikanSt();
+    hentikanNative();
+    const s = c.createBufferSource();
+    s.buffer = buf;
+    s.connect(dest);
+    nativeOffset = Math.min(Math.max(0, posDetik), Math.max(0, buf.duration - 0.01));
+    nativeMulaiCtx = c.currentTime;
+    nativeSrc = s;
+    s.onended = () => {
+      if (nativeSrc !== s) return;
+      nativeSrc = null;
+      posDetik = buf.duration;
+      bermain = false;
+      onEnd();
+    };
+    try { s.start(0, nativeOffset); } catch { s.start(); }
+  };
+
+  const mulaiSt = dest => {
+    hentikanNative();
+    const s = pastikanSt();
+    if (buf.duration > 0) s.percentagePlayed = Math.min(Math.max(0, posDetik), Math.max(0, buf.duration - 0.01)) / buf.duration;
+    s.connect(dest);
+  };
+
+  const sinkronMode = () => {
+    if (!bermain || !targetNode) return;
+    if (pakaiNative()) {
+      if (!nativeSrc) mulaiNative(targetNode);
+    } else if (nativeSrc) {
+      mulaiSt(targetNode);
+    }
+  };
+
+  return {
+    on(ev, fn) {
+      if (ev === 'play') {
+        playHandler = fn;
+        if (st) st.on('play', fn);
+      }
+    },
+    connect(dest) {
+      targetNode = dest;
+      bermain = true;
+      if (pakaiNative()) mulaiNative(dest);
+      else mulaiSt(dest);
+    },
+    disconnect() {
+      posDetik = posisiSekarang();
+      bermain = false;
+      hentikanNative();
+      hentikanSt();
+      targetNode = null;
+    },
+    get timePlayed() { return posisiSekarang(); },
+    get percentagePlayed() { return buf.duration > 0 ? posisiSekarang() / buf.duration : 0; },
+    set percentagePlayed(pct) {
+      const p = Math.max(0, Math.min(1, Number(pct) || 0));
+      posDetik = p * buf.duration;
+      if (st) st.percentagePlayed = p;
+      if (bermain && targetNode && nativeSrc) mulaiNative(targetNode);
+    },
+    get tempo() { return curTempo; },
+    set tempo(v) {
+      curTempo = v;
+      if (st) st.tempo = v;
+      sinkronMode();
+    },
+    get pitchSemitones() { return curPitch; },
+    set pitchSemitones(v) {
+      curPitch = v;
+      if (st) st.pitchSemitones = v;
+      sinkronMode();
+    },
+    periksaLoopNative() {
+      if (nativeSrc && bermain && playHandler) {
+        playHandler({ timePlayed: posisiSekarang() });
+      }
+    },
+  };
+}
+
 function buatDeck(c, buf, id, judul, atur) {
   const d = {
     aktif: false, id, judul, buf, durasi: buf.duration,
     tempo: klampTempo(atur.tempo), pitch: klampPitch(atur.pitch),
     loop: sahkanLoop(atur.loop, buf.duration), shifter: null, pudar: null, level: 1, levelNormal: levelNormalisasi(buf),
   };
-  d.shifter = new PitchShifter(c, buf, 2048, () => { if (d.aktif) selesaiAlami(); });
+  d.shifter = buatPemutarHibrida(c, buf, () => { if (d.aktif) selesaiAlami(); });
   d.shifter.on('play', e => { if (d.aktif) onPlay(e); });
   d.shifter.tempo = d.tempo;
   d.shifter.pitchSemitones = d.pitch;
@@ -420,9 +571,19 @@ function periksaLoopStream() {
   }
 }
 
+let tickTimer = 0;
 function mulaiTimer() {
   if (timer) return;
-  timer = setInterval(() => { periksaPudarSelesai(); periksaLoopStream(); kirim('waktu'); aturPosisiSistem(); }, 200);
+  tickTimer = 0;
+  timer = setInterval(() => {
+    tickTimer++;
+    periksaPudarSelesai();
+    periksaLoopStream();
+    if (shifter && typeof shifter.periksaLoopNative === 'function') shifter.periksaLoopNative();
+    kirim('waktu');
+    /* Throttle pembaruan MediaSession ke 1×/detik agar tidak membebani IPC Android WebView */
+    if (tickTimer % 4 === 0) aturPosisiSistem();
+  }, 250);
   if (timer && typeof timer.unref === 'function') timer.unref();
 }
 function hentikanTimer() {

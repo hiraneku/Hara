@@ -3,12 +3,12 @@
    Mendukung navigasi keyboard (←/→/Space/Esc), swipe sentuh, Laser Pointer sentuh/mouse,
    & Catatan Pembicara (Speaker Notes dari blok quote/callout). */
 
-import { state } from '../core/store.js?v=20261213075940';
-import { esc } from '../core/dom.js?v=20261213075940';
-import { toast } from '../core/toast.js?v=20261213075940';
-import { t as tr } from '../core/i18n.js?v=20261213075940';
-import { terlihat } from './kunci.js?v=20261213075940';
-import { blockToHtml } from './note-model.js?v=20261213075940';
+import { state } from '../core/store.js?v=20261213083342';
+import { esc } from '../core/dom.js?v=20261213083342';
+import { toast } from '../core/toast.js?v=20261213083342';
+import { t as tr } from '../core/i18n.js?v=20261213083342';
+import { terlihat } from './kunci.js?v=20261213083342';
+import { blockToHtml } from './note-model.js?v=20261213083342';
 
 const stripHtml = s => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -81,8 +81,8 @@ export function bukaPresentasi(note = null) {
     ov.innerHTML = `<div class="pr-bar">
         <span class="pr-cnt">${idx + 1} / ${slides.length}</span>
         <div class="pr-tools">
-          <button type="button" class="chart-tab${laserOn ? ' on' : ''}" data-pr-laser>🔴 ${esc(tr('Laser'))}</button>
-          <button type="button" class="chart-tab${notesOn ? ' on' : ''}" data-pr-notes>🗒 ${esc(tr('Catatan pembicara'))}</button>
+        <button type="button" class="chart-tab${laserOn ? ' on' : ''}" data-pr-laser><svg class="ico-sm" aria-hidden="true"><use href="#i-record"/></svg> ${esc(tr('Laser'))}</button>
+        <button type="button" class="chart-tab${notesOn ? ' on' : ''}" data-pr-notes><svg class="ico-sm" aria-hidden="true"><use href="#i-note"/></svg> ${esc(tr('Catatan pembicara'))}</button>
           <button type="button" class="chart-tab" data-pr-close>✕ ${esc(tr('Keluar'))}</button>
         </div>
       </div>

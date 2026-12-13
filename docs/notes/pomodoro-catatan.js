@@ -3,14 +3,14 @@
    - Mencatat jam kerja aktual ke `note.sesiFokus = [{ at, menit, label }]`.
    - Terintegrasi dengan suara latar `ambience.js` & pil mini melayang saat berjalan. */
 
-import { state, save } from '../core/store.js?v=20261213075940';
-import { esc, stamp } from '../core/dom.js?v=20261213075940';
-import { toast } from '../core/toast.js?v=20261213075940';
-import { t as tr } from '../core/i18n.js?v=20261213075940';
-import { terlihat } from './kunci.js?v=20261213075940';
-import { touch } from './note-model.js?v=20261213075940';
-import { muatAmbience } from './lazy-loader.js?v=20261213075940';
-import { openPop } from './menus/pop.js?v=20261213075940';
+import { state, save } from '../core/store.js?v=20261213083342';
+import { esc, stamp } from '../core/dom.js?v=20261213083342';
+import { toast } from '../core/toast.js?v=20261213083342';
+import { t as tr } from '../core/i18n.js?v=20261213083342';
+import { terlihat } from './kunci.js?v=20261213083342';
+import { touch } from './note-model.js?v=20261213083342';
+import { muatAmbience } from './lazy-loader.js?v=20261213083342';
+import { openPop } from './menus/pop.js?v=20261213083342';
 
 export const PRESET_POMO = Object.freeze([
   { id: '25-5', label: '25 / 5', fokus: 25, rehat: 5 },
@@ -81,7 +81,7 @@ function perbaruiPil() {
     document.body.appendChild(sesi.pilEl);
   }
   if (sesi.pilEl) {
-    sesi.pilEl.textContent = `${sesi.fase === 'fokus' ? '🍅' : '☕'} ${fmtWaktu(sesi.sisaDetik)}`;
+    sesi.pilEl.innerHTML = `<svg class="ico-sm" aria-hidden="true"><use href="#${sesi.fase === 'fokus' ? 'i-clock' : 'i-coffee'}"/></svg> ${fmtWaktu(sesi.sisaDetik)}`;
   }
   const disp = document.getElementById('pm-disp');
   if (disp) disp.textContent = fmtWaktu(sesi.sisaDetik);
@@ -137,14 +137,14 @@ export function bukaPomodoroCatatan() {
 
     openPop(`<div class="rn-modal-box" style="max-width:480px;max-height:82vh;overflow:auto">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-        <h3 class="rn-modal-title" style="margin:0">🍅 ${esc(tr('Pomodoro & Deep Work'))}</h3>
+        <h3 class="rn-modal-title" style="margin:0"><svg class="ico-sm" aria-hidden="true"><use href="#i-clock"/></svg> ${esc(tr('Pomodoro & Deep Work'))}</h3>
         <button type="button" class="iconbtn" data-pop-close style="width:28px;height:28px"><svg class="ico"><use href="#i-x"/></svg></button>
       </div>
       <div class="pm-note-lbl">${esc(tr('Terikat pada'))}: <b>${esc(targetNote?.title || tr('Belum ada catatan aktif'))}</b></div>
 
       <div class="pm-presets">
         ${PRESET_POMO.map((p, i) => `<button type="button" class="chart-tab${sesi.presetIdx === i ? ' on' : ''}" data-pm-pre="${i}">${esc(p.label)}</button>`).join('')}
-        <button type="button" class="chart-tab" id="pm-amb">🎧 ${esc(tr('Suara latar'))}</button>
+        <button type="button" class="chart-tab" id="pm-amb"><svg class="ico-sm" aria-hidden="true"><use href="#i-headphones"/></svg> ${esc(tr('Suara latar'))}</button>
       </div>
 
       <div class="pm-clock">

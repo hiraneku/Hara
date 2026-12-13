@@ -10,8 +10,8 @@
 import {
   ambilCelAktif, buatPatchDiff, tulisKuas, titikGaris, filterPixelPerfect,
   titikPersegi, titikElips, titikPoligon, floodFill, gantiWarnaCel, komposisiFrame,
-} from './mesin.js?v=20261213075940';
-import { u32KeHex } from './warna.js?v=20261213075940';
+} from './mesin.js?v=20261213083342';
+import { u32KeHex } from './warna.js?v=20261213083342';
 
 export function buatKontrolKanvas({
   stageEl,

@@ -2396,3 +2396,9 @@
 @media (prefers-reduced-motion: reduce) {
   .ft-proyek-kartu, .ft-btn-ikon, .ft-btn-utama, .ft-preset-img-wrap { transition: none; }
 }
+
+/* Optimasi 60 FPS Studio Foto di HP Android */
+.ft-proyek-kartu { content-visibility: auto; contain-intrinsic-size: auto 180px; contain: layout style; }
+.ft-kanvas-panggung { will-change: transform; }
+.ft-kuas-preview, .ft-sel-box { will-change: transform, left, top; contain: layout style; }
+

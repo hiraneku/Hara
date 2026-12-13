@@ -6,17 +6,17 @@
    - Filter Ruang (termasuk sub-ruang), Filter #Tag, pencarian instan, & sorotan/filter Catatan Yatim.
    - Ketuk simpul menampilkan pratinjau mini + tombol Buka Catatan (ketuk ganda langsung buka). */
 
-import { state } from '../core/store.js?v=20261213075940';
-import { flush } from '../core/autosave.js?v=20261213075940';
-import { esc } from '../core/dom.js?v=20261213075940';
-import { t as tr } from '../core/i18n.js?v=20261213075940';
-import { terlihat } from './kunci.js?v=20261213075940';
-import { daftarRuang, turunanRuang } from './ruang.js?v=20261213075940';
-import { plainText, excerptOf } from './note-model.js?v=20261213075940';
-import { pisahTautan } from './wikilink.js?v=20261213075940';
-import { aliasCatatan } from './panels.js?v=20261213075940';
-import { vektorSemantikLokal, similaritasKosinus } from './ai-semantik.js?v=20261213075940';
-import { openNote } from './model.js?v=20261213075940';
+import { state } from '../core/store.js?v=20261213083342';
+import { flush } from '../core/autosave.js?v=20261213083342';
+import { esc } from '../core/dom.js?v=20261213083342';
+import { t as tr } from '../core/i18n.js?v=20261213083342';
+import { terlihat } from './kunci.js?v=20261213083342';
+import { daftarRuang, turunanRuang } from './ruang.js?v=20261213083342';
+import { plainText, excerptOf } from './note-model.js?v=20261213083342';
+import { pisahTautan } from './wikilink.js?v=20261213083342';
+import { aliasCatatan } from './panels.js?v=20261213083342';
+import { vektorSemantikLokal, similaritasKosinus } from './ai-semantik.js?v=20261213083342';
+import { openNote } from './model.js?v=20261213083342';
 
 function ekstrakWikilinkDariNote(n) {
   const hasil = [];
@@ -226,7 +226,7 @@ let sudahHangatGraf = false;
 function hangatSemantikGrafOtomatis() {
   if (sudahHangatGraf || typeof window === 'undefined') return;
   sudahHangatGraf = true;
-  import('../foto/ai-manajer.js?v=20261213075940').then(({ pastikanModelSiap }) => {
+  import('../foto/ai-manajer.js?v=20261213083342').then(({ pastikanModelSiap }) => {
     pastikanModelSiap('semantic-minilm').catch(() => {});
   }).catch(() => {});
 }
@@ -258,7 +258,7 @@ export function bukaGrafCerdas() {
 
   overlay.innerHTML = `<div class="sk-box">
     <div class="sk-top">
-      <div class="sk-judul">🕸 ${esc(tr('Peta Jaringan Catatan'))}</div>
+        <div class="sk-judul"><svg class="ico-sm" aria-hidden="true"><use href="#i-graph"/></svg> ${esc(tr('Peta Jaringan Catatan'))}</div>
       <button type="button" class="btn btn-sec" id="gf-tutup"><svg class="ico"><use href="#i-x"/></svg>${esc(tr('Tutup'))}</button>
     </div>
     <div class="gf-filter gf-filter-v2">

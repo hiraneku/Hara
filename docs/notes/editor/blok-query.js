@@ -4,8 +4,8 @@
    filter visual (sumber, #tag, ruang, properti kunci=nilai, status tugas, batas).
    Menghormati privasi catatan terkunci sepenuhnya. */
 
-import { esc } from '../../core/dom.js?v=20261213075940';
-import { t as tr } from '../../core/i18n.js?v=20261213075940';
+import { esc } from '../../core/dom.js?v=20261213083342';
+import { t as tr } from '../../core/i18n.js?v=20261213083342';
 
 const _ctx = {
   getState: () => null,
@@ -173,7 +173,7 @@ export function renderHasilQueryHtml(metaMentah, notes = null) {
     return `<div class="qry-empty">${esc(tr('Tidak ada hasil yang cocok dengan kriteria query ini.'))}</div>`;
   }
   const baris = items.map(it => `<button type="button" class="qry-item" data-qry-go="${esc(it.noteId)}" data-qry-bid="${esc(it.bid)}">
-    <span class="qry-ico">${it.jenis === 'tugas' ? (it.checked ? '☑' : '☐') : '📄'}</span>
+    <span class="qry-ico"><svg class="ico-sm" aria-hidden="true"><use href="#${it.jenis === 'tugas' ? (it.checked ? 'i-check-box' : 'i-check-box-empty') : 'i-note'}"/></svg></span>
     <span class="qry-main">
       <span class="qry-t">${esc(it.judul)}</span>
       ${it.sub ? `<span class="qry-s">${esc(it.sub)}</span>` : ''}
@@ -196,7 +196,7 @@ export function renderHtmlBlokQuery(metaMentah = {}, notes = null) {
   ].filter(Boolean).join(' · ');
 
   return `<div class="qry-hd" contenteditable="false">
-      <span class="qry-lbl" data-qry-lbl>⚡ ${esc(q.judul || labelDefault)}</span>
+      <span class="qry-lbl" data-qry-lbl><svg class="ico-sm" aria-hidden="true"><use href="#i-bolt"/></svg> ${esc(q.judul || labelDefault)}</span>
       ${ringkasFilter ? `<span class="qry-pill" data-qry-pill>${esc(ringkasFilter)}</span>` : `<span class="qry-pill" data-qry-pill hidden></span>`}
       <div class="qry-acts">
         <button type="button" class="chart-tab" data-qry-refresh>${esc(tr('Segarkan'))}</button>

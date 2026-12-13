@@ -3,11 +3,11 @@
    mengembangkan teks/templat dengan variabel dinamis ({{tanggal}}, {{jam}}, {{hari}}, {{judul}}).
    Snippet pribadi tersimpan 100% lokal di localStorage['hara.v1.snippets']. */
 
-import { state } from '../core/store.js?v=20261213075940';
-import { esc } from '../core/dom.js?v=20261213075940';
-import { toast } from '../core/toast.js?v=20261213075940';
-import { t as tr } from '../core/i18n.js?v=20261213075940';
-import { openPop } from './menus/pop.js?v=20261213075940';
+import { state } from '../core/store.js?v=20261213083342';
+import { esc } from '../core/dom.js?v=20261213083342';
+import { toast } from '../core/toast.js?v=20261213083342';
+import { t as tr } from '../core/i18n.js?v=20261213083342';
+import { openPop } from './menus/pop.js?v=20261213083342';
 
 const KEY_SNIP = 'hara.v1.snippets';
 
@@ -115,7 +115,7 @@ export function bukaManajerSnippet() {
 
     openPop(`<div class="rn-modal-box" style="max-width:480px;max-height:80vh;overflow:auto">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-        <h3 class="rn-modal-title" style="margin:0">⚡ ${esc(tr('Text Expander & Snippet'))}</h3>
+        <h3 class="rn-modal-title" style="margin:0"><svg class="ico-sm" aria-hidden="true"><use href="#i-bolt"/></svg> ${esc(tr('Text Expander & Snippet'))}</h3>
         <button type="button" class="iconbtn" data-pop-close style="width:28px;height:28px"><svg class="ico"><use href="#i-x"/></svg></button>
       </div>
       <p style="font-size:12px;color:var(--muted);margin:6px 0 10px">${esc(tr('Ketik pemicu diawali titik koma (mis. ;tgl) lalu tekan Spasi di editor. Variabel: {{tanggal}}, {{jam}}, {{hari}}, {{judul}}.'))}</p>

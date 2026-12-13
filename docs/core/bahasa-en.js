@@ -3764,4 +3764,13 @@ export const EN = {
   "Palet .gpl diekspor": ".gpl palette exported",
   "Berkas palet tidak valid": "Invalid palette file",
   "{n} warna diimpor ke palet kustom": "{n} colors imported to custom palette",
+  "Gagal mengunduh": "Download failed",
+  "Coba Lagi": "Retry",
+  "Periksa koneksi internet": "Check internet connection",
+  "Gagal mengunduh model": "Failed to download model",
+  "AI Foto Malam (Zero-DCE++)": "AI Night Photo (Zero-DCE++)",
+  "AI Restorasi Wajah (GFPGAN v1.4)": "AI Face Restoration (GFPGAN v1.4)",
+  "AI Gaya Ilustrasi & Line Art": "AI Illustration & Line Art Style",
+  "AI OCR Dokumen Pro (TrOCR)": "AI Document OCR Pro (TrOCR)",
+  "AI Pemisah Vokal & Instrumen (HTDemucs)": "AI Vocal & Stem Splitter (HTDemucs)",
 };

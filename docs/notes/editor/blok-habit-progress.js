@@ -3,8 +3,8 @@
    - Habit Tracker: daftar kebiasaan dengan heatmap 7/14/28 hari, streak counter otomatis, & % konsistensi.
    - Progress Bar: bilah progres interaktif (judul, nilai, target, satuan, tombol -/+1/+10, atau mode otomatis to-do). */
 
-import { esc } from '../../core/dom.js?v=20261213075940';
-import { t as tr } from '../../core/i18n.js?v=20261213075940';
+import { esc } from '../../core/dom.js?v=20261213083342';
+import { t as tr } from '../../core/i18n.js?v=20261213083342';
 
 export function tanggalIsoOffset(offsetHari = 0, acuan = new Date()) {
   const d = new Date(acuan.getFullYear(), acuan.getMonth(), acuan.getDate() + offsetHari);
@@ -86,7 +86,7 @@ export function renderHtmlBlokHabit(metaMentah = {}) {
   const baris = perItem.map((it, idx) => `<div class="hb-row" data-hb-idx="${idx}">
     <div class="hb-name-col">
       <input type="text" class="hb-name" data-hb-nama="${idx}" value="${esc(it.nama)}" aria-label="${esc(tr('Nama kebiasaan'))}">
-      <span class="hb-stat">🔥 ${it.streak} · ${it.persen}%</span>
+      <span class="hb-stat"><svg class="ico-sm" aria-hidden="true"><use href="#i-flame"/></svg> ${it.streak} · ${it.persen}%</span>
     </div>
     <div class="hb-days hb-days-${h.hari}">
       ${hariList.map(tgl => {
@@ -99,7 +99,7 @@ export function renderHtmlBlokHabit(metaMentah = {}) {
 
   return `<div class="hb-hd" contenteditable="false">
     <input type="text" class="hb-title" data-hb-judul value="${esc(h.judul)}" aria-label="${esc(tr('Judul pelacak'))}">
-    <span class="hb-badge">${persenTotal}% · 🔥 ${streakMaks}</span>
+      <span class="hb-badge">${persenTotal}% · <svg class="ico-sm" aria-hidden="true"><use href="#i-flame"/></svg> ${streakMaks}</span>
     <div class="hb-acts">
       ${[7, 14, 28].map(n => `<button type="button" class="chart-tab${h.hari === n ? ' on' : ''}" data-hb-hari="${n}">${n}h</button>`).join('')}
       <button type="button" class="chart-tab" data-hb-add>+ ${esc(tr('Tambah'))}</button>

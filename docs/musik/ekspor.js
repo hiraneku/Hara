@@ -4,12 +4,12 @@
      -> 10 pita peaking -> kompresor (node yang sama dengan pemutar) -> tulis berkas.
    Efek bisa dimatikan; bila mati, suara asli dipakai tanpa penguatan. */
 
-import * as S from './simpan.js?v=20261213075940';
-import * as E from './eq.js?v=20261213075940';
-import { VOLUME } from './mesin.js?v=20261213075940';
-import { SAMPEL_HZ, namaEkspor } from './ekspor-dsp.js?v=20261213075940';
-import { EQ_FREKUENSI } from './logika.js?v=20261213075940';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261213075940';
+import * as S from './simpan.js?v=20261213083342';
+import * as E from './eq.js?v=20261213083342';
+import { VOLUME } from './mesin.js?v=20261213083342';
+import { SAMPEL_HZ, namaEkspor } from './ekspor-dsp.js?v=20261213083342';
+import { EQ_FREKUENSI } from './logika.js?v=20261213083342';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261213083342';
 
 export const KBPS_PILIHAN = [128, 192, 320];
 export const FORMAT_PILIHAN = ['wav', 'mp3'];
@@ -20,7 +20,7 @@ const menunggu = new Map();
 
 function dapatkanPekerja() {
   if (pekerja) return pekerja;
-  pekerja = new Worker(new URL('./ekspor-pekerja.js?v=20261213075940', import.meta.url));
+  pekerja = new Worker(new URL('./ekspor-pekerja.js?v=20261213083342', import.meta.url));
   pekerja.onmessage = (e) => {
     const m = menunggu.get(e.data.id);
     if (!m) return;

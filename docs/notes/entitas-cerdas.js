@@ -7,18 +7,18 @@
    - URL https:// -> buka / salin
    - Kode resi & nomor referensi (INV-..., JNE/SPX/JNT/ID...) -> salin 1-ketuk */
 
-import { state } from '../core/store.js?v=20261213075940';
-import { esc } from '../core/dom.js?v=20261213075940';
-import { toast } from '../core/toast.js?v=20261213075940';
-import { t as tr } from '../core/i18n.js?v=20261213075940';
-import { plainText, makeBlock, blockToHtml } from './note-model.js?v=20261213075940';
-import { parseAngkaPintar, formatHasilCalc } from './editor/blok-calc.js?v=20261213075940';
-import { tautanAman } from './url-aman.js?v=20261213075940';
-import { openPop, closeAll, pop } from './menus/pop.js?v=20261213075940';
-import { docEl } from './editor/caret.js?v=20261213075940';
-import { snap } from './editor/history.js?v=20261213075940';
-import { refresh } from './editor/cleanup.js?v=20261213075940';
-import { pastikanKolomAkhir } from './editor/blocks.js?v=20261213075940';
+import { state } from '../core/store.js?v=20261213083342';
+import { esc } from '../core/dom.js?v=20261213083342';
+import { toast } from '../core/toast.js?v=20261213083342';
+import { t as tr } from '../core/i18n.js?v=20261213083342';
+import { plainText, makeBlock, blockToHtml } from './note-model.js?v=20261213083342';
+import { parseAngkaPintar, formatHasilCalc } from './editor/blok-calc.js?v=20261213083342';
+import { tautanAman } from './url-aman.js?v=20261213083342';
+import { openPop, closeAll, pop } from './menus/pop.js?v=20261213083342';
+import { docEl } from './editor/caret.js?v=20261213083342';
+import { snap } from './editor/history.js?v=20261213083342';
+import { refresh } from './editor/cleanup.js?v=20261213083342';
+import { pastikanKolomAkhir } from './editor/blocks.js?v=20261213083342';
 
 const BULAN_MAP = {
   jan: 1, januari: 1, january: 1,
@@ -211,6 +211,7 @@ export function bukaPanelEntitasCatatan(note = null) {
   </div>`;
 
   let body = '';
+  const ic = id => `<svg class="ico-sm" aria-hidden="true"><use href="#${id}"/></svg>`;
   if (!ent.jumlahTotal) {
     body = `<div class="empty" style="padding:24px 12px">
       <h3>${esc(tr('Belum ada entitas terdeteksi'))}</h3>
@@ -218,7 +219,7 @@ export function bukaPanelEntitasCatatan(note = null) {
     </div>`;
   } else {
     if (ent.tanggal.length) {
-      body += seksi(tr('Tanggal & Jadwal ({n})', { n: ent.tanggal.length }), '📅', ent.tanggal.map((t, i) => `
+      body += seksi(tr('Tanggal & Jadwal ({n})', { n: ent.tanggal.length }), ic('i-cal'), ent.tanggal.map((t, i) => `
         <div class="ent-row">
           <div class="ent-val"><b>${esc(t.teks)}</b><small>${esc(t.iso)}${t.jam ? ` · ${esc(t.jam)}` : ''}</small></div>
           <button type="button" class="ent-btn ent-btn-pri" data-ent-tugas="${i}">+ ${esc(tr('Jadikan Tugas'))}</button>
@@ -228,7 +229,7 @@ export function bukaPanelEntitasCatatan(note = null) {
       body += seksi(
         tr('Nominal Uang ({n})', { n: ent.nominal.length }) +
         (ent.totalNominalIdr > 0 ? ` · ${tr('Total')} ${formatHasilCalc(ent.totalNominalIdr, { unit: 'Rp', uang: true })}` : ''),
-        '💰',
+        ic('i-coin'),
         ent.nominal.map(u => `
           <div class="ent-row">
             <div class="ent-val"><b>${esc(u.tampilan)}</b><small>${esc(u.teks)}</small></div>
@@ -238,7 +239,7 @@ export function bukaPanelEntitasCatatan(note = null) {
       );
     }
     if (ent.email.length) {
-      body += seksi(tr('Email ({n})', { n: ent.email.length }), '✉', ent.email.map(e => `
+      body += seksi(tr('Email ({n})', { n: ent.email.length }), ic('i-mail'), ent.email.map(e => `
         <div class="ent-row">
           <div class="ent-val"><b>${esc(e.nilai)}</b></div>
           <div class="ent-acts">
@@ -248,7 +249,7 @@ export function bukaPanelEntitasCatatan(note = null) {
         </div>`).join(''));
     }
     if (ent.telepon.length) {
-      body += seksi(tr('Telepon ({n})', { n: ent.telepon.length }), '📞', ent.telepon.map(p => `
+      body += seksi(tr('Telepon ({n})', { n: ent.telepon.length }), ic('i-phone'), ent.telepon.map(p => `
         <div class="ent-row">
           <div class="ent-val"><b>${esc(p.teks)}</b></div>
           <div class="ent-acts">
@@ -258,7 +259,7 @@ export function bukaPanelEntitasCatatan(note = null) {
         </div>`).join(''));
     }
     if (ent.url.length) {
-      body += seksi(tr('Tautan ({n})', { n: ent.url.length }), '🔗', ent.url.map(u => `
+      body += seksi(tr('Tautan ({n})', { n: ent.url.length }), ic('i-link'), ent.url.map(u => `
         <div class="ent-row">
           <div class="ent-val"><b>${esc(u.teks)}</b><small>${esc(u.nilai.slice(0, 48))}</small></div>
           <div class="ent-acts">
@@ -268,7 +269,7 @@ export function bukaPanelEntitasCatatan(note = null) {
         </div>`).join(''));
     }
     if (ent.resi.length) {
-      body += seksi(tr('Kode Resi & Referensi ({n})', { n: ent.resi.length }), '📦', ent.resi.map(r => `
+      body += seksi(tr('Kode Resi & Referensi ({n})', { n: ent.resi.length }), ic('i-package'), ent.resi.map(r => `
         <div class="ent-row">
           <div class="ent-val"><b>${esc(r.nilai)}</b></div>
           <button type="button" class="ent-btn" data-ent-copy="${esc(r.nilai)}">${esc(tr('Salin'))}</button>
@@ -278,7 +279,7 @@ export function bukaPanelEntitasCatatan(note = null) {
 
   const html = `<div class="ent-wrap">
     <div class="qc-hd">
-      <div class="qc-t">✦ ${esc(tr('Entitas Cerdas'))}</div>
+      <div class="qc-t">${ic('i-sparkle')} ${esc(tr('Entitas Cerdas'))}</div>
       <span class="rag-badge">${esc(tr('{n} terdeteksi', { n: ent.jumlahTotal }))}</span>
     </div>
     ${body}

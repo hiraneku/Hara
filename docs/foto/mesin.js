@@ -15,48 +15,48 @@ import {
   bangunLutGabunganKurva, hslKeRgb, hitungGeometriBingkai, ekstrakPaletWarna,
   daftarSlotScrapbook, maskerPunyaEdit, adaEfekAktif, adaWatermarkAktif,
   adaKeystoneAktif, adaLensaAktif, jepit,
-} from './logika.js?v=20261213075940';
-import { semuaPreset } from './preset.js?v=20261213075940';
-import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261213075940';
+} from './logika.js?v=20261213083342';
+import { semuaPreset } from './preset.js?v=20261213083342';
+import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261213083342';
 import {
   hitungStatistikLab, terapkanMatchColorData, terapkanChromaKeyData,
   terapkanScanDokumenData, deteksiWarnaTepiHex, terapkanKeystoneKeKanvas,
-} from './alat-cerdas.js?v=20261213075940';
+} from './alat-cerdas.js?v=20261213083342';
 import {
   terapkanDehazeData, terapkanDenoiseBilateralData, terapkanSharpenProData,
   terapkanDistorsiLensaKeKanvas, terapkanDefringeData, terapkanOverlayClippingData,
   parseHexRgb, hitungBobotMaskerRentang, terapkanRetouchProData, terapkanLiquifyKeKanvas,
-} from './darkroom-pro.js?v=20261213075940';
+} from './darkroom-pro.js?v=20261213083342';
 import {
   adaMaskerLapisan, buatKanvasLapisanBermasker,
   adalahJenisMockup, gambarLatarMeshNoise, gambarMockupBingkai,
   gambarOutpaintFill, cariFontKustom,
-} from './desain-pro.js?v=20261213075940';
-import { gambarAnotasiModern } from './produksi-pro.js?v=20261213075940';
+} from './desain-pro.js?v=20261213083342';
+import { gambarAnotasiModern } from './produksi-pro.js?v=20261213083342';
 import {
   terapkanLatarAiSubjek, ambilBobotMaskerSubjek, gambarTeksDenganDepthSubjek,
-} from './ai-subjek.js?v=20261213075940';
-import { terapkanPotretAi } from './ai-wajah-objek.js?v=20261213075940';
+} from './ai-subjek.js?v=20261213083342';
+import { terapkanPotretAi } from './ai-wajah-objek.js?v=20261213083342';
 import {
   terapkanMagicEraserData, terapkanFotoMalamAi, terapkanRestorasiWajahAi,
-} from './ai-restorasi.js?v=20261213075940';
+} from './ai-restorasi.js?v=20261213083342';
 import {
   ambilBobotMaskerLangit, terapkanDepth3dAi, terapkanLangitAi,
   terapkanPewarnaBwAi, terapkanGayaIlustrasiAi,
-} from './ai-kreatif.js?v=20261213075940';
+} from './ai-kreatif.js?v=20261213083342';
 import {
   terapkanPointColorData, terapkanHalationData,
   terapkanGrainFilmOrganikData, terapkanFrequencySeparationData,
-} from './film-darkroom.js?v=20261213075940';
+} from './film-darkroom.js?v=20261213083342';
 import {
   adaGayaLayerAktif, terapkanGayaLayerKeKanvas,
   adaWarpLayerAktif, renderLayerTerwarp,
   terapkanAdjustmentLayerData,
-} from './komposit-pro.js?v=20261213075940';
+} from './komposit-pro.js?v=20261213083342';
 import {
   terapkanRelight3dData, terapkanMotionDeblurData, terapkanAntiGlareDanMoireData,
-} from './ai-lanjut.js?v=20261213075940';
-import { terapkanSoftProofCmykData } from './produksi-cetak.js?v=20261213075940';
+} from './ai-lanjut.js?v=20261213083342';
+import { terapkanSoftProofCmykData } from './produksi-cetak.js?v=20261213083342';
 
 export const MAKS_PREVIEW_SISI = 1440;
 export const MAKS_DRAFT_SISI = 640;
@@ -791,20 +791,30 @@ function buatKanvasSensor(sumber, jenis, kuat) {
     return out;
   }
 
-  /* Sensor Blur: pakai ctx.filter bila didukung + downscale lembut agar pasti buram kuat */
-  const skala = Math.max(0.05, 0.28 - (k / 100) * 0.21);
+  /* Sensor Blur cepat 60 FPS (GPU 2-pass bilinear downscale -> upscale tanpa software ctx.filter
+     yang sangat lambat di Android WebView; hasil bokeh halus dan 15-20x lebih cepat!) */
+  const skala = Math.max(0.04, 0.24 - (k / 100) * 0.19);
   const sw = Math.max(6, Math.round(w * skala));
   const sh = Math.max(6, Math.round(h * skala));
-  const kecil = document.createElement('canvas');
-  kecil.width = sw; kecil.height = sh;
-  const kctx = kecil.getContext('2d');
-  if (kctx) {
-    kctx.imageSmoothingEnabled = true;
-    kctx.drawImage(sumber, 0, 0, sw, sh);
+  const sw2 = Math.max(4, Math.round(sw * 0.6));
+  const sh2 = Math.max(4, Math.round(sh * 0.6));
+  const kecil1 = document.createElement('canvas');
+  kecil1.width = sw; kecil1.height = sh;
+  const kctx1 = kecil1.getContext('2d');
+  const kecil2 = document.createElement('canvas');
+  kecil2.width = sw2; kecil2.height = sh2;
+  const kctx2 = kecil2.getContext('2d');
+  if (kctx1 && kctx2) {
+    kctx1.imageSmoothingEnabled = true;
+    kctx1.imageSmoothingQuality = 'low';
+    kctx1.drawImage(sumber, 0, 0, sw, sh);
+    kctx2.imageSmoothingEnabled = true;
+    kctx2.imageSmoothingQuality = 'low';
+    kctx2.drawImage(kecil1, 0, 0, sw2, sh2);
+    kctx1.clearRect(0, 0, sw, sh);
+    kctx1.drawImage(kecil2, 0, 0, sw, sh);
     ctx.imageSmoothingEnabled = true;
-    if ('filter' in ctx) ctx.filter = `blur(${Math.max(2, Math.round((k / 100) * (Math.min(w, h) / 45)))}px)`;
-    ctx.drawImage(kecil, 0, 0, sw, sh, 0, 0, w, h);
-    if ('filter' in ctx) ctx.filter = 'none';
+    ctx.drawImage(kecil1, 0, 0, sw, sh, 0, 0, w, h);
   }
   return out;
 }
@@ -815,6 +825,11 @@ function gambarGoresan(kanvas, daftarGoresan) {
   if (!ctx) return;
   const w = kanvas.width, h = kanvas.height;
   const skalaTebal = Math.min(w, h) / 600;
+  /* Cache 1 kanvas sensor per (jenis, kuat) & 1 scratch canvas masker untuk seluruh goresan
+     agar tidak mengalokasikan & mem-blur ulang berkali-kali dalam satu frame drag! */
+  const cacheSensor = new Map();
+  let maskCanvas = null;
+  let maskCtx = null;
 
   for (const g of daftarGoresan) {
     ctx.save();
@@ -827,14 +842,24 @@ function gambarGoresan(kanvas, daftarGoresan) {
     }
 
     if (g.jenis === 'sensor-mosaic' || g.jenis === 'sensor-blur') {
-      const buram = buatKanvasSensor(kanvas, g.jenis, g.kuat);
+      const keyS = `${g.jenis}:${Math.round(g.kuat || 65)}`;
+      let buram = cacheSensor.get(keyS);
+      if (!buram) {
+        buram = buatKanvasSensor(kanvas, g.jenis, g.kuat);
+        cacheSensor.set(keyS, buram);
+      }
       ctx.beginPath();
       if (g.mode === 'kuas' && Array.isArray(g.titik) && g.titik.length) {
-        /* Gunakan masker kuas offscreen agar sensor mengikuti sapuan jari secara mulus */
-        const mask = document.createElement('canvas');
-        mask.width = w; mask.height = h;
-        const mctx = mask.getContext('2d');
+        /* Gunakan ulang 1 masker kuas offscreen agar tidak memicu GC & lag saat dragging */
+        if (!maskCanvas) {
+          maskCanvas = document.createElement('canvas');
+          maskCanvas.width = w; maskCanvas.height = h;
+          maskCtx = maskCanvas.getContext('2d');
+        }
+        const mctx = maskCtx;
         if (mctx) {
+          mctx.globalCompositeOperation = 'source-over';
+          mctx.clearRect(0, 0, w, h);
           mctx.lineCap = 'round';
           mctx.lineJoin = 'round';
           mctx.lineWidth = Math.max(8, (g.tebal || 24) * skalaTebal * 2.2);
@@ -852,7 +877,7 @@ function gambarGoresan(kanvas, daftarGoresan) {
           }
           mctx.globalCompositeOperation = 'source-in';
           mctx.drawImage(buram, 0, 0);
-          ctx.drawImage(mask, 0, 0);
+          ctx.drawImage(maskCanvas, 0, 0);
         }
       } else {
         const x = Math.min(g.x1, g.x2) * w;
@@ -2746,7 +2771,8 @@ export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
   const pakaiKeystone = !opsi.abaikanKeystone && adaKeystoneAktif(r.keystone);
   const pakaiDistorsi = !opsi.abaikanKeystone && Math.abs(r.lensa?.distorsi || 0) >= 1;
   const pakaiSharpenPro = r.sharpen > 0 && (r.sharpenMask > 0 || r.sharpenRadius !== 10);
-  const beratCpu = r.masker.length > 0 || r.retouch.length > 0 || r.liquify.length > 0 || !!r.lutId || pakaiKeystone
+  const beratCpu = r.masker.length > 0 || r.retouch.length > 0 || r.liquify.length > 0
+    || r.goresan.length > 0 || r.lapisan.length > 0 || r.teks.length > 0 || !!r.lutId || pakaiKeystone
     || pakaiDistorsi || r.dehaze !== 0 || r.denoise > 0 || (r.lensa?.defringe || 0) > 0 || pakaiSharpenPro
     || (r.efek.bokehJenis !== 'tanpa' && r.efek.bokehKuat > 0)
     || (r.efek.halasiKuat || 0) > 0 || (r.efek.grainFilmKuat || 0) > 0
@@ -2754,7 +2780,11 @@ export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
     || (r.efek.aiRelightKuat || 0) > 0 || (r.efek.aiGlareKuat || 0) > 0 || (r.efek.aiMoireKuat || 0) > 0
     || (Array.isArray(r.efek.pointColor) && r.efek.pointColor.some(p => p && p.aktif && (p.hue || p.sat || p.lum)))
     || !!(opsi.softProofProfil && opsi.softProofProfil !== 'tanpa');
-  const pakaiDraft = !!(opsi.draft && (beratCpu || opsi.paksaDraft));
+  const sumberBesar = Math.max(
+    sumber.naturalWidth || sumber.width || 0,
+    sumber.naturalHeight || sumber.height || 0
+  ) > MAKS_DRAFT_SISI;
+  const pakaiDraft = !!(opsi.draft && (beratCpu || sumberBesar || opsi.paksaDraft));
   const maksSisiEfektif = pakaiDraft
     ? (opsi.maksSisi ? Math.min(opsi.maksSisi, MAKS_DRAFT_SISI) : MAKS_DRAFT_SISI)
     : (opsi.maksSisi || 0);

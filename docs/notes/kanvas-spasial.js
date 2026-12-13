@@ -4,16 +4,16 @@
      langsung ke state.notes + tombol Buka), & Label Grup.
    - Panah penghubung Bézier berlabel antar kartu, banyak papan kanvas, & Ekspor SVG offline. */
 
-import { state } from '../core/store.js?v=20261213075940';
-import { flush } from '../core/autosave.js?v=20261213075940';
-import { esc } from '../core/dom.js?v=20261213075940';
-import { toast } from '../core/toast.js?v=20261213075940';
-import { t as tr } from '../core/i18n.js?v=20261213075940';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261213075940';
-import { terlihat } from './kunci.js?v=20261213075940';
-import { excerptOf } from './note-model.js?v=20261213075940';
-import { openNote } from './model.js?v=20261213075940';
-import { inputSheet } from './sheet.js?v=20261213075940';
+import { state } from '../core/store.js?v=20261213083342';
+import { flush } from '../core/autosave.js?v=20261213083342';
+import { esc } from '../core/dom.js?v=20261213083342';
+import { toast } from '../core/toast.js?v=20261213083342';
+import { t as tr } from '../core/i18n.js?v=20261213083342';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261213083342';
+import { terlihat } from './kunci.js?v=20261213083342';
+import { excerptOf } from './note-model.js?v=20261213083342';
+import { openNote } from './model.js?v=20261213083342';
+import { inputSheet } from './sheet.js?v=20261213083342';
 
 const KEY_KANVAS = 'hara.v1.kanvas';
 
@@ -176,7 +176,7 @@ export function bukaKanvasSpasial() {
   overlay.innerHTML = `<div class="sk-box">
     <div class="sk-top">
       <div class="sk-judul" style="display:flex;align-items:center;gap:8px;flex:1;min-width:0">
-        <span>🧩</span>
+        <span><svg class="ico-sm" aria-hidden="true"><use href="#i-grid-canvas"/></svg></span>
         <select class="in" id="cv-pilih" style="max-width:190px;height:32px;padding:0 8px"></select>
         <button type="button" class="sk-tool" id="cv-papan-baru" title="${esc(tr('Buat papan baru'))}">+</button>
       </div>
@@ -255,7 +255,7 @@ export function bukaKanvasSpasial() {
         const cup = ada ? excerptOf(n, 92) : tr('Catatan tidak ditemukan / terkunci');
         return `<div class="cv-card cv-card-note${isSrc ? ' linking' : ''}" data-cv-card="${esc(k.id)}" style="left:${k.x}px;top:${k.y}px;width:${k.w}px">
           <div class="cv-card-hd" data-cv-drag="${esc(k.id)}">
-            <span>📄 ${esc(tr('Catatan'))}</span>
+            <span><svg class="ico-sm" aria-hidden="true"><use href="#i-note"/></svg> ${esc(tr('Catatan'))}</span>
             <div class="cv-card-acts">
               ${ada ? `<button type="button" class="cv-mini" data-cv-open="${esc(n.id)}">${esc(tr('Buka'))}</button>` : ''}
               <button type="button" class="cv-mini" data-cv-del="${esc(k.id)}" aria-label="${esc(tr('Hapus'))}">×</button>
@@ -271,7 +271,7 @@ export function bukaKanvasSpasial() {
         <div class="cv-card-hd" data-cv-drag="${esc(k.id)}">
           <span>⋮⋮</span>
           <div class="cv-card-acts">
-            <button type="button" class="cv-mini" data-cv-col="${esc(k.id)}" title="${esc(tr('Ganti warna'))}">🎨</button>
+            <button type="button" class="cv-mini" data-cv-col="${esc(k.id)}" title="${esc(tr('Ganti warna'))}"><svg class="ico-sm" aria-hidden="true"><use href="#i-palette"/></svg></button>
             <button type="button" class="cv-mini" data-cv-del="${esc(k.id)}" aria-label="${esc(tr('Hapus'))}">×</button>
           </div>
         </div>

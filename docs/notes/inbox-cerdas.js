@@ -3,15 +3,15 @@
    - Mode Triage Inbox 1-ketuk: Pindah ke Ruang, Gabung ke Catatan yang Ada,
      Jadikan Tugas di Catatan, Buka Penuh, atau Selesai (keluarkan dari Inbox). */
 
-import { state, save } from '../core/store.js?v=20261213075940';
-import { esc } from '../core/dom.js?v=20261213075940';
-import { toast } from '../core/toast.js?v=20261213075940';
-import { t as tr } from '../core/i18n.js?v=20261213075940';
-import { makeNote, makeBlock, excerptOf, touch } from './note-model.js?v=20261213075940';
-import { terlihat } from './kunci.js?v=20261213075940';
-import { daftarRuang, pindahkanCatatanKeRuang } from './ruang.js?v=20261213075940';
-import { openPop, closeAll, pop } from './menus/pop.js?v=20261213075940';
-import { tautanAman } from './url-aman.js?v=20261213075940';
+import { state, save } from '../core/store.js?v=20261213083342';
+import { esc } from '../core/dom.js?v=20261213083342';
+import { toast } from '../core/toast.js?v=20261213083342';
+import { t as tr } from '../core/i18n.js?v=20261213083342';
+import { makeNote, makeBlock, excerptOf, touch } from './note-model.js?v=20261213083342';
+import { terlihat } from './kunci.js?v=20261213083342';
+import { daftarRuang, pindahkanCatatanKeRuang } from './ruang.js?v=20261213083342';
+import { openPop, closeAll, pop } from './menus/pop.js?v=20261213083342';
+import { tautanAman } from './url-aman.js?v=20261213083342';
 
 export const TAG_INBOX = 'inbox';
 
@@ -117,7 +117,7 @@ export function triageSelesai(noteId) {
 }
 
 function segarkanDaftarJikaAktif() {
-  import('./views/list.js?v=20261213075940').then(m => {
+  import('./views/list.js?v=20261213083342').then(m => {
     const body = document.getElementById('notes-body');
     if (body && m.segarkanDaftarNotes) m.segarkanDaftarNotes();
   }).catch(() => {});
@@ -128,7 +128,7 @@ export function bukaTangkapCepat() {
   let jenis = 'catatan';
   const html = `<div class="qc-wrap">
     <div class="qc-hd">
-      <div class="qc-t">⚡ ${esc(tr('Tangkap Cepat ke Inbox'))}</div>
+      <div class="qc-t"><svg class="ico-sm" aria-hidden="true"><use href="#i-bolt"/></svg> ${esc(tr('Tangkap Cepat ke Inbox'))}</div>
       <div class="qc-tabs">
         <button type="button" class="qc-tab on" data-qc-j="catatan">${esc(tr('Catatan'))}</button>
         <button type="button" class="qc-tab" data-qc-j="todo">${esc(tr('Tugas'))}</button>
@@ -193,18 +193,18 @@ export function bukaTriageInbox() {
 
     if (!items.length) {
       return `<div class="qc-wrap">
-        <div class="qc-hd"><div class="qc-t">📥 ${esc(tr('Inbox Catatan'))}</div></div>
+        <div class="qc-hd"><div class="qc-t"><svg class="ico-sm" aria-hidden="true"><use href="#i-inbox"/></svg> ${esc(tr('Inbox Catatan'))}</div></div>
         <div class="empty" style="padding:26px 12px">
           <h3>${esc(tr('Inbox bersih!'))}</h3>
           <p>${esc(tr('Semua catatan tangkap cepat sudah dirapikan.'))}</p>
-          <button type="button" class="btn btn-pri" data-tr-baru>⚡ ${esc(tr('Tangkap Cepat'))}</button>
+          <button type="button" class="btn btn-pri" data-tr-baru><svg class="ico-sm" aria-hidden="true"><use href="#i-bolt"/></svg> ${esc(tr('Tangkap Cepat'))}</button>
         </div>
       </div>`;
     }
 
     return `<div class="qc-wrap">
       <div class="qc-hd">
-        <div class="qc-t">📥 ${esc(tr('Triage Inbox ({n})', { n: items.length }))}</div>
+        <div class="qc-t"><svg class="ico-sm" aria-hidden="true"><use href="#i-inbox"/></svg> ${esc(tr('Triage Inbox ({n})', { n: items.length }))}</div>
         <button type="button" class="btn btn-sec" data-tr-baru style="padding:5px 10px;font-size:12px">+ ${esc(tr('Tangkap'))}</button>
       </div>
       <div class="tr-list">${items.map(n => `<div class="tr-card" data-tr-id="${esc(n.id)}">
@@ -238,7 +238,7 @@ export function bukaTriageInbox() {
       if (bBuka) {
         const id = bBuka.dataset.trBuka;
         closeAll();
-        import('./model.js?v=20261213075940').then(({ openNote }) => openNote(id));
+        import('./model.js?v=20261213083342').then(({ openNote }) => openNote(id));
         return;
       }
       const bSelesai = e.target.closest?.('[data-tr-selesai]');

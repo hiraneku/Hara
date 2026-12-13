@@ -4,7 +4,8 @@
    - Disimpan permanen di IndexedDB terpisah (`hara-ai-models`) agar aman saat pembaruan OTA & 100% offline setelah unduhan pertama.
    - Manajemen RAM Android: maksimal 1 sesi inferensi ONNX aktif; otomatis dilepas (`release`) saat berpindah model. */
 
-import { t as tr } from '../core/i18n.js?v=20261213075940';
+import { t as tr } from '../core/i18n.js?v=20261213083342';
+import { toast as toastGlobal } from '../core/toast.js?v=20261213083342';
 
 const DB_NAMA = 'hara-ai-models';
 const DB_VERSI = 1;
@@ -34,8 +35,9 @@ export const KATALOG_AI_MODEL = Object.freeze([
     perkiraanMb: 44,
     inputSize: 1024,
     urls: [
-      'https://huggingface.co/briaai/RMBG-1.4/resolve/main/onnx/model_quantized.onnx',
-      'https://hf-mirror.com/briaai/RMBG-1.4/resolve/main/onnx/model_quantized.onnx',
+      'https://huggingface.co/JCTN/RMBG-1.4/resolve/main/onnx/model_quantized.onnx?download=true',
+      'https://hf-mirror.com/JCTN/RMBG-1.4/resolve/main/onnx/model_quantized.onnx?download=true',
+      'https://huggingface.co/briaai/RMBG-1.4/resolve/main/onnx/model_quantized.onnx?download=true',
     ],
   },
   {
@@ -45,11 +47,12 @@ export const KATALOG_AI_MODEL = Object.freeze([
     nama: 'AI Wajah & Potret Multi-Bagian',
     singkat: 'Wajah AI',
     deskripsi: 'Auto Sensor Wajah, Soft Skin khusus kulit, Terangkan Wajah, Auto Red-Eye, & ganti warna rambut.',
-    perkiraanMb: 12,
+    perkiraanMb: 89,
     inputSize: 512,
     urls: [
-      'https://huggingface.co/onnx-community/face-parsing/resolve/main/onnx/model_quantized.onnx',
-      'https://hf-mirror.com/onnx-community/face-parsing/resolve/main/onnx/model_quantized.onnx',
+      'https://huggingface.co/Xenova/face-parsing/resolve/main/onnx/model_quantized.onnx?download=true',
+      'https://hf-mirror.com/Xenova/face-parsing/resolve/main/onnx/model_quantized.onnx?download=true',
+      'https://huggingface.co/kasimtmc/plyg-models/resolve/main/face_detection_yunet_2023mar.onnx?download=true',
     ],
   },
   {
@@ -59,11 +62,11 @@ export const KATALOG_AI_MODEL = Object.freeze([
     nama: 'AI Deteksi Objek & Smart Crop',
     singkat: 'Objek AI',
     deskripsi: 'Kenali posisi subjek utama untuk Auto Smart Crop 1:1, 4:5, 9:16, 16:9 tanpa memotong objek.',
-    perkiraanMb: 6,
+    perkiraanMb: 10,
     inputSize: 320,
     urls: [
-      'https://huggingface.co/Xenova/yolov8n/resolve/main/onnx/model_quantized.onnx',
-      'https://hf-mirror.com/Xenova/yolov8n/resolve/main/onnx/model_quantized.onnx',
+      'https://huggingface.co/Xenova/yolos-tiny/resolve/main/onnx/model_quantized.onnx?download=true',
+      'https://hf-mirror.com/Xenova/yolos-tiny/resolve/main/onnx/model_quantized.onnx?download=true',
     ],
   },
   {
@@ -73,25 +76,26 @@ export const KATALOG_AI_MODEL = Object.freeze([
     nama: 'AI Magic Eraser (LaMa Inpainting)',
     singkat: 'Magic Eraser',
     deskripsi: 'Hapus objek mengganggu (orang, tiang, kabel, watermark) dan isi ulang latar secara cerdas.',
-    perkiraanMb: 38,
+    perkiraanMb: 198,
     inputSize: 512,
     urls: [
-      'https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx',
-      'https://hf-mirror.com/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx',
+      'https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx?download=true',
+      'https://huggingface.co/kasimtmc/plyg-models/resolve/main/big_lama.onnx?download=true',
+      'https://hf-mirror.com/kasimtmc/plyg-models/resolve/main/big_lama.onnx?download=true',
     ],
   },
   {
     id: 'lowlight-dce',
     batch: 3,
     siap: true,
-    nama: 'AI Foto Malam (Zero-DCE)',
+    nama: 'AI Foto Malam (Zero-DCE++)',
     singkat: 'Malam AI',
     deskripsi: 'Terangkan foto malam super gelap tanpa merusak warna atau menimbulkan noise kasar.',
-    perkiraanMb: 2,
+    perkiraanMb: 1,
     inputSize: 512,
     urls: [
-      'https://huggingface.co/onnx-community/Zero-DCE/resolve/main/onnx/model_quantized.onnx',
-      'https://hf-mirror.com/onnx-community/Zero-DCE/resolve/main/onnx/model_quantized.onnx',
+      'https://huggingface.co/Hawkynt/photomanager-models/resolve/main/zero-dce-pp.onnx?download=true',
+      'https://hf-mirror.com/Hawkynt/photomanager-models/resolve/main/zero-dce-pp.onnx?download=true',
     ],
   },
   {
@@ -101,25 +105,27 @@ export const KATALOG_AI_MODEL = Object.freeze([
     nama: 'AI Upscaler 2×–4× (Super-Resolution)',
     singkat: 'Upscaler AI',
     deskripsi: 'Perbesar dan pertajam foto buram, foto lawas, atau screenshot pecah hingga 2×–4×.',
-    perkiraanMb: 12,
+    perkiraanMb: 5,
     inputSize: 256,
     urls: [
-      'https://huggingface.co/Xenova/swin2SR-classical-sr-x2-64/resolve/main/onnx/model_quantized.onnx',
-      'https://hf-mirror.com/Xenova/swin2SR-classical-sr-x2-64/resolve/main/onnx/model_quantized.onnx',
+      'https://huggingface.co/kasimtmc/plyg-models/resolve/main/realesr_general_x4v3.onnx?download=true',
+      'https://hf-mirror.com/kasimtmc/plyg-models/resolve/main/realesr_general_x4v3.onnx?download=true',
+      'https://huggingface.co/Xenova/swin2SR-classical-sr-x2-64/resolve/main/onnx/model_quantized.onnx?download=true',
     ],
   },
   {
     id: 'face-restore',
     batch: 3,
     siap: true,
-    nama: 'AI Restorasi Wajah (GFPGAN Mini)',
+    nama: 'AI Restorasi Wajah (GFPGAN v1.4)',
     singkat: 'Restorasi Wajah',
     deskripsi: 'Pulihkan ketajaman mata, tekstur kulit, dan detail wajah pada foto lama atau buram.',
-    perkiraanMb: 36,
+    perkiraanMb: 85,
     inputSize: 512,
     urls: [
-      'https://huggingface.co/facefusion/models-3.0.0/resolve/main/gfpgan_1.4.onnx',
-      'https://hf-mirror.com/facefusion/models-3.0.0/resolve/main/gfpgan_1.4.onnx',
+      'https://huggingface.co/momoapps/optimix-models/resolve/main/gfpgan-v1.4-int8.onnx?download=true',
+      'https://huggingface.co/cgb/photo-restore-onnx/resolve/main/gfpgan_v1.4_fp16.onnx?download=true',
+      'https://hf-mirror.com/momoapps/optimix-models/resolve/main/gfpgan-v1.4-int8.onnx?download=true',
     ],
   },
   {
@@ -132,8 +138,8 @@ export const KATALOG_AI_MODEL = Object.freeze([
     perkiraanMb: 25,
     inputSize: 518,
     urls: [
-      'https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_quantized.onnx',
-      'https://hf-mirror.com/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_quantized.onnx',
+      'https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_quantized.onnx?download=true',
+      'https://hf-mirror.com/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_quantized.onnx?download=true',
     ],
   },
   {
@@ -143,11 +149,12 @@ export const KATALOG_AI_MODEL = Object.freeze([
     nama: 'AI Select Sky & Ganti Langit',
     singkat: 'Langit AI',
     deskripsi: 'Deteksi langit otomatis di sela pohon/gedung untuk Masker Langit & Ganti Langit.',
-    perkiraanMb: 12,
+    perkiraanMb: 15,
     inputSize: 384,
     urls: [
-      'https://huggingface.co/onnx-community/sky-segmentation/resolve/main/onnx/model_quantized.onnx',
-      'https://hf-mirror.com/onnx-community/sky-segmentation/resolve/main/onnx/model_quantized.onnx',
+      'https://huggingface.co/Hawkynt/photomanager-models/resolve/main/sky-segmenter.onnx?download=true',
+      'https://hf-mirror.com/Hawkynt/photomanager-models/resolve/main/sky-segmenter.onnx?download=true',
+      'https://huggingface.co/JianyuanWang/skyseg/resolve/main/skyseg.onnx?download=true',
     ],
   },
   {
@@ -157,11 +164,12 @@ export const KATALOG_AI_MODEL = Object.freeze([
     nama: 'AI Pewarna Foto B&W (DDColor)',
     singkat: 'Warna B&W',
     deskripsi: 'Warnai ulang foto jadul hitam-putih menjadi berwarna alami 1-ketuk.',
-    perkiraanMb: 28,
+    perkiraanMb: 136,
     inputSize: 512,
     urls: [
-      'https://huggingface.co/onnx-community/ddcolor/resolve/main/onnx/model_quantized.onnx',
-      'https://hf-mirror.com/onnx-community/ddcolor/resolve/main/onnx/model_quantized.onnx',
+      'https://huggingface.co/cgb/photo-restore-onnx/resolve/main/ddcolor_tiny_fp16.onnx?download=true',
+      'https://huggingface.co/kasimtmc/plyg-models/resolve/main/ddcolor_tiny.onnx?download=true',
+      'https://hf-mirror.com/cgb/photo-restore-onnx/resolve/main/ddcolor_tiny_fp16.onnx?download=true',
     ],
   },
   {
@@ -169,14 +177,15 @@ export const KATALOG_AI_MODEL = Object.freeze([
     batch: 4,
     modul: 'foto',
     siap: true,
-    nama: 'AI Gaya Ilustrasi (AnimeGANv2)',
+    nama: 'AI Gaya Ilustrasi & Line Art',
     singkat: 'Gaya AI',
-    deskripsi: 'Ubah foto menjadi ilustrasi Anime, Ghibli, Sketsa Tinta, atau Lukisan Cat Minyak.',
-    perkiraanMb: 8,
+    deskripsi: 'Ubah foto menjadi ilustrasi Anime, Sketsa Tinta, atau Lukisan Artistik.',
+    perkiraanMb: 17,
     inputSize: 512,
     urls: [
-      'https://huggingface.co/onnx-community/animegan-v2/resolve/main/onnx/model_quantized.onnx',
-      'https://hf-mirror.com/onnx-community/animegan-v2/resolve/main/onnx/model_quantized.onnx',
+      'https://huggingface.co/kasimtmc/plyg-models/resolve/main/informative_drawings.onnx?download=true',
+      'https://hf-mirror.com/kasimtmc/plyg-models/resolve/main/informative_drawings.onnx?download=true',
+      'https://huggingface.co/kasimtmc/plyg-models/resolve/main/style_mosaic.onnx?download=true',
     ],
   },
   /* ── Bagian B: Mesin AI Lintas Modul Hara (Catatan & Musik) ── */
@@ -188,11 +197,12 @@ export const KATALOG_AI_MODEL = Object.freeze([
     nama: 'AI Transkripsi Suara (Whisper Tiny)',
     singkat: 'Suara -> Teks',
     deskripsi: 'Transkripsi rekaman memo suara di Catatan (ID/EN/JA) menjadi teks bertanda waktu 100% offline.',
-    perkiraanMb: 42,
+    perkiraanMb: 10,
     inputSize: 80,
     urls: [
-      'https://huggingface.co/onnx-community/whisper-tiny/resolve/main/onnx/encoder_model_quantized.onnx',
-      'https://hf-mirror.com/onnx-community/whisper-tiny/resolve/main/onnx/encoder_model_quantized.onnx',
+      'https://huggingface.co/onnx-community/whisper-tiny/resolve/main/onnx/encoder_model_quantized.onnx?download=true',
+      'https://huggingface.co/pshetye/onnx-community-whisper-tiny/resolve/main/onnx/encoder_model_quantized.onnx?download=true',
+      'https://hf-mirror.com/onnx-community/whisper-tiny/resolve/main/onnx/encoder_model_quantized.onnx?download=true',
     ],
   },
   {
@@ -203,11 +213,12 @@ export const KATALOG_AI_MODEL = Object.freeze([
     nama: 'AI Pencarian Makna (MiniLM Multibahasa)',
     singkat: 'Cari Makna',
     deskripsi: 'Pencarian catatan berdasarkan makna kalimat & rekomendasi Catatan Terkait otomatis.',
-    perkiraanMb: 23,
+    perkiraanMb: 118,
     inputSize: 384,
     urls: [
-      'https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/onnx/model_quantized.onnx',
-      'https://hf-mirror.com/Xenova/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/onnx/model_quantized.onnx',
+      'https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/onnx/model_quantized.onnx?download=true',
+      'https://huggingface.co/sunxanadu/paraphrase-multilingual-MiniLM-L12-v2-ONNX-web/resolve/main/onnx/model_quantized.onnx?download=true',
+      'https://hf-mirror.com/Xenova/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/onnx/model_quantized.onnx?download=true',
     ],
   },
   {
@@ -215,14 +226,14 @@ export const KATALOG_AI_MODEL = Object.freeze([
     batch: 5,
     modul: 'catatan',
     siap: true,
-    nama: 'AI OCR Dokumen Pro (PP-OCR / TrOCR)',
+    nama: 'AI OCR Dokumen Pro (TrOCR)',
     singkat: 'OCR Pro',
     deskripsi: 'Pelurusan otomatis, hapus bayangan struk/papan tulis, & pengenalan teks campuran ID/EN/JA.',
-    perkiraanMb: 18,
+    perkiraanMb: 23,
     inputSize: 640,
     urls: [
-      'https://huggingface.co/onnx-community/trocr-small-printed/resolve/main/onnx/encoder_model_quantized.onnx',
-      'https://hf-mirror.com/onnx-community/trocr-small-printed/resolve/main/onnx/encoder_model_quantized.onnx',
+      'https://huggingface.co/Xenova/trocr-small-printed/resolve/main/onnx/encoder_model_quantized.onnx?download=true',
+      'https://hf-mirror.com/Xenova/trocr-small-printed/resolve/main/onnx/encoder_model_quantized.onnx?download=true',
     ],
   },
   {
@@ -230,14 +241,15 @@ export const KATALOG_AI_MODEL = Object.freeze([
     batch: 5,
     modul: 'musik',
     siap: true,
-    nama: 'AI Pemisah Vokal & Instrumen (Demucs Mini)',
+    nama: 'AI Pemisah Vokal & Instrumen (HTDemucs)',
     singkat: 'Vokal/Karaoke',
     deskripsi: 'Pisahkan vokal & instrumen lagu di Pemutar Musik untuk mode Karaoke atau Acapella.',
-    perkiraanMb: 38,
+    perkiraanMb: 88,
     inputSize: 44100,
     urls: [
-      'https://huggingface.co/onnx-community/htdemucs-mini/resolve/main/onnx/model_quantized.onnx',
-      'https://hf-mirror.com/onnx-community/htdemucs-mini/resolve/main/onnx/model_quantized.onnx',
+      'https://huggingface.co/kickvn/htdemucs-onnx/resolve/main/htdemucs_fp16.onnx?download=true',
+      'https://hf-mirror.com/kickvn/htdemucs-onnx/resolve/main/htdemucs_fp16.onnx?download=true',
+      'https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/main/htdemucs_fp16weights.onnx?download=true',
     ],
   },
 ]);
@@ -426,14 +438,41 @@ export async function daftarStatusModel() {
 
 /* ── Unduh Streaming dengan Progres Real-Time ── */
 
-async function unduhBufferBerprogres(urls, onProgress, label = '') {
+function validasiBinerUnduhan(bytes, adalahJs = false) {
+  if (!bytes || bytes.byteLength < 1024) throw new Error('Berkas model tidak lengkap');
+  const head = new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(0, 64)).trim().toLowerCase();
+  if (head.startsWith('<!doctype') || head.startsWith('<html')) {
+    throw new Error('Server mengembalikan halaman HTML bukan berkas model');
+  }
+  if (!adalahJs && head.startsWith('version https://git-lfs')) {
+    throw new Error('Server hanya mengembalikan pointer LFS');
+  }
+}
+
+async function unduhBufferBerprogres(urls, onProgress, label = '', { adalahJs = false, signal = null } = {}) {
   if (typeof fetch !== 'function') throw new Error('Fetch tidak tersedia');
   let errTerakhir = null;
 
-  for (const url of urls) {
+  for (let idx = 0; idx < urls.length; idx++) {
+    const url = urls[idx];
+    if (signal?.aborted) throw new Error('Dibatalkan');
+    let connectTimer = 0;
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const onAbort = () => ctrl?.abort();
+    if (signal && ctrl) signal.addEventListener('abort', onAbort, { once: true });
+    if (ctrl) connectTimer = setTimeout(() => ctrl.abort(), 25000);
+
     try {
-      const res = await fetch(url, { mode: 'cors', credentials: 'omit' });
+      const res = await fetch(url, {
+        mode: 'cors',
+        credentials: 'omit',
+        redirect: 'follow',
+        signal: ctrl?.signal,
+      });
+      clearTimeout(connectTimer);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const ctype = (res.headers?.get?.('content-type') || '').toLowerCase();
+      if (ctype.includes('text/html')) throw new Error('Respons HTML tak terduga');
 
       const total = Number(res.headers?.get?.('content-length') || 0);
       if (res.body && typeof res.body.getReader === 'function') {
@@ -456,17 +495,21 @@ async function unduhBufferBerprogres(urls, onProgress, label = '') {
           gabung.set(p, off);
           off += p.byteLength;
         }
-        if (gabung.byteLength < 1024) throw new Error('Berkas model tidak lengkap');
+        validasiBinerUnduhan(gabung, adalahJs);
         onProgress?.({ fase: 'unduh', persen: 100, diterimaByte: diterima, totalByte: total || diterima, label });
         return gabung.buffer;
       }
 
       const buf = await res.arrayBuffer();
-      if (!buf || buf.byteLength < 1024) throw new Error('Berkas model kosong');
+      validasiBinerUnduhan(new Uint8Array(buf), adalahJs);
       onProgress?.({ fase: 'unduh', persen: 100, diterimaByte: buf.byteLength, totalByte: buf.byteLength, label });
       return buf;
     } catch (e) {
+      clearTimeout(connectTimer);
+      if (signal?.aborted) throw new Error('Unduhan dibatalkan');
       errTerakhir = e;
+    } finally {
+      if (signal && ctrl) signal.removeEventListener('abort', onAbort);
     }
   }
   throw errTerakhir || new Error('Gagal mengunduh berkas model');
@@ -477,7 +520,7 @@ async function unduhBufferBerprogres(urls, onProgress, label = '') {
  * - Sudah ada di IndexedDB -> langsung kembali (0 jaringan, 100% offline).
  * - Belum ada -> langsung otomatis mengunduh tanpa pop-up konfirmasi, simpan permanen ke IndexedDB.
  */
-export async function pastikanModelSiap(modelId, onProgress = null) {
+export async function pastikanModelSiap(modelId, onProgress = null, { signal = null } = {}) {
   const info = cariInfoModel(modelId);
   if (!info) throw new Error(`Model AI tidak dikenal: ${modelId}`);
 
@@ -493,7 +536,7 @@ export async function pastikanModelSiap(modelId, onProgress = null) {
 
   const tugas = (async () => {
     try {
-      const buf = await unduhBufferBerprogres(info.urls, onProgress, info.singkat);
+      const buf = await unduhBufferBerprogres(info.urls, onProgress, info.singkat, { signal });
       await simpanBerkasModel(modelId, buf, { sumber: 'unduh' });
       return buf;
     } finally {
@@ -533,7 +576,7 @@ export async function muatRuntimeOrt(onProgress = null) {
   } else {
     jsBuffer = await unduhBufferBerprogres(ORT_JS_URLS, p => {
       onProgress?.({ ...p, label: tr('Mesin AI') });
-    }, tr('Mesin AI'));
+    }, tr('Mesin AI'), { adalahJs: true });
     await simpanBerkasModel('__ort_runtime__', jsBuffer, { sumber: 'unduh' });
   }
 
@@ -600,7 +643,7 @@ export async function ambilAtauBuatSesiOnnx(modelId, onProgress = null) {
 
 /* ── Overlay Progres Ringan (Tanpa Konfirmasi) ── */
 
-export function buatOverlayProgresAi(judulAwal = '') {
+export function buatOverlayProgresAi(judulAwal = '', { onBatal = null } = {}) {
   if (typeof document === 'undefined') {
     return { perbarui() {}, tutup() {} };
   }
@@ -615,9 +658,17 @@ export function buatOverlayProgresAi(judulAwal = '') {
         <span class="ft-ai-prog-persen"></span>
       </div>
       <div class="ft-ai-prog-rel"><div class="ft-ai-prog-isi" style="width:12%"></div></div>
-      <div class="ft-ai-prog-sub"></div>
+      <div class="ft-ai-prog-baris" style="margin-top:6px">
+        <div class="ft-ai-prog-sub"></div>
+        ${typeof onBatal === 'function' ? `<button type="button" class="ft-chip" data-ft-ai-batal style="padding:2px 8px;font-size:11px">${tr('Batal')}</button>` : ''}
+      </div>
     </div>`;
   document.body.appendChild(el);
+  if (typeof onBatal === 'function') {
+    el.querySelector('[data-ft-ai-batal]')?.addEventListener('click', () => {
+      try { onBatal(); } catch {}
+    });
+  }
 
   const qJudul = el.querySelector('.ft-ai-prog-judul');
   const qPersen = el.querySelector('.ft-ai-prog-persen');
@@ -663,6 +714,8 @@ function esc(s) {
 
 export async function bukaDialogPusatAi({ onToast } = {}) {
   if (typeof document === 'undefined') return;
+  const beriToast = typeof onToast === 'function' ? onToast : toastGlobal;
+  const statusGagal = new Map();
   document.getElementById('ft-modal')?.remove();
 
   const overlay = document.createElement('div');
@@ -675,6 +728,7 @@ export async function bukaDialogPusatAi({ onToast } = {}) {
     const labelModul = { foto: 'Studio Foto', catatan: 'Catatan', musik: 'Musik' };
     const kartuHtml = st.item.map(m => {
       const modNama = labelModul[m.modul || 'foto'] || 'Studio Foto';
+      const errMsg = statusGagal.get(m.id);
       const lencana = m.tersimpan
         ? `<span class="ft-ai-badge ok">${tr('Offline')} · ${formatUkuranByte(m.ukuranByte)}</span>`
         : (m.siap
@@ -684,7 +738,7 @@ export async function bukaDialogPusatAi({ onToast } = {}) {
       const aksiHtml = m.siap
         ? (m.tersimpan
           ? `<button type="button" class="ft-chip" data-ft-ai-hapus="${esc(m.id)}">${tr('Hapus')}</button>`
-          : `<button type="button" class="ft-chip aktif" data-ft-ai-unduh="${esc(m.id)}">${tr('Unduh')}</button>
+          : `<button type="button" class="ft-chip aktif" data-ft-ai-unduh="${esc(m.id)}">${errMsg ? tr('Coba Lagi') : tr('Unduh')}</button>
              <button type="button" class="ft-chip" data-ft-ai-impor="${esc(m.id)}">${tr('Impor .onnx')}</button>`)
         : `<span class="ft-petunjuk">${tr('Segera hadir')}</span>`;
 
@@ -694,6 +748,7 @@ export async function bukaDialogPusatAi({ onToast } = {}) {
             <div>
               <div class="ft-ai-kartu-nama">${esc(tr(m.nama))} <small style="opacity:.65;font-weight:500">· ${esc(tr(modNama))}</small></div>
               <div class="ft-ai-kartu-desk">${esc(tr(m.deskripsi))}</div>
+              ${errMsg ? `<div class="ft-petunjuk" style="color:var(--ft-danger,#f87171);margin-top:4px">${esc(errMsg)}</div>` : ''}
             </div>
             ${lencana}
           </div>
@@ -705,7 +760,7 @@ export async function bukaDialogPusatAi({ onToast } = {}) {
       <div class="ft-modal ft-modal-lebar" role="dialog" aria-modal="true">
         <div class="ft-modal-kepala">
           <h3>${tr('Pusat Model AI Lokal')}</h3>
-          <button type="button" class="ft-modal-tutup" data-ft-ai-act="tutup" aria-label="${tr('Tutup')}">✕</button>
+          <button type="button" class="ft-modal-tutup" data-ft-ai-act="tutup" aria-label="${tr('Tutup')}"><svg class="ico"><use href="#i-x"/></svg></button>
         </div>
         <div class="ft-modal-isi">
           <div class="ft-ai-ringkas">
@@ -735,26 +790,32 @@ export async function bukaDialogPusatAi({ onToast } = {}) {
     }
     if (e.target.closest('[data-ft-ai-act="hapus-semua"]')) {
       await hapusSemuaModel();
-      onToast?.(tr('Semua cache model AI dibersihkan'));
+      statusGagal.clear();
+      beriToast(tr('Semua cache model AI dibersihkan'));
       await renderModal();
       return;
     }
     const btnHapus = e.target.closest('[data-ft-ai-hapus]');
     if (btnHapus) {
       await hapusBerkasModel(btnHapus.dataset.ftAiHapus);
-      onToast?.(tr('Model AI dihapus dari perangkat'));
+      statusGagal.delete(btnHapus.dataset.ftAiHapus);
+      beriToast(tr('Model AI dihapus dari perangkat'));
       await renderModal();
       return;
     }
     const btnUnduh = e.target.closest('[data-ft-ai-unduh]');
     if (btnUnduh) {
       const id = btnUnduh.dataset.ftAiUnduh;
-      const prog = buatOverlayProgresAi(tr('Mengunduh model AI'));
+      statusGagal.delete(id);
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const prog = buatOverlayProgresAi(tr('Mengunduh model AI'), { onBatal: () => ctrl?.abort() });
       try {
-        await pastikanModelSiap(id, p => prog.perbarui(p));
-        onToast?.(tr('Model AI siap dipakai offline'));
-      } catch {
-        onToast?.(tr('Gagal mengunduh model — periksa koneksi internet'));
+        await pastikanModelSiap(id, p => prog.perbarui(p), { signal: ctrl?.signal });
+        beriToast(tr('Model AI siap dipakai offline'));
+      } catch (err) {
+        const alasan = err?.message ? String(err.message) : tr('Periksa koneksi internet');
+        statusGagal.set(id, `${tr('Gagal mengunduh')}: ${alasan}`);
+        beriToast(`${tr('Gagal mengunduh model')} (${alasan})`);
       } finally {
         prog.tutup();
         await renderModal();
@@ -774,10 +835,11 @@ export async function bukaDialogPusatAi({ onToast } = {}) {
     const res = await imporBerkasOnnxLokal(targetImporId, inp.files[0]);
     inp.value = '';
     if (res.ok) {
-      onToast?.(`${tr('Model AI lokal tersimpan')} (${formatUkuranByte(res.ukuranByte)})`);
+      statusGagal.delete(targetImporId);
+      beriToast(`${tr('Model AI lokal tersimpan')} (${formatUkuranByte(res.ukuranByte)})`);
       await renderModal();
     } else {
-      onToast?.(tr(res.alasan || 'Gagal mengimpor model'));
+      beriToast(tr(res.alasan || 'Gagal mengimpor model'));
     }
   });
 }

@@ -3731,4 +3731,13 @@ export const JA = {
   "Palet .gpl diekspor": ".gplパレットをエクスポートしました",
   "Berkas palet tidak valid": "無効なパレットファイルです",
   "{n} warna diimpor ke palet kustom": "{n}色をカスタムパレットにインポートしました",
+  "Gagal mengunduh": "ダウンロードに失敗しました",
+  "Coba Lagi": "再試行",
+  "Periksa koneksi internet": "インターネット接続を確認してください",
+  "Gagal mengunduh model": "モデルのダウンロードに失敗しました",
+  "AI Foto Malam (Zero-DCE++)": "AI夜間補正（Zero-DCE++）",
+  "AI Restorasi Wajah (GFPGAN v1.4)": "AI顔復元（GFPGAN v1.4）",
+  "AI Gaya Ilustrasi & Line Art": "AIイラスト・線画スタイル",
+  "AI OCR Dokumen Pro (TrOCR)": "AI高精度文書OCR（TrOCR）",
+  "AI Pemisah Vokal & Instrumen (HTDemucs)": "AIボーカル・伴奏分離（HTDemucs）",
 };

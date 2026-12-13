@@ -7,17 +7,17 @@
    5. Saran Judul & #Tag Otomatis (memakai KLASTER_KONSEP semantik)
    6. Buat Flashcard / Kuis Hafalan otomatis dari definisi & sub-judul */
 
-import { state, save } from '../core/store.js?v=20261213075940';
-import { esc } from '../core/dom.js?v=20261213075940';
-import { toast } from '../core/toast.js?v=20261213075940';
-import { t as tr } from '../core/i18n.js?v=20261213075940';
-import { plainText, makeBlock, blockToHtml, touch } from './note-model.js?v=20261213075940';
-import { KLASTER_KONSEP, ekstrakToken } from './ai-semantik.js?v=20261213075940';
-import { openPop, closeAll, pop } from './menus/pop.js?v=20261213075940';
-import { docEl } from './editor/caret.js?v=20261213075940';
-import { snap } from './editor/history.js?v=20261213075940';
-import { refresh } from './editor/cleanup.js?v=20261213075940';
-import { pastikanKolomAkhir } from './editor/blocks.js?v=20261213075940';
+import { state, save } from '../core/store.js?v=20261213083342';
+import { esc } from '../core/dom.js?v=20261213083342';
+import { toast } from '../core/toast.js?v=20261213083342';
+import { t as tr } from '../core/i18n.js?v=20261213083342';
+import { plainText, makeBlock, blockToHtml, touch } from './note-model.js?v=20261213083342';
+import { KLASTER_KONSEP, ekstrakToken } from './ai-semantik.js?v=20261213083342';
+import { openPop, closeAll, pop } from './menus/pop.js?v=20261213083342';
+import { docEl } from './editor/caret.js?v=20261213083342';
+import { snap } from './editor/history.js?v=20261213083342';
+import { refresh } from './editor/cleanup.js?v=20261213083342';
+import { pastikanKolomAkhir } from './editor/blocks.js?v=20261213083342';
 
 const stripHtml = s => String(s || '')
   .replace(/<br\s*\/?>/gi, '\n')
@@ -235,18 +235,19 @@ export function bukaAsistenTulis() {
   const n = (state.notes || []).find(x => x.id === state.openId);
   if (!n) { toast(tr('Buka sebuah catatan terlebih dahulu')); return; }
 
+  const ic = id => `<svg class="ico-sm" aria-hidden="true"><use href="#${id}"/></svg>`;
   const aksiList = [
-    { id: 'tldr', ikon: '✦', nama: tr('Ringkas (TL;DR)'), ket: tr('Sisipkan kotak ringkasan inti di awal catatan') },
-    { id: 'notulen', ikon: '≣', nama: tr('Ubah jadi Poin & Notulen'), ket: tr('Pisahkan poin utama, keputusan, & tindak lanjut') },
-    { id: 'tugas', ikon: '☑', nama: tr('Ekstrak Tugas & Tenggat'), ket: tr('Ubah kalimat tindakan menjadi daftar tugas') },
-    { id: 'rapikan', ikon: '✎', nama: tr('Rapikan Ejaan & Struktur'), ket: tr('Perbaiki spasi, tanda baca, & kapitalisasi kalimat') },
-    { id: 'meta', ikon: '#', nama: tr('Saran Judul & Tag'), ket: tr('Usulkan judul ringkas & tag topik otomatis') },
-    { id: 'kuis', ikon: '🎴', nama: tr('Buat Kartu Hafalan / Kuis'), ket: tr('Ekstrak tanya-jawab otomatis sebagai blok lipat') },
+    { id: 'tldr', ikon: ic('i-sparkle'), nama: tr('Ringkas (TL;DR)'), ket: tr('Sisipkan kotak ringkasan inti di awal catatan') },
+    { id: 'notulen', ikon: ic('i-list'), nama: tr('Ubah jadi Poin & Notulen'), ket: tr('Pisahkan poin utama, keputusan, & tindak lanjut') },
+    { id: 'tugas', ikon: ic('i-check-box'), nama: tr('Ekstrak Tugas & Tenggat'), ket: tr('Ubah kalimat tindakan menjadi daftar tugas') },
+    { id: 'rapikan', ikon: ic('i-pen'), nama: tr('Rapikan Ejaan & Struktur'), ket: tr('Perbaiki spasi, tanda baca, & kapitalisasi kalimat') },
+    { id: 'meta', ikon: ic('i-hash'), nama: tr('Saran Judul & Tag'), ket: tr('Usulkan judul ringkas & tag topik otomatis') },
+    { id: 'kuis', ikon: ic('i-brain'), nama: tr('Buat Kartu Hafalan / Kuis'), ket: tr('Ekstrak tanya-jawab otomatis sebagai blok lipat') },
   ];
 
   const html = `<div class="aiw-wrap">
     <div class="aiw-hd">
-      <div class="aiw-t">✦ ${esc(tr('Asisten Penulisan Offline'))}</div>
+      <div class="aiw-t">${ic('i-sparkle')} ${esc(tr('Asisten Penulisan Offline'))}</div>
       <div class="aiw-sub">${esc(tr('Semua perubahan bisa dibatalkan lewat Undo.'))}</div>
     </div>
     <div class="aiw-grid">${aksiList.map(a => `<button type="button" class="aiw-btn" data-aiw="${a.id}">

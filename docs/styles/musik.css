@@ -446,3 +446,11 @@
 .mus-bahaya.on { background:#c0392b; color:#fff; border-color:#c0392b; }
 .mus-stream-pill { color:var(--mus-aksen); font-weight:600; }
 
+/* Optimasi 60 FPS untuk pustaka lagu panjang di HP Android */
+.mus-baris, .mus-kartu-lagu {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 60px;
+  contain: layout style;
+}
+
+

@@ -4,8 +4,8 @@
    - Patungan: hitung total, pajak/tip %, & biaya per orang secara instan.
    - Buku / Film: rating bintang interaktif (1–5), status, progres, & ulasan. */
 
-import { esc } from '../../core/dom.js?v=20261213075940';
-import { t as tr } from '../../core/i18n.js?v=20261213075940';
+import { esc } from '../../core/dom.js?v=20261213083342';
+import { t as tr } from '../../core/i18n.js?v=20261213083342';
 
 export const JENIS_KARTU = ['resep', 'patungan', 'buku', 'film'];
 
@@ -72,19 +72,20 @@ const fmtRp = n => 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
 
 export function renderHtmlBlokKartu(metaMentah = {}) {
   const k = normalMetaKartu(metaMentah);
+  const ic = id => `<svg class="ico-sm" aria-hidden="true"><use href="#${id}"/></svg>`;
   const tabs = [
-    ['resep', '🍳 ' + tr('Resep')],
-    ['patungan', '🧾 ' + tr('Patungan')],
-    ['buku', '📚 ' + tr('Buku')],
-    ['film', '🎬 ' + tr('Film')],
-  ].map(([j, lbl]) => `<button type="button" class="chart-tab${k.jenis === j ? ' on' : ''}" data-rc-jenis="${j}">${esc(lbl)}</button>`).join('');
+    ['resep', 'i-utensils', tr('Resep')],
+    ['patungan', 'i-receipt', tr('Patungan')],
+    ['buku', 'i-book', tr('Buku')],
+    ['film', 'i-film', tr('Film')],
+  ].map(([j, ico, lbl]) => `<button type="button" class="chart-tab${k.jenis === j ? ' on' : ''}" data-rc-jenis="${j}">${ic(ico)} ${esc(lbl)}</button>`).join('');
 
   let badan = '';
   if (k.jenis === 'resep') {
     const bahanSkala = skalakanBahan(k.bahan, k.porsiDasar, k.porsi);
     badan = `<div class="rc-meta-row">
-        <span class="rc-chip">⏱ <input type="text" class="rc-in-sm" data-rc-f="waktu" value="${esc(k.waktu)}" aria-label="${esc(tr('Waktu'))}"></span>
-        <span class="rc-chip">🍽 ${esc(tr('Porsi'))}:
+        <span class="rc-chip">${ic('i-clock')} <input type="text" class="rc-in-sm" data-rc-f="waktu" value="${esc(k.waktu)}" aria-label="${esc(tr('Waktu'))}"></span>
+        <span class="rc-chip">${ic('i-utensils')} ${esc(tr('Porsi'))}:
           <button type="button" class="rc-step" data-rc-porsi="-1">−</button>
           <b data-rc-porsi-val>${k.porsi}</b>
           <button type="button" class="rc-step" data-rc-porsi="1">+</button>
@@ -105,7 +106,7 @@ export function renderHtmlBlokKartu(metaMentah = {}) {
   } else if (k.jenis === 'patungan') {
     const h = hitungPatungan(k);
     badan = `<div class="rc-meta-row">
-        <label class="rc-chip">👥 ${esc(tr('Orang'))} <input type="number" class="rc-in-num" data-rc-f="orang" min="1" value="${k.orang}"></label>
+        <label class="rc-chip">${ic('i-users')} ${esc(tr('Orang'))} <input type="number" class="rc-in-num" data-rc-f="orang" min="1" value="${k.orang}"></label>
         <label class="rc-chip">% ${esc(tr('Pajak/Tip'))} <input type="number" class="rc-in-num" data-rc-f="pajak" min="0" max="100" value="${k.pajak}"></label>
       </div>
       <textarea class="in rc-ta" data-rc-f="tagihan" rows="3" placeholder="${esc(tr('Item: harga (per baris)'))}">${esc(k.tagihan)}</textarea>

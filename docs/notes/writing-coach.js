@@ -4,13 +4,13 @@
      rata-rata panjang kalimat, kalimat terlalu panjang (>25 kata), & keberagaman kosakata.
    - Komentar Margin: catatan pinggir tersimpan di `note.komentar` tanpa mengubah teks utama. */
 
-import { state, save } from '../core/store.js?v=20261213075940';
-import { esc } from '../core/dom.js?v=20261213075940';
+import { state, save } from '../core/store.js?v=20261213083342';
+import { esc } from '../core/dom.js?v=20261213083342';
 const uid = () => 'km_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-import { toast } from '../core/toast.js?v=20261213075940';
-import { t as tr } from '../core/i18n.js?v=20261213075940';
-import { plainText, touch } from './note-model.js?v=20261213075940';
-import { openPop } from './menus/pop.js?v=20261213075940';
+import { toast } from '../core/toast.js?v=20261213083342';
+import { t as tr } from '../core/i18n.js?v=20261213083342';
+import { plainText, touch } from './note-model.js?v=20261213083342';
+import { openPop } from './menus/pop.js?v=20261213083342';
 
 let _twAktif = false;
 let _twTerpasang = false;
@@ -122,7 +122,7 @@ export function bukaWritingCoach() {
 
     openPop(`<div class="rn-modal-box" style="max-width:500px;max-height:82vh;overflow:auto">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-        <h3 class="rn-modal-title" style="margin:0">✍️ ${esc(tr('Writing Coach & Komentar'))}</h3>
+        <h3 class="rn-modal-title" style="margin:0"><svg class="ico-sm" aria-hidden="true"><use href="#i-pen"/></svg> ${esc(tr('Writing Coach & Komentar'))}</h3>
         <button type="button" class="iconbtn" data-pop-close style="width:28px;height:28px"><svg class="ico"><use href="#i-x"/></svg></button>
       </div>
 
@@ -151,7 +151,7 @@ export function bukaWritingCoach() {
       </div>
 
       <div class="wc-km">
-        <h4>💬 ${esc(tr('Komentar margin'))} (${komentar.length})</h4>
+        <h4><svg class="ico-sm" aria-hidden="true"><use href="#i-chat"/></svg> ${esc(tr('Komentar margin'))} (${komentar.length})</h4>
         <div class="sn-form">
           <input type="text" class="in" id="wc-km-in" placeholder="${esc(tr('Tulis komentar tanpa mengubah teks catatan…'))}" style="flex:1">
           <button type="button" class="btn btn-pri" id="wc-km-add" style="height:36px;flex:none">${esc(tr('Tambah'))}</button>

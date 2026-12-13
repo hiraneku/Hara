@@ -3958,9 +3958,14 @@ body.typewriter-on #ed > div:focus-within,body.typewriter-on #ed > div:hover{opa
 /* C3.35 · Soundtrack Catatan */
 .st-bar{display:flex;align-items:center;gap:8px;padding:7px 11px;margin:0 0 10px;border-radius:12px;
   background:var(--sunken);border:1px solid var(--border);font-size:12.5px}
-.st-ico{font-size:15px}
+.st-ico{display:inline-flex;align-items:center;color:var(--accent)}
 .st-name{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .st-acts{display:flex;align-items:center;gap:5px;flex:none}
+.jc-mood-ic{display:inline-flex;align-items:center;justify-content:center}
+
+/* Optimasi 60 FPS untuk daftar catatan panjang & kartu */
+.srow, .ncard{content-visibility:auto;contain-intrinsic-size:auto 72px;contain:layout style}
+
 
 
 

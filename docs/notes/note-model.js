@@ -28,14 +28,14 @@
    reference, undo per-blok, dan sinkronisasi nanti bisa diandalkan. */
 
 /* ── jenis blok yang dikenal ── */
-import { t as tr } from '../core/i18n.js?v=20261213075940';
-import { ukuranTerbaca } from '../core/blobs.js?v=20261213075940';
-import { hitungTabel, lolosSaring, ambilKeadaanTabel, adalahRumus, ringkasanKolomTabel } from './tabel-rumus.js?v=20261213075940';
-import { adalahPdf } from './pdf/logika.js?v=20261213075940';
-import { tautanAman } from './url-aman.js?v=20261213075940';
-import { bersihKutipan, escHtml } from './tautan-murni.js?v=20261213075940';
-import { bersihkanHtmlBlok, PERLU_SARING } from './html-aman.js?v=20261213075940';
-import { plainTextBlokV3, blockV3ToHtml, bacaMetaBlokV3 } from './editor/blok-v3-model.js?v=20261213075940';
+import { t as tr } from '../core/i18n.js?v=20261213083342';
+import { ukuranTerbaca } from '../core/blobs.js?v=20261213083342';
+import { hitungTabel, lolosSaring, ambilKeadaanTabel, adalahRumus, ringkasanKolomTabel } from './tabel-rumus.js?v=20261213083342';
+import { adalahPdf } from './pdf/logika.js?v=20261213083342';
+import { tautanAman } from './url-aman.js?v=20261213083342';
+import { bersihKutipan, escHtml } from './tautan-murni.js?v=20261213083342';
+import { bersihkanHtmlBlok, PERLU_SARING } from './html-aman.js?v=20261213083342';
+import { plainTextBlokV3, blockV3ToHtml, bacaMetaBlokV3 } from './editor/blok-v3-model.js?v=20261213083342';
 
 export const BLOCK_TYPES = [
   'paragraph', 'heading', 'bullet', 'ordered-list', 'todo', 'quote', 'code',
@@ -474,7 +474,7 @@ function blockToHtmlMentah(b) {
       `<button type="button" data-tbl-act="add-col">+ ${tr('Kolom')}</button>` +
       `<button type="button" data-tbl-act="del-row">− ${tr('Baris')}</button>` +
       `<button type="button" data-tbl-act="del-col">− ${tr('Kolom')}</button>` +
-      `<button type="button" data-tbl-act="chart" title="${tr('Buat grafik dari tabel ini')}">📊 ${tr('Grafik')}</button>` +
+      `<button type="button" data-tbl-act="chart" title="${tr('Buat grafik dari tabel ini')}"><svg class="ico-sm" aria-hidden="true"><use href="#i-chart"/></svg> ${tr('Grafik')}</button>` +
       `<button type="button" data-tbl-act="del-table" class="tbl-danger" title="${tr('Hapus')}" aria-label="${tr('Hapus')}"><svg class="ico"><use href="#i-x"/></svg></button>` +
       `</div>` +
       tools +

@@ -2,8 +2,8 @@
    Modul murni bebas siklus impor (hanya core/dom.js & core/i18n.js).
    Sanitasi ketat menghapus <script>, <iframe>, <object>, <embed>, handler on*, & javascript: URL. */
 
-import { esc } from '../../core/dom.js?v=20261213075940';
-import { t as tr } from '../../core/i18n.js?v=20261213075940';
+import { esc } from '../../core/dom.js?v=20261213083342';
+import { t as tr } from '../../core/i18n.js?v=20261213083342';
 
 export const MODE_SANDBOX = ['preview', 'json', 'diff'];
 
@@ -102,7 +102,7 @@ export function renderHtmlBlokSandbox(metaMentah = {}) {
   ].map(([m, l]) => `<button type="button" class="chart-tab${s.mode === m ? ' on' : ''}" data-sb-mode="${m}">${esc(l)}</button>`).join('');
 
   return `<div class="sb-hd" contenteditable="false">
-    <span class="qry-lbl">🧪 ${esc(tr('Code Sandbox'))}</span>
+      <span class="qry-lbl"><svg class="ico-sm" aria-hidden="true"><use href="#i-flask"/></svg> ${esc(tr('Code Sandbox'))}</span>
     <div class="sb-tabs">${tabs}</div>
   </div>
   <div class="sb-ins${s.mode === 'diff' ? ' two' : ''}" contenteditable="false">

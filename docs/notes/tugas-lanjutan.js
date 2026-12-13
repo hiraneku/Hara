@@ -4,14 +4,14 @@
    - Sub-tugas bersarang per blok to-do (`block.meta.sub = [{ id, teks, done }]`).
    Menghormati privasi catatan terkunci (terlihat(n)). */
 
-import { state, save } from '../core/store.js?v=20261213075940';
-import { esc } from '../core/dom.js?v=20261213075940';
-import { toast } from '../core/toast.js?v=20261213075940';
-import { t as tr } from '../core/i18n.js?v=20261213075940';
-import { terlihat } from './kunci.js?v=20261213075940';
-import { touch } from './note-model.js?v=20261213075940';
-import { openNote } from './model.js?v=20261213075940';
-import { openPop } from './menus/pop.js?v=20261213075940';
+import { state, save } from '../core/store.js?v=20261213083342';
+import { esc } from '../core/dom.js?v=20261213083342';
+import { toast } from '../core/toast.js?v=20261213083342';
+import { t as tr } from '../core/i18n.js?v=20261213083342';
+import { terlihat } from './kunci.js?v=20261213083342';
+import { touch } from './note-model.js?v=20261213083342';
+import { openNote } from './model.js?v=20261213083342';
+import { openPop } from './menus/pop.js?v=20261213083342';
 
 export const PRIORITAS_VALID = ['P1', 'P2', 'P3'];
 export const ULANG_VALID = ['harian', 'mingguan', 'bulanan'];
@@ -165,14 +165,14 @@ export function bukaManajerTugasPro(hanyaCatatanAktif = false) {
 
       return `<div class="tp-card${t.checked ? ' done' : ''}">
         <div class="tp-top">
-          <button type="button" class="dp-chk" data-tp-done="${idx}" title="${esc(t.ulang ? tr('Selesaikan & jadwalkan siklus berikutnya') : tr('Tandai selesai'))}">${t.checked ? '☑' : '☐'}</button>
+          <button type="button" class="dp-chk" data-tp-done="${idx}" title="${esc(t.ulang ? tr('Selesaikan & jadwalkan siklus berikutnya') : tr('Tandai selesai'))}"><svg class="ico-sm" aria-hidden="true"><use href="#${t.checked ? 'i-check-box' : 'i-check-box-empty'}"/></svg></button>
           <div class="tp-main">
             <div class="tp-t">${t.prio ? `<span class="pr-b pr-${esc(t.prio)}">${esc(t.prio)}</span> ` : ''}${esc(t.teks)}</div>
             <div class="tp-meta">
               <span>${esc(t.judulCatatan)}</span>
-              ${t.due ? ` · 📅 ${esc(t.due)}` : ''}
-              ${t.ulang ? ` · 🔁 ${esc(tr(t.ulang))}${t.selesaiKali ? ` (×${t.selesaiKali})` : ''}` : ''}
-              ${t.sub.length ? ` · ✓ ${subDone}/${t.sub.length}` : ''}
+              ${t.due ? ` · <svg class="ico-sm" aria-hidden="true"><use href="#i-cal"/></svg> ${esc(t.due)}` : ''}
+              ${t.ulang ? ` · <svg class="ico-sm" aria-hidden="true"><use href="#i-repeat"/></svg> ${esc(tr(t.ulang))}${t.selesaiKali ? ` (×${t.selesaiKali})` : ''}` : ''}
+              ${t.sub.length ? ` · <svg class="ico-sm" aria-hidden="true"><use href="#i-check2"/></svg> ${subDone}/${t.sub.length}` : ''}
             </div>
           </div>
         </div>
@@ -183,7 +183,7 @@ export function bukaManajerTugasPro(hanyaCatatanAktif = false) {
           </select>
           <select class="in tp-sel" data-tp-ulang="${idx}" aria-label="${esc(tr('Pengulangan'))}">
             <option value="">${esc(tr('Sekali'))}</option>
-            ${ULANG_VALID.map(u => `<option value="${u}"${t.ulang === u ? ' selected' : ''}>🔁 ${esc(tr(u))}</option>`).join('')}
+            ${ULANG_VALID.map(u => `<option value="${u}"${t.ulang === u ? ' selected' : ''}>${esc(tr(u))}</option>`).join('')}
           </select>
           <input type="text" class="in tp-sub-in" data-tp-sub-in="${idx}" placeholder="${esc(tr('+ Sub-tugas lalu Enter'))}">
         </div>
@@ -193,14 +193,14 @@ export function bukaManajerTugasPro(hanyaCatatanAktif = false) {
 
     openPop(`<div class="rn-modal-box" style="max-width:580px;max-height:84vh;overflow:auto">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <h3 class="rn-modal-title" style="margin:0">✅ ${esc(tr('Tugas Pro: Prioritas, Berulang & Sub-Tugas'))}</h3>
+        <h3 class="rn-modal-title" style="margin:0"><svg class="ico-sm" aria-hidden="true"><use href="#i-check-box"/></svg> ${esc(tr('Tugas Pro: Prioritas, Berulang & Sub-Tugas'))}</h3>
         <button type="button" class="iconbtn" data-pop-close style="width:28px;height:28px"><svg class="ico"><use href="#i-x"/></svg></button>
       </div>
       <div class="tp-filters">
         <button type="button" class="chart-tab${!scopeAktif ? ' on' : ''}" data-tp-scope="all">${esc(tr('Semua catatan'))}</button>
         <button type="button" class="chart-tab${scopeAktif ? ' on' : ''}" data-tp-scope="cur">${esc(tr('Catatan ini'))}</button>
         ${['', 'P1', 'P2', 'P3'].map(p => `<button type="button" class="chart-tab${filterPrio === p ? ' on' : ''}" data-tp-fp="${p}">${p || esc(tr('Semua'))}</button>`).join('')}
-        <button type="button" class="chart-tab${hanyaUlang ? ' on' : ''}" data-tp-fu="1">🔁 ${esc(tr('Berulang'))}</button>
+        <button type="button" class="chart-tab${hanyaUlang ? ' on' : ''}" data-tp-fu="1"><svg class="ico-sm" aria-hidden="true"><use href="#i-repeat"/></svg> ${esc(tr('Berulang'))}</button>
       </div>
       <div class="tp-list">${cards || `<p class="qry-empty">${esc(tr('Tidak ada tugas yang cocok.'))}</p>`}</div>
     </div>`);

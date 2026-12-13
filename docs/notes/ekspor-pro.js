@@ -4,15 +4,15 @@
    - Dokumen Word DOCX (OOXML valid, memakai renamer/zip.js)
    - Kartu Kutipan Estetik SVG siap bagikan (4 tema gradien) */
 
-import { state } from '../core/store.js?v=20261213075940';
-import { esc } from '../core/dom.js?v=20261213075940';
-import { toast } from '../core/toast.js?v=20261213075940';
-import { t as tr } from '../core/i18n.js?v=20261213075940';
-import { terlihat } from './kunci.js?v=20261213075940';
-import { plainText } from './note-model.js?v=20261213075940';
-import { createZipBlob } from '../renamer/zip.js?v=20261213075940';
-import { unduh } from './data-io.js?v=20261213075940';
-import { openPop } from './menus/pop.js?v=20261213075940';
+import { state } from '../core/store.js?v=20261213083342';
+import { esc } from '../core/dom.js?v=20261213083342';
+import { toast } from '../core/toast.js?v=20261213083342';
+import { t as tr } from '../core/i18n.js?v=20261213083342';
+import { terlihat } from './kunci.js?v=20261213083342';
+import { plainText } from './note-model.js?v=20261213083342';
+import { createZipBlob } from '../renamer/zip.js?v=20261213083342';
+import { unduh } from './data-io.js?v=20261213083342';
+import { openPop } from './menus/pop.js?v=20261213083342';
 
 const escXml = s => String(s ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -257,25 +257,25 @@ export function bukaEksporPro() {
     const svg = renderSvgKartuKutipan(kutipan, { judul: n.title || 'Hara', tema });
     openPop(`<div class="rn-modal-box" style="max-width:560px;max-height:85vh;overflow:auto">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-        <h3 class="rn-modal-title" style="margin:0">📚 ${esc(tr('Publikasi & Ekspor Pro'))}</h3>
+        <h3 class="rn-modal-title" style="margin:0"><svg class="ico-sm" aria-hidden="true"><use href="#i-book"/></svg> ${esc(tr('Publikasi & Ekspor Pro'))}</h3>
         <button type="button" class="iconbtn" data-pop-close style="width:28px;height:28px"><svg class="ico"><use href="#i-x"/></svg></button>
       </div>
 
       <div class="ep-grid">
-        <button type="button" class="ep-card" id="ep-html"><b>🌐 HTML Mandiri</b><small>${esc(tr('Blog 1-berkas siap buka offline'))}</small></button>
-        <button type="button" class="ep-card" id="ep-docx"><b>📝 Word (.docx)</b><small>${esc(tr('Dokumen Office siap sunting'))}</small></button>
-        <button type="button" class="ep-card" id="ep-epub1"><b>📖 E-Book (.epub)</b><small>${esc(tr('Ekspor catatan ini jadi EPUB'))}</small></button>
-        <button type="button" class="ep-card" id="ep-epub-all"><b>📚 E-Book Semua Catatan</b><small>${esc(tr('Kumpulan catatan terbuka → EPUB'))}</small></button>
+        <button type="button" class="ep-card" id="ep-html"><b><svg class="ico-sm" aria-hidden="true"><use href="#i-globe"/></svg> HTML Mandiri</b><small>${esc(tr('Blog 1-berkas siap buka offline'))}</small></button>
+        <button type="button" class="ep-card" id="ep-docx"><b><svg class="ico-sm" aria-hidden="true"><use href="#i-note"/></svg> Word (.docx)</b><small>${esc(tr('Dokumen Office siap sunting'))}</small></button>
+        <button type="button" class="ep-card" id="ep-epub1"><b><svg class="ico-sm" aria-hidden="true"><use href="#i-book"/></svg> E-Book (.epub)</b><small>${esc(tr('Ekspor catatan ini jadi EPUB'))}</small></button>
+        <button type="button" class="ep-card" id="ep-epub-all"><b><svg class="ico-sm" aria-hidden="true"><use href="#i-package"/></svg> E-Book Semua Catatan</b><small>${esc(tr('Kumpulan catatan terbuka → EPUB'))}</small></button>
       </div>
 
       <div class="jc-sec">
-        <div class="tt-sub">✨ ${esc(tr('Kartu Kutipan Estetik'))}</div>
+        <div class="tt-sub"><svg class="ico-sm" aria-hidden="true"><use href="#i-sparkle"/></svg> ${esc(tr('Kartu Kutipan Estetik'))}</div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">
           ${Object.keys(TEMA_KUTIPAN).map(k => `<button type="button" class="chart-tab${tema === k ? ' on' : ''}" data-ep-tema="${k}">${esc(k)}</button>`).join('')}
         </div>
         <textarea class="in rc-ta" id="ep-q" rows="2">${esc(kutipan)}</textarea>
         <div class="ep-svg-wrap" id="ep-svg">${svg}</div>
-        <button type="button" class="btn btn-pri" id="ep-dl-svg" style="height:34px;font-size:12px;margin-top:8px">📥 ${esc(tr('Unduh Kartu Kutipan (.svg)'))}</button>
+        <button type="button" class="btn btn-pri" id="ep-dl-svg" style="height:34px;font-size:12px;margin-top:8px"><svg class="ico-sm" aria-hidden="true"><use href="#i-dl"/></svg> ${esc(tr('Unduh Kartu Kutipan (.svg)'))}</button>
       </div>
     </div>`);
 

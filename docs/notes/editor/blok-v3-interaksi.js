@@ -5,25 +5,25 @@
    - C3.8 /columns (Tata Letak Multi-Kolom Responsif)
    - C3.9 Klik tombol kutipan PDF tertaut halaman asal ([data-pdf-cit-blob]) */
 
-import { docEl, ensureCaret, caretEnd } from './caret.js?v=20261213075940';
-import { makeBlock, blockToHtml, elToBlock } from '../note-model.js?v=20261213075940';
-import { pastikanKolomAkhir } from './blocks.js?v=20261213075940';
-import { refresh } from './cleanup.js?v=20261213075940';
-import { snap } from './history.js?v=20261213075940';
-import { ambilBlob } from '../../core/blobs.js?v=20261213075940';
-import { toast } from '../../core/toast.js?v=20261213075940';
-import { esc } from '../../core/dom.js?v=20261213075940';
-import { t as tr } from '../../core/i18n.js?v=20261213075940';
-import { muatPenampilPdf } from '../lazy-loader.js?v=20261213075940';
-import { CONTOH_CALC, evaluasiDokumenCalc, renderIsiCalcHtml } from './blok-calc.js?v=20261213075940';
-import { CONTOH_CHART, TIPE_CHART, parseDataChart, dataChartDariTabel, renderSvgChart } from './blok-chart.js?v=20261213075940';
-import { TEMPLAT_DIAGRAM, TIPE_DIAGRAM, renderSvgDiagram } from './blok-diagram.js?v=20261213075940';
-import { RASIO_KOLOM, normalRasioKolom } from './blok-kolom.js?v=20261213075940';
-import { QUERY_BAWAAN, normalMetaQuery, renderHasilQueryHtml, daftarKonteksQuery } from './blok-query.js?v=20261213075940';
-import { pasangInteraksiBlokV4 } from './blok-v4-interaksi.js?v=20261213075940';
-import { state } from '../../core/store.js?v=20261213075940';
-import { terlihat } from '../kunci.js?v=20261213075940';
-import { daftarRuang, turunanRuang } from '../ruang.js?v=20261213075940';
+import { docEl, ensureCaret, caretEnd } from './caret.js?v=20261213083342';
+import { makeBlock, blockToHtml, elToBlock } from '../note-model.js?v=20261213083342';
+import { pastikanKolomAkhir } from './blocks.js?v=20261213083342';
+import { refresh } from './cleanup.js?v=20261213083342';
+import { snap } from './history.js?v=20261213083342';
+import { ambilBlob } from '../../core/blobs.js?v=20261213083342';
+import { toast } from '../../core/toast.js?v=20261213083342';
+import { esc } from '../../core/dom.js?v=20261213083342';
+import { t as tr } from '../../core/i18n.js?v=20261213083342';
+import { muatPenampilPdf } from '../lazy-loader.js?v=20261213083342';
+import { CONTOH_CALC, evaluasiDokumenCalc, renderIsiCalcHtml } from './blok-calc.js?v=20261213083342';
+import { CONTOH_CHART, TIPE_CHART, parseDataChart, dataChartDariTabel, renderSvgChart } from './blok-chart.js?v=20261213083342';
+import { TEMPLAT_DIAGRAM, TIPE_DIAGRAM, renderSvgDiagram } from './blok-diagram.js?v=20261213083342';
+import { RASIO_KOLOM, normalRasioKolom } from './blok-kolom.js?v=20261213083342';
+import { QUERY_BAWAAN, normalMetaQuery, renderHasilQueryHtml, daftarKonteksQuery } from './blok-query.js?v=20261213083342';
+import { pasangInteraksiBlokV4 } from './blok-v4-interaksi.js?v=20261213083342';
+import { state } from '../../core/store.js?v=20261213083342';
+import { terlihat } from '../kunci.js?v=20261213083342';
+import { daftarRuang, turunanRuang } from '../ruang.js?v=20261213083342';
 
 daftarKonteksQuery({ getState: () => state, terlihat, daftarRuang, turunanRuang });
 
@@ -111,7 +111,7 @@ export function sisipKutipanPdf({ namaPdf, blobId, halaman, kutipan }) {
   if (!d) return false;
   const hal = Math.max(1, parseInt(halaman, 10) || 1);
   const teksKutipan = String(kutipan || '').trim() || tr('Kutipan dari halaman {n}', { n: hal });
-  const kontenHtml = `${esc(teksKutipan)}<br><span class="pdf-cit-ref" contenteditable="false" data-pdf-cit-blob="${esc(blobId || '')}" data-pdf-cit-nama="${esc(namaPdf || 'PDF')}" data-pdf-cit-hal="${hal}">📄 ${esc(namaPdf || 'PDF')} · ${esc(tr('Buka Hal. {n}', { n: hal }))}</span>`;
+  const kontenHtml = `${esc(teksKutipan)}<br><span class="pdf-cit-ref" contenteditable="false" data-pdf-cit-blob="${esc(blobId || '')}" data-pdf-cit-nama="${esc(namaPdf || 'PDF')}" data-pdf-cit-hal="${hal}"><svg class="ico-sm" aria-hidden="true"><use href="#i-note"/></svg> ${esc(namaPdf || 'PDF')} · ${esc(tr('Buka Hal. {n}', { n: hal }))}</span>`;
   const blk = makeBlock({ type: 'quote', content: kontenHtml });
   sisipBlokV3(blk);
   return true;
@@ -281,11 +281,11 @@ export function pasangEventBlokV3() {
       e.preventDefault();
       const noteId = btnQryGo.dataset.qryGo;
       const bid = btnQryGo.dataset.qryBid || '';
-      import('../model.js?v=20261213075940').then(({ openNote }) => {
+      import('../model.js?v=20261213083342').then(({ openNote }) => {
         openNote(noteId);
         if (bid) {
           setTimeout(() => {
-            import('../lompat-tautan.js?v=20261213075940').then(({ lompatKe }) => lompatKe(noteId, bid)).catch(() => {});
+            import('../lompat-tautan.js?v=20261213083342').then(({ lompatKe }) => lompatKe(noteId, bid)).catch(() => {});
           }, 90);
         }
       });
@@ -380,7 +380,7 @@ function perbaruiBlokQuery(box) {
   const q = normalMetaQuery(mentah);
   box.setAttribute('data-qry', JSON.stringify(q));
   const lbl = box.querySelector('[data-qry-lbl]');
-  if (lbl) lbl.textContent = '⚡ ' + (q.judul || (q.sumber === 'tugas' ? tr('Daftar Tugas Dinamis') : tr('Daftar Catatan Dinamis')));
+    if (lbl) lbl.innerHTML = `<svg class="ico-sm" aria-hidden="true"><use href="#i-bolt"/></svg> ${esc(q.judul || (q.sumber === 'tugas' ? tr('Daftar Tugas Dinamis') : tr('Daftar Catatan Dinamis')))}`;
   const pill = box.querySelector('[data-qry-pill]');
   if (pill) {
     const ringkas = [q.tag ? `#${q.tag}` : '', q.propK ? `${q.propK}${q.propV ? '=' + q.propV : ''}` : ''].filter(Boolean).join(' · ');

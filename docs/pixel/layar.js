@@ -3,24 +3,24 @@
    - Ruang kerja Zen Canvas First (mobile satu tangan + desktop dock & shortcut ala Aseprite)
    - Modal Proyek Baru (16×16 s.d. 512×512) & Modal Ekspor PNG Tajam (1×–16× + Simpan ke Catatan) */
 
-import { esc } from '../core/dom.js?v=20261213075940';
-import { toast } from '../core/toast.js?v=20261213075940';
-import { t as tr } from '../core/i18n.js?v=20261213075940';
-import { state as appState, save as saveApp } from '../core/store.js?v=20261213075940';
-import { makeNote, makeBlock, touch } from '../notes/note-model.js?v=20261213075940';
-import { openNote } from '../notes/model.js?v=20261213075940';
+import { esc } from '../core/dom.js?v=20261213083342';
+import { toast } from '../core/toast.js?v=20261213083342';
+import { t as tr } from '../core/i18n.js?v=20261213083342';
+import { state as appState, save as saveApp } from '../core/store.js?v=20261213083342';
+import { makeNote, makeBlock, touch } from '../notes/note-model.js?v=20261213083342';
+import { openNote } from '../notes/model.js?v=20261213083342';
 import {
   PRESET_KANVAS, buatProyekBaru, buatRiwayat, renderKeKanvas,
-} from './mesin.js?v=20261213075940';
+} from './mesin.js?v=20261213083342';
 import {
   PALET_KURASI, hexKeU32, u32KeHex, u32KeRgba, rgbaKeU32, rgbKeHsv, hsvKeRgb,
   uraiBerkasPalet, buatTeksGpl,
-} from './warna.js?v=20261213075940';
+} from './warna.js?v=20261213083342';
 import {
   daftarProyek, muatProyek, simpanProyek, hapusProyek, duplikatProyek,
-} from './simpan.js?v=20261213075940';
-import { buatKontrolKanvas } from './kanvas-view.js?v=20261213075940';
-import { renderIsiPalet, pasangSeretSv } from './panel-palet.js?v=20261213075940';
+} from './simpan.js?v=20261213083342';
+import { buatKontrolKanvas } from './kanvas-view.js?v=20261213083342';
+import { renderIsiPalet, pasangSeretSv } from './panel-palet.js?v=20261213083342';
 
 const DAFTAR_ALAT = [
   { id: 'pensil', nama: 'Pensil', key: 'B', svg: '<path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>' },
@@ -83,6 +83,8 @@ export function pixelView() {
   return `<div class="px-root" id="px-root"></div>`;
 }
 
+const pxIco = id => `<svg class="px-ico-sm" aria-hidden="true"><use href="#${id}"/></svg>`;
+
 function renderGaleriHtml() {
   const kartu = daftarCache.map(p => {
     const tgl = new Date(p.diubah || Date.now()).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
@@ -95,8 +97,8 @@ function renderGaleriHtml() {
         <div class="px-card-s">${p.lebar}×${p.tinggi} · ${esc(tgl)}</div>
       </div>
       <div class="px-card-acts">
-        <button type="button" class="px-ib-sm" data-px-dup="${esc(p.id)}" title="${esc(tr('Duplikat'))}">⧉</button>
-        <button type="button" class="px-ib-sm danger" data-px-hapus="${esc(p.id)}" title="${esc(tr('Hapus'))}">✕</button>
+        <button type="button" class="px-ib-sm" data-px-dup="${esc(p.id)}" title="${esc(tr('Duplikat'))}">${pxIco('i-copy')}</button>
+        <button type="button" class="px-ib-sm danger" data-px-hapus="${esc(p.id)}" title="${esc(tr('Hapus'))}">${pxIco('i-x')}</button>
       </div>
     </article>`;
   }).join('');
@@ -104,10 +106,10 @@ function renderGaleriHtml() {
   return `<div class="px-galeri">
     <div class="px-hero">
       <div>
-        <h2 class="px-h2">🎨 ${esc(tr('Studio Piksel'))}</h2>
+        <h2 class="px-h2">${pxIco('i-pixel')} ${esc(tr('Studio Piksel'))}</h2>
         <p class="px-sub">${esc(tr('Buat ilustrasi pixel art & sprite game 100% offline dengan kuas Pixel-Perfect, Hue-Shift Ramp, & Mode Presisi HP.'))}</p>
       </div>
-      <button type="button" class="px-btn-pri" data-px-modal="baru">+ ${esc(tr('Kanvas Baru'))}</button>
+      <button type="button" class="px-btn-pri" data-px-modal="baru">${pxIco('i-plus')} ${esc(tr('Kanvas Baru'))}</button>
     </div>
 
     <div class="px-quick-row">
@@ -127,18 +129,18 @@ function renderOpsiAlatHtml() {
   if (a === 'pensil' || a === 'hapus' || a === 'garis' || a === 'persegi' || a === 'elips' || a === 'poligon') {
     parts.push(`<label class="px-opt-grp"><span>${esc(tr('Ukuran'))} <b>${opsi.ukuranKuas}px</b></span>
       <input type="range" data-px-uk min="1" max="16" value="${opsi.ukuranKuas}"></label>`);
-    parts.push(`<button type="button" class="px-opt-pill${opsi.bentukKuas === 'kotak' ? ' on' : ''}" data-px-bentuk="kotak" title="${esc(tr('Kuas kotak'))}">■</button>
-      <button type="button" class="px-opt-pill${opsi.bentukKuas === 'bulat' ? ' on' : ''}" data-px-bentuk="bulat" title="${esc(tr('Kuas bulat'))}">●</button>`);
+    parts.push(`<button type="button" class="px-opt-pill${opsi.bentukKuas === 'kotak' ? ' on' : ''}" data-px-bentuk="kotak" title="${esc(tr('Kuas kotak'))}">${pxIco('i-square')}</button>
+      <button type="button" class="px-opt-pill${opsi.bentukKuas === 'bulat' ? ' on' : ''}" data-px-bentuk="bulat" title="${esc(tr('Kuas bulat'))}">${pxIco('i-circle')}</button>`);
   }
   if (a === 'pensil') {
-    parts.push(`<button type="button" class="px-opt-pill${opsi.pixelPerfect ? ' on' : ''}" data-px-toggle="pixelPerfect" title="${esc(tr('Hapus sudut L otomatis pada kuas 1px'))}">✨ ${esc(tr('Pixel-Perfect'))}</button>`);
+    parts.push(`<button type="button" class="px-opt-pill${opsi.pixelPerfect ? ' on' : ''}" data-px-toggle="pixelPerfect" title="${esc(tr('Hapus sudut L otomatis pada kuas 1px'))}">${pxIco('i-sparkle')} ${esc(tr('Pixel-Perfect'))}</button>`);
   }
   if (a === 'persegi' || a === 'elips' || a === 'poligon') {
-    parts.push(`<button type="button" class="px-opt-pill${opsi.isiBentuk ? ' on' : ''}" data-px-toggle="isiBentuk">${opsi.isiBentuk ? '◼ ' + esc(tr('Penuh')) : '◻ ' + esc(tr('Garis'))}</button>`);
+    parts.push(`<button type="button" class="px-opt-pill${opsi.isiBentuk ? ' on' : ''}" data-px-toggle="isiBentuk">${opsi.isiBentuk ? pxIco('i-square') + ' ' + esc(tr('Penuh')) : pxIco('i-square') + ' ' + esc(tr('Garis'))}</button>`);
   }
   if (a === 'poligon') {
-    parts.push(`<button type="button" class="px-opt-pill on" data-px-poly-ok>✓ ${esc(tr('Selesai'))}</button>
-      <button type="button" class="px-opt-pill" data-px-poly-no>✕ ${esc(tr('Batal'))}</button>`);
+    parts.push(`<button type="button" class="px-opt-pill on" data-px-poly-ok>${pxIco('i-check2')} ${esc(tr('Selesai'))}</button>
+      <button type="button" class="px-opt-pill" data-px-poly-no>${pxIco('i-x')} ${esc(tr('Batal'))}</button>`);
   }
   if (a === 'ember') {
     parts.push(`<button type="button" class="px-opt-pill${opsi.emberGlobal ? ' on' : ''}" data-px-toggle="emberGlobal">${opsi.emberGlobal ? esc(tr('Global')) : esc(tr('Menyambung'))}</button>`);
@@ -154,17 +156,17 @@ function renderWorkspaceHtml() {
   return `<div class="px-ws${panelPaletMobileBuka ? ' pal-open' : ''}">
     <!-- Top Bar Studio -->
     <div class="px-top">
-      <button type="button" class="px-ib" data-px-ke-galeri title="${esc(tr('Daftar proyek'))}">←</button>
+      <button type="button" class="px-ib" data-px-ke-galeri title="${esc(tr('Daftar proyek'))}">${pxIco('i-back')}</button>
       <input type="text" class="px-nama-in" id="px-nama" value="${esc(p.nama)}" maxlength="48" aria-label="${esc(tr('Nama proyek'))}">
       <span class="px-dim-badge">${p.lebar}×${p.tinggi}</span>
       <div class="px-sp"></div>
-      <button type="button" class="px-ib" data-px-undo id="px-undo" ${riwayat.bisaUndo() ? '' : 'disabled'} title="${esc(tr('Urungkan'))} (Ctrl+Z)">↶</button>
-      <button type="button" class="px-ib" data-px-redo id="px-redo" ${riwayat.bisaRedo() ? '' : 'disabled'} title="${esc(tr('Ulangi'))} (Ctrl+Y)">↷</button>
-      <button type="button" class="px-ib${opsi.tampilGrid ? ' on' : ''}" data-px-toggle="tampilGrid" title="${esc(tr('Grid piksel'))}">#</button>
+      <button type="button" class="px-ib" data-px-undo id="px-undo" ${riwayat.bisaUndo() ? '' : 'disabled'} title="${esc(tr('Urungkan'))} (Ctrl+Z)">${pxIco('i-undo')}</button>
+      <button type="button" class="px-ib" data-px-redo id="px-redo" ${riwayat.bisaRedo() ? '' : 'disabled'} title="${esc(tr('Ulangi'))} (Ctrl+Y)">${pxIco('i-redo')}</button>
+      <button type="button" class="px-ib${opsi.tampilGrid ? ' on' : ''}" data-px-toggle="tampilGrid" title="${esc(tr('Grid piksel'))}">${pxIco('i-hash')}</button>
       <button type="button" class="px-ib${opsi.subGrid ? ' on' : ''}" data-px-subgrid title="${esc(tr('Sub-grid tile'))}">${subLabel}</button>
-      <button type="button" class="px-ib${opsi.modePresisi ? ' on' : ''}" data-px-toggle="modePresisi" title="${esc(tr('Mode Kursor Presisi + Loupe (HP)'))}">⌖</button>
-      <button type="button" class="px-ib" data-px-fit title="${esc(tr('Sesuaikan layar (0)'))}">⤢</button>
-      <button type="button" class="px-btn-exp" data-px-modal="ekspor">📥 ${esc(tr('Ekspor'))}</button>
+      <button type="button" class="px-ib${opsi.modePresisi ? ' on' : ''}" data-px-toggle="modePresisi" title="${esc(tr('Mode Kursor Presisi + Loupe (HP)'))}">${pxIco('i-target')}</button>
+      <button type="button" class="px-ib" data-px-fit title="${esc(tr('Sesuaikan layar (0)'))}">${pxIco('i-zen')}</button>
+      <button type="button" class="px-btn-exp" data-px-modal="ekspor">${pxIco('i-dl')} ${esc(tr('Ekspor'))}</button>
     </div>
 
     <!-- Bar Opsi Alat Kontekstual -->
@@ -201,7 +203,7 @@ function renderWorkspaceHtml() {
 
         <!-- Tombol Jempol Mode Kursor Presisi (HP) -->
         <button type="button" class="px-thumb-draw" id="px-thumb-draw" ${opsi.modePresisi ? '' : 'hidden'}>
-          🖌️ ${esc(tr('Gambar'))}
+          ${pxIco('i-brush')} ${esc(tr('Gambar'))}
         </button>
 
         <!-- Status Bar Presisi -->
@@ -233,8 +235,8 @@ function renderModalHtml() {
     return `<div class="px-modal-bg" data-px-modal-tutup>
       <div class="px-modal" role="dialog" aria-modal="true">
         <div class="px-modal-h">
-          <h3>🎨 ${esc(tr('Buat Kanvas Piksel Baru'))}</h3>
-          <button type="button" class="px-ib" data-px-modal-tutup>✕</button>
+          <h3>${pxIco('i-pixel')} ${esc(tr('Buat Kanvas Piksel Baru'))}</h3>
+          <button type="button" class="px-ib" data-px-modal-tutup>${pxIco('i-x')}</button>
         </div>
         <div class="px-f">
           <label>${esc(tr('Nama proyek'))}</label>
@@ -266,8 +268,8 @@ function renderModalHtml() {
     return `<div class="px-modal-bg" data-px-modal-tutup>
       <div class="px-modal" role="dialog" aria-modal="true">
         <div class="px-modal-h">
-          <h3>📥 ${esc(tr('Ekspor PNG Tajam'))}</h3>
-          <button type="button" class="px-ib" data-px-modal-tutup>✕</button>
+          <h3>${pxIco('i-dl')} ${esc(tr('Ekspor PNG Tajam'))}</h3>
+          <button type="button" class="px-ib" data-px-modal-tutup>${pxIco('i-x')}</button>
         </div>
         <div class="px-f">
           <label>${esc(tr('Skala perbesaran (tanpa blur)'))}</label>
@@ -284,8 +286,8 @@ function renderModalHtml() {
           </label>
         </div>
         <div class="px-modal-foot">
-          <button type="button" class="px-btn-sec" data-px-simpan-catatan>📝 ${esc(tr('Sisip ke Catatan'))}</button>
-          <button type="button" class="px-btn-pri" data-px-unduh-png>📥 ${esc(tr('Unduh PNG'))}</button>
+          <button type="button" class="px-btn-sec" data-px-simpan-catatan>${pxIco('i-note')} ${esc(tr('Sisip ke Catatan'))}</button>
+          <button type="button" class="px-btn-pri" data-px-unduh-png>${pxIco('i-dl')} ${esc(tr('Unduh PNG'))}</button>
         </div>
       </div>
     </div>`;

@@ -3,15 +3,15 @@
    - Mem-parse frontmatter YAML, tag `#tag`, `[[wikilink]]`, struktur folder → Ruang Hara.
    - Mem-parse XML Evernote `.enex` (`<note>`, `<title>`, `<tag>`, `<created>`, ENML `<en-todo>`). */
 
-import { state, save } from '../core/store.js?v=20261213075940';
-import { esc } from '../core/dom.js?v=20261213075940';
-import { toast } from '../core/toast.js?v=20261213075940';
-import { t as tr } from '../core/i18n.js?v=20261213075940';
-import { extractZip } from '../renamer/unzip.js?v=20261213075940';
-import { makeNote, makeBlock, touch } from './note-model.js?v=20261213075940';
-import { daftarRuang, tambahRuang } from './ruang.js?v=20261213075940';
-import { openNote } from './model.js?v=20261213075940';
-import { openPop, closeAll } from './menus/pop.js?v=20261213075940';
+import { state, save } from '../core/store.js?v=20261213083342';
+import { esc } from '../core/dom.js?v=20261213083342';
+import { toast } from '../core/toast.js?v=20261213083342';
+import { t as tr } from '../core/i18n.js?v=20261213083342';
+import { extractZip } from '../renamer/unzip.js?v=20261213083342';
+import { makeNote, makeBlock, touch } from './note-model.js?v=20261213083342';
+import { daftarRuang, tambahRuang } from './ruang.js?v=20261213083342';
+import { openNote } from './model.js?v=20261213083342';
+import { openPop, closeAll } from './menus/pop.js?v=20261213083342';
 
 const formatInlineWl = teks => esc(teks).replace(/\[\[([^\[\]]+)\]\]/g, '<span class="wl" contenteditable="false">[[$1]]</span>');
 
@@ -187,12 +187,12 @@ export function bukaImporVault() {
   const render = () => {
     openPop(`<div class="rn-modal-box" style="max-width:520px;max-height:82vh;overflow:auto">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-        <h3 class="rn-modal-title" style="margin:0">📦 ${esc(tr('Impor Obsidian (.zip) & Evernote (.enex)'))}</h3>
+        <h3 class="rn-modal-title" style="margin:0"><svg class="ico-sm" aria-hidden="true"><use href="#i-package"/></svg> ${esc(tr('Impor Obsidian (.zip) & Evernote (.enex)'))}</h3>
         <button type="button" class="iconbtn" data-pop-close style="width:28px;height:28px"><svg class="ico"><use href="#i-x"/></svg></button>
       </div>
       <p style="font-size:12.5px;color:var(--muted);margin:6px 0 10px">${esc(tr('Impor massal vault Obsidian (.zip) beserta [[wikilink]], tag, & folder, atau berkas ekspor Evernote (.enex) 100% offline.'))}</p>
-      <label class="btn btn-pri" style="height:36px;font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center">
-        📂 ${esc(tr('Pilih berkas .zip atau .enex'))}
+      <label class="btn btn-pri" style="height:36px;font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px">
+        <svg class="ico-sm" aria-hidden="true"><use href="#i-folder"/></svg> ${esc(tr('Pilih berkas .zip atau .enex'))}
         <input type="file" id="iv-file" accept=".zip,.enex,.md" hidden>
       </label>
 

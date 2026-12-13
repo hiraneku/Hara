@@ -4,15 +4,15 @@
    - Generator PDF Multi-Halaman offline murni (`buatPdfMultiHalaman`, valid %PDF-1.4 /DCTDecode).
    - Ekstraktor Struk Otomatis (`ekstrakStrukOtomatis`) + OCR ke catatan dengan tabel biaya! */
 
-import { state, save } from '../core/store.js?v=20261213075940';
-import { esc } from '../core/dom.js?v=20261213075940';
-import { toast } from '../core/toast.js?v=20261213075940';
-import { t as tr } from '../core/i18n.js?v=20261213075940';
-import { praolahKanvasOcrPro, rapikanHasilOcrPro } from './ocr/praolah-pro.js?v=20261213075940';
-import { makeNote, makeBlock, touch } from './note-model.js?v=20261213075940';
-import { openNote } from './model.js?v=20261213075940';
-import { unduh } from './data-io.js?v=20261213075940';
-import { openPop, closeAll } from './menus/pop.js?v=20261213075940';
+import { state, save } from '../core/store.js?v=20261213083342';
+import { esc } from '../core/dom.js?v=20261213083342';
+import { toast } from '../core/toast.js?v=20261213083342';
+import { t as tr } from '../core/i18n.js?v=20261213083342';
+import { praolahKanvasOcrPro, rapikanHasilOcrPro } from './ocr/praolah-pro.js?v=20261213083342';
+import { makeNote, makeBlock, touch } from './note-model.js?v=20261213083342';
+import { openNote } from './model.js?v=20261213083342';
+import { unduh } from './data-io.js?v=20261213083342';
+import { openPop, closeAll } from './menus/pop.js?v=20261213083342';
 
 const enc = new TextEncoder();
 
@@ -192,17 +192,17 @@ export function bukaPemindaiDokumen() {
 
     openPop(`<div class="rn-modal-box" style="max-width:600px;max-height:85vh;overflow:auto">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <h3 class="rn-modal-title" style="margin:0">📄 ${esc(tr('Pemindai Dokumen & Struk'))}</h3>
+        <h3 class="rn-modal-title" style="margin:0"><svg class="ico-sm" aria-hidden="true"><use href="#i-receipt"/></svg> ${esc(tr('Pemindai Dokumen & Struk'))}</h3>
         <button type="button" class="iconbtn" data-pop-close style="width:28px;height:28px"><svg class="ico"><use href="#i-x"/></svg></button>
       </div>
       <div class="sc-ctrl">
         <label class="btn btn-pri" style="height:34px;font-size:12px;cursor:pointer">
-          📷 ${esc(tr('Tambah Halaman (1–10)'))}
+          <svg class="ico-sm" aria-hidden="true"><use href="#i-camera"/></svg> ${esc(tr('Tambah Halaman (1–10)'))}
           <input type="file" id="sc-file" accept="image/*" multiple capture="environment" hidden>
         </label>
-        <button type="button" class="chart-tab${modeBersih ? ' on' : ''}" id="sc-mode">✨ ${esc(modeBersih ? tr('Pindai Bersih Pro') : tr('Warna Asli'))}</button>
-        ${halaman.length ? `<button type="button" class="btn btn-sec" id="sc-pdf" style="height:34px;font-size:12px">📥 ${esc(tr('Unduh PDF ({n} hal)', { n: halaman.length }))}</button>` : ''}
-        ${halaman.length ? `<button type="button" class="btn btn-sec" id="sc-ocr" style="height:34px;font-size:12px"${sedangOcr ? ' disabled' : ''}>🔍 ${esc(sedangOcr ? tr('Memindai…') : tr('OCR & Baca Struk'))}</button>` : ''}
+        <button type="button" class="chart-tab${modeBersih ? ' on' : ''}" id="sc-mode"><svg class="ico-sm" aria-hidden="true"><use href="#i-sparkle"/></svg> ${esc(modeBersih ? tr('Pindai Bersih Pro') : tr('Warna Asli'))}</button>
+        ${halaman.length ? `<button type="button" class="btn btn-sec" id="sc-pdf" style="height:34px;font-size:12px"><svg class="ico-sm" aria-hidden="true"><use href="#i-dl"/></svg> ${esc(tr('Unduh PDF ({n} hal)', { n: halaman.length }))}</button>` : ''}
+        ${halaman.length ? `<button type="button" class="btn btn-sec" id="sc-ocr" style="height:34px;font-size:12px"${sedangOcr ? ' disabled' : ''}><svg class="ico-sm" aria-hidden="true"><use href="#i-search"/></svg> ${esc(sedangOcr ? tr('Memindai…') : tr('OCR & Baca Struk'))}</button>` : ''}
       </div>
 
       ${halaman.length
@@ -212,9 +212,9 @@ export function bukaPemindaiDokumen() {
       ${teksOcr ? `<div class="sc-ocr-box">
         <div class="tt-sub">${esc(tr('Hasil OCR & Ekstraksi Struk'))}</div>
         ${struk && struk.items.length ? `<div class="rl-nums">
-          <span class="rl-chip">🏪 <b>${esc(struk.toko)}</b></span>
-          ${struk.tanggal ? `<span class="rl-chip">📅 ${esc(struk.tanggal)}</span>` : ''}
-          <span class="rl-chip">💰 Total: <b>Rp ${struk.total.toLocaleString('id-ID')}</b> (${struk.items.length} item)</span>
+          <span class="rl-chip"><svg class="ico-sm" aria-hidden="true"><use href="#i-store"/></svg> <b>${esc(struk.toko)}</b></span>
+          ${struk.tanggal ? `<span class="rl-chip"><svg class="ico-sm" aria-hidden="true"><use href="#i-cal"/></svg> ${esc(struk.tanggal)}</span>` : ''}
+          <span class="rl-chip"><svg class="ico-sm" aria-hidden="true"><use href="#i-coin"/></svg> Total: <b>Rp ${struk.total.toLocaleString('id-ID')}</b> (${struk.items.length} item)</span>
         </div>` : ''}
         <textarea class="in rc-ta" id="sc-teks" rows="5">${esc(teksOcr)}</textarea>
       </div>` : ''}
@@ -251,7 +251,7 @@ export function bukaPemindaiDokumen() {
         sedangOcr = true;
         render();
         try {
-          const { jalankanOcrKanvas } = await import('./ocr/mesin.js?v=20261213075940');
+          const { jalankanOcrKanvas } = await import('./ocr/mesin.js?v=20261213083342');
           const hasil = [];
           for (const p of halaman) {
             const t = await jalankanOcrKanvas(p.kanvas);

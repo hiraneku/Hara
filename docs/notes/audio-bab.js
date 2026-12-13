@@ -3,12 +3,12 @@
    - Menghormati privasi catatan terkunci (terlihat(n)).
    - Klik hasil langsung membuka catatan & melompat ke detik audio yang tepat. */
 
-import { state } from '../core/store.js?v=20261213075940';
-import { esc } from '../core/dom.js?v=20261213075940';
-import { t as tr } from '../core/i18n.js?v=20261213075940';
-import { terlihat } from './kunci.js?v=20261213075940';
-import { openNote } from './model.js?v=20261213075940';
-import { openPop, closeAll } from './menus/pop.js?v=20261213075940';
+import { state } from '../core/store.js?v=20261213083342';
+import { esc } from '../core/dom.js?v=20261213083342';
+import { t as tr } from '../core/i18n.js?v=20261213083342';
+import { terlihat } from './kunci.js?v=20261213083342';
+import { openNote } from './model.js?v=20261213083342';
+import { openPop, closeAll } from './menus/pop.js?v=20261213083342';
 
 export function formatDetikBab(detik) {
   const s = Math.max(0, Math.floor(Number(detik) || 0));
@@ -100,7 +100,7 @@ export function bukaPencarianSuara(kueriAwal = '') {
   const render = () => {
     const daftar = cariDalamSuara(q);
     const rows = daftar.map((it, i) => `<button type="button" class="qry-item" data-ab-go="${i}">
-      <span class="qry-ico">${it.jenis === 'bab' ? '🔖' : '🎙️'}</span>
+      <span class="qry-ico"><svg class="ico-sm" aria-hidden="true"><use href="#${it.jenis === 'bab' ? 'i-bookmark' : 'i-mic'}"/></svg></span>
       <span class="qry-main">
         <span class="qry-t">${esc(it.teks)}</span>
         <span class="qry-s">${esc(it.judulCatatan)} · ${esc(it.judulAudio)} · <b>${formatDetikBab(it.detik)}</b></span>
@@ -109,7 +109,7 @@ export function bukaPencarianSuara(kueriAwal = '') {
 
     openPop(`<div class="rn-modal-box" style="max-width:540px;max-height:82vh;overflow:auto">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-        <h3 class="rn-modal-title" style="margin:0">🎙️ ${esc(tr('Pencarian dalam Suara & Bab'))}</h3>
+        <h3 class="rn-modal-title" style="margin:0"><svg class="ico-sm" aria-hidden="true"><use href="#i-mic"/></svg> ${esc(tr('Pencarian dalam Suara & Bab'))}</h3>
         <button type="button" class="iconbtn" data-pop-close style="width:28px;height:28px"><svg class="ico"><use href="#i-x"/></svg></button>
       </div>
       <input type="search" class="in" id="ab-q" value="${esc(q)}" placeholder="${esc(tr('Cari kata di transkrip atau penanda bab audio…'))}" style="margin:8px 0">

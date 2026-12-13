@@ -4,12 +4,12 @@
    - 6 Palet Kurasi Industri + Palet Kustom Proyek + Warna Terakhir (Recent)
    - Impor & Ekspor palet standar .hex / .gpl */
 
-import { esc } from '../core/dom.js?v=20261213075940';
-import { t as tr } from '../core/i18n.js?v=20261213075940';
+import { esc } from '../core/dom.js?v=20261213083342';
+import { t as tr } from '../core/i18n.js?v=20261213083342';
 import {
   PALET_KURASI, cariPalet, u32KeRgba, rgbaKeU32, u32KeHex, hexKeU32,
   rgbKeHsv, hsvKeRgb, buatRampHueShift,
-} from './warna.js?v=20261213075940';
+} from './warna.js?v=20261213083342';
 
 export function renderIsiPalet({ proyek, warnaPrimer, warnaSekunder, riwayatWarna }) {
   const { r, g, b, a } = u32KeRgba(warnaPrimer);
@@ -22,9 +22,9 @@ export function renderIsiPalet({ proyek, warnaPrimer, warnaSekunder, riwayatWarn
   const kustom = Array.isArray(proyek?.paletKustom) ? proyek.paletKustom : [];
 
   return `
-    <div class="px-pal-head">
+      <div class="px-pal-head">
       <span class="px-pal-ttl">${esc(tr('Warna & Palet'))}</span>
-      <button type="button" class="px-ib px-pal-close" data-px-tutup-pal aria-label="${esc(tr('Tutup'))}">✕</button>
+      <button type="button" class="px-ib px-pal-close" data-px-tutup-pal aria-label="${esc(tr('Tutup'))}"><svg class="px-ico-sm" aria-hidden="true"><use href="#i-x"/></svg></button>
     </div>
 
     <!-- Pemilih HSV 2D -->
@@ -58,7 +58,7 @@ export function renderIsiPalet({ proyek, warnaPrimer, warnaSekunder, riwayatWarn
     <!-- Auto Hue-Shift Ramp 7 Langkah -->
     <div class="px-sec">
       <div class="px-sec-h">
-        <span>✨ ${esc(tr('Ramp Hue-Shift Otomatis'))}</span>
+        <span class="px-ic-lbl"><svg class="px-ico-sm" aria-hidden="true"><use href="#i-sparkle"/></svg> ${esc(tr('Ramp Hue-Shift Otomatis'))}</span>
       </div>
       <div class="px-ramp">
         ${ramp.map((u, idx) => {

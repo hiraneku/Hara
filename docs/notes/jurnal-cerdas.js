@@ -4,22 +4,24 @@
    - "On This Day": kilas balik catatan pada tanggal yang sama di tahun/bulan sebelumnya.
    Menghormati privasi catatan terkunci (terlihat(n)). */
 
-import { state, save } from '../core/store.js?v=20261213075940';
-import { esc } from '../core/dom.js?v=20261213075940';
-import { toast } from '../core/toast.js?v=20261213075940';
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213075940';
-import { terlihat } from './kunci.js?v=20261213075940';
-import { tanggalDariJudul } from './jurnal-tanggal.js?v=20261213075940';
-import { makeBlock, plainText, touch } from './note-model.js?v=20261213075940';
-import { openNote } from './model.js?v=20261213075940';
-import { openPop, closeAll } from './menus/pop.js?v=20261213075940';
+import { state, save } from '../core/store.js?v=20261213083342';
+import { esc } from '../core/dom.js?v=20261213083342';
+import { toast } from '../core/toast.js?v=20261213083342';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213083342';
+import { terlihat } from './kunci.js?v=20261213083342';
+import { tanggalDariJudul } from './jurnal-tanggal.js?v=20261213083342';
+import { makeBlock, plainText, touch } from './note-model.js?v=20261213083342';
+import { openNote } from './model.js?v=20261213083342';
+import { openPop, closeAll } from './menus/pop.js?v=20261213083342';
+
+const ic = id => `<svg class="ico-sm" aria-hidden="true"><use href="#${id}"/></svg>`;
 
 export const SKALA_MOOD = Object.freeze([
-  { skor: 5, emoji: '😄', label: 'Luar biasa' },
-  { skor: 4, emoji: '🙂', label: 'Baik' },
-  { skor: 3, emoji: '😐', label: 'Biasa' },
-  { skor: 2, emoji: '😔', label: 'Lelah' },
-  { skor: 1, emoji: '😣', label: 'Berat' },
+  { skor: 5, ikon: 'i-mood-5', label: 'Luar biasa' },
+  { skor: 4, ikon: 'i-mood-4', label: 'Baik' },
+  { skor: 3, ikon: 'i-mood-3', label: 'Biasa' },
+  { skor: 2, ikon: 'i-mood-2', label: 'Lelah' },
+  { skor: 1, ikon: 'i-mood-1', label: 'Berat' },
 ]);
 
 const PROMPTS = {
@@ -135,7 +137,7 @@ export function bukaJurnalCerdas() {
 
     openPop(`<div class="rn-modal-box" style="max-width:520px;max-height:84vh;overflow:auto">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-        <h3 class="rn-modal-title" style="margin:0">🌿 ${esc(tr('Jurnal Cerdas & Mood'))}</h3>
+        <h3 class="rn-modal-title" style="margin:0">${ic('i-leaf')} ${esc(tr('Jurnal Cerdas & Mood'))}</h3>
         <button type="button" class="iconbtn" data-pop-close style="width:28px;height:28px"><svg class="ico"><use href="#i-x"/></svg></button>
       </div>
 
@@ -143,11 +145,11 @@ export function bukaJurnalCerdas() {
         <div class="tt-sub">${esc(tr('Suasana hati catatan ini'))}</div>
         <div class="jc-moods">
           ${SKALA_MOOD.map(m => `<button type="button" class="jc-mood${moodSekarang === m.skor ? ' on' : ''}" data-jc-mood="${m.skor}">
-            <span>${m.emoji}</span><small>${esc(tr(m.label))}</small>
+            <span class="jc-mood-ic"><svg class="ico" aria-hidden="true"><use href="#${m.ikon}"/></svg></span><small>${esc(tr(m.label))}</small>
           </button>`).join('')}
         </div>
         <div class="rl-prog-top" style="margin-top:8px">
-          <span>⚡ ${esc(tr('Energi'))}: <b>${energiAktif}/5</b></span>
+          <span>${ic('i-bolt')} ${esc(tr('Energi'))}: <b>${energiAktif}/5</b></span>
           <input type="range" class="pg-range" id="jc-energi" min="1" max="5" value="${energiAktif}" style="max-width:160px">
         </div>
       </div>` : ''}
@@ -158,7 +160,7 @@ export function bukaJurnalCerdas() {
       </div>
 
       <div class="jc-sec">
-        <div class="tt-sub">✨ ${esc(tr('Prompt refleksi hari ini'))}</div>
+        <div class="tt-sub">${ic('i-sparkle')} ${esc(tr('Prompt refleksi hari ini'))}</div>
         <div class="jc-prompt">
           <p>${esc(promptTeks)}</p>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -169,10 +171,10 @@ export function bukaJurnalCerdas() {
       </div>
 
       <div class="jc-sec">
-        <div class="tt-sub">🕰 ${esc(tr('Pada hari ini (On This Day)'))}</div>
+        <div class="tt-sub">${ic('i-history')} ${esc(tr('Pada hari ini (On This Day)'))}</div>
         ${otd.length
           ? `<div class="sn-list">${otd.map(it => `<button type="button" class="qry-item" data-jc-open="${esc(it.id)}">
-              <span class="qry-ico">📖</span>
+              <span class="qry-ico">${ic('i-book')}</span>
               <span class="qry-main">
                 <span class="qry-t">${esc(it.judul)}</span>
                 <span class="qry-s">${esc(it.selisihTahun ? tr('{n} tahun lalu', { n: it.selisihTahun }) : tr('{n} bulan lalu', { n: it.selisihBulan }))}${it.cuplikan ? ' · ' + esc(it.cuplikan) : ''}</span>

@@ -646,3 +646,23 @@
   .px-ws.pal-open .px-pal { transform: translateY(0); }
   .px-pal-close { display: inline-flex; }
 }
+
+.px-ico-sm {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+  display: inline-block;
+  vertical-align: -2px;
+}
+.px-h2, .px-modal-h h3, .px-ic-lbl, .px-btn-pri, .px-btn-sec, .px-btn-exp, .px-opt-pill, .px-thumb-draw {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.px-h2 { display: flex; }
+

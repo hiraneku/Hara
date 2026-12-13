@@ -3,15 +3,15 @@
    - Word-level diff (sorotan hijau <ins> untuk ditambah, merah <del> untuk dihapus).
    - Pulihkan 1 blok tertentu secara selektif ke catatan aktif tanpa menimpa blok lain. */
 
-import { state, save } from '../core/store.js?v=20261213075940';
-import { esc, stamp } from '../core/dom.js?v=20261213075940';
-import { flush } from '../core/autosave.js?v=20261213075940';
-import { toast } from '../core/toast.js?v=20261213075940';
-import { t as tr } from '../core/i18n.js?v=20261213075940';
-import { ambilVersiCatatan, pulihkanVersiCatatan } from './ruang.js?v=20261213075940';
-import { makeBlock, touch, plainText } from './note-model.js?v=20261213075940';
-import { openNote } from './model.js?v=20261213075940';
-import { openPop, closeAll } from './menus/pop.js?v=20261213075940';
+import { state, save } from '../core/store.js?v=20261213083342';
+import { esc, stamp } from '../core/dom.js?v=20261213083342';
+import { flush } from '../core/autosave.js?v=20261213083342';
+import { toast } from '../core/toast.js?v=20261213083342';
+import { t as tr } from '../core/i18n.js?v=20261213083342';
+import { ambilVersiCatatan, pulihkanVersiCatatan } from './ruang.js?v=20261213083342';
+import { makeBlock, touch, plainText } from './note-model.js?v=20261213083342';
+import { openNote } from './model.js?v=20261213083342';
+import { openPop, closeAll } from './menus/pop.js?v=20261213083342';
 
 const blockToPlain = b => plainText({ title: '', blocks: b ? [b] : [] });
 
@@ -80,7 +80,7 @@ export async function bukaTimeTravelVersi() {
   if (!versi.length) {
     openPop(`<div class="rn-modal-box" style="max-width:460px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-        <h3 class="rn-modal-title" style="margin:0">⏳ ${esc(tr('Time-Travel Riwayat Versi'))}</h3>
+        <h3 class="rn-modal-title" style="margin:0"><svg class="ico-sm" aria-hidden="true"><use href="#i-history"/></svg> ${esc(tr('Time-Travel Riwayat Versi'))}</h3>
         <button type="button" class="iconbtn" data-pop-close style="width:28px;height:28px"><svg class="ico"><use href="#i-x"/></svg></button>
       </div>
       <p style="font-size:12.5px;color:var(--muted)">${esc(tr('Belum ada versi tersimpan untuk catatan ini. Versi direkam otomatis saat kamu menyunting.'))}</p>
@@ -107,7 +107,7 @@ export async function bukaTimeTravelVersi() {
 
     openPop(`<div class="rn-modal-box" style="max-width:560px;max-height:84vh;overflow:auto">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-        <h3 class="rn-modal-title" style="margin:0">⏳ ${esc(tr('Time-Travel Riwayat Versi'))}</h3>
+        <h3 class="rn-modal-title" style="margin:0"><svg class="ico-sm" aria-hidden="true"><use href="#i-history"/></svg> ${esc(tr('Time-Travel Riwayat Versi'))}</h3>
         <button type="button" class="iconbtn" data-pop-close style="width:28px;height:28px"><svg class="ico"><use href="#i-x"/></svg></button>
       </div>
       <div class="tt-slider-box">
