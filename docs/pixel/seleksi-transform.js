@@ -5,8 +5,8 @@
    - Transformasi Tajam 0% Blur: Balik H/V, Putar 90° CW/CCW, RotSprite (EPX 3x -> Rotate -> Center Sample),
      Skala Nearest-Neighbor, Resize Kanvas 9-Jangkar, Rescale, & Pangkas / Auto-Trim */
 
-import { u32KeRgba } from './warna.js?v=20261213123005';
-import { titikGaris, titikElips, titikPoligon, gabungPiksel, resolveKunciCel } from './mesin.js?v=20261213123005';
+import { u32KeRgba } from './warna.js?v=20261213132832';
+import { titikGaris, titikElips, titikPoligon, gabungPiksel, resolveKunciCel } from './mesin.js?v=20261213132832';
 
 /* ── 1. Pembentuk Mask Seleksi (Uint8Array: 0 = luar, 1 = terpilih) ── */
 

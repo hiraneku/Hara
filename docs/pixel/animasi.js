@@ -5,7 +5,7 @@
    - Onion Skinning berwarna (merah/magenta untuk frame sebelum, biru/cyan untuk frame sesudah, peluruhan opasitas)
    - Pemutar Animasi real-time berbasis rAF delta-time: Loop, Ping-Pong, Reverse, durasi per frame / FPS global, & Tag filter */
 
-import { kunciCel, resolveKunciCel, komposisiFrame } from './mesin.js?v=20261213123005';
+import { kunciCel, resolveKunciCel, komposisiFrame } from './mesin.js?v=20261213132832';
 
 export const MAKS_FRAME = 120;
 export const DURASI_MIN = 20;
@@ -368,6 +368,14 @@ export function langkahFrameBerikutnya(cur, arah, dari, ke, mode = 'loop') {
  * Buat kontrol pemutar animasi berbasis `requestAnimationFrame` delta-time.
  * Memanggil `onFrameUbah(idx)` tepat saat waktu durasi frame (ms) terpenuhi!
  */
+export function hitungDurasiFrame(p, idx, op = {}) {
+  const spd = Math.max(0.25, Math.min(4, Number(op.kecepatanPutar) || 1));
+  const dasar = (op.pakaiFpsGlobal && op.fps > 0)
+    ? Math.round(1000 / op.fps)
+    : (p?.frame?.[idx]?.durasi || 120);
+  return Math.max(DURASI_MIN, Math.round(dasar / spd));
+}
+
 export function buatPemutarAnimasi({ getProyek, getOpsiPutar, onFrameUbah, onStatusUbah }) {
   let sedangPutar = false;
   let rafId = 0;
@@ -385,8 +393,7 @@ export function buatPemutarAnimasi({ getProyek, getOpsiPutar, onFrameUbah, onSta
   }
 
   function durasiFrame(p, idx, op) {
-    if (op.pakaiFpsGlobal && op.fps > 0) return Math.max(DURASI_MIN, Math.round(1000 / op.fps));
-    return Math.max(DURASI_MIN, p?.frame?.[idx]?.durasi || 120);
+    return hitungDurasiFrame(p, idx, op);
   }
 
   function tick(ts) {

@@ -1,11 +1,11 @@
 /* Studio Piksel Hara — Panel Timeline Animasi & Cel Matrix (Fase 4)
    100% ikon SVG monokrom, mendukung Linked Cel, Frame Tags, Onion Skinning, & Pemutar Real-Time. */
 
-import { esc } from '../core/dom.js?v=20261213123005';
-import { t as tr } from '../core/i18n.js?v=20261213123005';
+import { esc } from '../core/dom.js?v=20261213132832';
+import { t as tr } from '../core/i18n.js?v=20261213132832';
 import {
   MAKS_FRAME, MODE_PUTAR, celBerisiPiksel, statusTautanCel,
-} from './animasi.js?v=20261213123005';
+} from './animasi.js?v=20261213132832';
 
 const ico = id => `<svg class="px-ico-sm" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -76,6 +76,10 @@ export function renderIsiTimeline(proyek, opsi, sedangPutar = false) {
         ${MODE_PUTAR.map(m => `<option value="${m.id}"${opsi.modePutar === m.id ? ' selected' : ''}>${esc(tr(m.label))}</option>`).join('')}
       </select>
 
+      <select class="px-sel px-tl-spd" data-px-tl-spd aria-label="${esc(tr('Kecepatan putar'))}" title="${esc(tr('Kecepatan putar animasi'))}">
+        ${[0.25, 0.5, 1, 1.5, 2].map(v => `<option value="${v}"${Number(opsi.kecepatanPutar || 1) === v ? ' selected' : ''}>${v}×</option>`).join('')}
+      </select>
+
       <label class="px-tl-dur" title="${esc(tr('Durasi frame aktif (ms)'))}">
         <input type="number" data-px-tl-dur min="20" max="5000" step="10" value="${durasi}">
         <span>ms · ${fpsEst}fps</span>
@@ -92,6 +96,9 @@ export function renderIsiTimeline(proyek, opsi, sedangPutar = false) {
 
       <button type="button" class="px-opt-pill${opsi.onionAktif ? ' on' : ''}" data-px-toggle="onionAktif" title="${esc(tr('Onion Skinning (bayangan frame sebelum/sesudah)'))}">
         ${ico('i-eye')} ${esc(tr('Onion'))}
+      </button>
+      <button type="button" class="px-opt-pill" data-px-modal="tween" title="${esc(tr('Tween / In-Between & Motion Trail otomatis'))}">
+        ${ico('i-sparkle')} ${esc(tr('Tween'))}
       </button>
       <button type="button" class="px-ib-xs" data-px-modal="animasi" title="${esc(tr('Pengaturan Onion Skin & Frame Tags'))}">${ico('i-tag')}</button>
       <button type="button" class="px-ib-xs" data-px-toggle-tl title="${esc(tr('Tutup timeline'))}">${ico('i-x')}</button>

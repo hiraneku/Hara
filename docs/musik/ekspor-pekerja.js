@@ -6,7 +6,7 @@
 
 importScripts('../vendor/lamejs/lame.min.js?v=20261113230000');
 
-const siap = import('./ekspor-dsp.js?v=20261213123005');
+const siap = import('./ekspor-dsp.js?v=20261213132832');
 
 self.onmessage = async (e) => {
   const d = e.data;

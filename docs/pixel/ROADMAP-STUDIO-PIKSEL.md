@@ -1,4 +1,4 @@
-# Roadmap Studio Piksel Hara (Fase 1 – Fase 5)
+# Roadmap Studio Piksel Hara (Fase 1 – Fase 6)
 
 Studio Pixel Art offline-first bergaya modern khas Hara (*Zen Canvas First*) yang nyaman digunakan baik di layar sentuh HP (Direct Touch + *Precision Cursor / Loupe Mode*) maupun Desktop (pintasan keyboard penuh ala Aseprite).
 
@@ -48,3 +48,14 @@ Studio Pixel Art offline-first bergaya modern khas Hara (*Zen Canvas First*) yan
 - [x] `P5.1` **Ekspor Industri 100% Offline**: **Animated GIF89a + LZW Encoder** (dukungan 255 warna, transparansi bersih, delay per frame, filter Frame Tag), **Sprite Sheet PNG + JSON Atlas** (Horizontal / Vertikal / Grid + padding; kompatibel Godot / Unity / Phaser / Aseprite), **ZIP Per-Frame** (encoder Store ZIP + CRC-32 IEEE murni), & format proyek portabel **`.harapx`** (ekspor & impor penuh) (`docs/pixel/ekspor-industri.js`).
 - [x] `P5.2` **Impor & Pixelate Foto**: Box-Average downsampling (`contain`/`cover`), pra-olah Kontras & Saturasi, kuantisasi warna perseptual Redmean ke Palet Proyek / Palet Kurasi / **Palet Adaptif Median-Cut (8/16/32 warna)**, + 3 mode dithering (`Tanpa Dither`, `Bayer 4×4`, `Floyd-Steinberg`) (`docs/pixel/pixelate.js`).
 - [x] `P5.3` **Integrasi Ekosistem Hara & Android Native**: pengiriman karya langsung ke **Catatan** (PNG tajam atau GIF animasi) & **Studio Foto Hara** (`bukaBlobKeStudio`), tombol **Soundtrack Musik Hara** langsung di Top Bar kanvas, serta seluruh ekspor memakai `simpanBerkasPerangkat` (Android MediaStore `Pictures/Hara` & `Download/Hara` + Web) (`docs/pixel/layar.js`).
+
+---
+
+## Fase 6 — Teks Piksel, Tilemap Game-Dev, Palette Remap, Tween & UX Mobile Pro *(Selesai)*
+
+- [x] `P6.1` **Alat Teks Piksel Tajam (Bitmap Pixel Text)** (`docs/pixel/teks-piksel.js`, `docs/pixel/panel-fase6.js`): 3 font bitmap murni anti-blur (`Mini 3×5`, `Retro 5×7`, `Arcade 8×8`), teks multi-baris, skala `1×–4×`, jarak huruf & baris, perataan Kiri/Tengah/Kanan, Auto-Outline 1px & Drop Shadow 1px, pratinjau live, dan tempel langsung sebagai Floating Selection yang dapat digeser bebas sebelum dikomit (`T`).
+- [x] `P6.2` **Mode Tilemap & Tileset (Game-Dev Ready)** (`docs/pixel/tilemap.js`, `docs/pixel/kanvas-view.js`): grid tile `8×8` / `16×16` / `32×32`, ekstraksi Tileset terdeduplikasi otomatis dari kanvas, stempel tile snap-to-grid (`V`) dengan Flip H/V, rotasi 90°, & mode hapus sel + Undo/Redo penuh, serta ekspor **Tileset PNG** & **Tilemap JSON standar Tiled `.tmj` (Godot / Phaser / Unity)**.
+- [x] `P6.3` **Palette Remap, Indexed Color & Quantize** (`docs/pixel/palet-remap.js`): ekstraksi palet warna otomatis dari cel/layer/seluruh frame, **Indexed Color Swap** presisi, **Instant Mood & Palette Remap** (Malam Bulan, Senja Hangat, Cyber Neon, Sepia Klasik, Kristal Es, & seluruh Palet Kurasi via jarak Redmean atau Luminansi + Bayer Dither 4×4), serta **Quantize / Kurangi Warna Median-Cut** (`4–32` warna) dengan Undo/Redo struktural.
+- [x] `P6.4` **Animasi Lanjutan (Tween, Motion Trail, Speed & WebM/WebP)** (`docs/pixel/animasi-lanjut.js`, `docs/pixel/animasi.js`, `docs/pixel/panel-timeline.js`): generator **Tween / In-Between** otomatis (geser X/Y, rotasi **RotSprite**, fade opacity, 5 kurva easing `Linear`, `Ease-In`, `Ease-Out`, `Ease-In-Out`, `Bounce`), **Motion Trail / Ghost Echo** (`0–4` frame + tint warna opsional), kontrol **Kecepatan Putar** (`0.25×`–`2×`), serta ekspor **Stiker WebP** & **Video WebM** 100% offline.
+- [x] `P6.5` **UX & Ergonomi Mobile Pro** (`docs/pixel/kanvas-view.js`, `docs/pixel/panel-fase6.js`, `docs/styles/pixel.css`): gestur **2-Jari Tap = Undo** & **3-Jari Tap = Redo** dengan pengaman anti-bentrok pinch/pan, serta **Menu Cepat Ujung Jempol (Quick Thumb Menu)** (`Tab` / tombol mengambang) untuk akses 1-ketuk Pensil, Hapus, Pipet, Ember, Teks, Tilemap, Remap, Tukar Warna, Presisi, Pas Layar, Undo & Redo.
+

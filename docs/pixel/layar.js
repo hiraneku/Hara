@@ -7,45 +7,60 @@
      Shading Brush (Lighten/Darken + Hue-Shift), Custom Stamp Brush, Efek 1-Ketuk (Auto-Outline, Drop Shadow,
      Color Swap, HSB, Invert, Desaturate), Tiled Mode 3×3 Seamless, Isometric Grid 2:1, & Reference Image Overlay */
 
-import { esc } from '../core/dom.js?v=20261213123005';
-import { toast } from '../core/toast.js?v=20261213123005';
-import { t as tr } from '../core/i18n.js?v=20261213123005';
-import { go } from '../core/router.js?v=20261213123005';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261213123005';
-import { state as appState, save as saveApp } from '../core/store.js?v=20261213123005';
-import { makeNote, makeBlock, touch } from '../notes/note-model.js?v=20261213123005';
-import { openNote } from '../notes/model.js?v=20261213123005';
+import { esc } from '../core/dom.js?v=20261213132832';
+import { toast } from '../core/toast.js?v=20261213132832';
+import { t as tr } from '../core/i18n.js?v=20261213132832';
+import { go } from '../core/router.js?v=20261213132832';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261213132832';
+import { state as appState, save as saveApp } from '../core/store.js?v=20261213132832';
+import { makeNote, makeBlock, touch } from '../notes/note-model.js?v=20261213132832';
+import { openNote } from '../notes/model.js?v=20261213132832';
 import {
   PRESET_KANVAS, buatProyekBaru, buatRiwayat, buatSnapshotStruktur, renderKeKanvas,
   tambahLayer, hapusLayer, duplikatLayer, gabungKeBawah, geserUrutanLayer, kunciCel,
-} from './mesin.js?v=20261213123005';
+} from './mesin.js?v=20261213132832';
 import {
   ubahUkuranKanvas, pangkasKanvas, hitungBboxKonten,
-} from './seleksi-transform.js?v=20261213123005';
+} from './seleksi-transform.js?v=20261213132832';
 import {
   MODE_SIMETRI, POLA_DITHER,
-} from './artistik.js?v=20261213123005';
+} from './artistik.js?v=20261213132832';
 import {
   WARNA_TAG, tambahFrame, duplikatFrame, hapusFrame,
   aturDurasiFrame, aturFpsSemuaFrame, tautkanCel, lepasTautanCel,
   tambahTag, hapusTag, buatPemutarAnimasi,
-} from './animasi.js?v=20261213123005';
+} from './animasi.js?v=20261213132832';
 import {
   encodeGifAnimasi, buatSpriteSheet, spriteSheetKeKanvas,
   eksporZipPerFrame, serialisasiHarapx, deserialisasiHarapx,
-} from './ekspor-industri.js?v=20261213123005';
-import { pixelateRgbaKeBuffer, gambarKeRgba } from './pixelate.js?v=20261213123005';
+} from './ekspor-industri.js?v=20261213132832';
+import { pixelateRgbaKeBuffer, gambarKeRgba } from './pixelate.js?v=20261213132832';
 import {
   PALET_KURASI, cariPalet, hexKeU32, u32KeHex, u32KeRgba, rgbaKeU32, rgbKeHsv, hsvKeRgb,
   buatRampHueShift, uraiBerkasPalet, buatTeksGpl,
-} from './warna.js?v=20261213123005';
+} from './warna.js?v=20261213132832';
 import {
   daftarProyek, muatProyek, simpanProyek, hapusProyek, duplikatProyek,
-} from './simpan.js?v=20261213123005';
-import { buatKontrolKanvas } from './kanvas-view.js?v=20261213123005';
-import { renderIsiPalet, pasangSeretSv } from './panel-palet.js?v=20261213123005';
-import { renderIsiLayer } from './panel-layer.js?v=20261213123005';
-import { renderIsiTimeline } from './panel-timeline.js?v=20261213123005';
+} from './simpan.js?v=20261213132832';
+import { buatKontrolKanvas } from './kanvas-view.js?v=20261213132832';
+import { renderIsiPalet, pasangSeretSv } from './panel-palet.js?v=20261213132832';
+import { renderIsiLayer } from './panel-layer.js?v=20261213132832';
+import { renderIsiTimeline } from './panel-timeline.js?v=20261213132832';
+import { renderTeksDariHex } from './teks-piksel.js?v=20261213132832';
+import {
+  ekstrakTilesetDariProyek, buatKanvasTileset, buatTilemapTiledJson,
+} from './tilemap.js?v=20261213132832';
+import {
+  PRESET_SUASANA_PALET, ekstrakPaletDariProyek, terapkanPaletteSwap,
+  remapKePalet, kuantisasiWarnaProyek,
+} from './palet-remap.js?v=20261213132832';
+import {
+  buatFrameTween, terapkanMotionTrail, eksporWebpStiker, eksporWebmAnimasi,
+} from './animasi-lanjut.js?v=20261213132832';
+import {
+  renderModalTeks, renderModalTilemap, renderModalRemap,
+  renderModalTween, renderMenuCepatJempol,
+} from './panel-fase6.js?v=20261213132832';
 
 const pxIco = id => `<svg class="px-ico-sm" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -70,6 +85,9 @@ const DAFTAR_ALAT = [
   { id: 'sel-elips', nama: 'Seleksi Elips', key: 'C', svg: '<ellipse cx="12" cy="12" rx="8.5" ry="6.5" stroke-dasharray="3 2.5"/>' },
   { id: 'sel-lasso', nama: 'Lasso', key: 'Q', svg: '<path d="M7 18c-3-1.5-4.5-4.5-3.5-7.5S8 5 12.5 5s8 2.5 7.5 6.5-3.5 6-8 6.5c-1.5.2-3 1.5-2.5 3 .5 1.3 2.5 1.5 3.5.5"/>' },
   { id: 'sel-wand', nama: 'Magic Wand', key: 'W', svg: '<path d="m15 4-1 2.5L11.5 7.5 14 8.5 15 11l1-2.5 2.5-1L16 6.5Z"/><path d="m3 21 9-9"/>' },
+  /* Fase 6: Teks Piksel & Tilemap Stamp */
+  { id: 'teks', nama: 'Teks Piksel', key: 'T', svg: '<path d="M4 6h16M12 6v14M8 20h8"/>' },
+  { id: 'tilemap', nama: 'Stempel Tile', key: 'V', svg: '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1" stroke-dasharray="2 2"/>' },
   { id: 'tangan', nama: 'Geser', key: 'H', svg: '<path d="M18 11V6a2 2 0 0 0-4 0v4"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10V5a2 2 0 0 0-4 0v9"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2a8 8 0 0 1-7.4-5l-1.9-4.7a2 2 0 0 1 3.4-2L7 12"/>' },
 ];
 
@@ -89,6 +107,44 @@ let jangkarKanvas = 'mc';
 let warnaTagPilihan = WARNA_TAG[0];
 let terpasangGlobal = false;
 let refImgCache = null;
+
+/* State Fase 6 (P6.1–P6.5) */
+let thumbMenuBuka = false;
+const stTeks = {
+  teks: 'HARA',
+  font: 'retro5x7',
+  skala: 1,
+  jarakHuruf: 1,
+  jarakBaris: 2,
+  rata: 'tengah',
+  outline: true,
+  outlineHex: '#11131a',
+  bayangan: false,
+};
+const stTile = {
+  tiles: [],
+  pilihIdx: 0,
+};
+const stRemap = {
+  tab: 'swap',       // 'swap' | 'palet' | 'quant'
+  cakupan: 'semua',  // 'cel' | 'layer' | 'semua'
+  peta: {},
+  targetId: 'mood:malam',
+  mode: 'luminansi', // 'terdekat' | 'luminansi'
+  dither: false,
+  jumlah: 8,
+};
+const stTween = {
+  jumlah: 4,
+  dx: 8,
+  dy: 0,
+  sudut: 0,
+  alphaAkhir: 100,
+  easing: 'ease-in-out',
+  jejak: 0,
+  pakaiWarnaJejak: false,
+  warnaJejakHex: '#38bdf8',
+};
 
 /* State Fase 5: Impor & Pixelate Foto */
 let pixSumber = null; // { data, w, h, nama }
@@ -136,6 +192,7 @@ const opsi = {
   /* Fase 4: Timeline Animasi, Onion Skinning, & Pemutar Real-Time */
   timelineBuka: false,
   modePutar: 'loop',
+  kecepatanPutar: 1,
   tagAktifId: '',
   pakaiFpsGlobal: false,
   fps: 8,
@@ -146,6 +203,14 @@ const opsi = {
   onionOpasitas: 38,
   onionLoop: false,
   onionDiAtas: false,
+  /* Fase 6: Tilemap Mode */
+  tileUkuran: 16,
+  tileAktifBuf: null,
+  tileFlipH: false,
+  tileFlipV: false,
+  tileRot: 0,
+  tileHapusMode: false,
+  tileGridTampil: false,
   warnaPrimer: hexKeU32('#41a6f6'),
   warnaSekunder: hexKeU32('#1a1c2c'),
   riwayatWarna: [hexKeU32('#41a6f6'), hexKeU32('#ffcd75'), hexKeU32('#ef7d57'), hexKeU32('#38b764'), hexKeU32('#f4f4f4'), hexKeU32('#1a1c2c')],
@@ -345,6 +410,21 @@ function renderOpsiAlatHtml() {
     parts.push(`<button type="button" class="px-opt-pill on" data-px-buat-stamp>${pxIco('i-plus')} ${esc(tr('Ambil Stamp'))}</button>`);
     parts.push(`<span class="px-opt-note">${info ? `${esc(tr('Stamp aktif'))}: ${esc(info)}` : esc(tr('Seleksi area lalu ketuk Ambil Stamp'))}</span>`);
   }
+  if (a === 'teks') {
+    parts.push(`<button type="button" class="px-opt-pill on" data-px-modal="teks">${pxIco('i-plus')} ${esc(tr('Ketik Teks Piksel'))}</button>`);
+    if (adaFloat) {
+      parts.push(`<button type="button" class="px-opt-pill on" data-px-sel-act="komit">${pxIco('i-check2')} ${esc(tr('Tempel Permanen'))}</button>`);
+      parts.push(`<button type="button" class="px-opt-pill" data-px-sel-act="batal">${pxIco('i-x')}</button>`);
+    }
+  }
+  if (a === 'tilemap') {
+    parts.push(`<button type="button" class="px-opt-pill on" data-px-modal="tilemap">${pxIco('i-grid-canvas')} ${esc(tr('Tileset'))} (${stTile.tiles.length})</button>`);
+    parts.push(`<span class="px-opt-note">${opsi.tileUkuran}×${opsi.tileUkuran}</span>`);
+    parts.push(`<button type="button" class="px-opt-pill${opsi.tileFlipH ? ' on' : ''}" data-px-toggle="tileFlipH">${esc(tr('Balik H'))}</button>`);
+    parts.push(`<button type="button" class="px-opt-pill${opsi.tileFlipV ? ' on' : ''}" data-px-toggle="tileFlipV">${esc(tr('Balik V'))}</button>`);
+    parts.push(`<button type="button" class="px-opt-pill" data-px-tm-rot>${opsi.tileRot || 0}°</button>`);
+    parts.push(`<button type="button" class="px-opt-pill${opsi.tileHapusMode ? ' on' : ''}" data-px-toggle="tileHapusMode">${esc(tr('Hapus Sel'))}</button>`);
+  }
   if (a === 'persegi' || a === 'elips' || a === 'poligon') {
     parts.push(`<button type="button" class="px-opt-pill${opsi.isiBentuk ? ' on' : ''}" data-px-toggle="isiBentuk">${pxIco('i-square')} ${opsi.isiBentuk ? esc(tr('Penuh')) : esc(tr('Garis'))}</button>`);
   }
@@ -425,6 +505,7 @@ function renderWorkspaceHtml() {
         ${pxIco('i-play')}<span class="px-tl-cnt" id="px-tl-btn-cnt">${p.frame.length > 1 ? `${(p.frameAktif || 0) + 1}/${p.frame.length}` : ''}</span>
       </button>
       <button type="button" class="px-ib${tampilanOn ? ' on' : ''}" data-px-modal="tampilan" title="${esc(tr('Simetri, Tiled 3×3, Grid Isometrik, & Referensi'))}">${pxIco('i-grid-canvas')}</button>
+      <button type="button" class="px-ib" data-px-modal="remap" title="${esc(tr('Palette Remap, Indexed Color & Quantize'))}">${pxIco('i-palette')}</button>
       <button type="button" class="px-ib" data-px-modal="efek" title="${esc(tr('Efek 1-Ketuk: Auto-Outline, Drop Shadow, HSB, Invert'))}">${pxIco('i-sparkle')}</button>
       <button type="button" class="px-ib" data-px-modal="transform" title="${esc(tr('Transformasi: Balik, Putar 90°, RotSprite, Skala'))}">${pxIco('i-flip')}</button>
       <button type="button" class="px-ib" data-px-modal="pixelate" title="${esc(tr('Impor & Pixelate Foto menjadi Pixel Art'))}">${pxIco('i-img')}</button>
@@ -479,6 +560,9 @@ function renderWorkspaceHtml() {
         <button type="button" class="px-thumb-draw" id="px-thumb-draw" ${opsi.modePresisi ? '' : 'hidden'}>
           ${pxIco('i-brush')} ${esc(tr('Gambar'))}
         </button>
+
+        <!-- Fase 6 · P6.5: Menu Cepat Ujung Jempol (Quick Thumb Menu) -->
+        ${renderMenuCepatJempol(thumbMenuBuka, opsi, riwayat.bisaUndo(), riwayat.bisaRedo())}
 
         <!-- Status Bar Presisi -->
         <div class="px-status">
@@ -968,7 +1052,14 @@ function renderModalHtml() {
 
         ${tabEksporAktif === 'png' ? `
           <div class="px-modal-foot">
+            <button type="button" class="px-btn-sec" data-px-unduh-webp>${pxIco('i-dl')} ${esc(tr('Stiker WebP'))}</button>
             <button type="button" class="px-btn-pri" data-px-unduh-png>${pxIco('i-dl')} ${esc(tr('Unduh PNG'))}</button>
+          </div>
+        ` : ''}
+
+        ${tabEksporAktif === 'gif' ? `
+          <div class="px-f" style="margin-top:-4px">
+            <button type="button" class="px-btn-sec" data-px-unduh-webm style="width:100%">${pxIco('i-dl')} ${esc(tr('Ekspor Video WebM'))}</button>
           </div>
         ` : ''}
 
@@ -984,6 +1075,18 @@ function renderModalHtml() {
         </div>
       </div>
     </div>`;
+  }
+  if (modalAktif === 'teks' && proyekAktif) {
+    return renderModalTeks(stTeks, u32KeHex(opsi.warnaPrimer));
+  }
+  if (modalAktif === 'tilemap' && proyekAktif) {
+    return renderModalTilemap(proyekAktif, opsi, stTile);
+  }
+  if (modalAktif === 'remap' && proyekAktif) {
+    return renderModalRemap(proyekAktif, stRemap);
+  }
+  if (modalAktif === 'tween' && proyekAktif) {
+    return renderModalTween(proyekAktif, stTween);
   }
   return '';
 }
@@ -1042,11 +1145,48 @@ function segarkanOptBar() {
   if (ob) ob.innerHTML = renderOpsiAlatHtml();
 }
 
+function renderPratinjauTeks() {
+  const cv = document.getElementById('px-txt-prev');
+  if (!cv) return;
+  const frag = renderTeksDariHex(stTeks.teks || 'HARA', {
+    font: stTeks.font,
+    warnaU32: opsi.warnaPrimer,
+    skala: stTeks.skala,
+    jarakHuruf: stTeks.jarakHuruf,
+    jarakBaris: stTeks.jarakBaris,
+    rata: stTeks.rata,
+    outline: stTeks.outline,
+    outlineHex: stTeks.outlineHex,
+    bayangan: stTeks.bayangan,
+  });
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  const src = document.createElement('canvas');
+  src.width = frag.w;
+  src.height = frag.h;
+  const sctx = src.getContext('2d');
+  const img = sctx.createImageData(frag.w, frag.h);
+  new Uint32Array(img.data.buffer).set(frag.data);
+  sctx.putImageData(img, 0, 0);
+  const sc = Math.max(1, Math.min(Math.floor((cv.width - 12) / frag.w), Math.floor((cv.height - 12) / frag.h)));
+  const dw = frag.w * sc;
+  const dh = frag.h * sc;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(src, Math.floor((cv.width - dw) / 2), Math.floor((cv.height - dh) / 2), dw, dh);
+}
+
+function segarkanMenuJempolDom() {
+  const el = document.getElementById('px-thumb-wrap');
+  if (!el || !proyekAktif) return;
+  el.outerHTML = renderMenuCepatJempol(thumbMenuBuka, opsi, riwayat.bisaUndo(), riwayat.bisaRedo());
+}
+
 function segarkanTombolRiwayat() {
   const u = document.getElementById('px-undo');
   const r = document.getElementById('px-redo');
   if (u) u.disabled = !riwayat.bisaUndo();
   if (r) r.disabled = !riwayat.bisaRedo();
+  segarkanMenuJempolDom();
 }
 
 function segarkanModalDom() {
@@ -1055,6 +1195,7 @@ function segarkanModalDom() {
   root.querySelector('.px-modal-bg')?.remove();
   root.insertAdjacentHTML('beforeend', renderModalHtml());
   if (modalAktif === 'pixelate' && pixSumber) renderPratinjauPixelate();
+  if (modalAktif === 'teks') renderPratinjauTeks();
 }
 
 function tutupModalAktif() {
@@ -1108,6 +1249,12 @@ function renderRoot() {
         toast(`${tr('Warna diambil')}: ${u32KeHex(w)}`);
       },
       onSeleksiUbah: () => segarkanOptBar(),
+      onGestureUndo: () => {
+        if (riwayat.bisaUndo()) { jalankanUndo(); toast(tr('Urungkan (2 jari)')); }
+      },
+      onGestureRedo: () => {
+        if (riwayat.bisaRedo()) { jalankanRedo(); toast(tr('Ulangi (3 jari)')); }
+      },
     });
     if (refImgCache) kontrolKanvas.setGambarReferensi(refImgCache);
     kontrolKanvas.fitLayar();
@@ -1713,7 +1860,7 @@ export function pasangEventPiksel() {
       await simpanProyek(proyekAktif);
       modalAktif = null;
       sinkronKelasBody(false);
-      const { bukaBlobKeStudio } = await import('../foto/layar.js?v=20261213123005');
+      const { bukaBlobKeStudio } = await import('../foto/layar.js?v=20261213132832');
       go('foto');
       await bukaBlobKeStudio(blob, { nama: namaBerkas });
       toast(tr('Dibuka di Studio Foto Hara'));
@@ -1724,7 +1871,7 @@ export function pasangEventPiksel() {
     const stBtn = e.target.closest('[data-px-soundtrack]');
     if (stBtn) {
       try {
-        const M = await import('../musik/mesin.js?v=20261213123005');
+        const M = await import('../musik/mesin.js?v=20261213132832');
         const st = typeof M.keadaan === 'function' ? M.keadaan() : null;
         if (st && st.id && typeof M.togglePutar === 'function') {
           const sedangMain = st.status === 'putar';
@@ -1805,7 +1952,7 @@ export function pasangEventPiksel() {
           blob = await new Promise(res => cv.toBlob(b => res(b), 'image/png'));
         }
         if (blob) {
-          const { pasangMediaKeBeranda } = await import('../home/beranda-tema.js?v=20261213123005');
+          const { pasangMediaKeBeranda } = await import('../home/beranda-tema.js?v=20261213132832');
           await pasangMediaKeBeranda(slot, blob, { pixelArt: true });
           tutupModalAktif();
           toast(slot === 'atas'
@@ -1878,6 +2025,303 @@ export function pasangEventPiksel() {
       kontrolKanvas?.batalPoligon();
       root.querySelectorAll('[data-px-alat]').forEach(b => b.classList.toggle('on', b.dataset.pxAlat === opsi.alat));
       segarkanOptBar();
+      kontrolKanvas?.segarkan();
+      if (opsi.alat === 'teks' && proyekAktif && !kontrolKanvas?.adaFloating?.()) {
+        modalAktif = 'teks';
+        segarkanModalDom();
+      } else if (opsi.alat === 'tilemap' && proyekAktif && !stTile.tiles.length) {
+        const res = ekstrakTilesetDariProyek(proyekAktif, opsi.tileUkuran);
+        stTile.tiles = res.tiles;
+        stTile.pilihIdx = 0;
+        opsi.tileAktifBuf = res.tiles[0]?.data || null;
+        segarkanOptBar();
+        if (!res.tiles.length) { modalAktif = 'tilemap'; segarkanModalDom(); }
+      }
+      return;
+    }
+
+    /* ── Fase 6 · P6.5: Menu Cepat Ujung Jempol ── */
+    if (e.target.closest('[data-px-thumb-toggle]')) {
+      thumbMenuBuka = !thumbMenuBuka;
+      segarkanMenuJempolDom();
+      return;
+    }
+    const qBtn = e.target.closest('[data-px-q]');
+    if (qBtn && proyekAktif) {
+      const cmd = qBtn.dataset.pxQ;
+      thumbMenuBuka = false;
+      segarkanMenuJempolDom();
+      if (cmd.startsWith('alat:')) {
+        opsi.alat = cmd.slice(5);
+        root.querySelectorAll('[data-px-alat]').forEach(b => b.classList.toggle('on', b.dataset.pxAlat === opsi.alat));
+        segarkanOptBar();
+        kontrolKanvas?.segarkan();
+      } else if (cmd.startsWith('modal:')) {
+        modalAktif = cmd.slice(6);
+        segarkanModalDom();
+      } else if (cmd === 'tukar') {
+        const tmp = opsi.warnaPrimer;
+        opsi.warnaPrimer = opsi.warnaSekunder;
+        opsi.warnaSekunder = tmp;
+        segarkanDockDom();
+      } else if (cmd === 'undo') jalankanUndo();
+      else if (cmd === 'redo') jalankanRedo();
+      else if (cmd === 'presisi') {
+        opsi.modePresisi = !opsi.modePresisi;
+        const btn = document.getElementById('px-thumb-draw');
+        if (btn) btn.hidden = !opsi.modePresisi;
+        segarkanOptBar();
+        kontrolKanvas?.segarkan();
+      } else if (cmd === 'fit') kontrolKanvas?.fitLayar();
+      return;
+    }
+
+    /* ── Fase 6 · P6.1: Event Modal Teks Piksel ── */
+    const txtRata = e.target.closest('[data-px-txt-rata]');
+    if (txtRata) {
+      stTeks.rata = txtRata.dataset.pxTxtRata;
+      root.querySelectorAll('[data-px-txt-rata]').forEach(b => b.classList.toggle('on', b === txtRata));
+      renderPratinjauTeks();
+      return;
+    }
+    if (e.target.closest('[data-px-txt-ok]') && proyekAktif) {
+      const isi = (document.getElementById('px-txt-in')?.value ?? stTeks.teks).trimEnd();
+      if (!isi.trim()) { toast(tr('Ketik teks terlebih dahulu')); return; }
+      stTeks.teks = isi;
+      const frag = renderTeksDariHex(isi, {
+        font: stTeks.font,
+        warnaU32: opsi.warnaPrimer,
+        skala: stTeks.skala,
+        jarakHuruf: stTeks.jarakHuruf,
+        jarakBaris: stTeks.jarakBaris,
+        rata: stTeks.rata,
+        outline: stTeks.outline,
+        outlineHex: stTeks.outlineHex,
+        bayangan: stTeks.bayangan,
+      });
+      opsi.alat = 'teks';
+      root.querySelectorAll('[data-px-alat]').forEach(b => b.classList.toggle('on', b.dataset.pxAlat === 'teks'));
+      if (kontrolKanvas?.muatFragmenKeFloating?.(frag)) {
+        tutupModalAktif();
+        segarkanOptBar();
+        toast(tr('Teks ditempel — seret posisi lalu ketuk Tempel Permanen'));
+      } else {
+        toast(tr('Layer aktif sedang dikunci'));
+      }
+      return;
+    }
+
+    /* ── Fase 6 · P6.2: Event Modal Tilemap & Tileset ── */
+    const tmUk = e.target.closest('[data-px-tm-uk]');
+    if (tmUk && proyekAktif) {
+      opsi.tileUkuran = Number(tmUk.dataset.pxTmUk) || 16;
+      const res = ekstrakTilesetDariProyek(proyekAktif, opsi.tileUkuran);
+      stTile.tiles = res.tiles;
+      stTile.pilihIdx = 0;
+      opsi.tileAktifBuf = res.tiles[0]?.data || null;
+      segarkanModalDom();
+      segarkanOptBar();
+      kontrolKanvas?.segarkan();
+      return;
+    }
+    if (e.target.closest('[data-px-tm-ekstrak]') && proyekAktif) {
+      const res = ekstrakTilesetDariProyek(proyekAktif, opsi.tileUkuran);
+      stTile.tiles = res.tiles;
+      stTile.pilihIdx = 0;
+      opsi.tileAktifBuf = res.tiles[0]?.data || null;
+      segarkanModalDom();
+      segarkanOptBar();
+      toast(tr('{n} tile unik diekstrak dari kanvas', { n: res.tiles.length }));
+      return;
+    }
+    const tmPilih = e.target.closest('[data-px-tm-pilih]');
+    if (tmPilih) {
+      const idx = Number(tmPilih.dataset.pxTmPilih) || 0;
+      stTile.pilihIdx = idx;
+      opsi.tileAktifBuf = stTile.tiles[idx]?.data || null;
+      opsi.tileHapusMode = false;
+      segarkanModalDom();
+      return;
+    }
+    if (e.target.closest('[data-px-tm-rot]')) {
+      opsi.tileRot = ((opsi.tileRot || 0) + 90) % 360;
+      if (modalAktif === 'tilemap') segarkanModalDom();
+      segarkanOptBar();
+      return;
+    }
+    if (e.target.closest('[data-px-tm-pakai-alat]') && proyekAktif) {
+      opsi.alat = 'tilemap';
+      root.querySelectorAll('[data-px-alat]').forEach(b => b.classList.toggle('on', b.dataset.pxAlat === 'tilemap'));
+      tutupModalAktif();
+      segarkanOptBar();
+      kontrolKanvas?.segarkan();
+      toast(tr('Mode Stempel Tile aktif — ketuk grid kanvas untuk menempel'));
+      return;
+    }
+    if (e.target.closest('[data-px-tm-exp-png]') && proyekAktif) {
+      const res = ekstrakTilesetDariProyek(proyekAktif, opsi.tileUkuran);
+      if (!res.tiles.length) { toast(tr('Belum ada tile di kanvas')); return; }
+      const { canvas } = buatKanvasTileset(res.tiles, opsi.tileUkuran);
+      const blob = await new Promise(r => canvas.toBlob(b => r(b), 'image/png'));
+      if (blob) {
+        const slug = (proyekAktif.nama || 'tileset').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        await simpanBerkasPerangkat(blob, `${slug}-tileset-${opsi.tileUkuran}px.png`, { kategori: 'gambar' });
+        toast(tr('Tileset PNG berhasil disimpan'));
+      }
+      return;
+    }
+    if (e.target.closest('[data-px-tm-exp-json]') && proyekAktif) {
+      const slug = (proyekAktif.nama || 'tilemap').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const { json } = buatTilemapTiledJson(proyekAktif, opsi.tileUkuran, {
+        namaTileset: `${slug}-tileset-${opsi.tileUkuran}px.png`,
+      });
+      const blob = new Blob([JSON.stringify(json, null, 2)], { type: 'application/json' });
+      await simpanBerkasPerangkat(blob, `${slug}-tilemap.tmj.json`, { kategori: 'dokumen' });
+      toast(tr('Tilemap JSON (Tiled/Godot) berhasil disimpan'));
+      return;
+    }
+
+    /* ── Fase 6 · P6.3: Event Modal Palette Remap & Indexed Color ── */
+    const rmCak = e.target.closest('[data-px-rm-cak]');
+    if (rmCak) { stRemap.cakupan = rmCak.dataset.pxRmCak; segarkanModalDom(); return; }
+    const rmTab = e.target.closest('[data-px-rm-tab]');
+    if (rmTab) { stRemap.tab = rmTab.dataset.pxRmTab; segarkanModalDom(); return; }
+    const rmTgt = e.target.closest('[data-px-rm-target]');
+    if (rmTgt) { stRemap.targetId = rmTgt.dataset.pxRmTarget; segarkanModalDom(); return; }
+    const rmMode = e.target.closest('[data-px-rm-mode]');
+    if (rmMode) { stRemap.mode = rmMode.dataset.pxRmMode; segarkanModalDom(); return; }
+    const rmQ = e.target.closest('[data-px-rm-q]');
+    if (rmQ) { stRemap.jumlah = Number(rmQ.dataset.pxRmQ) || 8; segarkanModalDom(); return; }
+    if (e.target.closest('[data-px-rm-reset]')) { stRemap.peta = {}; segarkanModalDom(); return; }
+    if (e.target.closest('[data-px-rm-ekstrak]') && proyekAktif) {
+      const daftar = ekstrakPaletDariProyek(proyekAktif, { cakupan: stRemap.cakupan, maks: 32 }).map(w => w.hex);
+      if (!daftar.length) { toast(tr('Kanvas masih kosong')); return; }
+      proyekAktif.paletKustom = [...new Set([...daftar, ...(proyekAktif.paletKustom || [])])].slice(0, 64);
+      segarkanDockDom();
+      jadwalSimpan();
+      toast(tr('{n} warna diekstrak ke Palet Proyek', { n: daftar.length }));
+      return;
+    }
+    if (e.target.closest('[data-px-rm-ok-swap]') && proyekAktif) {
+      kontrolKanvas?.komitFloating({ pertahankanSeleksi: false });
+      let n = 0;
+      if (jalankanAksiStruktur(p => { n = terapkanPaletteSwap(p, stRemap.peta, { cakupan: stRemap.cakupan }); return n > 0; })) {
+        stRemap.peta = {};
+        tutupModalAktif();
+        toast(tr('Swap warna selesai ({n} piksel diperbarui)', { n }));
+      } else {
+        toast(tr('Pilih minimal satu warna target yang berbeda'));
+      }
+      return;
+    }
+    if (e.target.closest('[data-px-rm-ok-palet]') && proyekAktif) {
+      kontrolKanvas?.komitFloating({ pertahankanSeleksi: false });
+      let palHex = [];
+      if (stRemap.targetId.startsWith('mood:')) {
+        palHex = PRESET_SUASANA_PALET.find(x => x.id === stRemap.targetId.slice(5))?.warna || [];
+      } else if (stRemap.targetId.startsWith('cur:')) {
+        palHex = PALET_KURASI.find(x => x.id === stRemap.targetId.slice(4))?.warna || [];
+      }
+      let n = 0;
+      if (jalankanAksiStruktur(p => {
+        n = remapKePalet(p, palHex, { cakupan: stRemap.cakupan, mode: stRemap.mode, dither: stRemap.dither });
+        return n > 0;
+      })) {
+        tutupModalAktif();
+        toast(tr('Palette Remap selesai ({n} piksel diperbarui)', { n }));
+      } else {
+        toast(tr('Tidak ada piksel yang berubah'));
+      }
+      return;
+    }
+    if (e.target.closest('[data-px-rm-ok-quant]') && proyekAktif) {
+      kontrolKanvas?.komitFloating({ pertahankanSeleksi: false });
+      let hasil = { paletHex: [], berubah: 0 };
+      if (jalankanAksiStruktur(p => {
+        hasil = kuantisasiWarnaProyek(p, stRemap.jumlah, { cakupan: stRemap.cakupan, dither: stRemap.dither });
+        return hasil.berubah > 0;
+      })) {
+        tutupModalAktif();
+        toast(tr('Warna diringkas ke {n} warna', { n: hasil.paletHex.length }));
+      } else {
+        toast(tr('Jumlah warna sudah sesuai target'));
+      }
+      return;
+    }
+
+    /* ── Fase 6 · P6.4: Event Modal Tween / Motion Trail + Ekspor WebP & WebM ── */
+    if (e.target.closest('[data-px-tw-ok]') && proyekAktif) {
+      pemutar.berhenti();
+      kontrolKanvas?.komitFloating({ pertahankanSeleksi: false });
+      let dibuat = 0;
+      if (jalankanAksiStruktur(p => {
+        dibuat = buatFrameTween(p, {
+          jumlah: stTween.jumlah,
+          dx: stTween.dx,
+          dy: stTween.dy,
+          sudut: stTween.sudut,
+          alphaAwal: 100,
+          alphaAkhir: stTween.alphaAkhir,
+          easing: stTween.easing,
+          jejak: stTween.jejak,
+          warnaJejakHex: stTween.pakaiWarnaJejak ? stTween.warnaJejakHex : '',
+        });
+        return dibuat > 0;
+      })) {
+        opsi.timelineBuka = true;
+        segarkanTimelineDom();
+        tutupModalAktif();
+        toast(tr('{n} frame Tween otomatis dibuat', { n: dibuat }));
+      } else {
+        toast(tr('Batas maksimum frame tercapai atau cel kosong'));
+      }
+      return;
+    }
+    if (e.target.closest('[data-px-tw-trail]') && proyekAktif) {
+      pemutar.berhenti();
+      kontrolKanvas?.komitFloating({ pertahankanSeleksi: false });
+      let n = 0;
+      if (jalankanAksiStruktur(p => {
+        n = terapkanMotionTrail(p, {
+          panjang: Math.max(1, stTween.jejak || 2),
+          warnaHex: stTween.pakaiWarnaJejak ? stTween.warnaJejakHex : '',
+        });
+        return n > 0;
+      })) {
+        tutupModalAktif();
+        toast(tr('Motion Trail diterapkan ke {n} frame', { n }));
+      }
+      return;
+    }
+    if (e.target.closest('[data-px-unduh-webp]') && proyekAktif) {
+      pemutar.berhenti();
+      kontrolKanvas?.komitFloating({ pertahankanSeleksi: false });
+      const skala = Number(document.getElementById('px-exp-skala')?.value) || 8;
+      const pakaiLatar = !!document.getElementById('px-exp-latar')?.checked;
+      const latarHex = pakaiLatar ? (document.getElementById('px-exp-warna')?.value || '#1a1c2c') : null;
+      const { blob, ext } = await eksporWebpStiker(proyekAktif, { skala, latarHex });
+      if (blob) {
+        const slug = (proyekAktif.nama || 'pixel').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        await simpanBerkasPerangkat(blob, `${slug}-stiker.${ext}`, { kategori: 'gambar' });
+        toast(tr('Stiker WebP berhasil disimpan'));
+      }
+      return;
+    }
+    if (e.target.closest('[data-px-unduh-webm]') && proyekAktif) {
+      pemutar.berhenti();
+      kontrolKanvas?.komitFloating({ pertahankanSeleksi: false });
+      const skala = Number(document.getElementById('px-exp-skala')?.value) || 8;
+      const pakaiLatar = !!document.getElementById('px-exp-latar')?.checked;
+      const latarHex = pakaiLatar ? (document.getElementById('px-exp-warna')?.value || '#11131a') : '#11131a';
+      toast(tr('Merekam video WebM…'));
+      try {
+        const blob = await eksporWebmAnimasi(proyekAktif, { skala, latarHex, kecepatan: opsi.kecepatanPutar || 1 });
+        const slug = (proyekAktif.nama || 'pixel').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        await simpanBerkasPerangkat(blob, `${slug}-animasi.webm`, { kategori: 'dokumen' });
+        toast(tr('Video WebM berhasil disimpan'));
+      } catch {
+        toast(tr('Perangkat ini tidak mendukung ekspor WebM — gunakan GIF Animasi'));
+      }
       return;
     }
 
@@ -2242,7 +2686,38 @@ export function pasangEventPiksel() {
         opsi.warnaPrimer = hexKeU32(val);
         perbaruiWarnaInPlace(opsi.warnaPrimer, { skipHex: true });
       }
+      return;
     }
+
+    /* Fase 6: Input live Modal Teks, Remap, & Tween */
+    if (e.target.id === 'px-txt-in') { stTeks.teks = e.target.value; renderPratinjauTeks(); return; }
+    if (e.target.id === 'px-txt-skala') {
+      stTeks.skala = Number(e.target.value) || 1;
+      const b = document.getElementById('px-txt-skala-v'); if (b) b.textContent = `${stTeks.skala}×`;
+      renderPratinjauTeks(); return;
+    }
+    if (e.target.id === 'px-txt-sp') {
+      stTeks.jarakHuruf = Number(e.target.value) || 0;
+      const b = document.getElementById('px-txt-sp-v'); if (b) b.textContent = `${stTeks.jarakHuruf}px`;
+      renderPratinjauTeks(); return;
+    }
+    if (e.target.id === 'px-txt-lh') {
+      stTeks.jarakBaris = Number(e.target.value) || 1;
+      const b = document.getElementById('px-txt-lh-v'); if (b) b.textContent = `${stTeks.jarakBaris}px`;
+      renderPratinjauTeks(); return;
+    }
+    if (e.target.id === 'px-txt-out-c') { stTeks.outlineHex = e.target.value; renderPratinjauTeks(); return; }
+    if (e.target.matches('[data-px-rm-c]')) {
+      stRemap.peta[e.target.dataset.pxRmC] = e.target.value;
+      e.target.closest('.px-rm-row')?.classList.toggle('chg', e.target.value.toLowerCase() !== e.target.dataset.pxRmC.toLowerCase());
+      return;
+    }
+    if (e.target.id === 'px-tw-n') { stTween.jumlah = Number(e.target.value) || 1; const b = document.getElementById('px-tw-n-v'); if (b) b.textContent = `${stTween.jumlah}F`; return; }
+    if (e.target.id === 'px-tw-dx') { stTween.dx = Number(e.target.value) || 0; const b = document.getElementById('px-tw-dx-v'); if (b) b.textContent = `${stTween.dx}px`; return; }
+    if (e.target.id === 'px-tw-dy') { stTween.dy = Number(e.target.value) || 0; const b = document.getElementById('px-tw-dy-v'); if (b) b.textContent = `${stTween.dy}px`; return; }
+    if (e.target.id === 'px-tw-rot') { stTween.sudut = Number(e.target.value) || 0; const b = document.getElementById('px-tw-rot-v'); if (b) b.textContent = `${stTween.sudut}°`; return; }
+    if (e.target.id === 'px-tw-a1') { stTween.alphaAkhir = Number(e.target.value) || 0; const b = document.getElementById('px-tw-a1-v'); if (b) b.textContent = `${stTween.alphaAkhir}%`; return; }
+    if (e.target.id === 'px-tw-tint-c') { stTween.warnaJejakHex = e.target.value; return; }
   });
 
   document.addEventListener('change', async e => {
@@ -2295,6 +2770,18 @@ export function pasangEventPiksel() {
       opsi.modePutar = e.target.value;
       return;
     }
+    if (e.target.matches('[data-px-tl-spd]')) {
+      opsi.kecepatanPutar = Number(e.target.value) || 1;
+      return;
+    }
+    /* Fase 6: Change events Modal Teks, Remap, & Tween */
+    if (e.target.id === 'px-txt-font') { stTeks.font = e.target.value; renderPratinjauTeks(); return; }
+    if (e.target.id === 'px-txt-out') { stTeks.outline = !!e.target.checked; renderPratinjauTeks(); return; }
+    if (e.target.id === 'px-txt-sh') { stTeks.bayangan = !!e.target.checked; renderPratinjauTeks(); return; }
+    if (e.target.id === 'px-rm-dith' || e.target.id === 'px-rm-qdith') { stRemap.dither = !!e.target.checked; return; }
+    if (e.target.id === 'px-tw-ease') { stTween.easing = e.target.value; return; }
+    if (e.target.id === 'px-tw-tr') { stTween.jejak = Number(e.target.value) || 0; return; }
+    if (e.target.id === 'px-tw-tint') { stTween.pakaiWarnaJejak = !!e.target.checked; return; }
     if (e.target.matches('[data-px-dither-pola]')) {
       opsi.ditherPola = e.target.value;
       return;
@@ -2423,16 +2910,25 @@ export function pasangEventPiksel() {
       if (kontrolKanvas?.adaSeleksi()) { kontrolKanvas.batalSeleksi(); return; }
     }
 
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      thumbMenuBuka = !thumbMenuBuka;
+      segarkanMenuJempolDom();
+      return;
+    }
     const mapAlat = {
       b: 'pensil', e: 'hapus', l: 'garis', u: 'persegi', o: 'elips', p: 'poligon',
       g: 'ember', i: 'pipet', r: 'ganti-warna', h: 'tangan',
       m: 'sel-kotak', c: 'sel-elips', q: 'sel-lasso', w: 'sel-wand',
       d: 'dither', j: 'grad-dither', s: 'shading', k: 'stamp',
+      t: 'teks', v: 'tilemap',
     };
     if (mapAlat[k]) {
       opsi.alat = mapAlat[k];
       root.querySelectorAll('[data-px-alat]').forEach(b => b.classList.toggle('on', b.dataset.pxAlat === opsi.alat));
       segarkanOptBar();
+      kontrolKanvas?.segarkan();
+      if (opsi.alat === 'teks' && !kontrolKanvas?.adaFloating?.()) { modalAktif = 'teks'; segarkanModalDom(); }
       return;
     }
     if (k === 'x') {

@@ -3,13 +3,13 @@
    - Effect: view 'musik-effect', tujuh efek dalam satu kategori (Spatial & Ambience).
    - Visualizer: disiapkan sebagai pilihan, belum berfungsi ("Segera hadir"). */
 
-import { cur, go } from '../core/router.js?v=20261213123005';
-import { t as tr } from '../core/i18n.js?v=20261213123005';
-import { esc } from '../core/dom.js?v=20261213123005';
-import { ikon } from './ikon.js?v=20261213123005';
-import { EFEK, EFEK_KATEGORI, EFEK_PRESET, efekById, semuaParam, formatNilai } from './efek-data.js?v=20261213123005';
-import { ambilEfek, ambilBypassEfek, ubahEfek, resetSatuEfek, terapkanPresetEfek, aturBypassEfek, terapkanEfekTersimpan } from './efek.js?v=20261213123005';
-import { statusIr } from './efek-dsp.js?v=20261213123005';
+import { cur, go } from '../core/router.js?v=20261213132832';
+import { t as tr } from '../core/i18n.js?v=20261213132832';
+import { esc } from '../core/dom.js?v=20261213132832';
+import { ikon } from './ikon.js?v=20261213132832';
+import { EFEK, EFEK_KATEGORI, EFEK_PRESET, efekById, semuaParam, formatNilai } from './efek-data.js?v=20261213132832';
+import { ambilEfek, ambilBypassEfek, ubahEfek, resetSatuEfek, terapkanPresetEfek, aturBypassEfek, terapkanEfekTersimpan } from './efek.js?v=20261213132832';
+import { statusIr } from './efek-dsp.js?v=20261213132832';
 
 const PILIHAN = [
   { id: 'eq', judul: 'Ekualiser', sub: '10 pita, preamp, dan preset', ikon: 'eq', tersedia: true },

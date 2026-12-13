@@ -12,20 +12,21 @@
 import {
   ambilCelAktif, buatPatchDiff, tulisKuas, titikGaris, filterPixelPerfect,
   titikPersegi, titikElips, titikPoligon, floodFill, gantiWarnaCel, komposisiFrame,
-} from './mesin.js?v=20261213123005';
+} from './mesin.js?v=20261213132832';
 import {
   seleksiKotak, seleksiElips, seleksiLasso, seleksiMagicWand, seleksiSemua,
   gabungMask, inversiMask, hitungBboxMask, ekstrakTepiMask,
   salinFragmen, hapusAreaMask, tempelFragmen,
   geserBuffer, balikHorizontal, balikVertikal, putar90, rotSprite, skalaNearest,
-} from './seleksi-transform.js?v=20261213123005';
+} from './seleksi-transform.js?v=20261213132832';
 import {
   hitungTitikSimetri, tulisKuasDither, gambarGradienDither,
   tulisKuasShading, tulisStamp,
   efekAutoOutline, efekDropShadow, efekColorSwap, efekHSB, efekInvert, efekDesaturate,
-} from './artistik.js?v=20261213123005';
-import { daftarFrameOnion, buatBufferOnionTint } from './animasi.js?v=20261213123005';
-import { u32KeHex } from './warna.js?v=20261213123005';
+} from './artistik.js?v=20261213132832';
+import { daftarFrameOnion, buatBufferOnionTint } from './animasi.js?v=20261213132832';
+import { stempelTileKeBuffer, hapusTileDiBuffer } from './tilemap.js?v=20261213132832';
+import { u32KeHex } from './warna.js?v=20261213132832';
 
 const ALAT_SELEKSI = new Set(['sel-kotak', 'sel-elips', 'sel-lasso', 'sel-wand']);
 
@@ -41,6 +42,8 @@ export function buatKontrolKanvas({
   onMutasi,
   onAmbilWarna,
   onSeleksiUbah,
+  onGestureUndo,
+  onGestureRedo,
 }) {
   const ctx = canvasEl.getContext('2d', { alpha: false });
   const offCv = document.createElement('canvas');
@@ -60,6 +63,7 @@ export function buatKontrolKanvas({
   /* Interaksi pointer & gesture */
   const pointers = new Map();
   let gesturePinch = null;
+  let multiTap = null; // { mulaiMs, maksJari, awal: Map<id, {x,y}>, batal: boolean }
   let sedangGambar = false;
   let sedangPan = false;
   let panAwal = null;
@@ -451,10 +455,37 @@ export function buatKontrolKanvas({
 
     /* Bila sedang ada floating selection dan pengguna mulai menggambar → komit dulu */
     if (floating && alat !== 'pipet' && alat !== 'tangan') {
+      if (alat === 'teks' && diDalamFloating(x, y)) {
+        sedangGeserFloat = true;
+        floatGeserAwal = { x, y, fx: floating.x, fy: floating.y };
+        return;
+      }
       komitFloating({ pertahankanSeleksi: true });
     }
 
     if (layer.kunci && alat !== 'pipet' && alat !== 'tangan') return;
+
+    /* Fase 6 · P6.2: Alat Tilemap Stamp (snap-to-grid ukuran tile) */
+    if (alat === 'tilemap') {
+      const s = Math.max(4, Math.min(64, Math.round(o.tileUkuran) || 16));
+      const tx = Math.floor(x / s);
+      const ty = Math.floor(y / s);
+      if (tx < 0 || ty < 0 || tx * s >= p.lebar || ty * s >= p.tinggi) return;
+      sedangGambar = true;
+      snapshotSebelum = buf.slice();
+      bentukAwal = { x: tx, y: ty, sekunder, alat: 'tilemap', lastTx: tx, lastTy: ty };
+      if (sekunder || o.tileHapusMode) {
+        hapusTileDiBuffer(buf, p.lebar, p.tinggi, tx, ty, s);
+      } else if (o.tileAktifBuf instanceof Uint32Array) {
+        stempelTileKeBuffer(buf, p.lebar, p.tinggi, tx, ty, o.tileAktifBuf, s, {
+          flipH: !!o.tileFlipH,
+          flipV: !!o.tileFlipV,
+          rot: o.tileRot || 0,
+        });
+      }
+      jadwalRender();
+      return;
+    }
 
     if (alat === 'pipet') {
       if (x >= 0 && y >= 0 && x < p.lebar && y < p.tinggi) {
@@ -561,6 +592,27 @@ export function buatKontrolKanvas({
     }
 
     const { buf, layer } = ambilCelAktif(p);
+    if (alat === 'tilemap') {
+      const s = Math.max(4, Math.min(64, Math.round(o.tileUkuran) || 16));
+      const tx = Math.floor(x / s);
+      const ty = Math.floor(y / s);
+      if (tx === bentukAwal.lastTx && ty === bentukAwal.lastTy) return;
+      if (tx < 0 || ty < 0 || tx * s >= p.lebar || ty * s >= p.tinggi) return;
+      bentukAwal.lastTx = tx;
+      bentukAwal.lastTy = ty;
+      if (bentukAwal.sekunder || o.tileHapusMode) {
+        hapusTileDiBuffer(buf, p.lebar, p.tinggi, tx, ty, s);
+      } else if (o.tileAktifBuf instanceof Uint32Array) {
+        stempelTileKeBuffer(buf, p.lebar, p.tinggi, tx, ty, o.tileAktifBuf, s, {
+          flipH: !!o.tileFlipH,
+          flipV: !!o.tileFlipV,
+          rot: o.tileRot || 0,
+        });
+      }
+      jadwalRender();
+      return;
+    }
+
     if (alat === 'grad-dither') {
       gradienAkhir = { x, y };
       kirimStatus(`${Math.round(Math.hypot(x - bentukAwal.x, y - bentukAwal.y))}px`);
@@ -807,6 +859,25 @@ export function buatKontrolKanvas({
     floating = { frag, x: frag.x, y: frag.y, sebelumBuf: buf.slice() };
     aturSeleksiMask(maskDariFloating(floating, p.lebar, p.tinggi));
     kirimStatus();
+    return true;
+  }
+
+  /** Muat fragmen piksel kustom (mis. hasil Teks Piksel P6.1) ke Floating Selection agar bisa digeser bebas! */
+  function muatFragmenKeFloating(fragIn, { x = null, y = null } = {}) {
+    const p = getProyek();
+    if (!p || !fragIn || !(fragIn.data instanceof Uint32Array)) return false;
+    const { buf, layer } = ambilCelAktif(p);
+    if (layer.kunci) return false;
+    if (floating) komitFloating({ pertahankanSeleksi: false });
+    const px = x === null ? Math.floor((p.lebar - fragIn.w) / 2) : Math.round(x);
+    const py = y === null ? Math.floor((p.tinggi - fragIn.h) / 2) : Math.round(y);
+    const mask = new Uint8Array(fragIn.w * fragIn.h);
+    for (let i = 0; i < fragIn.data.length; i++) if ((fragIn.data[i] >>> 24) > 0) mask[i] = 1;
+    const frag = { x: px, y: py, w: fragIn.w, h: fragIn.h, data: fragIn.data.slice(), mask };
+    floating = { frag, x: px, y: py, sebelumBuf: buf.slice() };
+    aturSeleksiMask(maskDariFloating(floating, p.lebar, p.tinggi));
+    kirimStatus();
+    jadwalRender();
     return true;
   }
 
@@ -1134,6 +1205,35 @@ export function buatKontrolKanvas({
       }
     }
 
+    /* Fase 6 · P6.2: Overlay Grid Tilemap & kotak sel target */
+    if (o.alat === 'tilemap' || o.tileGridTampil) {
+      const ts = Math.max(4, Math.min(64, Math.round(o.tileUkuran) || 16));
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      for (let gx = ts; gx < p.lebar; gx += ts) {
+        const sx = Math.round(panX + gx * zoom) + 0.5;
+        ctx.moveTo(sx, panY);
+        ctx.lineTo(sx, panY + ch);
+      }
+      for (let gy = ts; gy < p.tinggi; gy += ts) {
+        const sy = Math.round(panY + gy * zoom) + 0.5;
+        ctx.moveTo(panX, sy);
+        ctx.lineTo(panX + cw, sy);
+      }
+      ctx.stroke();
+
+      if (o.alat === 'tilemap' && kursor.valid) {
+        const tx = Math.floor(kursor.x / ts);
+        const ty = Math.floor(kursor.y / ts);
+        ctx.strokeStyle = o.tileHapusMode ? '#f87171' : '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(panX + tx * ts * zoom + 1, panY + ty * ts * zoom + 1, ts * zoom - 2, ts * zoom - 2);
+      }
+      ctx.restore();
+    }
+
     /* Pratinjau garis vektor Gradient Dither */
     if (o.alat === 'grad-dither' && sedangGambar && bentukAwal && gradienAkhir) {
       ctx.save();
@@ -1418,7 +1518,7 @@ export function buatKontrolKanvas({
     canvasEl.setPointerCapture?.(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-    if (pointers.size === 2) {
+    if (pointers.size >= 2) {
       abstainSetelahPinch = true;
       if (sedangGambar) {
         const p = getProyek();
@@ -1431,16 +1531,28 @@ export function buatKontrolKanvas({
         gradienAkhir = null;
         sudahDisentuhShading = null;
       }
-      const [a, b] = [...pointers.values()];
-      const rect = canvasEl.getBoundingClientRect();
-      gesturePinch = {
-        dist: Math.hypot(b.x - a.x, b.y - a.y) || 1,
-        midX: (a.x + b.x) / 2 - rect.left,
-        midY: (a.y + b.y) / 2 - rect.top,
-        zoomAwal: zoom,
-        panXAwal: panX,
-        panYAwal: panY,
-      };
+      /* Fase 6 · P6.5: Lacak ketukan 2 jari (Undo) & 3 jari (Redo) tanpa mengganggu Pinch */
+      if (!multiTap) {
+        multiTap = { mulaiMs: Date.now(), maksJari: pointers.size, awal: new Map(), batal: false };
+        for (const [pid, pt] of pointers.entries()) multiTap.awal.set(pid, { x: pt.x, y: pt.y });
+      } else {
+        multiTap.maksJari = Math.max(multiTap.maksJari, pointers.size);
+        if (!multiTap.awal.has(e.pointerId)) multiTap.awal.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        const rect = canvasEl.getBoundingClientRect();
+        gesturePinch = {
+          dist: Math.hypot(b.x - a.x, b.y - a.y) || 1,
+          midX: (a.x + b.x) / 2 - rect.left,
+          midY: (a.y + b.y) / 2 - rect.top,
+          zoomAwal: zoom,
+          panXAwal: panX,
+          panYAwal: panY,
+        };
+      } else {
+        gesturePinch = null;
+      }
       return;
     }
 
@@ -1466,6 +1578,10 @@ export function buatKontrolKanvas({
   function onPointerMove(e) {
     if (pointers.has(e.pointerId)) {
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (multiTap && !multiTap.batal) {
+        const p0 = multiTap.awal.get(e.pointerId);
+        if (p0 && Math.hypot(e.clientX - p0.x, e.clientY - p0.y) > 14) multiTap.batal = true;
+      }
     }
 
     if (gesturePinch && pointers.size === 2) {
@@ -1521,7 +1637,14 @@ export function buatKontrolKanvas({
   function onPointerUp(e) {
     pointers.delete(e.pointerId);
     if (pointers.size < 2) gesturePinch = null;
-    if (pointers.size === 0) abstainSetelahPinch = false;
+    if (pointers.size === 0) {
+      if (multiTap && !multiTap.batal && (Date.now() - multiTap.mulaiMs) <= 280) {
+        if (multiTap.maksJari === 2 && typeof onGestureUndo === 'function') onGestureUndo();
+        else if (multiTap.maksJari >= 3 && typeof onGestureRedo === 'function') onGestureRedo();
+      }
+      multiTap = null;
+      abstainSetelahPinch = false;
+    }
     if (sedangPan && pointers.size === 0) { sedangPan = false; panAwal = null; }
     presisiTerakhir = null;
     if ((sedangGambar || sedangGeserFloat) && !presisiTahanGambar) akhiriGoresan();
@@ -1599,6 +1722,7 @@ export function buatKontrolKanvas({
     salinSeleksi,
     potongSeleksi,
     tempelClipboard,
+    muatFragmenKeFloating,
     hapusSeleksi,
     nudge,
     terapkanTransformasi,
