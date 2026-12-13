@@ -5,14 +5,14 @@
    3. Bawah (Gambar/GIF, Kartu Estetik vs Menyatu Full-Bleed, ukuran, caption, Pixel Art)
    4. Gaya (Nama panggilan, Transparansi Kartu Kaca, & Warna Aksen Serasi) */
 
-import { t as tr } from '../core/i18n.js?v=20261213140851';
-import { esc } from '../core/dom.js?v=20261213140851';
-import { toast } from '../core/toast.js?v=20261213140851';
-import { namaSekarang, setNama } from './nama.js?v=20261213140851';
+import { t as tr } from '../core/i18n.js?v=20261213142006';
+import { esc } from '../core/dom.js?v=20261213142006';
+import { toast } from '../core/toast.js?v=20261213142006';
+import { namaSekarang, setNama } from './nama.js?v=20261213142006';
 import {
   ambilTemaBeranda, ubahTemaBeranda, pasangMediaKeBeranda, resetSlotBeranda,
   PALET_AKSEN_BERANDA, PALET_LATAR_BERANDA, warnaAksenAktif, BATAS_UKURAN_MEDIA,
-} from './beranda-tema.js?v=20261213140851';
+} from './beranda-tema.js?v=20261213142006';
 
 const ICO = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -241,6 +241,11 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
         <label class="bh-sh-tog">
           <span><b>${tr('Bilah Spotlight & Tangkap Cepat')}</b><small>${tr('Cari catatan, lagu, karya piksel, kalkulator instan, & tambah cepat dari Beranda.')}</small></span>
           <input type="checkbox" ${t.kartu.spotlight !== false ? 'checked' : ''} data-bha-chk="kartu.spotlight">
+        </label>
+
+        <label class="bh-sh-tog">
+          <span><b>${tr('Grid Bento (Fokus & Progres)')}</b><small>${tr('Kartu Pomodoro Fokus Ring berdampingan dengan Progres Tugas, Mood 7 hari, & Hitung Mundur.')}</small></span>
+          <input type="checkbox" ${t.kartu.bento !== false ? 'checked' : ''} data-bha-chk="kartu.bento">
         </label>
 
         <div class="bh-sh-grp">

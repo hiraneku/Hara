@@ -13,17 +13,17 @@
    Tombol Urungkan di toast mengembalikan DOM + judul persis seperti
    sebelum penggantian. */
 
-import { state, save } from '../core/store.js?v=20261213140851';
-import { toast } from '../core/toast.js?v=20261213140851';
-import { esc } from '../core/dom.js?v=20261213140851';
-import { t as tr } from '../core/i18n.js?v=20261213140851';
-import { flush } from '../core/autosave.js?v=20261213140851';
-import { docEl } from './editor/caret.js?v=20261213140851';
-import { refresh, saveNow } from './editor/cleanup.js?v=20261213140851';
-import { snap } from './editor/history.js?v=20261213140851';
-import { touch } from './note-model.js?v=20261213140851';
-import { openPop, closeAll } from './menus/pop.js?v=20261213140851';
-import { sheet, shField, shSeg, shAksi } from './sheet.js?v=20261213140851';
+import { state, save } from '../core/store.js?v=20261213142006';
+import { toast } from '../core/toast.js?v=20261213142006';
+import { esc } from '../core/dom.js?v=20261213142006';
+import { t as tr } from '../core/i18n.js?v=20261213142006';
+import { flush } from '../core/autosave.js?v=20261213142006';
+import { docEl } from './editor/caret.js?v=20261213142006';
+import { refresh, saveNow } from './editor/cleanup.js?v=20261213142006';
+import { snap } from './editor/history.js?v=20261213142006';
+import { touch } from './note-model.js?v=20261213142006';
+import { openPop, closeAll } from './menus/pop.js?v=20261213142006';
+import { sheet, shField, shSeg, shAksi } from './sheet.js?v=20261213142006';
 
 /* ── pencocokan teks murni (tanpa regex, tanpa eval) ── */
 const KATA = /[\p{L}\p{N}_]/u;
