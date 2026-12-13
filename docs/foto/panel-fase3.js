@@ -3,17 +3,17 @@
    - F3.2: Selective Edit & Masking (Gradien Linear, Radial, Kuas Masker + 7 Parameter Lokal)
    - F3.3: Retouch Lokal (Spot Healing otomatis & Clone Stamp dengan titik sumber) */
 
-import { esc } from '../core/dom.js?v=20261213033942';
-import { t as tr } from '../core/i18n.js?v=20261213033942';
-import { BLEND_MODES, MASKER_PARAM } from './logika.js?v=20261213033942';
-import { muatWatermarkTersimpan } from './simpan.js?v=20261213033942';
-import { renderKartuWatermark } from './panel-fase4.js?v=20261213033942';
-import { KATEGORI_STIKER, STIKER_BAWAAN, WARNA_STIKER_HAMOJI, daftarStikerHamoji } from './stiker.js?v=20261213033942';
-import { LAYER_MASK_JENIS, BENTUK_VEKTOR } from './desain-pro.js?v=20261213033942';
+import { esc } from '../core/dom.js?v=20261213040410';
+import { t as tr } from '../core/i18n.js?v=20261213040410';
+import { BLEND_MODES, MASKER_PARAM } from './logika.js?v=20261213040410';
+import { muatWatermarkTersimpan } from './simpan.js?v=20261213040410';
+import { renderKartuWatermark } from './panel-fase4.js?v=20261213040410';
+import { KATEGORI_STIKER, STIKER_BAWAAN, WARNA_STIKER_HAMOJI, daftarStikerHamoji } from './stiker.js?v=20261213040410';
+import { LAYER_MASK_JENIS, BENTUK_VEKTOR } from './desain-pro.js?v=20261213040410';
 import {
   WARP_PRESET, ADJUSTMENT_JENIS, adaGayaLayerAktif, adaWarpLayerAktif,
-} from './komposit-pro.js?v=20261213033942';
-import { ikon } from './ikon.js?v=20261213033942';
+} from './komposit-pro.js?v=20261213040410';
+import { ikon } from './ikon.js?v=20261213040410';
 
 const RATA_6_OPSI = [
   { id: 'kiri',     label: 'Kiri' },
@@ -242,7 +242,7 @@ export function renderPanelLapisan(resep, ui) {
   if (!aktif) {
     return `<div class="ft-panel-isi">
       <div class="ft-panel-tengah">
-        <div class="ft-strip-chip" style="justify-content:center">
+        <div class="ft-strip-chip" style="justify-content:safe center">
           <button type="button" class="ft-btn-utama" data-ft-lay-aksi="toggle-stiker">
             ${ikon('stiker')} ${tr('Stiker & Hamoji')}
           </button>
@@ -402,7 +402,7 @@ export function renderPanelMasker(resep, ui) {
 
   if (!aktif) {
     return `<div class="ft-panel-isi ft-panel-tengah">
-      <div class="ft-strip-chip" style="justify-content:center">
+      <div class="ft-strip-chip" style="justify-content:safe center">
         <button type="button" class="ft-btn-utama" data-ft-msk-tambah="subjek">${ikon('efek')} ${tr('Subjek AI')}</button>
         <button type="button" class="ft-btn-sekunder" data-ft-msk-tambah="latar">${ikon('efek')} ${tr('Latar AI')}</button>
         <button type="button" class="ft-btn-sekunder" data-ft-msk-tambah="langit">${ikon('efek')} ${tr('Langit AI')}</button>

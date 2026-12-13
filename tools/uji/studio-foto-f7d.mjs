@@ -300,4 +300,132 @@ await uji('i18n Fase 7D: seluruh 24 kunci EN & JA simetris dan terisi', () => {
   assert.deepEqual(enKeys, jaKeys, 'Kunci EN dan JA harus 100% simetris');
 });
 
+await uji('Regresi Bug #2: Strict WebGL2 16-bit Float — bebas feedback loop, RGBA16F NEAREST, Auto Cahaya & fallback runtime', async () => {
+  const prevGetCtx = HTMLCanvasElement.prototype.getContext;
+  let drawKeFbo = 0, drawKeLayar = 0, simulasikanErrorFbo = false;
+
+  HTMLCanvasElement.prototype.getContext = function getContextStrict(jenis) {
+    if (jenis !== 'webgl2') return prevGetCtx.call(this, jenis);
+    const gl = {
+      VERTEX_SHADER: 0x8B31, FRAGMENT_SHADER: 0x8B30, COMPILE_STATUS: 0x8B81, LINK_STATUS: 0x8B82,
+      ARRAY_BUFFER: 0x8892, STATIC_DRAW: 0x88E4, FLOAT: 0x1406, TRIANGLES: 0x0004,
+      TEXTURE_2D: 0x0DE1, TEXTURE0: 0x84C0, TEXTURE1: 0x84C1, TEXTURE2: 0x84C2,
+      TEXTURE_WRAP_S: 0x2802, TEXTURE_WRAP_T: 0x2803, CLAMP_TO_EDGE: 0x812F,
+      TEXTURE_MIN_FILTER: 0x2801, TEXTURE_MAG_FILTER: 0x2800, LINEAR: 0x2601, NEAREST: 0x2600,
+      RGBA: 0x1908, RGBA16F: 0x881A, UNSIGNED_BYTE: 0x1401, HALF_FLOAT: 0x140B,
+      FRAMEBUFFER: 0x8D40, COLOR_ATTACHMENT0: 0x8CE0, FRAMEBUFFER_COMPLETE: 0x8CD5,
+      BLEND: 0x0BE2, DEPTH_TEST: 0x0B71, MAX_TEXTURE_SIZE: 0x0D33,
+      _unit: 0, _boundTex: [null, null, null], _boundFbo: null, _fboAttach: null, _lastErr: 0, _prog: null,
+      isContextLost: () => false,
+      getExtension: n => (n === 'EXT_color_buffer_float' ? {} : null),
+      getParameter: p => (p === 0x0D33 ? 4096 : 0),
+      createShader: () => ({}),
+      shaderSource() {},
+      compileShader() {},
+      getShaderParameter: () => true,
+      deleteShader() {},
+      createProgram: () => ({ id: Math.random() }),
+      attachShader() {},
+      linkProgram() {},
+      getProgramParameter: () => true,
+      createBuffer: () => ({}),
+      bindBuffer() {},
+      bufferData() {},
+      createTexture: () => ({ filterMin: 0, filterMag: 0, fmt: 0, hasData: false }),
+      activeTexture(u) { this._unit = u - this.TEXTURE0; },
+      bindTexture(_t, tex) { this._boundTex[this._unit] = tex || null; },
+      texParameteri(_t, p, v) {
+        const cur = this._boundTex[this._unit];
+        if (!cur) return;
+        if (p === this.TEXTURE_MIN_FILTER) cur.filterMin = v;
+        if (p === this.TEXTURE_MAG_FILTER) cur.filterMag = v;
+      },
+      texImage2D(_t, _l, internalFmt) {
+        const cur = this._boundTex[this._unit];
+        if (cur) { cur.fmt = internalFmt; cur.hasData = true; }
+      },
+      createFramebuffer: () => ({}),
+      bindFramebuffer(_t, fbo) { this._boundFbo = fbo || null; },
+      framebufferTexture2D(_t, _a, _tt, tex) { this._fboAttach = tex; },
+      checkFramebufferStatus: () => 0x8CD5,
+      getUniformLocation: (_p, name) => ({ name }),
+      getAttribLocation: () => 0,
+      enableVertexAttribArray() {},
+      vertexAttribPointer() {},
+      useProgram(p) { this._prog = p; },
+      viewport() {},
+      disable() {},
+      uniform1i() {}, uniform1f() {}, uniform2f() {}, uniform3f() {}, uniform3fv() {}, uniform4f() {},
+      getError() { const e = this._lastErr; this._lastErr = 0; return e; },
+      drawArrays() {
+        if (this._boundFbo) {
+          /* Deteksi ketat Feedback Loop WebGL2! */
+          assert.notEqual(this._boundTex[0], this._fboAttach, 'FEEDBACK LOOP: fbo tex terikat di TEXTURE0!');
+          assert.notEqual(this._boundTex[1], this._fboAttach, 'FEEDBACK LOOP: fbo tex terikat di TEXTURE1!');
+          assert.ok(this._boundTex[0]?.hasData, 'TEXTURE0 (u_tex) harus sudah diupload');
+          assert.ok(this._boundTex[1]?.hasData, 'TEXTURE1 (u_kurvaLut) harus sudah diinisialisasi (complete)');
+          assert.equal(this._fboAttach.filterMin, this.NEAREST, 'RGBA16F FBO wajib NEAREST agar tidak hitam di GPU mobile!');
+          assert.equal(this._fboAttach.filterMag, this.NEAREST, 'RGBA16F FBO wajib NEAREST agar tidak hitam di GPU mobile!');
+          drawKeFbo++;
+          if (simulasikanErrorFbo) this._lastErr = 0x0502;
+        } else {
+          drawKeLayar++;
+        }
+      },
+    };
+    return gl;
+  };
+
+  try {
+    const mesinGl = await import('../../docs/foto/mesin.js?glstrict=1');
+    const { hitungAutoCahaya } = await import('../../docs/foto/logika.js');
+    const infoGpu = mesinGl.infoPipelineGpu();
+    assert.equal(infoGpu.versi, 'WebGL2');
+    assert.equal(infoGpu.float16, true);
+    assert.equal(infoGpu.siap, true);
+
+    /* Simulasikan klik Auto di tab Cahaya */
+    const src = document.createElement('canvas');
+    src.width = 24; src.height = 24;
+    const sctx = src.getContext('2d');
+    sctx.fillStyle = 'rgb(60, 75, 90)';
+    sctx.fillRect(0, 0, 24, 24);
+
+    const resep = resepAwal();
+    const saran = hitungAutoCahaya(mesinGl.ambilHistogramDariKanvas(src, 64));
+    Object.assign(resep, saran);
+    assert.ok(resep.exposure > 0, 'Foto gelap harus diberi saran exposure positif oleh Auto Cahaya');
+
+    const dst = document.createElement('canvas');
+    mesinGl.renderKeKanvas(src, resep, dst);
+    assert.equal(drawKeFbo, 1, 'Pass-1 harus merender ke FBO RGBA16F');
+    assert.equal(drawKeLayar, 1, 'Pass-2 harus melakukan blit dither ke layar');
+
+    /* Simulasikan GPU HP yang error pada FBO 16-bit -> harus otomatis fallback ke layar (bukan hitam!) */
+    simulasikanErrorFbo = true;
+    mesinGl.renderKeKanvas(src, resep, dst);
+    assert.equal(mesinGl.infoPipelineGpu().float16, false, 'Harus otomatis nonaktifkan float16 bila GPU error');
+    assert.equal(drawKeLayar, 2, 'Fallback harus tetap menggambar ke layar');
+  } finally {
+    HTMLCanvasElement.prototype.getContext = prevGetCtx;
+  }
+});
+
+await uji('Regresi Bug #1, #3, #6, #8, #9, #12, #13: Layout mobile, tanpa scrollIntoView, tanpa ft-vp, menu scrollable', () => {
+  const layarSrc = fs.readFileSync(new URL('../../docs/foto/layar.js', import.meta.url), 'utf8');
+  const cssSrc = fs.readFileSync(new URL('../../docs/styles/foto.css', import.meta.url), 'utf8');
+  const proSrc = fs.readFileSync(new URL('../../docs/foto/panel-pro.js', import.meta.url), 'utf8');
+  const f3Src = fs.readFileSync(new URL('../../docs/foto/panel-fase3.js', import.meta.url), 'utf8');
+
+  assert.ok(!/\.scrollIntoView\s*\(/.test(layarSrc), 'layar.js tidak boleh memanggil .scrollIntoView() (menggeser .ft-studio di Android WebView)');
+  assert.ok(layarSrc.includes('gulirTabAktifDalamNav'), 'layar.js harus memakai gulirTabAktifDalamNav khusus #ft-tabs');
+  assert.ok(!layarSrc.includes("'ft-vp'"), 'layar.js tidak boleh mengandung typo ID ft-vp');
+  assert.ok(layarSrc.includes('!uiPro.lihatSnapA && !uiPro.slotLihat'), 'segarkanSplitUI harus menjaga badge Snapshot A-D');
+  assert.ok(cssSrc.includes('overflow: clip;'), '.ft-studio harus memakai overflow: clip agar tak bisa digeser programatik');
+  assert.ok(/\.ft-menu-pop\s*\{[^}]*overflow-y:\s*auto/s.test(cssSrc), '.ft-menu-pop harus scrollable di HP');
+  assert.ok(/\.ft-scope-wrap \.ft-hist\s*\{[^}]*pointer-events:\s*auto/s.test(cssSrc), '.ft-scope-wrap .ft-hist harus bisa diklik');
+  assert.ok(!proSrc.includes('ft-strip-chip" style="justify-content:center"'), 'panel-pro tidak boleh memakai justify-content:center pada strip scrollable');
+  assert.ok(!f3Src.includes('ft-strip-chip" style="justify-content:center"'), 'panel-fase3 tidak boleh memakai justify-content:center pada strip scrollable');
+});
+
 console.log(`=== Semua ${lulus} uji Studio Foto Fase 7D LULUS ===`);

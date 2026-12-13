@@ -14,6 +14,8 @@
   --ft-accent-ink: #081222;
   --ft-danger: #f87171;
   width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   min-height: calc(100dvh - 56px - env(safe-area-inset-top, 0px));
   color: var(--text);
 }
@@ -301,11 +303,13 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  width: 100%;
+  max-width: 100%;
   height: calc(100dvh - 56px - env(safe-area-inset-top, 0px));
   min-height: 0;
   background: var(--ft-bg);
   color: var(--ft-text);
-  overflow: hidden;
+  overflow: clip;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -324,7 +328,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
+  width: 100%;
+  max-width: 100%;
   padding: 8px 10px;
   background: var(--ft-surface);
   border-bottom: 1px solid var(--ft-border);
@@ -337,6 +343,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
+  min-width: 0;
 }
 
 .ft-btn-ikon {
@@ -406,6 +413,11 @@
   top: calc(100% + 6px);
   right: 0;
   min-width: 210px;
+  max-width: min(260px, calc(100vw - 24px));
+  max-height: calc(100dvh - 140px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   padding: 6px;
   border-radius: 14px;
   background: #1d212b;
@@ -693,18 +705,24 @@
 .ft-zoom-bar button:hover { background: rgba(255, 255, 255, .12); }
 .ft-zoom-bar .ft-ico { width: 14px; height: 14px; }
 
-/* ── Dok Bawah (Panel Kontrol + 10 Tab Kategori Scrollable) ── */
+/* ── Dok Bawah (Panel Kontrol + 14 Tab Kategori Scrollable) ── */
 .ft-dok {
   flex-shrink: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   background: var(--ft-surface);
   border-top: 1px solid var(--ft-border);
   padding-bottom: max(14px, calc(env(safe-area-inset-bottom, 0px) + 8px));
 }
 
 .ft-panel {
+  width: 100%;
+  max-width: 100%;
   padding: 9px 12px 7px;
   border-bottom: 1px solid var(--ft-border);
   max-height: 215px;
+  overflow-x: clip;
   overflow-y: auto;
   scrollbar-width: thin;
 }
@@ -2132,6 +2150,7 @@
   padding: 0;
   border-radius: 4px;
   cursor: pointer;
+  pointer-events: auto;
 }
 .ft-inspektor-kartu {
   position: absolute;
@@ -2359,6 +2378,10 @@
 .ft-ai-badge.seg { background: rgba(167, 139, 250, 0.14); color: #c4b5fd; }
 
 @media (max-width: 480px) {
+  .ft-topbar { padding: 6px 8px; gap: 4px; }
+  .ft-topbar-kiri, .ft-topbar-kanan { gap: 2px; }
+  .ft-topbar .ft-btn-ikon { width: 34px; height: 34px; flex-shrink: 0; }
+  .ft-btn-simpan { height: 34px; padding: 0 10px; font-size: 12.5px; gap: 4px; flex-shrink: 0; }
   .ft-tombol-mini span { display: none; }
   .ft-kanvas { max-height: calc(100dvh - 56px - env(safe-area-inset-top, 0px) - 275px); }
   .ft-grid-slider-4 { grid-template-columns: repeat(2, 1fr); }

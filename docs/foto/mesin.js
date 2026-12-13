@@ -15,48 +15,48 @@ import {
   bangunLutGabunganKurva, hslKeRgb, hitungGeometriBingkai, ekstrakPaletWarna,
   daftarSlotScrapbook, maskerPunyaEdit, adaEfekAktif, adaWatermarkAktif,
   adaKeystoneAktif, adaLensaAktif, jepit,
-} from './logika.js?v=20261213033942';
-import { semuaPreset } from './preset.js?v=20261213033942';
-import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261213033942';
+} from './logika.js?v=20261213040410';
+import { semuaPreset } from './preset.js?v=20261213040410';
+import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261213040410';
 import {
   hitungStatistikLab, terapkanMatchColorData, terapkanChromaKeyData,
   terapkanScanDokumenData, deteksiWarnaTepiHex, terapkanKeystoneKeKanvas,
-} from './alat-cerdas.js?v=20261213033942';
+} from './alat-cerdas.js?v=20261213040410';
 import {
   terapkanDehazeData, terapkanDenoiseBilateralData, terapkanSharpenProData,
   terapkanDistorsiLensaKeKanvas, terapkanDefringeData, terapkanOverlayClippingData,
   parseHexRgb, hitungBobotMaskerRentang, terapkanRetouchProData, terapkanLiquifyKeKanvas,
-} from './darkroom-pro.js?v=20261213033942';
+} from './darkroom-pro.js?v=20261213040410';
 import {
   adaMaskerLapisan, buatKanvasLapisanBermasker,
   adalahJenisMockup, gambarLatarMeshNoise, gambarMockupBingkai,
   gambarOutpaintFill, cariFontKustom,
-} from './desain-pro.js?v=20261213033942';
-import { gambarAnotasiModern } from './produksi-pro.js?v=20261213033942';
+} from './desain-pro.js?v=20261213040410';
+import { gambarAnotasiModern } from './produksi-pro.js?v=20261213040410';
 import {
   terapkanLatarAiSubjek, ambilBobotMaskerSubjek, gambarTeksDenganDepthSubjek,
-} from './ai-subjek.js?v=20261213033942';
-import { terapkanPotretAi } from './ai-wajah-objek.js?v=20261213033942';
+} from './ai-subjek.js?v=20261213040410';
+import { terapkanPotretAi } from './ai-wajah-objek.js?v=20261213040410';
 import {
   terapkanMagicEraserData, terapkanFotoMalamAi, terapkanRestorasiWajahAi,
-} from './ai-restorasi.js?v=20261213033942';
+} from './ai-restorasi.js?v=20261213040410';
 import {
   ambilBobotMaskerLangit, terapkanDepth3dAi, terapkanLangitAi,
   terapkanPewarnaBwAi, terapkanGayaIlustrasiAi,
-} from './ai-kreatif.js?v=20261213033942';
+} from './ai-kreatif.js?v=20261213040410';
 import {
   terapkanPointColorData, terapkanHalationData,
   terapkanGrainFilmOrganikData, terapkanFrequencySeparationData,
-} from './film-darkroom.js?v=20261213033942';
+} from './film-darkroom.js?v=20261213040410';
 import {
   adaGayaLayerAktif, terapkanGayaLayerKeKanvas,
   adaWarpLayerAktif, renderLayerTerwarp,
   terapkanAdjustmentLayerData,
-} from './komposit-pro.js?v=20261213033942';
+} from './komposit-pro.js?v=20261213040410';
 import {
   terapkanRelight3dData, terapkanMotionDeblurData, terapkanAntiGlareDanMoireData,
-} from './ai-lanjut.js?v=20261213033942';
-import { terapkanSoftProofCmykData } from './produksi-cetak.js?v=20261213033942';
+} from './ai-lanjut.js?v=20261213040410';
+import { terapkanSoftProofCmykData } from './produksi-cetak.js?v=20261213040410';
 
 export const MAKS_PREVIEW_SISI = 1440;
 export const MAKS_DRAFT_SISI = 640;
@@ -100,6 +100,7 @@ uniform vec4 u_gradeBay;
 uniform vec4 u_gradeTeng;
 uniform vec4 u_gradeSor;
 uniform float u_gradeImbang;
+uniform float u_dither;
 varying vec2 v_uv;
 
 float luma709(vec3 c) {
@@ -281,9 +282,11 @@ void main() {
   }
 
   /* F7.15: Sub-LSB Triangular Dithering halus mencegah color banding pada gradasi langit/kulit */
-  float d1 = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
-  float d2 = fract(sin(dot(gl_FragCoord.xy + vec2(37.0, 17.0), vec2(12.9898, 78.233))) * 43758.5453);
-  c += (d1 - d2) / 255.0;
+  if (u_dither > 0.5) {
+    float d1 = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+    float d2 = fract(sin(dot(gl_FragCoord.xy + vec2(37.0, 17.0), vec2(12.9898, 78.233))) * 43758.5453);
+    c += (d1 - d2) / 255.0;
+  }
 
   gl_FragColor = vec4(clamp(c, 0.0, 1.0), smp.a);
 }`;
@@ -347,19 +350,23 @@ function siapkanWebGL() {
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
 
-    const buatTex = () => {
+    const buatTex = (filter = gl.LINEAR) => {
       const t = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, t);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
       return t;
     };
-    const tex = buatTex();
-    const texLut = buatTex();
+    const tex = buatTex(gl.LINEAR);
+    const texLut = buatTex(gl.LINEAR);
+    /* Inisialisasi 1×1 piksel valid agar sampler u_kurvaLut selalu complete pada WebGL2 strict */
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
 
-    /* F7.15 · Aktifkan Framebuffer 16-bit Float (RGBA16F) pada WebGL2 bila didukung GPU */
+    /* F7.15 · Aktifkan Framebuffer 16-bit Float (RGBA16F) pada WebGL2 bila didukung GPU.
+       WAJIB gl.NEAREST karena RGBA16F di GPU mobile (Mali/Adreno) tidak mendukung gl.LINEAR
+       tanpa OES_texture_half_float_linear (bila LINEAR, tekstur menjadi incomplete -> hitam!). */
     let float16 = false;
     let fbo16 = null, texFbo16 = null, progDither = null, uDitherTex = null, posDitherLoc = -1;
     if (versi === 'WebGL2' && gl.RGBA16F && gl.HALF_FLOAT) {
@@ -367,7 +374,7 @@ function siapkanWebGL() {
       if (extF16) {
         const pd = buatProgram(VERT_SRC, FRAG_DITHER_SRC);
         if (pd) {
-          texFbo16 = buatTex();
+          texFbo16 = buatTex(gl.NEAREST);
           fbo16 = gl.createFramebuffer();
           progDither = pd;
           uDitherTex = gl.getUniformLocation(pd, 'u_tex');
@@ -376,6 +383,11 @@ function siapkanWebGL() {
         }
       }
     }
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.DEPTH_TEST);
+
+    const maxTex = (typeof gl.getParameter === 'function' ? gl.getParameter(gl.MAX_TEXTURE_SIZE) : 0) || 4096;
 
     const u = {};
     for (const nama of [
@@ -385,14 +397,14 @@ function siapkanWebGL() {
       'u_clarity', 'u_sharpen', 'u_vignette', 'u_grain', 'u_fade',
       'u_tintBayangan', 'u_tintSorot', 'u_kurvaAktif',
       'u_hslAktif', 'u_hsl', 'u_gradeAktif',
-      'u_gradeBay', 'u_gradeTeng', 'u_gradeSor', 'u_gradeImbang',
+      'u_gradeBay', 'u_gradeTeng', 'u_gradeSor', 'u_gradeImbang', 'u_dither',
     ]) {
       u[nama] = gl.getUniformLocation(prog, nama);
     }
 
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); glMesin = null; });
     glMesin = {
-      canvas, gl, versi, float16,
+      canvas, gl, versi, float16, maxTex,
       prog, buf, tex, texLut, u, posLoc: gl.getAttribLocation(prog, 'a_pos'),
       fbo16, texFbo16, fboW: 0, fboH: 0, progDither, uDitherTex, posDitherLoc,
     };
@@ -591,7 +603,9 @@ function terapkanWarnaWebGL(kanvasSumber, param) {
   if (!m) return null;
   const { canvas, gl, prog, buf, tex, texLut, u, posLoc } = m;
   const w = kanvasSumber.width, h = kanvasSumber.height;
+  if (!w || !h || w > m.maxTex || h > m.maxTex) return null;
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.viewport(0, 0, w, h);
   gl.useProgram(prog);
 
@@ -662,11 +676,15 @@ function terapkanWarnaWebGL(kanvasSumber, param) {
     gl.uniform1f(u.u_gradeImbang, g.imbang);
   }
 
-  /* F7.15 · WebGL2 16-bit Float Render Target (RGBA16F) -> Pass-2 Dither ke Layar */
+  /* F7.15 · WebGL2 16-bit Float Render Target (RGBA16F) -> Pass-2 Dither ke Layar.
+     Selalu alokasikan texFbo16 di TEXTURE2 lalu lepas binding (null) agar TIDAK PERNAH
+     terjadi feedback loop dengan TEXTURE0/TEXTURE1 yang bikin layar hitam/blank! */
   if (m.float16 && m.fbo16 && m.texFbo16 && m.progDither) {
     if (m.fboW !== w || m.fboH !== h) {
+      gl.activeTexture(gl.TEXTURE2);
       gl.bindTexture(gl.TEXTURE_2D, m.texFbo16);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+      gl.bindTexture(gl.TEXTURE_2D, null);
       gl.bindFramebuffer(gl.FRAMEBUFFER, m.fbo16);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, m.texFbo16, 0);
       m.fboW = w; m.fboH = h;
@@ -674,22 +692,38 @@ function terapkanWarnaWebGL(kanvasSumber, param) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, m.fbo16);
     }
     if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) {
+      gl.uniform1f(u.u_dither, 0.0);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
-      /* Pass-2: blit dari 16-bit float ke kanvas layar dengan triangular dither bebas banding */
+      const err1 = typeof gl.getError === 'function' ? gl.getError() : 0;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.useProgram(m.progDither);
+      if (err1 === 0) {
+        /* Pass-2: blit dari 16-bit float ke kanvas layar dengan triangular dither bebas banding */
+        gl.useProgram(m.progDither);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.enableVertexAttribArray(m.posDitherLoc);
+        gl.vertexAttribPointer(m.posDitherLoc, 2, gl.FLOAT, false, 0, 0);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, m.texFbo16);
+        gl.uniform1i(m.uDitherTex, 0);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        return canvas;
+      }
+      /* GPU HP menolak RGBA16F saat runtime -> fallback otomatis ke draw langsung tanpa hitam */
+      m.float16 = false;
+      gl.useProgram(prog);
       gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.enableVertexAttribArray(m.posDitherLoc);
-      gl.vertexAttribPointer(m.posDitherLoc, 2, gl.FLOAT, false, 0, 0);
+      gl.enableVertexAttribArray(posLoc);
+      gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
       gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, m.texFbo16);
-      gl.uniform1i(m.uDitherTex, 0);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
-      return canvas;
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+    } else {
+      m.float16 = false;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
 
+  gl.uniform1f(u.u_dither, 1.0);
   gl.drawArrays(gl.TRIANGLES, 0, 6);
   return canvas;
 }
@@ -2714,7 +2748,12 @@ export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
   const pakaiSharpenPro = r.sharpen > 0 && (r.sharpenMask > 0 || r.sharpenRadius !== 10);
   const beratCpu = r.masker.length > 0 || r.retouch.length > 0 || r.liquify.length > 0 || !!r.lutId || pakaiKeystone
     || pakaiDistorsi || r.dehaze !== 0 || r.denoise > 0 || (r.lensa?.defringe || 0) > 0 || pakaiSharpenPro
-    || (r.efek.bokehJenis !== 'tanpa' && r.efek.bokehKuat > 0);
+    || (r.efek.bokehJenis !== 'tanpa' && r.efek.bokehKuat > 0)
+    || (r.efek.halasiKuat || 0) > 0 || (r.efek.grainFilmKuat || 0) > 0
+    || (r.efek.fsRatakan || 0) > 0 || (r.efek.aiDeblurKuat || 0) > 0
+    || (r.efek.aiRelightKuat || 0) > 0 || (r.efek.aiGlareKuat || 0) > 0 || (r.efek.aiMoireKuat || 0) > 0
+    || (Array.isArray(r.efek.pointColor) && r.efek.pointColor.some(p => p && p.aktif && (p.hue || p.sat || p.lum)))
+    || !!(opsi.softProofProfil && opsi.softProofProfil !== 'tanpa');
   const pakaiDraft = !!(opsi.draft && (beratCpu || opsi.paksaDraft));
   const maksSisiEfektif = pakaiDraft
     ? (opsi.maksSisi ? Math.min(opsi.maksSisi, MAKS_DRAFT_SISI) : MAKS_DRAFT_SISI)

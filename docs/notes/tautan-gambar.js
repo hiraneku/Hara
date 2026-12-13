@@ -7,14 +7,14 @@
    Alamat yang lolos hanya yang diizinkan url-aman.js (http, https, mailto, tel).
    Dialog ini dipanggil dari chip "Tautan" di bilah mini gambar (tata-gambar.js). */
 
-import { openPop, closeAll } from './menus/pop.js?v=20261213033942';
-import { refresh } from './editor/cleanup.js?v=20261213033942';
-import { snap } from './editor/history.js?v=20261213033942';
-import { toast } from '../core/toast.js?v=20261213033942';
-import { esc } from '../core/dom.js?v=20261213033942';
-import { t as tr } from '../core/i18n.js?v=20261213033942';
-import { tautanAman } from './url-aman.js?v=20261213033942';
-import { badgeTautanGambar } from './note-model.js?v=20261213033942';
+import { openPop, closeAll } from './menus/pop.js?v=20261213040410';
+import { refresh } from './editor/cleanup.js?v=20261213040410';
+import { snap } from './editor/history.js?v=20261213040410';
+import { toast } from '../core/toast.js?v=20261213040410';
+import { esc } from '../core/dom.js?v=20261213040410';
+import { t as tr } from '../core/i18n.js?v=20261213040410';
+import { tautanAman } from './url-aman.js?v=20261213040410';
+import { badgeTautanGambar } from './note-model.js?v=20261213040410';
 
 /* Alamat tanpa skema dianggap https (sama dengan dialog kartu tautan). */
 export function alamatDariInput(raw) {
