@@ -12,20 +12,20 @@
 import {
   ambilCelAktif, buatPatchDiff, tulisKuas, titikGaris, filterPixelPerfect,
   titikPersegi, titikElips, titikPoligon, floodFill, gantiWarnaCel, komposisiFrame,
-} from './mesin.js?v=20261213114639';
+} from './mesin.js?v=20261213121516';
 import {
   seleksiKotak, seleksiElips, seleksiLasso, seleksiMagicWand, seleksiSemua,
   gabungMask, inversiMask, hitungBboxMask, ekstrakTepiMask,
   salinFragmen, hapusAreaMask, tempelFragmen,
   geserBuffer, balikHorizontal, balikVertikal, putar90, rotSprite, skalaNearest,
-} from './seleksi-transform.js?v=20261213114639';
+} from './seleksi-transform.js?v=20261213121516';
 import {
   hitungTitikSimetri, tulisKuasDither, gambarGradienDither,
   tulisKuasShading, tulisStamp,
   efekAutoOutline, efekDropShadow, efekColorSwap, efekHSB, efekInvert, efekDesaturate,
-} from './artistik.js?v=20261213114639';
-import { daftarFrameOnion, buatBufferOnionTint } from './animasi.js?v=20261213114639';
-import { u32KeHex } from './warna.js?v=20261213114639';
+} from './artistik.js?v=20261213121516';
+import { daftarFrameOnion, buatBufferOnionTint } from './animasi.js?v=20261213121516';
+import { u32KeHex } from './warna.js?v=20261213121516';
 
 const ALAT_SELEKSI = new Set(['sel-kotak', 'sel-elips', 'sel-lasso', 'sel-wand']);
 

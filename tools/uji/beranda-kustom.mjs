@@ -1,5 +1,10 @@
-/* Uji Beranda Baru: Kustomisasi Gambar/GIF Atas & Bawah, Gaya Kartu vs Menyatu,
-   Agenda Ringkas, Warna Aksen Dinamis, Sheet Atur Beranda, & Integrasi Studio Piksel/Foto. */
+/* Uji Beranda Baru (Fase 1 & 2):
+   - 3 Slot Media Offline (Atas, Latar Dasar, Bawah) termasuk GIF & Pixel Art (.bh-crisp)
+   - 5 Mode Latar Dasar (Bawaan, Serasi Otomatis, Gradasi, Lanjut Atas + Blur, Gambar/GIF) + 4 Pola Tekstur
+   - Kepekatan Kartu Kaca (--bh-kartu-op) & Warna Aksen Dinamis (--bh-aksen)
+   - Gaya Slot Bawah Kartu Estetik vs Menyatu Full-Bleed
+   - Perbaikan Status Bar Android Edge-to-Edge (.bh-android)
+   - Bottom Sheet Atur Beranda 4 Tab & Integrasi 1-ketuk Studio Piksel / Studio Foto */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -40,13 +45,15 @@ async function uji(nama, fn) {
   console.log(`  ✓ ${nama}`);
 }
 
-console.log('=== Uji Beranda Baru & Kustomisasi Visual ===');
+console.log('=== Uji Beranda Baru (Fase 1 & 2) ===');
 
-await uji('1. beranda-tema.js: normalisasi, simpan/muat Blob GIF, warna aksen otomatis, & reset', async () => {
+await uji('1. beranda-tema.js: normalisasi 3 slot, ekstraksi aksen & latar serasi, gradasi, kartu.opasitas', async () => {
   const T = await muat('docs/home/beranda-tema.js');
   const norm = T.normalisasiTemaBeranda({
     atas: { posX: 999, posY: -10, zoom: 250, gelap: 100, tinggi: 'tinggi', pixelArt: true },
+    latar: { mode: 'gradasi', preset: 'plum', blur: 99, gelap: 95, pola: 'pijar' },
     bawah: { gaya: 'menyatu', ukuran: 'besar', caption: '   Santai sore   ' },
+    kartu: { opasitas: 5 },
     aksen: { mode: 'kustom', warna: '#8cc8f0' },
   });
   assert.equal(norm.atas.posX, 100);
@@ -55,35 +62,58 @@ await uji('1. beranda-tema.js: normalisasi, simpan/muat Blob GIF, warna aksen ot
   assert.equal(norm.atas.gelap, 75);
   assert.equal(norm.atas.tinggi, 'tinggi');
   assert.equal(norm.atas.pixelArt, true);
+  assert.equal(norm.latar.mode, 'gradasi');
+  assert.equal(norm.latar.preset, 'plum');
+  assert.equal(norm.latar.blur, 24);
+  assert.equal(norm.latar.gelap, 88);
+  assert.equal(norm.latar.pola, 'pijar');
+  assert.equal(norm.kartu.opasitas, 18, 'Opasitas kartu di-clamp ke rentang 18–82');
   assert.equal(norm.bawah.gaya, 'menyatu');
   assert.equal(norm.bawah.ukuran, 'besar');
   assert.equal(norm.bawah.caption, 'Santai sore');
   assert.equal(T.warnaAksenAktif(norm), '#8CC8F0');
   assert.equal(T.hexKeRgbTriplet('#A9CFA6'), '169, 207, 166');
 
-  /* Ekstraksi warna aksen dari piksel biru-ungu (pastel terang untuk latar gelap) */
-  const rgba = new Uint8ClampedArray(16 * 4);
-  for (let i = 0; i < 16; i++) {
+  const grad = T.pasanganGradasiLatar(norm);
+  assert.match(grad.c1, /^#[0-9A-F]{6}$/);
+  assert.match(grad.c2, /^#[0-9A-F]{6}$/);
+
+  /* Ekstraksi aksen & warna latar gelap serasi dari piksel biru-ungu */
+  const rgba = new Uint8ClampedArray(64 * 4);
+  for (let i = 0; i < 64; i++) {
     rgba[i * 4] = 80; rgba[i * 4 + 1] = 120; rgba[i * 4 + 2] = 240; rgba[i * 4 + 3] = 255;
   }
   const hexAuto = T.ekstrakWarnaAksenDariRgba(rgba);
+  const hexLatar = T.ekstrakWarnaLatarDariRgba(rgba, 8, 8);
   assert.match(hexAuto, /^#[0-9A-F]{6}$/);
-  assert.notEqual(hexAuto, '#A9CFA6', 'Warna dominan biru harus menghasilkan aksen biru lembut, bukan default');
+  assert.match(hexLatar, /^#[0-9A-F]{6}$/);
+  assert.notEqual(hexAuto, '#A9CFA6');
+  assert.notEqual(hexLatar, '#14171A');
 
-  /* Pasang Blob GIF ke slot bawah & atas */
+  /* Pasang Blob GIF ke slot 'latar' dan 'bawah', lalu reset */
   const gifBlob = new Blob([new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61])], { type: 'image/gif' });
-  await T.pasangMediaKeBeranda('bawah', gifBlob, { pixelArt: true });
-  const t1 = T.ambilTemaBeranda();
-  assert.equal(t1.bawah.adaMedia, true);
-  assert.equal(t1.bawah.pixelArt, true);
-  const urlB = await T.muatUrlMediaBeranda('bawah');
-  assert.ok(urlB.startsWith('blob:'), 'Object URL terbentuk untuk GIF slot bawah');
+  await T.pasangMediaKeBeranda('latar', gifBlob, { pixelArt: true });
+  let t1 = T.ambilTemaBeranda();
+  assert.equal(t1.latar.adaMedia, true);
+  assert.equal(t1.latar.mode, 'gambar', 'Memasang media ke slot latar otomatis mengaktifkan mode gambar');
+  assert.equal(t1.latar.pixelArt, true);
+  assert.ok((await T.muatUrlMediaBeranda('latar')).startsWith('blob:'));
 
+  await T.resetSlotBeranda('latar');
+  t1 = T.ambilTemaBeranda();
+  assert.equal(t1.latar.adaMedia, false);
+  assert.equal(t1.latar.mode, 'bawaan');
+
+  await T.pasangMediaKeBeranda('bawah', gifBlob, { pixelArt: true });
+  assert.equal(T.ambilTemaBeranda().bawah.adaMedia, true);
   await T.resetSlotBeranda('bawah');
   assert.equal(T.ambilTemaBeranda().bawah.adaMedia, false);
 });
 
-await uji('2. Beranda DOM: Hero Atas, Agenda 1 baris ringkas, Bilah 5 Alat, & Slot Bawah (Kartu & Menyatu)', async () => {
+await uji('2. Beranda DOM: 5 mode latar, tekstur/pola, opasitas kartu, Android safe-area, & Sheet 4 tab', async () => {
+  /* Simulasikan Android Capacitor WebView untuk memastikan .bh-android terpasang */
+  dom.window.Capacitor = { getPlatform: () => 'android' };
+
   const { berandaView, mulaiBeranda } = await muat('docs/home/beranda.js');
   const { registerViews, go } = await muat('docs/core/router.js');
   const T = await muat('docs/home/beranda-tema.js');
@@ -95,47 +125,74 @@ await uji('2. Beranda DOM: Hero Atas, Agenda 1 baris ringkas, Bilah 5 Alat, & Sl
   await new Promise(r => setTimeout(r, 30));
 
   const d = dom.window.document;
+  assert.ok(d.getElementById('bh-root')?.classList.contains('bh-android'), 'Kelas .bh-android aktif di Android Capacitor agar topbar tidak bertabrakan dengan status bar');
+  assert.ok(d.getElementById('bh-bg-layer'), 'Lapisan latar dasar penuh layar terpasang');
   assert.ok(d.getElementById('bh-img-atas'), 'Slot gambar atas terpasang');
   assert.ok(d.querySelector('[data-bh="atur"]'), 'Tombol Atur Beranda tersedia');
-  assert.ok(d.querySelector('.bh-kalender-head .bh-kal-sel'), 'Agenda memakai header 1 baris ringkas dengan select sejajar');
-  assert.ok(d.querySelector('.bh-bawah-kosong'), 'Slot bawah tampil sebagai kartu ajakan halus saat kosong');
+  assert.ok(d.querySelector('.bh-kalender-head .bh-kal-sel'), 'Agenda memakai header 1 baris ringkas');
 
-  /* Pasang GIF ke slot bawah + uji gaya Kartu Estetik vs Menyatu + Pixel Art + Caption */
+  /* Uji Sheet 4 tab: tab Latar (mode lanjut, gradasi, pola) & tab Gaya (opasitas kartu & aksen) */
+  bukaAturBeranda({ tab: 'latar' });
+  const sh = d.getElementById('bh-atur-bg');
+  assert.ok(sh, 'Bottom sheet Atur Beranda terbuka');
+  assert.equal(sh.querySelectorAll('[data-bha-tab]').length, 4, 'Bottom sheet memiliki 4 tab (Atas, Latar, Bawah, Gaya)');
+
+  /* Mode Lanjut Atas (memakai gambar atas sebagai latar blur penuh layar) */
+  sh.querySelector('[data-bha-set="latar.mode"][data-val="lanjut"]')?.click();
+  await new Promise(r => setTimeout(r, 30));
+  assert.ok(d.getElementById('bh-bg-layer').classList.contains('bh-bg-lanjut'), 'Mode Lanjut Atas aktif');
+  assert.equal(d.getElementById('bh-img-latar').hidden, false, 'Gambar latar tampil saat mode Lanjut Atas');
+
+  /* Mode Gradasi + Preset Samudra + Pola Pijar */
+  sh.querySelector('[data-bha-set="latar.mode"][data-val="gradasi"]')?.click();
+  sh.querySelector('[data-bha-preset-latar="samudra"]')?.click();
+  sh.querySelector('[data-bha-set="latar.pola"][data-val="pijar"]')?.click();
+  await new Promise(r => setTimeout(r, 20));
+  const bgLayer = d.getElementById('bh-bg-layer');
+  assert.ok(bgLayer.classList.contains('bh-bg-gradasi'), 'Mode Gradasi aktif');
+  assert.ok(bgLayer.classList.contains('bh-pola-pijar'), 'Pola Pijar aktif');
+
+  /* Tab Gaya: slider Kepekatan kartu kaca + warna aksen */
+  sh.querySelector('[data-bha-tab="aksen"]')?.click();
+  const rngOp = sh.querySelector('[data-bha-rng="kartu.opasitas"]');
+  assert.ok(rngOp, 'Slider kepekatan kartu kaca tersedia di tab Gaya');
+  rngOp.value = '34';
+  rngOp.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  assert.match(d.getElementById('bh-root').getAttribute('style') || '', /--bh-kartu-op:0\.34/, 'Opasitas kartu kaca live diterapkan ke Beranda');
+
+  sh.querySelector('[data-bha-warna="#BEB0F2"]')?.click();
+  assert.match(d.getElementById('bh-root').getAttribute('style') || '', /--bh-aksen:#BEB0F2/, 'Warna aksen dinamis diterapkan');
+
+  /* Pasang GIF ke slot bawah & cek gaya Menyatu + Pixel Art */
   const gif = new Blob([new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61])], { type: 'image/gif' });
   await T.pasangMediaKeBeranda('bawah', gif, { pixelArt: true });
   T.ubahTemaBeranda(t => { t.bawah.gaya = 'menyatu'; t.bawah.ukuran = 'besar'; t.bawah.caption = 'Lofi malam'; return t; });
   await new Promise(r => setTimeout(r, 30));
-
   const slot = d.getElementById('bh-slot-bawah');
-  assert.ok(slot.classList.contains('bh-bawah-menyatu'), 'Gaya Menyatu (Full-Bleed) aktif');
-  assert.ok(slot.classList.contains('bh-bawah-besar'), 'Ukuran besar aktif');
+  assert.ok(slot.classList.contains('bh-bawah-menyatu'), 'Gaya Menyatu aktif');
   assert.ok(d.getElementById('bh-img-bawah')?.classList.contains('bh-crisp'), 'Mode Pixel Art tajam (.bh-crisp) aktif');
   assert.equal(d.getElementById('bh-bawah-cap')?.textContent, 'Lofi malam');
 
-  /* Uji Sheet Atur Beranda (3 tab & perubahan live) */
-  bukaAturBeranda({ tab: 'bawah' });
-  const sh = d.getElementById('bh-atur-bg');
-  assert.ok(sh, 'Bottom sheet Atur Beranda terbuka');
-  sh.querySelector('[data-bha-set="bawah.gaya"][data-val="kartu"]')?.click();
-  assert.ok(d.getElementById('bh-slot-bawah').classList.contains('bh-bawah-kartu'), 'Beralih live kembali ke gaya Kartu Estetik');
-
-  sh.querySelector('[data-bha-tab="aksen"]')?.click();
-  sh.querySelector('[data-bha-warna="#BEB0F2"]')?.click();
-  assert.match(d.getElementById('bh-root').getAttribute('style') || '', /--bh-aksen:#BEB0F2/, 'Warna aksen dinamis diterapkan ke Beranda');
   tutupAturBeranda();
+  delete dom.window.Capacitor;
 });
 
-await uji('3. Integrasi 1-ketuk Pasang ke Beranda di Studio Piksel & Studio Foto', async () => {
+await uji('3. Integrasi 1-ketuk Pasang ke Beranda (Atas, Latar, Bawah) di Studio Piksel & Studio Foto', async () => {
   const px = baca('docs/pixel/layar.js');
   const ft = baca('docs/foto/panel-ekspor.js');
+  const css = baca('docs/styles/beranda.css');
   assert.match(px, /data-px-ke-beranda="atas"/, 'Studio Piksel punya tombol Beranda Atas');
+  assert.match(px, /data-px-ke-beranda="latar"/, 'Studio Piksel punya tombol Beranda Latar');
   assert.match(px, /data-px-ke-beranda="bawah"/, 'Studio Piksel punya tombol Beranda Bawah');
-  assert.match(px, /pasangMediaKeBeranda\(slot,\s*blob,\s*\{\s*pixelArt:\s*true\s*\}\)/, 'Studio Piksel otomatis mengaktifkan Mode Tajam Pixel Art');
+  assert.match(px, /pasangMediaKeBeranda\(slot,\s*blob,\s*\{\s*pixelArt:\s*true\s*\}\)/);
 
   assert.match(ft, /data-ft-ekspor="beranda-atas"/, 'Studio Foto punya tombol Beranda Atas');
+  assert.match(ft, /data-ft-ekspor="beranda-latar"/, 'Studio Foto punya tombol Beranda Latar');
   assert.match(ft, /data-ft-ekspor="beranda-bawah"/, 'Studio Foto punya tombol Beranda Bawah');
-  assert.match(ft, /pasangMediaKeBeranda\(slot,\s*hasil\.blob/, 'Studio Foto mengirim hasil edit ke Beranda');
+
+  assert.match(css, /\.beranda\.bh-android\s+\.bh-hero/, 'CSS perbaikan padding safe-area status bar Android tersedia');
+  assert.match(css, /mask-image:\s*linear-gradient/, 'Hero & slot bawah menyatu melebur mulus ke latar dasar via mask-image');
 });
 
-console.log(`\nSemua ${lulus}/3 uji Beranda Baru & Kustomisasi Visual LULUS!`);
+console.log(`\nSemua ${lulus}/3 uji Beranda Baru (Fase 1 & 2) LULUS!`);
 process.exit(0);

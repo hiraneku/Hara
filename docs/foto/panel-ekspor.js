@@ -1,19 +1,19 @@
 /* Dialog Ekspor Resolusi Penuh & Dialog Simpan Preset Kustom untuk Studio Foto. */
 
-import { esc } from '../core/dom.js?v=20261213114639';
-import { t as tr } from '../core/i18n.js?v=20261213114639';
-import { toast } from '../core/toast.js?v=20261213114639';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261213114639';
-import { dimensiOutput, namaBerkasEkspor, resepAwal } from './logika.js?v=20261213114639';
-import { eksporGambar, renderKeKanvas } from './mesin.js?v=20261213114639';
+import { esc } from '../core/dom.js?v=20261213121516';
+import { t as tr } from '../core/i18n.js?v=20261213121516';
+import { toast } from '../core/toast.js?v=20261213121516';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261213121516';
+import { dimensiOutput, namaBerkasEkspor, resepAwal } from './logika.js?v=20261213121516';
+import { eksporGambar, renderKeKanvas } from './mesin.js?v=20261213121516';
 import {
   bangunTeksCubeLut, renderBeforeAfterKeKanvas, bukaDialogPdfMultiHalaman,
-} from './produksi-pro.js?v=20261213114639';
+} from './produksi-pro.js?v=20261213121516';
 import {
   muatPreferensiExif, simpanPreferensiExif, terapkanPrivasiExifJpegBlob,
-} from './produksi-cetak.js?v=20261213114639';
-import { simpanPresetKustom } from './preset.js?v=20261213114639';
-import { ikon } from './ikon.js?v=20261213114639';
+} from './produksi-cetak.js?v=20261213121516';
+import { simpanPresetKustom } from './preset.js?v=20261213121516';
+import { ikon } from './ikon.js?v=20261213121516';
 
 const UKURAN_OPSI = [
   { nilai: 0,    label: 'Asli' },
@@ -145,6 +145,7 @@ export function bukaDialogEkspor({ sumberAsli, lebarAsli, tinggiAsli, nama, rese
           <div class="ft-blok-judul">${tr('Pasang ke Beranda')}</div>
           <div class="ft-chip-baris">
             <button type="button" class="ft-chip" data-ft-ekspor="beranda-atas"${sedangProses ? ' disabled' : ''}>${tr('Beranda Atas')}</button>
+            <button type="button" class="ft-chip" data-ft-ekspor="beranda-latar"${sedangProses ? ' disabled' : ''}>${tr('Beranda Latar')}</button>
             <button type="button" class="ft-chip" data-ft-ekspor="beranda-bawah"${sedangProses ? ' disabled' : ''}>${tr('Beranda Bawah')}</button>
           </div>
         </div>
@@ -193,11 +194,15 @@ export function bukaDialogEkspor({ sumberAsli, lebarAsli, tinggiAsli, nama, rese
       }
       const namaFile = namaBerkasEkspor(nama, format);
 
-      if (tujuan === 'beranda-atas' || tujuan === 'beranda-bawah') {
-        const slot = tujuan === 'beranda-atas' ? 'atas' : 'bawah';
-        const { pasangMediaKeBeranda } = await import('../home/beranda-tema.js?v=20261213114639');
+      if (tujuan === 'beranda-atas' || tujuan === 'beranda-latar' || tujuan === 'beranda-bawah') {
+        const slot = tujuan === 'beranda-atas' ? 'atas' : tujuan === 'beranda-latar' ? 'latar' : 'bawah';
+        const { pasangMediaKeBeranda } = await import('../home/beranda-tema.js?v=20261213121516');
         await pasangMediaKeBeranda(slot, hasil.blob, { pixelArt: false });
-        toast(slot === 'atas' ? tr('Foto dipasang ke Beranda Atas') : tr('Foto dipasang ke Beranda Bawah'));
+        toast(slot === 'atas'
+          ? tr('Foto dipasang ke Beranda Atas')
+          : slot === 'latar'
+            ? tr('Foto dipasang ke Latar Beranda')
+            : tr('Foto dipasang ke Beranda Bawah'));
         tutupDialogFoto();
         return;
       }

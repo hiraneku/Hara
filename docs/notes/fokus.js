@@ -7,15 +7,15 @@
    • Catatan: saat tab tidak aktif, browser dapat menunda pemeriksaan. Waktu tetap benar karena
      dihitung dari timestamp, tetapi toast dan bunyi bisa terlambat sampai tab aktif lagi. */
 
-import { t as tr } from '../core/i18n.js?v=20261213114639';
-import { toast } from '../core/toast.js?v=20261213114639';
-import { esc } from '../core/dom.js?v=20261213114639';
-import { openPop, closeAll, pop } from './menus/pop.js?v=20261213114639';
-import { sheet } from './sheet.js?v=20261213114639';
+import { t as tr } from '../core/i18n.js?v=20261213121516';
+import { toast } from '../core/toast.js?v=20261213121516';
+import { esc } from '../core/dom.js?v=20261213121516';
+import { openPop, closeAll, pop } from './menus/pop.js?v=20261213121516';
+import { sheet } from './sheet.js?v=20261213121516';
 import {
   normalisasi, keadaanAwal, mulai, jeda, sisa, periksa, terapkanPengaturan,
   bisaDiubah, formatSisa, FOKUS_MAKS, ISTIRAHAT_MAKS, HITUNG_MAKS,
-} from './fokus-murni.js?v=20261213114639';
+} from './fokus-murni.js?v=20261213121516';
 
 const KUNCI = 'hara.fokus.v1';
 

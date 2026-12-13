@@ -1,8 +1,8 @@
 /* Tema & Media Beranda Kustom (100% Offline):
-   - Menyimpan gambar/GIF slot Atas (Hero) dan Bawah di IndexedDB sebagai Blob asli
-     sehingga animasi GIF tetap berjalan mulus tanpa membebani localStorage.
-   - Mengelola preferensi posisi, zoom, kegelapan/scrim, ukuran, gaya (Kartu Estetik /
-     Menyatu Full-Bleed), mode tajam Pixel Art, caption opsional, & warna aksen serasi. */
+   - Menyimpan gambar/GIF slot Atas (Hero), Latar (Background Dasar), & Bawah di IndexedDB
+     sebagai Blob asli sehingga animasi GIF berjalan mulus tanpa membebani localStorage.
+   - Mengelola posisi, zoom, blur, kegelapan/scrim, tekstur/pola halus, transparansi kartu kaca,
+     gaya bawah (Kartu Estetik / Menyatu Full-Bleed), Mode Tajam Pixel Art, & warna aksen serasi. */
 
 const DB_NAMA = 'hara.beranda.media.v1';
 const DB_VERSI = 1;
@@ -19,6 +19,14 @@ export const PALET_AKSEN_BERANDA = [
   { id: 'emas',     nama: 'Emas',     hex: '#E8D08B' },
 ];
 
+export const PALET_LATAR_BERANDA = [
+  { id: 'malam',   nama: 'Malam',   c1: '#111726', c2: '#070910' },
+  { id: 'senja',   nama: 'Senja',   c1: '#23151A', c2: '#0C080A' },
+  { id: 'hutan',   nama: 'Hutan',   c1: '#101C16', c2: '#070C0A' },
+  { id: 'plum',    nama: 'Plum',    c1: '#1F1429', c2: '#0B0711' },
+  { id: 'samudra', nama: 'Samudra', c1: '#0D1E24', c2: '#060D10' },
+];
+
 export const TEMA_AWAL = Object.freeze({
   atas: {
     adaMedia: false,
@@ -28,6 +36,21 @@ export const TEMA_AWAL = Object.freeze({
     gelap: 26,
     tinggi: 'normal', // 'ringkas' | 'normal' | 'tinggi'
     pixelArt: false,
+  },
+  latar: {
+    mode: 'bawaan',     // 'bawaan' | 'serasi' | 'gradasi' | 'lanjut' | 'gambar'
+    preset: 'malam',    // 'malam' | 'senja' | 'hutan' | 'plum' | 'samudra' | 'kustom'
+    warna1: '#141923',
+    warna2: '#080A0F',
+    serasiHex: '#191418',
+    adaMedia: false,
+    posX: 50,
+    posY: 50,
+    zoom: 100,
+    blur: 10,           // 0..24 px
+    gelap: 58,          // 0..88 %
+    pixelArt: false,
+    pola: 'mati',       // 'mati' | 'pijar' | 'titik' | 'grain'
   },
   bawah: {
     tampil: true,
@@ -40,6 +63,9 @@ export const TEMA_AWAL = Object.freeze({
     gelap: 12,
     pixelArt: false,
     caption: '',
+  },
+  kartu: {
+    opasitas: 52,      // 18..82 % transparansi kartu kaca
   },
   aksen: {
     mode: 'bawaan',    // 'bawaan' | 'auto' | 'kustom'
@@ -60,9 +86,14 @@ const cekHex = (v, def = '#A9CFA6') => {
 
 export function normalisasiTemaBeranda(raw = {}) {
   const a = raw?.atas || {};
+  const l = raw?.latar || {};
   const b = raw?.bawah || {};
+  const c = raw?.kartu || {};
   const k = raw?.aksen || {};
   const tinggiValid = ['ringkas', 'normal', 'tinggi'];
+  const modeLatarValid = ['bawaan', 'serasi', 'gradasi', 'lanjut', 'gambar'];
+  const presetLatarValid = ['malam', 'senja', 'hutan', 'plum', 'samudra', 'kustom'];
+  const polaValid = ['mati', 'pijar', 'titik', 'grain'];
   const gayaValid = ['kartu', 'menyatu'];
   const ukuranValid = ['kecil', 'sedang', 'besar'];
   const modeAksenValid = ['bawaan', 'auto', 'kustom'];
@@ -77,6 +108,21 @@ export function normalisasiTemaBeranda(raw = {}) {
       tinggi: tinggiValid.includes(a.tinggi) ? a.tinggi : TEMA_AWAL.atas.tinggi,
       pixelArt: !!a.pixelArt,
     },
+    latar: {
+      mode: modeLatarValid.includes(l.mode) ? l.mode : TEMA_AWAL.latar.mode,
+      preset: presetLatarValid.includes(l.preset) ? l.preset : TEMA_AWAL.latar.preset,
+      warna1: cekHex(l.warna1, TEMA_AWAL.latar.warna1),
+      warna2: cekHex(l.warna2, TEMA_AWAL.latar.warna2),
+      serasiHex: cekHex(l.serasiHex, TEMA_AWAL.latar.serasiHex),
+      adaMedia: !!l.adaMedia,
+      posX: klamp(l.posX, 0, 100, TEMA_AWAL.latar.posX),
+      posY: klamp(l.posY, 0, 100, TEMA_AWAL.latar.posY),
+      zoom: klamp(l.zoom, 100, 180, TEMA_AWAL.latar.zoom),
+      blur: klamp(l.blur, 0, 24, TEMA_AWAL.latar.blur),
+      gelap: klamp(l.gelap, 0, 88, TEMA_AWAL.latar.gelap),
+      pixelArt: !!l.pixelArt,
+      pola: polaValid.includes(l.pola) ? l.pola : TEMA_AWAL.latar.pola,
+    },
     bawah: {
       tampil: b.tampil !== false,
       adaMedia: !!b.adaMedia,
@@ -88,6 +134,9 @@ export function normalisasiTemaBeranda(raw = {}) {
       gelap: klamp(b.gelap, 0, 65, TEMA_AWAL.bawah.gelap),
       pixelArt: !!b.pixelArt,
       caption: String(b.caption || '').trim().slice(0, 48),
+    },
+    kartu: {
+      opasitas: klamp(c.opasitas, 18, 82, TEMA_AWAL.kartu.opasitas),
     },
     aksen: {
       mode: modeAksenValid.includes(k.mode) ? k.mode : TEMA_AWAL.aksen.mode,
@@ -109,6 +158,28 @@ export function hexKeRgbTriplet(hex) {
   const g = parseInt(h.slice(2, 4), 16);
   const b = parseInt(h.slice(4, 6), 16);
   return `${r}, ${g}, ${b}`;
+}
+
+export function pasanganGradasiLatar(tema = ambilTemaBeranda()) {
+  const l = tema.latar;
+  if (l.mode === 'serasi') {
+    const c1 = cekHex(l.serasiHex, TEMA_AWAL.latar.serasiHex);
+    return { c1, c2: gelapkanHex(c1, 0.48) };
+  }
+  if (l.preset === 'kustom') {
+    return { c1: cekHex(l.warna1, '#141923'), c2: cekHex(l.warna2, '#080A0F') };
+  }
+  const p = PALET_LATAR_BERANDA.find(x => x.id === l.preset) || PALET_LATAR_BERANDA[0];
+  return { c1: p.c1, c2: p.c2 };
+}
+
+function gelapkanHex(hex, faktor = 0.5) {
+  const h = cekHex(hex, '#141923').slice(1);
+  const r = Math.round(parseInt(h.slice(0, 2), 16) * faktor);
+  const g = Math.round(parseInt(h.slice(2, 4), 16) * faktor);
+  const b = Math.round(parseInt(h.slice(4, 6), 16) * faktor);
+  const toH = n => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0');
+  return `#${toH(r)}${toH(g)}${toH(b)}`.toUpperCase();
 }
 
 /* ── Pengelolaan state & listener (in-memory + CustomEvent lintas modul/dynamic import) ── */
@@ -194,7 +265,7 @@ function bukaDb() {
 }
 
 function validSlot(slot) {
-  return slot === 'atas' || slot === 'bawah' ? slot : 'atas';
+  return slot === 'atas' || slot === 'latar' || slot === 'bawah' ? slot : 'atas';
 }
 
 function buangUrlSlot(slot) {
@@ -207,6 +278,7 @@ function buangUrlSlot(slot) {
 
 export function lepaskanUrlMediaBeranda() {
   buangUrlSlot('atas');
+  buangUrlSlot('latar');
   buangUrlSlot('bawah');
 }
 
@@ -285,7 +357,7 @@ export async function muatUrlMediaBeranda(slot) {
   return '';
 }
 
-/* ── Ekstraksi warna aksen yang nyaman dibaca pada latar gelap ── */
+/* ── Ekstraksi warna aksen & warna gelap serasi dari gambar/GIF ── */
 function rgbKeHsl(r, g, b) {
   r /= 255; g /= 255; b /= 255;
   const max = Math.max(r, g, b), min = Math.min(r, g, b);
@@ -327,14 +399,12 @@ function hslKeHex(h, s, l) {
 
 export function ekstrakWarnaAksenDariRgba(rgba) {
   if (!rgba || rgba.length < 4) return '#A9CFA6';
-  /* Bagi spektrum hue ke 12 kantong, pilih kantong paling hidup tapi lembut */
   const bobot = new Float64Array(12);
   const sumR = new Float64Array(12);
   const sumG = new Float64Array(12);
   const sumB = new Float64Array(12);
   for (let i = 0; i < rgba.length; i += 4) {
-    const a = rgba[i + 3];
-    if (a < 128) continue;
+    if (rgba[i + 3] < 128) continue;
     const r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
     const [h, s, l] = rgbKeHsl(r, g, b);
     if (l < 0.08 || l > 0.94 || s < 0.12) continue;
@@ -351,15 +421,28 @@ export function ekstrakWarnaAksenDariRgba(rgba) {
   }
   if (best < 0 || bestW <= 0) return '#A9CFA6';
   const [h, s] = rgbKeHsl(sumR[best] / bestW, sumG[best] / bestW, sumB[best] / bestW);
-  /* Pastikan pastel-terang nyaman dibaca di atas kartu gelap */
-  const sAkhir = Math.max(0.32, Math.min(0.62, s));
-  const lAkhir = 0.74;
-  return hslKeHex(h, sAkhir, lAkhir);
+  return hslKeHex(h, Math.max(0.32, Math.min(0.62, s)), 0.74);
 }
 
-export async function ekstrakWarnaAksenDariBlob(blob) {
+/* Ambil warna latar gelap mewah yang senada dengan bagian bawah gambar atas
+   supaya transisi dari ujung bawah gambar atas ke background dasar menyambung halus. */
+export function ekstrakWarnaLatarDariRgba(rgba) {
+  if (!rgba || rgba.length < 4) return TEMA_AWAL.latar.serasiHex;
+  const start = Math.floor((rgba.length / 4) * 0.6) * 4;
+  let sr = 0, sg = 0, sb = 0, n = 0;
+  for (let i = start; i < rgba.length; i += 4) {
+    if (rgba[i + 3] < 128) continue;
+    sr += rgba[i]; sg += rgba[i + 1]; sb += rgba[i + 2]; n++;
+  }
+  if (!n) return TEMA_AWAL.latar.serasiHex;
+  const [h, s] = rgbKeHsl(sr / n, sg / n, sb / n);
+  return hslKeHex(h, Math.max(0.14, Math.min(0.40, s * 0.85)), 0.11);
+}
+
+export async function ekstrakPaletDariBlob(blob) {
+  const def = { aksen: '#A9CFA6', latar: TEMA_AWAL.latar.serasiHex };
   if (!blob || typeof document === 'undefined' || typeof Image === 'undefined' || typeof URL?.createObjectURL !== 'function') {
-    return '#A9CFA6';
+    return def;
   }
   return new Promise(res => {
     const url = URL.createObjectURL(blob);
@@ -370,28 +453,36 @@ export async function ekstrakWarnaAksenDariBlob(blob) {
         cv.width = 24;
         cv.height = 24;
         const ctx = cv.getContext('2d');
-        if (!ctx) { URL.revokeObjectURL(url); res('#A9CFA6'); return; }
+        if (!ctx) { URL.revokeObjectURL(url); res(def); return; }
         ctx.drawImage(img, 0, 0, 24, 24);
         const data = ctx.getImageData(0, 0, 24, 24).data;
         URL.revokeObjectURL(url);
-        res(ekstrakWarnaAksenDariRgba(data));
+        res({
+          aksen: ekstrakWarnaAksenDariRgba(data),
+          latar: ekstrakWarnaLatarDariRgba(data),
+        });
       } catch {
         URL.revokeObjectURL(url);
-        res('#A9CFA6');
+        res(def);
       }
     };
-    img.onerror = () => { URL.revokeObjectURL(url); res('#A9CFA6'); };
+    img.onerror = () => { URL.revokeObjectURL(url); res(def); };
     img.src = url;
   });
+}
+
+export async function ekstrakWarnaAksenDariBlob(blob) {
+  const p = await ekstrakPaletDariBlob(blob);
+  return p.aksen;
 }
 
 /* ── API universal: pasang gambar/GIF dari Sheet Atur, Studio Piksel, atau Studio Foto ── */
 export async function pasangMediaKeBeranda(slot, blob, opsi = {}) {
   const s = validSlot(slot);
   await simpanMediaBeranda(s, blob);
-  let autoWarna = null;
+  let palet = null;
   if (s === 'atas') {
-    autoWarna = await ekstrakWarnaAksenDariBlob(blob);
+    palet = await ekstrakPaletDariBlob(blob);
   }
   return ubahTemaBeranda(t => {
     if (s === 'atas') {
@@ -400,10 +491,18 @@ export async function pasangMediaKeBeranda(slot, blob, opsi = {}) {
       t.atas.posY = 50;
       t.atas.zoom = 100;
       if (typeof opsi.pixelArt === 'boolean') t.atas.pixelArt = opsi.pixelArt;
-      if (autoWarna) {
-        t.aksen.autoWarna = autoWarna;
+      if (palet) {
+        t.aksen.autoWarna = palet.aksen;
+        t.latar.serasiHex = palet.latar;
         if (opsi.otomatisAksen) t.aksen.mode = 'auto';
       }
+    } else if (s === 'latar') {
+      t.latar.mode = 'gambar';
+      t.latar.adaMedia = true;
+      t.latar.posX = 50;
+      t.latar.posY = 50;
+      t.latar.zoom = 100;
+      if (typeof opsi.pixelArt === 'boolean') t.latar.pixelArt = opsi.pixelArt;
     } else {
       t.bawah.tampil = true;
       t.bawah.adaMedia = true;
@@ -423,6 +522,9 @@ export async function resetSlotBeranda(slot) {
     if (s === 'atas') {
       t.atas = { ...TEMA_AWAL.atas };
       t.aksen.autoWarna = '#A9CFA6';
+      t.latar.serasiHex = TEMA_AWAL.latar.serasiHex;
+    } else if (s === 'latar') {
+      t.latar = { ...TEMA_AWAL.latar };
     } else {
       t.bawah = { ...TEMA_AWAL.bawah, tampil: t.bawah.tampil, gaya: t.bawah.gaya, ukuran: t.bawah.ukuran };
     }

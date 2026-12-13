@@ -1,27 +1,29 @@
 /* Beranda Hara:
-   - Slot Visual Atas (Hero) & Slot Visual Bawah yang dapat dikustomisasi dengan Gambar/GIF
-     sendiri (IndexedDB offline), lengkap dengan gaya Kartu Estetik / Menyatu Full-Bleed,
-     posisi/zoom/kegelapan, Mode Tajam (Pixel Art), & Warna Aksen Serasi.
+   - 3 Lapis Visual Kustom (100% Offline, IndexedDB Blob):
+     1. Slot Atas (Hero Gambar/GIF) yang melebur halus ke bawah
+     2. Latar Dasar (Bawaan, Serasi Otomatis, Gradasi, Lanjut Atas + Blur, Gambar/GIF + Pola/Tekstur)
+     3. Slot Bawah (Gambar/GIF dengan gaya Kartu Estetik atau Menyatu Full-Bleed)
    - Sapaan & tanggal real-time, quote acak, cuaca (Open-Meteo), kartu musik terakhir diputar,
-     ringkasan Agenda 1 baris, dan bilah 5 alat utama. */
+     ringkasan Agenda 1 baris, bilah 5 alat, transparansi kartu kaca, & warna aksen serasi. */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213114639';
-import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261213114639';
-import { bukaMenuFitur, pasangMenuFitur } from './menu-fitur.js?v=20261213114639';
-import { toast } from '../core/toast.js?v=20261213114639';
-import { namaSekarang, setNama } from './nama.js?v=20261213114639';
-import { kartuMusikHtml } from '../musik/kartu.js?v=20261213114639';
-import { togglePutarMusik } from '../musik/index.js?v=20261213114639';
-import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261213114639';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213121516';
+import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261213121516';
+import { bukaMenuFitur, pasangMenuFitur } from './menu-fitur.js?v=20261213121516';
+import { toast } from '../core/toast.js?v=20261213121516';
+import { namaSekarang, setNama } from './nama.js?v=20261213121516';
+import { kartuMusikHtml } from '../musik/kartu.js?v=20261213121516';
+import { togglePutarMusik } from '../musik/index.js?v=20261213121516';
+import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261213121516';
 import {
   ambilTemaBeranda, onTemaBerandaUbah, muatUrlMediaBeranda, lepaskanUrlMediaBeranda,
-  warnaAksenAktif, hexKeRgbTriplet,
-} from './beranda-tema.js?v=20261213114639';
-import { bukaAturBeranda, tutupAturBeranda } from './beranda-atur.js?v=20261213114639';
+  warnaAksenAktif, hexKeRgbTriplet, pasanganGradasiLatar,
+} from './beranda-tema.js?v=20261213121516';
+import { bukaAturBeranda, tutupAturBeranda } from './beranda-atur.js?v=20261213121516';
 
 const escHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const WALLPAPER_BAWAAN = 'home/aset/wallpaper-hero.jpg';
+const adalahAndroid = () => typeof window !== 'undefined' && window.Capacitor?.getPlatform?.() === 'android';
 
 /* Balikpapan dipakai sebagai lokasi awal. */
 const LOKASI = { nama: 'Balikpapan', lat: -1.2379, lon: 116.8529 };
@@ -117,18 +119,31 @@ function isiCuaca() {
 function styleTemaRoot(t) {
   const aksen = warnaAksenAktif(t);
   const rgb = hexKeRgbTriplet(aksen);
+  const grad = pasanganGradasiLatar(t);
   return [
     `--bh-aksen:${aksen}`,
     `--bh-aksen-rgb:${rgb}`,
+    `--bh-kartu-op:${(t.kartu.opasitas / 100).toFixed(2)}`,
     `--bh-atas-x:${t.atas.posX}%`,
     `--bh-atas-y:${t.atas.posY}%`,
     `--bh-atas-zoom:${(t.atas.zoom / 100).toFixed(2)}`,
     `--bh-atas-gelap:${(t.atas.gelap / 100).toFixed(2)}`,
+    `--bh-latar-c1:${grad.c1}`,
+    `--bh-latar-c2:${grad.c2}`,
+    `--bh-latar-x:${t.latar.posX}%`,
+    `--bh-latar-y:${t.latar.posY}%`,
+    `--bh-latar-zoom:${(t.latar.zoom / 100).toFixed(2)}`,
+    `--bh-latar-blur:${t.latar.blur}px`,
+    `--bh-latar-gelap:${(t.latar.gelap / 100).toFixed(2)}`,
     `--bh-bawah-x:${t.bawah.posX}%`,
     `--bh-bawah-y:${t.bawah.posY}%`,
     `--bh-bawah-zoom:${(t.bawah.zoom / 100).toFixed(2)}`,
     `--bh-bawah-gelap:${(t.bawah.gelap / 100).toFixed(2)}`,
   ].join(';');
+}
+
+function kelasLatar(t) {
+  return `bh-bg-layer bh-bg-${t.latar.mode} bh-pola-${t.latar.pola}`;
 }
 
 function slotBawahHtml(t) {
@@ -165,10 +180,18 @@ export function berandaView() {
   const t = ambilTemaBeranda();
   const nama = namaSekarang();
   const crispAtas = t.atas.pixelArt ? ' bh-crisp' : '';
+  const crispLatar = (t.latar.mode === 'gambar' && t.latar.pixelArt) || (t.latar.mode === 'lanjut' && t.atas.pixelArt) ? ' bh-crisp' : '';
   const tinggiAtas = `bh-hero-${t.atas.tinggi || 'normal'}`;
   const pakaiBawaanAtas = !t.atas.adaMedia;
+  const androidCls = adalahAndroid() ? ' bh-android' : '';
 
-  return `<div class="beranda" id="bh-root" style="${styleTemaRoot(t)}">
+  return `<div class="beranda${androidCls}" id="bh-root" style="${styleTemaRoot(t)}">
+  <div class="${kelasLatar(t)}" id="bh-bg-layer" aria-hidden="true">
+    <img id="bh-img-latar" class="bh-bg-img${crispLatar}" alt="" decoding="async" hidden>
+    <div class="bh-bg-scrim"></div>
+    <div class="bh-bg-pola"></div>
+  </div>
+
   <div class="bh-hero ${tinggiAtas}${pakaiBawaanAtas ? ' bh-hero-bawaan' : ''}" id="bh-hero">
     <div class="bh-hero-bg" aria-hidden="true">
       <img id="bh-img-atas" class="bh-hero-img${crispAtas}" src="${pakaiBawaanAtas ? WALLPAPER_BAWAAN : ''}" alt="" decoding="async">
@@ -244,7 +267,6 @@ function segarkanSapaanDOM() {
   if (namaEl) {
     namaEl.textContent = nama;
     if (namaEl.hasAttribute('hidden') && nama) {
-      /* Nama baru saja diisi dari kosong -> render ulang ringan header sapaan */
       if (cur === 'home') go('home', { segar: true });
       return;
     }
@@ -257,6 +279,9 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda()) {
   const root = el('bh-root');
   if (!root) return;
   root.setAttribute('style', styleTemaRoot(tema));
+
+  const bgLayer = el('bh-bg-layer');
+  if (bgLayer) bgLayer.className = kelasLatar(tema);
 
   const hero = el('bh-hero');
   if (hero) {
@@ -293,19 +318,44 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda()) {
   }
 
   const imgAtas = el('bh-img-atas');
+  const imgLatar = el('bh-img-latar');
   const imgBawah = el('bh-img-bawah');
   if (imgAtas) imgAtas.classList.toggle('bh-crisp', !!tema.atas.pixelArt);
   if (imgBawah) imgBawah.classList.toggle('bh-crisp', !!tema.bawah.pixelArt);
+  if (imgLatar) {
+    const crispL = (tema.latar.mode === 'gambar' && tema.latar.pixelArt) || (tema.latar.mode === 'lanjut' && tema.atas.pixelArt);
+    imgLatar.classList.toggle('bh-crisp', !!crispL);
+  }
 
   const tok = ++tokenMedia;
+  let urlAtasAktif = WALLPAPER_BAWAAN;
   if (imgAtas) {
     if (tema.atas.adaMedia) {
       const url = await muatUrlMediaBeranda('atas');
       if (tok !== tokenMedia) return;
-      imgAtas.src = url || WALLPAPER_BAWAAN;
+      urlAtasAktif = url || WALLPAPER_BAWAAN;
+      imgAtas.src = urlAtasAktif;
       if (!url && hero) hero.classList.add('bh-hero-bawaan');
     } else {
       if (imgAtas.getAttribute('src') !== WALLPAPER_BAWAAN) imgAtas.src = WALLPAPER_BAWAAN;
+    }
+  }
+
+  if (imgLatar) {
+    if (tema.latar.mode === 'lanjut') {
+      imgLatar.src = urlAtasAktif;
+      imgLatar.hidden = false;
+    } else if (tema.latar.mode === 'gambar' && tema.latar.adaMedia) {
+      const urlL = await muatUrlMediaBeranda('latar');
+      if (tok !== tokenMedia) return;
+      if (urlL) {
+        imgLatar.src = urlL;
+        imgLatar.hidden = false;
+      } else {
+        imgLatar.hidden = true;
+      }
+    } else {
+      imgLatar.hidden = true;
     }
   }
 
@@ -375,7 +425,7 @@ export function mulaiBeranda() {
     const a = b.dataset.bh;
     if (a === 'quote') gantiQuote();
     else if (a === 'cuaca') ambilCuaca(true);
-    else if (a === 'atur') bukaAturBeranda({ tab: 'atas', onSapaanUbah: segarkanSapaanDOM });
+    else if (a === 'atur') bukaAturBeranda({ tab: 'latar', onSapaanUbah: segarkanSapaanDOM });
     else if (a === 'atur-bawah') bukaAturBeranda({ tab: 'bawah', onSapaanUbah: segarkanSapaanDOM });
     else if (a === 'nama') bukaAturBeranda({ tab: 'aksen', onSapaanUbah: segarkanSapaanDOM });
     else if (a === 'kalender') {

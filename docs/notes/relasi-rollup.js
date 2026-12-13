@@ -5,8 +5,8 @@
      dari catatan ini + seluruh catatan terkait), & Rollup Numerik (penjumlahan otomatis
      properti angka seperti biaya/anggaran/jam/nilai dari seluruh catatan terkait). */
 
-import { terlihat } from './kunci.js?v=20261213114639';
-import { parseAngkaPintar, formatHasilCalc } from './editor/blok-calc.js?v=20261213114639';
+import { terlihat } from './kunci.js?v=20261213121516';
+import { parseAngkaPintar, formatHasilCalc } from './editor/blok-calc.js?v=20261213121516';
 
 export const KUNCI_RELASI = Object.freeze(['relasi', 'proyek', 'induk', 'related', 'parent']);
 
