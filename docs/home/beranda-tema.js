@@ -27,6 +27,61 @@ export const PALET_LATAR_BERANDA = [
   { id: 'samudra', nama: 'Samudra', c1: '#0D1E24', c2: '#060D10' },
 ];
 
+export const URUTAN_WIDGET_BAWAAN = Object.freeze([
+  'spotlight', 'musik', 'agenda', 'bento', 'lanjut', 'alat',
+]);
+
+export const DAFTAR_WIDGET_BERANDA = Object.freeze([
+  { id: 'spotlight', nama: 'Spotlight & Tangkap Cepat', ket: 'Cari lintas fitur, kalkulator & tambah cepat' },
+  { id: 'musik',     nama: 'Kartu Musik',               ket: 'Pemutar lagu terakhir diputar' },
+  { id: 'agenda',    nama: 'Agenda Ringkas',            ket: 'Jadwal & tenggat tugas hari ini' },
+  { id: 'bento',     nama: 'Grid Bento (Fokus & Progres)', ket: 'Pomodoro Ring, Mood 7 hari & Hitung Mundur' },
+  { id: 'lanjut',    nama: 'Lanjutkan & Studio Kreatif', ket: 'Catatan terbaru, karya Piksel/Foto & Renamer' },
+  { id: 'alat',      nama: 'Bilah 5 Alat Utama',        ket: 'Catatan, Kalender, Tugas, Pengingat, Lainnya' },
+]);
+
+export const PRESET_GAYA_BERANDA = Object.freeze([
+  {
+    id: 'zen',
+    nama: 'Zen Minimalis',
+    ket: 'Wallpaper dominan, kaca bening, hanya kartu inti',
+    patch: {
+      hero: { jam: 'tipis' },
+      kartu: { gaya: 'bening', opasitas: 34 },
+      widget: {
+        urutan: ['spotlight', 'musik', 'agenda', 'alat', 'bento', 'lanjut'],
+        tampil: { spotlight: true, musik: true, agenda: true, bento: false, lanjut: false, alat: true },
+      },
+    },
+  },
+  {
+    id: 'produktif',
+    nama: 'Produktif',
+    ket: 'Spotlight, Agenda, Pomodoro Fokus & Progres di atas',
+    patch: {
+      hero: { jam: 'tipis' },
+      kartu: { gaya: 'kaca', opasitas: 54 },
+      widget: {
+        urutan: ['spotlight', 'agenda', 'bento', 'musik', 'lanjut', 'alat'],
+        tampil: { spotlight: true, musik: true, agenda: true, bento: true, lanjut: true, alat: true },
+      },
+    },
+  },
+  {
+    id: 'kreatif',
+    nama: 'Kreatif',
+    ket: 'Sorot karya Studio Piksel/Foto, Catatan & Musik',
+    patch: {
+      hero: { jam: 'mono' },
+      kartu: { gaya: 'kaca', opasitas: 46 },
+      widget: {
+        urutan: ['spotlight', 'lanjut', 'musik', 'bento', 'agenda', 'alat'],
+        tampil: { spotlight: true, musik: true, agenda: true, bento: true, lanjut: true, alat: true },
+      },
+    },
+  },
+]);
+
 export const TEMA_AWAL = Object.freeze({
   atas: {
     adaMedia: false,
@@ -64,11 +119,27 @@ export const TEMA_AWAL = Object.freeze({
     pixelArt: false,
     caption: '',
   },
+  hero: {
+    jam: 'mati',        // 'mati' | 'tipis' | 'mono'
+    quoteKustom: '',    // mantra / kutipan kustom (kosong = quote acak bawaan)
+  },
   kartu: {
     opasitas: 52,      // 18..82 % transparansi kartu kaca
+    gaya: 'kaca',      // 'kaca' | 'bening' | 'garis'
     spotlight: true,   // tampilkan bilah Spotlight & Tangkap Cepat di Beranda
     bento: true,       // tampilkan Grid Bento 2-Kolom (Fokus & Progres/Countdown)
     lanjut: true,      // tampilkan Strip Lanjutkan Terakhir & Studio Kreatif
+  },
+  widget: {
+    urutan: ['spotlight', 'musik', 'agenda', 'bento', 'lanjut', 'alat'],
+    tampil: {
+      spotlight: true,
+      musik: true,
+      agenda: true,
+      bento: true,
+      lanjut: true,
+      alat: true,
+    },
   },
   aksen: {
     mode: 'bawaan',    // 'bawaan' | 'auto' | 'kustom'
@@ -91,7 +162,10 @@ export function normalisasiTemaBeranda(raw = {}) {
   const a = raw?.atas || {};
   const l = raw?.latar || {};
   const b = raw?.bawah || {};
+  const h = raw?.hero || {};
   const c = raw?.kartu || {};
+  const w = raw?.widget || {};
+  const wt = w?.tampil || {};
   const k = raw?.aksen || {};
   const tinggiValid = ['ringkas', 'normal', 'tinggi'];
   const modeLatarValid = ['bawaan', 'serasi', 'gradasi', 'lanjut', 'gambar'];
@@ -99,7 +173,28 @@ export function normalisasiTemaBeranda(raw = {}) {
   const polaValid = ['mati', 'pijar', 'titik', 'grain'];
   const gayaValid = ['kartu', 'menyatu'];
   const ukuranValid = ['kecil', 'sedang', 'besar'];
+  const jamValid = ['mati', 'tipis', 'mono'];
+  const gayaKartuValid = ['kaca', 'bening', 'garis'];
   const modeAksenValid = ['bawaan', 'auto', 'kustom'];
+
+  // Normalisasi urutan widget (unik, valid, & lengkap semua 6 slot)
+  const urutanMentah = Array.isArray(w.urutan) ? w.urutan.filter(id => URUTAN_WIDGET_BAWAAN.includes(id)) : [];
+  const urutan = [...new Set([...urutanMentah, ...URUTAN_WIDGET_BAWAAN])];
+
+  // Sinkronisasi kompatibel mundur kartu.{spotlight,bento,lanjut} <-> widget.tampil
+  const cekTampil = (id, legacyVal) => {
+    if (typeof wt[id] === 'boolean') return wt[id];
+    if (typeof legacyVal === 'boolean') return legacyVal;
+    return true;
+  };
+  const tampil = {
+    spotlight: cekTampil('spotlight', c.spotlight),
+    musik: cekTampil('musik'),
+    agenda: cekTampil('agenda'),
+    bento: cekTampil('bento', c.bento),
+    lanjut: cekTampil('lanjut', c.lanjut),
+    alat: cekTampil('alat'),
+  };
 
   return {
     atas: {
@@ -138,18 +233,44 @@ export function normalisasiTemaBeranda(raw = {}) {
       pixelArt: !!b.pixelArt,
       caption: String(b.caption || '').trim().slice(0, 48),
     },
+    hero: {
+      jam: jamValid.includes(h.jam) ? h.jam : TEMA_AWAL.hero.jam,
+      quoteKustom: String(h.quoteKustom || '').trim().slice(0, 120),
+    },
     kartu: {
       opasitas: klamp(c.opasitas, 18, 82, TEMA_AWAL.kartu.opasitas),
-      spotlight: c.spotlight !== false,
-      bento: c.bento !== false,
-      lanjut: c.lanjut !== false,
+      gaya: gayaKartuValid.includes(c.gaya) ? c.gaya : TEMA_AWAL.kartu.gaya,
+      spotlight: tampil.spotlight,
+      bento: tampil.bento,
+      lanjut: tampil.lanjut,
     },
+    widget: { urutan, tampil },
     aksen: {
       mode: modeAksenValid.includes(k.mode) ? k.mode : TEMA_AWAL.aksen.mode,
       warna: cekHex(k.warna, TEMA_AWAL.aksen.warna),
       autoWarna: cekHex(k.autoWarna, TEMA_AWAL.aksen.autoWarna),
     },
   };
+}
+
+export function terapkanPresetBeranda(presetId) {
+  const preset = PRESET_GAYA_BERANDA.find(p => p.id === presetId);
+  if (!preset) return null;
+  return ubahTemaBeranda(cur => ({
+    ...cur,
+    hero: { ...cur.hero, ...(preset.patch.hero || {}) },
+    kartu: {
+      ...cur.kartu,
+      ...(preset.patch.kartu || {}),
+      spotlight: preset.patch.widget.tampil.spotlight,
+      bento: preset.patch.widget.tampil.bento,
+      lanjut: preset.patch.widget.tampil.lanjut,
+    },
+    widget: {
+      urutan: [...preset.patch.widget.urutan],
+      tampil: { ...preset.patch.widget.tampil },
+    },
+  }));
 }
 
 export function warnaAksenAktif(tema = ambilTemaBeranda()) {

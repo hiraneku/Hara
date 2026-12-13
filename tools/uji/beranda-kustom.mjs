@@ -135,7 +135,7 @@ await uji('2. Beranda DOM: 5 mode latar, tekstur/pola, opasitas kartu, Android s
   bukaAturBeranda({ tab: 'latar' });
   const sh = d.getElementById('bh-atur-bg');
   assert.ok(sh, 'Bottom sheet Atur Beranda terbuka');
-  assert.equal(sh.querySelectorAll('[data-bha-tab]').length, 4, 'Bottom sheet memiliki 4 tab (Atas, Latar, Bawah, Gaya)');
+  assert.equal(sh.querySelectorAll('[data-bha-tab]').length, 5, 'Bottom sheet memiliki 5 tab (Atas, Latar, Bawah, Widget, Gaya)');
 
   /* Mode Lanjut Atas (memakai gambar atas sebagai latar blur penuh layar) */
   sh.querySelector('[data-bha-set="latar.mode"][data-val="lanjut"]')?.click();

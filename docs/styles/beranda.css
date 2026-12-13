@@ -2316,5 +2316,257 @@ body.layar-beranda .page { padding: 0; max-width: none; background: transparent;
 }
 .bh-ln-open .bh-ln-ico { width: 12px; height: 12px; }
 
+/* ============================================================================
+   BERANDA #4 & #5 — JAM LIVE HERO, GAYA PERMUKAAN KARTU, PRESET & WIDGET
+   ============================================================================ */
+
+/* Slot widget dinamis (pastikan slot tersembunyi tidak meninggalkan celah) */
+.bh-wslot { min-width: 0; }
+.bh-wslot[hidden] { display: none !important; }
+
+/* ── Jam Live Minimalis di Hero ── */
+.bh-jam {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-bottom: 6px;
+  color: #FFFFFF;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, .42);
+  user-select: none;
+}
+
+.bh-jam-tipis .bh-jam-hm {
+  font-size: clamp(32px, 8.6vw, 42px);
+  font-weight: 300;
+  letter-spacing: -0.04em;
+}
+.bh-jam-tipis .bh-jam-det {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bh-aksen, #A9CFA6);
+  opacity: .92;
+  letter-spacing: 0.02em;
+}
+
+.bh-jam-mono {
+  padding: 4px 10px 5px;
+  border-radius: 10px;
+  background: rgba(12, 16, 24, .36);
+  border: 1px solid rgba(255, 255, 255, .14);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.bh-jam-mono .bh-jam-hm {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: clamp(22px, 6vw, 28px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.bh-jam-mono .bh-jam-det {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(var(--bh-aksen-rgb, 169, 207, 166), .20);
+  color: var(--bh-aksen, #A9CFA6);
+}
+
+/* ── 3 Gaya Permukaan Kartu (kaca = bawaan, bening = Ultra-Glass, garis = Garis Halus) ── */
+.beranda.bh-surf-bening .bh-kartu,
+.beranda.bh-surf-bening .bh-spot-bar,
+.beranda.bh-surf-bening .bh-bento-card,
+.beranda.bh-surf-bening .bh-ln-card,
+.beranda.bh-surf-bening .bh-ln-chip {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, .11) 0%,
+    rgba(20, 24, 34, calc(var(--bh-kartu-op, .52) * 0.44)) 100%
+  );
+  border-color: rgba(255, 255, 255, .20);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .22),
+    0 10px 28px rgba(0, 0, 0, .20);
+  backdrop-filter: blur(20px) saturate(1.45);
+  -webkit-backdrop-filter: blur(20px) saturate(1.45);
+}
+
+.beranda.bh-surf-garis .bh-kartu,
+.beranda.bh-surf-garis .bh-spot-bar,
+.beranda.bh-surf-garis .bh-bento-card,
+.beranda.bh-surf-garis .bh-ln-card,
+.beranda.bh-surf-garis .bh-ln-chip {
+  background: rgba(12, 15, 22, calc(var(--bh-kartu-op, .52) * 0.34));
+  border: 1px solid rgba(var(--bh-aksen-rgb, 169, 207, 166), .30);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, .04),
+    0 4px 16px rgba(0, 0, 0, .14);
+  backdrop-filter: blur(8px) saturate(1.1);
+  -webkit-backdrop-filter: blur(8px) saturate(1.1);
+}
+
+/* ── Bottom Sheet Atur Beranda: 5 Tab, Preset 1-Ketuk & Pengelola Widget ── */
+.bh-sh-tabs-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+}
+.bh-sh-tabs-5 .bh-sh-tab {
+  padding: 7px 4px;
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bh-sh-presets-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bh-sh-precard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px 10px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .11);
+  color: #F4F6FA;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 140ms ease, background 140ms ease, border-color 140ms ease;
+}
+.bh-sh-precard:hover {
+  background: rgba(var(--bh-aksen-rgb, 169, 207, 166), .12);
+  border-color: rgba(var(--bh-aksen-rgb, 169, 207, 166), .38);
+}
+.bh-sh-precard:active { transform: scale(.97); }
+.bh-sh-precard b {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--bh-aksen, #A9CFA6);
+  line-height: 1.2;
+}
+.bh-sh-precard small {
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: rgba(255, 255, 255, .64);
+}
+
+.bh-sh-lbl-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.bh-sh-lbl-row .bh-sh-lbl { margin-bottom: 0; }
+
+.bh-sh-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--bh-aksen, #A9CFA6);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+.bh-sh-link .bh-sh-ico { width: 13px; height: 13px; }
+
+.bh-sh-wlist {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.bh-sh-wrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, .045);
+  border: 1px solid rgba(255, 255, 255, .09);
+  transition: opacity 150ms ease, border-color 150ms ease;
+}
+.bh-sh-wrow.off { opacity: .55; }
+
+.bh-sh-wchk {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+  cursor: pointer;
+}
+.bh-sh-wchk input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--bh-aksen, #A9CFA6);
+  flex-shrink: 0;
+}
+.bh-sh-wchk span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.bh-sh-wchk b {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: #F4F6FA;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bh-sh-wchk small {
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, .56);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bh-sh-wmv {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.bh-sh-wbtn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, .05);
+  color: rgba(255, 255, 255, .86);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.bh-sh-wbtn:hover:not(:disabled) {
+  border-color: rgba(var(--bh-aksen-rgb, 169, 207, 166), .42);
+  color: var(--bh-aksen, #A9CFA6);
+}
+.bh-sh-wbtn:disabled {
+  opacity: .28;
+  cursor: default;
+}
+.bh-sh-wbtn .bh-sh-ico { width: 14px; height: 14px; }
+
+@media (max-width: 390px) {
+  .bh-sh-presets-3 { grid-template-columns: 1fr; }
+}
+
+
 
 

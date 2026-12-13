@@ -6,30 +6,30 @@
    - Sapaan & tanggal real-time, quote acak, cuaca (Open-Meteo), kartu musik terakhir diputar,
      ringkasan Agenda 1 baris, bilah 5 alat, transparansi kartu kaca, & warna aksen serasi. */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213142505';
-import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261213142505';
-import { bukaMenuFitur, pasangMenuFitur } from './menu-fitur.js?v=20261213142505';
-import { toast } from '../core/toast.js?v=20261213142505';
-import { namaSekarang, setNama } from './nama.js?v=20261213142505';
-import { kartuMusikHtml } from '../musik/kartu.js?v=20261213142505';
-import { togglePutarMusik } from '../musik/index.js?v=20261213142505';
-import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261213142505';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213143300';
+import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261213143300';
+import { bukaMenuFitur, pasangMenuFitur } from './menu-fitur.js?v=20261213143300';
+import { toast } from '../core/toast.js?v=20261213143300';
+import { namaSekarang, setNama } from './nama.js?v=20261213143300';
+import { kartuMusikHtml } from '../musik/kartu.js?v=20261213143300';
+import { togglePutarMusik } from '../musik/index.js?v=20261213143300';
+import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261213143300';
 import {
   ambilTemaBeranda, onTemaBerandaUbah, muatUrlMediaBeranda, lepaskanUrlMediaBeranda,
   warnaAksenAktif, hexKeRgbTriplet, pasanganGradasiLatar,
-} from './beranda-tema.js?v=20261213142505';
-import { bukaAturBeranda, tutupAturBeranda } from './beranda-atur.js?v=20261213142505';
+} from './beranda-tema.js?v=20261213143300';
+import { bukaAturBeranda, tutupAturBeranda } from './beranda-atur.js?v=20261213143300';
 import {
   spotlightPillHtml, pasangSpotlightBeranda,
   mulaiRotasiHintSpotlight, hentikanRotasiHintSpotlight, tutupSpotlight,
-} from './beranda-spotlight.js?v=20261213142505';
+} from './beranda-spotlight.js?v=20261213143300';
 import {
   bentoDeckHtml, pasangBentoBeranda, segarkanBentoDOM,
   mulaiTickBento, hentikanTickBento, tutupModalCountdown,
-} from './beranda-bento.js?v=20261213142505';
+} from './beranda-bento.js?v=20261213143300';
 import {
   lanjutDockHtml, pasangLanjutBeranda, segarkanLanjutDOM, muatUlangMediaLanjut,
-} from './beranda-lanjut.js?v=20261213142505';
+} from './beranda-lanjut.js?v=20261213143300';
 
 const escHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -184,6 +184,54 @@ function slotBawahHtml(t) {
   </section>`;
 }
 
+/* ── jam live minimalis & quote kustom ── */
+function formatJamHero(d = new Date()) {
+  const pad = n => String(n).padStart(2, '0');
+  return { hm: `${pad(d.getHours())}:${pad(d.getMinutes())}`, det: pad(d.getSeconds()) };
+}
+
+function jamHeroHtml(tema, d = new Date()) {
+  const mode = tema?.hero?.jam || 'mati';
+  if (mode === 'mati') return '';
+  const { hm, det } = formatJamHero(d);
+  return `<div class="bh-jam bh-jam-${mode}" id="bh-jam" aria-live="off">
+    <span class="bh-jam-hm" id="bh-jam-hm">${hm}</span><span class="bh-jam-det" id="bh-jam-det">${det}</span>
+  </div>`;
+}
+
+function teksQuoteAktif(tema) {
+  const kustom = String(tema?.hero?.quoteKustom || '').trim();
+  return kustom || QUOTE[quoteIdx];
+}
+
+function alatNavHtml() {
+  return `<nav class="bh-kartu bh-alat" aria-label="${tr('Alat')}">
+    <button type="button" class="bh-alat-item aktif" data-go="notes">
+      <span class="bh-alat-ikon">${ikon('note')}</span><span>${tr('Catatan')}</span></button>
+    <button type="button" class="bh-alat-item aktif" data-bh="kalender">
+      <span class="bh-alat-ikon">${ikon('cal')}</span><span>${tr('Kalender')}</span></button>
+    <button type="button" class="bh-alat-item aktif" data-go="task">
+      <span class="bh-alat-ikon">${ikon('task')}</span><span>${tr('Tugas')}</span></button>
+    <button type="button" class="bh-alat-item aktif" data-go="rem">
+      <span class="bh-alat-ikon">${ikon('bell')}</span><span>${tr('Pengingat')}</span></button>
+    <button type="button" class="bh-alat-item aktif" data-bh="lainnya">
+      <span class="bh-alat-ikon">${ikon('grid')}</span><span>${tr('Lainnya')}</span></button>
+  </nav>`;
+}
+
+function widgetSlotHtml(id, t) {
+  const tampil = t.widget?.tampil?.[id] !== false;
+  let isi = '';
+  if (id === 'spotlight') isi = `<div id="bh-spot-wadah">${spotlightPillHtml(t)}</div>`;
+  else if (id === 'musik') isi = kartuMusikHtml();
+  else if (id === 'agenda') isi = kalenderRingkasHtml();
+  else if (id === 'bento') isi = `<div id="bh-bento-wadah">${bentoDeckHtml(t)}</div>`;
+  else if (id === 'lanjut') isi = `<div id="bh-lanjut-wadah">${lanjutDockHtml(t)}</div>`;
+  else if (id === 'alat') isi = alatNavHtml();
+  else return '';
+  return `<div class="bh-wslot" data-bh-widget="${id}"${tampil ? '' : ' hidden'}>${isi}</div>`;
+}
+
 /* ── tampilan ── */
 export function berandaView() {
   const c = isiCuaca();
@@ -195,8 +243,10 @@ export function berandaView() {
   const tinggiAtas = `bh-hero-${t.atas.tinggi || 'normal'}`;
   const pakaiBawaanAtas = !t.atas.adaMedia;
   const androidCls = adalahAndroid() ? ' bh-android' : '';
+  const surfCls = ` bh-surf-${t.kartu.gaya || 'kaca'}`;
+  const urutan = t.widget?.urutan || ['spotlight', 'musik', 'agenda', 'bento', 'lanjut', 'alat'];
 
-  return `<div class="beranda${androidCls}" id="bh-root" style="${styleTemaRoot(t)}">
+  return `<div class="beranda${androidCls}${surfCls}" id="bh-root" style="${styleTemaRoot(t)}">
   <div class="${kelasLatar(t)}" id="bh-bg-layer" aria-hidden="true">
     <img id="bh-img-latar" class="bh-bg-img${crispLatar}" alt="" decoding="async" hidden>
     <div class="bh-bg-scrim"></div>
@@ -218,11 +268,12 @@ export function berandaView() {
 
     <header class="bh-atas">
       <div class="bh-kiri">
+        <div id="bh-jam-wadah">${jamHeroHtml(t, d)}</div>
         <h1 class="bh-sapa">
           <span id="bh-sapa">${sapaan(d)}${nama ? ',' : ''}</span>${nama ? `<br><button type="button" class="bh-nama-btn" data-bh="nama" title="${tr('Ubah nama')}"><span id="bh-nama">${escHtml(nama)}</span></button>` : `<span id="bh-nama" hidden></span>`}
         </h1>
         <button type="button" class="bh-quote" data-bh="quote" title="${tr('Ketuk untuk quote lain')}">
-          <span id="bh-quote">${QUOTE[quoteIdx]}</span>
+          <span id="bh-quote">${escHtml(teksQuoteAktif(t))}</span>
         </button>
       </div>
       <button type="button" class="bh-cuaca" data-bh="cuaca" title="${tr('Muat ulang cuaca')}">
@@ -233,25 +284,8 @@ export function berandaView() {
       </button>
     </header>
 
-    <div class="bh-tumpuk">
-      <div id="bh-spot-wadah">${spotlightPillHtml(t)}</div>
-      ${kartuMusikHtml()}
-      ${kalenderRingkasHtml()}
-      <div id="bh-bento-wadah">${bentoDeckHtml(t)}</div>
-      <div id="bh-lanjut-wadah">${lanjutDockHtml(t)}</div>
-
-      <nav class="bh-kartu bh-alat" aria-label="${tr('Alat')}">
-        <button type="button" class="bh-alat-item aktif" data-go="notes">
-          <span class="bh-alat-ikon">${ikon('note')}</span><span>${tr('Catatan')}</span></button>
-        <button type="button" class="bh-alat-item aktif" data-bh="kalender">
-          <span class="bh-alat-ikon">${ikon('cal')}</span><span>${tr('Kalender')}</span></button>
-        <button type="button" class="bh-alat-item aktif" data-go="task">
-          <span class="bh-alat-ikon">${ikon('task')}</span><span>${tr('Tugas')}</span></button>
-        <button type="button" class="bh-alat-item aktif" data-go="rem">
-          <span class="bh-alat-ikon">${ikon('bell')}</span><span>${tr('Pengingat')}</span></button>
-        <button type="button" class="bh-alat-item aktif" data-bh="lainnya">
-          <span class="bh-alat-ikon">${ikon('grid')}</span><span>${tr('Lainnya')}</span></button>
-      </nav>
+    <div class="bh-tumpuk" id="bh-tumpuk">
+      ${urutan.map(id => widgetSlotHtml(id, t)).join('')}
     </div>
   </div>
 
@@ -288,11 +322,54 @@ function segarkanSapaanDOM() {
   if (el('bh-tgl')) el('bh-tgl').textContent = tanggal(d);
 }
 
+let timerJamHero = null;
+function segarkanJamHeroDOM() {
+  const hmEl = el('bh-jam-hm');
+  const detEl = el('bh-jam-det');
+  if (!hmEl) return;
+  const { hm, det } = formatJamHero(new Date());
+  if (hmEl.textContent !== hm) hmEl.textContent = hm;
+  if (detEl && detEl.textContent !== det) detEl.textContent = det;
+}
+
+function hentikanTickJamHero() {
+  if (timerJamHero) { clearInterval(timerJamHero); timerJamHero = null; }
+}
+
+function sinkronTickJamHero(tema = ambilTemaBeranda()) {
+  if (cur !== 'home' || (tema?.hero?.jam || 'mati') === 'mati') {
+    hentikanTickJamHero();
+    return;
+  }
+  segarkanJamHeroDOM();
+  if (!timerJamHero) {
+    timerJamHero = setInterval(() => {
+      if (cur !== 'home') { hentikanTickJamHero(); return; }
+      segarkanJamHeroDOM();
+    }, 1000);
+    timerJamHero?.unref?.();
+  }
+}
+
+function segarkanTumpukWidgetDOM(tema) {
+  const tumpuk = el('bh-tumpuk');
+  if (!tumpuk) return;
+  const urutan = tema?.widget?.urutan || ['spotlight', 'musik', 'agenda', 'bento', 'lanjut', 'alat'];
+  for (const id of urutan) {
+    const slot = tumpuk.querySelector(`[data-bh-widget="${id}"]`);
+    if (!slot) continue;
+    slot.hidden = tema?.widget?.tampil?.[id] === false;
+    tumpuk.appendChild(slot);
+  }
+}
+
 let tokenMedia = 0;
 async function segarkanTemaDOM(tema = ambilTemaBeranda()) {
   const root = el('bh-root');
   if (!root) return;
   root.setAttribute('style', styleTemaRoot(tema));
+  root.classList.remove('bh-surf-kaca', 'bh-surf-bening', 'bh-surf-garis');
+  root.classList.add(`bh-surf-${tema.kartu.gaya || 'kaca'}`);
 
   const bgLayer = el('bh-bg-layer');
   if (bgLayer) bgLayer.className = kelasLatar(tema);
@@ -303,6 +380,29 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda()) {
     hero.classList.add(`bh-hero-${tema.atas.tinggi || 'normal'}`);
     hero.classList.toggle('bh-hero-bawaan', !tema.atas.adaMedia);
   }
+
+  // Jam live minimalis & Quote kustom di Hero
+  const jamWadah = el('bh-jam-wadah');
+  if (jamWadah) {
+    const modeJam = tema.hero?.jam || 'mati';
+    const jamAda = jamWadah.querySelector('#bh-jam');
+    const modeSekarang = jamAda
+      ? (jamAda.classList.contains('bh-jam-mono') ? 'mono' : 'tipis')
+      : 'mati';
+    if (modeJam !== modeSekarang) {
+      jamWadah.innerHTML = jamHeroHtml(tema);
+    }
+  }
+  sinkronTickJamHero(tema);
+
+  const qEl = el('bh-quote');
+  if (qEl) {
+    const teksBaru = teksQuoteAktif(tema);
+    if (qEl.textContent !== teksBaru) qEl.textContent = teksBaru;
+  }
+
+  // Urutan & visibilitas semua 6 slot widget
+  segarkanTumpukWidgetDOM(tema);
 
   const wadahSpot = el('bh-spot-wadah');
   if (wadahSpot) {
@@ -428,6 +528,11 @@ async function ambilCuaca(paksa = false) {
 }
 
 function gantiQuote() {
+  const t = ambilTemaBeranda();
+  if (t.hero?.quoteKustom) {
+    bukaAturBeranda({ tab: 'aksen', onSapaanUbah: segarkanSapaanDOM });
+    return;
+  }
   let baru = quoteIdx;
   while (baru === quoteIdx && QUOTE.length > 1) baru = Math.floor(Math.random() * QUOTE.length);
   quoteIdx = baru;
@@ -499,6 +604,7 @@ export function mulaiBeranda() {
       tutupModalCountdown();
       hentikanRotasiHintSpotlight();
       hentikanTickBento();
+      hentikanTickJamHero();
       lepaskanUrlMediaBeranda();
     }
   });
