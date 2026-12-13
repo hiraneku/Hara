@@ -8,9 +8,9 @@
 
    Menu dipasang sebagai popup yang sudah ada, jadi tidak ada UI baru. */
 
-import { docEl, sel, curBlock } from '../editor/caret.js?v=20261213021033';
-import { slashMenu } from './slash.js?v=20261213021033';
-import { openPop, closeAll, pop, setPopIsi } from './pop.js?v=20261213021033';
+import { docEl, sel, curBlock } from '../editor/caret.js?v=20261213033942';
+import { slashMenu } from './slash.js?v=20261213033942';
+import { openPop, closeAll, pop, setPopIsi } from './pop.js?v=20261213033942';
 
 /* Posisi "/" yang sedang aktif: { node, offset } */
 let jangkar = null;

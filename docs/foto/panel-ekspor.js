@@ -1,16 +1,19 @@
 /* Dialog Ekspor Resolusi Penuh & Dialog Simpan Preset Kustom untuk Studio Foto. */
 
-import { esc } from '../core/dom.js?v=20261213021033';
-import { t as tr } from '../core/i18n.js?v=20261213021033';
-import { toast } from '../core/toast.js?v=20261213021033';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261213021033';
-import { dimensiOutput, namaBerkasEkspor, resepAwal } from './logika.js?v=20261213021033';
-import { eksporGambar, renderKeKanvas } from './mesin.js?v=20261213021033';
+import { esc } from '../core/dom.js?v=20261213033942';
+import { t as tr } from '../core/i18n.js?v=20261213033942';
+import { toast } from '../core/toast.js?v=20261213033942';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261213033942';
+import { dimensiOutput, namaBerkasEkspor, resepAwal } from './logika.js?v=20261213033942';
+import { eksporGambar, renderKeKanvas } from './mesin.js?v=20261213033942';
 import {
   bangunTeksCubeLut, renderBeforeAfterKeKanvas, bukaDialogPdfMultiHalaman,
-} from './produksi-pro.js?v=20261213021033';
-import { simpanPresetKustom } from './preset.js?v=20261213021033';
-import { ikon } from './ikon.js?v=20261213021033';
+} from './produksi-pro.js?v=20261213033942';
+import {
+  muatPreferensiExif, simpanPreferensiExif, terapkanPrivasiExifJpegBlob,
+} from './produksi-cetak.js?v=20261213033942';
+import { simpanPresetKustom } from './preset.js?v=20261213033942';
+import { ikon } from './ikon.js?v=20261213033942';
 
 const UKURAN_OPSI = [
   { nilai: 0,    label: 'Asli' },
@@ -33,6 +36,12 @@ const FORMAT_OPSI = [
   { nilai: 'image/webp', label: 'WebP', ket: 'Modern & hemat' },
 ];
 
+const EXIF_MODE_OPSI = [
+  { nilai: 'bersih-semua',   label: 'Bersih Semua' },
+  { nilai: 'hapus-gps-saja', label: 'Hapus GPS Saja' },
+  { nilai: 'hak-cipta',      label: 'Hak Cipta' },
+];
+
 function formatBytes(b) {
   if (!b || b < 1024) return `${b || 0} B`;
   if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
@@ -43,13 +52,18 @@ export function tutupDialogFoto() {
   document.getElementById('ft-modal')?.remove();
 }
 
-export function bukaDialogEkspor({ sumberAsli, lebarAsli, tinggiAsli, nama, resep, modeCatatan, onTerapkanCatatan, onSimpanCatatanBaru }) {
+export function bukaDialogEkspor({ sumberAsli, lebarAsli, tinggiAsli, nama, resep, exifAsli, modeCatatan, onTerapkanCatatan, onSimpanCatatanBaru }) {
   tutupDialogFoto();
   let format = 'image/jpeg';
   let kualitas = 92;
   let maksSisi = 0;
   let targetKb = 0;
   let sedangProses = false;
+  const prefExif = muatPreferensiExif();
+  let modeExif = prefExif.mode || 'bersih-semua';
+  let exifArtist = prefExif.artist || exifAsli?.artist || '';
+  let exifCopyright = prefExif.copyright || exifAsli?.copyright || '';
+  let exifDeskripsi = prefExif.deskripsi || exifAsli?.deskripsi || '';
 
   const modal = document.createElement('div');
   modal.id = 'ft-modal';
@@ -61,6 +75,7 @@ export function bukaDialogEkspor({ sumberAsli, lebarAsli, tinggiAsli, nama, rese
   const renderIsi = () => {
     const dim = dimensiOutput(lebarAsli, tinggiAsli, resep, maksSisi);
     const pakaiKualitas = format !== 'image/png';
+    const dukungExif = format === 'image/jpeg';
     const bisaShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
     modal.innerHTML = `<div class="ft-modal-kartu">
       <div class="ft-modal-kepala">
@@ -104,6 +119,19 @@ export function bukaDialogEkspor({ sumberAsli, lebarAsli, tinggiAsli, nama, rese
           </div>
         </div>
 
+        ${dukungExif ? `<div class="ft-blok">
+          <div class="ft-blok-judul">${tr('Privasi EXIF & Hak Cipta (JPEG)')}</div>
+          <div class="ft-chip-baris">
+            ${EXIF_MODE_OPSI.map(o => `<button type="button" class="ft-chip${modeExif === o.nilai ? ' on' : ''}" data-ft-exif-mode="${o.nilai}">${tr(o.label)}</button>`).join('')}
+          </div>
+          ${modeExif === 'hak-cipta' ? `<div style="display:grid;gap:6px;margin-top:8px">
+            <input type="text" class="ft-input" id="ft-exif-artist" maxlength="80" placeholder="${tr('Nama fotografer (Artist)')}" value="${esc(exifArtist)}">
+            <input type="text" class="ft-input" id="ft-exif-copy" maxlength="100" placeholder="${tr('Hak cipta (Copyright © 2026 ...)')}" value="${esc(exifCopyright)}">
+            <input type="text" class="ft-input" id="ft-exif-desc" maxlength="140" placeholder="${tr('Deskripsi / judul foto (opsional)')}" value="${esc(exifDeskripsi)}">
+          </div>` : ''}
+          ${modeExif === 'hapus-gps-saja' ? `<p class="ft-catatan-kecil" style="margin-top:6px">${tr('Menjaga info kamera, lensa, tanggal & ISO sambil menghapus koordinat GPS 100%.')}</p>` : ''}
+        </div>` : ''}
+
         <div class="ft-blok">
           <div class="ft-blok-judul">${tr('Ekspor Pro (Offline)')}</div>
           <div class="ft-chip-baris">
@@ -113,7 +141,9 @@ export function bukaDialogEkspor({ sumberAsli, lebarAsli, tinggiAsli, nama, rese
           </div>
         </div>
 
-        <p class="ft-catatan-kecil">${tr('Metadata lokasi & EXIF otomatis dibersihkan saat ekspor.')}</p>
+        <p class="ft-catatan-kecil">${dukungExif && modeExif !== 'bersih-semua'
+          ? tr('Koordinat GPS tetap dibersihkan otomatis demi privasi Anda.')
+          : tr('Metadata lokasi & EXIF otomatis dibersihkan saat ekspor.')}</p>
       </div>
       <div class="ft-modal-kaki">
         ${modeCatatan ? `<button type="button" class="ft-btn-utama" data-ft-ekspor="catatan"${sedangProses ? ' disabled' : ''}>${ikon('centang')} ${tr('Terapkan ke Catatan')}</button>` : ''}
@@ -132,12 +162,27 @@ export function bukaDialogEkspor({ sumberAsli, lebarAsli, tinggiAsli, nama, rese
     sedangProses = true;
     renderIsi();
     try {
+      simpanPreferensiExif({
+        mode: modeExif,
+        artist: exifArtist,
+        copyright: exifCopyright,
+        deskripsi: exifDeskripsi,
+      });
       const hasil = await eksporGambar(sumberAsli, resep, {
         format,
         kualitas: kualitas / 100,
         maksSisi,
         targetKb,
       });
+      if (hasil.format === 'image/jpeg' && modeExif !== 'bersih-semua') {
+        hasil.blob = await terapkanPrivasiExifJpegBlob(hasil.blob, {
+          mode: modeExif,
+          exifAsli,
+          artist: exifArtist,
+          copyright: exifCopyright,
+          deskripsi: exifDeskripsi,
+        });
+      }
       const namaFile = namaBerkasEkspor(nama, format);
 
       if (tujuan === 'catatan' && typeof onTerapkanCatatan === 'function') {
@@ -183,6 +228,13 @@ export function bukaDialogEkspor({ sumberAsli, lebarAsli, tinggiAsli, nama, rese
     if (sisi) { maksSisi = Number(sisi.dataset.ftSisi) || 0; renderIsi(); return; }
     const tkb = e.target.closest('[data-ft-targetkb]');
     if (tkb) { targetKb = Number(tkb.dataset.ftTargetkb) || 0; renderIsi(); return; }
+    const em = e.target.closest('[data-ft-exif-mode]');
+    if (em) {
+      modeExif = em.dataset.ftExifMode || 'bersih-semua';
+      simpanPreferensiExif({ mode: modeExif, artist: exifArtist, copyright: exifCopyright, deskripsi: exifDeskripsi });
+      renderIsi();
+      return;
+    }
     const aks = e.target.closest('[data-ft-ekspor]');
     if (aks) { jalankanEkspor(aks.dataset.ftEkspor); return; }
     const pro = e.target.closest('[data-ft-ekspor-pro]');
@@ -240,10 +292,17 @@ export function bukaDialogEkspor({ sumberAsli, lebarAsli, tinggiAsli, nama, rese
   });
 
   modal.addEventListener('input', e => {
-    if (e.target && e.target.id === 'ft-kualitas') {
+    if (!e.target) return;
+    if (e.target.id === 'ft-kualitas') {
       kualitas = Number(e.target.value) || 92;
       const el = modal.querySelector('[data-ft-kval]');
       if (el) el.textContent = `${kualitas}%`;
+    } else if (e.target.id === 'ft-exif-artist') {
+      exifArtist = e.target.value;
+    } else if (e.target.id === 'ft-exif-copy') {
+      exifCopyright = e.target.value;
+    } else if (e.target.id === 'ft-exif-desc') {
+      exifDeskripsi = e.target.value;
     }
   });
 }

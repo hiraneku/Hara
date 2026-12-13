@@ -76,6 +76,9 @@ export function bacaExifDariBuffer(buffer) {
     shutter: '',
     fokal: '',
     adaGps: false,
+    artist: '',
+    copyright: '',
+    deskripsi: '',
   };
   if (!buffer || buffer.byteLength < 12) return kosong;
   const view = new DataView(buffer);
@@ -120,13 +123,16 @@ export function bacaExifDariBuffer(buffer) {
         const fNum = exifIfd.get(0x829D);
         const expTime = exifIfd.get(0x829A);
         const focal = exifIfd.get(0x920A);
+        const artist = String(ifd0.get(0x013B) || '').trim();
+        const copyright = String(ifd0.get(0x8298) || '').trim();
+        const deskripsi = String(ifd0.get(0x010E) || '').trim();
 
         const tanggalBersih = tglAsli
           ? tglAsli.replace(/^(\d{4}):(\d{2}):(\d{2})/, '$1-$2-$3')
           : '';
 
         return {
-          adaExif: !!(kamera || tanggalBersih || isoVal || fNum || expTime || focal || adaGps),
+          adaExif: !!(kamera || tanggalBersih || isoVal || fNum || expTime || focal || adaGps || artist || copyright || deskripsi),
           kamera,
           tanggal: tanggalBersih,
           tanggalStempel: formatTanggalStempel(tglAsli),
@@ -135,6 +141,9 @@ export function bacaExifDariBuffer(buffer) {
           shutter: formatShutter(expTime),
           fokal: focal && focal.nilai ? `${Math.round(focal.nilai)}mm` : '',
           adaGps,
+          artist,
+          copyright,
+          deskripsi,
         };
       }
     }

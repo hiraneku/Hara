@@ -1,9 +1,9 @@
 /* Markdown otomatis saat mengetik: **tebal**, # judul, - daftar, dst.
    Memakai offset absolut supaya pola tetap cocok walau teks terpecah node. */
-import { docEl, sel, curBlock, caretEnd } from './caret.js?v=20261213021033';
-import { setBlock, setCallout } from './blocks.js?v=20261213021033';
-import { MARKTAG, MARKCLS } from './marks.js?v=20261213021033';
-import { updateCount } from './cleanup.js?v=20261213021033';
+import { docEl, sel, curBlock, caretEnd } from './caret.js?v=20261213033942';
+import { setBlock, setCallout } from './blocks.js?v=20261213033942';
+import { MARKTAG, MARKCLS } from './marks.js?v=20261213033942';
+import { updateCount } from './cleanup.js?v=20261213033942';
 
 export const INLINE=[
   {re:/\*\*([^*\n]+)\*\*$/,m:'b'},

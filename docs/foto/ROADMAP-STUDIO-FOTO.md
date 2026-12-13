@@ -188,7 +188,7 @@ Seluruh fitur Fase 7 berjalan **100% lokal di perangkat** (DSP/GPU 0 MB atau ONN
 | **F7.13** | **AI Reflection & Glare Remover** | Redam pantulan kaca jendela, silau kacamata, & pola *moiré* layar. |
 | **F7.14** | **AI Semantic Photo Search Galeri** | Cari proyek/foto di galeri Studio Foto memakai kalimat alami (*"pantai senja"*, *"struk belanja"*). |
 
-### Bagian 4 — Performa & Produksi Profesional *(Direncanakan)*
+### Bagian 4 — Performa & Produksi Profesional *(Selesai)*
 
 | Kode | Fitur | Ringkasan |
 |---|---|---|

@@ -15,47 +15,48 @@ import {
   bangunLutGabunganKurva, hslKeRgb, hitungGeometriBingkai, ekstrakPaletWarna,
   daftarSlotScrapbook, maskerPunyaEdit, adaEfekAktif, adaWatermarkAktif,
   adaKeystoneAktif, adaLensaAktif, jepit,
-} from './logika.js?v=20261213021033';
-import { semuaPreset } from './preset.js?v=20261213021033';
-import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261213021033';
+} from './logika.js?v=20261213033942';
+import { semuaPreset } from './preset.js?v=20261213033942';
+import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261213033942';
 import {
   hitungStatistikLab, terapkanMatchColorData, terapkanChromaKeyData,
   terapkanScanDokumenData, deteksiWarnaTepiHex, terapkanKeystoneKeKanvas,
-} from './alat-cerdas.js?v=20261213021033';
+} from './alat-cerdas.js?v=20261213033942';
 import {
   terapkanDehazeData, terapkanDenoiseBilateralData, terapkanSharpenProData,
   terapkanDistorsiLensaKeKanvas, terapkanDefringeData, terapkanOverlayClippingData,
   parseHexRgb, hitungBobotMaskerRentang, terapkanRetouchProData, terapkanLiquifyKeKanvas,
-} from './darkroom-pro.js?v=20261213021033';
+} from './darkroom-pro.js?v=20261213033942';
 import {
   adaMaskerLapisan, buatKanvasLapisanBermasker,
   adalahJenisMockup, gambarLatarMeshNoise, gambarMockupBingkai,
   gambarOutpaintFill, cariFontKustom,
-} from './desain-pro.js?v=20261213021033';
-import { gambarAnotasiModern } from './produksi-pro.js?v=20261213021033';
+} from './desain-pro.js?v=20261213033942';
+import { gambarAnotasiModern } from './produksi-pro.js?v=20261213033942';
 import {
   terapkanLatarAiSubjek, ambilBobotMaskerSubjek, gambarTeksDenganDepthSubjek,
-} from './ai-subjek.js?v=20261213021033';
-import { terapkanPotretAi } from './ai-wajah-objek.js?v=20261213021033';
+} from './ai-subjek.js?v=20261213033942';
+import { terapkanPotretAi } from './ai-wajah-objek.js?v=20261213033942';
 import {
   terapkanMagicEraserData, terapkanFotoMalamAi, terapkanRestorasiWajahAi,
-} from './ai-restorasi.js?v=20261213021033';
+} from './ai-restorasi.js?v=20261213033942';
 import {
   ambilBobotMaskerLangit, terapkanDepth3dAi, terapkanLangitAi,
   terapkanPewarnaBwAi, terapkanGayaIlustrasiAi,
-} from './ai-kreatif.js?v=20261213021033';
+} from './ai-kreatif.js?v=20261213033942';
 import {
   terapkanPointColorData, terapkanHalationData,
   terapkanGrainFilmOrganikData, terapkanFrequencySeparationData,
-} from './film-darkroom.js?v=20261213021033';
+} from './film-darkroom.js?v=20261213033942';
 import {
   adaGayaLayerAktif, terapkanGayaLayerKeKanvas,
   adaWarpLayerAktif, renderLayerTerwarp,
   terapkanAdjustmentLayerData,
-} from './komposit-pro.js?v=20261213021033';
+} from './komposit-pro.js?v=20261213033942';
 import {
   terapkanRelight3dData, terapkanMotionDeblurData, terapkanAntiGlareDanMoireData,
-} from './ai-lanjut.js?v=20261213021033';
+} from './ai-lanjut.js?v=20261213033942';
+import { terapkanSoftProofCmykData } from './produksi-cetak.js?v=20261213033942';
 
 export const MAKS_PREVIEW_SISI = 1440;
 export const MAKS_DRAFT_SISI = 640;
@@ -279,7 +280,25 @@ void main() {
     c += n * (u_grain / 100.0) * 0.16;
   }
 
+  /* F7.15: Sub-LSB Triangular Dithering halus mencegah color banding pada gradasi langit/kulit */
+  float d1 = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+  float d2 = fract(sin(dot(gl_FragCoord.xy + vec2(37.0, 17.0), vec2(12.9898, 78.233))) * 43758.5453);
+  c += (d1 - d2) / 255.0;
+
   gl_FragColor = vec4(clamp(c, 0.0, 1.0), smp.a);
+}`;
+
+/* F7.15 · Shader Pass-2 WebGL2 16-bit Float -> Layar dengan Triangular Dithering bebas banding */
+const FRAG_DITHER_SRC = `
+precision highp float;
+varying vec2 v_uv;
+uniform sampler2D u_tex;
+void main() {
+  vec4 smp = texture2D(u_tex, vec2(v_uv.x, 1.0 - v_uv.y));
+  float d1 = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+  float d2 = fract(sin(dot(gl_FragCoord.xy + vec2(37.0, 17.0), vec2(12.9898, 78.233))) * 43758.5453);
+  vec3 c = clamp(smp.rgb + (d1 - d2) / 255.0, 0.0, 1.0);
+  gl_FragColor = vec4(c, smp.a);
 }`;
 
 let glMesin = null;
@@ -290,8 +309,13 @@ function siapkanWebGL() {
   if (glMesin && !glMesin.gl.isContextLost()) return glMesin;
   try {
     const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true, premultipliedAlpha: false, antialias: false })
-      || canvas.getContext('experimental-webgl', { preserveDrawingBuffer: true, premultipliedAlpha: false });
+    const opsiGl = { preserveDrawingBuffer: true, premultipliedAlpha: false, antialias: false, powerPreference: 'high-performance' };
+    let gl = canvas.getContext('webgl2', opsiGl);
+    let versi = gl ? 'WebGL2' : '';
+    if (!gl) {
+      gl = canvas.getContext('webgl', opsiGl) || canvas.getContext('experimental-webgl', opsiGl);
+      if (gl) versi = 'WebGL1';
+    }
     if (!gl) { glGagal = true; return null; }
 
     const kompilasi = (tipe, src) => {
@@ -304,15 +328,20 @@ function siapkanWebGL() {
       }
       return sh;
     };
-    const vs = kompilasi(gl.VERTEX_SHADER, VERT_SRC);
-    const fs = kompilasi(gl.FRAGMENT_SHADER, FRAG_SRC);
-    if (!vs || !fs) { glGagal = true; return null; }
+    const buatProgram = (vSrc, fSrc) => {
+      const vs = kompilasi(gl.VERTEX_SHADER, vSrc);
+      const fs = kompilasi(gl.FRAGMENT_SHADER, fSrc);
+      if (!vs || !fs) return null;
+      const p = gl.createProgram();
+      gl.attachShader(p, vs);
+      gl.attachShader(p, fs);
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
+      return p;
+    };
 
-    const prog = gl.createProgram();
-    gl.attachShader(prog, vs);
-    gl.attachShader(prog, fs);
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { glGagal = true; return null; }
+    const prog = buatProgram(VERT_SRC, FRAG_SRC);
+    if (!prog) { glGagal = true; return null; }
 
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -330,6 +359,24 @@ function siapkanWebGL() {
     const tex = buatTex();
     const texLut = buatTex();
 
+    /* F7.15 · Aktifkan Framebuffer 16-bit Float (RGBA16F) pada WebGL2 bila didukung GPU */
+    let float16 = false;
+    let fbo16 = null, texFbo16 = null, progDither = null, uDitherTex = null, posDitherLoc = -1;
+    if (versi === 'WebGL2' && gl.RGBA16F && gl.HALF_FLOAT) {
+      const extF16 = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
+      if (extF16) {
+        const pd = buatProgram(VERT_SRC, FRAG_DITHER_SRC);
+        if (pd) {
+          texFbo16 = buatTex();
+          fbo16 = gl.createFramebuffer();
+          progDither = pd;
+          uDitherTex = gl.getUniformLocation(pd, 'u_tex');
+          posDitherLoc = gl.getAttribLocation(pd, 'a_pos');
+          float16 = true;
+        }
+      }
+    }
+
     const u = {};
     for (const nama of [
       'u_tex', 'u_kurvaLut', 'u_texel', 'u_exposure', 'u_brightness', 'u_contrast',
@@ -344,7 +391,11 @@ function siapkanWebGL() {
     }
 
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); glMesin = null; });
-    glMesin = { canvas, gl, prog, buf, tex, texLut, u, posLoc: gl.getAttribLocation(prog, 'a_pos') };
+    glMesin = {
+      canvas, gl, versi, float16,
+      prog, buf, tex, texLut, u, posLoc: gl.getAttribLocation(prog, 'a_pos'),
+      fbo16, texFbo16, fboW: 0, fboH: 0, progDither, uDitherTex, posDitherLoc,
+    };
     return glMesin;
   } catch {
     glGagal = true;
@@ -353,6 +404,12 @@ function siapkanWebGL() {
 }
 
 export function dukungWebGL() { return !!siapkanWebGL(); }
+
+export function infoPipelineGpu() {
+  const m = siapkanWebGL();
+  if (!m) return { versi: 'CPU-2D', float16: false, siap: false };
+  return { versi: m.versi, float16: !!m.float16, siap: true };
+}
 
 export function ukuranSumber(sumber) {
   if (!sumber) return { w: 1, h: 1 };
@@ -603,6 +660,34 @@ function terapkanWarnaWebGL(kanvasSumber, param) {
     gl.uniform4f(u.u_gradeTeng, teng[0], teng[1], teng[2], teng[3]);
     gl.uniform4f(u.u_gradeSor, sor[0], sor[1], sor[2], sor[3]);
     gl.uniform1f(u.u_gradeImbang, g.imbang);
+  }
+
+  /* F7.15 · WebGL2 16-bit Float Render Target (RGBA16F) -> Pass-2 Dither ke Layar */
+  if (m.float16 && m.fbo16 && m.texFbo16 && m.progDither) {
+    if (m.fboW !== w || m.fboH !== h) {
+      gl.bindTexture(gl.TEXTURE_2D, m.texFbo16);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, m.fbo16);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, m.texFbo16, 0);
+      m.fboW = w; m.fboH = h;
+    } else {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, m.fbo16);
+    }
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) {
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      /* Pass-2: blit dari 16-bit float ke kanvas layar dengan triangular dither bebas banding */
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.useProgram(m.progDither);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.enableVertexAttribArray(m.posDitherLoc);
+      gl.vertexAttribPointer(m.posDitherLoc, 2, gl.FLOAT, false, 0, 0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, m.texFbo16);
+      gl.uniform1i(m.uDitherTex, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      return canvas;
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
 
   gl.drawArrays(gl.TRIANGLES, 0, 6);
@@ -2735,7 +2820,24 @@ export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
     tctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
     tctx.drawImage(hasil, 0, 0);
   }
-  return { w: targetCanvas.width, h: targetCanvas.height, draft: pakaiDraft };
+
+  /* F7.16 · Soft Proofing CMYK & Out-of-Gamut Warning (murni pratinjau layar, non-destruktif) */
+  let softProof = null;
+  if (opsi.softProofProfil && opsi.softProofProfil !== 'tanpa' && !opsi.tanpaWarna) {
+    const pctx = targetCanvas.getContext('2d', { willReadFrequently: true });
+    if (pctx && targetCanvas.width > 0 && targetCanvas.height > 0) {
+      try {
+        const img = pctx.getImageData(0, 0, targetCanvas.width, targetCanvas.height);
+        softProof = terapkanSoftProofCmykData(img.data, targetCanvas.width, targetCanvas.height, {
+          profil: opsi.softProofProfil,
+          tampilGamut: !!opsi.tampilGamut,
+          ambangDeltaE: Number(opsi.ambangGamutDeltaE) || 10,
+        });
+        pctx.putImageData(img, 0, 0);
+      } catch {}
+    }
+  }
+  return { w: targetCanvas.width, h: targetCanvas.height, draft: pakaiDraft, softProof };
 }
 
 export function buatThumbDataUrl(sumber, resep, maksSisi = 160, kualitas = 0.78) {

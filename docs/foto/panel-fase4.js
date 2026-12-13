@@ -3,16 +3,17 @@
    - F4.7: Kartu Watermark Preset Sekali Simpan (1-ketuk & Pola Miring Transparan)
    - F4.8: Modal Info Foto & EXIF (Kamera, Lensa, ISO, Shutter, Tanggal, + Status Bersih GPS) */
 
-import { esc } from '../core/dom.js?v=20261213021033';
-import { t as tr } from '../core/i18n.js?v=20261213021033';
+import { esc } from '../core/dom.js?v=20261213033942';
+import { t as tr } from '../core/i18n.js?v=20261213033942';
 import {
   LEAK_PRESET, FLARE_PRESET, CERMIN_MODE, GAYA_ARTISTIK, WARNA_COLOR_POP,
   SCAN_DOKUMEN_MODE, GRADIEN_BINGKAI, dimensiOutput,
-} from './logika.js?v=20261213021033';
-import { LANGIT_PRESET, AI_ILUSTRASI_OPSI } from './ai-kreatif.js?v=20261213021033';
-import { RELIGHT_PRESET } from './ai-lanjut.js?v=20261213021033';
-import { tutupDialogFoto } from './panel-ekspor.js?v=20261213021033';
-import { ikon } from './ikon.js?v=20261213021033';
+} from './logika.js?v=20261213033942';
+import { LANGIT_PRESET, AI_ILUSTRASI_OPSI } from './ai-kreatif.js?v=20261213033942';
+import { RELIGHT_PRESET } from './ai-lanjut.js?v=20261213033942';
+import { infoPipelineGpu } from './mesin.js?v=20261213033942';
+import { tutupDialogFoto } from './panel-ekspor.js?v=20261213033942';
+import { ikon } from './ikon.js?v=20261213033942';
 
 const WARNA_TANGGAL = ['#ff7b29', '#ef4444', '#facc15', '#ffffff'];
 const WARNA_WM = ['#ffffff', '#000000', '#facc15', '#93c5fd'];
@@ -456,6 +457,10 @@ export function bukaDialogInfoFoto(sesi) {
   const g = gcd(sesi.lebar, sesi.tinggi);
   const rasio = `${Math.round(sesi.lebar / g)}:${Math.round(sesi.tinggi / g)}`;
   const kameraSpek = [ex.fokal, ex.aperture, ex.shutter, ex.iso].filter(Boolean).join(' · ');
+  const gpu = infoPipelineGpu();
+  const labelGpu = gpu.siap
+    ? `${gpu.versi}${gpu.float16 ? ' · 16-bit Float (RGBA16F)' : ' · 8-bit'}`
+    : 'CPU 2D';
 
   const modal = document.createElement('div');
   modal.id = 'ft-modal';
@@ -475,16 +480,20 @@ export function bukaDialogInfoFoto(sesi) {
         <div><dt>${tr('Resolusi asli')}</dt><dd>${sesi.lebar} × ${sesi.tinggi} px (${rasio})</dd></div>
         <div><dt>${tr('Ukuran ekspor')}</dt><dd>${out.w} × ${out.h} px</dd></div>
         <div><dt>${tr('Ukuran berkas')}</dt><dd>${formatUkuran(sesi.ukuran)}</dd></div>
+        <div><dt>${tr('Pipeline GPU')}</dt><dd>${esc(labelGpu)}</dd></div>
         ${ex.kamera ? `<div><dt>${tr('Kamera')}</dt><dd>${esc(ex.kamera)}</dd></div>` : ''}
         ${ex.tanggal ? `<div><dt>${tr('Tanggal ambil')}</dt><dd>${esc(ex.tanggal)}</dd></div>` : ''}
         ${kameraSpek ? `<div><dt>${tr('Pengaturan lensa')}</dt><dd>${esc(kameraSpek)}</dd></div>` : ''}
+        ${ex.artist ? `<div><dt>${tr('Fotografer')}</dt><dd>${esc(ex.artist)}</dd></div>` : ''}
+        ${ex.copyright ? `<div><dt>${tr('Hak cipta')}</dt><dd>${esc(ex.copyright)}</dd></div>` : ''}
+        ${ex.deskripsi ? `<div><dt>${tr('Deskripsi')}</dt><dd>${esc(ex.deskripsi)}</dd></div>` : ''}
       </dl>
       ${!ex.adaExif ? `<p class="ft-catatan-kecil">${tr('Berkas ini tidak menyertakan metadata EXIF kamera (atau berformat PNG/WebP).')}</p>` : ''}
       <div class="ft-privasi-lencana">
         ${ikon('perisai')}
         <div>
           <strong>${ex.adaGps ? tr('GPS terdeteksi pada berkas asli') : tr('Privasi Ekspor Aman')}</strong>
-          <p>${tr('Saat diekspor, foto dirender ulang melalui kanvas sehingga seluruh metadata EXIF & lokasi GPS asli otomatis dibersihkan.')}</p>
+          <p>${tr('Saat ekspor JPEG, Anda dapat membersihkan semua EXIF, menghapus GPS saja, atau menyematkan hak cipta fotografer.')}</p>
         </div>
       </div>
     </div>
