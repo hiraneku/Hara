@@ -3,15 +3,16 @@
    - F4.7: Kartu Watermark Preset Sekali Simpan (1-ketuk & Pola Miring Transparan)
    - F4.8: Modal Info Foto & EXIF (Kamera, Lensa, ISO, Shutter, Tanggal, + Status Bersih GPS) */
 
-import { esc } from '../core/dom.js?v=20261213015910';
-import { t as tr } from '../core/i18n.js?v=20261213015910';
+import { esc } from '../core/dom.js?v=20261213021033';
+import { t as tr } from '../core/i18n.js?v=20261213021033';
 import {
   LEAK_PRESET, FLARE_PRESET, CERMIN_MODE, GAYA_ARTISTIK, WARNA_COLOR_POP,
   SCAN_DOKUMEN_MODE, GRADIEN_BINGKAI, dimensiOutput,
-} from './logika.js?v=20261213015910';
-import { LANGIT_PRESET, AI_ILUSTRASI_OPSI } from './ai-kreatif.js?v=20261213015910';
-import { tutupDialogFoto } from './panel-ekspor.js?v=20261213015910';
-import { ikon } from './ikon.js?v=20261213015910';
+} from './logika.js?v=20261213021033';
+import { LANGIT_PRESET, AI_ILUSTRASI_OPSI } from './ai-kreatif.js?v=20261213021033';
+import { RELIGHT_PRESET } from './ai-lanjut.js?v=20261213021033';
+import { tutupDialogFoto } from './panel-ekspor.js?v=20261213021033';
+import { ikon } from './ikon.js?v=20261213021033';
 
 const WARNA_TANGGAL = ['#ff7b29', '#ef4444', '#facc15', '#ffffff'];
 const WARNA_WM = ['#ffffff', '#000000', '#facc15', '#93c5fd'];
@@ -287,6 +288,63 @@ export function renderPanelEfek(resep, ui) {
             <strong data-ft-val-aimalam>${e.aiMalamKuat || 0}%</strong>
           </div>
           <input class="ft-slider" type="range" data-ft-efek-sl="aiMalamKuat" min="0" max="100" step="1" value="${e.aiMalamKuat || 0}">
+        </div>
+        <div class="ft-ai-blok">
+          <div class="ft-strip-chip">
+            <strong class="ft-kurva-tip" style="margin:0">${tr('AI 3D Relight (Lampu Virtual)')}</strong>
+            <input type="color" class="ft-color-pick" data-ft-ai-relight-warna value="${esc(e.aiRelightWarna || '#fff4e6')}" aria-label="${tr('Warna lampu 3D')}">
+            ${RELIGHT_PRESET.map(p => `<button type="button" class="ft-chip" data-ft-ai-relight-preset="${p.id}">${tr(p.label)}</button>`).join('')}
+          </div>
+          <div class="ft-grid-slider-2">
+            <label class="ft-mini-sl">
+              <span>${tr('Lampu 3D')} <b data-ft-val-airelk>${e.aiRelightKuat || 0}%</b></span>
+              <input class="ft-slider" type="range" data-ft-efek-sl="aiRelightKuat" min="0" max="100" step="1" value="${e.aiRelightKuat || 0}">
+            </label>
+            <label class="ft-mini-sl">
+              <span>${tr('Redup Sekitar')} <b data-ft-val-airelamb>${e.aiRelightAmbient ?? 40}%</b></span>
+              <input class="ft-slider" type="range" data-ft-efek-sl="aiRelightAmbient" min="0" max="100" step="1" value="${e.aiRelightAmbient ?? 40}">
+            </label>
+          </div>
+          ${(e.aiRelightKuat || 0) > 0 ? `<div class="ft-grid-slider-2">
+            <label class="ft-mini-sl">
+              <span>${tr('Posisi Lampu X')} <b data-ft-val-airelx>${Math.round((e.aiRelightX ?? 0.25) * 100)}%</b></span>
+              <input class="ft-slider" type="range" data-ft-efek-sl="aiRelightX" min="0" max="100" step="1" value="${Math.round((e.aiRelightX ?? 0.25) * 100)}">
+            </label>
+            <label class="ft-mini-sl">
+              <span>${tr('Posisi Lampu Y')} <b data-ft-val-airely>${Math.round((e.aiRelightY ?? 0.22) * 100)}%</b></span>
+              <input class="ft-slider" type="range" data-ft-efek-sl="aiRelightY" min="0" max="100" step="1" value="${Math.round((e.aiRelightY ?? 0.22) * 100)}">
+            </label>
+          </div>` : ''}
+        </div>
+        <div class="ft-ai-blok">
+          <div class="ft-strip-chip">
+            <strong class="ft-kurva-tip" style="margin:0">${tr('Restorasi Optik AI (Anti-Goyang & Silau)')}</strong>
+            ${(e.aiDeblurKuat || 0) > 0 ? `<button type="button" class="ft-chip" data-ft-ai-deblur-auto>${tr('Sudut Auto')}</button>` : ''}
+          </div>
+          <div class="ft-grid-slider-3">
+            <label class="ft-mini-sl">
+              <span>${tr('Anti-Goyang (Deblur)')} <b data-ft-val-aideb>${e.aiDeblurKuat || 0}%</b></span>
+              <input class="ft-slider" type="range" data-ft-efek-sl="aiDeblurKuat" min="0" max="100" step="1" value="${e.aiDeblurKuat || 0}">
+            </label>
+            <label class="ft-mini-sl">
+              <span>${tr('Hapus Silau & Pantulan')} <b data-ft-val-aiglare>${e.aiGlareKuat || 0}%</b></span>
+              <input class="ft-slider" type="range" data-ft-efek-sl="aiGlareKuat" min="0" max="100" step="1" value="${e.aiGlareKuat || 0}">
+            </label>
+            <label class="ft-mini-sl">
+              <span>${tr('Anti-Moiré Layar')} <b data-ft-val-aimoire>${e.aiMoireKuat || 0}%</b></span>
+              <input class="ft-slider" type="range" data-ft-efek-sl="aiMoireKuat" min="0" max="100" step="1" value="${e.aiMoireKuat || 0}">
+            </label>
+          </div>
+          ${(e.aiDeblurKuat || 0) > 0 ? `<div class="ft-grid-slider-2">
+            <label class="ft-mini-sl">
+              <span>${tr('Jejak Goyang')} <b data-ft-val-aidebpj>${e.aiDeblurPanjang ?? 7}px</b></span>
+              <input class="ft-slider" type="range" data-ft-efek-sl="aiDeblurPanjang" min="3" max="19" step="2" value="${e.aiDeblurPanjang ?? 7}">
+            </label>
+            <label class="ft-mini-sl">
+              <span>${tr('Sudut Goyang')} <b data-ft-val-aidebsud>${(e.aiDeblurSudut ?? -1) < 0 ? tr('Auto') : `${e.aiDeblurSudut}°`}</b></span>
+              <input class="ft-slider" type="range" data-ft-efek-sl="aiDeblurSudut" min="0" max="180" step="5" value="${(e.aiDeblurSudut ?? -1) < 0 ? 0 : e.aiDeblurSudut}">
+            </label>
+          </div>` : ''}
         </div>
       </div>
       <div class="ft-strip-chip">

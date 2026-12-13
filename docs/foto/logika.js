@@ -429,6 +429,18 @@ export function efekAwal() {
     aiBayanganSudut: 25,    /* -80..80 derajat */
     aiBayanganPanjang: 45,  /* 10..100 */
     aiBayanganLembut: 14,   /* 2..40 */
+    /* Fase 7C: AI 3D Relight, Motion Deblur, & Reflection/Glare/Moiré Remover (F7.11–F7.13) */
+    aiRelightKuat: 0,       /* 0..100 */
+    aiRelightX: 0.25,       /* 0..1 */
+    aiRelightY: 0.22,       /* 0..1 */
+    aiRelightZ: 0.55,       /* 0.15..1.5 */
+    aiRelightAmbient: 40,   /* 0..100 */
+    aiRelightWarna: '#fff4e6',
+    aiDeblurKuat: 0,        /* 0..100 */
+    aiDeblurPanjang: 7,     /* 3..19 */
+    aiDeblurSudut: -1,      /* -1 = auto, 0..180 derajat */
+    aiGlareKuat: 0,         /* 0..100 */
+    aiMoireKuat: 0,         /* 0..100 */
   };
 }
 
@@ -1212,6 +1224,17 @@ export function normalisasiEfek(e) {
   d.aiBayanganSudut = Math.round(jepit(e.aiBayanganSudut ?? 25, -80, 80));
   d.aiBayanganPanjang = Math.round(jepit(e.aiBayanganPanjang ?? 45, 10, 100));
   d.aiBayanganLembut = Math.round(jepit(e.aiBayanganLembut ?? 14, 2, 40));
+  d.aiRelightKuat = Math.round(jepit(e.aiRelightKuat ?? 0, 0, 100));
+  d.aiRelightX = Math.round(jepit(e.aiRelightX ?? 0.25, 0, 1) * 100) / 100;
+  d.aiRelightY = Math.round(jepit(e.aiRelightY ?? 0.22, 0, 1) * 100) / 100;
+  d.aiRelightZ = Math.round(jepit(e.aiRelightZ ?? 0.55, 0.15, 1.5) * 100) / 100;
+  d.aiRelightAmbient = Math.round(jepit(e.aiRelightAmbient ?? 40, 0, 100));
+  d.aiRelightWarna = /^#[0-9a-f]{6}$/i.test(String(e.aiRelightWarna || '')) ? String(e.aiRelightWarna) : '#fff4e6';
+  d.aiDeblurKuat = Math.round(jepit(e.aiDeblurKuat ?? 0, 0, 100));
+  d.aiDeblurPanjang = Math.round(jepit(e.aiDeblurPanjang ?? 7, 3, 19));
+  d.aiDeblurSudut = e.aiDeblurSudut == null || Number(e.aiDeblurSudut) < 0 ? -1 : Math.round(jepit(e.aiDeblurSudut, 0, 180));
+  d.aiGlareKuat = Math.round(jepit(e.aiGlareKuat ?? 0, 0, 100));
+  d.aiMoireKuat = Math.round(jepit(e.aiMoireKuat ?? 0, 0, 100));
   return d;
 }
 
@@ -1243,7 +1266,11 @@ export function adaEfekAktif(e) {
     n.halasiKuat > 0 ||
     n.grainFilmKuat > 0 ||
     n.fsRatakan > 0 ||
-    n.fsTekstur !== 0;
+    n.fsTekstur !== 0 ||
+    n.aiRelightKuat > 0 ||
+    n.aiDeblurKuat > 0 ||
+    n.aiGlareKuat > 0 ||
+    n.aiMoireKuat > 0;
 }
 
 export function normalisasiWatermark(w) {

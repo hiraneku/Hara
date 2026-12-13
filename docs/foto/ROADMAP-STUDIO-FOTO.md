@@ -179,7 +179,7 @@ Seluruh fitur Fase 7 berjalan **100% lokal di perangkat** (DSP/GPU 0 MB atau ONN
 | **F7.9** | **Perspective 4-Sudut & Mesh Warp untuk Layer** | Tempelkan logo/foto ke bidang miring 4-sudut (reklame, layar laptop) atau permukaan melengkung dengan blending tekstur. |
 | **F7.10** | **Adjustment Layers** | Lapisan penyesuaian warna/LUT/B&W independen di tumpukan layer dengan kontrol urutan & opasitas. |
 
-### Bagian 3 — AI Lokal Generasi Berikutnya *(Direncanakan)*
+### Bagian 3 — AI Lokal Generasi Berikutnya *(Selesai)*
 
 | Kode | Fitur | Ringkasan |
 |---|---|---|

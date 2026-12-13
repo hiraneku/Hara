@@ -4,7 +4,7 @@
      pernah menghapus proyek foto.
    - Metadata proyek & resep non-destruktif: localStorage ('hara.v1.foto.proyek'). */
 
-import { normalisasiResep } from './logika.js?v=20261213015910';
+import { normalisasiResep } from './logika.js?v=20261213021033';
 
 const DB = 'hara-foto';
 const TOKO = 'berkas';
@@ -78,6 +78,7 @@ function bacaDaftar() {
         ukuran: Math.max(0, Math.round(Number(x.ukuran) || 0)),
         resep: normalisasiResep(x.resep),
         thumb: typeof x.thumb === 'string' ? x.thumb : '',
+        semantik: x.semantik && typeof x.semantik === 'object' ? x.semantik : null,
         dibuat: Number(x.dibuat) || Date.now(),
         diubah: Number(x.diubah) || Date.now(),
       }))
@@ -99,7 +100,7 @@ export function ambilProyek(id) {
   return bacaDaftar().find(x => x.id === id) || null;
 }
 
-export async function buatProyek({ nama, blob, lebar, tinggi, resep, thumb = '' }) {
+export async function buatProyek({ nama, blob, lebar, tinggi, resep, thumb = '', semantik = null }) {
   const id = 'ft_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
   if (blob) {
     try { await simpanBlobFoto(id, blob); } catch { /* tetap simpan meta bila IDB tak tersedia */ }
@@ -114,6 +115,7 @@ export async function buatProyek({ nama, blob, lebar, tinggi, resep, thumb = '' 
     ukuran: blob && Number.isFinite(blob.size) ? blob.size : 0,
     resep: normalisasiResep(resep),
     thumb: typeof thumb === 'string' ? thumb : '',
+    semantik: semantik && typeof semantik === 'object' ? semantik : null,
     dibuat: kini,
     diubah: kini,
   };
@@ -137,6 +139,7 @@ export function perbaruiProyek(id, patch = {}) {
     nama: typeof patch.nama === 'string' && patch.nama.trim() ? patch.nama.trim().slice(0, 120) : lama.nama,
     resep: patch.resep ? normalisasiResep(patch.resep) : lama.resep,
     thumb: typeof patch.thumb === 'string' ? patch.thumb : lama.thumb,
+    semantik: patch.semantik && typeof patch.semantik === 'object' ? patch.semantik : lama.semantik,
     diubah: Date.now(),
   };
   daftar.splice(idx, 1);
