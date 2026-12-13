@@ -2,8 +2,8 @@
    Keduanya didefinisikan di sini karena dipakai dua layar: editor dan
    "Properties" (lihat views/props.js). */
 
-import { html } from './html-util.js?v=20261213100232';
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213100232';
+import { html } from './html-util.js?v=20261213102240';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213102240';
 
 /* Contoh nilai properti (saran visual) — diterjemahkan terpisah dari
    kamus global karena maknanya tunggal (mis. jenis "Catatan" = Note,

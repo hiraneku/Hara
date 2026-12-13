@@ -2,7 +2,7 @@
    Meningkatkan akurasi pembacaan teks untuk foto struk miring, papan tulis redup, bayangan HP,
    dan dokumen campuran ID / EN / JA — 100% lokal di perangkat! */
 
-import { ambilAtauBuatSesiOnnx } from '../../foto/ai-manajer.js?v=20261213100232';
+import { ambilAtauBuatSesiOnnx } from '../../foto/ai-manajer.js?v=20261213102240';
 
 function jepit(v, a, b) { return Math.min(b, Math.max(a, Number(v) || 0)); }
 

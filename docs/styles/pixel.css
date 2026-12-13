@@ -1141,4 +1141,52 @@ body.px-ws-aktif .bnav { display: none !important; }
   .px-tl-ln { width: 70px; }
 }
 
+/* ── Fase 5: Galeri Aksi, Pratinjau Pixelate Foto, & Bar Ekosistem Hara ── */
+.px-hero-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.px-pix-stage {
+  height: 170px;
+  border-radius: 11px;
+  border: 1px solid var(--px-bd-s);
+  background: repeating-conic-gradient(#262b36 0% 25%, #1b1f27 0% 50%) 50% / 14px 14px;
+  display: grid;
+  place-items: center;
+  padding: 10px;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+.px-pix-stage canvas {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.px-eco-bar {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--px-bd);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.px-eco-bar > span {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--px-mut);
+}
+.px-eco-bar .px-btn-sec {
+  justify-content: center;
+  height: 34px;
+  font-size: 12px;
+}
+
 

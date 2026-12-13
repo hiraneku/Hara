@@ -43,8 +43,8 @@ Studio Pixel Art offline-first bergaya modern khas Hara (*Zen Canvas First*) yan
 
 ---
 
-## Fase 5 — Ekspor Industri, Konversi Foto & Ekosistem Hara *(Direncanakan)*
+## Fase 5 — Ekspor Industri, Konversi Foto & Ekosistem Hara *(Selesai)*
 
-- **GIF Animasi** (encoder LZW 100% offline), **Sprite Sheet PNG + JSON Metadata** (Godot / Unity / Phaser / Aseprite JSON), **ZIP per-frame**, & berkas proyek **`.harapx`**.
-- **Impor & Pixelate Foto**: ubah gambar/foto menjadi pixel art dengan kuantisasi ke palet aktif + dithering.
-- Integrasi mendalam dengan **Studio Foto**, **Catatan**, dan **Soundtrack Musik Hara**.
+- [x] `P5.1` **Ekspor Industri 100% Offline**: **Animated GIF89a + LZW Encoder** (dukungan 255 warna, transparansi bersih, delay per frame, filter Frame Tag), **Sprite Sheet PNG + JSON Atlas** (Horizontal / Vertikal / Grid + padding; kompatibel Godot / Unity / Phaser / Aseprite), **ZIP Per-Frame** (encoder Store ZIP + CRC-32 IEEE murni), & format proyek portabel **`.harapx`** (ekspor & impor penuh) (`docs/pixel/ekspor-industri.js`).
+- [x] `P5.2` **Impor & Pixelate Foto**: Box-Average downsampling (`contain`/`cover`), pra-olah Kontras & Saturasi, kuantisasi warna perseptual Redmean ke Palet Proyek / Palet Kurasi / **Palet Adaptif Median-Cut (8/16/32 warna)**, + 3 mode dithering (`Tanpa Dither`, `Bayer 4×4`, `Floyd-Steinberg`) (`docs/pixel/pixelate.js`).
+- [x] `P5.3` **Integrasi Ekosistem Hara & Android Native**: pengiriman karya langsung ke **Catatan** (PNG tajam atau GIF animasi) & **Studio Foto Hara** (`bukaBlobKeStudio`), tombol **Soundtrack Musik Hara** langsung di Top Bar kanvas, serta seluruh ekspor memakai `simpanBerkasPerangkat` (Android MediaStore `Pictures/Hara` & `Download/Hara` + Web) (`docs/pixel/layar.js`).

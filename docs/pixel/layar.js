@@ -7,38 +7,45 @@
      Shading Brush (Lighten/Darken + Hue-Shift), Custom Stamp Brush, Efek 1-Ketuk (Auto-Outline, Drop Shadow,
      Color Swap, HSB, Invert, Desaturate), Tiled Mode 3×3 Seamless, Isometric Grid 2:1, & Reference Image Overlay */
 
-import { esc } from '../core/dom.js?v=20261213100232';
-import { toast } from '../core/toast.js?v=20261213100232';
-import { t as tr } from '../core/i18n.js?v=20261213100232';
-import { state as appState, save as saveApp } from '../core/store.js?v=20261213100232';
-import { makeNote, makeBlock, touch } from '../notes/note-model.js?v=20261213100232';
-import { openNote } from '../notes/model.js?v=20261213100232';
+import { esc } from '../core/dom.js?v=20261213102240';
+import { toast } from '../core/toast.js?v=20261213102240';
+import { t as tr } from '../core/i18n.js?v=20261213102240';
+import { go } from '../core/router.js?v=20261213102240';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261213102240';
+import { state as appState, save as saveApp } from '../core/store.js?v=20261213102240';
+import { makeNote, makeBlock, touch } from '../notes/note-model.js?v=20261213102240';
+import { openNote } from '../notes/model.js?v=20261213102240';
 import {
   PRESET_KANVAS, buatProyekBaru, buatRiwayat, buatSnapshotStruktur, renderKeKanvas,
-  tambahLayer, hapusLayer, duplikatLayer, gabungKeBawah, geserUrutanLayer,
-} from './mesin.js?v=20261213100232';
+  tambahLayer, hapusLayer, duplikatLayer, gabungKeBawah, geserUrutanLayer, kunciCel,
+} from './mesin.js?v=20261213102240';
 import {
   ubahUkuranKanvas, pangkasKanvas, hitungBboxKonten,
-} from './seleksi-transform.js?v=20261213100232';
+} from './seleksi-transform.js?v=20261213102240';
 import {
   MODE_SIMETRI, POLA_DITHER,
-} from './artistik.js?v=20261213100232';
+} from './artistik.js?v=20261213102240';
 import {
   WARNA_TAG, tambahFrame, duplikatFrame, hapusFrame,
   aturDurasiFrame, aturFpsSemuaFrame, tautkanCel, lepasTautanCel,
   tambahTag, hapusTag, buatPemutarAnimasi,
-} from './animasi.js?v=20261213100232';
+} from './animasi.js?v=20261213102240';
 import {
-  PALET_KURASI, hexKeU32, u32KeHex, u32KeRgba, rgbaKeU32, rgbKeHsv, hsvKeRgb,
+  encodeGifAnimasi, buatSpriteSheet, spriteSheetKeKanvas,
+  eksporZipPerFrame, serialisasiHarapx, deserialisasiHarapx,
+} from './ekspor-industri.js?v=20261213102240';
+import { pixelateRgbaKeBuffer, gambarKeRgba } from './pixelate.js?v=20261213102240';
+import {
+  PALET_KURASI, cariPalet, hexKeU32, u32KeHex, u32KeRgba, rgbaKeU32, rgbKeHsv, hsvKeRgb,
   uraiBerkasPalet, buatTeksGpl,
-} from './warna.js?v=20261213100232';
+} from './warna.js?v=20261213102240';
 import {
   daftarProyek, muatProyek, simpanProyek, hapusProyek, duplikatProyek,
-} from './simpan.js?v=20261213100232';
-import { buatKontrolKanvas } from './kanvas-view.js?v=20261213100232';
-import { renderIsiPalet, pasangSeretSv } from './panel-palet.js?v=20261213100232';
-import { renderIsiLayer } from './panel-layer.js?v=20261213100232';
-import { renderIsiTimeline } from './panel-timeline.js?v=20261213100232';
+} from './simpan.js?v=20261213102240';
+import { buatKontrolKanvas } from './kanvas-view.js?v=20261213102240';
+import { renderIsiPalet, pasangSeretSv } from './panel-palet.js?v=20261213102240';
+import { renderIsiLayer } from './panel-layer.js?v=20261213102240';
+import { renderIsiTimeline } from './panel-timeline.js?v=20261213102240';
 
 const pxIco = id => `<svg class="px-ico-sm" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -74,13 +81,26 @@ let proyekAktif = null;
 let kontrolKanvas = null;
 let timerSimpan = 0;
 let daftarCache = [];
-let modalAktif = null; // 'baru' | 'ekspor' | 'transform' | 'kanvas' | 'efek' | 'tampilan' | 'animasi' | null
+let modalAktif = null; // 'baru' | 'ekspor' | 'transform' | 'kanvas' | 'efek' | 'tampilan' | 'animasi' | 'pixelate' | null
 let panelPaletMobileBuka = false;
 let tabDockAktif = 'palet'; // 'palet' | 'layer'
+let tabEksporAktif = 'png'; // 'png' | 'gif' | 'sheet' | 'arsip'
 let jangkarKanvas = 'mc';
 let warnaTagPilihan = WARNA_TAG[0];
 let terpasangGlobal = false;
 let refImgCache = null;
+
+/* State Fase 5: Impor & Pixelate Foto */
+let pixSumber = null; // { data, w, h, nama }
+const pixOpsi = {
+  lebar: 48,
+  tinggi: 48,
+  palet: 'proyek', // 'proyek' | 'auto8' | 'auto16' | 'auto32' | paletId
+  dither: 'bayer4', // 'none' | 'bayer4' | 'floyd'
+  fit: 'contain',   // 'contain' | 'cover'
+  kontras: 10,
+  saturasi: 15,
+};
 
 const isLayarKecil = () => typeof window !== 'undefined' && window.innerWidth <= 680;
 
@@ -250,9 +270,16 @@ function renderGaleriHtml() {
     <div class="px-hero">
       <div>
         <h2 class="px-h2">${pxIco('i-pixel')} ${esc(tr('Studio Piksel'))}</h2>
-        <p class="px-sub">${esc(tr('Editor Pixel Art pro 100% offline dengan Multi-Layer, Seleksi Presisi, RotSprite, Simetri, Dithering, & Mode Presisi HP.'))}</p>
+        <p class="px-sub">${esc(tr('Editor Pixel Art pro 100% offline dengan Multi-Layer, Seleksi Presisi, RotSprite, Simetri, Dithering, Animasi GIF & Sprite Sheet.'))}</p>
       </div>
-      <button type="button" class="px-btn-pri" data-px-modal="baru">${pxIco('i-plus')} ${esc(tr('Kanvas Baru'))}</button>
+      <div class="px-hero-acts">
+        <button type="button" class="px-btn-sec" data-px-modal="pixelate">${pxIco('i-img')} ${esc(tr('Pixelate Foto'))}</button>
+        <label class="px-btn-sec" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px">
+          ${pxIco('i-dl')} ${esc(tr('Impor .harapx'))}
+          <input type="file" accept=".harapx,.json" data-px-impor-harapx hidden>
+        </label>
+        <button type="button" class="px-btn-pri" data-px-modal="baru">${pxIco('i-plus')} ${esc(tr('Kanvas Baru'))}</button>
+      </div>
     </div>
 
     <div class="px-quick-row">
@@ -396,6 +423,8 @@ function renderWorkspaceHtml() {
       <button type="button" class="px-ib${tampilanOn ? ' on' : ''}" data-px-modal="tampilan" title="${esc(tr('Simetri, Tiled 3×3, Grid Isometrik, & Referensi'))}">${pxIco('i-grid-canvas')}</button>
       <button type="button" class="px-ib" data-px-modal="efek" title="${esc(tr('Efek 1-Ketuk: Auto-Outline, Drop Shadow, HSB, Invert'))}">${pxIco('i-sparkle')}</button>
       <button type="button" class="px-ib" data-px-modal="transform" title="${esc(tr('Transformasi: Balik, Putar 90°, RotSprite, Skala'))}">${pxIco('i-flip')}</button>
+      <button type="button" class="px-ib" data-px-modal="pixelate" title="${esc(tr('Impor & Pixelate Foto menjadi Pixel Art'))}">${pxIco('i-img')}</button>
+      <button type="button" class="px-ib" data-px-soundtrack title="${esc(tr('Putar / Jeda Soundtrack Musik Hara'))}">${pxIco('i-music')}</button>
       <button type="button" class="px-ib${opsi.modePresisi ? ' on' : ''}" data-px-toggle="modePresisi" title="${esc(tr('Mode Kursor Presisi + Loupe (HP)'))}">${pxIco('i-target')}</button>
       <button type="button" class="px-ib${opsi.tampilGrid ? ' on' : ''}" data-px-toggle="tampilGrid" title="${esc(tr('Grid piksel'))}">${pxIco('i-hash')}</button>
       <button type="button" class="px-ib${opsi.subGrid ? ' on' : ''}" data-px-subgrid title="${esc(tr('Sub-grid tile'))}">${subLabel}</button>
@@ -772,36 +801,213 @@ function renderModalHtml() {
     </div>`;
   }
 
-  if (modalAktif === 'ekspor' && proyekAktif) {
-    const p = proyekAktif;
+  /* ── Fase 5: Modal Impor & Pixelate Foto menjadi Pixel Art ── */
+  if (modalAktif === 'pixelate') {
+    const tw = proyekAktif ? proyekAktif.lebar : pixOpsi.lebar;
+    const th = proyekAktif ? proyekAktif.tinggi : pixOpsi.tinggi;
     return `<div class="px-modal-bg" data-px-modal-tutup>
       <div class="px-modal" role="dialog" aria-modal="true">
         <div class="px-modal-h">
-          <h3>${pxIco('i-dl')} ${esc(tr('Ekspor PNG Tajam'))}</h3>
+          <h3>${pxIco('i-img')} ${esc(tr('Impor & Pixelate Foto'))}</h3>
           <button type="button" class="px-ib" data-px-modal-tutup>${pxIco('i-x')}</button>
         </div>
+
         <div class="px-f">
-          <label>${esc(tr('Skala perbesaran (tanpa blur)'))}</label>
-          <div class="px-quick-row">
-            ${[1, 2, 4, 8, 16].map(s => `<button type="button" class="px-opt-pill${s === 8 ? ' on' : ''}" data-px-exp-sc="${s}">${s}× (${p.lebar * s}×${p.tinggi * s})</button>`).join('')}
+          <div class="px-tr-row">
+            <label class="px-btn-pri" style="cursor:pointer">
+              ${pxIco('i-img')} ${esc(tr('Pilih Foto'))}
+              <input type="file" accept="image/*" data-px-pix-file hidden>
+            </label>
+            <span class="px-opt-note">${pixSumber ? `${esc(pixSumber.nama)} (${pixSumber.w}×${pixSumber.h})` : esc(tr('Pilih foto untuk dikonversi'))}</span>
           </div>
-          <input type="hidden" id="px-exp-skala" value="8">
         </div>
+
+        <div class="px-pix-stage">
+          <canvas id="px-pix-prev" width="${tw}" height="${th}"></canvas>
+        </div>
+
+        ${!proyekAktif ? `<div class="px-f-2">
+          <div class="px-f"><label>${esc(tr('Lebar (px)'))}</label><input type="number" class="px-in" id="px-pix-w" min="8" max="256" value="${pixOpsi.lebar}"></div>
+          <div class="px-f"><label>${esc(tr('Tinggi (px)'))}</label><input type="number" class="px-in" id="px-pix-h" min="8" max="256" value="${pixOpsi.tinggi}"></div>
+        </div>` : `<div class="px-tr-sub">${esc(tr('Ukuran target'))}: <b>${tw}×${th}px</b> (${esc(tr('akan masuk ke Layer Baru'))})</div>`}
+
+        <div class="px-f-2">
+          <div class="px-f">
+            <label>${esc(tr('Palet Warna'))}</label>
+            <select class="px-in" id="px-pix-pal">
+              ${proyekAktif ? `<option value="proyek"${pixOpsi.palet === 'proyek' ? ' selected' : ''}>${esc(tr('Palet Aktif Proyek'))}</option>` : ''}
+              <option value="auto8"${pixOpsi.palet === 'auto8' ? ' selected' : ''}>${esc(tr('Otomatis 8 Warna'))}</option>
+              <option value="auto16"${pixOpsi.palet === 'auto16' ? ' selected' : ''}>${esc(tr('Otomatis 16 Warna'))}</option>
+              <option value="auto32"${pixOpsi.palet === 'auto32' ? ' selected' : ''}>${esc(tr('Otomatis 32 Warna'))}</option>
+              ${PALET_KURASI.map(pl => `<option value="${esc(pl.id)}"${pixOpsi.palet === pl.id ? ' selected' : ''}>${esc(pl.nama)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="px-f">
+            <label>${esc(tr('Dithering'))}</label>
+            <select class="px-in" id="px-pix-dith">
+              <option value="none"${pixOpsi.dither === 'none' ? ' selected' : ''}>${esc(tr('Tanpa Dither'))}</option>
+              <option value="bayer4"${pixOpsi.dither === 'bayer4' ? ' selected' : ''}>Bayer 4×4</option>
+              <option value="floyd"${pixOpsi.dither === 'floyd' ? ' selected' : ''}>Floyd-Steinberg</option>
+            </select>
+          </div>
+        </div>
+
         <div class="px-f">
-          <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
-            <input type="checkbox" id="px-exp-latar">
-            <span>${esc(tr('Pakai latar belakang warna solid'))}</span>
-            <input type="color" id="px-exp-warna" value="#1a1c2c" style="margin-left:auto">
-          </label>
+          <div class="px-seg" style="width:fit-content">
+            <button type="button" class="${pixOpsi.fit === 'contain' ? 'on' : ''}" data-px-pix-fit="contain">${esc(tr('Muat Utuh'))}</button>
+            <button type="button" class="${pixOpsi.fit === 'cover' ? 'on' : ''}" data-px-pix-fit="cover">${esc(tr('Penuhi Kanvas'))}</button>
+          </div>
         </div>
+
+        <div class="px-f">
+          <label class="px-sl-row"><span>${esc(tr('Kontras'))}</span><input type="range" id="px-pix-kon" min="-40" max="60" value="${pixOpsi.kontras}"><b id="px-pix-kon-v">${pixOpsi.kontras}</b></label>
+          <label class="px-sl-row"><span>${esc(tr('Saturasi'))}</span><input type="range" id="px-pix-sat" min="-60" max="80" value="${pixOpsi.saturasi}"><b id="px-pix-sat-v">${pixOpsi.saturasi}</b></label>
+        </div>
+
         <div class="px-modal-foot">
-          <button type="button" class="px-btn-sec" data-px-simpan-catatan>${pxIco('i-note')} ${esc(tr('Sisip ke Catatan'))}</button>
-          <button type="button" class="px-btn-pri" data-px-unduh-png>${pxIco('i-dl')} ${esc(tr('Unduh PNG'))}</button>
+          <button type="button" class="px-btn-sec" data-px-modal-tutup>${esc(tr('Batal'))}</button>
+          <button type="button" class="px-btn-pri" data-px-pix-ok ${pixSumber ? '' : 'disabled'}>
+            ${pxIco('i-check2')} ${esc(proyekAktif ? tr('Sisip ke Layer Baru') : tr('Buat Kanvas Piksel'))}
+          </button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  /* ── Fase 5: Modal Ekspor Industri (PNG, GIF Animasi, Sprite Sheet + JSON, ZIP, .harapx + Ekosistem Hara) ── */
+  if (modalAktif === 'ekspor' && proyekAktif) {
+    const p = proyekAktif;
+    const tags = Array.isArray(p.tags) ? p.tags : [];
+    const skalaDefault = tabEksporAktif === 'gif' || tabEksporAktif === 'sheet' ? 4 : 8;
+    return `<div class="px-modal-bg" data-px-modal-tutup>
+      <div class="px-modal" role="dialog" aria-modal="true">
+        <div class="px-modal-h">
+          <h3>${pxIco('i-dl')} ${esc(tr('Ekspor Industri & Ekosistem'))}</h3>
+          <button type="button" class="px-ib" data-px-modal-tutup>${pxIco('i-x')}</button>
+        </div>
+
+        <div class="px-dock-tabs">
+          <button type="button" class="px-dock-tab${tabEksporAktif === 'png' ? ' on' : ''}" data-px-exp-tab="png">PNG</button>
+          <button type="button" class="px-dock-tab${tabEksporAktif === 'gif' ? ' on' : ''}" data-px-exp-tab="gif">GIF</button>
+          <button type="button" class="px-dock-tab${tabEksporAktif === 'sheet' ? ' on' : ''}" data-px-exp-tab="sheet">Sheet</button>
+          <button type="button" class="px-dock-tab${tabEksporAktif === 'arsip' ? ' on' : ''}" data-px-exp-tab="arsip">ZIP / .harapx</button>
+        </div>
+
+        ${tabEksporAktif !== 'arsip' ? `
+          <div class="px-f">
+            <label>${esc(tr('Skala perbesaran (tanpa blur)'))}</label>
+            <div class="px-quick-row">
+              ${[1, 2, 4, 8, 16].map(s => `<button type="button" class="px-opt-pill${s === skalaDefault ? ' on' : ''}" data-px-exp-sc="${s}">${s}× (${p.lebar * s}×${p.tinggi * s})</button>`).join('')}
+            </div>
+            <input type="hidden" id="px-exp-skala" value="${skalaDefault}">
+          </div>
+          <div class="px-f">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+              <input type="checkbox" id="px-exp-latar">
+              <span>${esc(tr('Pakai latar belakang warna solid'))}</span>
+              <input type="color" id="px-exp-warna" value="#1a1c2c" style="margin-left:auto">
+            </label>
+          </div>
+        ` : `<input type="hidden" id="px-exp-skala" value="4">`}
+
+        ${tabEksporAktif === 'gif' ? `
+          <div class="px-f">
+            <label>${esc(tr('Rentang Frame Animasi'))} (${p.frame.length}F)</label>
+            <select class="px-in" id="px-gif-tag">
+              <option value="">${esc(tr('Semua Frame'))} (1–${p.frame.length})</option>
+              ${tags.map(tg => `<option value="${esc(tg.id)}">${esc(tg.nama)} (${tg.dari + 1}–${tg.ke + 1})</option>`).join('')}
+            </select>
+          </div>
+          <div class="px-modal-foot">
+            <button type="button" class="px-btn-pri" data-px-unduh-gif>${pxIco('i-dl')} ${esc(tr('Unduh GIF Animasi'))}</button>
+          </div>
+        ` : ''}
+
+        ${tabEksporAktif === 'sheet' ? `
+          <div class="px-f-2">
+            <div class="px-f">
+              <label>${esc(tr('Tata Letak'))}</label>
+              <select class="px-in" id="px-sh-tata">
+                <option value="horizontal">${esc(tr('Horizontal (Strip)'))}</option>
+                <option value="vertical">${esc(tr('Vertikal'))}</option>
+                <option value="grid">${esc(tr('Grid Ringkas'))}</option>
+              </select>
+            </div>
+            <div class="px-f">
+              <label>${esc(tr('Jarak / Padding (px)'))}</label>
+              <input type="number" class="px-in" id="px-sh-pad" min="0" max="16" value="0">
+            </div>
+          </div>
+          <div class="px-tr-sub">${esc(tr('JSON Atlas kompatibel dengan Godot, Unity, Phaser, & Aseprite.'))}</div>
+          <div class="px-modal-foot">
+            <button type="button" class="px-btn-sec" data-px-unduh-atlas>${pxIco('i-dl')} JSON</button>
+            <button type="button" class="px-btn-pri" data-px-unduh-sheet>${pxIco('i-dl')} ${esc(tr('Unduh PNG + JSON'))}</button>
+          </div>
+        ` : ''}
+
+        ${tabEksporAktif === 'arsip' ? `
+          <div class="px-f">
+            <label>${esc(tr('Arsip Frame & Berkas Proyek'))}</label>
+            <div class="px-tr-grid">
+              <button type="button" class="px-opt-pill" data-px-unduh-zip>${pxIco('i-dl')} ${esc(tr('ZIP Per-Frame'))}</button>
+              <button type="button" class="px-opt-pill" data-px-unduh-harapx>${pxIco('i-dl')} ${esc(tr('Proyek .harapx'))}</button>
+            </div>
+          </div>
+          <div class="px-tr-sub">${esc(tr('Berkas .harapx menyimpan seluruh Layer, Blend Mode, Timeline, Linked Cel, & Frame Tags.'))}</div>
+        ` : ''}
+
+        ${tabEksporAktif === 'png' ? `
+          <div class="px-modal-foot">
+            <button type="button" class="px-btn-pri" data-px-unduh-png>${pxIco('i-dl')} ${esc(tr('Unduh PNG'))}</button>
+          </div>
+        ` : ''}
+
+        <div class="px-eco-bar">
+          <span>${esc(tr('Ekosistem Hara'))}</span>
+          <div class="px-tr-grid">
+            <button type="button" class="px-btn-sec" data-px-simpan-catatan>${pxIco('i-note')} ${esc(tr('Sisip ke Catatan'))}</button>
+            <button type="button" class="px-btn-sec" data-px-ke-studio-foto>${pxIco('i-foto')} ${esc(tr('Edit di Studio Foto'))}</button>
+          </div>
         </div>
       </div>
     </div>`;
   }
   return '';
+}
+
+function ambilPaletPixelate() {
+  if (pixOpsi.palet === 'auto8') return { paletHex: null, jumlahWarna: 8 };
+  if (pixOpsi.palet === 'auto16') return { paletHex: null, jumlahWarna: 16 };
+  if (pixOpsi.palet === 'auto32') return { paletHex: null, jumlahWarna: 32 };
+  if (pixOpsi.palet === 'proyek' && proyekAktif) {
+    const kustom = proyekAktif.paletKustom;
+    if (Array.isArray(kustom) && kustom.length >= 2) return { paletHex: kustom, jumlahWarna: kustom.length };
+    return { paletHex: cariPalet(proyekAktif.paletId).warna, jumlahWarna: 16 };
+  }
+  const pl = PALET_KURASI.find(x => x.id === pixOpsi.palet);
+  return pl ? { paletHex: pl.warna, jumlahWarna: pl.warna.length } : { paletHex: null, jumlahWarna: 16 };
+}
+
+function renderPratinjauPixelate() {
+  const cv = document.getElementById('px-pix-prev');
+  if (!cv || !pixSumber) return;
+  const tw = proyekAktif ? proyekAktif.lebar : Math.max(8, Math.min(256, pixOpsi.lebar || 48));
+  const th = proyekAktif ? proyekAktif.tinggi : Math.max(8, Math.min(256, pixOpsi.tinggi || 48));
+  const { paletHex, jumlahWarna } = ambilPaletPixelate();
+  const buf = pixelateRgbaKeBuffer(pixSumber.data, pixSumber.w, pixSumber.h, tw, th, {
+    paletHex,
+    jumlahWarna,
+    dither: pixOpsi.dither,
+    fit: pixOpsi.fit,
+    kontras: pixOpsi.kontras,
+    saturasi: pixOpsi.saturasi,
+  });
+  cv.width = tw;
+  cv.height = th;
+  const c = cv.getContext('2d');
+  const id = c.createImageData(tw, th);
+  new Uint32Array(id.data.buffer).set(buf);
+  c.putImageData(id, 0, 0);
 }
 
 function segarkanDockDom() {
@@ -831,6 +1037,7 @@ function segarkanModalDom() {
   if (!root || !modalAktif) return;
   root.querySelector('.px-modal-bg')?.remove();
   root.insertAdjacentHTML('beforeend', renderModalHtml());
+  if (modalAktif === 'pixelate' && pixSumber) renderPratinjauPixelate();
 }
 
 function tutupModalAktif() {
@@ -1296,7 +1503,14 @@ export function pasangEventPiksel() {
       return;
     }
 
-    /* Skala ekspor */
+    /* Skala & Tab Ekspor Fase 5 */
+    const expTab = e.target.closest('[data-px-exp-tab]');
+    if (expTab) {
+      tabEksporAktif = expTab.dataset.pxExpTab;
+      segarkanModalDom();
+      return;
+    }
+
     const expSc = e.target.closest('[data-px-exp-sc]');
     if (expSc) {
       const inp = document.getElementById('px-exp-skala');
@@ -1305,28 +1519,177 @@ export function pasangEventPiksel() {
       return;
     }
 
+    const namaSlug = () => (proyekAktif?.nama || 'pixel').toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'pixel';
+
     if (e.target.closest('[data-px-unduh-png]') && proyekAktif) {
+      pemutar.berhenti();
       kontrolKanvas?.komitFloating({ pertahankanSeleksi: false });
       const skala = Number(document.getElementById('px-exp-skala')?.value) || 8;
       const pakaiLatar = !!document.getElementById('px-exp-latar')?.checked;
       const latarHex = pakaiLatar ? (document.getElementById('px-exp-warna')?.value || '#1a1c2c') : null;
       const cv = renderKeKanvas(proyekAktif, { skala, latarHex });
-      const url = cv.toDataURL('image/png');
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${proyekAktif.nama.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'pixel'}-${skala}x.png`;
-      a.click();
+      const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+      await simpanBerkasPerangkat(`${namaSlug()}-${skala}x.png`, blob, 'image/png');
       tutupModalAktif();
-      toast(tr('PNG tajam berhasil diunduh'));
+      toast(tr('PNG tajam berhasil disimpan'));
+      return;
+    }
+
+    if (e.target.closest('[data-px-unduh-gif]') && proyekAktif) {
+      pemutar.berhenti();
+      kontrolKanvas?.komitFloating({ pertahankanSeleksi: false });
+      const skala = Number(document.getElementById('px-exp-skala')?.value) || 4;
+      const pakaiLatar = !!document.getElementById('px-exp-latar')?.checked;
+      const latarHex = pakaiLatar ? (document.getElementById('px-exp-warna')?.value || '#1a1c2c') : null;
+      const tagId = document.getElementById('px-gif-tag')?.value || '';
+      const bytes = encodeGifAnimasi(proyekAktif, { skala, latarHex, tagId });
+      await simpanBerkasPerangkat(`${namaSlug()}-${skala}x.gif`, bytes, 'image/gif');
+      tutupModalAktif();
+      toast(tr('GIF Animasi berhasil disimpan'));
+      return;
+    }
+
+    if ((e.target.closest('[data-px-unduh-sheet]') || e.target.closest('[data-px-unduh-atlas]')) && proyekAktif) {
+      pemutar.berhenti();
+      kontrolKanvas?.komitFloating({ pertahankanSeleksi: false });
+      const hanyaJson = !!e.target.closest('[data-px-unduh-atlas]');
+      const skala = Number(document.getElementById('px-exp-skala')?.value) || 4;
+      const pakaiLatar = !!document.getElementById('px-exp-latar')?.checked;
+      const latarHex = pakaiLatar ? (document.getElementById('px-exp-warna')?.value || '#1a1c2c') : null;
+      const tata = document.getElementById('px-sh-tata')?.value || 'horizontal';
+      const padding = Number(document.getElementById('px-sh-pad')?.value) || 0;
+      const namaPng = `${namaSlug()}-sheet.png`;
+      const sheet = buatSpriteSheet(proyekAktif, { tata, skala, padding, latarHex, namaGambar: namaPng });
+      if (!hanyaJson) {
+        const cv = spriteSheetKeKanvas(sheet);
+        const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+        await simpanBerkasPerangkat(namaPng, blob, 'image/png');
+      }
+      await simpanBerkasPerangkat(`${namaSlug()}-sheet.json`, JSON.stringify(sheet.json, null, 2), 'application/json');
+      tutupModalAktif();
+      toast(hanyaJson ? tr('JSON Atlas berhasil disimpan') : tr('Sprite Sheet PNG + JSON berhasil disimpan'));
+      return;
+    }
+
+    if (e.target.closest('[data-px-unduh-zip]') && proyekAktif) {
+      pemutar.berhenti();
+      kontrolKanvas?.komitFloating({ pertahankanSeleksi: false });
+      const zipBytes = await eksporZipPerFrame(proyekAktif, { skala: 4 });
+      await simpanBerkasPerangkat(`${namaSlug()}-frames.zip`, zipBytes, 'application/zip');
+      tutupModalAktif();
+      toast(tr('ZIP per-frame berhasil disimpan'));
+      return;
+    }
+
+    if (e.target.closest('[data-px-unduh-harapx]') && proyekAktif) {
+      pemutar.berhenti();
+      kontrolKanvas?.komitFloating({ pertahankanSeleksi: false });
+      const teks = serialisasiHarapx(proyekAktif);
+      await simpanBerkasPerangkat(`${namaSlug()}.harapx`, teks, 'application/json');
+      tutupModalAktif();
+      toast(tr('Berkas proyek .harapx disimpan'));
+      return;
+    }
+
+    /* Ekosistem Hara: Kirim karya ke Studio Foto */
+    if (e.target.closest('[data-px-ke-studio-foto]') && proyekAktif) {
+      pemutar.berhenti();
+      kontrolKanvas?.komitFloating({ pertahankanSeleksi: false });
+      const skala = Math.max(4, Number(document.getElementById('px-exp-skala')?.value) || 8);
+      const pakaiLatar = !!document.getElementById('px-exp-latar')?.checked;
+      const latarHex = pakaiLatar ? (document.getElementById('px-exp-warna')?.value || '#1a1c2c') : null;
+      const cv = renderKeKanvas(proyekAktif, { skala, latarHex });
+      const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+      const namaBerkas = `${namaSlug()}-${skala}x.png`;
+      await simpanProyek(proyekAktif);
+      modalAktif = null;
+      sinkronKelasBody(false);
+      const { bukaBlobKeStudio } = await import('../foto/layar.js?v=20261213102240');
+      go('foto');
+      await bukaBlobKeStudio(blob, { nama: namaBerkas });
+      toast(tr('Dibuka di Studio Foto Hara'));
+      return;
+    }
+
+    /* Ekosistem Hara: Soundtrack Musik Hara (Putar/Jeda tanpa meninggalkan kanvas!) */
+    if (e.target.closest('[data-px-soundtrack]')) {
+      try {
+        const M = await import('../musik/mesin.js?v=20261213102240');
+        const st = typeof M.status === 'function' ? M.status() : null;
+        if (st && st.lagu && typeof M.toggle === 'function') {
+          M.toggle();
+          toast(st.main ? tr('Soundtrack dijeda') : `${tr('Memutar')}: ${st.lagu.judul || tr('Musik Hara')}`);
+        } else {
+          toast(tr('Pilih lagu di Musik Hara untuk soundtrack'));
+          go('musik');
+        }
+      } catch {
+        go('musik');
+      }
+      return;
+    }
+
+    /* ── Fase 5: Event Modal Pixelate Foto ── */
+    const pixFit = e.target.closest('[data-px-pix-fit]');
+    if (pixFit) {
+      pixOpsi.fit = pixFit.dataset.pxPixFit;
+      root.querySelectorAll('[data-px-pix-fit]').forEach(b => b.classList.toggle('on', b === pixFit));
+      renderPratinjauPixelate();
+      return;
+    }
+
+    if (e.target.closest('[data-px-pix-ok]') && pixSumber) {
+      const tw = proyekAktif ? proyekAktif.lebar : Math.max(8, Math.min(256, pixOpsi.lebar || 48));
+      const th = proyekAktif ? proyekAktif.tinggi : Math.max(8, Math.min(256, pixOpsi.tinggi || 48));
+      const { paletHex, jumlahWarna } = ambilPaletPixelate();
+      const buf = pixelateRgbaKeBuffer(pixSumber.data, pixSumber.w, pixSumber.h, tw, th, {
+        paletHex,
+        jumlahWarna,
+        dither: pixOpsi.dither,
+        fit: pixOpsi.fit,
+        kontras: pixOpsi.kontras,
+        saturasi: pixOpsi.saturasi,
+      });
+
+      if (proyekAktif) {
+        jalankanAksiStruktur(p => {
+          const lBaru = tambahLayer(p, `Pixelate`);
+          if (!lBaru) return false;
+          const fr = p.frame[p.frameAktif] || p.frame[0];
+          p.cels[kunciCel(lBaru.id, fr.id)] = buf;
+          return true;
+        });
+        tutupModalAktif();
+        toast(tr('Foto berhasil dikonversi ke Layer Baru'));
+      } else {
+        const palId = PALET_KURASI.some(x => x.id === pixOpsi.palet) ? pixOpsi.palet : 'endesga32';
+        const p = buatProyekBaru({ nama: pixSumber.nama.replace(/\.[^.]+$/, '') || tr('Foto Piksel'), lebar: tw, tinggi: th, paletId: palId });
+        p.cels[kunciCel(p.layer[0].id, p.frame[0].id)] = buf;
+        await simpanProyek(p);
+        proyekAktif = p;
+        riwayat.kosongkan();
+        modalAktif = null;
+        renderRoot();
+        toast(tr('Foto berhasil dikonversi menjadi Karya Piksel'));
+      }
       return;
     }
 
     if (e.target.closest('[data-px-simpan-catatan]') && proyekAktif) {
+      pemutar.berhenti();
       kontrolKanvas?.komitFloating({ pertahankanSeleksi: false });
       const skala = Number(document.getElementById('px-exp-skala')?.value) || 8;
       const pakaiLatar = !!document.getElementById('px-exp-latar')?.checked;
       const latarHex = pakaiLatar ? (document.getElementById('px-exp-warna')?.value || '#1a1c2c') : null;
-      const dataUrl = renderKeKanvas(proyekAktif, { skala, latarHex }).toDataURL('image/png');
+      let dataUrl = '';
+      if (tabEksporAktif === 'gif' && proyekAktif.frame.length > 1) {
+        const bytes = encodeGifAnimasi(proyekAktif, { skala: Math.min(8, skala), latarHex });
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        dataUrl = `data:image/gif;base64,${btoa(bin)}`;
+      } else {
+        dataUrl = renderKeKanvas(proyekAktif, { skala, latarHex }).toDataURL('image/png');
+      }
       const n = makeNote({
         title: `${tr('Studio Piksel')}: ${proyekAktif.nama}`,
         tags: ['pixel-art'],
@@ -1565,13 +1928,7 @@ export function pasangEventPiksel() {
         ? proyekAktif.paletKustom
         : (PALET_KURASI.find(x => x.id === proyekAktif.paletId)?.warna || []);
       const teks = buatTeksGpl(proyekAktif.nama, list);
-      const blob = new Blob([teks], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${proyekAktif.nama.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'palet'}.gpl`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await simpanBerkasPerangkat(`${proyekAktif.nama.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'palet'}.gpl`, teks, 'text/plain;charset=utf-8');
       toast(tr('Palet .gpl diekspor'));
     }
   });
@@ -1635,6 +1992,12 @@ export function pasangEventPiksel() {
     if (e.target.id === 'px-hsb-h') { const v = document.getElementById('px-hsb-hv'); if (v) v.textContent = `${e.target.value}°`; return; }
     if (e.target.id === 'px-hsb-s') { const v = document.getElementById('px-hsb-sv'); if (v) v.textContent = `${e.target.value}%`; return; }
     if (e.target.id === 'px-hsb-b') { const v = document.getElementById('px-hsb-bv'); if (v) v.textContent = `${e.target.value}%`; return; }
+
+    /* Slider Fase 5: Pixelate Foto */
+    if (e.target.id === 'px-pix-kon') { pixOpsi.kontras = Number(e.target.value) || 0; const v = document.getElementById('px-pix-kon-v'); if (v) v.textContent = String(pixOpsi.kontras); renderPratinjauPixelate(); return; }
+    if (e.target.id === 'px-pix-sat') { pixOpsi.saturasi = Number(e.target.value) || 0; const v = document.getElementById('px-pix-sat-v'); if (v) v.textContent = String(pixOpsi.saturasi); renderPratinjauPixelate(); return; }
+    if (e.target.id === 'px-pix-w') { pixOpsi.lebar = Number(e.target.value) || 48; renderPratinjauPixelate(); return; }
+    if (e.target.id === 'px-pix-h') { pixOpsi.tinggi = Number(e.target.value) || 48; renderPratinjauPixelate(); return; }
 
     /* Slider Fase 4: Onion Skinning & Durasi Frame */
     if (e.target.id === 'px-on-seb') { opsi.onionSebelum = Number(e.target.value) || 0; const v = document.getElementById('px-on-seb-v'); if (v) v.textContent = String(opsi.onionSebelum); kontrolKanvas?.segarkan(); return; }
@@ -1725,6 +2088,41 @@ export function pasangEventPiksel() {
   document.addEventListener('change', async e => {
     const root = document.getElementById('px-root');
     if (!root || !root.contains(e.target)) return;
+
+    if (e.target.matches('[data-px-impor-harapx]')) {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      try {
+        const p = deserialisasiHarapx(await f.text());
+        await simpanProyek(p);
+        daftarCache = await daftarProyek();
+        proyekAktif = p;
+        riwayat.kosongkan();
+        modalAktif = null;
+        renderRoot();
+        toast(`${tr('Proyek diimpor')}: ${p.nama}`);
+      } catch {
+        toast(tr('Berkas .harapx tidak valid'));
+      }
+      return;
+    }
+    if (e.target.matches('[data-px-pix-file]')) {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const url = URL.createObjectURL(f);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const rgba = gambarKeRgba(img);
+        pixSumber = { ...rgba, nama: f.name || 'foto.png' };
+        segarkanModalDom();
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); toast(tr('Gagal membaca foto')); };
+      img.src = url;
+      return;
+    }
+    if (e.target.id === 'px-pix-pal') { pixOpsi.palet = e.target.value; renderPratinjauPixelate(); return; }
+    if (e.target.id === 'px-pix-dith') { pixOpsi.dither = e.target.value; renderPratinjauPixelate(); return; }
 
     if (e.target.matches('[data-px-tl-mode]')) {
       opsi.modePutar = e.target.value;
