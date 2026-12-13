@@ -35,11 +35,11 @@ Studio Pixel Art offline-first bergaya modern khas Hara (*Zen Canvas First*) yan
 
 ---
 
-## Fase 4 — Timeline Animasi & Cel Matrix *(Direncanakan)*
+## Fase 4 — Timeline Animasi & Cel Matrix *(Selesai)*
 
-- Timeline **Frame × Layer** lengkap: tambah/duplikat/hapus frame, durasi per frame (ms), *linked cel*, & **Frame Tags** (`idle`, `walk`, `attack`).
-- **Onion Skinning** berwarna (sebelum/sesudah, jumlah frame, & transparansi).
-- Pemutar animasi real-time (Play/Pause, FPS, Loop / Ping-Pong / Reverse).
+- [x] `P4.1` **Timeline Frame × Layer Lengkap**: tambah, duplikat, hapus, susun ulang frame, durasi unik per frame (ms) & atur FPS massal (6–24 FPS), **Linked Cel** (tautkan/lepas cel berbagi buffer live + re-anchor aman saat hapus frame), & **Frame Tags** (`idle`, `walk`, `attack` berwarna yang otomatis menyesuaikan rentang saat tambah/hapus frame) (`docs/pixel/animasi.js`, `docs/pixel/panel-timeline.js`).
+- [x] `P4.2` **Onion Skinning Berwarna**: bayangan frame sebelum (merah/magenta) & sesudah (biru/cyan), pengaturan jumlah frame (0–3), peluruhan opasitas (10–75%), posisi di bawah/di atas, loop wrap, & otomatis tersembunyi saat animasi diputar (`docs/pixel/animasi.js`, `docs/pixel/kanvas-view.js`).
+- [x] `P4.3` **Pemutar Animasi Real-Time & Structural Undo**: pemutar presisi berbasis `requestAnimationFrame` delta-time mendukung **Loop**, **Ping-Pong**, **Reverse (Mundur)**, filter putar berdasarkan **Frame Tag**, persistensi IndexedDB kompatibel mundur Fase 1–3, & Undo/Redo struktural penuh (`docs/pixel/animasi.js`, `docs/pixel/layar.js`).
 
 ---
 

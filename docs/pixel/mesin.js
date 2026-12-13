@@ -2,7 +2,7 @@
    Algoritma Gambar Presisi Piksel (Bresenham, Pixel-Perfect L-Corner Removal, Elips,
    Poligon, Scanline Flood Fill Contiguous/Global, Color Replacer), & Undo/Redo berbasis Diff. */
 
-import { rgbaKeU32, u32KeRgba, hexKeU32 } from './warna.js?v=20261213094515';
+import { rgbaKeU32, u32KeRgba, hexKeU32 } from './warna.js?v=20261213100232';
 
 export const BATAS_UKURAN = { min: 4, max: 512 };
 export const BATAS_RIWAYAT = 120;
@@ -41,6 +41,19 @@ export const PRESET_KANVAS = [
 
 export const kunciCel = (layerId, frameId) => `${layerId}:${frameId}`;
 
+/** Resolve kunci cel dengan menghormati Linked Cel (`proyek.celLinks`) — anti siklus. */
+export function resolveKunciCel(proyek, layerId, frameId) {
+  let k = kunciCel(layerId, frameId);
+  const links = proyek?.celLinks;
+  if (!links) return k;
+  let langkah = 0;
+  while (links[k] && langkah < 16) {
+    k = links[k];
+    langkah++;
+  }
+  return k;
+}
+
 /** Buat proyek pixel art baru dengan model siap Multi-Layer & Multi-Frame (Fase 2–4). */
 export function buatProyekBaru({
   id = null,
@@ -68,11 +81,13 @@ export function buatProyekBaru({
     frameAktif: 0,
     layer: [normalisasiLayer({ id: layerId, nama: 'Layer 1' }, 0)],
     frame: [{ id: frameId, durasi: 120 }],
+    tags: [],
+    celLinks: {},
     cels: { [kunciCel(layerId, frameId)]: new Uint32Array(w * h) },
   };
 }
 
-/** Snapshot penuh struktur proyek untuk Undo/Redo operasi Layer & Transformasi Kanvas. */
+/** Snapshot penuh struktur proyek untuk Undo/Redo operasi Layer, Timeline, & Transformasi Kanvas. */
 export function buatSnapshotStruktur(proyek) {
   const cels = {};
   for (const [k, v] of Object.entries(proyek.cels || {})) {
@@ -85,6 +100,8 @@ export function buatSnapshotStruktur(proyek) {
     frameAktif: proyek.frameAktif,
     layer: proyek.layer.map(l => ({ ...l })),
     frame: proyek.frame.map(f => ({ ...f })),
+    tags: Array.isArray(proyek.tags) ? proyek.tags.map(t => ({ ...t })) : [],
+    celLinks: proyek.celLinks ? { ...proyek.celLinks } : {},
     cels,
   };
 }
@@ -96,6 +113,8 @@ function pulihkanSnapshotStruktur(proyek, snap) {
   proyek.frameAktif = Math.min(snap.frame.length - 1, Math.max(0, snap.frameAktif || 0));
   proyek.layer = snap.layer.map((l, i) => normalisasiLayer(l, i));
   proyek.frame = snap.frame.map(f => ({ ...f }));
+  proyek.tags = Array.isArray(snap.tags) ? snap.tags.map(t => ({ ...t })) : [];
+  proyek.celLinks = snap.celLinks ? { ...snap.celLinks } : {};
   const cels = {};
   for (const [k, v] of Object.entries(snap.cels || {})) {
     if (v instanceof Uint32Array) cels[k] = v.slice();
@@ -132,7 +151,11 @@ export function hapusLayer(proyek, idx = proyek.layerAktif) {
   if (!proyek || proyek.layer.length <= 1) return false;
   if (idx < 0 || idx >= proyek.layer.length) return false;
   const [buang] = proyek.layer.splice(idx, 1);
-  for (const f of proyek.frame) delete proyek.cels[kunciCel(buang.id, f.id)];
+  for (const f of proyek.frame) {
+    const k = kunciCel(buang.id, f.id);
+    delete proyek.cels[k];
+    if (proyek.celLinks) delete proyek.celLinks[k];
+  }
   if (proyek.layer[0]) proyek.layer[0].clipping = false;
   proyek.layerAktif = Math.max(0, Math.min(proyek.layer.length - 1, idx > 0 ? idx - 1 : 0));
   proyek.diubah = Date.now();
@@ -149,7 +172,7 @@ export function duplikatLayer(proyek, idx = proyek.layerAktif) {
   proyek.layer.splice(idx + 1, 0, salinan);
   const len = proyek.lebar * proyek.tinggi;
   for (const f of proyek.frame) {
-    const src = proyek.cels[kunciCel(asal.id, f.id)];
+    const src = proyek.cels[resolveKunciCel(proyek, asal.id, f.id)];
     proyek.cels[kunciCel(id, f.id)] = src instanceof Uint32Array ? src.slice() : new Uint32Array(len);
   }
   proyek.layerAktif = idx + 1;
@@ -178,11 +201,19 @@ export function gabungKeBawah(proyek, idx = proyek.layerAktif) {
   const op = Math.max(0, Math.min(1, atas.opacity ?? 1));
 
   for (const f of proyek.frame) {
-    const kBawah = kunciCel(bawah.id, f.id);
-    const kAtas = kunciCel(atas.id, f.id);
-    if (!(proyek.cels[kBawah] instanceof Uint32Array)) proyek.cels[kBawah] = new Uint32Array(len);
-    const dst = proyek.cels[kBawah];
-    const srcBuf = proyek.cels[kAtas];
+    const kBawahAsli = kunciCel(bawah.id, f.id);
+    const kBawahRes = resolveKunciCel(proyek, bawah.id, f.id);
+    const kAtasAsli = kunciCel(atas.id, f.id);
+    const kAtasRes = resolveKunciCel(proyek, atas.id, f.id);
+    /* Jika cel bawah tertaut, lepaskan tautan dulu agar merge tidak merusak frame lain */
+    if (kBawahRes !== kBawahAsli && proyek.celLinks) {
+      const asalB = proyek.cels[kBawahRes];
+      proyek.cels[kBawahAsli] = asalB instanceof Uint32Array ? asalB.slice() : new Uint32Array(len);
+      delete proyek.celLinks[kBawahAsli];
+    }
+    if (!(proyek.cels[kBawahAsli] instanceof Uint32Array)) proyek.cels[kBawahAsli] = new Uint32Array(len);
+    const dst = proyek.cels[kBawahAsli];
+    const srcBuf = proyek.cels[kAtasRes];
     if (srcBuf && atas.tampil && op > 0) {
       for (let i = 0; i < len; i++) {
         let src = srcBuf[i];
@@ -199,7 +230,8 @@ export function gabungKeBawah(proyek, idx = proyek.layerAktif) {
         dst[i] = gabungPikselMode(dst[i], src, atas.blend || 'normal');
       }
     }
-    delete proyek.cels[kAtas];
+    delete proyek.cels[kAtasAsli];
+    if (proyek.celLinks) delete proyek.celLinks[kAtasAsli];
   }
   proyek.layer.splice(idx, 1);
   proyek.layerAktif = idx - 1;
@@ -207,11 +239,11 @@ export function gabungKeBawah(proyek, idx = proyek.layerAktif) {
   return true;
 }
 
-/** Ambil (atau inisialisasi) buffer Uint32Array cel aktif. */
+/** Ambil (atau inisialisasi) buffer Uint32Array cel aktif (menghormati Linked Cel!). */
 export function ambilCelAktif(proyek) {
   const l = proyek.layer[proyek.layerAktif] || proyek.layer[0];
   const f = proyek.frame[proyek.frameAktif] || proyek.frame[0];
-  const k = kunciCel(l.id, f.id);
+  const k = resolveKunciCel(proyek, l.id, f.id);
   if (!(proyek.cels[k] instanceof Uint32Array) || proyek.cels[k].length !== proyek.lebar * proyek.tinggi) {
     proyek.cels[k] = new Uint32Array(proyek.lebar * proyek.tinggi);
   }
@@ -643,7 +675,7 @@ export function komposisiFrame(proyek, frameIdx = proyek.frameAktif, { sisipFloa
   for (let li = 0; li < proyek.layer.length; li++) {
     const l = proyek.layer[li];
     const isClip = !!l.clipping && li > 0;
-    const rawBuf = proyek.cels[kunciCel(l.id, frame.id)];
+    const rawBuf = proyek.cels[resolveKunciCel(proyek, l.id, frame.id)];
 
     if (!isClip) {
       baseBuf = l.tampil ? rawBuf : null;
@@ -702,7 +734,7 @@ export function renderThumbLayer(proyek, layerId, frameIdx = proyek.frameAktif) 
   if (typeof document === 'undefined') return '';
   const frame = proyek.frame[frameIdx] || proyek.frame[0];
   if (!frame) return '';
-  const buf = proyek.cels[kunciCel(layerId, frame.id)];
+  const buf = proyek.cels[resolveKunciCel(proyek, layerId, frame.id)];
   if (!buf) return '';
   try {
     const cv = document.createElement('canvas');

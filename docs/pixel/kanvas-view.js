@@ -12,19 +12,20 @@
 import {
   ambilCelAktif, buatPatchDiff, tulisKuas, titikGaris, filterPixelPerfect,
   titikPersegi, titikElips, titikPoligon, floodFill, gantiWarnaCel, komposisiFrame,
-} from './mesin.js?v=20261213094515';
+} from './mesin.js?v=20261213100232';
 import {
   seleksiKotak, seleksiElips, seleksiLasso, seleksiMagicWand, seleksiSemua,
   gabungMask, inversiMask, hitungBboxMask, ekstrakTepiMask,
   salinFragmen, hapusAreaMask, tempelFragmen,
   geserBuffer, balikHorizontal, balikVertikal, putar90, rotSprite, skalaNearest,
-} from './seleksi-transform.js?v=20261213094515';
+} from './seleksi-transform.js?v=20261213100232';
 import {
   hitungTitikSimetri, tulisKuasDither, gambarGradienDither,
   tulisKuasShading, tulisStamp,
   efekAutoOutline, efekDropShadow, efekColorSwap, efekHSB, efekInvert, efekDesaturate,
-} from './artistik.js?v=20261213094515';
-import { u32KeHex } from './warna.js?v=20261213094515';
+} from './artistik.js?v=20261213100232';
+import { daftarFrameOnion, buatBufferOnionTint } from './animasi.js?v=20261213100232';
+import { u32KeHex } from './warna.js?v=20261213100232';
 
 const ALAT_SELEKSI = new Set(['sel-kotak', 'sel-elips', 'sel-lasso', 'sel-wand']);
 
@@ -45,6 +46,9 @@ export function buatKontrolKanvas({
   const offCv = document.createElement('canvas');
   const offCtx = offCv.getContext('2d');
   let imgData = null;
+  const offOnionCv = document.createElement('canvas');
+  const offOnionCtx = offOnionCv.getContext('2d');
+  let onionImgData = null;
 
   /* Transformasi viewport: layarX = panX + px * zoom */
   let zoom = 14;
@@ -268,6 +272,9 @@ export function buatKontrolKanvas({
       offCv.width = p.lebar;
       offCv.height = p.tinggi;
       imgData = offCtx.createImageData(p.lebar, p.tinggi);
+      offOnionCv.width = p.lebar;
+      offOnionCv.height = p.tinggi;
+      onionImgData = offOnionCtx.createImageData(p.lebar, p.tinggi);
       if (seleksiMask && seleksiMask.length !== p.lebar * p.tinggi) aturSeleksiMask(null);
       floating = null;
     }
@@ -1033,9 +1040,30 @@ export function buatKontrolKanvas({
       ctx.restore();
     }
 
+    /* Fase 4: Onion Skinning berwarna (Merah = sebelum, Biru = sesudah; otomatis sembunyi saat memutar!) */
+    const gambarOnion = () => {
+      if (!o.onionAktif || o.sedangPutarAnimasi || !onionImgData || p.frame.length <= 1) return;
+      const list = daftarFrameOnion(p, {
+        jumlahSebelum: o.onionSebelum ?? 2,
+        jumlahSesudah: o.onionSesudah ?? 1,
+        opasitas: (o.onionOpasitas ?? 38) / 100,
+        loop: !!o.onionLoop,
+      });
+      ctx.imageSmoothingEnabled = false;
+      for (const item of list) {
+        const bufO = buatBufferOnionTint(p, item.frameIdx, item.tint, item.opasitas);
+        new Uint32Array(onionImgData.data.buffer).set(bufO);
+        offOnionCtx.putImageData(onionImgData, 0, 0);
+        ctx.drawImage(offOnionCv, panX, panY, cw, ch);
+      }
+    };
+    if (!o.onionDiAtas) gambarOnion();
+
     /* Blit kanvas piksel tajam */
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(offCv, panX, panY, cw, ch);
+
+    if (o.onionDiAtas) gambarOnion();
 
     /* Fase 3: Reference Image Overlay (di atas piksel untuk tracing) */
     if (refImg && o.refTampil && o.refDiAtas) {

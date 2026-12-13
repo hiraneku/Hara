@@ -7,32 +7,38 @@
      Shading Brush (Lighten/Darken + Hue-Shift), Custom Stamp Brush, Efek 1-Ketuk (Auto-Outline, Drop Shadow,
      Color Swap, HSB, Invert, Desaturate), Tiled Mode 3×3 Seamless, Isometric Grid 2:1, & Reference Image Overlay */
 
-import { esc } from '../core/dom.js?v=20261213094515';
-import { toast } from '../core/toast.js?v=20261213094515';
-import { t as tr } from '../core/i18n.js?v=20261213094515';
-import { state as appState, save as saveApp } from '../core/store.js?v=20261213094515';
-import { makeNote, makeBlock, touch } from '../notes/note-model.js?v=20261213094515';
-import { openNote } from '../notes/model.js?v=20261213094515';
+import { esc } from '../core/dom.js?v=20261213100232';
+import { toast } from '../core/toast.js?v=20261213100232';
+import { t as tr } from '../core/i18n.js?v=20261213100232';
+import { state as appState, save as saveApp } from '../core/store.js?v=20261213100232';
+import { makeNote, makeBlock, touch } from '../notes/note-model.js?v=20261213100232';
+import { openNote } from '../notes/model.js?v=20261213100232';
 import {
   PRESET_KANVAS, buatProyekBaru, buatRiwayat, buatSnapshotStruktur, renderKeKanvas,
   tambahLayer, hapusLayer, duplikatLayer, gabungKeBawah, geserUrutanLayer,
-} from './mesin.js?v=20261213094515';
+} from './mesin.js?v=20261213100232';
 import {
   ubahUkuranKanvas, pangkasKanvas, hitungBboxKonten,
-} from './seleksi-transform.js?v=20261213094515';
+} from './seleksi-transform.js?v=20261213100232';
 import {
   MODE_SIMETRI, POLA_DITHER,
-} from './artistik.js?v=20261213094515';
+} from './artistik.js?v=20261213100232';
+import {
+  WARNA_TAG, tambahFrame, duplikatFrame, hapusFrame,
+  aturDurasiFrame, aturFpsSemuaFrame, tautkanCel, lepasTautanCel,
+  tambahTag, hapusTag, buatPemutarAnimasi,
+} from './animasi.js?v=20261213100232';
 import {
   PALET_KURASI, hexKeU32, u32KeHex, u32KeRgba, rgbaKeU32, rgbKeHsv, hsvKeRgb,
   uraiBerkasPalet, buatTeksGpl,
-} from './warna.js?v=20261213094515';
+} from './warna.js?v=20261213100232';
 import {
   daftarProyek, muatProyek, simpanProyek, hapusProyek, duplikatProyek,
-} from './simpan.js?v=20261213094515';
-import { buatKontrolKanvas } from './kanvas-view.js?v=20261213094515';
-import { renderIsiPalet, pasangSeretSv } from './panel-palet.js?v=20261213094515';
-import { renderIsiLayer } from './panel-layer.js?v=20261213094515';
+} from './simpan.js?v=20261213100232';
+import { buatKontrolKanvas } from './kanvas-view.js?v=20261213100232';
+import { renderIsiPalet, pasangSeretSv } from './panel-palet.js?v=20261213100232';
+import { renderIsiLayer } from './panel-layer.js?v=20261213100232';
+import { renderIsiTimeline } from './panel-timeline.js?v=20261213100232';
 
 const pxIco = id => `<svg class="px-ico-sm" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -68,10 +74,11 @@ let proyekAktif = null;
 let kontrolKanvas = null;
 let timerSimpan = 0;
 let daftarCache = [];
-let modalAktif = null; // 'baru' | 'ekspor' | 'transform' | 'kanvas' | 'efek' | 'tampilan' | null
+let modalAktif = null; // 'baru' | 'ekspor' | 'transform' | 'kanvas' | 'efek' | 'tampilan' | 'animasi' | null
 let panelPaletMobileBuka = false;
 let tabDockAktif = 'palet'; // 'palet' | 'layer'
 let jangkarKanvas = 'mc';
+let warnaTagPilihan = WARNA_TAG[0];
 let terpasangGlobal = false;
 let refImgCache = null;
 
@@ -91,8 +98,8 @@ const opsi = {
   modePresisi: false,
   tampilMini: !isLayarKecil(),
   /* Fase 3: Simetri, Dither, Shading, & Mode Viewport */
-  simetri: 'off',       // 'off' | 'h' | 'v' | 'hv' | 'diag' | 'radial'
-  simetriX: null,       // null = otomatis tengah kanvas
+  simetri: 'off',
+  simetriX: null,
   simetriY: null,
   simetriSegmen: 6,
   ditherPola: 'bayer4',
@@ -106,10 +113,68 @@ const opsi = {
   refTampil: true,
   refOpacity: 45,
   refDiAtas: false,
+  /* Fase 4: Timeline Animasi, Onion Skinning, & Pemutar Real-Time */
+  timelineBuka: false,
+  modePutar: 'loop',
+  tagAktifId: '',
+  pakaiFpsGlobal: false,
+  fps: 8,
+  sedangPutarAnimasi: false,
+  onionAktif: false,
+  onionSebelum: 2,
+  onionSesudah: 1,
+  onionOpasitas: 38,
+  onionLoop: false,
+  onionDiAtas: false,
   warnaPrimer: hexKeU32('#41a6f6'),
   warnaSekunder: hexKeU32('#1a1c2c'),
   riwayatWarna: [hexKeU32('#41a6f6'), hexKeU32('#ffcd75'), hexKeU32('#ef7d57'), hexKeU32('#38b764'), hexKeU32('#f4f4f4'), hexKeU32('#1a1c2c')],
 };
+
+const pemutar = buatPemutarAnimasi({
+  getProyek: () => proyekAktif,
+  getOpsiPutar: () => opsi,
+  onFrameUbah: idx => {
+    kontrolKanvas?.segarkan();
+    sorotFrameAktifTimeline(idx);
+    segarkanBadgeFrame();
+  },
+  onStatusUbah: aktif => {
+    opsi.sedangPutarAnimasi = aktif;
+    segarkanTimelineDom();
+    kontrolKanvas?.segarkan();
+  },
+});
+
+function sorotFrameAktifTimeline(idx) {
+  const tl = document.getElementById('px-tl');
+  if (!tl || tl.hidden || !proyekAktif) return;
+  const la = proyekAktif.layerAktif || 0;
+  tl.querySelectorAll('[data-px-tl-f]').forEach(b => b.classList.toggle('on', Number(b.dataset.pxTlF) === idx));
+  tl.querySelectorAll('[data-px-tl-cel]').forEach(b => {
+    const [li, fi] = b.dataset.pxTlCel.split(':').map(Number);
+    b.classList.toggle('col-on', fi === idx);
+    b.classList.toggle('on', fi === idx && li === la);
+  });
+}
+
+function segarkanBadgeFrame() {
+  const b = document.getElementById('px-tl-btn-cnt');
+  if (b && proyekAktif) {
+    const n = proyekAktif.frame?.length || 1;
+    b.textContent = n > 1 ? `${(proyekAktif.frameAktif || 0) + 1}/${n}` : '';
+  }
+}
+
+function segarkanTimelineDom() {
+  const tl = document.getElementById('px-tl');
+  if (!tl || !proyekAktif) return;
+  tl.hidden = !opsi.timelineBuka;
+  if (opsi.timelineBuka) {
+    tl.innerHTML = renderIsiTimeline(proyekAktif, opsi, pemutar.sedangPutar());
+  }
+  segarkanBadgeFrame();
+}
 
 function sinkronKelasBody(aktif) {
   if (typeof document !== 'undefined' && document.body) {
@@ -138,6 +203,7 @@ function jadwalSimpan() {
 /** Jalankan aksi struktural (Layer / Resize / Crop) yang otomatis tercatat di Undo Stack. */
 function jalankanAksiStruktur(fn) {
   if (!proyekAktif) return false;
+  pemutar.berhenti();
   kontrolKanvas?.komitFloating({ pertahankanSeleksi: false });
   const sebelum = buatSnapshotStruktur(proyekAktif);
   const ok = fn(proyekAktif);
@@ -145,6 +211,7 @@ function jalankanAksiStruktur(fn) {
   const sesudah = buatSnapshotStruktur(proyekAktif);
   riwayat.dorongStruktur(sebelum, sesudah);
   segarkanDockDom();
+  segarkanTimelineDom();
   segarkanTombolRiwayat();
   segarkanInfoDimensi();
   kontrolKanvas?.segarkan();
@@ -323,6 +390,9 @@ function renderWorkspaceHtml() {
       <div class="px-sp"></div>
       <button type="button" class="px-ib" data-px-undo id="px-undo" ${riwayat.bisaUndo() ? '' : 'disabled'} title="${esc(tr('Urungkan'))} (Ctrl+Z)">${pxIco('i-undo')}</button>
       <button type="button" class="px-ib" data-px-redo id="px-redo" ${riwayat.bisaRedo() ? '' : 'disabled'} title="${esc(tr('Ulangi'))} (Ctrl+Y)">${pxIco('i-redo')}</button>
+      <button type="button" class="px-ib${opsi.timelineBuka ? ' on' : ''}" data-px-toggle-tl title="${esc(tr('Timeline Animasi & Onion Skinning'))}">
+        ${pxIco('i-play')}<span class="px-tl-cnt" id="px-tl-btn-cnt">${p.frame.length > 1 ? `${(p.frameAktif || 0) + 1}/${p.frame.length}` : ''}</span>
+      </button>
       <button type="button" class="px-ib${tampilanOn ? ' on' : ''}" data-px-modal="tampilan" title="${esc(tr('Simetri, Tiled 3×3, Grid Isometrik, & Referensi'))}">${pxIco('i-grid-canvas')}</button>
       <button type="button" class="px-ib" data-px-modal="efek" title="${esc(tr('Efek 1-Ketuk: Auto-Outline, Drop Shadow, HSB, Invert'))}">${pxIco('i-sparkle')}</button>
       <button type="button" class="px-ib" data-px-modal="transform" title="${esc(tr('Transformasi: Balik, Putar 90°, RotSprite, Skala'))}">${pxIco('i-flip')}</button>
@@ -392,6 +462,11 @@ function renderWorkspaceHtml() {
       <div class="px-drawer-bg" data-px-tutup-pal></div>
       <aside class="px-pal" id="px-pal">${renderDockIsiHtml()}</aside>
     </div>
+
+    <!-- Fase 4: Dock Timeline Animasi & Cel Matrix (Collapsible) -->
+    <section class="px-tl" id="px-tl" ${opsi.timelineBuka ? '' : 'hidden'}>
+      ${opsi.timelineBuka ? renderIsiTimeline(p, opsi, pemutar.sedangPutar()) : ''}
+    </section>
   </div>`;
 }
 
@@ -423,6 +498,72 @@ function renderModalHtml() {
         <div class="px-modal-foot">
           <button type="button" class="px-btn-sec" data-px-modal-tutup>${esc(tr('Batal'))}</button>
           <button type="button" class="px-btn-pri" data-px-buat-ok>${esc(tr('Buat Kanvas'))}</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  /* ── Fase 4: Modal Pengaturan Onion Skinning, FPS Massal, & Frame Tags ── */
+  if (modalAktif === 'animasi' && proyekAktif) {
+    const p = proyekAktif;
+    const maksF = p.frame.length;
+    const tags = Array.isArray(p.tags) ? p.tags : [];
+    return `<div class="px-modal-bg" data-px-modal-tutup>
+      <div class="px-modal" role="dialog" aria-modal="true">
+        <div class="px-modal-h">
+          <h3>${pxIco('i-tag')} ${esc(tr('Onion Skinning & Frame Tags'))}</h3>
+          <button type="button" class="px-ib" data-px-modal-tutup>${pxIco('i-x')}</button>
+        </div>
+
+        <div class="px-f">
+          <div class="px-sec-h">
+            <span>${esc(tr('Onion Skinning'))}</span>
+            <button type="button" class="px-opt-pill${opsi.onionAktif ? ' on' : ''}" data-px-toggle="onionAktif">${opsi.onionAktif ? esc(tr('Aktif')) : esc(tr('Mati'))}</button>
+          </div>
+          <label class="px-sl-row"><span>${esc(tr('Sebelum (Merah)'))}</span><input type="range" id="px-on-seb" min="0" max="3" value="${opsi.onionSebelum}"><b id="px-on-seb-v">${opsi.onionSebelum}</b></label>
+          <label class="px-sl-row"><span>${esc(tr('Sesudah (Biru)'))}</span><input type="range" id="px-on-ses" min="0" max="3" value="${opsi.onionSesudah}"><b id="px-on-ses-v">${opsi.onionSesudah}</b></label>
+          <label class="px-sl-row"><span>${esc(tr('Opasitas'))}</span><input type="range" id="px-on-op" min="10" max="75" value="${opsi.onionOpasitas}"><b id="px-on-op-v">${opsi.onionOpasitas}%</b></label>
+          <div class="px-tr-grid" style="margin-top:4px">
+            <button type="button" class="px-opt-pill${opsi.onionDiAtas ? ' on' : ''}" data-px-toggle="onionDiAtas">${opsi.onionDiAtas ? esc(tr('Di Atas')) : esc(tr('Di Bawah'))}</button>
+            <button type="button" class="px-opt-pill${opsi.onionLoop ? ' on' : ''}" data-px-toggle="onionLoop">${esc(tr('Loop Ujung'))}</button>
+          </div>
+        </div>
+
+        <div class="px-f">
+          <label>${esc(tr('Atur FPS Semua Frame'))}</label>
+          <div class="px-tr-grid-3">
+            ${[6, 8, 10, 12, 16, 24].map(fps => `<button type="button" class="px-opt-pill" data-px-set-fps="${fps}">${fps} FPS</button>`).join('')}
+          </div>
+        </div>
+
+        <div class="px-f">
+          <label>${esc(tr('Frame Tags (idle, walk, attack)'))}</label>
+          ${tags.length ? `<div class="px-tag-list">
+            ${tags.map(tg => `<div class="px-tag-item">
+              <span class="px-tl-tag-dot" style="background:${esc(tg.warna)}"></span>
+              <b>${esc(tg.nama)}</b>
+              <span>F${tg.dari + 1}–F${tg.ke + 1}</span>
+              <button type="button" class="px-ib-xs danger" data-px-tag-hapus="${esc(tg.id)}">${pxIco('i-trash')}</button>
+            </div>`).join('')}
+          </div>` : `<span class="px-opt-note">${esc(tr('Belum ada Frame Tag'))}</span>`}
+          <div class="px-f-2" style="margin-top:6px">
+            <input type="text" class="px-in" id="px-tag-nama" placeholder="idle / walk / attack" maxlength="24">
+            <div class="px-tr-row">
+              <input type="number" class="px-in" id="px-tag-dari" min="1" max="${maksF}" value="1" style="width:62px" aria-label="${esc(tr('Dari frame'))}">
+              <span>–</span>
+              <input type="number" class="px-in" id="px-tag-ke" min="1" max="${maksF}" value="${maksF}" style="width:62px" aria-label="${esc(tr('Sampai frame'))}">
+            </div>
+          </div>
+          <div class="px-tr-row" style="margin-top:6px">
+            <div class="px-tag-cols">
+              ${WARNA_TAG.map(w => `<button type="button" class="px-tag-col${warnaTagPilihan === w ? ' on' : ''}" data-px-tag-col="${w}" style="background:${w}" aria-label="${w}"></button>`).join('')}
+            </div>
+            <button type="button" class="px-btn-pri" data-px-tag-tambah style="margin-left:auto">${pxIco('i-plus')} ${esc(tr('Tambah Tag'))}</button>
+          </div>
+        </div>
+
+        <div class="px-modal-foot">
+          <button type="button" class="px-btn-pri" data-px-modal-tutup>${esc(tr('Selesai'))}</button>
         </div>
       </div>
     </div>`;
@@ -733,6 +874,7 @@ function renderRoot() {
       onMutasi: () => {
         segarkanTombolRiwayat();
         if (tabDockAktif === 'layer') segarkanDockDom();
+        if (opsi.timelineBuka) segarkanTimelineDom();
         jadwalSimpan();
       },
       onAmbilWarna: (w, sekunder) => {
@@ -805,6 +947,7 @@ export async function segarkanSesudahRender() {
 }
 
 export function saatMeninggalkanPiksel() {
+  pemutar.berhenti();
   sinkronKelasBody(false);
   kontrolKanvas?.komitFloating({ pertahankanSeleksi: false });
   if (proyekAktif) simpanProyek(proyekAktif);
@@ -898,6 +1041,124 @@ export function pasangEventPiksel() {
       const tinggi = Number(document.getElementById('px-m-h')?.value) || 32;
       const paletId = document.getElementById('px-m-pal')?.value || 'endesga32';
       await buatDanBuka({ nama, lebar, tinggi, paletId });
+      return;
+    }
+
+    /* ── Fase 4: Event Timeline Animasi, Cel Matrix, Linked Cel, & Frame Tags ── */
+    if (e.target.closest('[data-px-toggle-tl]') && proyekAktif) {
+      opsi.timelineBuka = !opsi.timelineBuka;
+      if (!opsi.timelineBuka) pemutar.berhenti();
+      root.querySelectorAll('[data-px-toggle-tl]').forEach(b => {
+        if (b.classList.contains('px-ib')) b.classList.toggle('on', opsi.timelineBuka);
+      });
+      segarkanTimelineDom();
+      return;
+    }
+
+    const tlF = e.target.closest('[data-px-tl-f]');
+    if (tlF && proyekAktif) {
+      pemutar.berhenti();
+      kontrolKanvas?.komitFloating({ pertahankanSeleksi: false });
+      proyekAktif.frameAktif = Number(tlF.dataset.pxTlF) || 0;
+      segarkanTimelineDom();
+      if (tabDockAktif === 'layer') segarkanDockDom();
+      kontrolKanvas?.segarkan();
+      return;
+    }
+
+    const tlCel = e.target.closest('[data-px-tl-cel]');
+    if (tlCel && proyekAktif) {
+      pemutar.berhenti();
+      kontrolKanvas?.komitFloating({ pertahankanSeleksi: false });
+      const [li, fi] = tlCel.dataset.pxTlCel.split(':').map(Number);
+      proyekAktif.layerAktif = Math.max(0, Math.min(proyekAktif.layer.length - 1, li));
+      proyekAktif.frameAktif = Math.max(0, Math.min(proyekAktif.frame.length - 1, fi));
+      segarkanTimelineDom();
+      segarkanDockDom();
+      kontrolKanvas?.segarkan();
+      return;
+    }
+
+    const tlTag = e.target.closest('[data-px-tl-tag]');
+    if (tlTag && proyekAktif) {
+      const tid = tlTag.dataset.pxTlTag;
+      opsi.tagAktifId = opsi.tagAktifId === tid ? '' : tid;
+      if (opsi.tagAktifId) {
+        const tg = (proyekAktif.tags || []).find(x => x.id === opsi.tagAktifId);
+        if (tg) proyekAktif.frameAktif = tg.dari;
+      }
+      segarkanTimelineDom();
+      kontrolKanvas?.segarkan();
+      return;
+    }
+
+    const tlAct = e.target.closest('[data-px-tl-act]');
+    if (tlAct && proyekAktif) {
+      const act = tlAct.dataset.pxTlAct;
+      const fi = proyekAktif.frameAktif || 0;
+      const li = proyekAktif.layerAktif || 0;
+      if (act === 'play') {
+        if (proyekAktif.frame.length <= 1) toast(tr('Tambah minimal 2 frame untuk memutar animasi'));
+        else pemutar.toggle();
+      } else if (act === 'prev') {
+        pemutar.berhenti();
+        proyekAktif.frameAktif = (fi - 1 + proyekAktif.frame.length) % proyekAktif.frame.length;
+        segarkanTimelineDom();
+        kontrolKanvas?.segarkan();
+      } else if (act === 'next') {
+        pemutar.berhenti();
+        proyekAktif.frameAktif = (fi + 1) % proyekAktif.frame.length;
+        segarkanTimelineDom();
+        kontrolKanvas?.segarkan();
+      } else if (act === 'tambah') {
+        if (jalankanAksiStruktur(p => !!tambahFrame(p, { salin: false }))) toast(tr('Frame baru ditambahkan'));
+      } else if (act === 'duplikat') {
+        if (jalankanAksiStruktur(p => !!duplikatFrame(p, fi))) toast(tr('Frame diduplikat'));
+      } else if (act === 'hapus') {
+        if (jalankanAksiStruktur(p => hapusFrame(p, fi))) toast(tr('Frame dihapus'));
+      } else if (act === 'link') {
+        if (jalankanAksiStruktur(p => tautkanCel(p, li, fi, fi - 1))) toast(tr('Cel ditautkan ke frame sebelumnya'));
+      } else if (act === 'unlink') {
+        if (jalankanAksiStruktur(p => lepasTautanCel(p, li, fi))) toast(tr('Tautan cel dilepas'));
+      }
+      return;
+    }
+
+    const setFps = e.target.closest('[data-px-set-fps]');
+    if (setFps && proyekAktif) {
+      const fps = Number(setFps.dataset.pxSetFps) || 8;
+      if (jalankanAksiStruktur(p => aturFpsSemuaFrame(p, fps))) {
+        toast(`${tr('Semua frame diatur ke')} ${fps} FPS`);
+      }
+      return;
+    }
+
+    const tagCol = e.target.closest('[data-px-tag-col]');
+    if (tagCol) {
+      warnaTagPilihan = tagCol.dataset.pxTagCol;
+      root.querySelectorAll('[data-px-tag-col]').forEach(b => b.classList.toggle('on', b === tagCol));
+      return;
+    }
+
+    if (e.target.closest('[data-px-tag-tambah]') && proyekAktif) {
+      const nama = document.getElementById('px-tag-nama')?.value?.trim() || 'idle';
+      const dari = (Number(document.getElementById('px-tag-dari')?.value) || 1) - 1;
+      const ke = (Number(document.getElementById('px-tag-ke')?.value) || proyekAktif.frame.length) - 1;
+      if (jalankanAksiStruktur(p => !!tambahTag(p, { nama, dari, ke, warna: warnaTagPilihan }))) {
+        segarkanModalDom();
+        toast(`${tr('Tag ditambahkan')}: ${nama}`);
+      }
+      return;
+    }
+
+    const tagHapus = e.target.closest('[data-px-tag-hapus]');
+    if (tagHapus && proyekAktif) {
+      const tid = tagHapus.dataset.pxTagHapus;
+      if (opsi.tagAktifId === tid) opsi.tagAktifId = '';
+      if (jalankanAksiStruktur(p => hapusTag(p, tid))) {
+        segarkanModalDom();
+        toast(tr('Tag dihapus'));
+      }
       return;
     }
 
@@ -1085,6 +1346,7 @@ export function pasangEventPiksel() {
 
     /* Workspace controls */
     if (e.target.closest('[data-px-ke-galeri]')) {
+      pemutar.berhenti();
       kontrolKanvas?.komitFloating({ pertahankanSeleksi: false });
       if (proyekAktif) await simpanProyek(proyekAktif);
       daftarCache = await daftarProyek();
@@ -1094,10 +1356,12 @@ export function pasangEventPiksel() {
     }
 
     if (e.target.closest('[data-px-undo]') && proyekAktif && riwayat.undo(proyekAktif)) {
-      kontrolKanvas?.segarkan(); segarkanDockDom(); segarkanTombolRiwayat(); segarkanInfoDimensi(); jadwalSimpan(); return;
+      pemutar.berhenti();
+      kontrolKanvas?.segarkan(); segarkanDockDom(); segarkanTimelineDom(); segarkanTombolRiwayat(); segarkanInfoDimensi(); jadwalSimpan(); return;
     }
     if (e.target.closest('[data-px-redo]') && proyekAktif && riwayat.redo(proyekAktif)) {
-      kontrolKanvas?.segarkan(); segarkanDockDom(); segarkanTombolRiwayat(); segarkanInfoDimensi(); jadwalSimpan(); return;
+      pemutar.berhenti();
+      kontrolKanvas?.segarkan(); segarkanDockDom(); segarkanTimelineDom(); segarkanTombolRiwayat(); segarkanInfoDimensi(); jadwalSimpan(); return;
     }
 
     const alatBtn = e.target.closest('[data-px-alat]');
@@ -1161,6 +1425,10 @@ export function pasangEventPiksel() {
         const topBtn = root.querySelector('[data-px-modal="tampilan"]');
         if (topBtn) topBtn.classList.toggle('on', opsi.simetri !== 'off' || opsi.tiledMode || opsi.isoGrid || !!refImgCache);
         if (modalAktif === 'tampilan') segarkanModalDom();
+      }
+      if (k === 'onionAktif' || k === 'onionDiAtas' || k === 'onionLoop') {
+        if (modalAktif === 'animasi') segarkanModalDom();
+        if (opsi.timelineBuka) segarkanTimelineDom();
       }
       if (k === 'pixelPerfect' || k === 'isiBentuk' || k === 'emberGlobal' || k === 'ditherTransparan' || k === 'shadingHueShift' || k === 'tiledMode') {
         segarkanOptBar();
@@ -1368,6 +1636,18 @@ export function pasangEventPiksel() {
     if (e.target.id === 'px-hsb-s') { const v = document.getElementById('px-hsb-sv'); if (v) v.textContent = `${e.target.value}%`; return; }
     if (e.target.id === 'px-hsb-b') { const v = document.getElementById('px-hsb-bv'); if (v) v.textContent = `${e.target.value}%`; return; }
 
+    /* Slider Fase 4: Onion Skinning & Durasi Frame */
+    if (e.target.id === 'px-on-seb') { opsi.onionSebelum = Number(e.target.value) || 0; const v = document.getElementById('px-on-seb-v'); if (v) v.textContent = String(opsi.onionSebelum); kontrolKanvas?.segarkan(); return; }
+    if (e.target.id === 'px-on-ses') { opsi.onionSesudah = Number(e.target.value) || 0; const v = document.getElementById('px-on-ses-v'); if (v) v.textContent = String(opsi.onionSesudah); kontrolKanvas?.segarkan(); return; }
+    if (e.target.id === 'px-on-op') { opsi.onionOpasitas = Number(e.target.value) || 38; const v = document.getElementById('px-on-op-v'); if (v) v.textContent = `${opsi.onionOpasitas}%`; kontrolKanvas?.segarkan(); return; }
+    if (e.target.matches('[data-px-tl-dur]') && proyekAktif) {
+      aturDurasiFrame(proyekAktif, proyekAktif.frameAktif, e.target.value);
+      const fh = root.querySelector(`[data-px-tl-f="${proyekAktif.frameAktif}"] span`);
+      if (fh) fh.textContent = `${proyekAktif.frame[proyekAktif.frameAktif].durasi}ms`;
+      jadwalSimpan();
+      return;
+    }
+
     if (e.target.matches('[data-px-dither-dens]')) {
       opsi.ditherDensitas = Number(e.target.value) || 50;
       const b = e.target.parentElement?.querySelector('b');
@@ -1446,6 +1726,10 @@ export function pasangEventPiksel() {
     const root = document.getElementById('px-root');
     if (!root || !root.contains(e.target)) return;
 
+    if (e.target.matches('[data-px-tl-mode]')) {
+      opsi.modePutar = e.target.value;
+      return;
+    }
     if (e.target.matches('[data-px-dither-pola]')) {
       opsi.ditherPola = e.target.value;
       return;
@@ -1513,14 +1797,22 @@ export function pasangEventPiksel() {
 
     if (mod && k === 'z') {
       e.preventDefault();
+      pemutar.berhenti();
       const ok = e.shiftKey ? riwayat.redo(proyekAktif) : riwayat.undo(proyekAktif);
-      if (ok) { kontrolKanvas?.segarkan(); segarkanDockDom(); segarkanTombolRiwayat(); segarkanInfoDimensi(); jadwalSimpan(); }
+      if (ok) { kontrolKanvas?.segarkan(); segarkanDockDom(); segarkanTimelineDom(); segarkanTombolRiwayat(); segarkanInfoDimensi(); jadwalSimpan(); }
       return;
     }
     if (mod && k === 'y') {
       e.preventDefault();
-      if (riwayat.redo(proyekAktif)) { kontrolKanvas?.segarkan(); segarkanDockDom(); segarkanTombolRiwayat(); segarkanInfoDimensi(); jadwalSimpan(); }
+      pemutar.berhenti();
+      if (riwayat.redo(proyekAktif)) { kontrolKanvas?.segarkan(); segarkanDockDom(); segarkanTimelineDom(); segarkanTombolRiwayat(); segarkanInfoDimensi(); jadwalSimpan(); }
       return;
+    }
+    /* Pintasan Fase 4: Alt+N (Frame baru), Alt+O (Onion Skin), Alt+P (Play/Pause) */
+    if (e.altKey && !mod) {
+      if (k === 'n') { e.preventDefault(); jalankanAksiStruktur(p => !!tambahFrame(p, { salin: false })); return; }
+      if (k === 'o') { e.preventDefault(); opsi.onionAktif = !opsi.onionAktif; segarkanTimelineDom(); kontrolKanvas?.segarkan(); return; }
+      if (k === 'p') { e.preventDefault(); if (proyekAktif.frame.length > 1) pemutar.toggle(); return; }
     }
     if (mod && k === 'a') { e.preventDefault(); kontrolKanvas?.pilihSemua(); return; }
     if (mod && k === 'd') { e.preventDefault(); kontrolKanvas?.batalSeleksi(); return; }
@@ -1578,6 +1870,16 @@ export function pasangEventPiksel() {
     } else if (k === ']') {
       opsi.ukuranKuas = Math.min(16, opsi.ukuranKuas + 1);
       segarkanOptBar();
+      kontrolKanvas?.segarkan();
+    } else if (k === ',') {
+      pemutar.berhenti();
+      proyekAktif.frameAktif = (proyekAktif.frameAktif - 1 + proyekAktif.frame.length) % proyekAktif.frame.length;
+      segarkanTimelineDom();
+      kontrolKanvas?.segarkan();
+    } else if (k === '.') {
+      pemutar.berhenti();
+      proyekAktif.frameAktif = (proyekAktif.frameAktif + 1) % proyekAktif.frame.length;
+      segarkanTimelineDom();
       kontrolKanvas?.segarkan();
     } else if (k === '0') { kontrolKanvas?.fitLayar(); }
     else if (k === '=' || k === '+') { kontrolKanvas?.zoomIn(); }
