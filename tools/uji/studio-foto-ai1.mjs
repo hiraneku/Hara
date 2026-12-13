@@ -170,7 +170,8 @@ async function uji(nama, fn) { await fn(); hasil.push(nama); }
 
 /* ── 1. Pusat Model AI On-Demand ── */
 await uji('AI-Manajer: katalog 11 model Bagian A, auto-unduh 1x tanpa konfirmasi -> pemakaian ke-2 100% cache offline', async () => {
-  assert.equal(aiManajer.KATALOG_AI_MODEL.length, 11);
+  const modelFoto = aiManajer.KATALOG_AI_MODEL.filter(m => !m.modul || m.modul === 'foto');
+  assert.equal(modelFoto.length, 11);
   await aiManajer.hapusSemuaModel();
 
   let fetchCount = 0;

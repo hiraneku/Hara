@@ -1,15 +1,15 @@
 /* Sub-modul Transport, Mode Pemutar, Tempo/Nada, Speed Trainer, & Pustaka Ringkas (C13). */
 
-import { esc } from '../core/dom.js?v=20261212193327';
-import { t as tr } from '../core/i18n.js?v=20261212193327';
-import * as M from './mesin.js?v=20261212193327';
-import * as L from './logika.js?v=20261212193327';
-import * as A from './aksi.js?v=20261212193327';
-import * as T from './tidur.js?v=20261212193327';
-import { ikon } from './ikon.js?v=20261212193327';
-import { ambilSet } from './set.js?v=20261212193327';
-import { gelHtml } from './layar-gelombang.js?v=20261212193327';
-import { alatSekunderHtml } from './layar-lirik.js?v=20261212193327';
+import { esc } from '../core/dom.js?v=20261213005107';
+import { t as tr } from '../core/i18n.js?v=20261213005107';
+import * as M from './mesin.js?v=20261213005107';
+import * as L from './logika.js?v=20261213005107';
+import * as A from './aksi.js?v=20261213005107';
+import * as T from './tidur.js?v=20261213005107';
+import { ikon } from './ikon.js?v=20261213005107';
+import { ambilSet } from './set.js?v=20261213005107';
+import { gelHtml } from './layar-gelombang.js?v=20261213005107';
+import { alatSekunderHtml } from './layar-lirik.js?v=20261213005107';
 
 export const LABEL_ACAK = {
   mati: 'Shuffle: mati', acak: 'Shuffle', random: 'Random play',
@@ -85,6 +85,7 @@ export function pemutarHtml(v, { tabAktif, editLirikAktif, panelTidurTerbuka }) 
         <span class="mus-limiter" role="status" aria-live="polite" data-mus-out="limiter">${v.limiterDb < -1 ? `${tr('Pembatas puncak bekerja')} · ${Math.abs(v.limiterDb).toFixed(1)} dB` : tr('Pembatas puncak siaga')}</span>
         <span class="mus-status-sep" aria-hidden="true">·</span>
         <span class="mus-limiter" data-mus-out="normalisasi">${ambilSet().normalisasiKenyaringan ? `${tr('Normalisasi')} ${v.levelNormalisasiDb > 0 ? '+' : ''}${v.levelNormalisasiDb.toFixed(1)} dB` : tr('Normalisasi mati')}</span>
+        ${(v.sel.bpm || v.sel.nadaDasar) ? `<span class="mus-status-sep" aria-hidden="true">·</span><span class="mus-limiter" data-mus-out="ai-info">${esc([v.sel.bpm ? `${v.sel.bpm} BPM` : '', v.sel.nadaDasar || ''].filter(Boolean).join(' · '))}</span>` : ''}
         ${v.modeStreaming ? `<span class="mus-status-sep" aria-hidden="true">·</span><span class="mus-limiter mus-stream-pill" data-mus-out="stream">${tr('Hemat RAM')}</span>` : ''}
       </div>
     </div>

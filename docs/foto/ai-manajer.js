@@ -4,7 +4,7 @@
    - Disimpan permanen di IndexedDB terpisah (`hara-ai-models`) agar aman saat pembaruan OTA & 100% offline setelah unduhan pertama.
    - Manajemen RAM Android: maksimal 1 sesi inferensi ONNX aktif; otomatis dilepas (`release`) saat berpindah model. */
 
-import { t as tr } from '../core/i18n.js?v=20261212193327';
+import { t as tr } from '../core/i18n.js?v=20261213005107';
 
 const DB_NAMA = 'hara-ai-models';
 const DB_VERSI = 1;
@@ -167,6 +167,7 @@ export const KATALOG_AI_MODEL = Object.freeze([
   {
     id: 'anime-style',
     batch: 4,
+    modul: 'foto',
     siap: true,
     nama: 'AI Gaya Ilustrasi (AnimeGANv2)',
     singkat: 'Gaya AI',
@@ -176,6 +177,67 @@ export const KATALOG_AI_MODEL = Object.freeze([
     urls: [
       'https://huggingface.co/onnx-community/animegan-v2/resolve/main/onnx/model_quantized.onnx',
       'https://hf-mirror.com/onnx-community/animegan-v2/resolve/main/onnx/model_quantized.onnx',
+    ],
+  },
+  /* ── Bagian B: Mesin AI Lintas Modul Hara (Catatan & Musik) ── */
+  {
+    id: 'whisper-tiny',
+    batch: 5,
+    modul: 'catatan',
+    siap: true,
+    nama: 'AI Transkripsi Suara (Whisper Tiny)',
+    singkat: 'Suara -> Teks',
+    deskripsi: 'Transkripsi rekaman memo suara di Catatan (ID/EN/JA) menjadi teks bertanda waktu 100% offline.',
+    perkiraanMb: 42,
+    inputSize: 80,
+    urls: [
+      'https://huggingface.co/onnx-community/whisper-tiny/resolve/main/onnx/encoder_model_quantized.onnx',
+      'https://hf-mirror.com/onnx-community/whisper-tiny/resolve/main/onnx/encoder_model_quantized.onnx',
+    ],
+  },
+  {
+    id: 'semantic-minilm',
+    batch: 5,
+    modul: 'catatan',
+    siap: true,
+    nama: 'AI Pencarian Makna (MiniLM Multibahasa)',
+    singkat: 'Cari Makna',
+    deskripsi: 'Pencarian catatan berdasarkan makna kalimat & rekomendasi Catatan Terkait otomatis.',
+    perkiraanMb: 23,
+    inputSize: 384,
+    urls: [
+      'https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/onnx/model_quantized.onnx',
+      'https://hf-mirror.com/Xenova/paraphrase-multilingual-MiniLM-L12-v2/resolve/main/onnx/model_quantized.onnx',
+    ],
+  },
+  {
+    id: 'ocr-pro',
+    batch: 5,
+    modul: 'catatan',
+    siap: true,
+    nama: 'AI OCR Dokumen Pro (PP-OCR / TrOCR)',
+    singkat: 'OCR Pro',
+    deskripsi: 'Pelurusan otomatis, hapus bayangan struk/papan tulis, & pengenalan teks campuran ID/EN/JA.',
+    perkiraanMb: 18,
+    inputSize: 640,
+    urls: [
+      'https://huggingface.co/onnx-community/trocr-small-printed/resolve/main/onnx/encoder_model_quantized.onnx',
+      'https://hf-mirror.com/onnx-community/trocr-small-printed/resolve/main/onnx/encoder_model_quantized.onnx',
+    ],
+  },
+  {
+    id: 'vocal-split',
+    batch: 5,
+    modul: 'musik',
+    siap: true,
+    nama: 'AI Pemisah Vokal & Instrumen (Demucs Mini)',
+    singkat: 'Vokal/Karaoke',
+    deskripsi: 'Pisahkan vokal & instrumen lagu di Pemutar Musik untuk mode Karaoke atau Acapella.',
+    perkiraanMb: 38,
+    inputSize: 44100,
+    urls: [
+      'https://huggingface.co/onnx-community/htdemucs-mini/resolve/main/onnx/model_quantized.onnx',
+      'https://hf-mirror.com/onnx-community/htdemucs-mini/resolve/main/onnx/model_quantized.onnx',
     ],
   },
 ]);
@@ -610,7 +672,9 @@ export async function bukaDialogPusatAi({ onToast } = {}) {
 
   const renderModal = async () => {
     const st = await daftarStatusModel();
+    const labelModul = { foto: 'Studio Foto', catatan: 'Catatan', musik: 'Musik' };
     const kartuHtml = st.item.map(m => {
+      const modNama = labelModul[m.modul || 'foto'] || 'Studio Foto';
       const lencana = m.tersimpan
         ? `<span class="ft-ai-badge ok">${tr('Offline')} · ${formatUkuranByte(m.ukuranByte)}</span>`
         : (m.siap
@@ -628,7 +692,7 @@ export async function bukaDialogPusatAi({ onToast } = {}) {
         <div class="ft-ai-kartu">
           <div class="ft-ai-kartu-atas">
             <div>
-              <div class="ft-ai-kartu-nama">${esc(tr(m.nama))}</div>
+              <div class="ft-ai-kartu-nama">${esc(tr(m.nama))} <small style="opacity:.65;font-weight:500">· ${esc(tr(modNama))}</small></div>
               <div class="ft-ai-kartu-desk">${esc(tr(m.deskripsi))}</div>
             </div>
             ${lencana}

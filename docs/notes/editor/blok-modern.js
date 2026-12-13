@@ -10,25 +10,27 @@
  * sehingga mesin caret teks utama (`editor/caret.js`) sama sekali tidak terganggu.
  */
 
-import { docEl, curBlock, caretEnd, nearestEditable } from './caret.js?v=20261212193327';
-import { refresh } from './cleanup.js?v=20261212193327';
-import { snap } from './history.js?v=20261212193327';
-import { modeBacaBerlaku } from '../mode-baca.js?v=20261212193327';
-import { cariJudul, judulSpan, bagianSpan, sasaranPdfSpan } from '../wikilink.js?v=20261212193327';
-import { bukaSasaranTautan, bukaPdfSasaran } from '../lompat-tautan.js?v=20261212193327';
-import { simpanBlob, urlUntuk, hapusBlob } from '../../core/blobs.js?v=20261212193327';
-import { newBlockId, blockToHtml, makeBlock, touch, normalisasiTanda, tandaAudioHtml, bacaTandaDom, normalisasiTranskrip, transkripAudioHtml, bacaTranskripDom } from '../note-model.js?v=20261212193327';
-import { state } from '../../core/store.js?v=20261212193327';
-import { simpan } from '../../core/autosave.js?v=20261212193327';
-import { mulaiRekam, hentikanRekam, sedangMerekam, segarkanRekam, tandaiRekam } from './perekam-suara.js?v=20261212193327';
-import { cur, onAfterRender, onBeforeLeave } from '../../core/router.js?v=20261212193327';
-import { pasangPantauGulir } from '../../core/scroll.js?v=20261212193327';
-import { esc } from '../../core/dom.js?v=20261212193327';
-import { sorotSintaksisKode, terapkanSorotKodeBaca } from './sorot-kode.js?v=20261212193327';
+import { docEl, curBlock, caretEnd, nearestEditable } from './caret.js?v=20261213005107';
+import { refresh } from './cleanup.js?v=20261213005107';
+import { snap } from './history.js?v=20261213005107';
+import { modeBacaBerlaku } from '../mode-baca.js?v=20261213005107';
+import { cariJudul, judulSpan, bagianSpan, sasaranPdfSpan } from '../wikilink.js?v=20261213005107';
+import { bukaSasaranTautan, bukaPdfSasaran } from '../lompat-tautan.js?v=20261213005107';
+import { simpanBlob, ambilBlob, urlUntuk, hapusBlob } from '../../core/blobs.js?v=20261213005107';
+import { newBlockId, blockToHtml, makeBlock, touch, normalisasiTanda, tandaAudioHtml, bacaTandaDom, normalisasiTranskrip, transkripAudioHtml, bacaTranskripDom } from '../note-model.js?v=20261213005107';
+import { state } from '../../core/store.js?v=20261213005107';
+import { simpan } from '../../core/autosave.js?v=20261213005107';
+import { mulaiRekam, hentikanRekam, sedangMerekam, segarkanRekam, tandaiRekam } from './perekam-suara.js?v=20261213005107';
+import { transkripsiAudioOffline, dukungDikteLangsung, buatDikteLangsung } from '../ai-suara.js?v=20261213005107';
+import { buatOverlayProgresAi } from '../../foto/ai-manajer.js?v=20261213005107';
+import { cur, onAfterRender, onBeforeLeave } from '../../core/router.js?v=20261213005107';
+import { pasangPantauGulir } from '../../core/scroll.js?v=20261213005107';
+import { esc } from '../../core/dom.js?v=20261213005107';
+import { sorotSintaksisKode, terapkanSorotKodeBaca } from './sorot-kode.js?v=20261213005107';
 export { sorotSintaksisKode, terapkanSorotKodeBaca };
-import { toast } from '../../core/toast.js?v=20261212193327';
-import { t as tr } from '../../core/i18n.js?v=20261212193327';
-import { urutBaris, lolosSaring, hitungTabel, simpanKeadaanTabel, adalahRumus } from '../tabel-rumus.js?v=20261212193327';
+import { toast } from '../../core/toast.js?v=20261213005107';
+import { t as tr } from '../../core/i18n.js?v=20261213005107';
+import { urutBaris, lolosSaring, hitungTabel, simpanKeadaanTabel, adalahRumus } from '../tabel-rumus.js?v=20261213005107';
 
 const BAHASA_KODE = ['', 'js', 'ts', 'py', 'html', 'css', 'json', 'bash', 'sql', 'md'];
 
@@ -142,7 +144,7 @@ function renderUlangTabel(bTable, rows) {
 }
 
 /* ════════ 3. BLOK MEMO SUARA OFFLINE (AUDIO) ════════ */
-export function insertAudioBlock(blobId, durasiDetik = 0, judul = '', tanda = []) {
+export function insertAudioBlock(blobId, durasiDetik = 0, judul = '', tanda = [], transkrip = []) {
   const el = sisipkanBlokKhusus({
     id: newBlockId(),
     type: 'audio',
@@ -152,6 +154,7 @@ export function insertAudioBlock(blobId, durasiDetik = 0, judul = '', tanda = []
       duration: Math.max(0, Math.round(durasiDetik)),
       title: judul || tr('Memo suara'),
       marks: normalisasiTanda(tanda),
+      transcript: normalisasiTranskrip(transkrip),
     },
   });
   pasangAudio();
@@ -184,11 +187,16 @@ for (const jenis of ['keydown', 'beforeinput']) {
   }, true);
 }
 
+let dikteAktif = null;
+
 /* Sesi rekaman dipegang perekam-suara.js (tidak mati saat popup ditutup). */
-function memoSelesai(noteId, { blobId, dur, judul, tanda = [] }) {
+function memoSelesai(noteId, { blobId, dur, judul, tanda = [], transkrip = [] }) {
+  const hasilDikte = dikteAktif ? dikteAktif.henti() : [];
+  dikteAktif = null;
+  const trAkhir = (transkrip && transkrip.length) ? transkrip : hasilDikte;
   const judulAkhir = judul || tr('Memo suara');
   if (noteId && state.openId === noteId && docEl()) {
-    insertAudioBlock(blobId, dur, judulAkhir, tanda);
+    insertAudioBlock(blobId, dur, judulAkhir, tanda, trAkhir);
     toast(tr('Memo suara disimpan ke catatan'));
     return;
   }
@@ -198,7 +206,13 @@ function memoSelesai(noteId, { blobId, dur, judul, tanda = [] }) {
     n.blocks.push(makeBlock({
       type: 'audio',
       content: '',
-      meta: { blobId, duration: Math.max(0, Math.round(dur)), title: judulAkhir, marks: normalisasiTanda(tanda) },
+      meta: {
+        blobId,
+        duration: Math.max(0, Math.round(dur)),
+        title: judulAkhir,
+        marks: normalisasiTanda(tanda),
+        transcript: normalisasiTranskrip(trAkhir),
+      },
     }));
     touch(n);
     simpan();
@@ -210,13 +224,14 @@ function memoSelesai(noteId, { blobId, dur, judul, tanda = [] }) {
 }
 
 export async function bukaPerekamMemoSuara(anchor) {
-  const { openPop: bukaPop, closeAll: tutupPop } = await import('../menus/pop.js?v=20261212193327');
+  const { openPop: bukaPop, closeAll: tutupPop } = await import('../menus/pop.js?v=20261213005107');
   if (typeof navigator === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
     toast(tr('Perekam suara tidak tersedia di peramban ini'));
     return;
   }
   const sedang = sedangMerekam();
   const noteId = state.openId;
+  const bisaDikte = dukungDikteLangsung();
   bukaPop(`
     <div class="rn-modal-box" style="max-width:340px">
       <div style="display:flex;align-items:center;justify-content:space-between">
@@ -224,6 +239,7 @@ export async function bukaPerekamMemoSuara(anchor) {
         <button type="button" class="iconbtn" data-pop-close style="width:28px;height:28px"><svg class="ico"><use href="#i-x"/></svg></button>
       </div>
       <input type="text" class="rn-input-text" id="aud-judul" placeholder="${tr('Judul memo (opsional)')}" maxlength="60">
+      ${bisaDikte ? `<label style="display:flex;align-items:center;gap:6px;font-size:12px;opacity:.85;margin-top:6px"><input type="checkbox" id="aud-dikte" checked> ${tr('Dikte otomatis ke transkrip')}</label>` : ''}
       <div class="aud-rec-status">
         <span class="aud-rec-dot${sedang ? ' on' : ''}" id="aud-dot"></span>
         <span id="aud-waktu">00:00</span>
@@ -248,6 +264,7 @@ export async function bukaPerekamMemoSuara(anchor) {
 
   if (btnBatal) {
     btnBatal.onclick = () => {
+      if (dikteAktif) { dikteAktif.henti(); dikteAktif = null; }
       if (sedangMerekam()) hentikanRekam(false);
       tutupPop();
     };
@@ -262,9 +279,14 @@ export async function bukaPerekamMemoSuara(anchor) {
       }
       const judulInp = document.getElementById('aud-judul');
       const judul = (judulInp ? judulInp.value : '').trim() || tr('Memo suara');
+      const pakaiDikte = !!document.getElementById('aud-dikte')?.checked;
       try {
         const mulai = await mulaiRekam({ judul, onSelesai: m => memoSelesai(noteId, m) });
         if (!mulai) return;
+        if (pakaiDikte && bisaDikte) {
+          dikteAktif = buatDikteLangsung({ mulaiMs: Date.now() });
+          dikteAktif?.mulai();
+        }
         btnMulai.textContent = tr('Selesai & Simpan');
         if (btnBatal) btnBatal.textContent = tr('Buang');
         if (btnTanda) btnTanda.disabled = false;
@@ -592,6 +614,31 @@ export function bindBlokModern() {
       tulisTanda(box, daftar);
       refresh();
       toast(tr('Tanda ditambahkan'));
+      return;
+    }
+
+    /* B1 · Transkripsi Suara ke Teks Offline (ONNX Whisper + Segmentasi VAD Lokal) */
+    const transAi = e.target.closest('[data-aud-trans-ai]');
+    if (transAi) {
+      if (modeBacaBerlaku()) return;
+      const box = transAi.closest('.b-audio');
+      const blobId = box && box.getAttribute('data-blob');
+      if (!box || !blobId) return;
+      const prog = buatOverlayProgresAi(tr('Mentranskripsi suara (AI Lokal)...'));
+      try {
+        const blob = await ambilBlob(blobId);
+        if (!blob) { toast(tr('Berkas suara tidak ditemukan')); return; }
+        const hasil = await transkripsiAudioOffline(blob, { onProgress: p => prog.perbarui(p) });
+        if (!box.isConnected) return;
+        snap();
+        tulisTranskrip(box, hasil.segmen);
+        refresh();
+        toast(`${hasil.segmen.length} ${tr('segmen transkrip ditambahkan')}`);
+      } catch {
+        toast(tr('Gagal mentranskripsi suara'));
+      } finally {
+        prog.tutup();
+      }
       return;
     }
 

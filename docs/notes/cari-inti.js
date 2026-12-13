@@ -15,6 +15,8 @@
 
    Urutan: skor relevansi turun, lalu terbaru dulu. */
 
+import { cariSemantikCatatan } from './ai-semantik.js?v=20261213005107';
+
 const norm = s => String(s == null ? '' : s).toLowerCase();
 const MAKS_HASIL = 200;
 
@@ -164,7 +166,21 @@ export function peringkat(indeks, k) {
     if (s >= 0) mirip.push({ id: e.id, s, t: e.updatedAt || 0 });
   }
   mirip.sort(urut);
-  return { ids: mirip.slice(0, MAKS_HASIL).map(x => x.id), mirip: mirip.length > 0 };
+  if (mirip.length) {
+    return { ids: mirip.slice(0, MAKS_HASIL).map(x => x.id), mirip: true, semantik: false };
+  }
+  /* Tahap 3 (B2): Pencarian Makna (Semantic Search) bila kata persis & typo tidak ditemukan */
+  const kecKata = (k.kecuali && k.kecuali.kata) || [];
+  const kandidat = indeks.filter(e => {
+    if (!cocokOperator(e, k)) return false;
+    if (kecKata.length) {
+      const gab = `${e.judul} ${e.tag.join(' ')} ${e.teks}`.toLowerCase();
+      if (kecKata.some(x => gab.includes(norm(x)))) return false;
+    }
+    return true;
+  });
+  const sem = cariSemantikCatatan(k.kata.join(' '), kandidat, { ambang: 0.28, maks: MAKS_HASIL });
+  return { ids: sem.map(x => x.id), mirip: sem.length > 0, semantik: sem.length > 0 };
 }
 
 /* Penerima pesan Worker. Mengembalikan balasan (objek) untuk dikirim balik. */

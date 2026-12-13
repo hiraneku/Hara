@@ -28,13 +28,13 @@
    reference, undo per-blok, dan sinkronisasi nanti bisa diandalkan. */
 
 /* ── jenis blok yang dikenal ── */
-import { t as tr } from '../core/i18n.js?v=20261212193327';
-import { ukuranTerbaca } from '../core/blobs.js?v=20261212193327';
-import { hitungTabel, lolosSaring, ambilKeadaanTabel, adalahRumus } from './tabel-rumus.js?v=20261212193327';
-import { adalahPdf } from './pdf/logika.js?v=20261212193327';
-import { tautanAman } from './url-aman.js?v=20261212193327';
-import { bersihKutipan, escHtml } from './tautan-murni.js?v=20261212193327';
-import { bersihkanHtmlBlok, PERLU_SARING } from './html-aman.js?v=20261212193327';
+import { t as tr } from '../core/i18n.js?v=20261213005107';
+import { ukuranTerbaca } from '../core/blobs.js?v=20261213005107';
+import { hitungTabel, lolosSaring, ambilKeadaanTabel, adalahRumus } from './tabel-rumus.js?v=20261213005107';
+import { adalahPdf } from './pdf/logika.js?v=20261213005107';
+import { tautanAman } from './url-aman.js?v=20261213005107';
+import { bersihKutipan, escHtml } from './tautan-murni.js?v=20261213005107';
+import { bersihkanHtmlBlok, PERLU_SARING } from './html-aman.js?v=20261213005107';
 
 export const BLOCK_TYPES = [
   'paragraph',
@@ -179,7 +179,7 @@ export function transkripAudioHtml(list) {
     <textarea class="aud-trans-teks" rows="2" maxlength="2000" placeholder="${tr('Tulis transkrip di sini')}" aria-label="${tr('Transkrip')}" spellcheck="true">${String(s.teks).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</textarea>
     <button type="button" class="aud-mark-del" data-aud-trans-del aria-label="${tr('Hapus segmen transkrip')}" title="${tr('Hapus segmen transkrip')}">×</button>
   </li>`).join('');
-  return `<section class="aud-transcript"><div class="aud-trans-head"><strong>${tr('Transkrip manual')}</strong><button type="button" class="aud-trans-add" data-aud-trans-add>${tr('Tambah baris')}</button></div><ol class="aud-transcript-list" aria-label="${tr('Transkrip manual')}">${item}</ol></section>`;
+  return `<section class="aud-transcript"><div class="aud-trans-head"><strong>${tr('Transkrip')}</strong><div style="display:flex;gap:6px"><button type="button" class="aud-trans-add aud-trans-ai" data-aud-trans-ai>${tr('Transkrip AI')}</button><button type="button" class="aud-trans-add" data-aud-trans-add>${tr('Tambah baris')}</button></div></div><ol class="aud-transcript-list" aria-label="${tr('Transkrip manual')}">${item}</ol></section>`;
 }
 
 export function makeBlock(patch = {}) {

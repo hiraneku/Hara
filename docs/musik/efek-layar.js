@@ -3,18 +3,19 @@
    - Effect: view 'musik-effect', tujuh efek dalam satu kategori (Spatial & Ambience).
    - Visualizer: disiapkan sebagai pilihan, belum berfungsi ("Segera hadir"). */
 
-import { cur, go } from '../core/router.js?v=20261212193327';
-import { t as tr } from '../core/i18n.js?v=20261212193327';
-import { esc } from '../core/dom.js?v=20261212193327';
-import { ikon } from './ikon.js?v=20261212193327';
-import { EFEK, EFEK_KATEGORI, EFEK_PRESET, efekById, semuaParam, formatNilai } from './efek-data.js?v=20261212193327';
-import { ambilEfek, ambilBypassEfek, ubahEfek, resetSatuEfek, terapkanPresetEfek, aturBypassEfek, terapkanEfekTersimpan } from './efek.js?v=20261212193327';
-import { statusIr } from './efek-dsp.js?v=20261212193327';
+import { cur, go } from '../core/router.js?v=20261213005107';
+import { t as tr } from '../core/i18n.js?v=20261213005107';
+import { esc } from '../core/dom.js?v=20261213005107';
+import { ikon } from './ikon.js?v=20261213005107';
+import { EFEK, EFEK_KATEGORI, EFEK_PRESET, efekById, semuaParam, formatNilai } from './efek-data.js?v=20261213005107';
+import { ambilEfek, ambilBypassEfek, ubahEfek, resetSatuEfek, terapkanPresetEfek, aturBypassEfek, terapkanEfekTersimpan } from './efek.js?v=20261213005107';
+import { statusIr } from './efek-dsp.js?v=20261213005107';
 
 const PILIHAN = [
   { id: 'eq', judul: 'Ekualiser', sub: '10 pita, preamp, dan preset', ikon: 'eq', tersedia: true },
   { id: 'effect', judul: 'Effect', sub: 'Spatial & Ambience: reverb, echo, delay, dan lainnya', ikon: 'effect', tersedia: true },
   { id: 'visual', judul: 'Visualizer', sub: 'Tampilan visual yang mengikuti musik', ikon: 'visual', tersedia: true },
+  { id: 'ai', judul: 'AI Studio Musik', sub: 'Deteksi BPM, Nada Dasar, & Pemisah Vokal Karaoke', ikon: 'effect', tersedia: true },
 ];
 
 /* Efek yang panelnya sedang terbuka (hanya di memori layar). */
@@ -178,6 +179,7 @@ export function pasangEfek() {
     if (b.dataset.efek === 'eq') go('musik-eq');
     if (b.dataset.efek === 'effect') go('musik-effect');
     if (b.dataset.efek === 'visual') go('musik-visual');
+    if (b.dataset.efek === 'ai') go('musik-ai');
   });
   document.addEventListener('click', onClick);
   document.addEventListener('input', onInput);

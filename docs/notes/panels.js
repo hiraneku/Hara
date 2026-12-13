@@ -12,13 +12,14 @@
    aman: teks di dalam <span class="wl">/…tg…> tidak pernah dianggap
    mention, dan pembungkusan mention memakai simpul teks asli. */
 
-import { state, save } from '../core/store.js?v=20261212193327';
-import { cur } from '../core/router.js?v=20261212193327';
-import { touch } from './note-model.js?v=20261212193327';
-import { terlihat } from './kunci.js?v=20261212193327';
-import { t as tr } from '../core/i18n.js?v=20261212193327';
-import { rujukanCatatan, catatanYatim } from './transklusi.js?v=20261212193327';
-import { pisahTautan } from './wikilink.js?v=20261212193327';
+import { state, save } from '../core/store.js?v=20261213005107';
+import { cur } from '../core/router.js?v=20261213005107';
+import { touch, plainText } from './note-model.js?v=20261213005107';
+import { terlihat } from './kunci.js?v=20261213005107';
+import { t as tr } from '../core/i18n.js?v=20261213005107';
+import { rujukanCatatan, catatanYatim } from './transklusi.js?v=20261213005107';
+import { pisahTautan } from './wikilink.js?v=20261213005107';
+import { rekomendasiCatatanTerkait } from './ai-semantik.js?v=20261213005107';
 
 const esc = s => String(s ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -409,13 +410,49 @@ export function panelGraf(n) {
     </div>${catatanBatas}</section>`;
 }
 
+/* ── B2. Catatan Terkait otomatis (AI Pencarian Makna — hormati privasi D19 via lainnya(n)) ── */
+export function panelTerkaitAi(n) {
+  const sudahTaut = new Set();
+  (n.blocks || []).forEach(b => wlDariBlok(b).forEach(w => {
+    const t = cariJudul(w.judul);
+    if (t) sudahTaut.add(t.id);
+  }));
+  const aktif = {
+    id: n.id,
+    judul: teksJudul(n),
+    tag: Array.isArray(n.tags) ? n.tags : [],
+    teks: plainText(n),
+  };
+  const kandidat = lainnya(n).map(x => ({
+    id: x.id,
+    judul: teksJudul(x),
+    tag: Array.isArray(x.tags) ? x.tags : [],
+    teks: plainText(x),
+    updatedAt: x.updatedAt || 0,
+  }));
+  const daftar = rekomendasiCatatanTerkait(aktif, kandidat, { kecualikanIds: sudahTaut, maks: 5, ambang: 0.22 });
+  const isi = daftar.length === 0
+    ? `<p class="dm-kosong">${tr('Belum ada catatan lain yang semakna.')}</p>`
+    : daftar.map(item => {
+      const topik = item.konsepLabel.length ? ` · ${esc(tr(item.konsepLabel[0]))}` : '';
+      return `<div class="bl" data-dm-buka="${esc(item.id)}" role="button" tabindex="0">
+        <div class="bl-t">${esc(item.judul || tr('(tanpa judul)'))}</div>
+        <div class="bl-c">${tr('Kemiripan makna')} <b>${item.persen}%</b>${topik}</div>
+      </div>`;
+    }).join('');
+  return `<section class="panel" data-panel-terkait-ai>
+    <div class="ph"><svg class="ico"><use href="#i-sparkle"/></svg><span>${tr('Catatan terkait (AI)')}</span><span class="n">${daftar.length}</span></div>
+    ${isi}
+  </section>`;
+}
+
 /* ── pemuat: render ke #dm (dipanggil tiap render & tiap selesai simpan) ── */
 export function muatPanels() {
   if (cur !== 'editor') return;
   const dm = document.querySelector('.dm');
   const n = state.notes.find(x => x.id === state.openId);
   if (!dm || !n) return;
-  dm.innerHTML = [panelTautan(n), panelBalik(n), panelRujukan(n), panelRujukanBlok(n), panelYatim(n), panelGraf(n)].join('');
+  dm.innerHTML = [panelTautan(n), panelBalik(n), panelTerkaitAi(n), panelRujukan(n), panelRujukanBlok(n), panelYatim(n), panelGraf(n)].join('');
 }
 
 /* ── bantu kecil ── */

@@ -59,16 +59,16 @@ Dibagi menjadi **4 Batch** terstruktur agar setiap fitur matang, terintegrasi pe
 
 ---
 
-## Bagian B — Mesin AI Lintas Modul Hara *(Roadmap Berikutnya)*
+## Bagian B — Mesin AI Lintas Modul Hara *(Selesai)*
 
 ### Catatan (`docs/notes/`)
-- **B1 — Transkripsi Suara ke Teks Offline (`Whisper Tiny / Base` ONNX, ~40–75 MB):**
-  - Transkripsi rekaman suara di Catatan (ID/EN/JA) menjadi teks 100% offline.
-- **B2 — Pencarian Makna / Semantic Search (`MiniLM / E5 Multilingual` ONNX, ~30–60 MB):**
-  - Pencarian catatan berdasarkan makna kalimat & rekomendasi *Catatan Terkait* otomatis.
-- **B3 — Upgrade OCR Dokumen (`PaddleOCR` / `TrOCR` On-Demand):**
-  - Akurasi lebih tinggi dibanding Tesseract untuk struk miring, papan tulis, & campuran ID/EN/JA.
+- **B1 — Transkripsi Suara ke Teks Offline (`Whisper Tiny` ONNX + Dikte Langsung + VAD RMS/ZCR — `docs/notes/ai-suara.js`, `docs/notes/editor/blok-modern.js`):**
+  - Transkripsi rekaman memo suara di Catatan (ID/EN/JA) menjadi segmen teks bertanda waktu 100% offline (`Transkrip AI` + opsi dikte otomatis saat merekam).
+- **B2 — Pencarian Makna / Semantic Search (`MiniLM` Multibahasa ONNX + Mesin Konsep & Vektor Semantik ID/EN/JA — `docs/notes/ai-semantik.js`, `docs/notes/cari-inti.js`, `docs/notes/panels.js`):**
+  - Pencarian catatan tahap 3 berdasarkan makna kalimat & panel **Catatan Terkait (AI)** otomatis dengan menghormati privasi catatan terkunci (D19).
+- **B3 — Upgrade OCR Dokumen Pro (`TrOCR / PP-OCR` ONNX + Auto-Deskew + Anti-Bayangan Integral Image — `docs/notes/ocr/praolah-pro.js`, `docs/notes/ocr/mesin.js`, `docs/notes/ocr/gambar.js`):**
+  - Meluruskan foto dokumen/struk miring otomatis (`deteksiKemiringanTeks`), menghilangkan bayangan pencahayaan tidak merata, & merapikan pasca-OCR untuk teks campuran ID/EN/JA.
 
 ### Musik (`docs/musik/`)
-- **B4 — Deteksi BPM & Nada Dasar (DSP Ringan) + Opsional Pemisah Vokal (`Demucs` / `Spleeter`, ~40–80 MB):**
-  - Deteksi tempo/key ringan instan, serta opsi pemisah vokal/instrumen on-demand untuk latihan/karaoke.
+- **B4 — Deteksi BPM & Nada Dasar + Pemisah Vokal/Instrumen (`Demucs Mini` ONNX + Band-Selective Mid-Side DSP — `docs/musik/ai-musik.js`, `docs/musik/ai-layar.js`):**
+  - Layar **AI Studio Musik** (`Efek & Visual → AI Studio Musik`): deteksi **BPM** (Onset Flux + Autokorelasi), **Nada Dasar & Kode Camelot** (4-Oktaf Goertzel Chromagram + Krumhansl-Schmuckler), serta **Pemisah Vokal / Karaoke** dengan pratinjau langsung & ekspor WAV 16-bit.

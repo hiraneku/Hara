@@ -18,14 +18,14 @@
    • hilang saat sorotan menguncup, saat menggulir, pindah layar,
      jendela berubah ukuran, atau Escape. */
 
-import { docEl, sel } from './caret.js?v=20261212193327';
-import { cur, onAfterRender, onBeforeLeave } from '../../core/router.js?v=20261212193327';
-import { jalankan } from '../bar/render.js?v=20261212193327';
-import { openPop } from '../menus/pop.js?v=20261212193327';
-import { warnaMenu } from '../menus/warna.js?v=20261212193327';
-import { kartuBuatMenu } from '../kartu.js?v=20261212193327';
-import { bukaMenuUbah, tanganiKlikUbah } from './ubah-seleksi.js?v=20261212193327';
-import { t as tr } from '../../core/i18n.js?v=20261212193327';
+import { docEl, sel } from './caret.js?v=20261213005107';
+import { cur, onAfterRender, onBeforeLeave } from '../../core/router.js?v=20261213005107';
+import { jalankan } from '../bar/render.js?v=20261213005107';
+import { openPop } from '../menus/pop.js?v=20261213005107';
+import { warnaMenu } from '../menus/warna.js?v=20261213005107';
+import { kartuBuatMenu } from '../kartu.js?v=20261213005107';
+import { bukaMenuUbah, tanganiKlikUbah } from './ubah-seleksi.js?v=20261213005107';
+import { t as tr } from '../../core/i18n.js?v=20261213005107';
 
 const JEDA = 90;          /* ms — selectionchange datang beruntun */
 const LUANG = 8;          /* px jarak bilah dari sorotan / tepi layar */

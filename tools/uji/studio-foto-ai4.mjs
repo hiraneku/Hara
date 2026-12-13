@@ -140,7 +140,8 @@ function buatPemandangan(w = 64, h = 64) {
 }
 
 uji('1. Katalog AI Lengkap — 11/11 Model Bagian A berstatus siap: true', () => {
-  assert.equal(KATALOG_AI_MODEL.length, 11);
+  const modelFoto = KATALOG_AI_MODEL.filter(m => !m.modul || m.modul === 'foto');
+  assert.equal(modelFoto.length, 11);
   const belum = KATALOG_AI_MODEL.filter(m => !m.siap);
   assert.equal(belum.length, 0, `Semua 11 model AI Bagian A harus aktif, tersisa: ${belum.map(m => m.id)}`);
 });

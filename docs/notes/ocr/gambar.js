@@ -5,12 +5,13 @@
    lewat elToBlock. plainText() ikut memakainya, jadi pencarian catatan menemukan
    kata dari gambar. Gambar tidak diubah. */
 
-import { kenali, kanvasOcr } from './mesin.js?v=20261212193327';
-import { teksDariItem } from './ocr-teks.js?v=20261212193327';
-import { snap } from '../editor/history.js?v=20261212193327';
-import { refresh } from '../editor/cleanup.js?v=20261212193327';
-import { toast } from '../../core/toast.js?v=20261212193327';
-import { t as tr } from '../../core/i18n.js?v=20261212193327';
+import { kenali, kanvasOcr } from './mesin.js?v=20261213005107';
+import { teksDariItem } from './ocr-teks.js?v=20261213005107';
+import { rapikanHasilOcrPro } from './praolah-pro.js?v=20261213005107';
+import { snap } from '../editor/history.js?v=20261213005107';
+import { refresh } from '../editor/cleanup.js?v=20261213005107';
+import { toast } from '../../core/toast.js?v=20261213005107';
+import { t as tr } from '../../core/i18n.js?v=20261213005107';
 
 /* Tunggu gambar selesai dimuat (object URL dari blob catatan). */
 function tungguGambar(img) {
@@ -27,10 +28,12 @@ export async function bacaTeksGambar(fig) {
   if (!img) return;
   toast(tr('Membaca teks gambar…'));
   let items;
+  let sudutKoreksi = 0;
   try {
     const siap = await tungguGambar(img);
     if (!siap) throw new Error('gambar tidak bisa dimuat');
-    const kanvas = kanvasOcr(img, img.naturalWidth, img.naturalHeight);
+    const kanvas = kanvasOcr(img, img.naturalWidth, img.naturalHeight, { pro: true });
+    sudutKoreksi = kanvas._sudutKoreksiOcr || 0;
     items = await kenali(kanvas);
     kanvas.width = 0;
     kanvas.height = 0;
@@ -38,7 +41,7 @@ export async function bacaTeksGambar(fig) {
     toast(tr('OCR gagal. Coba lagi.'));
     return;
   }
-  const teks = teksDariItem(items);
+  const teks = rapikanHasilOcrPro(teksDariItem(items));
   if (!teks) {
     toast(tr('Tidak ada teks yang terbaca di gambar ini'));
     return;
@@ -47,5 +50,7 @@ export async function bacaTeksGambar(fig) {
   snap();
   fig.setAttribute('data-ocr', teks);
   refresh();
-  toast(tr('Teks gambar disimpan dan bisa dicari'));
+  toast(Math.abs(sudutKoreksi) >= 0.75
+    ? `${tr('Teks gambar disimpan dan bisa dicari')} (${tr('diluruskan')} ${sudutKoreksi > 0 ? '+' : ''}${sudutKoreksi.toFixed(1)}°)`
+    : tr('Teks gambar disimpan dan bisa dicari'));
 }

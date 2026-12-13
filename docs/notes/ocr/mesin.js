@@ -9,7 +9,8 @@
 
    Berkas di vendor dicatat di docs/vendor/tesseract/README.md. */
 
-import { itemDariHasil, SISI_OCR } from './ocr-teks.js?v=20261212193327';
+import { itemDariHasil, SISI_OCR } from './ocr-teks.js?v=20261213005107';
+import { praolahKanvasOcrPro } from './praolah-pro.js?v=20261213005107';
 
 const BASE = new URL('../../vendor/tesseract/', import.meta.url).href;
 const BAHASA = ['eng', 'ind'];
@@ -99,16 +100,23 @@ export function ukuranKerja(lebar, tinggi) {
   return { w: Math.max(1, Math.round(lebar * skala)), h: Math.max(1, Math.round(tinggi * skala)) };
 }
 
-/* Kanvas putih berisi gambar, siap dikirim ke mesin (gambar transparan jadi putih). */
-export function kanvasOcr(sumber, lebar, tinggi) {
+/* Kanvas putih berisi gambar, siap dikirim ke mesin (gambar transparan jadi putih).
+   Secara bawaan menerapkan B3 OCR Pro (anti-bayangan Integral Image + Auto-Deskew baris teks). */
+export function kanvasOcr(sumber, lebar, tinggi, opsi = {}) {
   const { w, h } = ukuranKerja(lebar, tinggi);
   const k = document.createElement('canvas');
   k.width = w;
   k.height = h;
-  const ctx = k.getContext('2d');
+  const ctx = k.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('kanvas tidak tersedia');
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, w, h);
   ctx.drawImage(sumber, 0, 0, w, h);
+  if (opsi.pro !== false) {
+    try {
+      const res = praolahKanvasOcrPro(k);
+      k._sudutKoreksiOcr = res.sudutKoreksi || 0;
+    } catch { /* jaga kanvas asli jika lingkungan tanpa getImageData */ }
+  }
   return k;
 }
