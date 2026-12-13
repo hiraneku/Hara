@@ -1,0 +1,213 @@
+/**
+ * Uji otomatis Paket 4 Beranda Estetik:
+ *   1. Galeri Tema Kurasi 1-ketuk (5 mood)
+ *   2. Preset Pribadi (simpan, terapkan, hapus)
+ *   3. 3 Widget Opsional (Coretan Cepat -> Jadi Catatan, Habit Dots & Streak, Kilas Balik Catatan + privasi)
+ *   4. Drag-to-Reorder di tab Widget & Tombol "Intip" (Peek)
+ */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { JSDOM } from 'jsdom';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const verMatch = readFileSync(resolve(ROOT, 'docs/home/beranda.js'), 'utf8').match(/\?v=(\d+)/);
+const V = verMatch ? `?v=${verMatch[1]}` : '';
+const muat = rel => import(pathToFileURL(resolve(ROOT, rel)).href + V);
+
+const dom = new JSDOM(`<!doctype html><html><body>
+  <div id="app">
+    <div id="home-view"><div id="home-body"></div></div>
+    <div id="note-view"></div>
+  </div>
+</body></html>`, { url: 'http://localhost/' });
+
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+globalThis.HTMLElement = dom.window.HTMLElement;
+globalThis.Node = dom.window.Node;
+globalThis.Event = dom.window.Event;
+globalThis.CustomEvent = dom.window.CustomEvent;
+globalThis.localStorage = dom.window.localStorage;
+globalThis.sessionStorage = dom.window.sessionStorage;
+globalThis.requestAnimationFrame = cb => setTimeout(() => cb(Date.now()), 0);
+globalThis.cancelAnimationFrame = id => clearTimeout(id);
+globalThis.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+try { globalThis.navigator = dom.window.navigator; } catch {}
+
+const routerMod = await muat('docs/core/router.js');
+const temaMod = await muat('docs/home/beranda-tema.js');
+const extraMod = await muat('docs/home/beranda-widget-ekstra.js');
+const aturMod = await muat('docs/home/beranda-atur.js');
+const berandaMod = await muat('docs/home/beranda.js');
+const { state } = await muat('docs/core/store.js');
+
+function mountBeranda() {
+  document.getElementById('home-body').innerHTML = berandaMod.berandaView();
+  berandaMod.mulaiBeranda();
+}
+
+routerMod.go('home');
+mountBeranda();
+
+let lolos = 0;
+let gagal = 0;
+async function tes(nama, fn) {
+  try {
+    await fn();
+    lolos++;
+    console.log(`  OK  ${nama}`);
+  } catch (e) {
+    gagal++;
+    console.error(`  FAIL ${nama}:`, e?.stack || e);
+  }
+}
+
+await tes('Galeri 5 Tema Kurasi 1-ketuk & Preset Pribadi (simpan, terapkan, hapus)', () => {
+  mountBeranda();
+  aturMod.bukaAturBeranda({ tab: 'aksen' });
+  const sh = document.getElementById('bh-atur-bg');
+  assert.ok(sh, 'Sheet Atur Beranda terbuka');
+  assert.equal(sh.querySelectorAll('[data-bha-kurasi]').length, 5, 'Ada 5 tema kurasi');
+
+  // Terapkan tema kurasi "Kyoto Rain"
+  sh.querySelector('[data-bha-kurasi="kyoto"]')?.click();
+  let t = temaMod.ambilTemaBeranda();
+  assert.equal(t.aksen.warna, '#94C4E8');
+  assert.equal(t.hero.partikel, 'hujan');
+  assert.equal(t.kartu.gaya, 'bening');
+  assert.ok(document.getElementById('bh-root')?.classList.contains('bh-surf-bening'));
+
+  // Simpan sebagai Preset Pribadi "Malam Fokus"
+  const inNama = sh.querySelector('#bha-upreset-in');
+  inNama.value = 'Malam Fokus';
+  sh.querySelector('[data-bha="simpan-preset"]')?.click();
+  const daftar = temaMod.ambilPresetPribadi();
+  assert.equal(daftar.length, 1);
+  assert.equal(daftar[0].nama, 'Malam Fokus');
+
+  // Ubah ke tema lain ("Cyber Pixel")
+  sh.querySelector('[data-bha-kurasi="cyber"]')?.click();
+  t = temaMod.ambilTemaBeranda();
+  assert.equal(t.hero.font, 'mono');
+  assert.equal(t.aksen.warna, '#82E8D8');
+
+  // Terapkan kembali preset pribadi "Malam Fokus"
+  sh.querySelector(`[data-bha-upreset="${daftar[0].id}"]`)?.click();
+  t = temaMod.ambilTemaBeranda();
+  assert.equal(t.aksen.warna, '#94C4E8', 'Preset pribadi memulihkan aksen');
+  assert.equal(t.hero.partikel, 'hujan', 'Preset pribadi memulihkan partikel');
+
+  // Hapus preset pribadi
+  sh.querySelector(`[data-bha-upreset-del="${daftar[0].id}"]`)?.click();
+  assert.equal(temaMod.ambilPresetPribadi().length, 0, 'Preset pribadi terhapus');
+  aturMod.tutupAturBeranda();
+});
+
+await tes('Widget Coretan Cepat (auto-save + 1-ketuk jadi Catatan) & Habit Dots + Streak', async () => {
+  // Aktifkan 3 widget opsional
+  temaMod.simpanTemaBeranda({
+    widget: {
+      tampil: { coretan: true, habit: true, kilas: true },
+    },
+  });
+  mountBeranda();
+
+  assert.equal(document.querySelector('[data-bh-widget="coretan"]')?.hidden, false);
+  assert.equal(document.querySelector('[data-bh-widget="habit"]')?.hidden, false);
+  assert.equal(document.querySelector('[data-bh-widget="kilas"]')?.hidden, false);
+
+  // Coretan Cepat: ketik -> simpan -> ubah jadi Catatan
+  const ta = document.getElementById('bh-wx-ta');
+  assert.ok(ta, 'Textarea Coretan Cepat hadir');
+  ta.value = 'Ide Desain Beranda\nTambahkan mode hujan pelan untuk malam hari.';
+  ta.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  await new Promise(r => setTimeout(r, 240));
+  assert.equal(extraMod.ambilCoretan(), ta.value, 'Coretan tersimpan otomatis');
+
+  const jmlSebelum = (state.notes || []).length;
+  document.querySelector('[data-bwx="coretan-simpan"]')?.click();
+  assert.equal((state.notes || []).length, jmlSebelum + 1, '1-ketuk membuat Catatan baru');
+  assert.equal(extraMod.ambilCoretan(), '', 'Coretan dibersihkan setelah dijadikan Catatan');
+
+  // Habit Dots: hitungStreakHabit murni + toggle kebiasaan + tambah kebiasaan baru
+  const streak = extraMod.hitungStreakHabit(
+    ['2026-12-11', '2026-12-10', '2026-12-09', '2026-12-07'],
+    '2026-12-11',
+  );
+  assert.equal(streak, 3, 'Streak menghitung 3 hari berturut-turut dengan tepat');
+
+  const firstHabitBtn = document.querySelector('[data-bwx-habit]');
+  assert.ok(firstHabitBtn, 'Tombol kebiasaan hadir');
+  const hId = firstHabitBtn.dataset.bwxHabit;
+  firstHabitBtn.click();
+  const hPertama = extraMod.ambilDaftarHabit().find(x => x.id === hId);
+  assert.ok(hPertama.riwayat.length > 0, 'Kebiasaan tercentang hari ini');
+
+  // Tambah kebiasaan baru lewat form kelola
+  document.querySelector('[data-bwx="habit-edit"]')?.click();
+  const hForm = document.querySelector('[data-bwx-hform]');
+  const hIn = hForm.querySelector('[data-bwx-hin]');
+  hIn.value = 'Meditasi 10m';
+  hForm.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  assert.ok(extraMod.ambilDaftarHabit().some(x => x.nama === 'Meditasi 10m'), 'Kebiasaan baru ditambahkan');
+});
+
+await tes('Widget Kilas Balik Catatan menghormati privasi (catatan terkunci & sampah tidak bocor)', () => {
+  const lama = Date.now() - 10 * 86400000;
+  state.notes = [
+    { id: 'n-biasa-1', title: 'Jurnal Kopi Pagi', blocks: [{ content: 'Aroma biji kopi Gayo pagi ini menenangkan pikiran.' }], updatedAt: lama, createdAt: lama },
+    { id: 'n-biasa-2', title: 'Rencana Kyoto', blocks: [{ content: 'Jalan kaki di jalur filsuf saat gerimis sore.' }], updatedAt: lama - 86400000, createdAt: lama - 86400000 },
+    { id: 'n-rahasia', title: 'Pin Bank', blocks: [{ content: 'Rahasia sekali jangan dibaca' }], locked: true, updatedAt: lama },
+    { id: 'n-sampah', title: 'Sudah Dibuang', blocks: [{ content: 'Catatan terhapus dari sampah' }], trashedAt: lama, updatedAt: lama },
+    { id: 'w', title: 'Selamat Datang', blocks: [{ content: 'Welcome note bawaan Hara' }], welcome: true, updatedAt: lama },
+  ];
+
+  for (let i = 0; i < 15; i++) {
+    const pick = extraMod.ambilKilasBalikCatatan(state.notes, { offset: i });
+    assert.ok(pick, 'Selalu mendapat catatan yang terlihat');
+    assert.ok(pick.id === 'n-biasa-1' || pick.id === 'n-biasa-2', `Hanya catatan publik yang muncul (dapat ${pick.id})`);
+  }
+
+  // Pastikan tombol Acak mengganti catatan di DOM
+  extraMod.segarkanWidgetEkstraDOM(temaMod.ambilTemaBeranda());
+  const awalId = document.querySelector('[data-bwx-buka]')?.dataset.bwxBuka;
+  assert.ok(awalId, 'Kartu Kilas Balik terpasang di DOM');
+  document.querySelector('[data-bwx="kilas-acak"]')?.click();
+  const baruId = document.querySelector('[data-bwx-buka]')?.dataset.bwxBuka;
+  assert.notEqual(awalId, baruId, 'Tombol Acak menampilkan catatan berbeda');
+});
+
+await tes('Drag-to-Reorder di tab Widget & Tombol "Intip" (Peek) pada sheet Atur Beranda', () => {
+  aturMod.bukaAturBeranda({ tab: 'widget' });
+  const sh = document.getElementById('bh-atur-bg');
+
+  // Reset urutan ke bawaan
+  sh.querySelector('[data-bha="reset-widget"]')?.click();
+  const rowAlat = sh.querySelector('[data-bha-wrow="alat"]');
+  const rowMusik = sh.querySelector('[data-bha-wrow="musik"]');
+  assert.ok(rowAlat && rowMusik, 'Baris widget draggable hadir');
+  assert.equal(rowAlat.getAttribute('draggable'), 'true');
+
+  // Simulasi dragstart -> dragover -> drop: pindah 'alat' ke posisi 'musik'
+  rowAlat.dispatchEvent(new dom.window.Event('dragstart', { bubbles: true }));
+  rowMusik.dispatchEvent(new dom.window.Event('dragover', { bubbles: true, cancelable: true }));
+  rowMusik.dispatchEvent(new dom.window.Event('drop', { bubbles: true, cancelable: true }));
+  rowAlat.dispatchEvent(new dom.window.Event('dragend', { bubbles: true }));
+
+  const urutanDom = [...document.querySelectorAll('#bh-tumpuk > [data-bh-widget]')].map(x => x.dataset.bhWidget);
+  assert.equal(urutanDom[1], 'alat', 'Drag-to-Reorder memindahkan widget alat ke urutan #2');
+
+  // Uji Tombol Intip (Peek)
+  sh.querySelector('[data-bha="intip"]')?.click();
+  assert.ok(sh.classList.contains('bh-sh-intip'), 'Mode Intip aktif menyembunyikan sheet sementara');
+  sh.querySelector('[data-bha="intip-selesai"]')?.click();
+  assert.ok(!sh.classList.contains('bh-sh-intip'), 'Pil Kembali memulihkan sheet Atur Beranda');
+
+  aturMod.tutupAturBeranda();
+});
+
+console.log(`\nHasil uji Paket 4 Beranda: ${lolos} lolos, ${gagal} gagal`);
+if (gagal > 0) process.exit(1);
+process.exit(0);

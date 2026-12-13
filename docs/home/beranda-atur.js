@@ -5,15 +5,17 @@
    3. Bawah (Gambar/GIF, Kartu Estetik vs Menyatu Full-Bleed, ukuran, caption, Pixel Art)
    4. Gaya (Nama panggilan, Transparansi Kartu Kaca, & Warna Aksen Serasi) */
 
-import { t as tr } from '../core/i18n.js?v=20261213162702';
-import { esc } from '../core/dom.js?v=20261213162702';
-import { toast } from '../core/toast.js?v=20261213162702';
-import { namaSekarang, setNama } from './nama.js?v=20261213162702';
+import { t as tr } from '../core/i18n.js?v=20261213231807';
+import { esc } from '../core/dom.js?v=20261213231807';
+import { toast } from '../core/toast.js?v=20261213231807';
+import { namaSekarang, setNama } from './nama.js?v=20261213231807';
 import {
   ambilTemaBeranda, ubahTemaBeranda, pasangMediaKeBeranda, resetSlotBeranda,
-  terapkanPresetBeranda, URUTAN_WIDGET_BAWAAN, DAFTAR_WIDGET_BERANDA, PRESET_GAYA_BERANDA,
+  terapkanPresetBeranda, terapkanTemaKurasi, pindahUrutanWidget,
+  ambilPresetPribadi, simpanPresetPribadi, terapkanPresetPribadi, hapusPresetPribadi,
+  URUTAN_WIDGET_BAWAAN, DAFTAR_WIDGET_BERANDA, PRESET_GAYA_BERANDA, TEMA_KURASI_BERANDA,
   PALET_AKSEN_BERANDA, PALET_LATAR_BERANDA, warnaAksenAktif, BATAS_UKURAN_MEDIA,
-} from './beranda-tema.js?v=20261213162702';
+} from './beranda-tema.js?v=20261213231807';
 
 const ICO = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -23,6 +25,9 @@ const ICO = {
   check: '<path d="M5 13l4 4L19 7"/>',
   up: '<path d="m18 15-6-6-6 6"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
+  eye: '<path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  grip: '<path d="M8 7h8M8 12h8M8 17h8"/>',
+  save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
 };
 const svg = k => `<svg class="bh-sh-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k] || ''}</svg>`;
 
@@ -258,12 +263,13 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
             <span class="bh-sh-lbl">${tr('Tampilkan & atur urutan widget')}</span>
             <button type="button" class="bh-sh-link" data-bha="reset-widget">${svg('reset')}<span>${tr('Urutan awal')}</span></button>
           </div>
-          <div class="bh-sh-wlist">
+          <div class="bh-sh-wlist" id="bh-sh-wlist">
             ${w.urutan.map((id, idx) => {
               const m = metaMap[id];
               if (!m) return '';
               const on = w.tampil[id] !== false;
-              return `<div class="bh-sh-wrow${on ? '' : ' off'}">
+              return `<div class="bh-sh-wrow${on ? '' : ' off'}" draggable="true" data-bha-wrow="${id}">
+                <span class="bh-sh-wdrag" title="${esc(tr('Seret untuk ubah urutan'))}" aria-hidden="true">${svg('grip')}</span>
                 <label class="bh-sh-wchk">
                   <input type="checkbox" ${on ? 'checked' : ''} data-bha-wchk="${id}">
                   <span><b>${esc(tr(m.nama))}</b><small>${esc(tr(m.ket))}</small></span>
@@ -281,7 +287,39 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
       const k = t.aksen;
       const op = t.kartu.opasitas;
       const h = t.hero;
+      const pribadi = ambilPresetPribadi();
       isi = `
+        <div class="bh-sh-grp">
+          <div class="bh-sh-lbl">${tr('Galeri tema kurasi')}</div>
+          <div class="bh-sh-kurasi">
+            ${TEMA_KURASI_BERANDA.map(item => `
+              <button type="button" class="bh-sh-kcard" data-bha-kurasi="${item.id}" style="--kc1:${item.swatch[0]};--kc2:${item.swatch[1]};--kac:${item.swatch[2]}">
+                <span class="bh-sh-ksw" aria-hidden="true"><i></i></span>
+                <b>${esc(item.nama)}</b>
+                <small>${esc(tr(item.ket))}</small>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="bh-sh-grp">
+          <div class="bh-sh-lbl">${tr('Preset pribadi saya')}</div>
+          <div class="bh-sh-up-row">
+            <input type="text" class="bh-sh-in" id="bha-upreset-in" maxlength="28" placeholder="${esc(tr('Nama preset (mis. Malam Tenang)…'))}">
+            <button type="button" class="bh-sh-btn pri" data-bha="simpan-preset">${svg('save')}<span>${tr('Simpan')}</span></button>
+          </div>
+          ${pribadi.length ? `
+            <div class="bh-sh-up-list">
+              ${pribadi.map(pr => `
+                <div class="bh-sh-up-chip" style="--upw:${esc(pr.warna || '#A9CFA6')}">
+                  <button type="button" class="bh-sh-up-go" data-bha-upreset="${esc(pr.id)}"><i></i><span>${esc(pr.nama)}</span></button>
+                  <button type="button" class="bh-sh-up-del" data-bha-upreset-del="${esc(pr.id)}" aria-label="${esc(tr('Hapus'))}">${svg('x')}</button>
+                </div>
+              `).join('')}
+            </div>
+          ` : `<p class="bh-sh-hint">${tr('Simpan kombinasi latar, huruf, kartu, & widget favoritmu agar mudah diganti lagi.')}</p>`}
+        </div>
+
         <div class="bh-sh-grp">
           <label class="bh-sh-lbl" for="bha-nama">${tr('Nama panggilan di sapaan')}</label>
           <input id="bha-nama" type="text" class="bh-sh-in" maxlength="30" placeholder="${tr('Contoh: Hara')}" value="${esc(namaSekarang())}" data-bha-nama>
@@ -386,7 +424,10 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
       <div class="bh-sh-grab" aria-hidden="true"></div>
       <header class="bh-sh-head">
         <h3>${svg('spark')}<span>${tr('Atur Beranda')}</span></h3>
-        <button type="button" class="bh-sh-x" data-bha="tutup" data-tutup aria-label="${tr('Tutup')}">${svg('x')}</button>
+        <div class="bh-sh-hacts">
+          <button type="button" class="bh-sh-intip-btn" data-bha="intip" title="${esc(tr('Intip tampilan Beranda'))}" aria-label="${esc(tr('Intip tampilan Beranda'))}">${svg('eye')}<span>${tr('Intip')}</span></button>
+          <button type="button" class="bh-sh-x" data-bha="tutup" data-tutup aria-label="${tr('Tutup')}">${svg('x')}</button>
+        </div>
       </header>
       <nav class="bh-sh-tabs bh-sh-tabs-5" role="tablist">
         <button type="button" role="tab" aria-selected="${tabAktif === 'atas'}" class="bh-sh-tab${tabAktif === 'atas' ? ' on' : ''}" data-bha-tab="atas">${tr('Atas')}</button>
@@ -399,7 +440,8 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
       <input type="file" accept="image/*,.gif,.webp,.png,.jpg,.jpeg" hidden data-bha-file="atas">
       <input type="file" accept="image/*,.gif,.webp,.png,.jpg,.jpeg" hidden data-bha-file="latar">
       <input type="file" accept="image/*,.gif,.webp,.png,.jpg,.jpeg" hidden data-bha-file="bawah">
-    </div>`;
+    </div>
+    <button type="button" class="bh-sh-intip-pill" data-bha="intip-selesai">${svg('eye')}<span>${tr('Kembali ke Atur Beranda')}</span></button>`;
   };
 
   const terapkanPath = (path, val) => {
@@ -411,9 +453,43 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
   };
 
   bg.addEventListener('click', async e => {
-    if (e.target === bg) { tutupAturBeranda(); return; }
+    if (e.target === bg) {
+      if (bg.classList.contains('bh-sh-intip')) { bg.classList.remove('bh-sh-intip'); return; }
+      tutupAturBeranda();
+      return;
+    }
     const bTab = e.target.closest('[data-bha-tab]');
     if (bTab) { tabAktif = bTab.dataset.bhaTab; render(); return; }
+
+    const bKurasi = e.target.closest('[data-bha-kurasi]');
+    if (bKurasi) {
+      const id = bKurasi.dataset.bhaKurasi;
+      terapkanTemaKurasi(id);
+      const item = TEMA_KURASI_BERANDA.find(x => x.id === id);
+      toast(`${tr('Tema diterapkan')}: ${item?.nama || id}`);
+      render();
+      return;
+    }
+
+    const bUpGo = e.target.closest('[data-bha-upreset]');
+    if (bUpGo) {
+      const id = bUpGo.dataset.bhaUpreset;
+      const item = ambilPresetPribadi().find(x => x.id === id);
+      if (terapkanPresetPribadi(id)) {
+        toast(`${tr('Preset diterapkan')}: ${item?.nama || ''}`);
+        render();
+      }
+      return;
+    }
+
+    const bUpDel = e.target.closest('[data-bha-upreset-del]');
+    if (bUpDel) {
+      if (hapusPresetPribadi(bUpDel.dataset.bhaUpresetDel)) {
+        toast(tr('Preset pribadi dihapus'));
+        render();
+      }
+      return;
+    }
 
     const bSet = e.target.closest('[data-bha-set]');
     if (bSet) {
@@ -476,10 +552,26 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
     if (!bAksi) return;
     const aksi = bAksi.dataset.bha;
     if (aksi === 'tutup') { tutupAturBeranda(); return; }
+    if (aksi === 'intip') { bg.classList.add('bh-sh-intip'); return; }
+    if (aksi === 'intip-selesai') { bg.classList.remove('bh-sh-intip'); return; }
+    if (aksi === 'simpan-preset') {
+      const inp = bg.querySelector('#bha-upreset-in');
+      const nama = String(inp?.value || '').trim();
+      if (!nama) { toast(tr('Isi nama preset terlebih dahulu')); inp?.focus?.(); return; }
+      const item = simpanPresetPribadi(nama);
+      if (item) {
+        toast(`${tr('Preset disimpan')}: ${item.nama}`);
+        render();
+      }
+      return;
+    }
     if (aksi === 'reset-widget') {
       ubahTemaBeranda(t => {
         t.widget.urutan = [...URUTAN_WIDGET_BAWAAN];
-        t.widget.tampil = { spotlight: true, musik: true, agenda: true, bento: true, lanjut: true, alat: true };
+        t.widget.tampil = {
+          spotlight: true, musik: true, agenda: true, bento: true, lanjut: true,
+          coretan: false, habit: false, kilas: false, alat: true,
+        };
         t.kartu.spotlight = true; t.kartu.bento = true; t.kartu.lanjut = true;
         return t;
       });
@@ -594,6 +686,41 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
       } catch {
         toast(tr('Gagal memuat gambar'));
       }
+    }
+  });
+
+  /* Drag-to-Reorder di tab Widget (HTML5 Drag & Drop + sentuhan pointer pada gagang seret) */
+  let seretId = null;
+  bg.addEventListener('dragstart', e => {
+    const row = e.target.closest?.('[data-bha-wrow]');
+    if (!row) return;
+    seretId = row.dataset.bhaWrow;
+    row.classList.add('seret');
+    try { e.dataTransfer?.setData('text/plain', seretId); } catch {}
+  });
+  bg.addEventListener('dragover', e => {
+    const row = e.target.closest?.('[data-bha-wrow]');
+    if (!row || !seretId || row.dataset.bhaWrow === seretId) return;
+    e.preventDefault();
+    for (const r of bg.querySelectorAll('.bh-sh-wrow.over')) r.classList.remove('over');
+    row.classList.add('over');
+  });
+  bg.addEventListener('drop', e => {
+    const row = e.target.closest?.('[data-bha-wrow]');
+    if (!row || !seretId) return;
+    e.preventDefault();
+    const targetId = row.dataset.bhaWrow;
+    const asal = seretId;
+    seretId = null;
+    if (asal && targetId && asal !== targetId) {
+      pindahUrutanWidget(asal, targetId);
+      render();
+    }
+  });
+  bg.addEventListener('dragend', () => {
+    seretId = null;
+    for (const r of bg.querySelectorAll('.bh-sh-wrow.seret, .bh-sh-wrow.over')) {
+      r.classList.remove('seret', 'over');
     }
   });
 

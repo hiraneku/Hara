@@ -3848,6 +3848,431 @@ button.bh-jam:active { transform: scale(.97); }
   color: var(--bh-aksen, #A9CFA6);
 }
 
+/* ============================================================================
+   PAKET 4 — GALERI TEMA KURASI, PRESET PRIBADI, WIDGET EKSTRA, DRAG & INTIP
+   ============================================================================ */
+
+/* ── 1. 3 Widget Opsional Baru (Coretan Cepat · Habit Dots · Kilas Balik) ── */
+.bh-wx {
+  padding: 13px 14px;
+  border-radius: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  contain: layout style;
+}
+.bh-wx-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.bh-wx-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #F4F5F8;
+  min-width: 0;
+}
+.bh-wx-ico { width: 14px; height: 14px; color: var(--bh-aksen, #A9CFA6); flex: none; }
+.bh-wx-sub {
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(244, 245, 248, .56);
+  margin-left: 2px;
+}
+.bh-wx-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+.bh-wx-cnt {
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(244, 245, 248, .44);
+  margin-right: 2px;
+}
+.bh-wx-btn {
+  height: 25px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .13);
+  background: rgba(255, 255, 255, .05);
+  color: rgba(244, 245, 248, .86);
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease, transform 110ms ease;
+}
+.bh-wx-btn .bh-wx-ico { width: 11.5px; height: 11.5px; }
+.bh-wx-btn:active { transform: scale(.95); }
+.bh-wx-btn.pri {
+  background: rgba(var(--bh-aksen-rgb, 169, 207, 166), .20);
+  border-color: rgba(var(--bh-aksen-rgb, 169, 207, 166), .46);
+  color: var(--bh-aksen, #A9CFA6);
+}
+.bh-wx-btn.on,
+.bh-wx-btn:hover {
+  border-color: rgba(var(--bh-aksen-rgb, 169, 207, 166), .45);
+  color: var(--bh-aksen, #A9CFA6);
+}
+
+/* Coretan Cepat */
+.bh-wx-ta {
+  width: 100%;
+  resize: vertical;
+  min-height: 62px;
+  max-height: 180px;
+  padding: 9px 11px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, .10);
+  background: rgba(8, 10, 14, .34);
+  color: #F4F5F8;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.48;
+  outline: none;
+  transition: border-color 150ms ease;
+}
+.bh-wx-ta:focus { border-color: rgba(var(--bh-aksen-rgb, 169, 207, 166), .48); }
+.bh-wx-ta::placeholder { color: rgba(244, 245, 248, .42); }
+
+/* Kebiasaan Harian (Habit Dots) */
+.bh-wx-pbar {
+  height: 3px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, .09);
+  overflow: hidden;
+}
+.bh-wx-pbar i {
+  display: block;
+  height: 100%;
+  background: var(--bh-aksen, #A9CFA6);
+  transition: width 240ms cubic-bezier(.22, 1, .36, 1);
+}
+.bh-wx-dots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.bh-wx-hitem {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.bh-wx-hbtn {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 9px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, .10);
+  background: rgba(255, 255, 255, .04);
+  color: rgba(244, 245, 248, .86);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 150ms ease, border-color 150ms ease, transform 110ms ease;
+}
+.bh-wx-hbtn:active { transform: scale(.96); }
+.bh-wx-hitem.on .bh-wx-hbtn {
+  background: rgba(var(--bh-aksen-rgb, 169, 207, 166), .16);
+  border-color: rgba(var(--bh-aksen-rgb, 169, 207, 166), .46);
+  color: #fff;
+}
+.bh-wx-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, .28);
+  display: grid;
+  place-items: center;
+  flex: none;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+.bh-wx-hitem.on .bh-wx-dot {
+  background: var(--bh-aksen, #A9CFA6);
+  border-color: var(--bh-aksen, #A9CFA6);
+  color: #101412;
+}
+.bh-wx-dot .bh-wx-ico { width: 11px; height: 11px; color: inherit; stroke-width: 2.4; }
+.bh-wx-hnama {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bh-wx-stk {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: rgba(var(--bh-aksen-rgb, 169, 207, 166), .20);
+  color: var(--bh-aksen, #A9CFA6);
+  flex: none;
+}
+.bh-wx-hdel {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 130, 130, .28);
+  background: rgba(255, 110, 110, .10);
+  color: #F4A2A2;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+}
+.bh-wx-hdel .bh-wx-ico { width: 11px; height: 11px; color: inherit; }
+.bh-wx-hform {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+.bh-wx-hin {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(8, 10, 14, .45);
+  color: #F4F5F8;
+  font-size: 12px;
+  outline: none;
+}
+
+/* Kilas Balik Catatan */
+.bh-wx-kcard {
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .09);
+  background: linear-gradient(155deg, rgba(var(--bh-aksen-rgb, 169, 207, 166), .08) 0%, rgba(10, 12, 16, .30) 100%);
+  color: #F4F5F8;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+  transition: border-color 150ms ease, transform 120ms ease;
+}
+.bh-wx-kcard:hover { border-color: rgba(var(--bh-aksen-rgb, 169, 207, 166), .42); }
+.bh-wx-kcard:active { transform: scale(.985); }
+.bh-wx-kcard b {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--bh-aksen, #A9CFA6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bh-wx-kcard p {
+  margin: 0;
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-style: italic;
+  font-size: 15px;
+  line-height: 1.38;
+  color: rgba(244, 245, 248, .88);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.bh-wx-empty {
+  margin: 0;
+  font-size: 12px;
+  color: rgba(244, 245, 248, .58);
+}
+
+/* ── 2. Galeri Tema Kurasi & Preset Pribadi di Tab Gaya ── */
+.bh-sh-kurasi {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+  contain: layout style;
+}
+.bh-sh-kurasi::-webkit-scrollbar { display: none; }
+.bh-sh-kcard {
+  flex: none;
+  width: 126px;
+  padding: 9px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: linear-gradient(155deg, var(--kc1) 0%, var(--kc2) 100%);
+  color: #F4F5F8;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+  transition: transform 130ms ease, border-color 150ms ease;
+}
+.bh-sh-kcard:hover { border-color: var(--kac); transform: translateY(-1px); }
+.bh-sh-kcard:active { transform: scale(.96); }
+.bh-sh-ksw {
+  display: inline-flex;
+  align-items: center;
+  width: 28px;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .14);
+  padding: 2px;
+}
+.bh-sh-ksw i {
+  display: block;
+  width: 14px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--kac);
+}
+.bh-sh-kcard b { font-size: 12px; font-weight: 700; color: var(--kac); line-height: 1.2; }
+.bh-sh-kcard small { font-size: 10px; line-height: 1.3; color: rgba(244, 245, 248, .70); }
+
+.bh-sh-up-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.bh-sh-up-row .bh-sh-in { flex: 1; min-width: 0; }
+.bh-sh-up-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.bh-sh-up-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(255, 255, 255, .05);
+  overflow: hidden;
+}
+.bh-sh-up-go {
+  border: 0;
+  background: transparent;
+  color: #F4F5F8;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 8px 5px 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.bh-sh-up-go i {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--upw, #A9CFA6);
+}
+.bh-sh-up-del {
+  border: 0;
+  border-left: 1px solid rgba(255, 255, 255, .10);
+  background: transparent;
+  color: rgba(244, 245, 248, .60);
+  width: 24px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.bh-sh-up-del:hover { color: #F4A2A2; }
+.bh-sh-up-del .bh-sh-ico { width: 11px; height: 11px; }
+
+/* ── 3. Drag-to-Reorder & Tombol Intip (Peek) di Sheet Atur Beranda ── */
+.bh-sh-wdrag {
+  color: rgba(255, 255, 255, .36);
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  flex: none;
+  padding: 2px;
+}
+.bh-sh-wdrag .bh-sh-ico { width: 14px; height: 14px; }
+.bh-sh-wrow.seret { opacity: .45; }
+.bh-sh-wrow.over {
+  border-color: var(--bh-aksen, #A9CFA6);
+  background: rgba(var(--bh-aksen-rgb, 169, 207, 166), .12);
+}
+
+.bh-sh-hacts {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.bh-sh-intip-btn {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(255, 255, 255, .06);
+  color: rgba(244, 245, 248, .88);
+  font-size: 11.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease;
+}
+.bh-sh-intip-btn .bh-sh-ico { width: 13.5px; height: 13.5px; }
+.bh-sh-intip-btn:hover {
+  border-color: var(--bh-aksen, #A9CFA6);
+  color: var(--bh-aksen, #A9CFA6);
+}
+
+.bh-sh-intip-pill {
+  display: none;
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+  transform: translateX(-50%);
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .22);
+  background: rgba(14, 17, 24, .86);
+  color: #F4F5F8;
+  font-size: 12.5px;
+  font-weight: 600;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .46);
+}
+.bh-sh-intip-pill .bh-sh-ico { width: 15px; height: 15px; color: var(--bh-aksen, #A9CFA6); }
+
+#bh-atur-bg.bh-sh-intip {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+#bh-atur-bg.bh-sh-intip .bh-sh-panel {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(28px);
+}
+#bh-atur-bg.bh-sh-intip .bh-sh-intip-pill {
+  display: inline-flex;
+}
+
+
 
 
 

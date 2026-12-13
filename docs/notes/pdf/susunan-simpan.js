@@ -4,8 +4,8 @@
    dengan id `blobId` TIDAK disentuh. Pembersih blob yatim (notes/editor/image.js)
    sudah diberi tahu supaya tidak menghapus kunci ini selama blob PDF-nya masih dipakai. */
 
-import { ambilBlob, simpanBlob } from '../../core/blobs.js?v=20261213162702';
-import { bacaSusunan, tulisSusunan, kunciSusunan } from './susunan.js?v=20261213162702';
+import { ambilBlob, simpanBlob } from '../../core/blobs.js?v=20261213231807';
+import { bacaSusunan, tulisSusunan, kunciSusunan } from './susunan.js?v=20261213231807';
 
 export async function muatSusunan(blobId, total) {
   if (!blobId) return bacaSusunan('', total);

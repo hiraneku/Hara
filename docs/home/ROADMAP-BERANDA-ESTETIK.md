@@ -26,13 +26,13 @@ Catatan induk untuk 4 paket peningkatan Beranda setelah rampungnya Fondasi Beran
 
 ---
 
-## Paket 3 — Mode "StandBy / Meja Kerja" & Cuaca Interaktif *(Selesai)*
+## Paket 3 — Mode "StandBy / Meja Kerja" & Cuaca Interaktif *(Selesai — `349fbd1e`)*
 - **Mode StandBy Layar Penuh:** ketuk Jam Hero untuk masuk ke mode meja kerja estetik (Wallpaper/GIF + Jam besar + Mantra + kontrol Musik/Pomodoro ringkas).
 - **Glass Weather Sheet + Ganti Kota:** detail suhu terasa, kelembapan, angin, prakiraan per jam, fase matahari/bulan, dan pilihan kota/lokasi kustom.
 
 ---
 
-## Paket 4 — Galeri Tema Kurasi, Preset Pribadi & Widget Opsional Baru
+## Paket 4 — Galeri Tema Kurasi, Preset Pribadi & Widget Opsional Baru *(Selesai)*
 - **Galeri Tema Kurasi:** *Warm Matcha*, *Kyoto Rain*, *Midnight Editorial*, *Sakura Glass*, *Cyber Pixel*.
 - **Simpan Preset Pribadi:** simpan & terapkan ulang kombinasi pengaturan buatan pengguna.
 - **Widget Opsional Baru** (bisa di-On/Off & diurutkan di tab Widget):

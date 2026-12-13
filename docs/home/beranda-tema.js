@@ -28,17 +28,85 @@ export const PALET_LATAR_BERANDA = [
 ];
 
 export const URUTAN_WIDGET_BAWAAN = Object.freeze([
-  'spotlight', 'musik', 'agenda', 'bento', 'lanjut', 'alat',
+  'spotlight', 'musik', 'agenda', 'bento', 'lanjut', 'coretan', 'habit', 'kilas', 'alat',
 ]);
 
 export const DAFTAR_WIDGET_BERANDA = Object.freeze([
-  { id: 'spotlight', nama: 'Spotlight & Tangkap Cepat', ket: 'Cari lintas fitur, kalkulator & tambah cepat' },
-  { id: 'musik',     nama: 'Kartu Musik',               ket: 'Pemutar lagu terakhir diputar' },
-  { id: 'agenda',    nama: 'Agenda Ringkas',            ket: 'Jadwal & tenggat tugas hari ini' },
-  { id: 'bento',     nama: 'Grid Bento (Fokus & Progres)', ket: 'Pomodoro Ring, Mood 7 hari & Hitung Mundur' },
-  { id: 'lanjut',    nama: 'Lanjutkan & Studio Kreatif', ket: 'Catatan terbaru, karya Piksel/Foto & Renamer' },
-  { id: 'alat',      nama: 'Bilah 5 Alat Utama',        ket: 'Catatan, Kalender, Tugas, Pengingat, Lainnya' },
+  { id: 'spotlight', nama: 'Spotlight & Tangkap Cepat',    ket: 'Cari lintas fitur, kalkulator & tambah cepat', bawaan: true },
+  { id: 'musik',     nama: 'Kartu Musik',                  ket: 'Pemutar lagu terakhir diputar',                bawaan: true },
+  { id: 'agenda',    nama: 'Agenda Ringkas',               ket: 'Jadwal & tenggat tugas hari ini',              bawaan: true },
+  { id: 'bento',     nama: 'Grid Bento (Fokus & Progres)', ket: 'Pomodoro Ring, Mood 7 hari & Hitung Mundur',   bawaan: true },
+  { id: 'lanjut',    nama: 'Lanjutkan & Studio Kreatif',   ket: 'Catatan terbaru, karya Piksel/Foto & Renamer', bawaan: true },
+  { id: 'coretan',   nama: 'Coretan Cepat',                ket: 'Scratchpad kilat + 1-ketuk jadi Catatan',      bawaan: false },
+  { id: 'habit',     nama: 'Kebiasaan Harian (Habit)',     ket: 'Lingkaran kebiasaan harian & pelacak streak',  bawaan: false },
+  { id: 'kilas',     nama: 'Kilas Balik Catatan',          ket: 'Temukan ulang kutipan dari arsip catatanmu',   bawaan: false },
+  { id: 'alat',      nama: 'Bilah 5 Alat Utama',           ket: 'Catatan, Kalender, Tugas, Pengingat, Lainnya', bawaan: true },
 ]);
+
+export const TEMA_KURASI_BERANDA = Object.freeze([
+  {
+    id: 'matcha',
+    nama: 'Warm Matcha',
+    ket: 'Hijau matcha tenang, serif hangat & kunang',
+    swatch: ['#132018', '#080E0B', '#A9CFA6'],
+    patch: {
+      latar: { mode: 'gradasi', preset: 'kustom', warna1: '#132018', warna2: '#080E0B', pola: 'pijar', nuansaWaktu: false },
+      aksen: { mode: 'kustom', warna: '#A9CFA6' },
+      kartu: { gaya: 'kaca', opasitas: 48 },
+      hero:  { font: 'serif', jam: 'tipis', partikel: 'kunang' },
+    },
+  },
+  {
+    id: 'kyoto',
+    nama: 'Kyoto Rain',
+    ket: 'Biru hujan kaca bening & gerimis halus',
+    swatch: ['#101A28', '#070B12', '#94C4E8'],
+    patch: {
+      latar: { mode: 'gradasi', preset: 'kustom', warna1: '#101A28', warna2: '#070B12', pola: 'pijar', nuansaWaktu: true },
+      aksen: { mode: 'kustom', warna: '#94C4E8' },
+      kartu: { gaya: 'bening', opasitas: 38 },
+      hero:  { font: 'serif', jam: 'tipis', partikel: 'hujan' },
+    },
+  },
+  {
+    id: 'midnight',
+    nama: 'Midnight Editorial',
+    ket: 'Tinta malam, aksen emas, garis halus & bintang',
+    swatch: ['#14151E', '#07070C', '#E8C88A'],
+    patch: {
+      latar: { mode: 'gradasi', preset: 'kustom', warna1: '#14151E', warna2: '#07070C', pola: 'grain', nuansaWaktu: false },
+      aksen: { mode: 'kustom', warna: '#E8C88A' },
+      kartu: { gaya: 'garis', opasitas: 42 },
+      hero:  { font: 'serif', jam: 'tipis', partikel: 'bintang' },
+    },
+  },
+  {
+    id: 'sakura',
+    nama: 'Sakura Glass',
+    ket: 'Nuansa plum sakura, jurnal santai & kelopak',
+    swatch: ['#231520', '#0B070C', '#EBA8BE'],
+    patch: {
+      latar: { mode: 'gradasi', preset: 'kustom', warna1: '#231520', warna2: '#0B070C', pola: 'pijar', nuansaWaktu: false },
+      aksen: { mode: 'kustom', warna: '#EBA8BE' },
+      kartu: { gaya: 'bening', opasitas: 36 },
+      hero:  { font: 'santai', jam: 'tipis', partikel: 'sakura' },
+    },
+  },
+  {
+    id: 'cyber',
+    nama: 'Cyber Pixel',
+    ket: 'Indigo retro mono, pola titik & jam pixel-ready',
+    swatch: ['#12142B', '#060712', '#82E8D8'],
+    patch: {
+      latar: { mode: 'gradasi', preset: 'kustom', warna1: '#12142B', warna2: '#060712', pola: 'titik', nuansaWaktu: false },
+      aksen: { mode: 'kustom', warna: '#82E8D8' },
+      kartu: { gaya: 'garis', opasitas: 46 },
+      hero:  { font: 'mono', jam: 'mono', partikel: 'bintang' },
+    },
+  },
+]);
+
+const KUNCI_PRESET_PRIBADI = 'hara.beranda.presetPribadi.v1';
 
 export const PRESET_GAYA_BERANDA = Object.freeze([
   {
@@ -136,13 +204,16 @@ export const TEMA_AWAL = Object.freeze({
     lanjut: true,      // tampilkan Strip Lanjutkan Terakhir & Studio Kreatif
   },
   widget: {
-    urutan: ['spotlight', 'musik', 'agenda', 'bento', 'lanjut', 'alat'],
+    urutan: ['spotlight', 'musik', 'agenda', 'bento', 'lanjut', 'coretan', 'habit', 'kilas', 'alat'],
     tampil: {
       spotlight: true,
       musik: true,
       agenda: true,
       bento: true,
       lanjut: true,
+      coretan: false,
+      habit: false,
+      kilas: false,
       alat: true,
     },
   },
@@ -190,18 +261,21 @@ export function normalisasiTemaBeranda(raw = {}) {
   const urutan = [...new Set([...urutanMentah, ...URUTAN_WIDGET_BAWAAN])];
 
   // Sinkronisasi kompatibel mundur kartu.{spotlight,bento,lanjut} <-> widget.tampil
-  const cekTampil = (id, legacyVal) => {
+  const cekTampil = (id, legacyVal, def = true) => {
     if (typeof wt[id] === 'boolean') return wt[id];
     if (typeof legacyVal === 'boolean') return legacyVal;
-    return true;
+    return def;
   };
   const tampil = {
-    spotlight: cekTampil('spotlight', c.spotlight),
-    musik: cekTampil('musik'),
-    agenda: cekTampil('agenda'),
-    bento: cekTampil('bento', c.bento),
-    lanjut: cekTampil('lanjut', c.lanjut),
-    alat: cekTampil('alat'),
+    spotlight: cekTampil('spotlight', c.spotlight, true),
+    musik:     cekTampil('musik', undefined, true),
+    agenda:    cekTampil('agenda', undefined, true),
+    bento:     cekTampil('bento', c.bento, true),
+    lanjut:    cekTampil('lanjut', c.lanjut, true),
+    coretan:   cekTampil('coretan', undefined, false),
+    habit:     cekTampil('habit', undefined, false),
+    kilas:     cekTampil('kilas', undefined, false),
+    alat:      cekTampil('alat', undefined, true),
   };
 
   return {
@@ -281,9 +355,92 @@ export function terapkanPresetBeranda(presetId) {
     },
     widget: {
       urutan: [...preset.patch.widget.urutan],
-      tampil: { ...preset.patch.widget.tampil },
+      tampil: { ...cur.widget.tampil, ...preset.patch.widget.tampil },
     },
   }));
+}
+
+export function terapkanTemaKurasi(temaId) {
+  const item = TEMA_KURASI_BERANDA.find(x => x.id === temaId);
+  if (!item) return null;
+  return ubahTemaBeranda(cur => ({
+    ...cur,
+    latar: { ...cur.latar, ...(item.patch.latar || {}) },
+    aksen: { ...cur.aksen, ...(item.patch.aksen || {}) },
+    kartu: { ...cur.kartu, ...(item.patch.kartu || {}) },
+    hero:  { ...cur.hero,  ...(item.patch.hero  || {}) },
+  }));
+}
+
+export function pindahUrutanWidget(dariId, keId) {
+  if (!dariId || !keId || dariId === keId) return ambilTemaBeranda();
+  return ubahTemaBeranda(cur => {
+    const arr = [...cur.widget.urutan];
+    const i = arr.indexOf(dariId);
+    const j = arr.indexOf(keId);
+    if (i < 0 || j < 0) return cur;
+    arr.splice(i, 1);
+    arr.splice(j, 0, dariId);
+    cur.widget.urutan = arr;
+    return cur;
+  });
+}
+
+/* ── Preset Pribadi Pengguna (maks 8 preset di localStorage) ── */
+export function ambilPresetPribadi() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KUNCI_PRESET_PRIBADI) || '[]');
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(x => x && typeof x.id === 'string' && typeof x.nama === 'string' && x.data).slice(0, 8);
+  } catch {
+    return [];
+  }
+}
+
+function tulisPresetPribadi(daftar) {
+  try { localStorage.setItem(KUNCI_PRESET_PRIBADI, JSON.stringify(daftar.slice(0, 8))); } catch {}
+}
+
+export function simpanPresetPribadi(nama) {
+  const bersih = String(nama || '').trim().slice(0, 28);
+  if (!bersih) return null;
+  const t = ambilTemaBeranda();
+  const snap = {
+    latar: { mode: t.latar.mode, preset: t.latar.preset, warna1: t.latar.warna1, warna2: t.latar.warna2, pola: t.latar.pola, nuansaWaktu: t.latar.nuansaWaktu },
+    bawah: { gaya: t.bawah.gaya, ukuran: t.bawah.ukuran },
+    hero:  { ...t.hero },
+    kartu: { ...t.kartu },
+    widget: { urutan: [...t.widget.urutan], tampil: { ...t.widget.tampil } },
+    aksen: { ...t.aksen },
+  };
+  const daftar = ambilPresetPribadi();
+  const item = { id: 'usr-' + Date.now().toString(36), nama: bersih, warna: warnaAksenAktif(t), data: snap };
+  daftar.unshift(item);
+  tulisPresetPribadi(daftar);
+  return item;
+}
+
+export function terapkanPresetPribadi(id) {
+  const item = ambilPresetPribadi().find(x => x.id === id);
+  if (!item) return null;
+  const d = item.data || {};
+  return ubahTemaBeranda(cur => ({
+    ...cur,
+    latar:  { ...cur.latar,  ...(d.latar  || {}) },
+    bawah:  { ...cur.bawah,  ...(d.bawah  || {}) },
+    hero:   { ...cur.hero,   ...(d.hero   || {}) },
+    kartu:  { ...cur.kartu,  ...(d.kartu  || {}) },
+    widget: d.widget ? { urutan: [...(d.widget.urutan || cur.widget.urutan)], tampil: { ...cur.widget.tampil, ...(d.widget.tampil || {}) } } : cur.widget,
+    aksen:  { ...cur.aksen,  ...(d.aksen  || {}) },
+  }));
+}
+
+export function hapusPresetPribadi(id) {
+  const daftar = ambilPresetPribadi();
+  const baru = daftar.filter(x => x.id !== id);
+  if (baru.length === daftar.length) return false;
+  tulisPresetPribadi(baru);
+  return true;
 }
 
 export function warnaAksenAktif(tema = ambilTemaBeranda()) {

@@ -74,7 +74,7 @@ await tes('Normalisasi hero, gaya permukaan kartu, urutan widget, & kompatibilit
   assert.equal(n.widget.tampil.bento, false, 'Legacy kartu.bento=false tersinkron ke widget.tampil.bento');
   assert.equal(n.kartu.bento, false);
   assert.deepEqual(n.widget.urutan.slice(0, 2), ['lanjut', 'musik']);
-  assert.equal(n.widget.urutan.length, 6, 'Semua 6 slot widget selalu lengkap tanpa duplikat');
+  assert.equal(n.widget.urutan.length, 9, 'Semua 9 slot widget selalu lengkap tanpa duplikat');
 });
 
 await tes('Jam Live Minimalis, Quote Kustom, & Gaya Permukaan Kartu berubah live di DOM', () => {
@@ -138,7 +138,7 @@ await tes('Pengelola Widget: geser naik/turun, toggle On/Off, & Reset urutan awa
   // Reset urutan ke default dulu
   sh.querySelector('[data-bha="reset-widget"]')?.click();
   let urutanDom = [...document.querySelectorAll('#bh-tumpuk > [data-bh-widget]')].map(x => x.dataset.bhWidget);
-  assert.deepEqual(urutanDom, ['spotlight', 'musik', 'agenda', 'bento', 'lanjut', 'alat']);
+  assert.deepEqual(urutanDom, ['spotlight', 'musik', 'agenda', 'bento', 'lanjut', 'coretan', 'habit', 'kilas', 'alat']);
 
   // Geser 'agenda' naik 1 posisi (sebelum 'musik')
   sh.querySelector('[data-bha-wmove="agenda:-1"]')?.click();
@@ -151,11 +151,12 @@ await tes('Pengelola Widget: geser naik/turun, toggle On/Off, & Reset urutan awa
   chkMusik.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
   assert.equal(document.querySelector('[data-bh-widget="musik"]')?.hidden, true);
 
-  // Reset urutan mengembalikan semua ke tampil & urutan awal
+  // Reset urutan mengembalikan 6 widget utama tampil, 3 ekstra nonaktif, & urutan awal
   sh.querySelector('[data-bha="reset-widget"]')?.click();
   assert.equal(document.querySelector('[data-bh-widget="musik"]')?.hidden, false);
+  assert.equal(document.querySelector('[data-bh-widget="coretan"]')?.hidden, true);
   urutanDom = [...document.querySelectorAll('#bh-tumpuk > [data-bh-widget]')].map(x => x.dataset.bhWidget);
-  assert.deepEqual(urutanDom, ['spotlight', 'musik', 'agenda', 'bento', 'lanjut', 'alat']);
+  assert.deepEqual(urutanDom, ['spotlight', 'musik', 'agenda', 'bento', 'lanjut', 'coretan', 'habit', 'kilas', 'alat']);
   aturMod.tutupAturBeranda();
 });
 
