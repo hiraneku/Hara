@@ -1,7 +1,7 @@
 /* Studio Piksel Hara — Penyimpanan Proyek Offline (IndexedDB + Fallback Memori)
    Menyimpan proyek pixel art lengkap dengan seluruh cel Uint32Array & thumbnail tajam. */
 
-import { buatProyekBaru, buatProyekStarter, renderKeKanvas, kunciCel } from './mesin.js?v=20261213083342';
+import { buatProyekBaru, buatProyekStarter, renderKeKanvas, kunciCel, normalisasiLayer } from './mesin.js?v=20261213092449';
 
 const DB_NAMA = 'hara.pixel.v1';
 const DB_VERSI = 1;
@@ -77,7 +77,7 @@ export function deserialisasiProyek(raw) {
   p.dibuat = raw.dibuat || p.dibuat;
   p.diubah = raw.diubah || p.diubah;
   p.thumb = raw.thumb || '';
-  if (Array.isArray(raw.layer) && raw.layer.length) p.layer = raw.layer;
+  if (Array.isArray(raw.layer) && raw.layer.length) p.layer = raw.layer.map((l, i) => normalisasiLayer(l, i));
   if (Array.isArray(raw.frame) && raw.frame.length) p.frame = raw.frame;
   p.layerAktif = Math.min(p.layer.length - 1, Math.max(0, raw.layerAktif || 0));
   p.frameAktif = Math.min(p.frame.length - 1, Math.max(0, raw.frameAktif || 0));

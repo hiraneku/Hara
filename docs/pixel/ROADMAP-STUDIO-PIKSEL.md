@@ -17,11 +17,11 @@ Studio Pixel Art offline-first bergaya modern khas Hara (*Zen Canvas First*) yan
 
 ---
 
-## Fase 2 — Multi-Layer Pro, Seleksi & Transformasi *(Direncanakan)*
+## Fase 2 — Multi-Layer Pro, Seleksi & Transformasi *(Selesai)*
 
-- Multi-Layer: tambah, hapus, duplikat, gabung (*merge down*), susun ulang, sembunyikan, kunci, **Alpha Lock**, **Clipping Mask**, **Opacity**, & **Blend Modes** (Normal, Multiply, Screen, Overlay, Darken, Lighten, Add).
-- Seleksi lengkap: Kotak, Elips, Lasso, **Magic Wand** (contiguous & global), inversi, potong/salin/tempel.
-- Transformasi piksel tajam: geser 1px (*nudge*), balik H/V, putar 90° & **RotSprite** (rotasi sudut bebas tanpa blur), skala *nearest-neighbor*, & pangkas/ubah ukuran kanvas.
+- [x] `P2.1` **Multi-Layer Pro**: tambah, hapus, duplikat, gabung ke bawah (*merge down*), susun ulang atas-bawah, sembunyikan, kunci, **Alpha Lock**, **Clipping Mask**, **Opacity 0–100%**, **7 Blend Modes** (`Normal`, `Multiply`, `Screen`, `Overlay`, `Darken`, `Lighten`, `Add`), mini thumbnail live, & Undo/Redo struktural (`docs/pixel/mesin.js`, `docs/pixel/panel-layer.js`).
+- [x] `P2.2` **Seleksi Lengkap & Floating Selection**: Kotak (`M`), Elips (`C`), Lasso bebas (`Q`), **Magic Wand** (`W`, menyambung & global + toleransi), mode Baru/+Tambah/−Kurang, Inversi, Potong/Salin/Tempel, animasi *Marching Ants*, & seret/nudge Floating Selection langsung di kanvas (`docs/pixel/seleksi-transform.js`, `docs/pixel/kanvas-view.js`).
+- [x] `P2.3` **Transformasi Piksel Tajam & Ukuran Kanvas**: geser presisi 1px (*nudge*), balik H/V, putar 90° CW/CCW, **RotSprite** (Scale3x + rotasi sudut bebas `-180°..+180°` tanpa blur), skala *nearest-neighbor*, pangkas ke seleksi, ubah ukuran kanvas (9 titik jangkar `3×3` / Rescale), & **Auto-Trim** 1-ketuk (`docs/pixel/seleksi-transform.js`, `docs/pixel/layar.js`).
 
 ---
 

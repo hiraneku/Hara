@@ -2,10 +2,34 @@
    Algoritma Gambar Presisi Piksel (Bresenham, Pixel-Perfect L-Corner Removal, Elips,
    Poligon, Scanline Flood Fill Contiguous/Global, Color Replacer), & Undo/Redo berbasis Diff. */
 
-import { rgbaKeU32, u32KeRgba, hexKeU32 } from './warna.js?v=20261213083342';
+import { rgbaKeU32, u32KeRgba, hexKeU32 } from './warna.js?v=20261213092449';
 
 export const BATAS_UKURAN = { min: 4, max: 512 };
 export const BATAS_RIWAYAT = 120;
+export const MAKS_LAYER = 24;
+
+export const BLEND_MODES = Object.freeze([
+  { id: 'normal', nama: 'Normal' },
+  { id: 'multiply', nama: 'Multiply' },
+  { id: 'screen', nama: 'Screen' },
+  { id: 'overlay', nama: 'Overlay' },
+  { id: 'darken', nama: 'Darken' },
+  { id: 'lighten', nama: 'Lighten' },
+  { id: 'add', nama: 'Add' },
+]);
+
+export function normalisasiLayer(l, idx = 0) {
+  return {
+    id: l?.id || `L${idx + 1}`,
+    nama: String(l?.nama || `Layer ${idx + 1}`).trim() || `Layer ${idx + 1}`,
+    tampil: l?.tampil !== false,
+    kunci: !!l?.kunci,
+    alphaLock: !!l?.alphaLock,
+    clipping: !!l?.clipping,
+    opacity: Math.max(0, Math.min(1, Number.isFinite(Number(l?.opacity)) ? Number(l.opacity) : 1)),
+    blend: BLEND_MODES.some(b => b.id === l?.blend) ? l.blend : 'normal',
+  };
+}
 
 export const PRESET_KANVAS = [
   { id: 'ikon', nama: 'Ikon Mini', lebar: 16, tinggi: 16 },
@@ -42,10 +66,145 @@ export function buatProyekBaru({
     paletKustom: Array.isArray(paletKustom) ? paletKustom.slice(0, 64) : [],
     layerAktif: 0,
     frameAktif: 0,
-    layer: [{ id: layerId, nama: 'Layer 1', tampil: true, kunci: false, opacity: 1, blend: 'normal' }],
+    layer: [normalisasiLayer({ id: layerId, nama: 'Layer 1' }, 0)],
     frame: [{ id: frameId, durasi: 120 }],
     cels: { [kunciCel(layerId, frameId)]: new Uint32Array(w * h) },
   };
+}
+
+/** Snapshot penuh struktur proyek untuk Undo/Redo operasi Layer & Transformasi Kanvas. */
+export function buatSnapshotStruktur(proyek) {
+  const cels = {};
+  for (const [k, v] of Object.entries(proyek.cels || {})) {
+    if (v instanceof Uint32Array) cels[k] = v.slice();
+  }
+  return {
+    lebar: proyek.lebar,
+    tinggi: proyek.tinggi,
+    layerAktif: proyek.layerAktif,
+    frameAktif: proyek.frameAktif,
+    layer: proyek.layer.map(l => ({ ...l })),
+    frame: proyek.frame.map(f => ({ ...f })),
+    cels,
+  };
+}
+
+function pulihkanSnapshotStruktur(proyek, snap) {
+  proyek.lebar = snap.lebar;
+  proyek.tinggi = snap.tinggi;
+  proyek.layerAktif = Math.min(snap.layer.length - 1, Math.max(0, snap.layerAktif || 0));
+  proyek.frameAktif = Math.min(snap.frame.length - 1, Math.max(0, snap.frameAktif || 0));
+  proyek.layer = snap.layer.map((l, i) => normalisasiLayer(l, i));
+  proyek.frame = snap.frame.map(f => ({ ...f }));
+  const cels = {};
+  for (const [k, v] of Object.entries(snap.cels || {})) {
+    if (v instanceof Uint32Array) cels[k] = v.slice();
+  }
+  proyek.cels = cels;
+  proyek.diubah = Date.now();
+}
+
+function idLayerBaru(proyek) {
+  let n = proyek.layer.length + 1;
+  const ada = new Set(proyek.layer.map(l => l.id));
+  while (ada.has(`L${n}`)) n++;
+  return `L${n}`;
+}
+
+/** Tambah layer baru tepat di atas layer aktif. */
+export function tambahLayer(proyek, nama = null) {
+  if (!proyek || proyek.layer.length >= MAKS_LAYER) return null;
+  const id = idLayerBaru(proyek);
+  const nomor = proyek.layer.length + 1;
+  const baru = normalisasiLayer({ id, nama: nama || `Layer ${nomor}` }, nomor - 1);
+  const sisipIdx = Math.min(proyek.layer.length, Math.max(0, proyek.layerAktif + 1));
+  proyek.layer.splice(sisipIdx, 0, baru);
+  for (const f of proyek.frame) {
+    proyek.cels[kunciCel(id, f.id)] = new Uint32Array(proyek.lebar * proyek.tinggi);
+  }
+  proyek.layerAktif = sisipIdx;
+  proyek.diubah = Date.now();
+  return baru;
+}
+
+/** Hapus layer pada indeks tertentu (minimal 1 layer harus tersisa). */
+export function hapusLayer(proyek, idx = proyek.layerAktif) {
+  if (!proyek || proyek.layer.length <= 1) return false;
+  if (idx < 0 || idx >= proyek.layer.length) return false;
+  const [buang] = proyek.layer.splice(idx, 1);
+  for (const f of proyek.frame) delete proyek.cels[kunciCel(buang.id, f.id)];
+  if (proyek.layer[0]) proyek.layer[0].clipping = false;
+  proyek.layerAktif = Math.max(0, Math.min(proyek.layer.length - 1, idx > 0 ? idx - 1 : 0));
+  proyek.diubah = Date.now();
+  return true;
+}
+
+/** Duplikat layer beserta seluruh cel di semua frame. */
+export function duplikatLayer(proyek, idx = proyek.layerAktif) {
+  if (!proyek || proyek.layer.length >= MAKS_LAYER) return null;
+  const asal = proyek.layer[idx];
+  if (!asal) return null;
+  const id = idLayerBaru(proyek);
+  const salinan = normalisasiLayer({ ...asal, id, nama: `${asal.nama} (Salinan)` }, idx + 1);
+  proyek.layer.splice(idx + 1, 0, salinan);
+  const len = proyek.lebar * proyek.tinggi;
+  for (const f of proyek.frame) {
+    const src = proyek.cels[kunciCel(asal.id, f.id)];
+    proyek.cels[kunciCel(id, f.id)] = src instanceof Uint32Array ? src.slice() : new Uint32Array(len);
+  }
+  proyek.layerAktif = idx + 1;
+  proyek.diubah = Date.now();
+  return salinan;
+}
+
+/** Geser urutan layer dari indeks `dari` ke `ke` (0 = paling bawah). */
+export function geserUrutanLayer(proyek, dari, ke) {
+  if (!proyek) return false;
+  if (dari < 0 || dari >= proyek.layer.length || ke < 0 || ke >= proyek.layer.length || dari === ke) return false;
+  const [item] = proyek.layer.splice(dari, 1);
+  proyek.layer.splice(ke, 0, item);
+  if (proyek.layer[0]) proyek.layer[0].clipping = false;
+  proyek.layerAktif = ke;
+  proyek.diubah = Date.now();
+  return true;
+}
+
+/** Gabungkan layer `idx` ke layer tepat di bawahnya (`idx - 1`), menghormati Opacity, Blend Mode, & Clipping Mask. */
+export function gabungKeBawah(proyek, idx = proyek.layerAktif) {
+  if (!proyek || idx <= 0 || idx >= proyek.layer.length) return false;
+  const atas = proyek.layer[idx];
+  const bawah = proyek.layer[idx - 1];
+  const len = proyek.lebar * proyek.tinggi;
+  const op = Math.max(0, Math.min(1, atas.opacity ?? 1));
+
+  for (const f of proyek.frame) {
+    const kBawah = kunciCel(bawah.id, f.id);
+    const kAtas = kunciCel(atas.id, f.id);
+    if (!(proyek.cels[kBawah] instanceof Uint32Array)) proyek.cels[kBawah] = new Uint32Array(len);
+    const dst = proyek.cels[kBawah];
+    const srcBuf = proyek.cels[kAtas];
+    if (srcBuf && atas.tampil && op > 0) {
+      for (let i = 0; i < len; i++) {
+        let src = srcBuf[i];
+        if (!src) continue;
+        if (atas.clipping) {
+          const da = (dst[i] >>> 24) & 255;
+          if (da === 0) continue;
+          const sa = Math.round((((src >>> 24) & 255) * op * da) / 255);
+          src = ((sa << 24) | (src & 0x00ffffff)) >>> 0;
+        } else if (op < 1) {
+          const sa = Math.round(((src >>> 24) & 255) * op);
+          src = ((sa << 24) | (src & 0x00ffffff)) >>> 0;
+        }
+        dst[i] = gabungPikselMode(dst[i], src, atas.blend || 'normal');
+      }
+    }
+    delete proyek.cels[kAtas];
+  }
+  proyek.layer.splice(idx, 1);
+  proyek.layerAktif = idx - 1;
+  proyek.diubah = Date.now();
+  return true;
 }
 
 /** Ambil (atau inisialisasi) buffer Uint32Array cel aktif. */
@@ -82,21 +241,31 @@ export function buatPatchDiff(kunci, sebelum, sesudah) {
   return { kunci, idx, lama, baru };
 }
 
-/** Manajer Riwayat Undo / Redo berbasis Diff Piksel. */
+/** Manajer Riwayat Undo / Redo Universal (Diff Piksel hemat RAM + Patch Struktural Layer/Kanvas). */
 export function buatRiwayat() {
   const undoStack = [];
   const redoStack = [];
   return {
     dorong(patch) {
-      if (!patch || !patch.idx?.length) return false;
+      if (!patch) return false;
+      if (patch.jenis !== 'struktur' && !patch.idx?.length) return false;
       undoStack.push(patch);
       if (undoStack.length > BATAS_RIWAYAT) undoStack.shift();
       redoStack.length = 0;
       return true;
     },
+    dorongStruktur(sebelum, sesudah) {
+      if (!sebelum || !sesudah) return false;
+      return this.dorong({ jenis: 'struktur', sebelum, sesudah });
+    },
     undo(proyek) {
       const patch = undoStack.pop();
       if (!patch) return false;
+      if (patch.jenis === 'struktur') {
+        pulihkanSnapshotStruktur(proyek, patch.sebelum);
+        redoStack.push(patch);
+        return true;
+      }
       const buf = proyek.cels[patch.kunci];
       if (!buf) return false;
       for (let i = 0; i < patch.idx.length; i++) buf[patch.idx[i]] = patch.lama[i];
@@ -107,6 +276,11 @@ export function buatRiwayat() {
     redo(proyek) {
       const patch = redoStack.pop();
       if (!patch) return false;
+      if (patch.jenis === 'struktur') {
+        pulihkanSnapshotStruktur(proyek, patch.sesudah);
+        undoStack.push(patch);
+        return true;
+      }
       const buf = proyek.cels[patch.kunci];
       if (!buf) return false;
       for (let i = 0; i < patch.idx.length; i++) buf[patch.idx[i]] = patch.baru[i];
@@ -122,31 +296,76 @@ export function buatRiwayat() {
   };
 }
 
-/** Alpha-blend 1 piksel src di atas dst (Uint32 ABGR). */
-export function gabungPiksel(dst, src) {
+function campurKanal(d, s, mode) {
+  switch (mode) {
+    case 'multiply': return (d * s) / 255;
+    case 'screen': return 255 - ((255 - d) * (255 - s)) / 255;
+    case 'overlay': return d < 128 ? (2 * d * s) / 255 : 255 - (2 * (255 - d) * (255 - s)) / 255;
+    case 'darken': return d < s ? d : s;
+    case 'lighten': return d > s ? d : s;
+    case 'add': return Math.min(255, d + s);
+    default: return s;
+  }
+}
+
+/** Alpha-blend 1 piksel src di atas dst dengan dukungan 7 Blend Modes. */
+export function gabungPikselMode(dst, src, mode = 'normal') {
   const sa = (src >>> 24) & 255;
   if (sa === 0) return dst;
-  if (sa === 255) return src >>> 0;
   const da = (dst >>> 24) & 255;
   if (da === 0) return src >>> 0;
+  if (mode === 'normal' && sa === 255) return src >>> 0;
+
   const aS = sa / 255;
   const aD = da / 255;
   const aOut = aS + aD * (1 - aS);
   const sr = src & 255, sg = (src >>> 8) & 255, sb = (src >>> 16) & 255;
   const dr = dst & 255, dg = (dst >>> 8) & 255, db = (dst >>> 16) & 255;
-  const r = Math.round((sr * aS + dr * aD * (1 - aS)) / aOut);
-  const g = Math.round((sg * aS + dg * aD * (1 - aS)) / aOut);
-  const b = Math.round((sb * aS + db * aD * (1 - aS)) / aOut);
+
+  const br = mode === 'normal' ? sr : campurKanal(dr, sr, mode);
+  const bg = mode === 'normal' ? sg : campurKanal(dg, sg, mode);
+  const bb = mode === 'normal' ? sb : campurKanal(db, sb, mode);
+
+  /* Porter-Duff Source-Over dengan warna hasil blend pada area tumpang tindih */
+  const cS = aS * (1 - aD);
+  const cB = aS * aD;
+  const cD = aD * (1 - aS);
+  const r = Math.round((sr * cS + br * cB + dr * cD) / aOut);
+  const g = Math.round((sg * cS + bg * cB + dg * cD) / aOut);
+  const b = Math.round((sb * cS + bb * cB + db * cD) / aOut);
   return rgbaKeU32(r, g, b, Math.round(aOut * 255));
 }
 
-/** Tulis 1 titik kuas (ukuran 1–16 px, bentuk kotak/bulat) ke buffer Uint32Array. */
-export function tulisKuas(buf, w, h, cx, cy, warna, { ukuran = 1, bentuk = 'kotak', timpa = false } = {}) {
+/** Alpha-blend 1 piksel src di atas dst (Uint32 ABGR, mode Normal). */
+export function gabungPiksel(dst, src) {
+  return gabungPikselMode(dst, src, 'normal');
+}
+
+/** Tulis 1 titik kuas (ukuran 1–16 px, bentuk kotak/bulat) dengan dukungan Alpha Lock & Selection Mask. */
+export function tulisKuas(buf, w, h, cx, cy, warna, {
+  ukuran = 1,
+  bentuk = 'kotak',
+  timpa = false,
+  alphaLock = false,
+  mask = null,
+} = {}) {
+  const tulisSatu = i => {
+    if (mask && !mask[i]) return;
+    if (alphaLock) {
+      const da = (buf[i] >>> 24) & 255;
+      if (da === 0) return;
+      if ((warna >>> 24) === 0) return; // Alpha Lock melindungi piksel agar tidak terhapus transparan
+      const campur = timpa ? (warna >>> 0) : gabungPiksel(buf[i], warna);
+      buf[i] = ((da << 24) | (campur & 0x00ffffff)) >>> 0;
+      return;
+    }
+    buf[i] = timpa ? (warna >>> 0) : gabungPiksel(buf[i], warna);
+  };
+
   const sz = Math.max(1, Math.min(16, Math.round(ukuran) || 1));
   if (sz === 1) {
     if (cx < 0 || cy < 0 || cx >= w || cy >= h) return;
-    const i = cy * w + cx;
-    buf[i] = timpa ? (warna >>> 0) : gabungPiksel(buf[i], warna);
+    tulisSatu(cy * w + cx);
     return;
   }
   const offset = Math.floor((sz - 1) / 2);
@@ -163,14 +382,14 @@ export function tulisKuas(buf, w, h, cx, cy, warna, { ukuran = 1, bentuk = 'kota
         const ry = dy + 0.5 - r;
         if (rx * rx + ry * ry > r2 + 0.15) continue;
       }
-      const i = py * w + px;
-      buf[i] = timpa ? (warna >>> 0) : gabungPiksel(buf[i], warna);
+      tulisSatu(py * w + px);
     }
   }
 }
 
 /** Algoritma garis Bresenham — menghasilkan array titik piksel [x, y] mulus tanpa celah. */
 export function titikGaris(x0, y0, x1, y1) {
+  if (!Number.isFinite(x0) || !Number.isFinite(y0) || !Number.isFinite(x1) || !Number.isFinite(y1)) return [];
   let x = Math.round(x0), y = Math.round(y0);
   const tx = Math.round(x1), ty = Math.round(y1);
   const dx = Math.abs(tx - x);
@@ -321,47 +540,59 @@ function cocokWarna(a, b, toleransi) {
     Math.abs(ca.a - cb.a) <= toleransi;
 }
 
-/** Scanline Flood Fill non-rekursif (mode Contiguous atau Global) — super cepat & aman untuk 512×512. */
-export function floodFill(buf, w, h, sx, sy, warnaBaru, { global = false, toleransi = 0 } = {}) {
+/** Scanline Flood Fill non-rekursif (mode Contiguous/Global + Alpha Lock + Selection Mask). */
+export function floodFill(buf, w, h, sx, sy, warnaBaru, { global = false, toleransi = 0, alphaLock = false, mask = null } = {}) {
   const x0 = Math.round(sx), y0 = Math.round(sy);
   if (x0 < 0 || y0 < 0 || x0 >= w || y0 >= h) return 0;
-  const target = buf[y0 * w + x0];
+  const i0 = y0 * w + x0;
+  if (mask && !mask[i0]) return 0;
+  const target = buf[i0];
+  if (alphaLock && ((target >>> 24) === 0)) return 0;
   const ganti = warnaBaru >>> 0;
   if (toleransi <= 0 && target === ganti) return 0;
+
+  const tulis = i => {
+    if (alphaLock) {
+      const da = (buf[i] >>> 24) & 255;
+      if (da === 0) return false;
+      const baru = ((da << 24) | (ganti & 0x00ffffff)) >>> 0;
+      if (buf[i] === baru) return false;
+      buf[i] = baru;
+      return true;
+    }
+    buf[i] = ganti;
+    return true;
+  };
 
   let diubah = 0;
   if (global) {
     for (let i = 0; i < w * h; i++) {
-      if (cocokWarna(buf[i], target, toleransi)) {
-        buf[i] = ganti;
-        diubah++;
-      }
+      if (mask && !mask[i]) continue;
+      if (cocokWarna(buf[i], target, toleransi) && tulis(i)) diubah++;
     }
     return diubah;
   }
 
   const visited = new Uint8Array(w * h);
   const stack = [x0, y0];
+  const boleh = i => !visited[i] && (!mask || mask[i]) && cocokWarna(buf[i], target, toleransi);
   while (stack.length) {
     const cy = stack.pop();
     let cx = stack.pop();
     const row = cy * w;
-    while (cx >= 0 && !visited[row + cx] && cocokWarna(buf[row + cx], target, toleransi)) cx--;
+    while (cx >= 0 && boleh(row + cx)) cx--;
     cx++;
     let spanUp = false, spanDown = false;
-    while (cx < w && !visited[row + cx] && cocokWarna(buf[row + cx], target, toleransi)) {
+    while (cx < w && boleh(row + cx)) {
       visited[row + cx] = 1;
-      buf[row + cx] = ganti;
-      diubah++;
+      if (tulis(row + cx)) diubah++;
       if (cy > 0) {
-        const up = (cy - 1) * w + cx;
-        const okUp = !visited[up] && cocokWarna(buf[up], target, toleransi);
+        const okUp = boleh((cy - 1) * w + cx);
         if (!spanUp && okUp) { stack.push(cx, cy - 1); spanUp = true; }
         else if (spanUp && !okUp) spanUp = false;
       }
       if (cy < h - 1) {
-        const dn = (cy + 1) * w + cx;
-        const okDn = !visited[dn] && cocokWarna(buf[dn], target, toleransi);
+        const okDn = boleh((cy + 1) * w + cx);
         if (!spanDown && okDn) { stack.push(cx, cy + 1); spanDown = true; }
         else if (spanDown && !okDn) spanDown = false;
       }
@@ -371,39 +602,115 @@ export function floodFill(buf, w, h, sx, sy, warnaBaru, { global = false, tolera
   return diubah;
 }
 
-/** Ganti seluruh piksel `warnaLama` dengan `warnaBaru` pada cel aktif. */
-export function gantiWarnaCel(buf, warnaLama, warnaBaru) {
+/** Ganti seluruh piksel `warnaLama` dengan `warnaBaru` pada cel aktif (mendukung Alpha Lock & Mask). */
+export function gantiWarnaCel(buf, warnaLama, warnaBaru, { alphaLock = false, mask = null } = {}) {
   const lama = warnaLama >>> 0;
   const baru = warnaBaru >>> 0;
   if (lama === baru) return 0;
+  if (alphaLock && ((lama >>> 24) === 0)) return 0;
   let hitung = 0;
   for (let i = 0; i < buf.length; i++) {
-    if (buf[i] === lama) { buf[i] = baru; hitung++; }
+    if (mask && !mask[i]) continue;
+    if (buf[i] === lama) {
+      if (alphaLock) {
+        const da = (buf[i] >>> 24) & 255;
+        buf[i] = ((da << 24) | (baru & 0x00ffffff)) >>> 0;
+      } else {
+        buf[i] = baru;
+      }
+      hitung++;
+    }
   }
   return hitung;
 }
 
-/** Komposisi seluruh layer tampak pada frame aktif menjadi satu Uint32Array siap render. */
-export function komposisiFrame(proyek, frameIdx = proyek.frameAktif) {
-  const out = new Uint32Array(proyek.lebar * proyek.tinggi);
+/** Komposisi seluruh layer tampak pada frame aktif dengan Blend Modes, Opacity, & Clipping Mask! */
+export function komposisiFrame(proyek, frameIdx = proyek.frameAktif, { sisipFloating = null } = {}) {
+  const len = proyek.lebar * proyek.tinggi;
+  const out = new Uint32Array(len);
   const frame = proyek.frame[frameIdx] || proyek.frame[0];
   if (!frame) return out;
-  for (const l of proyek.layer) {
+
+  /* Simpan buffer alpha base-layer terbaru untuk layer-layer Clipping Mask di atasnya */
+  let baseBuf = null;
+  let baseOp = 1;
+
+  for (let li = 0; li < proyek.layer.length; li++) {
+    const l = proyek.layer[li];
+    const isClip = !!l.clipping && li > 0;
+    const rawBuf = proyek.cels[kunciCel(l.id, frame.id)];
+
+    if (!isClip) {
+      baseBuf = l.tampil ? rawBuf : null;
+      baseOp = l.tampil ? Math.max(0, Math.min(1, l.opacity ?? 1)) : 0;
+    }
+
     if (!l.tampil || l.opacity <= 0) continue;
-    const buf = proyek.cels[kunciCel(l.id, frame.id)];
-    if (!buf) continue;
     const op = Math.max(0, Math.min(1, l.opacity ?? 1));
-    for (let i = 0; i < out.length; i++) {
+    const mode = l.blend || 'normal';
+
+    /* Jika ada floating selection pada layer aktif, gabungkan non-destruktif saat komposisi */
+    let buf = rawBuf;
+    if (sisipFloating && li === proyek.layerAktif) {
+      buf = rawBuf ? rawBuf.slice() : new Uint32Array(len);
+      const { frag, x: fx, y: fy } = sisipFloating;
+      const rx = Math.round(fx), ry = Math.round(fy);
+      for (let dy = 0; dy < frag.h; dy++) {
+        const py = ry + dy;
+        if (py < 0 || py >= proyek.tinggi) continue;
+        for (let dx = 0; dx < frag.w; dx++) {
+          const px = rx + dx;
+          if (px < 0 || px >= proyek.lebar) continue;
+          const fi = dy * frag.w + dx;
+          if (frag.mask && !frag.mask[fi]) continue;
+          const sVal = frag.data[fi];
+          if ((sVal >>> 24) === 0) continue;
+          const di = py * proyek.lebar + px;
+          buf[di] = gabungPiksel(buf[di], sVal);
+        }
+      }
+    }
+    if (!buf) continue;
+    if (isClip && (!baseBuf || baseOp <= 0)) continue;
+
+    for (let i = 0; i < len; i++) {
       let src = buf[i];
       if (!src) continue;
-      if (op < 1) {
-        const a = Math.round(((src >>> 24) & 255) * op);
-        src = ((a << 24) | (src & 0x00ffffff)) >>> 0;
+      let a = (src >>> 24) & 255;
+      if (isClip) {
+        const ba = ((baseBuf[i] >>> 24) & 255) * baseOp;
+        if (ba <= 0) continue;
+        a = Math.round((a * op * ba) / 255);
+      } else if (op < 1) {
+        a = Math.round(a * op);
       }
-      out[i] = gabungPiksel(out[i], src);
+      if (a <= 0) continue;
+      src = ((a << 24) | (src & 0x00ffffff)) >>> 0;
+      out[i] = gabungPikselMode(out[i], src, mode);
     }
   }
   return out;
+}
+
+/** Render 1 layer tunggal menjadi dataURL PNG kecil untuk thumbnail Panel Layer. */
+export function renderThumbLayer(proyek, layerId, frameIdx = proyek.frameAktif) {
+  if (typeof document === 'undefined') return '';
+  const frame = proyek.frame[frameIdx] || proyek.frame[0];
+  if (!frame) return '';
+  const buf = proyek.cels[kunciCel(layerId, frame.id)];
+  if (!buf) return '';
+  try {
+    const cv = document.createElement('canvas');
+    cv.width = proyek.lebar;
+    cv.height = proyek.tinggi;
+    const c = cv.getContext('2d');
+    const id = c.createImageData(proyek.lebar, proyek.tinggi);
+    new Uint32Array(id.data.buffer).set(buf);
+    c.putImageData(id, 0, 0);
+    return cv.toDataURL('image/png');
+  } catch {
+    return '';
+  }
 }
 
 /** Render proyek menjadi elemen <canvas> tajam (skala nearest-neighbor 1×–16×, opsi latar solid). */
