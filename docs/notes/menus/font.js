@@ -5,9 +5,9 @@
    kecil — jadi bentuk hurufnya terlihat sebelum dipilih. */
 
 import { FONTS, FONT_GRUP, fontSekarang, fontTersedia, namaUtama, fontPending }
-  from '../editor/font.js?v=20261213045225';
-import { esc } from '../../core/dom.js?v=20261213045225';
-import { t as tr } from '../../core/i18n.js?v=20261213045225';
+  from '../editor/font.js?v=20261213052358';
+import { esc } from '../../core/dom.js?v=20261213052358';
+import { t as tr } from '../../core/i18n.js?v=20261213052358';
 
 const CONTOH = 'AaBbGg 123';
 

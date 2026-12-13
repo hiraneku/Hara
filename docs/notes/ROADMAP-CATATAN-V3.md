@@ -20,14 +20,14 @@ Dokumen ini mencatat seluruh **36 fitur & mesin (engine) generasi baru** untuk m
 
 ---
 
-## Bagian 2 — Mesin Ruang Spasial & Visualisasi Pengetahuan *(Direncanakan)*
+## Bagian 2 — Mesin Ruang Spasial & Visualisasi Pengetahuan *(Selesai ✅)*
 
-| Kode | Fitur / Mesin | Ringkasan |
-|---|---|---|
-| **C3.10** | **Mesin Infinite Canvas / Papan Putih Spasial** | Kanvas tak terbatas pan/zoom 60 FPS untuk menempel kartu catatan nyata, sticky notes, gambar, potongan PDF, sketsa, & panah penghubung berlabel. |
-| **C3.11** | **Upgrade Knowledge Graph Interaktif** | Grafik jaringan catatan 2D dengan filter ruang/tag, deteksi catatan yatim (*orphan notes*), & tepi kemiripan semantik AI. |
-| **C3.12** | **Mesin Mindmap Instan dari Outline Catatan** | 1 ketuk mengubah struktur Heading (`H1–H3`) & daftar berpoin catatan menjadi peta pikiran interaktif yang bisa dilipat & diekspor PNG/SVG. |
-| **C3.13** | **Mesin Pengenal Entitas Otomatis (Smart Entity Extractor)** | Deteksi otomatis tanggal/jam (jadi pengingat), nominal uang (ringkas total), email/telepon/alamat/resi dengan tombol aksi cepat. |
+| Kode | Fitur / Mesin | Ringkasan | Status |
+|---|---|---|---|
+| **C3.10** | **Mesin Infinite Canvas / Papan Putih Spasial** (`kanvas-spasial.js`) | Kanvas tak terbatas pan/zoom dengan latar grid titik untuk menempel **kartu catatan nyata Hara** (klik untuk buka), **sticky notes 5 warna**, panah Bézier penghubung antar kartu, banyak papan, & ekspor SVG 100% offline. | ✅ Selesai |
+| **C3.11** | **Upgrade Knowledge Graph Interaktif** (`graf-cerdas.js`) | Grafik jaringan catatan 2D dengan **Force-Directed Layout**, filter Ruang/Sub-ruang & `#Tag`, deteksi & filter **catatan yatim (*orphan notes*)**, pengenalan alias wikilink, **tepi kemiripan semantik AI** aktif otomatis (+ auto-download ONNX `semantic-minilm`), & kartu pratinjau simpul. | ✅ Selesai |
+| **C3.12** | **Mesin Mindmap Instan dari Outline Catatan** (`mindmap-outline.js`) | 1 ketuk mengubah struktur Heading (`H1–H3`) & daftar berpoin/to-do catatan menjadi peta pikiran SVG interaktif yang bisa dilipat/dibuka per cabang, melompat ke blok sumber, & diekspor ke SVG/PNG offline. | ✅ Selesai |
+| **C3.13** | **Mesin Pengenal Entitas Otomatis (Smart Entity Extractor)** (`entitas-cerdas.js`) | Deteksi otomatis tanggal/jam (1-ketuk jadi tugas bertenggat), nominal uang (ringkas total + kirim ke blok `/calc`), email, telepon, URL, & kode resi/invoice dengan tombol aksi cepat. | ✅ Selesai |
 
 ---
 

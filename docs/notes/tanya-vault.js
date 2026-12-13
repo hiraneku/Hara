@@ -7,14 +7,14 @@
    - Secara otomatis menghangatkan/mengunduh model ONNX `semantic-minilm` di latar belakang
      tanpa konfirmasi agar mesin AI semantik selalu siap pakai. */
 
-import { state } from '../core/store.js?v=20261213045225';
-import { esc } from '../core/dom.js?v=20261213045225';
-import { t as tr } from '../core/i18n.js?v=20261213045225';
-import { terlihat } from './kunci.js?v=20261213045225';
-import { plainText } from './note-model.js?v=20261213045225';
-import { vektorSemantikLokal, similaritasKosinus, ekstrakToken } from './ai-semantik.js?v=20261213045225';
-import { parseAngkaPintar, formatHasilCalc } from './editor/blok-calc.js?v=20261213045225';
-import { openPop, closeAll, pop } from './menus/pop.js?v=20261213045225';
+import { state } from '../core/store.js?v=20261213052358';
+import { esc } from '../core/dom.js?v=20261213052358';
+import { t as tr } from '../core/i18n.js?v=20261213052358';
+import { terlihat } from './kunci.js?v=20261213052358';
+import { plainText } from './note-model.js?v=20261213052358';
+import { vektorSemantikLokal, similaritasKosinus, ekstrakToken } from './ai-semantik.js?v=20261213052358';
+import { parseAngkaPintar, formatHasilCalc } from './editor/blok-calc.js?v=20261213052358';
+import { openPop, closeAll, pop } from './menus/pop.js?v=20261213052358';
 
 const stripTags = s => String(s || '')
   .replace(/<br\s*\/?>/gi, ' ')
@@ -52,7 +52,7 @@ export function ekstrakNominalUang(teks) {
   const re = /(?:(?:rp\.?|idr)\s*([\d.,]+(?:\s*(?:ribu|juta|miliar|rb|jt|k))?)|(\d+(?:[.,]\d+)?\s*(?:ribu|juta|miliar|rb|jt)))(?=\b|\s|$|[^a-zA-Z0-9])/gi;
   let m;
   while ((m = re.exec(s)) !== null) {
-    const mentah = (m[1] || m[2] || '').replace(/\s+/g, '');
+    const mentah = (m[1] || m[2] || '').replace(/\s+/g, '').replace(/[.,]+$/, '');
     const v = parseAngkaPintar(mentah);
     if (Number.isFinite(v) && v > 0) hasil.push(v);
   }
@@ -86,7 +86,7 @@ export function tanyaVault(pertanyaan, notes, opsi = {}) {
   }
 
   const niat = deteksiNiatTanya(q);
-  const vQ = vektorSemantikLokal(q);
+  const vQ = vektorSemantikLokal(q).vec;
   const tokQ = ekstrakToken(q).filter(t => t.length >= 2);
   const frasaLow = q.toLowerCase();
 
@@ -108,7 +108,7 @@ export function tanyaVault(pertanyaan, notes, opsi = {}) {
       const gabungLow = gabung.toLowerCase();
 
       /* 1. Skor semantik kosinus */
-      const sim = similaritasKosinus(vQ, vektorSemantikLokal(gabung));
+      const sim = similaritasKosinus(vQ, vektorSemantikLokal(gabung).vec);
       /* 2. Skor kecocokan token leksikal */
       let cocokTok = 0;
       for (const tk of tokQ) {
@@ -220,7 +220,7 @@ let sudahAutoHangat = false;
 function hangatModelSemantikOtomatis(elBadge) {
   if (sudahAutoHangat || typeof window === 'undefined') return;
   sudahAutoHangat = true;
-  import('../foto/ai-manajer.js?v=20261213045225').then(async ({ pastikanModelSiap, ambilBerkasModel }) => {
+  import('../foto/ai-manajer.js?v=20261213052358').then(async ({ pastikanModelSiap, ambilBerkasModel }) => {
     const sudah = await ambilBerkasModel('semantic-minilm').catch(() => null);
     if (sudah && elBadge) {
       elBadge.textContent = tr('Mesin AI Semantik ONNX · Siap Offline');
@@ -309,11 +309,11 @@ export function bukaTanyaVault(pertanyaanAwal = '') {
       const noteId = go.dataset.ragGo;
       const bid = go.dataset.ragBid || '';
       closeAll();
-      import('./model.js?v=20261213045225').then(({ openNote }) => {
+      import('./model.js?v=20261213052358').then(({ openNote }) => {
         openNote(noteId);
         if (bid) {
           setTimeout(() => {
-            import('./lompat-tautan.js?v=20261213045225').then(({ lompatKe }) => lompatKe(noteId, bid)).catch(() => {});
+            import('./lompat-tautan.js?v=20261213052358').then(({ lompatKe }) => lompatKe(noteId, bid)).catch(() => {});
           }, 90);
         }
       });

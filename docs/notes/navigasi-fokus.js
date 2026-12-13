@@ -5,22 +5,22 @@
  * #14 Bar Pindah Cepat Catatan Terakhir (Recent Notes 1-Jempol) + Peta Jaringan Sentuh Layar Penuh
  */
 
-import { state, save } from '../core/store.js?v=20261213045225';
-import { cur, go, onBeforeLeave } from '../core/router.js?v=20261213045225';
-import { bacaGulir, aturGulir, pasangPantauGulir } from '../core/scroll.js?v=20261213045225';
-import { docEl, curBlock } from './editor/caret.js?v=20261213045225';
-import { updateCount } from './editor/cleanup.js?v=20261213045225';
-import { touch } from './note-model.js?v=20261213045225';
-import { openNote } from './model.js?v=20261213045225';
-import { terlihat } from './kunci.js?v=20261213045225';
-import { modeBacaBerlaku } from './mode-baca.js?v=20261213045225';
-import { daftarRuang } from './ruang.js?v=20261213045225';
-import { pisahTautan } from './wikilink.js?v=20261213045225';
-import { openPop, closeAll } from './menus/pop.js?v=20261213045225';
-import { flush } from '../core/autosave.js?v=20261213045225';
-import { toast } from '../core/toast.js?v=20261213045225';
-import { esc } from '../core/dom.js?v=20261213045225';
-import { t as tr } from '../core/i18n.js?v=20261213045225';
+import { state, save } from '../core/store.js?v=20261213052358';
+import { cur, go, onBeforeLeave } from '../core/router.js?v=20261213052358';
+import { bacaGulir, aturGulir, pasangPantauGulir } from '../core/scroll.js?v=20261213052358';
+import { docEl, curBlock } from './editor/caret.js?v=20261213052358';
+import { updateCount } from './editor/cleanup.js?v=20261213052358';
+import { touch } from './note-model.js?v=20261213052358';
+import { openNote } from './model.js?v=20261213052358';
+import { terlihat } from './kunci.js?v=20261213052358';
+import { modeBacaBerlaku } from './mode-baca.js?v=20261213052358';
+import { daftarRuang } from './ruang.js?v=20261213052358';
+import { pisahTautan } from './wikilink.js?v=20261213052358';
+import { openPop, closeAll } from './menus/pop.js?v=20261213052358';
+import { flush } from '../core/autosave.js?v=20261213052358';
+import { toast } from '../core/toast.js?v=20261213052358';
+import { esc } from '../core/dom.js?v=20261213052358';
+import { t as tr } from '../core/i18n.js?v=20261213052358';
 
 const KUNCI_RECENT = 'hara.v1.recentNotes';
 const KUNCI_SCROLL = 'hara.v1.scrollPos';
@@ -361,144 +361,10 @@ function ekstrakWikilinkJudul(note) {
 }
 
 export function bukaGrafInteraktif() {
-  document.getElementById('graf-modal')?.remove();
-
-  const ruangList = daftarRuang();
-  let filterRuang = '';
-  let cari = '';
-  let zoom = 1;
-  let panX = 0;
-  let panY = 0;
-
-  const overlay = document.createElement('div');
-  overlay.id = 'graf-modal';
-  overlay.className = 'sketsa-modal';
-  overlay.setAttribute('role', 'dialog');
-  overlay.setAttribute('aria-modal', 'true');
-  overlay.setAttribute('aria-label', tr('Peta Jaringan Catatan'));
-
-  overlay.innerHTML = `
-    <div class="sk-box">
-      <div class="sk-top">
-        <div class="sk-judul">${tr('Peta Jaringan Catatan')}</div>
-        <button type="button" class="btn btn-sec" id="gf-tutup"><svg class="ico"><use href="#i-x"/></svg>${tr('Tutup')}</button>
-      </div>
-      <div class="gf-filter">
-        <input type="search" class="in" id="gf-cari" placeholder="${esc(tr('Filter judul atau #tag…'))}">
-        <select class="in" id="gf-ruang" style="max-width:150px">
-          <option value="">${tr('Semua ruang')}</option>
-          ${ruangList.map(r => `<option value="${esc(r.id)}">${esc(r.nama)}</option>`).join('')}
-        </select>
-      </div>
-      <div class="gf-viewport" id="gf-viewport">
-        <div class="gf-canvas" id="gf-canvas"></div>
-      </div>
-      <div class="sk-bar">
-        <div class="sk-row">
-          <button type="button" class="sk-tool" id="gf-zout">− ${tr('Perkecil')}</button>
-          <button type="button" class="sk-tool" id="gf-reset">100%</button>
-          <button type="button" class="sk-tool" id="gf-zin">+ ${tr('Perbesar')}</button>
-          <span class="sk-spacer"></span>
-          <span class="gf-info" id="gf-info"></span>
-        </div>
-      </div>
-    </div>`;
-
-  document.body.appendChild(overlay);
-  const kanvas = overlay.querySelector('#gf-canvas');
-  const viewport = overlay.querySelector('#gf-viewport');
-  const infoEl = overlay.querySelector('#gf-info');
-
-  const terapkanTransform = () => {
-    kanvas.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
-  };
-
-  const renderGraf = () => {
-    /* Hormati privasi penuh: hanya catatan terlihat(n) dan belum dihapus */
-    const catatan = state.notes.filter(n => {
-      if (n.deletedAt || !terlihat(n)) return false;
-      if (filterRuang && n.folderId !== filterRuang) return false;
-      if (cari) {
-        const q = cari.toLowerCase();
-        const cocokJudul = (n.title || '').toLowerCase().includes(q);
-        const cocokTag = (n.tags || []).some(t => ('#' + t).toLowerCase().includes(q));
-        if (!cocokJudul && !cocokTag) return false;
-      }
-      return true;
-    });
-
-    const W = 720, H = 480;
-    const byJudul = new Map();
-    catatan.forEach(n => {
-      const j = String(n.title || '').trim().toLowerCase();
-      if (j) byJudul.set(j, n);
-    });
-
-    const titik = catatan.map((n, i) => {
-      const radius = catatan.length <= 1 ? 0 : Math.min(185, 85 + catatan.length * 6);
-      const sudut = -Math.PI / 2 + (2 * Math.PI * i) / Math.max(1, catatan.length);
-      return {
-        id: n.id,
-        judul: (n.title || tr('(tanpa judul)')).slice(0, 22),
-        aktif: n.id === state.openId,
-        x: Math.round(W / 2 + radius * Math.cos(sudut)),
-        y: Math.round(H / 2 + radius * Math.sin(sudut)),
-      };
-    });
-
-    const mapTitik = new Map(titik.map(t => [t.id, t]));
-    const garis = [];
-    for (const n of catatan) {
-      const a = mapTitik.get(n.id);
-      for (const jTarget of ekstrakWikilinkJudul(n)) {
-        const target = byJudul.get(jTarget);
-        const b = target ? mapTitik.get(target.id) : null;
-        if (a && b && a.id !== b.id) {
-          garis.push(`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="var(--border-strong)" stroke-width="1.5"/>`);
-        }
-      }
-    }
-
-    kanvas.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="position:absolute;inset:0;pointer-events:none">${garis.join('')}</svg>` +
-      titik.map(t => `<button type="button" class="gf-node${t.aktif ? ' me' : ''}" data-gf-buka="${esc(t.id)}" style="left:${t.x}px;top:${t.y}px">${esc(t.judul)}</button>`).join('');
-    if (infoEl) infoEl.textContent = `${catatan.length} ${tr('catatan')} · ${garis.length} ${tr('tautan')}`;
-    terapkanTransform();
-  };
-
-  /* Geser (pan) satu jari di layar sentuh */
-  let geser = null;
-  viewport.addEventListener('pointerdown', e => {
-    if (e.target.closest('[data-gf-buka]')) return;
-    geser = { x0: e.clientX - panX, y0: e.clientY - panY };
-  });
-  viewport.addEventListener('pointermove', e => {
-    if (!geser) return;
-    panX = e.clientX - geser.x0;
-    panY = e.clientY - geser.y0;
-    terapkanTransform();
-  });
-  viewport.addEventListener('pointerup', () => { geser = null; });
-  viewport.addEventListener('pointercancel', () => { geser = null; });
-
-  overlay.querySelector('#gf-cari')?.addEventListener('input', e => { cari = e.target.value; renderGraf(); });
-  overlay.querySelector('#gf-ruang')?.addEventListener('change', e => { filterRuang = e.target.value; renderGraf(); });
-
-  overlay.addEventListener('click', async e => {
-    const buka = e.target.closest('[data-gf-buka]');
-    if (buka) {
-      const id = buka.dataset.gfBuka;
-      overlay.remove();
-      await flush();
-      openNote(id);
-      return;
-    }
-    if (e.target.closest('#gf-zin')) { zoom = Math.min(2.5, +(zoom + 0.25).toFixed(2)); terapkanTransform(); }
-    else if (e.target.closest('#gf-zout')) { zoom = Math.max(0.5, +(zoom - 0.25).toFixed(2)); terapkanTransform(); }
-    else if (e.target.closest('#gf-reset')) { zoom = 1; panX = 0; panY = 0; terapkanTransform(); }
-    else if (e.target.closest('#gf-tutup') || e.target === overlay) overlay.remove();
-  });
-
-  renderGraf();
+  import('./lazy-loader.js?v=20261213052358')
+    .then(m => m.muatGrafCerdas())
+    .then(m => m.bukaGrafCerdas())
+    .catch(() => {});
 }
 
 let _navTerpasang = false;

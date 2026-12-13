@@ -5,20 +5,20 @@
    - C3.8 /columns (Tata Letak Multi-Kolom Responsif)
    - C3.9 Klik tombol kutipan PDF tertaut halaman asal ([data-pdf-cit-blob]) */
 
-import { docEl, ensureCaret, caretEnd } from './caret.js?v=20261213045225';
-import { makeBlock, blockToHtml, elToBlock } from '../note-model.js?v=20261213045225';
-import { pastikanKolomAkhir } from './blocks.js?v=20261213045225';
-import { refresh } from './cleanup.js?v=20261213045225';
-import { snap } from './history.js?v=20261213045225';
-import { ambilBlob } from '../../core/blobs.js?v=20261213045225';
-import { toast } from '../../core/toast.js?v=20261213045225';
-import { esc } from '../../core/dom.js?v=20261213045225';
-import { t as tr } from '../../core/i18n.js?v=20261213045225';
-import { muatPenampilPdf } from '../lazy-loader.js?v=20261213045225';
-import { CONTOH_CALC, evaluasiDokumenCalc, renderIsiCalcHtml } from './blok-calc.js?v=20261213045225';
-import { CONTOH_CHART, TIPE_CHART, parseDataChart, dataChartDariTabel, renderSvgChart } from './blok-chart.js?v=20261213045225';
-import { TEMPLAT_DIAGRAM, TIPE_DIAGRAM, renderSvgDiagram } from './blok-diagram.js?v=20261213045225';
-import { RASIO_KOLOM, normalRasioKolom } from './blok-kolom.js?v=20261213045225';
+import { docEl, ensureCaret, caretEnd } from './caret.js?v=20261213052358';
+import { makeBlock, blockToHtml, elToBlock } from '../note-model.js?v=20261213052358';
+import { pastikanKolomAkhir } from './blocks.js?v=20261213052358';
+import { refresh } from './cleanup.js?v=20261213052358';
+import { snap } from './history.js?v=20261213052358';
+import { ambilBlob } from '../../core/blobs.js?v=20261213052358';
+import { toast } from '../../core/toast.js?v=20261213052358';
+import { esc } from '../../core/dom.js?v=20261213052358';
+import { t as tr } from '../../core/i18n.js?v=20261213052358';
+import { muatPenampilPdf } from '../lazy-loader.js?v=20261213052358';
+import { CONTOH_CALC, evaluasiDokumenCalc, renderIsiCalcHtml } from './blok-calc.js?v=20261213052358';
+import { CONTOH_CHART, TIPE_CHART, parseDataChart, dataChartDariTabel, renderSvgChart } from './blok-chart.js?v=20261213052358';
+import { TEMPLAT_DIAGRAM, TIPE_DIAGRAM, renderSvgDiagram } from './blok-diagram.js?v=20261213052358';
+import { RASIO_KOLOM, normalRasioKolom } from './blok-kolom.js?v=20261213052358';
 
 function sisipBlokV3(blk, setelahEl = null) {
   const d = docEl();

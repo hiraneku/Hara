@@ -1,10 +1,10 @@
 /* Helper model untuk 4 blok Catatan V3 (calc, chart, diagram, columns):
    Menjaga docs/notes/note-model.js tetap ramping (< 1000 LOC) & modular. */
 
-import { renderHtmlBlokCalc, evaluasiDokumenCalc } from './blok-calc.js?v=20261213045225';
-import { renderHtmlBlokChart } from './blok-chart.js?v=20261213045225';
-import { renderHtmlBlokDiagram } from './blok-diagram.js?v=20261213045225';
-import { renderHtmlBlokKolom, normalRasioKolom } from './blok-kolom.js?v=20261213045225';
+import { renderHtmlBlokCalc, evaluasiDokumenCalc } from './blok-calc.js?v=20261213052358';
+import { renderHtmlBlokChart } from './blok-chart.js?v=20261213052358';
+import { renderHtmlBlokDiagram } from './blok-diagram.js?v=20261213052358';
+import { renderHtmlBlokKolom, normalRasioKolom } from './blok-kolom.js?v=20261213052358';
 
 const escAttr = s => String(s ?? '').replace(/"/g, '&quot;');
 const stripHtml = s => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
