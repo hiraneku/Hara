@@ -7,45 +7,45 @@
      Shading Brush (Lighten/Darken + Hue-Shift), Custom Stamp Brush, Efek 1-Ketuk (Auto-Outline, Drop Shadow,
      Color Swap, HSB, Invert, Desaturate), Tiled Mode 3×3 Seamless, Isometric Grid 2:1, & Reference Image Overlay */
 
-import { esc } from '../core/dom.js?v=20261213104502';
-import { toast } from '../core/toast.js?v=20261213104502';
-import { t as tr } from '../core/i18n.js?v=20261213104502';
-import { go } from '../core/router.js?v=20261213104502';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261213104502';
-import { state as appState, save as saveApp } from '../core/store.js?v=20261213104502';
-import { makeNote, makeBlock, touch } from '../notes/note-model.js?v=20261213104502';
-import { openNote } from '../notes/model.js?v=20261213104502';
+import { esc } from '../core/dom.js?v=20261213112044';
+import { toast } from '../core/toast.js?v=20261213112044';
+import { t as tr } from '../core/i18n.js?v=20261213112044';
+import { go } from '../core/router.js?v=20261213112044';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261213112044';
+import { state as appState, save as saveApp } from '../core/store.js?v=20261213112044';
+import { makeNote, makeBlock, touch } from '../notes/note-model.js?v=20261213112044';
+import { openNote } from '../notes/model.js?v=20261213112044';
 import {
   PRESET_KANVAS, buatProyekBaru, buatRiwayat, buatSnapshotStruktur, renderKeKanvas,
   tambahLayer, hapusLayer, duplikatLayer, gabungKeBawah, geserUrutanLayer, kunciCel,
-} from './mesin.js?v=20261213104502';
+} from './mesin.js?v=20261213112044';
 import {
   ubahUkuranKanvas, pangkasKanvas, hitungBboxKonten,
-} from './seleksi-transform.js?v=20261213104502';
+} from './seleksi-transform.js?v=20261213112044';
 import {
   MODE_SIMETRI, POLA_DITHER,
-} from './artistik.js?v=20261213104502';
+} from './artistik.js?v=20261213112044';
 import {
   WARNA_TAG, tambahFrame, duplikatFrame, hapusFrame,
   aturDurasiFrame, aturFpsSemuaFrame, tautkanCel, lepasTautanCel,
   tambahTag, hapusTag, buatPemutarAnimasi,
-} from './animasi.js?v=20261213104502';
+} from './animasi.js?v=20261213112044';
 import {
   encodeGifAnimasi, buatSpriteSheet, spriteSheetKeKanvas,
   eksporZipPerFrame, serialisasiHarapx, deserialisasiHarapx,
-} from './ekspor-industri.js?v=20261213104502';
-import { pixelateRgbaKeBuffer, gambarKeRgba } from './pixelate.js?v=20261213104502';
+} from './ekspor-industri.js?v=20261213112044';
+import { pixelateRgbaKeBuffer, gambarKeRgba } from './pixelate.js?v=20261213112044';
 import {
   PALET_KURASI, cariPalet, hexKeU32, u32KeHex, u32KeRgba, rgbaKeU32, rgbKeHsv, hsvKeRgb,
   buatRampHueShift, uraiBerkasPalet, buatTeksGpl,
-} from './warna.js?v=20261213104502';
+} from './warna.js?v=20261213112044';
 import {
   daftarProyek, muatProyek, simpanProyek, hapusProyek, duplikatProyek,
-} from './simpan.js?v=20261213104502';
-import { buatKontrolKanvas } from './kanvas-view.js?v=20261213104502';
-import { renderIsiPalet, pasangSeretSv } from './panel-palet.js?v=20261213104502';
-import { renderIsiLayer } from './panel-layer.js?v=20261213104502';
-import { renderIsiTimeline } from './panel-timeline.js?v=20261213104502';
+} from './simpan.js?v=20261213112044';
+import { buatKontrolKanvas } from './kanvas-view.js?v=20261213112044';
+import { renderIsiPalet, pasangSeretSv } from './panel-palet.js?v=20261213112044';
+import { renderIsiLayer } from './panel-layer.js?v=20261213112044';
+import { renderIsiTimeline } from './panel-timeline.js?v=20261213112044';
 
 const pxIco = id => `<svg class="px-ico-sm" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -250,14 +250,18 @@ export function pixelView() {
 
 function renderGaleriHtml() {
   const kartu = daftarCache.map(p => {
-    const tgl = new Date(p.diubah || Date.now()).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+    const tgl = new Date(p.diubah || Date.now()).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    const jmlFrame = Array.isArray(p.frame) ? p.frame.length : 1;
     return `<article class="px-card" data-px-buka="${esc(p.id)}">
       <div class="px-card-thumb">
-        ${p.thumb ? `<img src="${p.thumb}" alt="${esc(p.nama)}">` : `<span class="px-thumb-ph">${p.lebar}×${p.tinggi}</span>`}
+        <div class="px-card-frame">
+          ${p.thumb ? `<img src="${p.thumb}" alt="${esc(p.nama)}" loading="lazy" decoding="async">` : `<span class="px-thumb-ph">${p.lebar}×${p.tinggi}</span>`}
+        </div>
+        <span class="px-card-dim">${p.lebar}×${p.tinggi}${jmlFrame > 1 ? ` · ${jmlFrame}f` : ''}</span>
       </div>
       <div class="px-card-meta">
         <div class="px-card-t">${esc(p.nama)}</div>
-        <div class="px-card-s">${p.lebar}×${p.tinggi} · ${esc(tgl)}</div>
+        <div class="px-card-s">${esc(tgl)}</div>
       </div>
       <div class="px-card-acts">
         <button type="button" class="px-ib-sm" data-px-dup="${esc(p.id)}" title="${esc(tr('Duplikat'))}">${pxIco('i-copy')}</button>
@@ -1706,7 +1710,7 @@ export function pasangEventPiksel() {
       await simpanProyek(proyekAktif);
       modalAktif = null;
       sinkronKelasBody(false);
-      const { bukaBlobKeStudio } = await import('../foto/layar.js?v=20261213104502');
+      const { bukaBlobKeStudio } = await import('../foto/layar.js?v=20261213112044');
       go('foto');
       await bukaBlobKeStudio(blob, { nama: namaBerkas });
       toast(tr('Dibuka di Studio Foto Hara'));
@@ -1717,7 +1721,7 @@ export function pasangEventPiksel() {
     const stBtn = e.target.closest('[data-px-soundtrack]');
     if (stBtn) {
       try {
-        const M = await import('../musik/mesin.js?v=20261213104502');
+        const M = await import('../musik/mesin.js?v=20261213112044');
         const st = typeof M.keadaan === 'function' ? M.keadaan() : null;
         if (st && st.id && typeof M.togglePutar === 'function') {
           const sedangMain = st.status === 'putar';

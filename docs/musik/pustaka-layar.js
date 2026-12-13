@@ -1,17 +1,17 @@
 /* Pustaka lokal: cari, urut, filter lanjutan (C11), pilih banyak / multi-select (C11),
    tandai favorit, tinjau duplikat, sampul asli per baris, penyembunyian heading grup kosong,
    dan batching daftar besar. */
-import { cur, go } from '../core/router.js?v=20261213104502';
-import { esc } from '../core/dom.js?v=20261213104502';
-import { t as tr } from '../core/i18n.js?v=20261213104502';
-import { toast } from '../core/toast.js?v=20261213104502';
-import * as S from './simpan.js?v=20261213104502';
-import * as D from './daftar.js?v=20261213104502';
-import * as L from './logika.js?v=20261213104502';
-import * as A from './aksi.js?v=20261213104502';
-import { ikon } from './ikon.js?v=20261213104502';
-import { segarSampul } from './sampul-dom.js?v=20261213104502';
-import { detailPustakaPerangkat } from './perangkat.js?v=20261213104502';
+import { cur, go } from '../core/router.js?v=20261213112044';
+import { esc } from '../core/dom.js?v=20261213112044';
+import { t as tr } from '../core/i18n.js?v=20261213112044';
+import { toast } from '../core/toast.js?v=20261213112044';
+import * as S from './simpan.js?v=20261213112044';
+import * as D from './daftar.js?v=20261213112044';
+import * as L from './logika.js?v=20261213112044';
+import * as A from './aksi.js?v=20261213112044';
+import { ikon } from './ikon.js?v=20261213112044';
+import { segarSampul } from './sampul-dom.js?v=20261213112044';
+import { detailPustakaPerangkat } from './perangkat.js?v=20261213112044';
 
 export const BATAS_HALAMAN_PUSTAKA = 100;
 
@@ -181,7 +181,7 @@ function onClick(e) {
   const b = e.target.closest('[data-pustaka]'); if (!b || b.disabled) return;
   const aksi = b.dataset.pustaka;
   if (aksi !== 'multi-hapus') konfirmasiHapusMulti = false;
-  if (aksi === 'scan') { go('musik-pustaka', { segar: true }); A.pindaiPustakaPerangkat({ pesan: true }).then(render); return; }
+  if (aksi === 'scan') { go('musik-pustaka', { segar: true }); A.pindaiPustakaPerangkat({ pesan: true, paksaMinta: true }).then(render); return; }
   if (aksi === 'duplikat') { tunjukDuplikat = !tunjukDuplikat; render(); return; }
   if (aksi === 'muat-lebih') { batasTampil += BATAS_HALAMAN_PUSTAKA; render(); return; }
   if (aksi === 'mode-pilih') {

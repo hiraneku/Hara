@@ -358,7 +358,15 @@ export function saringLaguPerangkat(daftar, set = {}) {
 
   return arr.filter(x => {
     if (!x || x.sumber !== 'perangkat') return true;
-    if (minDetik > 0 && Number(x.durasi || 0) < minDetik) return false;
+    const dur = Number(x.durasi || 0);
+    /* WebM/Opus dari MediaStore sering tidak memiliki tag durasi (durasi === 0);
+       jangan singkirkan berkas yang durasinya belum terbaca bila merupakan WebM/Opus atau berukuran wajar. */
+    const durasiTakTahu = dur <= 0 && (
+      Number(x.ukuran || 0) >= 32768 ||
+      /\.(webm|weba|mka|opus)$/i.test(String(x.namaBerkas || x.nama || '')) ||
+      /webm|matroska|opus/i.test(String(x.tipe || ''))
+    );
+    if (minDetik > 0 && !durasiTakTahu && dur < minDetik) return false;
     if (kecualikan.length || sertakan.length) {
       const lok = String(x.lokasi || '').replace(/\\/g, '/').toLowerCase();
       if (kecualikan.some(k => lok.includes(k))) return false;
@@ -407,11 +415,12 @@ export function namaDariBerkas(nama) {
   return rapi || 'Tanpa judul';
 }
 
-const EKSTENSI_AUDIO = ['mp3', 'm4a', 'aac', 'wav', 'ogg', 'oga', 'opus', 'flac', 'webm', 'mp4', 'aif', 'aiff', 'caf', '3gp'];
+const EKSTENSI_AUDIO = ['mp3', 'm4a', 'aac', 'wav', 'ogg', 'oga', 'opus', 'flac', 'webm', 'weba', 'mka', 'mp4', 'aif', 'aiff', 'caf', '3gp'];
 
-/* Tebakan awal apakah berkas audio. Keputusan akhir ada di decodeAudioData. */
+/* Tebakan awal apakah berkas audio (termasuk wadah WebM/Matroska). Keputusan akhir ada di decodeAudioData. */
 export function kemungkinanAudio({ name = '', type = '' } = {}) {
-  if (String(type).startsWith('audio/')) return true;
+  const tipe = String(type || '').toLowerCase();
+  if (tipe.startsWith('audio/') || tipe === 'video/webm' || tipe === 'audio/webm' || tipe === 'audio/x-matroska') return true;
   const m = /\.([^./\\]+)$/.exec(String(name));
   return !!m && EKSTENSI_AUDIO.includes(m[1].toLowerCase());
 }

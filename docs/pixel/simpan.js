@@ -1,7 +1,7 @@
 /* Studio Piksel Hara — Penyimpanan Proyek Offline (IndexedDB + Fallback Memori)
    Menyimpan proyek pixel art lengkap dengan seluruh cel Uint32Array & thumbnail tajam. */
 
-import { buatProyekBaru, buatProyekStarter, renderKeKanvas, kunciCel, normalisasiLayer } from './mesin.js?v=20261213104502';
+import { buatProyekBaru, buatProyekStarter, renderKeKanvas, kunciCel, normalisasiLayer } from './mesin.js?v=20261213112044';
 
 const DB_NAMA = 'hara.pixel.v1';
 const DB_VERSI = 1;
@@ -42,7 +42,7 @@ export function serialisasiProyek(proyek) {
   let thumb = proyek.thumb || '';
   if (typeof document !== 'undefined') {
     try {
-      const skala = Math.max(1, Math.min(8, Math.floor(96 / Math.max(proyek.lebar, proyek.tinggi))));
+      const skala = Math.max(1, Math.min(8, Math.floor(256 / Math.max(proyek.lebar, proyek.tinggi))));
       thumb = renderKeKanvas(proyek, { skala }).toDataURL('image/png');
     } catch {}
   }

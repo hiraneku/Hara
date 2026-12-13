@@ -18,34 +18,49 @@ function plugin() {
 }
 
 let statusPustaka = 'belum'; // belum | memindai | izin | siap | gagal
-let laporanPindai = { waktu: 0, jumlah: 0, pesan: '' };
+let sudahMintaVideoSesi = false;
+let laporanPindai = { waktu: 0, jumlah: 0, pesan: '', audioGranted: false, videoGranted: false };
 export const pustakaPerangkatTersedia = () => !!plugin();
 export const statusPustakaPerangkat = () => statusPustaka;
 export const detailPustakaPerangkat = () => ({ ...laporanPindai });
 
-export async function pindaiAudioPerangkat() {
+export async function pindaiAudioPerangkat({ paksaMinta = false } = {}) {
   const p = plugin();
   if (!p) return { tersedia: false, granted: false, songs: [] };
   statusPustaka = 'memindai';
 
   try {
     let akses = await p.checkAccess();
-    if (!akses?.granted) akses = await p.requestAccess();
+    /* Android 13+: bila izin audio sudah diberikan sebelumnya namun izin video (untuk .webm/.weba)
+       belum diberikan, minta izin video agar berkas WebM di MediaStore.Video ikut muncul di katalog. */
+    const kurangVideo = !!(akses?.granted && akses?.videoGranted === false);
+    if (!akses?.granted || (kurangVideo && (paksaMinta || !sudahMintaVideoSesi))) {
+      if (kurangVideo) sudahMintaVideoSesi = true;
+      akses = await p.requestAccess();
+    }
     if (!akses?.granted) {
       statusPustaka = 'izin';
-      laporanPindai = { ...laporanPindai, pesan: 'Izin audio belum diberikan.' };
-      return { tersedia: true, granted: false, songs: [] };
+      laporanPindai = { ...laporanPindai, pesan: 'Izin audio belum diberikan.', audioGranted: false, videoGranted: false };
+      return { tersedia: true, granted: false, audioGranted: false, videoGranted: false, songs: [] };
     }
 
     const hasil = await p.listAudio();
     statusPustaka = hasil?.granted ? 'siap' : 'izin';
     const songs = Array.isArray(hasil?.songs) ? hasil.songs : [];
-    laporanPindai = { waktu: Date.now(), jumlah: songs.length, pesan: hasil?.granted ? '' : 'Izin audio belum diberikan.' };
+    const audioGranted = !!hasil?.audioGranted;
+    const videoGranted = !!hasil?.videoGranted;
+    laporanPindai = {
+      waktu: Date.now(),
+      jumlah: songs.length,
+      pesan: hasil?.granted ? '' : 'Izin audio belum diberikan.',
+      audioGranted,
+      videoGranted,
+    };
     return {
       tersedia: true,
       granted: !!hasil?.granted,
-      audioGranted: !!hasil?.audioGranted,
-      videoGranted: !!hasil?.videoGranted,
+      audioGranted,
+      videoGranted,
       songs,
     };
   } catch (error) {

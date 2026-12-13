@@ -1,16 +1,16 @@
 /* Layar editor: judul, properti yang bisa disunting, isi catatan, dan
    panel data (tautan/backlink/mention/graph) di bawahnya. */
-import { state } from '../../core/store.js?v=20261213104502';
-import { findNote } from '../model.js?v=20261213104502';
-import { esc } from '../../core/dom.js?v=20261213104502';
-import { blocksToDom, kelasKertasNote, gayaKertasNote } from '../note-model.js?v=20261213104502';
-import { barisProps } from '../meta-ui.js?v=20261213104502';
-import { t as tr } from '../../core/i18n.js?v=20261213104502';
-import { renderStickersRinganHtml as renderStickersHtml } from '../hamoji-ringan.js?v=20261213104502';
-import { renderQuickKeysHtml } from '../editor/blok-generasi-baru.js?v=20261213104502';
-import { renderBarCatatanTerakhirHtml, catatRiwayatBuka, cssSampul } from '../navigasi-fokus.js?v=20261213104502';
-import { belajarBuka, belajarTutup } from '../belajar-jembatan.js?v=20261213104502';
-import { jurnalBarHtml } from '../harian.js?v=20261213104502';
+import { state } from '../../core/store.js?v=20261213112044';
+import { findNote } from '../model.js?v=20261213112044';
+import { esc } from '../../core/dom.js?v=20261213112044';
+import { blocksToDom, kelasKertasNote, gayaKertasNote } from '../note-model.js?v=20261213112044';
+import { barisProps } from '../meta-ui.js?v=20261213112044';
+import { t as tr } from '../../core/i18n.js?v=20261213112044';
+import { renderStickersRinganHtml as renderStickersHtml } from '../hamoji-ringan.js?v=20261213112044';
+import { renderQuickKeysHtml } from '../editor/blok-generasi-baru.js?v=20261213112044';
+import { renderBarCatatanTerakhirHtml, catatRiwayatBuka, cssSampul } from '../navigasi-fokus.js?v=20261213112044';
+import { belajarBuka, belajarTutup } from '../belajar-jembatan.js?v=20261213112044';
+import { jurnalBarHtml } from '../harian.js?v=20261213112044';
 
 export function editorView() {
 const n=findNote(state.openId)||state.notes[0];
@@ -21,7 +21,7 @@ const n=findNote(state.openId)||state.notes[0];
  const inner = blocksToDom(n.blocks);
  const kelasKertasDoc = kelasKertasNote(n);
  const gayaKertasDoc = gayaKertasNote(n);
- const body=`<div class="ed-doc${kelasKertasDoc ? ' ' + kelasKertasDoc : ''}"${gayaKertasDoc ? ` style="${gayaKertasDoc}"` : ''} contenteditable="true" spellcheck="false"
+ const body=`<div class="ed-doc${kelasKertasDoc ? ' ' + kelasKertasDoc : ''}"${gayaKertasDoc ? ` style="${gayaKertasDoc}"` : ''} contenteditable="true" inputmode="none" spellcheck="false"
    data-ph="${tr('Mulai menulis. Coba ketik **tebal** atau # judul')}">${inner}</div>`;
  const bgSampul = n.cover ? cssSampul(n.cover) : '';
  const recentHtml = renderBarCatatanTerakhirHtml();

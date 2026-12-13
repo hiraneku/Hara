@@ -12,20 +12,20 @@
 import {
   ambilCelAktif, buatPatchDiff, tulisKuas, titikGaris, filterPixelPerfect,
   titikPersegi, titikElips, titikPoligon, floodFill, gantiWarnaCel, komposisiFrame,
-} from './mesin.js?v=20261213104502';
+} from './mesin.js?v=20261213112044';
 import {
   seleksiKotak, seleksiElips, seleksiLasso, seleksiMagicWand, seleksiSemua,
   gabungMask, inversiMask, hitungBboxMask, ekstrakTepiMask,
   salinFragmen, hapusAreaMask, tempelFragmen,
   geserBuffer, balikHorizontal, balikVertikal, putar90, rotSprite, skalaNearest,
-} from './seleksi-transform.js?v=20261213104502';
+} from './seleksi-transform.js?v=20261213112044';
 import {
   hitungTitikSimetri, tulisKuasDither, gambarGradienDither,
   tulisKuasShading, tulisStamp,
   efekAutoOutline, efekDropShadow, efekColorSwap, efekHSB, efekInvert, efekDesaturate,
-} from './artistik.js?v=20261213104502';
-import { daftarFrameOnion, buatBufferOnionTint } from './animasi.js?v=20261213104502';
-import { u32KeHex } from './warna.js?v=20261213104502';
+} from './artistik.js?v=20261213112044';
+import { daftarFrameOnion, buatBufferOnionTint } from './animasi.js?v=20261213112044';
+import { u32KeHex } from './warna.js?v=20261213112044';
 
 const ALAT_SELEKSI = new Set(['sel-kotak', 'sel-elips', 'sel-lasso', 'sel-wand']);
 
@@ -54,7 +54,7 @@ export function buatKontrolKanvas({
   let zoom = 14;
   let panX = 0;
   let panY = 0;
-  let dpr = Math.min(2, window.devicePixelRatio || 1);
+  let dpr = Math.min(3, window.devicePixelRatio || 1);
   let viewW = 1, viewH = 1;
 
   /* Interaksi pointer & gesture */
@@ -307,7 +307,7 @@ export function buatKontrolKanvas({
     const rect = stageEl.getBoundingClientRect();
     viewW = Math.max(100, Math.floor(rect.width));
     viewH = Math.max(100, Math.floor(rect.height));
-    dpr = Math.min(2, window.devicePixelRatio || 1);
+    dpr = Math.min(3, window.devicePixelRatio || 1);
     canvasEl.width = Math.round(viewW * dpr);
     canvasEl.height = Math.round(viewH * dpr);
     canvasEl.style.width = `${viewW}px`;
@@ -1342,19 +1342,33 @@ export function buatKontrolKanvas({
     if (!previewEl || previewEl.hidden) return;
     const cv = previewEl.querySelector('canvas');
     if (!cv) return;
-    const maxSisi = 84;
+    const maxSisi = 88;
     const fitRatio = maxSisi / Math.max(p.lebar, p.tinggi);
     const downscale = fitRatio < 1;
     const effScale = downscale ? fitRatio : Math.min(skalaMini, Math.floor(fitRatio) || 1);
-    const w = Math.max(1, Math.round(p.lebar * effScale));
-    const h = Math.max(1, Math.round(p.tinggi * effScale));
-    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const cssW = Math.max(1, Math.round(p.lebar * effScale));
+    const cssH = Math.max(1, Math.round(p.tinggi * effScale));
+    /* Backing store DPR-aware & nearest-neighbor murni agar pratinjau pixel art selalu tajam (tidak buram di layar HiDPI/HP). */
+    const dprPrev = Math.min(3, window.devicePixelRatio || 1);
+    let bufW, bufH;
+    if (downscale) {
+      /* Untuk kanvas besar (mis. 256×256), pertahankan piksel asli hingga 512px supaya 1:1 tajam pada layar DPR 2–3×. */
+      const batas = Math.max(Math.round(maxSisi * dprPrev), Math.min(512, Math.max(p.lebar, p.tinggi)));
+      const rBuf = Math.min(1, batas / Math.max(p.lebar, p.tinggi));
+      bufW = Math.max(1, Math.round(p.lebar * rBuf));
+      bufH = Math.max(1, Math.round(p.tinggi * rBuf));
+    } else {
+      const skalaInt = Math.max(1, Math.round(effScale * dprPrev));
+      bufW = Math.max(1, p.lebar * skalaInt);
+      bufH = Math.max(1, p.tinggi * skalaInt);
+    }
+    if (cv.width !== bufW || cv.height !== bufH) { cv.width = bufW; cv.height = bufH; }
+    cv.style.width = `${cssW}px`;
+    cv.style.height = `${cssH}px`;
     const mctx = cv.getContext('2d');
-    mctx.clearRect(0, 0, w, h);
-    /* Fix Bug #3: saat downscale kanvas besar (mis. 256×256) gunakan high-quality smoothing agar garis 1px tetap utuh, tidak putus-putus! */
-    mctx.imageSmoothingEnabled = downscale;
-    if (downscale) mctx.imageSmoothingQuality = 'high';
-    mctx.drawImage(offCv, 0, 0, w, h);
+    mctx.clearRect(0, 0, bufW, bufH);
+    mctx.imageSmoothingEnabled = false;
+    mctx.drawImage(offCv, 0, 0, bufW, bufH);
     const lbl = previewEl.querySelector('#px-mini-sc');
     if (lbl) lbl.textContent = downscale ? 'Fit' : `${effScale}×`;
   }

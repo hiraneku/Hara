@@ -3,32 +3,32 @@
    (lirik interaktif, penanda, segmen A–B, & tab alat), serta layar-kontrol.js
    (transport, mode, sleep timer cepat, tempo/Speed Trainer, nada, & pustaka ringkas). */
 
-import { cur, go, onAfterRender } from '../core/router.js?v=20261213104502';
-import { esc } from '../core/dom.js?v=20261213104502';
-import { t as tr } from '../core/i18n.js?v=20261213104502';
-import { toast } from '../core/toast.js?v=20261213104502';
-import * as M from './mesin.js?v=20261213104502';
-import * as S from './simpan.js?v=20261213104502';
-import * as L from './logika.js?v=20261213104502';
-import * as A from './aksi.js?v=20261213104502';
-import * as T from './tidur.js?v=20261213104502';
-import { ikon } from './ikon.js?v=20261213104502';
-import { bukaDaftarSemua } from './daftar-layar.js?v=20261213104502';
-import { segarSampul, terapkanAtmosfer, lupakanWarnaAtmosfer } from './sampul-dom.js?v=20261213104502';
-import { ambilSet } from './set.js?v=20261213104502';
-import { parseLrc } from './lirik.js?v=20261213104502';
-import { bukaLirikPenuh } from './lirik-penuh.js?v=20261213104502';
+import { cur, go, onAfterRender } from '../core/router.js?v=20261213112044';
+import { esc } from '../core/dom.js?v=20261213112044';
+import { t as tr } from '../core/i18n.js?v=20261213112044';
+import { toast } from '../core/toast.js?v=20261213112044';
+import * as M from './mesin.js?v=20261213112044';
+import * as S from './simpan.js?v=20261213112044';
+import * as L from './logika.js?v=20261213112044';
+import * as A from './aksi.js?v=20261213112044';
+import * as T from './tidur.js?v=20261213112044';
+import { ikon } from './ikon.js?v=20261213112044';
+import { bukaDaftarSemua } from './daftar-layar.js?v=20261213112044';
+import { segarSampul, terapkanAtmosfer, lupakanWarnaAtmosfer } from './sampul-dom.js?v=20261213112044';
+import { ambilSet } from './set.js?v=20261213112044';
+import { parseLrc } from './lirik.js?v=20261213112044';
+import { bukaLirikPenuh } from './lirik-penuh.js?v=20261213112044';
 import {
   warnaGelombang, gambarGel, sedangSeretGel, posisiSeretGel,
   pasangObserverGel, pasangInteraksiGel,
-} from './layar-gelombang.js?v=20261213104502';
+} from './layar-gelombang.js?v=20261213112044';
 import {
   ambilBarisLrc, resetSorotLirik, perbaruiSorotLirik,
-} from './layar-lirik.js?v=20261213104502';
+} from './layar-lirik.js?v=20261213112044';
 import {
   LABEL_ACAK, LABEL_ULANG, pRange, persenTeks, subLagu,
   labelTidurCepat, pemutarHtml, kontrolHtml, pustakaHtml,
-} from './layar-kontrol.js?v=20261213104502';
+} from './layar-kontrol.js?v=20261213112044';
 
 export { warnaGelombang, ambilBarisLrc };
 
@@ -94,8 +94,8 @@ export function musikView() {
     <div class="mus-kolom mus-kanan">${kontrolHtml(v)}${pustakaHtml(v)}</div>
     <input type="file" accept=".lrc,text/plain" class="mus-berkas" data-mus-lrc hidden>
     <input type="file" accept="image/*" class="mus-berkas" data-mus-cover hidden>
-    <input type="file" accept="audio/*,video/webm,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.webm,.aif,.aiff,.caf,.3gp" multiple class="mus-berkas" data-mus-berkas hidden>
-    <input type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac,.webm,.aif,.aiff" multiple webkitdirectory directory class="mus-berkas" data-mus-folder hidden>
+    <input type="file" accept="audio/*,video/webm,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.webm,.weba,.mka,.aif,.aiff,.caf,.3gp" multiple class="mus-berkas" data-mus-berkas hidden>
+    <input type="file" accept="audio/*,video/webm,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.webm,.weba,.mka,.aif,.aiff" multiple webkitdirectory directory class="mus-berkas" data-mus-folder hidden>
   </div>`;
 }
 
@@ -431,7 +431,7 @@ function onClick(e) {
     }
     case 'catat-momen': {
       const v = tampilan(); if (!v.sel) return;
-      import('./momen-catatan.js?v=20261213104502')
+      import('./momen-catatan.js?v=20261213112044')
         .then(mod => mod.catatMomenLagu(v.sel, v.posisi))
         .catch(() => toast(tr('Gagal mencatat momen lagu')));
       return;
@@ -445,8 +445,9 @@ function onClick(e) {
     }
     case 'sampul-pilih': document.querySelector('[data-mus-cover]')?.click(); return;
     case 'folder-impor': document.querySelector('[data-mus-folder]')?.click(); return;
+    case 'berkas-impor': document.querySelector('[data-mus-berkas]')?.click(); return;
     case 'impor':
-      if (A.bisaPindaiPustakaPerangkat()) A.pindaiPustakaPerangkat({ pesan: true }).then(render);
+      if (A.bisaPindaiPustakaPerangkat()) A.pindaiPustakaPerangkat({ pesan: true, paksaMinta: true }).then(render);
       else document.querySelector('[data-mus-berkas]')?.click();
       return;
     case 'antrean': go('musik-antrean'); return;

@@ -5,10 +5,10 @@
    - AI-3: Deteksi Objek & Auto Smart Crop (ONNX YOLOv8n + Mesin Instan Attention/Saliency)
      Menghitung area crop ideal untuk 1:1, 4:5, 3:4, 9:16, 16:9 tanpa memotong wajah/subjek utama. */
 
-import { ambilAtauBuatSesiOnnx } from './ai-manajer.js?v=20261213104502';
+import { ambilAtauBuatSesiOnnx } from './ai-manajer.js?v=20261213112044';
 import {
   enkodeMaskerKompak, dekodeMaskerKompak, skalaMaskerBilinear,
-} from './ai-subjek.js?v=20261213104502';
+} from './ai-subjek.js?v=20261213112044';
 
 const jepit = (v, a, b) => Math.min(b, Math.max(a, Number(v) || 0));
 

@@ -1,15 +1,15 @@
 /* Sub-modul Transport, Mode Pemutar, Tempo/Nada, Speed Trainer, & Pustaka Ringkas (C13). */
 
-import { esc } from '../core/dom.js?v=20261213104502';
-import { t as tr } from '../core/i18n.js?v=20261213104502';
-import * as M from './mesin.js?v=20261213104502';
-import * as L from './logika.js?v=20261213104502';
-import * as A from './aksi.js?v=20261213104502';
-import * as T from './tidur.js?v=20261213104502';
-import { ikon } from './ikon.js?v=20261213104502';
-import { ambilSet } from './set.js?v=20261213104502';
-import { gelHtml } from './layar-gelombang.js?v=20261213104502';
-import { alatSekunderHtml } from './layar-lirik.js?v=20261213104502';
+import { esc } from '../core/dom.js?v=20261213112044';
+import { t as tr } from '../core/i18n.js?v=20261213112044';
+import * as M from './mesin.js?v=20261213112044';
+import * as L from './logika.js?v=20261213112044';
+import * as A from './aksi.js?v=20261213112044';
+import * as T from './tidur.js?v=20261213112044';
+import { ikon } from './ikon.js?v=20261213112044';
+import { ambilSet } from './set.js?v=20261213112044';
+import { gelHtml } from './layar-gelombang.js?v=20261213112044';
+import { alatSekunderHtml } from './layar-lirik.js?v=20261213112044';
 
 export const LABEL_ACAK = {
   mati: 'Shuffle: mati', acak: 'Shuffle', random: 'Random play',
@@ -223,7 +223,7 @@ export function pustakaHtml(v) {
       <div><h3 id="mus-h-pustaka">${tr('Pustaka')}</h3><p class="mus-catatan">${v.daftar.length} ${tr('lagu')}</p></div>
       <button type="button" class="mus-tombol" data-mus="impor">${ikon(langsung ? 'repeat' : 'plus')}<span>${tr(langsung ? 'Pindai ulang' : 'Impor')}</span></button>
     </header>
-    ${!langsung ? `<button type="button" class="mus-chip mus-chip-hantu" data-mus="folder-impor">${ikon('list')}<span>${tr('Impor folder musik')}</span></button>` : ''}
+    ${!langsung ? `<button type="button" class="mus-chip mus-chip-hantu" data-mus="folder-impor">${ikon('list')}<span>${tr('Impor folder musik')}</span></button>` : `<button type="button" class="mus-chip mus-chip-hantu" data-mus="berkas-impor">${ikon('plus')}<span>${tr('Impor lagu')}</span></button>`}
     ${langsung ? `<p class="mus-pustaka-batas">${tr('Audio yang diindeks Android muncul otomatis. Berkas privat atau belum diindeks tidak dapat dipindai Hara; WebM di koleksi video memerlukan izin video.')}</p>` : ''}
     ${items
       ? `<ul class="mus-daftar">${items}</ul>`

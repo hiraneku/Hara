@@ -89,62 +89,127 @@
 .px-preset-pill span { font-size: 11.5px; color: var(--px-mut); }
 
 .px-gal-head { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--px-mut); margin: 6px 0 10px; }
-.px-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; }
+.px-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(164px, 1fr)); gap: 14px; }
 .px-card {
   position: relative;
-  border-radius: 14px;
-  border: 1px solid var(--px-bd);
-  background: var(--px-surf);
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0)) var(--px-surf);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
   overflow: hidden;
+  isolation: isolate;
   cursor: pointer;
-  transition: transform 0.14s ease, border-color 0.14s ease;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
-.px-card:hover { transform: translateY(-2px); border-color: var(--px-acc); }
+.px-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(56, 189, 248, 0.55);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.36);
+}
 .px-card-thumb {
-  height: 136px;
-  display: grid;
-  place-items: center;
-  background-image: linear-gradient(45deg, #1b1f28 25%, transparent 25%),
-    linear-gradient(-45deg, #1b1f28 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #1b1f28 75%),
-    linear-gradient(-45deg, transparent 75%, #1b1f28 75%);
+  position: relative;
+  width: 100%;
+  height: 152px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background-image: linear-gradient(45deg, #171b23 25%, transparent 25%),
+    linear-gradient(-45deg, #171b23 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #171b23 75%),
+    linear-gradient(-45deg, transparent 75%, #171b23 75%);
   background-size: 16px 16px;
   background-position: 0 0, 0 8px, 8px -8px, -8px 0;
-  background-color: #242936;
-  padding: 10px;
+  background-color: #212734;
+}
+.px-card-thumb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04), inset 0 -18px 26px rgba(10, 12, 18, 0.34);
+}
+.px-card-frame {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
 }
 .px-card-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
   max-width: 100%;
   max-height: 100%;
-  width: auto;
-  height: 100%;
   object-fit: contain;
+  object-position: center;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.42));
+}
+.px-card-dim {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  z-index: 2;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(11, 14, 20, 0.78);
+  backdrop-filter: blur(6px);
+  color: rgba(235, 241, 248, 0.92);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-family: var(--mono, monospace);
+  letter-spacing: 0.02em;
+  pointer-events: none;
 }
 .px-thumb-ph { font-family: var(--mono, monospace); font-size: 12px; color: var(--px-mut); }
-.px-card-meta { padding: 9px 11px 10px; }
-.px-card-t { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.px-card-s { font-size: 11.5px; color: var(--px-mut); margin-top: 2px; font-family: var(--mono, monospace); }
+.px-card-meta {
+  position: relative;
+  z-index: 1;
+  background: var(--px-surf);
+  padding: 10px 12px 11px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.px-card-t { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.px-card-s { font-size: 11px; color: var(--px-mut); font-family: var(--mono, monospace); flex: none; }
 .px-card-acts {
   position: absolute;
-  top: 7px;
-  right: 7px;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
   display: flex;
   gap: 4px;
 }
 .px-ib-sm {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  border: 1px solid var(--px-bd-s);
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(13, 15, 20, 0.78);
+  backdrop-filter: blur(8px);
   color: var(--px-fg);
   font-size: 12px;
   cursor: pointer;
   display: grid;
   place-items: center;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
+.px-ib-sm:hover { background: rgba(28, 34, 46, 0.92); border-color: rgba(255, 255, 255, 0.28); }
 .px-ib-sm.danger:hover { color: var(--px-danger); border-color: var(--px-danger); }
 
 /* ── Ruang Kerja Studio (Zen Canvas First) ── */
@@ -343,6 +408,8 @@
   display: block;
   touch-action: none;
   cursor: crosshair;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 /* Loupe 7×7 (Mode Kursor Presisi HP) */
@@ -402,8 +469,17 @@
 .px-mini-x .px-ico-sm { width: 11px; height: 11px; }
 .px-mini canvas {
   display: block;
-  background: #232833;
-  border-radius: 5px;
+  background-image: linear-gradient(45deg, #1b1f28 25%, transparent 25%),
+    linear-gradient(-45deg, #1b1f28 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #1b1f28 75%),
+    linear-gradient(-45deg, transparent 75%, #1b1f28 75%);
+  background-size: 10px 10px;
+  background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+  background-color: #262c38;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 .px-mini span { font-size: 10px; font-family: var(--mono, monospace); color: var(--px-mut); font-weight: 700; }
 
@@ -1156,8 +1232,9 @@ body.px-ws-aktif .bnav { display: none !important; }
   border-radius: 11px;
   border: 1px solid var(--px-bd-s);
   background: repeating-conic-gradient(#262b36 0% 25%, #1b1f27 0% 50%) 50% / 14px 14px;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 10px;
   margin-bottom: 10px;
   overflow: hidden;
