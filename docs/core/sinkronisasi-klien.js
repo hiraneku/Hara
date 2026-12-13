@@ -1,17 +1,17 @@
-import { segelSnapshot, bukaSnapshot } from './sinkronisasi-murni.js?v=20261213040410';
-import { bacaWebdav, tulisWebdav } from './sinkronisasi-webdav.js?v=20261213040410';
-import { rencanaSinkronisasi, selesaikanRencanaSinkronisasi } from './sinkronisasi-rencana.js?v=20261213040410';
+import { segelSnapshot, bukaSnapshot } from './sinkronisasi-murni.js?v=20261213045225';
+import { bacaWebdav, tulisWebdav } from './sinkronisasi-webdav.js?v=20261213045225';
+import { rencanaSinkronisasi, selesaikanRencanaSinkronisasi } from './sinkronisasi-rencana.js?v=20261213045225';
 const KUNCI_BASE = 'hara.sync.n6.base.v1';
 const ambilSnapshotLokal = async () => {
-  const { cadanganJson } = await import('../notes/data-io.js?v=20261213040410');
+  const { cadanganJson } = await import('../notes/data-io.js?v=20261213045225');
   return JSON.parse((await cadanganJson()).teks);
 };
 const terapkanSnapshotLokal = async snapshot => {
-  const { siapImporJson, terapkanImporJson } = await import('../notes/data-io.js?v=20261213040410');
+  const { siapImporJson, terapkanImporJson } = await import('../notes/data-io.js?v=20261213045225');
   return terapkanImporJson(await siapImporJson(JSON.stringify(snapshot)), 'timpa');
 };
-const bacaBaselineLokal = async () => (await import('./db-catatan.js?v=20261213040410')).bacaKv(KUNCI_BASE);
-const tulisBaselineLokal = async paket => (await import('./db-catatan.js?v=20261213040410')).tulisKv(KUNCI_BASE, paket);
+const bacaBaselineLokal = async () => (await import('./db-catatan.js?v=20261213045225')).bacaKv(KUNCI_BASE);
+const tulisBaselineLokal = async paket => (await import('./db-catatan.js?v=20261213045225')).tulisKv(KUNCI_BASE, paket);
 
 /* Satu sesi sinkronisasi: tidak menyimpan URL, kredensial, atau frasa sandi.
    Baseline lokal juga disegel dengan frasa yang sama agar tidak menambah salinan

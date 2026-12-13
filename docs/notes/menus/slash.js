@@ -3,8 +3,8 @@
    Hanya blok dasar; command lanjutan sengaja tidak dimasukkan.
    Bisa difilter dengan mengetik, dipilih lewat sentuh maupun papan ketik. */
 
-import { esc } from '../../core/dom.js?v=20261213040410';
-import { t as tr } from '../../core/i18n.js?v=20261213040410';
+import { esc } from '../../core/dom.js?v=20261213045225';
+import { t as tr } from '../../core/i18n.js?v=20261213045225';
 
 /* [ikon, nama, pintasan markdown, aksi, kata kunci pencarian] */
 export const SLASH = [
@@ -24,6 +24,10 @@ export const SLASH = [
   ['i-mic',    'Memo suara',       '',        'audio',    'suara audio rekam voice memo mikrofon'],
   ['i-pen',    'Sketsa & coretan', '',        'sketch',   'sketsa coretan gambar tangan tanda tangan draw sketch canvas'],
   ['i-sigma',  'Rumus matematika', '$$',      'math',     'rumus matematika math latex pecahan akar equation'],
+  ['i-sigma',  'Kalkulator pintar','/calc',   'calc',     'kalkulator hitung calc konversi kurs persen rupiah calculator'],
+  ['i-graph',  'Grafik & chart',   '/chart',  'chart',    'grafik chart batang garis donat pie progress data'],
+  ['i-graph',  'Diagram dari teks','/diagram','diagram',  'diagram alur flowchart mindmap timeline sequence mermaid'],
+  ['i-table',  'Multi-kolom',      '/columns','columns',  'kolom columns tata letak layout berdampingan 2 3'],
   ['i-link2',  'Kartu tautan',     '',        'bookmark', 'bookmark kartu tautan link url web'],
   ['i-clip',   'Lampiran berkas',  '',        'file',     'lampiran berkas file pdf dokumen attachment'],
   /* aksi cepat tambahan (B13) — bukan blok, tapi jalan pintas yang

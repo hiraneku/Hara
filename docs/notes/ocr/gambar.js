@@ -5,13 +5,13 @@
    lewat elToBlock. plainText() ikut memakainya, jadi pencarian catatan menemukan
    kata dari gambar. Gambar tidak diubah. */
 
-import { kenali, kanvasOcr } from './mesin.js?v=20261213040410';
-import { teksDariItem } from './ocr-teks.js?v=20261213040410';
-import { rapikanHasilOcrPro } from './praolah-pro.js?v=20261213040410';
-import { snap } from '../editor/history.js?v=20261213040410';
-import { refresh } from '../editor/cleanup.js?v=20261213040410';
-import { toast } from '../../core/toast.js?v=20261213040410';
-import { t as tr } from '../../core/i18n.js?v=20261213040410';
+import { kenali, kanvasOcr } from './mesin.js?v=20261213045225';
+import { teksDariItem } from './ocr-teks.js?v=20261213045225';
+import { rapikanHasilOcrPro } from './praolah-pro.js?v=20261213045225';
+import { snap } from '../editor/history.js?v=20261213045225';
+import { refresh } from '../editor/cleanup.js?v=20261213045225';
+import { toast } from '../../core/toast.js?v=20261213045225';
+import { t as tr } from '../../core/i18n.js?v=20261213045225';
 
 /* Tunggu gambar selesai dimuat (object URL dari blob catatan). */
 function tungguGambar(img) {

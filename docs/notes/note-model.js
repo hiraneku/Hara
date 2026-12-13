@@ -28,71 +28,36 @@
    reference, undo per-blok, dan sinkronisasi nanti bisa diandalkan. */
 
 /* ── jenis blok yang dikenal ── */
-import { t as tr } from '../core/i18n.js?v=20261213040410';
-import { ukuranTerbaca } from '../core/blobs.js?v=20261213040410';
-import { hitungTabel, lolosSaring, ambilKeadaanTabel, adalahRumus } from './tabel-rumus.js?v=20261213040410';
-import { adalahPdf } from './pdf/logika.js?v=20261213040410';
-import { tautanAman } from './url-aman.js?v=20261213040410';
-import { bersihKutipan, escHtml } from './tautan-murni.js?v=20261213040410';
-import { bersihkanHtmlBlok, PERLU_SARING } from './html-aman.js?v=20261213040410';
+import { t as tr } from '../core/i18n.js?v=20261213045225';
+import { ukuranTerbaca } from '../core/blobs.js?v=20261213045225';
+import { hitungTabel, lolosSaring, ambilKeadaanTabel, adalahRumus } from './tabel-rumus.js?v=20261213045225';
+import { adalahPdf } from './pdf/logika.js?v=20261213045225';
+import { tautanAman } from './url-aman.js?v=20261213045225';
+import { bersihKutipan, escHtml } from './tautan-murni.js?v=20261213045225';
+import { bersihkanHtmlBlok, PERLU_SARING } from './html-aman.js?v=20261213045225';
+import { plainTextBlokV3, blockV3ToHtml, bacaMetaBlokV3 } from './editor/blok-v3-model.js?v=20261213045225';
 
 export const BLOCK_TYPES = [
-  'paragraph',
-  'heading',
-  'bullet',
-  'ordered-list',
-  'todo',
-  'quote',
-  'code',
-  'divider',
-  'image',
-  'callout',      /* di luar daftar minimum, tapi sudah dipakai aplikasi */
-  'toggle',
-  'table',
-  'audio',
-  'math',
-  'bookmark',
-  'file',
+  'paragraph', 'heading', 'bullet', 'ordered-list', 'todo', 'quote', 'code',
+  'divider', 'image', 'callout', 'toggle', 'table', 'audio', 'math', 'bookmark', 'file',
+  'calc', 'chart', 'diagram', 'columns',
 ];
 
 /* Pemetaan jenis blok <-> kelas CSS yang dipakai editor saat ini. */
 const TYPE_TO_CLASS = {
-  paragraph: 'b-p',
-  bullet: 'b-li',
-  'ordered-list': 'b-ol',
-  todo: 'b-todo',
-  quote: 'b-quote',
-  code: 'b-code',
-  divider: 'b-div',
-  image: 'b-img',
-  callout: 'b-cal',
-  toggle: 'b-toggle',
-  table: 'b-table',
-  audio: 'b-audio',
-  math: 'b-math',
-  bookmark: 'b-bmk',
-  file: 'b-file',
-  /* heading ditangani terpisah karena bergantung meta.level */
+  paragraph: 'b-p', bullet: 'b-li', 'ordered-list': 'b-ol', todo: 'b-todo',
+  quote: 'b-quote', code: 'b-code', divider: 'b-div', image: 'b-img',
+  callout: 'b-cal', toggle: 'b-toggle', table: 'b-table', audio: 'b-audio',
+  math: 'b-math', bookmark: 'b-bmk', file: 'b-file',
+  calc: 'b-calc', chart: 'b-chart', diagram: 'b-diagram', columns: 'b-cols',
 };
 
 const CLASS_TO_TYPE = {
-  'b-p': 'paragraph',
-  'b-h1': 'heading',
-  'b-h2': 'heading',
-  'b-h3': 'heading',
-  'b-li': 'bullet',
-  'b-ol': 'ordered-list',
-  'b-todo': 'todo',
-  'b-quote': 'quote',
-  'b-code': 'code',
-  'b-div': 'divider',
-  'b-img': 'image',
-  'b-cal': 'callout',
-  'b-toggle': 'toggle',
-  'b-table': 'table',
-  'b-audio': 'audio',
-  'b-math': 'math',
-  'b-bmk': 'bookmark',
+  'b-p': 'paragraph', 'b-h1': 'heading', 'b-h2': 'heading', 'b-h3': 'heading',
+  'b-li': 'bullet', 'b-ol': 'ordered-list', 'b-todo': 'todo', 'b-quote': 'quote',
+  'b-code': 'code', 'b-div': 'divider', 'b-img': 'image', 'b-cal': 'callout',
+  'b-toggle': 'toggle', 'b-table': 'table', 'b-audio': 'audio', 'b-math': 'math',
+  'b-bmk': 'bookmark', 'b-calc': 'calc', 'b-chart': 'chart', 'b-diagram': 'diagram', 'b-cols': 'columns',
   'b-file': 'file',
 };
 
@@ -327,6 +292,8 @@ export function plainText(note) {
       if (b.type === 'file') {
         return String((b.meta && b.meta.name) || '');
       }
+      const v3 = plainTextBlokV3(b);
+      if (v3 !== null) return v3;
       return stripTags(b.content);
     })
     .filter(Boolean)
@@ -409,6 +376,9 @@ function blockToHtmlMentah(b) {
 
   if (b.type === 'divider')
     return `<div class="b-div" contenteditable="false"${bid}></div>`;
+
+  const htmlV3 = blockV3ToHtml(b, { bid, ref, bgAttr, pegangan: pegangan() });
+  if (htmlV3 !== null) return htmlV3;
 
   if (b.type === 'math') {
     const expr = escAttr(meta.expr || '');
@@ -501,6 +471,7 @@ function blockToHtmlMentah(b) {
       `<button type="button" data-tbl-act="add-col">+ ${tr('Kolom')}</button>` +
       `<button type="button" data-tbl-act="del-row">− ${tr('Baris')}</button>` +
       `<button type="button" data-tbl-act="del-col">− ${tr('Kolom')}</button>` +
+      `<button type="button" data-tbl-act="chart" title="${tr('Buat grafik dari tabel ini')}">📊 ${tr('Grafik')}</button>` +
       `<button type="button" data-tbl-act="del-table" class="tbl-danger" title="${tr('Hapus')}" aria-label="${tr('Hapus')}"><svg class="ico"><use href="#i-x"/></svg></button>` +
       `</div>` +
       tools +
@@ -709,6 +680,8 @@ export function elToBlock(el) {
     meta.name = el.getAttribute('data-name') || 'lampiran';
     meta.size = Number(el.getAttribute('data-size')) || 0;
     meta.mime = el.getAttribute('data-mime') || 'application/octet-stream';
+  } else if (bacaMetaBlokV3(type, el, meta)) {
+    /* ditangani blok-v3-model.js */
   } else if (type === 'image') {
     const img = el.querySelector && el.querySelector('img[data-blob]');
     if (img) {

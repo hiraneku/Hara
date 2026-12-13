@@ -12,14 +12,14 @@
    aman: teks di dalam <span class="wl">/…tg…> tidak pernah dianggap
    mention, dan pembungkusan mention memakai simpul teks asli. */
 
-import { state, save } from '../core/store.js?v=20261213040410';
-import { cur } from '../core/router.js?v=20261213040410';
-import { touch, plainText } from './note-model.js?v=20261213040410';
-import { terlihat } from './kunci.js?v=20261213040410';
-import { t as tr } from '../core/i18n.js?v=20261213040410';
-import { rujukanCatatan, catatanYatim } from './transklusi.js?v=20261213040410';
-import { pisahTautan } from './wikilink.js?v=20261213040410';
-import { rekomendasiCatatanTerkait } from './ai-semantik.js?v=20261213040410';
+import { state, save } from '../core/store.js?v=20261213045225';
+import { cur } from '../core/router.js?v=20261213045225';
+import { touch, plainText } from './note-model.js?v=20261213045225';
+import { terlihat } from './kunci.js?v=20261213045225';
+import { t as tr } from '../core/i18n.js?v=20261213045225';
+import { rujukanCatatan, catatanYatim } from './transklusi.js?v=20261213045225';
+import { pisahTautan } from './wikilink.js?v=20261213045225';
+import { rekomendasiCatatanTerkait } from './ai-semantik.js?v=20261213045225';
 
 const esc = s => String(s ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -28,6 +28,35 @@ const esc = s => String(s ?? '')
    yang terkunci & belum dibuka di sesi ini. */
 const lainnya = n => state.notes.filter(x => x.id !== n.id && !x.deletedAt && terlihat(x));
 const teksJudul = n => String(n && n.title || '').trim();
+
+/** C3.4: daftar alias dari properti catatan (`alias` / `aliases` / `nama lain`, dipisah koma/titik koma). */
+export function aliasCatatan(n) {
+  if (!n || !Array.isArray(n.props)) return [];
+  const out = [];
+  const lihat = new Set();
+  const judulLow = teksJudul(n).toLowerCase();
+  for (const p of n.props) {
+    if (!p || !p.k || !p.v) continue;
+    const k = String(p.k).trim().toLowerCase();
+    if (k !== 'alias' && k !== 'aliases' && k !== 'nama lain') continue;
+    for (const part of String(p.v).split(/[,;|]/)) {
+      const s = part.trim();
+      const low = s.toLowerCase();
+      if (s.length >= 2 && low !== judulLow && !lihat.has(low)) {
+        lihat.add(low);
+        out.push(s);
+      }
+    }
+  }
+  return out;
+}
+
+/** Semua istilah pencocokan untuk catatan (judul + semua alias). */
+export function istilahCatatan(n) {
+  const j = teksJudul(n);
+  const al = aliasCatatan(n);
+  return j ? [j, ...al] : al;
+}
 
 /* Parse isi blok jadi DOM ringan. */
 function wadah(b) {
@@ -90,6 +119,7 @@ export function panelBalik(n) {
     <svg class="ico"><use href="#i-link2"/></svg >${tr('Backlink')}<span class="n">0</span></div>
     <p class="dm-kosong">${tr('Beri judul pada catatan ini — backlink dicocokkan lewat judul.')}</p></section>`;
 
+  const istilahSet = new Set(istilahCatatan(n).map(s => s.toLowerCase()));
   const baris = [];               /* satu baris per catatan sumber */
   const peta = new Map();
   lainnya(n).forEach(x => {
@@ -97,7 +127,7 @@ export function panelBalik(n) {
     (x.blocks || []).forEach(b => {
       if (jumlah && cuplikan) return;
       wlDariBlok(b).forEach(w => {
-        if (w.judul.toLowerCase() !== judul.toLowerCase()) return;
+        if (!istilahSet.has(w.judul.toLowerCase())) return;
         jumlah++;
         if (!cuplikan) cuplikan = potongTeks(teksBlok(b), 90);
       });
@@ -162,23 +192,25 @@ export function sebutanPertama(blok, judul) {
 }
 
 /* Bungkus sebutan pertama menjadi wikilink sungguhan, lalu simpan.
-   Catatan sumber TIDAK sedang terbuka di editor, jadi mengubah
-   blok.content langsung aman — render berikutnya yang memakainya. */
-export function tautkanSebutan(noteSumberId, bid, judul) {
+   Jika `istilahCocok` adalah alias berbeda dari `judul`, formatnya [[judul|alias]]
+   supaya teks kalimat asli tetap terbaca natural. */
+export function tautkanSebutan(noteSumberId, bid, judul, istilahCocok = '') {
   const cat = state.notes.find(x => x.id === noteSumberId);
   if (!cat || !judul) return false;
   const blok = (cat.blocks || []).find(b => b.id === bid);
   if (!blok) return false;
-  const t = sebutanPertama(blok, judul);
+  const cari = istilahCocok || judul;
+  const t = sebutanPertama(blok, cari);
   if (!t) return false;
 
   /* node asli terbelah: [sebelum] [sebutan] [sesudah] — ganti bagian
-     tengah dengan <span class="wl">[[judul]]</span> */
-  const sisa = t.node.splitText(t.dari);         /* sisa = sebutan + sesudah */
-  const sesudah = sisa.splitText(judul.length);  /* sisa = sebutan */
+     tengah dengan <span class="wl">[[judul]]</span> atau [[judul|alias]] */
+  const sisa = t.node.splitText(t.dari);
+  const sesudah = sisa.splitText(cari.length);
   const span = document.createElement('span');
   span.className = 'wl';
-  span.textContent = `[[${judul}]]`;
+  const asli = sisa.data || cari;
+  span.textContent = asli.toLowerCase() === judul.toLowerCase() ? `[[${judul}]]` : `[[${judul}|${asli}]]`;
   sisa.parentNode.replaceChild(span, sisa);
 
   blok.content = t.wadah.innerHTML;
@@ -187,23 +219,59 @@ export function tautkanSebutan(noteSumberId, bid, judul) {
   return true;
 }
 
+/** C3.4: Tautkan SEMUA sebutan belum tertaut (judul + alias) ke catatan aktif secara aman. */
+export function tautkanSemuaSebutan(n) {
+  const judul = teksJudul(n);
+  if (!judul) return 0;
+  const istilahList = istilahCatatan(n);
+  let jumlah = 0;
+  for (const x of lainnya(n)) {
+    let ubahNote = false;
+    for (const b of (x.blocks || [])) {
+      if (!b || b.type === 'code' || b.type === 'divider') continue;
+      for (const ist of istilahList) {
+        const t = sebutanPertama(b, ist);
+        if (!t) continue;
+        const sisa = t.node.splitText(t.dari);
+        sisa.splitText(ist.length);
+        const span = document.createElement('span');
+        span.className = 'wl';
+        const asli = sisa.data || ist;
+        span.textContent = asli.toLowerCase() === judul.toLowerCase() ? `[[${judul}]]` : `[[${judul}|${asli}]]`;
+        sisa.parentNode.replaceChild(span, sisa);
+        b.content = t.wadah.innerHTML;
+        ubahNote = true;
+        jumlah++;
+        break;
+      }
+    }
+    if (ubahNote) touch(x);
+  }
+  if (jumlah > 0) save();
+  return jumlah;
+}
+
 export function panelRujukan(n) {
   const judul = teksJudul(n);
   if (!judul) return `<section class="panel"><div class="panel-h">
     <svg class="ico"><use href="#i-bulb"/></svg >${tr('Unlinked mention')}<span class="n">0</span></div>
     <p class="dm-kosong">${tr('Beri judul pada catatan ini — penyebutan judul di catatan lain dideteksi lewat teks polos.')}</p></section>`;
 
-  const baris = [];               /* {dari, bid, cuplikan, bisaTaut} */
+  const istilahList = istilahCatatan(n);
+  const baris = [];               /* {id, bid, istilah, cuplikan, bisaTaut} */
   lainnya(n).forEach(x => {
     (x.blocks || []).forEach(b => {
       if (!b || b.type === 'code' || b.type === 'divider') return;
-      const { hasil } = cariSebutan(b.content, judul, 1);
-      if (!hasil.length) return;
-      baris.push({
-        id: x.id, bid: b.id,
-        cuplikan: teksCuplikan(hasil[0].node.data, hasil[0].dari, judul.length),
-        bisaTaut: true,
-      });
+      for (const ist of istilahList) {
+        const { hasil } = cariSebutan(b.content, ist, 1);
+        if (!hasil.length) continue;
+        baris.push({
+          id: x.id, bid: b.id, istilah: ist,
+          cuplikan: teksCuplikan(hasil[0].node.data, hasil[0].dari, ist.length),
+          bisaTaut: true,
+        });
+        break;
+      }
     });
   });
   const isi = baris.length === 0
@@ -211,13 +279,16 @@ export function panelRujukan(n) {
     : baris.slice(0, 30).map(r => `
       <div class="bl-row bl" role="button" tabindex="0" data-dm-buka="${r.id}" data-dm-bid="${r.bid}">
         <div class="bl-b">
-          <div class="bl-t">${esc((state.notes.find(x => x.id === r.id) || {}).title || tr('(tanpa judul)'))}</div>
+          <div class="bl-t">${esc((state.notes.find(x => x.id === r.id) || {}).title || tr('(tanpa judul)'))}${r.istilah.toLowerCase() !== judul.toLowerCase() ? `<span class="cnt">${esc(r.istilah)}</span>` : ''}</div>
           <div class="bl-c">${r.cuplikan}</div>
         </div>
-        <button type="button" class="btn btn-sec bl-taut" data-sebut-taut="${r.id}:${r.bid}">${tr('Tautkan')}</button>
+        <button type="button" class="btn btn-sec bl-taut" data-sebut-taut="${r.id}:${r.bid}" data-sebut-ist="${esc(r.istilah)}">${tr('Tautkan')}</button>
       </div>`).join('');
+  const tombolSemua = baris.length >= 2
+    ? `<button type="button" class="btn btn-sec bl-taut-all" data-sebut-taut-semua>${tr('Tautkan semua')}</button>`
+    : '';
   return `<section class="panel"><div class="panel-h">
-    <svg class="ico"><use href="#i-bulb"/></svg >${tr('Unlinked mention')}<span class="n">${baris.length}</span></div>${isi}</section>`;
+    <svg class="ico"><use href="#i-bulb"/></svg >${tr('Unlinked mention')}<span class="n">${baris.length}</span>${tombolSemua}</div>${isi}</section>`;
 }
 
 /* ── K10 · Rujukan blok (transklusi baca-saja) ── */

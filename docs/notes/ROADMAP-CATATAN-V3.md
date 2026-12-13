@@ -1,0 +1,81 @@
+# Roadmap Catatan V3 — Catatan Ultimate (Modern, Smart, Useful & Flagship)
+
+Dokumen ini mencatat seluruh **36 fitur & mesin (engine) generasi baru** untuk modul **Catatan Hara** (`docs/notes/`), dirancang **100% lokal/offline**, ringan di Android APK & Web, menghormati privasi catatan terkunci (`terlihat(n)`), dan memanfaatkan model AI on-demand (`ai-manajer.js`) secara otomatis tanpa konfirmasi rumit saat diperlukan (dengan mesin lokal 0 MB instan yang selalu aktif).
+
+---
+
+## Bagian 1 — Pondasi Smart, Modern & Useful Sehari-hari *(Selesai ✅)*
+
+| Kode | Fitur / Mesin | Ringkasan | Status |
+|---|---|---|---|
+| **C3.1** | **Mesin RAG Lokal "Tanya Vault"** (`tanya-vault.js`) | Tanya bahasa alami ke seluruh catatan (*"berapa total pengeluaran bulan ini?"*, *"kapan terakhir servis motor?"*), memindai per blok (`data-bid`) dengan `ai-semantik.js` + auto-warm ONNX `semantic-minilm` tanpa konfirmasi, menyajikan ringkasan jawaban & sitasi blok `[1][2][3]` yang bisa diklik langsung melompat ke blok sumber. | ✅ Selesai |
+| **C3.2** | **Asisten Penulisan Kontekstual Offline** (`asisten-tulis.js`) | Aksi 1-ketuk pada catatan atau teks terpilih dengan pratinjau + Undo: **Ringkas (TL;DR)**, **Ubah jadi Poin / Notulen Rapat**, **Ekstrak Tugas & Tenggat**, **Rapikan Ejaan & Struktur**, **Saran Judul & Tag Otomatis**, & **Buat Flashcard/Soal Kuis Otomatis**. | ✅ Selesai |
+| **C3.3** | **Smart Inbox, Tangkap Cepat (Quick Capture) & Triage** (`inbox-cerdas.js`) | Tangkap ide/URL/to-do/pengeluaran dalam 2 detik ke **Inbox** dari bilah atas Daftar Catatan, lalu rapikan satu per satu lewat mode **Triage Inbox** (Pindah ke Ruang, Gabung ke Catatan yang Ada, Jadikan Tugas, atau Arsipkan) dengan lencana jumlah item aktif. | ✅ Selesai |
+| **C3.4** | **Alias Catatan, Backlink Cerdas & "Tautkan Semua" Unlinked Mentions** (`panels.js`, `meta-ui.js`) | Mendukung properti `alias` pada catatan (mis. `alias: Fisdas, Fisika 1`) sehingga Backlink & Sebutan Belum Tertaut otomatis mengenali alias, menampilkan cuplikan konteks, serta tombol 1-ketuk **Tautkan Semua** secara aman. | ✅ Selesai |
+| **C3.5** | **Blok Kalkulator & Konverter Pintar Inline (`/calc`)** (`editor/blok-calc.js`) | Parser ekspresi aman murni JS (tanpa `eval`): bahasa natural (`kopi 28rb + makan 45rb * 2 = Rp 118.000`), persen (`15% dari 2.400.000`, `200rb + 10%`), variabel lintas baris, `total`/`rata`, konversi panjang/berat/suhu/data/waktu, & kurs mata uang lokal. | ✅ Selesai |
+| **C3.6** | **Blok Grafik & Chart Otomatis dari Tabel (`/chart`)** (`editor/blok-chart.js`) | Render SVG interaktif 100% offline untuk **Bar Chart**, **Line Chart**, **Pie/Donut Chart**, & **Horizontal Progress Bars** — langsung menarik data dari blok Tabel di catatan (tombol `📊 Grafik`) atau data `Label: Nilai`, lengkap dengan legenda & tombol ganti tipe 1-ketuk. | ✅ Selesai |
+| **C3.7** | **Blok Diagram dari Teks Offline (`/diagram`)** (`editor/blok-diagram.js`) | Renderer SVG offline ala Mermaid ringan untuk **Flowchart** (`A[Mulai] --> B{Cek}`), **Mindmap** (pohon berindentasi), **Timeline** (`2026-01: Rilis`), & **Sequence Diagram** (`User -> App: Kirim`), lengkap dengan templat 1-ketuk & live preview. | ✅ Selesai |
+| **C3.8** | **Blok Tata Letak Multi-Kolom (`/columns`)** (`editor/blok-kolom.js`) | Layout **2 kolom** (50/50, 35/65, 65/35) atau **3 kolom** berdampingan yang dapat disunting langsung per kolom dan otomatis menumpuk vertikal dengan rapi di layar HP sempit. | ✅ Selesai |
+| **C3.9** | **Kutipan PDF Tertaut Halaman Asal & Ekosistem Studio Foto 1-Ketuk** (`pdf/penampil.js`, `tata-gambar.js`) | Tombol **Kutip** di Penampil PDF menyisipkan kutipan lengkap nama dokumen + tombol **`Buka Hal. N`** yang melompat langsung ke halaman PDF tersebut; serta integrasi 1-ketuk gambar catatan ↔ Studio Foto Hara. | ✅ Selesai |
+
+---
+
+## Bagian 2 — Mesin Ruang Spasial & Visualisasi Pengetahuan *(Direncanakan)*
+
+| Kode | Fitur / Mesin | Ringkasan |
+|---|---|---|
+| **C3.10** | **Mesin Infinite Canvas / Papan Putih Spasial** | Kanvas tak terbatas pan/zoom 60 FPS untuk menempel kartu catatan nyata, sticky notes, gambar, potongan PDF, sketsa, & panah penghubung berlabel. |
+| **C3.11** | **Upgrade Knowledge Graph Interaktif** | Grafik jaringan catatan 2D dengan filter ruang/tag, deteksi catatan yatim (*orphan notes*), & tepi kemiripan semantik AI. |
+| **C3.12** | **Mesin Mindmap Instan dari Outline Catatan** | 1 ketuk mengubah struktur Heading (`H1–H3`) & daftar berpoin catatan menjadi peta pikiran interaktif yang bisa dilipat & diekspor PNG/SVG. |
+| **C3.13** | **Mesin Pengenal Entitas Otomatis (Smart Entity Extractor)** | Deteksi otomatis tanggal/jam (jadi pengingat), nominal uang (ringkas total), email/telepon/alamat/resi dengan tombol aksi cepat. |
+
+---
+
+## Bagian 3 — Mesin Database, Spreadsheet & Query Dinamis *(Direncanakan)*
+
+| Kode | Fitur / Mesin | Ringkasan |
+|---|---|---|
+| **C3.14** | **Mesin Tabel → Spreadsheet & Database Mini V2** | Tipe kolom (Teks, Angka/Rupiah, Tanggal, Checkbox, Select Berwarna, Rating, Progress, Relasi), rumus `IF`/`ROUND`/`SUMIF`/`COUNTIF`/`CONCAT`/`DATEDIF`, *Summary Footer*, & Multi-View (Tabel/Kanban/Galeri/Kalender). |
+| **C3.15** | **Mesin Query Dinamis Inline (`/query`)** | Daftar catatan/tugas live berdasarkan kriteria visual (tag, ruang, properti, status, tenggat) tanpa menulis kode. |
+| **C3.16** | **Linked Properties & Rollup** | Properti relasi antar catatan dengan perhitungan otomatis *rollup* (mis. % tugas selesai pada catatan Proyek). |
+
+---
+
+## Bagian 4 — Blok Kaya Tambahan & Mesin Menulis/Presentasi *(Direncanakan)*
+
+| Kode | Fitur / Mesin | Ringkasan |
+|---|---|---|
+| **C3.17** | **Blok Habit Tracker (`/habit`) & Progress Bar (`/progress`)** | Pelacak kebiasaan mingguan/bulanan inline dengan *streak counter*, persentase progres, & heatmap warna. |
+| **C3.18** | **Blok Tab Bersarang (`/tabs`) & Timeline Kronologis (`/timeline`)** | Mengelompokkan sub-isi dalam tab di satu catatan & garis waktu perjalanan/proyek. |
+| **C3.19** | **Blok Kartu Resep / Buku / Film / Patungan (Rich Cards)** | Kartu terstruktur dengan skala porsi otomatis & kalkulasi *split bill* instan. |
+| **C3.20** | **Blok Code Sandbox Mini (Preview SVG/HTML/JSON & Diff Viewer)** | Pratinjau aman hasil SVG/HTML, pohon JSON interaktif, & pembanding diff kode. |
+| **C3.21** | **Mode Split-View / Dual-Pane Editor** | Buka 2 catatan berdampingan atau PDF + Catatan sekaligus untuk riset & merangkum. |
+| **C3.22** | **Mesin Presentasi Slide Otomatis dari Catatan** | Ubah catatan menjadi slide layar penuh per Heading/`---` dengan swipe, laser pointer sentuh, & *speaker notes*. |
+| **C3.23** | **Mesin Text Expander & Snippet Pribadi** | Ketik pemicu seperti `;tgl`, `;ttd`, `;rapat` untuk mengembangkan teks/templat dengan variabel dinamis. |
+| **C3.24** | **Writing Coach, Typewriter Focus & Komentar Margin** | Fokus baris tengah, target kata, analisis keterbacaan lokal, & komentar pinggir tanpa merusak teks utama. |
+| **C3.25** | **Diff & Time-Travel Slider Riwayat Versi** | Geser linimasa versi dengan sorotan kata ditambah/dihapus & pulihkan 1 blok secara selektif. |
+
+---
+
+## Bagian 5 — Produktivitas, Jurnal & Belajar Generasi Baru *(Direncanakan)*
+
+| Kode | Fitur / Mesin | Ringkasan |
+|---|---|---|
+| **C3.26** | **Mesin Time-Blocking & Daily Planner Interaktif** | Linimasa jam (`06:00–23:00`) di Catatan Harian untuk menjadwalkan To-Do & sinkron ke Kalender/Pengingat. |
+| **C3.27** | **Tugas Berulang (Recurring Tasks), Prioritas & Sub-Tugas** | Jadwal berulang harian/mingguan/bulanan, prioritas `P1–P3`, & sub-checklist bersarang. |
+| **C3.28** | **Pomodoro & Deep Work Timer Terikat Catatan** | Catat jam kerja aktual per proyek/catatan, terintegrasi dengan suara latar `ambience.js`. |
+| **C3.29** | **Jurnal Cerdas: Mood Tracker, Prompts & "On This Day"** | Pencatatan suasana hati/energi, refleksi harian, grafik tren mood, & kilas balik tahunan. |
+| **C3.30** | **Active Recall Cloze Deletion `{{...}}` & Cornell Notes** | Sintaks `{{jawaban}}` otomatis menjadi kartu tutup-buka hafalan + templat Cornell Notes terhubung ke SRS SM-2. |
+
+---
+
+## Bagian 6 — Media Pro, Pemindai Dokumen, Publikasi & Ekosistem *(Direncanakan)*
+
+| Kode | Fitur / Mesin | Ringkasan |
+|---|---|---|
+| **C3.31** | **Mesin Pemindai Dokumen Multi-Halaman & Struk Otomatis** | Foto 1–10 halaman → luruskan 4-sudut + pindai bersih (mesin Studio Foto) → PDF offline + OCR otomatis. |
+| **C3.32** | **Audio Bookmark, Bab Rekaman & Pencarian dalam Suara** | Penanda poin penting di waveform rekaman & klik transkrip langsung melompat ke detik audio. |
+| **C3.33** | **Mesin Publikasi & Ekspor Pro (HTML Mandiri, EPUB, DOCX, Kartu Kutipan)** | Ekspor blog HTML 1-berkas, e-book EPUB dari kumpulan catatan, & kartu kutipan estetik siap bagikan. |
+| **C3.34** | **Impor Obsidian Vault (`.zip`) & Evernote (`.enex`)** | Impor massal beserta `[[wikilink]]`, tag, folder, dan gambar lampiran. |
+| **C3.35** | **Soundtrack Catatan (Integrasi Catatan ↔ Musik Hara)** | Sematkan tombol pemutar mini playlist Musik Hara di kepala catatan untuk fokus belajar/menulis. |
+| **C3.36** | **Widget & Quick-Tile Android Tangkap Cepat** | Akses Tangkap Cepat langsung dari layar utama Android tanpa membuka penuh aplikasi. |

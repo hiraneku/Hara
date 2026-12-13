@@ -4,20 +4,20 @@
    yang dihapus ada di Sampah. Daftar utama bisa difilter per tag lewat
    chip tag (klik tag di mana pun = buka daftar dengan filter itu),
    per ruang, per saringan, atau langsung lewat kolom pencarian cepat inline. */
-import { state } from '../../core/store.js?v=20261213040410';
-import { esc, tglHari } from '../../core/dom.js?v=20261213040410';
-import { rowFor } from './row.js?v=20261213040410';
-import { stt } from './data.js?v=20261213040410';
-import { tagDariIsi, cocokTagHierarki } from '../tags.js?v=20261213040410';
-import { excerptOf } from '../note-model.js?v=20261213040410';
-import { urutkanCatatan, namaUrut, urutSekarang } from '../urut.js?v=20261213040410';
-import { judulJurnalHari } from '../harian.js?v=20261213040410';
-import { terlihat } from '../kunci.js?v=20261213040410';
-import { daftarRuang, ruangAktif, turunanRuang, modeTampilDaftar } from '../ruang.js?v=20261213040410';
-import { t as tr } from '../../core/i18n.js?v=20261213040410';
-import { renderSaringanBarHtml, saringCatatan, saringanAktif } from '../saringan.js?v=20261213040410';
-import { renderKilasBalikHtml } from '../kilas-balik.js?v=20261213040410';
-import { AMBANG_VIRTUAL, renderKartuVirtualHtml, lepaskanDaftarVirtual } from '../daftar-virtual.js?v=20261213040410';
+import { state } from '../../core/store.js?v=20261213045225';
+import { esc, tglHari } from '../../core/dom.js?v=20261213045225';
+import { rowFor } from './row.js?v=20261213045225';
+import { stt } from './data.js?v=20261213045225';
+import { tagDariIsi, cocokTagHierarki } from '../tags.js?v=20261213045225';
+import { excerptOf } from '../note-model.js?v=20261213045225';
+import { urutkanCatatan, namaUrut, urutSekarang } from '../urut.js?v=20261213045225';
+import { judulJurnalHari } from '../harian.js?v=20261213045225';
+import { terlihat } from '../kunci.js?v=20261213045225';
+import { daftarRuang, ruangAktif, turunanRuang, modeTampilDaftar } from '../ruang.js?v=20261213045225';
+import { t as tr } from '../../core/i18n.js?v=20261213045225';
+import { renderSaringanBarHtml, saringCatatan, saringanAktif } from '../saringan.js?v=20261213045225';
+import { renderKilasBalikHtml } from '../kilas-balik.js?v=20261213045225';
+import { AMBANG_VIRTUAL, renderKartuVirtualHtml, lepaskanDaftarVirtual } from '../daftar-virtual.js?v=20261213045225';
 
 /* ── Cache ringan pembersihan HTML untuk to-do (mencegah regex ulang) ── */
 const _polosCache = new Map();
@@ -281,6 +281,17 @@ export function renderIsiDaftarNotes(semuaAktifArg) {
         <button class="btn btn-sec" data-act2="new">${tr('Tulis catatan')}</button></div>`
     : ''}
   ${todoList.length ? kartuTodo(todoList) : ''}
+  ${(() => {
+    const jmlInbox = semuaAktif.filter(n => Array.isArray(n.tags) && n.tags.some(t => String(t).toLowerCase() === 'inbox')).length;
+    return `<div class="list-bar list-bar-v3">
+      <button type="button" class="urut-chip urut-chip-ai" data-buka-tanya-vault title="${tr('Tanya seluruh catatan dengan AI lokal')}">
+        ✦ ${tr('Tanya Vault')}</button>
+      <button type="button" class="urut-chip" data-buka-tangkap title="${tr('Tangkap cepat ide, tugas, atau tautan ke Inbox')}">
+        ⚡ ${tr('Tangkap')}</button>
+      <button type="button" class="urut-chip${jmlInbox ? ' on' : ''}" data-buka-inbox title="${tr('Rapikan item di Inbox Catatan')}">
+        📥 ${tr('Inbox')}${jmlInbox ? ` <b class="inbox-badge">${jmlInbox}</b>` : ''}</button>
+    </div>`;
+  })()}
   <div class="list-bar">
     <button type="button" class="urut-chip" data-urut-buka aria-haspopup="menu"
       title="${tr('Urutkan daftar catatan')}"><svg class="ico"><use href="#i-sort"/></svg>${tr('Urut:')}
@@ -364,3 +375,8 @@ export const notesView = () => {
   <div id="notes-body">${renderIsiDaftarNotes(semuaAktif)}</div>
   </div>`;
 };
+
+export function segarkanDaftarNotes() {
+  const body = document.getElementById('notes-body');
+  if (body) body.innerHTML = renderIsiDaftarNotes();
+}

@@ -3,8 +3,8 @@
    - F7.12: AI Motion Deblur / Anti-Goyang (Auto deteksi sudut goyang + Dekonvolusi Richardson-Lucy Terarah)
    - F7.13: AI Reflection, Glare, & Moiré Remover (Dichromatic Specular Recovery + Chroma-Only Anti-Moiré) */
 
-import { parseHexRgb } from './darkroom-pro.js?v=20261213040410';
-import { dekodeMaskerKompak, skalaMaskerBilinear } from './ai-subjek.js?v=20261213040410';
+import { parseHexRgb } from './darkroom-pro.js?v=20261213045225';
+import { dekodeMaskerKompak, skalaMaskerBilinear } from './ai-subjek.js?v=20261213045225';
 
 const jepit = (v, a, b) => Math.min(b, Math.max(a, Number(v) || 0));
 

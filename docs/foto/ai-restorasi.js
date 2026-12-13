@@ -4,8 +4,8 @@
    - AI-6: AI Upscaler 2×–4× (ONNX Swin2SR Tiled + Lanczos-3 Edge-Directed Reconstruction lokal)
    - AI-7: AI Restorasi Wajah (ONNX GFPGAN + Frequency-Separated Detail Recovery lokal) */
 
-import { ambilAtauBuatSesiOnnx } from './ai-manajer.js?v=20261213040410';
-import { dekodeMaskerKompak, skalaMaskerBilinear } from './ai-subjek.js?v=20261213040410';
+import { ambilAtauBuatSesiOnnx } from './ai-manajer.js?v=20261213045225';
+import { dekodeMaskerKompak, skalaMaskerBilinear } from './ai-subjek.js?v=20261213045225';
 
 const jepit = (v, a, b) => Math.min(b, Math.max(a, Number(v) || 0));
 
