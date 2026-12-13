@@ -1,14 +1,14 @@
 /* Ringkasan kalender Beranda. Preferensi tersimpan lokal; isi hanya membaca
    catatan yang terlihat, acara, dan blok yang telah tersimpan di perangkat. */
-import { state } from '../core/store.js?v=20261213112044';
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213112044';
-import { esc } from '../core/dom.js?v=20261213112044';
-import { go } from '../core/router.js?v=20261213112044';
-import { openNote } from '../notes/model.js?v=20261213112044';
-import { terlihat } from '../notes/kunci.js?v=20261213112044';
-import { tenggatTodo } from '../notes/pengingat.js?v=20261213112044';
-import { kejadianAcaraPadaTanggal, timestampDariDinding, labelWaktuAcara } from '../notes/kalender-acara-murni.js?v=20261213112044';
-import { tampilkanKalenderTanggal } from '../notes/views/tugas.js?v=20261213112044';
+import { state } from '../core/store.js?v=20261213114639';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213114639';
+import { esc } from '../core/dom.js?v=20261213114639';
+import { go } from '../core/router.js?v=20261213114639';
+import { openNote } from '../notes/model.js?v=20261213114639';
+import { terlihat } from '../notes/kunci.js?v=20261213114639';
+import { tenggatTodo } from '../notes/pengingat.js?v=20261213114639';
+import { kejadianAcaraPadaTanggal, timestampDariDinding, labelWaktuAcara } from '../notes/kalender-acara-murni.js?v=20261213114639';
+import { tampilkanKalenderTanggal } from '../notes/views/tugas.js?v=20261213114639';
 
 const KEY='hara.home.kalender-ringkas.v1';
 const MODES=['hari','terlambat','3hari','7hari'];
@@ -50,14 +50,15 @@ const namaMode=mode=>mode==='terlambat'?tr('Tugas terlambat'):mode==='3hari'?tr(
 const labelJenis=x=>x.jenis==='acara'?tr('Acara'):x.jenis==='fokus'?tr('Fokus'):x.jenis==='blok-tugas'?tr('Blok tugas'):tr('Tugas / tenggat');
 export function kalenderRingkasHtml(){
   const mode=ambilMode(),rows=dataRingkasanKalender(mode),notes=catatanAktif();
-  return `<section class="bh-kalender" aria-label="${tr('Ringkasan kalender Beranda')}">
-    <header class="bh-kalender-head"><div><b>${tr('Agenda')}</b><small>${tr('Ringkasan kalender lokal')}</small></div>
-      <label><span>${tr('Rentang')}</span><select data-home-kal-mode aria-label="${tr('Pilih ringkasan kalender')}">${MODES.map(v=>`<option value="${v}" ${mode===v?'selected':''}>${namaMode(v)}</option>`).join('')}</select></label>
+  return `<section class="bh-kalender${rows.length?'':' bh-kalender-sepi'}" aria-label="${tr('Ringkasan kalender Beranda')}">
+    <header class="bh-kalender-head">
+      <div class="bh-kal-judul"><b>${tr('Agenda')}</b>${rows.length?`<span class="bh-kal-jml">${rows.length}</span>`:''}</div>
+      <select class="bh-kal-sel" data-home-kal-mode aria-label="${tr('Pilih ringkasan kalender')}">${MODES.map(v=>`<option value="${v}" ${mode===v?'selected':''}>${namaMode(v)}</option>`).join('')}</select>
     </header>
     <div class="bh-kalender-list" aria-live="polite">${rows.length?rows.map(x=>{
       const note=notes.find(n=>n.id===x.noteId),stamp=x.waktu?`${x.tanggal} · ${x.waktu}`:x.tanggal;
       return `<article class="bh-kalender-item"><button type="button" class="bh-kalender-buka" data-home-kal-date="${esc(x.iso)}" aria-label="${tr('Buka di kalender')}: ${esc(stamp)} · ${esc(x.judul)}"><span>${esc(stamp)} · ${esc(labelJenis(x))}</span><b>${esc(x.judul)}</b></button>${note?`<button type="button" class="bh-kalender-note" data-home-kal-note="${esc(note.id)}">${tr('Buka catatan terkait')}: ${esc(note.title||tr('Tanpa judul'))}</button>`:''}</article>`;
-    }).join(''):`<p class="bh-kalender-kosong">${mode==='terlambat'?tr('Tidak ada tugas terlambat.'):tr('Tidak ada agenda pada rentang ini.')}</p>`}</div>
+    }).join(''):`<div class="bh-kalender-kosong-row"><p class="bh-kalender-kosong">${mode==='terlambat'?tr('Tidak ada tugas terlambat.'):tr('Tidak ada agenda pada rentang ini.')}</p><button type="button" class="bh-kal-buka-btn" data-bh="kalender">${tr('Kalender')}</button></div>`}</div>
   </section>`;
 }
 

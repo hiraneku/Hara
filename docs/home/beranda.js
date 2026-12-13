@@ -1,17 +1,27 @@
-/* Beranda baru: sapaan & tanggal real-time, quote acak, cuaca (Open-Meteo),
-   kartu musik (lagu terakhir diputar), dan bilah alat
-   (Catatan & Pengingat). Dipasang sebagai tampilan layar 'home'. */
+/* Beranda Hara:
+   - Slot Visual Atas (Hero) & Slot Visual Bawah yang dapat dikustomisasi dengan Gambar/GIF
+     sendiri (IndexedDB offline), lengkap dengan gaya Kartu Estetik / Menyatu Full-Bleed,
+     posisi/zoom/kegelapan, Mode Tajam (Pixel Art), & Warna Aksen Serasi.
+   - Sapaan & tanggal real-time, quote acak, cuaca (Open-Meteo), kartu musik terakhir diputar,
+     ringkasan Agenda 1 baris, dan bilah 5 alat utama. */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213112044';
-import { cur, go, onAfterRender } from '../core/router.js?v=20261213112044';
-import { bukaMenuFitur, pasangMenuFitur } from './menu-fitur.js?v=20261213112044';
-import { toast } from '../core/toast.js?v=20261213112044';
-import { namaSekarang, setNama } from './nama.js?v=20261213112044';
-import { kartuMusikHtml } from '../musik/kartu.js?v=20261213112044';
-import { togglePutarMusik } from '../musik/index.js?v=20261213112044';
-import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261213112044';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213114639';
+import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261213114639';
+import { bukaMenuFitur, pasangMenuFitur } from './menu-fitur.js?v=20261213114639';
+import { toast } from '../core/toast.js?v=20261213114639';
+import { namaSekarang, setNama } from './nama.js?v=20261213114639';
+import { kartuMusikHtml } from '../musik/kartu.js?v=20261213114639';
+import { togglePutarMusik } from '../musik/index.js?v=20261213114639';
+import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261213114639';
+import {
+  ambilTemaBeranda, onTemaBerandaUbah, muatUrlMediaBeranda, lepaskanUrlMediaBeranda,
+  warnaAksenAktif, hexKeRgbTriplet,
+} from './beranda-tema.js?v=20261213114639';
+import { bukaAturBeranda, tutupAturBeranda } from './beranda-atur.js?v=20261213114639';
 
 const escHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const WALLPAPER_BAWAAN = 'home/aset/wallpaper-hero.jpg';
 
 /* Balikpapan dipakai sebagai lokasi awal. */
 const LOKASI = { nama: 'Balikpapan', lat: -1.2379, lon: 116.8529 };
@@ -61,19 +71,18 @@ const IKON = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
   play: '<path d="M7 5v14l12-7z"/>',
   pause: '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>',
-  prev: '<path d="M6 5v14M19 5l-9 7 9 7z"/>',
-  next: '<path d="M18 5v14M5 5l9 7-9 7z"/>',
-  shuffle: '<path d="M3 7h3c4 0 5 10 9 10h3M3 17h3c2 0 3-2 4-4M14 7c-1 2-2 4-3 5M17 4l3 3-3 3M17 14l3 3-3 3"/>',
-  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
   spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
   pin: '<path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>',
+  sliders: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.2"/><circle cx="15" cy="17" r="2.2"/>',
+  img: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 15l-4.5-4.5L9 18"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
 };
 const ikon = (nama, kelas = '') =>
   `<svg class="bh-ico ${kelas}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IKON[nama] || ''}</svg>`;
 
 /* ── keadaan ── */
-let quoteIdx = 0; // awal: 'Hal-hal baik datang...' seperti referensi; ketuk untuk acak
-let cuaca = null;      // { suhu, kode, siang, waktu }
+let quoteIdx = 0;
+let cuaca = null;
 let cuacaGagal = false;
 
 try { cuaca = JSON.parse(localStorage.getItem(KUNCI_CUACA) || 'null'); } catch { cuaca = null; }
@@ -105,42 +114,112 @@ function isiCuaca() {
   return { suhu: `${cuaca.suhu}°C`, label: info.label, ikon: info.ikon };
 }
 
+function styleTemaRoot(t) {
+  const aksen = warnaAksenAktif(t);
+  const rgb = hexKeRgbTriplet(aksen);
+  return [
+    `--bh-aksen:${aksen}`,
+    `--bh-aksen-rgb:${rgb}`,
+    `--bh-atas-x:${t.atas.posX}%`,
+    `--bh-atas-y:${t.atas.posY}%`,
+    `--bh-atas-zoom:${(t.atas.zoom / 100).toFixed(2)}`,
+    `--bh-atas-gelap:${(t.atas.gelap / 100).toFixed(2)}`,
+    `--bh-bawah-x:${t.bawah.posX}%`,
+    `--bh-bawah-y:${t.bawah.posY}%`,
+    `--bh-bawah-zoom:${(t.bawah.zoom / 100).toFixed(2)}`,
+    `--bh-bawah-gelap:${(t.bawah.gelap / 100).toFixed(2)}`,
+  ].join(';');
+}
+
+function slotBawahHtml(t) {
+  const b = t.bawah;
+  if (!b.tampil) return '';
+  const gaya = b.gaya === 'menyatu' ? 'bh-bawah-menyatu' : 'bh-bawah-kartu';
+  const ukur = `bh-bawah-${b.ukuran || 'sedang'}`;
+  const crisp = b.pixelArt ? ' bh-crisp' : '';
+  if (!b.adaMedia) {
+    return `<section class="bh-bawah ${gaya} ${ukur} bh-bawah-kosong" id="bh-slot-bawah" aria-label="${tr('Visual bawah Beranda')}">
+      <button type="button" class="bh-bawah-ajakan" data-bh="atur-bawah">
+        <span class="bh-bawah-ajakan-ico">${ikon('img')}</span>
+        <span class="bh-bawah-ajakan-teks">
+          <b>${tr('Pasang gambar atau GIF')}</b>
+          <small>${tr('Ketuk untuk menghias ruang bawah Beranda')}</small>
+        </span>
+      </button>
+    </section>`;
+  }
+  return `<section class="bh-bawah ${gaya} ${ukur} bh-bawah-isi" id="bh-slot-bawah" aria-label="${tr('Visual bawah Beranda')}">
+    <div class="bh-bawah-media">
+      <img id="bh-img-bawah" class="bh-bawah-img${crisp}" alt="${escHtml(b.caption || tr('Visual bawah Beranda'))}" decoding="async">
+      <div class="bh-bawah-scrim" aria-hidden="true"></div>
+      ${b.caption ? `<div class="bh-bawah-cap" id="bh-bawah-cap">${escHtml(b.caption)}</div>` : ''}
+      <button type="button" class="bh-bawah-edit" data-bh="atur-bawah" title="${tr('Atur visual bawah')}" aria-label="${tr('Atur visual bawah')}">${ikon('edit')}</button>
+    </div>
+  </section>`;
+}
+
 /* ── tampilan ── */
 export function berandaView() {
   const c = isiCuaca();
   const d = new Date();
-  return `<div class="beranda"><div class="bh-hero">
-  <header class="bh-atas">
-    <div class="bh-kiri">
-      <div class="bh-tgl">${ikon('spark')}<span id="bh-tgl">${tanggal(d)}</span></div>
-      <h1 class="bh-sapa"><span id="bh-sapa">${sapaan(d)},</span><br><span id="bh-nama">${escHtml(namaSekarang() || tr('Beranda'))}</span></h1>
-      <button type="button" class="bh-quote" data-bh="quote" title="${tr('Ketuk untuk quote lain')}">
-        <span id="bh-quote">${QUOTE[quoteIdx]}</span></button>
+  const t = ambilTemaBeranda();
+  const nama = namaSekarang();
+  const crispAtas = t.atas.pixelArt ? ' bh-crisp' : '';
+  const tinggiAtas = `bh-hero-${t.atas.tinggi || 'normal'}`;
+  const pakaiBawaanAtas = !t.atas.adaMedia;
+
+  return `<div class="beranda" id="bh-root" style="${styleTemaRoot(t)}">
+  <div class="bh-hero ${tinggiAtas}${pakaiBawaanAtas ? ' bh-hero-bawaan' : ''}" id="bh-hero">
+    <div class="bh-hero-bg" aria-hidden="true">
+      <img id="bh-img-atas" class="bh-hero-img${crispAtas}" src="${pakaiBawaanAtas ? WALLPAPER_BAWAAN : ''}" alt="" decoding="async">
+      <div class="bh-hero-scrim"></div>
     </div>
-    <button type="button" class="bh-cuaca" data-bh="cuaca" title="${tr('Muat ulang cuaca')}">
-      <div class="bh-cuaca-utama">${ikon(c.ikon, 'bh-cuaca-ikon')}<span class="bh-suhu" id="bh-suhu">${c.suhu}</span></div>
-      <div class="bh-cuaca-label" id="bh-cuaca-label">${c.label}</div>
-      <div class="bh-cuaca-garis"></div>
-      <div class="bh-lokasi">${ikon('pin')}<span>${LOKASI.nama}</span></div>
-    </button>
-  </header>
 
-  ${kartuMusikHtml()}
-  ${kalenderRingkasHtml()}
+    <div class="bh-topbar">
+      <div class="bh-tgl">${ikon('spark')}<span id="bh-tgl">${tanggal(d)}</span></div>
+      <button type="button" class="bh-atur-btn" data-bh="atur" title="${tr('Atur Beranda')}" aria-label="${tr('Atur Beranda')}">
+        ${ikon('sliders')}<span>${tr('Atur')}</span>
+      </button>
+    </div>
 
-  <nav class="bh-kartu bh-alat" aria-label="${tr('Alat')}">
-    <button type="button" class="bh-alat-item aktif" data-go="notes">
-      <span class="bh-alat-ikon">${ikon('note')}</span><span>${tr('Catatan')}</span></button>
-    <button type="button" class="bh-alat-item aktif" data-bh="kalender">
-      <span class="bh-alat-ikon">${ikon('cal')}</span><span>${tr('Kalender')}</span></button>
-    <button type="button" class="bh-alat-item aktif" data-go="task">
-      <span class="bh-alat-ikon">${ikon('task')}</span><span>${tr('Tugas')}</span></button>
-    <button type="button" class="bh-alat-item aktif" data-go="rem">
-      <span class="bh-alat-ikon">${ikon('bell')}</span><span>${tr('Pengingat')}</span></button>
-    <button type="button" class="bh-alat-item aktif" data-bh="lainnya">
-      <span class="bh-alat-ikon">${ikon('grid')}</span><span>${tr('Lainnya')}</span></button>
-  </nav>
-</div></div>`;
+    <header class="bh-atas">
+      <div class="bh-kiri">
+        <h1 class="bh-sapa">
+          <span id="bh-sapa">${sapaan(d)}${nama ? ',' : ''}</span>${nama ? `<br><button type="button" class="bh-nama-btn" data-bh="nama" title="${tr('Ubah nama')}"><span id="bh-nama">${escHtml(nama)}</span></button>` : `<span id="bh-nama" hidden></span>`}
+        </h1>
+        <button type="button" class="bh-quote" data-bh="quote" title="${tr('Ketuk untuk quote lain')}">
+          <span id="bh-quote">${QUOTE[quoteIdx]}</span>
+        </button>
+      </div>
+      <button type="button" class="bh-cuaca" data-bh="cuaca" title="${tr('Muat ulang cuaca')}">
+        <div class="bh-cuaca-utama">${ikon(c.ikon, 'bh-cuaca-ikon')}<span class="bh-suhu" id="bh-suhu">${c.suhu}</span></div>
+        <div class="bh-cuaca-label" id="bh-cuaca-label">${c.label}</div>
+        <div class="bh-cuaca-garis"></div>
+        <div class="bh-lokasi">${ikon('pin')}<span>${LOKASI.nama}</span></div>
+      </button>
+    </header>
+
+    <div class="bh-tumpuk">
+      ${kartuMusikHtml()}
+      ${kalenderRingkasHtml()}
+
+      <nav class="bh-kartu bh-alat" aria-label="${tr('Alat')}">
+        <button type="button" class="bh-alat-item aktif" data-go="notes">
+          <span class="bh-alat-ikon">${ikon('note')}</span><span>${tr('Catatan')}</span></button>
+        <button type="button" class="bh-alat-item aktif" data-bh="kalender">
+          <span class="bh-alat-ikon">${ikon('cal')}</span><span>${tr('Kalender')}</span></button>
+        <button type="button" class="bh-alat-item aktif" data-go="task">
+          <span class="bh-alat-ikon">${ikon('task')}</span><span>${tr('Tugas')}</span></button>
+        <button type="button" class="bh-alat-item aktif" data-go="rem">
+          <span class="bh-alat-ikon">${ikon('bell')}</span><span>${tr('Pengingat')}</span></button>
+        <button type="button" class="bh-alat-item aktif" data-bh="lainnya">
+          <span class="bh-alat-ikon">${ikon('grid')}</span><span>${tr('Lainnya')}</span></button>
+      </nav>
+    </div>
+  </div>
+
+  <div id="bh-bawah-wadah">${slotBawahHtml(t)}</div>
+</div>`;
 }
 
 /* ── pembaruan elemen tanpa render ulang ── */
@@ -158,9 +237,83 @@ function segarkanCuacaDOM() {
 
 function segarkanSapaanDOM() {
   const d = new Date();
-  if (el('bh-sapa')) el('bh-sapa').textContent = sapaan(d) + ',';
-  if (el('bh-nama')) el('bh-nama').textContent = namaSekarang() || tr('Beranda');
+  const nama = namaSekarang();
+  const sapaEl = el('bh-sapa');
+  if (sapaEl) sapaEl.textContent = sapaan(d) + (nama ? ',' : '');
+  const namaEl = el('bh-nama');
+  if (namaEl) {
+    namaEl.textContent = nama;
+    if (namaEl.hasAttribute('hidden') && nama) {
+      /* Nama baru saja diisi dari kosong -> render ulang ringan header sapaan */
+      if (cur === 'home') go('home', { segar: true });
+      return;
+    }
+  }
   if (el('bh-tgl')) el('bh-tgl').textContent = tanggal(d);
+}
+
+let tokenMedia = 0;
+async function segarkanTemaDOM(tema = ambilTemaBeranda()) {
+  const root = el('bh-root');
+  if (!root) return;
+  root.setAttribute('style', styleTemaRoot(tema));
+
+  const hero = el('bh-hero');
+  if (hero) {
+    hero.classList.remove('bh-hero-ringkas', 'bh-hero-normal', 'bh-hero-tinggi');
+    hero.classList.add(`bh-hero-${tema.atas.tinggi || 'normal'}`);
+    hero.classList.toggle('bh-hero-bawaan', !tema.atas.adaMedia);
+  }
+
+  const wadahBawah = el('bh-bawah-wadah');
+  if (wadahBawah) {
+    const slotAda = el('bh-slot-bawah');
+    const perluGantiStruktur =
+      (!tema.bawah.tampil && !!slotAda) ||
+      (tema.bawah.tampil && !slotAda) ||
+      (!!slotAda && slotAda.classList.contains('bh-bawah-kosong') === !!tema.bawah.adaMedia);
+    if (perluGantiStruktur) {
+      wadahBawah.innerHTML = slotBawahHtml(tema);
+    } else if (slotAda) {
+      slotAda.classList.toggle('bh-bawah-kartu', tema.bawah.gaya !== 'menyatu');
+      slotAda.classList.toggle('bh-bawah-menyatu', tema.bawah.gaya === 'menyatu');
+      slotAda.classList.remove('bh-bawah-kecil', 'bh-bawah-sedang', 'bh-bawah-besar');
+      slotAda.classList.add(`bh-bawah-${tema.bawah.ukuran || 'sedang'}`);
+      const cap = el('bh-bawah-cap');
+      if (tema.bawah.caption) {
+        if (cap) cap.textContent = tema.bawah.caption;
+        else {
+          const media = slotAda.querySelector('.bh-bawah-media');
+          if (media) media.insertAdjacentHTML('beforeend', `<div class="bh-bawah-cap" id="bh-bawah-cap">${escHtml(tema.bawah.caption)}</div>`);
+        }
+      } else if (cap) {
+        cap.remove();
+      }
+    }
+  }
+
+  const imgAtas = el('bh-img-atas');
+  const imgBawah = el('bh-img-bawah');
+  if (imgAtas) imgAtas.classList.toggle('bh-crisp', !!tema.atas.pixelArt);
+  if (imgBawah) imgBawah.classList.toggle('bh-crisp', !!tema.bawah.pixelArt);
+
+  const tok = ++tokenMedia;
+  if (imgAtas) {
+    if (tema.atas.adaMedia) {
+      const url = await muatUrlMediaBeranda('atas');
+      if (tok !== tokenMedia) return;
+      imgAtas.src = url || WALLPAPER_BAWAAN;
+      if (!url && hero) hero.classList.add('bh-hero-bawaan');
+    } else {
+      if (imgAtas.getAttribute('src') !== WALLPAPER_BAWAAN) imgAtas.src = WALLPAPER_BAWAAN;
+    }
+  }
+
+  if (imgBawah && tema.bawah.tampil && tema.bawah.adaMedia) {
+    const urlB = await muatUrlMediaBeranda('bawah');
+    if (tok !== tokenMedia) return;
+    if (urlB) imgBawah.src = urlB;
+  }
 }
 
 async function ambilCuaca(paksa = false) {
@@ -205,6 +358,10 @@ export function mulaiBeranda() {
   pasangMenuFitur();
   bindKalenderRingkas();
 
+  onTemaBerandaUbah(tema => {
+    if (cur === 'home') segarkanTemaDOM(tema);
+  });
+
   /* Nama di Pengaturan: simpan saat selesai diketik, sapaan langsung ikut berubah. */
   document.addEventListener('change', e => {
     if (!e.target.matches || !e.target.matches('[data-nama]')) return;
@@ -218,6 +375,9 @@ export function mulaiBeranda() {
     const a = b.dataset.bh;
     if (a === 'quote') gantiQuote();
     else if (a === 'cuaca') ambilCuaca(true);
+    else if (a === 'atur') bukaAturBeranda({ tab: 'atas', onSapaanUbah: segarkanSapaanDOM });
+    else if (a === 'atur-bawah') bukaAturBeranda({ tab: 'bawah', onSapaanUbah: segarkanSapaanDOM });
+    else if (a === 'nama') bukaAturBeranda({ tab: 'aksen', onSapaanUbah: segarkanSapaanDOM });
     else if (a === 'kalender') {
       go('task');
       setTimeout(() => {
@@ -231,13 +391,24 @@ export function mulaiBeranda() {
     else if (a === 'musik-putar') togglePutarMusik();
   });
 
-  /* Setiap render: sembunyikan judul bar atas di beranda dan segarkan data. */
-  onAfterRender(() => {
-    document.body.classList.toggle('layar-beranda', cur === 'home');
-    if (cur === 'home') { segarkanSapaanDOM(); segarkanCuacaDOM(); ambilCuaca(false); }
+  onBeforeLeave(from => {
+    if (from === 'home') {
+      tutupAturBeranda();
+      lepaskanUrlMediaBeranda();
+    }
   });
 
-  /* unref() hanya ada di Node: dipakai uji agar proses tidak menggantung. Di browser tidak berpengaruh. */
+  /* Setiap render: sembunyikan judul bar atas di beranda dan segarkan data & media. */
+  onAfterRender(() => {
+    document.body.classList.toggle('layar-beranda', cur === 'home');
+    if (cur === 'home') {
+      segarkanSapaanDOM();
+      segarkanCuacaDOM();
+      segarkanTemaDOM();
+      ambilCuaca(false);
+    }
+  });
+
   const jam = setInterval(() => { if (cur === 'home') segarkanSapaanDOM(); }, 30 * 1000);
   const segar = setInterval(() => { if (cur === 'home') ambilCuaca(false); }, SEGAR_MS);
   jam?.unref?.();

@@ -1,111 +1,210 @@
-/* ── Beranda: ukuran berbasis lebar layar (vw) supaya proporsinya sama di semua HP.
-   Wallpaper hanya di area atas; bagian bawahnya kosong. ── */
+/* ── Beranda Hara: Desain Responsif, Slot Visual Atas & Bawah (Gambar/GIF),
+   Agenda 1 Baris Ringkas, Aksen Dinamis, & Bottom Sheet Atur Beranda. ── */
 
 *, *::before, *::after { -webkit-tap-highlight-color: transparent; }
 button:focus:not(:focus-visible) { outline: none; }
 
 /* Di beranda, judul bar atas disembunyikan; sapaan jadi judul. */
 body.layar-beranda .head { display: none; }
-/* Beranda memakai seluruh lebar layar; tidak ada padding bawaan .page. */
 body.layar-beranda .page { padding: 0; max-width: none; }
 
 .beranda {
   --bh-teks: #F3F2EC;
-  --bh-redup: rgba(243, 242, 236, .72);
-  --bh-garis: rgba(255, 255, 255, .14);
+  --bh-redup: rgba(243, 242, 236, .74);
+  --bh-garis: rgba(255, 255, 255, .13);
   --bh-aksen: #A9CFA6;
+  --bh-aksen-rgb: 169, 207, 166;
+  --bh-atas-x: 50%;
+  --bh-atas-y: 42%;
+  --bh-atas-zoom: 1;
+  --bh-atas-gelap: 0.26;
+  --bh-bawah-x: 50%;
+  --bh-bawah-y: 50%;
+  --bh-bawah-zoom: 1;
+  --bh-bawah-gelap: 0.12;
   max-width: 560px;
   margin: 0 auto;
-  padding: 0 0 170px;
+  padding: 0 0 calc(112px + env(safe-area-inset-bottom, 0px));
   color: var(--bh-teks);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 
-/* Area atas saja yang memakai wallpaper. Tepinya dipudarkan ke gelap
-   supaya tidak ada garis potong di bawah. */
-/* Area atas: wallpaper penuh lebar, memudar ke warna latar di bagian bawah. */
+.bh-crisp {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* ── Area Atas (Hero Wallpaper / GIF) ── */
 .bh-hero {
   position: relative;
   isolation: isolate;
-  padding: calc(env(safe-area-inset-top) + 2vw) 4.9vw 6vw;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) clamp(14px, 4.4vw, 22px) 6px;
   overflow: hidden;
 }
-.bh-hero::before {
-  content: '';
+
+.bh-hero-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: clamp(250px, 64vw, 330px);
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--bg);
+}
+.bh-hero-ringkas .bh-hero-bg { height: clamp(205px, 52vw, 265px); }
+.bh-hero-tinggi .bh-hero-bg  { height: clamp(315px, 80vw, 415px); }
+
+.bh-hero-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--bh-atas-x) var(--bh-atas-y);
+  transform: scale(var(--bh-atas-zoom));
+  transform-origin: var(--bh-atas-x) var(--bh-atas-y);
+  will-change: transform;
+}
+.bh-hero-bawaan .bh-hero-img {
+  object-position: var(--bh-atas-x) var(--bh-atas-y);
+}
+
+.bh-hero-scrim {
   position: absolute;
   inset: 0;
-  z-index: -1;
   background:
-    linear-gradient(180deg, rgba(10, 10, 12, .2) 0%, rgba(10, 10, 12, .05) 55%, rgba(10, 10, 12, .35) 80%, var(--bg) 100%),
-    url('../home/aset/wallpaper-hero.jpg') -40vw -31vw / 140vw auto no-repeat;
-  background-color: var(--bg);
+    linear-gradient(
+      180deg,
+      rgba(10, 11, 12, calc(var(--bh-atas-gelap) * 0.95 + 0.10)) 0%,
+      rgba(10, 11, 12, calc(var(--bh-atas-gelap) * 0.72)) 46%,
+      rgba(10, 11, 12, calc(var(--bh-atas-gelap) * 0.9 + 0.28)) 78%,
+      var(--bg) 100%
+    );
 }
 
-.bh-ico { width: 4.6vw; height: 4.6vw; flex: none; }
+.bh-ico { width: 18px; height: 18px; flex: none; }
 
-/* Kartu kaca. Blur diringankan (8px) dan contain dipasang agar gulir di WebView Android tetap 60fps. */
-.bh-kartu {
-  position: relative;
-  border: 1px solid var(--bh-garis);
-  border-radius: 7vw;
-  background: rgba(12, 14, 13, .34);
-  -webkit-backdrop-filter: blur(8px) saturate(115%);
-  backdrop-filter: blur(8px) saturate(115%);
-  box-shadow: 0 2vw 6vw rgba(0, 0, 0, .25);
-  contain: layout style;
+/* ── Baris Paling Atas: Tanggal + Tombol Atur Halus ── */
+.bh-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
-/* ── atas: sapaan kiri, cuaca kanan ── */
-.bh-atas { display: flex; justify-content: space-between; align-items: flex-start; gap: 3vw; }
+.bh-tgl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: clamp(11px, 2.9vw, 12.5px);
+  color: rgba(243, 242, 236, .84);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .55);
+}
+.bh-tgl .bh-ico { width: 13px; height: 13px; color: var(--bh-aksen); }
+
+.bh-atur-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(12, 14, 15, .42);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: rgba(243, 242, 236, .9);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease, transform .12s ease;
+}
+.bh-atur-btn .bh-ico { width: 13px; height: 13px; color: var(--bh-aksen); }
+.bh-atur-btn:active { transform: scale(.95); }
+.bh-atur-btn:hover { background: rgba(18, 22, 24, .65); border-color: rgba(var(--bh-aksen-rgb), .5); }
+
+/* ── Header: Sapaan Kiri, Cuaca Kanan ── */
+.bh-atas {
+  margin-top: clamp(10px, 2.8vw, 16px);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
 .bh-kiri { min-width: 0; flex: 1; }
-.bh-tgl { display: flex; align-items: center; gap: 1.6vw; font-size: 1.75vw; color: var(--bh-redup); }
-.bh-tgl .bh-ico { width: 2.4vw; height: 2.4vw; }
+
 .bh-sapa {
-  margin: 2.6vw 0 0;
+  margin: 0;
   font-family: var(--serif);
-  font-size: 5.6vw;
+  font-size: clamp(23px, 6.2vw, 31px);
   font-weight: 400;
-  line-height: 1.12;
-  letter-spacing: -.1vw;
+  line-height: 1.14;
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .5);
 }
+
+.bh-nama-btn {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-shadow: inherit;
+}
+
 .bh-quote {
   display: block;
-  margin-top: 4vw;
-  max-width: 46vw;
+  margin-top: clamp(10px, 2.8vw, 16px);
+  max-width: 240px;
   padding: 0;
   text-align: left;
   font-family: var(--serif);
   font-style: italic;
-  font-size: 2.5vw;
-  line-height: 1.5;
-  color: var(--bh-redup);
+  font-size: clamp(11.5px, 3vw, 13.5px);
+  line-height: 1.48;
+  color: rgba(243, 242, 236, .84);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .6);
   background: none;
   border: 0;
   cursor: pointer;
 }
 
-/* Kartu cuaca kecil kanan atas: suhu + ikon sebaris, label di bawahnya,
-   garis pemisah, lalu lokasi. */
+/* Kartu cuaca kanan atas: kontras jelas pada wallpaper terang maupun gelap */
 .bh-cuaca {
   flex: none;
-  width: 21vw;
-  padding: 1vw 0 0 0;
+  min-width: clamp(92px, 24vw, 114px);
+  padding: 8px 10px 7px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, .13);
+  background: rgba(11, 13, 14, .34);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   display: flex;
   flex-direction: column;
   text-align: left;
   color: var(--bh-teks);
   cursor: pointer;
-  background: transparent;
-  border: 0;
 }
-.bh-cuaca-utama { display: flex; align-items: center; justify-content: space-between; gap: 1vw; }
-.bh-cuaca-ikon { width: 5.4vw !important; height: 5.4vw !important; color: #F6C453; }
-.bh-suhu { font-size: 6vw; font-weight: 400; letter-spacing: -.1vw; }
-.bh-cuaca-label { margin-top: .4vw; text-align: right; white-space: nowrap; font-size: 1.5vw; color: var(--bh-redup); line-height: 1.3; }
-.bh-cuaca-garis { height: 1px; background: var(--bh-garis); margin: 1.6vw -2vw 1.6vw; }
-.bh-lokasi { display: flex; align-items: center; gap: 1vw; font-size: 1.8vw; color: var(--bh-redup); }
-.bh-lokasi .bh-ico { width: 2.4vw; height: 2.4vw; }
+.bh-cuaca-utama { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.bh-cuaca-ikon { width: 20px !important; height: 20px !important; color: #F6C453; }
+.bh-suhu { font-size: clamp(20px, 5.4vw, 25px); font-weight: 500; letter-spacing: -0.02em; line-height: 1; }
+.bh-cuaca-label {
+  margin-top: 3px;
+  text-align: right;
+  white-space: nowrap;
+  font-size: 10.5px;
+  color: rgba(243, 242, 236, .8);
+  line-height: 1.25;
+}
+.bh-cuaca-garis { height: 1px; background: rgba(255, 255, 255, .14); margin: 6px -2px 5px; }
+.bh-lokasi { display: flex; align-items: center; gap: 4px; font-size: 10.5px; color: rgba(243, 242, 236, .82); }
+.bh-lokasi .bh-ico { width: 11px; height: 11px; color: var(--bh-aksen); }
 
 .bh-cuaca, .bh-quote, .bh-alat-item {
   transition: transform .14s var(--ease-out), background-color .16s var(--ease-out), opacity .16s var(--ease-out);
@@ -114,45 +213,548 @@ body.layar-beranda .page { padding: 0; max-width: none; }
 #bh-quote.bh-quote-ganti { animation: bh-q-fade 220ms var(--ease-out) both; }
 @keyframes bh-q-fade { from { opacity: 0; transform: translate3d(0, 4px, 0); } to { opacity: 1; transform: none; } }
 
-/* ── bilah alat: lima kotak; Catatan & Pengingat aktif; sisanya belum aktif ── */
-.bh-alat {
-  margin-top: 3.4vw;
-  padding: 2.3vw;
+/* ── Tumpukan Kartu Tengah: Musik + Agenda Ringkas + Bilah Alat ── */
+.bh-tumpuk {
+  margin-top: clamp(16px, 4.4vw, 24px);
   display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.bh-hero-ringkas .bh-tumpuk { margin-top: clamp(12px, 3.2vw, 16px); }
+.bh-hero-tinggi .bh-tumpuk  { margin-top: clamp(32px, 9vw, 56px); }
+
+/* Kartu kaca. Blur diringankan (8px) dan contain dipasang agar gulir Android 60fps. */
+.bh-kartu {
+  position: relative;
+  border: 1px solid var(--bh-garis);
+  border-radius: 22px;
+  background: rgba(14, 16, 15, .52);
+  -webkit-backdrop-filter: blur(8px) saturate(115%);
+  backdrop-filter: blur(8px) saturate(115%);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .24);
+  contain: layout style;
+}
+
+/* Override margin bawaan kartu musik agar gap .bh-tumpuk seragam */
+.bh-tumpuk .bh-musik { margin-top: 0 !important; }
+
+/* ── Kartu Agenda Ringkas (Header 1 Baris Hemat Ruang) ── */
+.bh-kalender {
+  padding: 11px 14px 12px;
+  border: 1px solid var(--bh-garis);
+  border-radius: 20px;
+  background: rgba(14, 16, 15, .52);
+  color: var(--bh-teks);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .2);
+  contain: layout style;
+}
+.bh-kalender-head {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, .09);
+}
+.bh-kal-judul {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.bh-kal-judul b { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+.bh-kal-jml {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(var(--bh-aksen-rgb), .18);
+  color: var(--bh-aksen);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.bh-kal-sel {
+  max-width: 56%;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .07);
+  color: var(--bh-teks);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.bh-kal-sel option { color: #171915; background: #fff; }
+
+.bh-kalender-list { display: grid; gap: 4px; padding-top: 7px; }
+.bh-kalender-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  min-width: 0;
+  padding: 3px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+}
+.bh-kalender-item:last-child { border-bottom: 0; }
+.bh-kalender-buka, .bh-kalender-note {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 4px 6px;
+  text-align: left;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bh-teks);
+  font: inherit;
+  cursor: pointer;
+}
+.bh-kalender-buka { display: flex; flex-direction: column; justify-content: center; gap: 1px; }
+.bh-kalender-buka:hover, .bh-kalender-note:hover { background: rgba(255, 255, 255, .08); }
+.bh-kalender-buka span { color: var(--bh-redup); font-size: 11px; line-height: 1.3; }
+.bh-kalender-buka b { font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+.bh-kalender-note { min-height: 32px; padding-left: 10px; color: var(--bh-aksen); font-size: 11px; line-height: 1.3; overflow-wrap: anywhere; }
+
+.bh-kalender-kosong-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 2px 0;
+}
+.bh-kalender-kosong { margin: 0; color: var(--bh-redup); font-size: 12px; line-height: 1.4; }
+.bh-kal-buka-btn {
+  flex: none;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--bh-aksen-rgb), .32);
+  background: rgba(var(--bh-aksen-rgb), .12);
+  color: var(--bh-aksen);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bh-kalender :focus-visible { outline: 2px solid var(--bh-aksen); outline-offset: 2px; }
+
+/* ── Bilah 5 Alat Utama ── */
+.bh-alat {
+  padding: 10px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
 }
 .bh-alat-item {
-  width: 13.4vw; height: 13.4vw;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4vw;
-  font-size: 2vw;
+  aspect-ratio: 1;
+  min-height: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: clamp(10px, 2.6vw, 11.5px);
   color: var(--bh-teks);
   background: rgba(255, 255, 255, .07);
-  border: 0; border-radius: 4.6vw;
+  border: 1px solid transparent;
+  border-radius: 16px;
   cursor: pointer;
 }
 .bh-alat-ikon { display: grid; place-items: center; color: var(--bh-teks); }
-.bh-alat-ikon .bh-ico { width: 5vw; height: 5vw; }
-.bh-alat-item.aktif { background: rgba(169, 207, 166, .16); }
+.bh-alat-ikon .bh-ico { width: clamp(18px, 5vw, 22px); height: clamp(18px, 5vw, 22px); }
+.bh-alat-item.aktif {
+  background: rgba(var(--bh-aksen-rgb), .15);
+  border-color: rgba(var(--bh-aksen-rgb), .16);
+}
 .bh-alat-item.aktif .bh-alat-ikon { color: var(--bh-aksen); }
 
-/* Ringkasan agenda Beranda — preferensi lokal dan tombol minimal 44 px. */
-.bh-kalender{margin-top:clamp(14px,3.4vw,20px);padding:clamp(12px,3vw,16px);border:1px solid var(--bh-garis);border-radius:clamp(14px,4vw,20px);background:rgba(12,14,13,.44);color:var(--bh-teks);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);contain:layout style}
-.bh-kalender-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:9px;border-bottom:1px solid var(--bh-garis)}
-.bh-kalender-head>div{display:flex;flex-direction:column;gap:3px;min-width:0}
-.bh-kalender-head b{font-size:clamp(13px,3.4vw,16px);line-height:1.2}
-.bh-kalender-head small,.bh-kalender-head label span{font-size:clamp(10px,2.8vw,12px);color:var(--bh-redup)}
-.bh-kalender-head label{display:flex;align-items:center;gap:6px;min-width:0}
-.bh-kalender-head select{max-width:46vw;min-height:40px;padding:0 9px;border:1px solid var(--bh-garis);border-radius:9px;background:rgba(255,255,255,.08);color:var(--bh-teks);font:inherit;font-size:clamp(10px,2.8vw,12px)}
-.bh-kalender-head option{color:#171915;background:#fff}
-.bh-kalender-list{display:grid;gap:6px;padding-top:8px}
-.bh-kalender-item{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;min-width:0;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.08)}
-.bh-kalender-item:last-child{border-bottom:0}
-.bh-kalender-buka,.bh-kalender-note{width:100%;min-width:0;min-height:42px;padding:5px 6px;text-align:left;border:0;border-radius:8px;background:transparent;color:var(--bh-teks);font:inherit;cursor:pointer}
-.bh-kalender-buka{display:flex;flex-direction:column;justify-content:center;gap:2px}
-.bh-kalender-buka:hover,.bh-kalender-note:hover{background:rgba(255,255,255,.08)}
-.bh-kalender-buka span{color:var(--bh-redup);font-size:clamp(10px,2.7vw,11px);line-height:1.3}
-.bh-kalender-buka b{font-size:clamp(12px,3.1vw,14px);line-height:1.35;overflow-wrap:anywhere}
-.bh-kalender-note{min-height:38px;padding-left:12px;color:var(--bh-aksen);font-size:clamp(10px,2.7vw,11px);line-height:1.35;overflow-wrap:anywhere}
-.bh-kalender-kosong{margin:0;padding:8px 6px;color:var(--bh-redup);font-size:clamp(11px,2.9vw,12px);line-height:1.45}
-.bh-kalender :focus-visible{outline:2px solid #d8f1d3;outline-offset:2px}
-@media(max-width:360px){.bh-kalender-head{align-items:flex-start;flex-direction:column}.bh-kalender-head select{max-width:100%}.bh-kalender-head label{width:100%;justify-content:space-between}}
+/* ── Slot Visual Bawah (Kustom Gambar / GIF — Gaya Kartu Estetik & Menyatu Full-Bleed) ── */
+.bh-bawah {
+  position: relative;
+  margin-top: 12px;
+}
+
+.bh-bawah-kartu {
+  padding: 0 clamp(14px, 4.4vw, 22px);
+}
+.bh-bawah-kartu .bh-bawah-media {
+  position: relative;
+  width: 100%;
+  border-radius: 22px;
+  border: 1px solid var(--bh-garis);
+  background: rgba(14, 16, 15, .48);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .28);
+  overflow: hidden;
+  isolation: isolate;
+}
+.bh-bawah-kartu .bh-bawah-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(8, 10, 11, calc(var(--bh-bawah-gelap) * 0.45)) 0%,
+    rgba(8, 10, 11, calc(var(--bh-bawah-gelap) * 0.85)) 100%
+  );
+}
+
+.bh-bawah-menyatu {
+  padding: 0;
+  margin-top: 14px;
+}
+.bh-bawah-menyatu .bh-bawah-media {
+  position: relative;
+  width: 100%;
+  border-radius: 0;
+  border: 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+.bh-bawah-menyatu .bh-bawah-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      var(--bg) 0%,
+      rgba(10, 11, 12, calc(var(--bh-bawah-gelap) * 0.55)) 26%,
+      rgba(10, 11, 12, calc(var(--bh-bawah-gelap) * 0.6)) 76%,
+      var(--bg) 100%
+    );
+}
+
+/* Pilihan tinggi slot bawah */
+.bh-bawah-kecil .bh-bawah-media  { height: clamp(128px, 34vw, 160px); }
+.bh-bawah-sedang .bh-bawah-media { height: clamp(178px, 48vw, 224px); }
+.bh-bawah-besar .bh-bawah-media  { height: clamp(238px, 64vw, 300px); }
+
+.bh-bawah-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--bh-bawah-x) var(--bh-bawah-y);
+  transform: scale(var(--bh-bawah-zoom));
+  transform-origin: var(--bh-bawah-x) var(--bh-bawah-y);
+  will-change: transform;
+}
+
+.bh-bawah-cap {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  max-width: calc(100% - 62px);
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(11, 13, 14, .56);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: rgba(243, 242, 236, .92);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bh-bawah-edit {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .18);
+  background: rgba(11, 13, 14, .52);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: rgba(243, 242, 236, .9);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  opacity: .84;
+  transition: opacity .15s ease, transform .12s ease;
+}
+.bh-bawah-edit .bh-ico { width: 14px; height: 14px; }
+.bh-bawah-edit:hover { opacity: 1; }
+.bh-bawah-edit:active { transform: scale(.93); }
+
+/* State kosong slot bawah: kartu ajakan halus yang langsung bisa diketuk */
+.bh-bawah-kosong {
+  padding: 0 clamp(14px, 4.4vw, 22px);
+}
+.bh-bawah-ajakan {
+  width: 100%;
+  min-height: 92px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  border: 1px dashed rgba(var(--bh-aksen-rgb), .32);
+  background: linear-gradient(180deg, rgba(var(--bh-aksen-rgb), .06), rgba(255, 255, 255, .02));
+  color: var(--bh-teks);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .16s ease, background-color .16s ease, transform .12s ease;
+}
+.bh-bawah-ajakan:hover {
+  border-color: rgba(var(--bh-aksen-rgb), .6);
+  background: rgba(var(--bh-aksen-rgb), .1);
+}
+.bh-bawah-ajakan:active { transform: scale(.985); }
+.bh-bawah-ajakan-ico {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: rgba(var(--bh-aksen-rgb), .15);
+  color: var(--bh-aksen);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.bh-bawah-ajakan-teks { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bh-bawah-ajakan-teks b { font-size: 13.5px; font-weight: 600; }
+.bh-bawah-ajakan-teks small { font-size: 11.5px; color: var(--bh-redup); line-height: 1.35; }
+
+/* ── Bottom Sheet "Atur Beranda" ── */
+.bh-sh-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(6, 8, 9, .36);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+}
+.bh-sh-panel {
+  width: 100%;
+  max-width: 520px;
+  max-height: 76dvh;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(20, 22, 23, .95);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  color: #F3F2EC;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .55);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: bh-sh-up 180ms cubic-bezier(.22, 1, .36, 1) both;
+}
+@keyframes bh-sh-up { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+.bh-sh-grab {
+  width: 38px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .2);
+  margin: 9px auto 2px;
+}
+.bh-sh-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 16px 10px;
+}
+.bh-sh-head h3 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.bh-sh-head h3 .bh-sh-ico { color: var(--bh-aksen, #A9CFA6); }
+.bh-sh-ico { width: 16px; height: 16px; flex: none; }
+.bh-sh-x {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, .06);
+  color: #F3F2EC;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.bh-sh-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 0 16px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, .09);
+}
+.bh-sh-tab {
+  height: 34px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: rgba(255, 255, 255, .04);
+  color: rgba(243, 242, 236, .74);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bh-sh-tab.on {
+  border-color: var(--bh-aksen, #A9CFA6);
+  background: rgba(255, 255, 255, .11);
+  color: #fff;
+}
+
+.bh-sh-body {
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.bh-sh-row-acts { display: flex; gap: 8px; }
+.bh-sh-btn {
+  flex: 1;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(255, 255, 255, .07);
+  color: #F3F2EC;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.bh-sh-btn.pri {
+  border-color: transparent;
+  background: var(--bh-aksen, #A9CFA6);
+  color: #111512;
+}
+.bh-sh-hint { margin: -4px 0 0; font-size: 11.5px; color: rgba(243, 242, 236, .64); line-height: 1.4; }
+
+.bh-sh-grp { display: flex; flex-direction: column; gap: 6px; }
+.bh-sh-lbl { font-size: 12px; font-weight: 600; color: rgba(243, 242, 236, .8); }
+.bh-sh-seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+}
+.bh-sh-seg-b {
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, .05);
+  color: rgba(243, 242, 236, .78);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bh-sh-seg-b.on {
+  border-color: var(--bh-aksen, #A9CFA6);
+  background: rgba(255, 255, 255, .12);
+  color: #fff;
+}
+
+.bh-sh-sliders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+.bh-sh-sl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 6px;
+  font-size: 11.5px;
+  color: rgba(243, 242, 236, .78);
+}
+.bh-sh-sl b { font-family: var(--mono, monospace); font-size: 11px; color: var(--bh-aksen, #A9CFA6); }
+.bh-sh-sl input[type="range"] {
+  grid-column: 1 / -1;
+  width: 100%;
+  accent-color: var(--bh-aksen, #A9CFA6);
+  margin: 0;
+}
+
+.bh-sh-tog {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: rgba(255, 255, 255, .04);
+  cursor: pointer;
+}
+.bh-sh-tog span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bh-sh-tog b { font-size: 12.5px; font-weight: 600; }
+.bh-sh-tog small { font-size: 11px; color: rgba(243, 242, 236, .62); line-height: 1.35; }
+.bh-sh-tog input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--bh-aksen, #A9CFA6);
+}
+
+.bh-sh-in {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(255, 255, 255, .06);
+  color: #F3F2EC;
+  font: inherit;
+  font-size: 13px;
+}
+.bh-sh-in:focus { outline: none; border-color: var(--bh-aksen, #A9CFA6); }
+
+.bh-sh-swatches {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.bh-sh-sw {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: var(--sw);
+  color: #101411;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.bh-sh-sw.on { border-color: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, .3); }
+.bh-sh-sw-pick {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px dashed rgba(255, 255, 255, .35);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  overflow: hidden;
+}
+.bh-sh-sw-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.bh-sh-sw-pick span { width: 22px; height: 22px; border-radius: 50%; }
+
+@media (max-width: 360px) {
+  .bh-sh-sliders { grid-template-columns: 1fr; }
+  .bh-alat { gap: 5px; padding: 8px; }
+}

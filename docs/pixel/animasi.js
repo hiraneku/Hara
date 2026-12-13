@@ -5,7 +5,7 @@
    - Onion Skinning berwarna (merah/magenta untuk frame sebelum, biru/cyan untuk frame sesudah, peluruhan opasitas)
    - Pemutar Animasi real-time berbasis rAF delta-time: Loop, Ping-Pong, Reverse, durasi per frame / FPS global, & Tag filter */
 
-import { kunciCel, resolveKunciCel, komposisiFrame } from './mesin.js?v=20261213112044';
+import { kunciCel, resolveKunciCel, komposisiFrame } from './mesin.js?v=20261213114639';
 
 export const MAKS_FRAME = 120;
 export const DURASI_MIN = 20;

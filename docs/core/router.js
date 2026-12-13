@@ -1,8 +1,8 @@
 /* Perpindahan layar + tumpukan riwayat navigasi + tombol Back perangkat (Android & PWA).
    Modul mendaftarkan view-nya lewat registerViews(). */
-import { t as tr } from './i18n.js?v=20261213112044';
-import { aturGulir } from './scroll.js?v=20261213112044';
-import { toast } from './toast.js?v=20261213112044';
+import { t as tr } from './i18n.js?v=20261213114639';
+import { aturGulir } from './scroll.js?v=20261213114639';
+import { toast } from './toast.js?v=20261213114639';
 
 const views  = {};
 const titles = {};

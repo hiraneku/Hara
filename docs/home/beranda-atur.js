@@ -1,0 +1,296 @@
+/* Bottom Sheet "Atur Beranda" — kustomisasi Gambar/GIF Atas & Bawah,
+   gaya kartu vs menyatu (full-bleed), posisi/zoom/scrim, mode Pixel Art tajam,
+   warna aksen serasi, dan nama panggilan. 100% offline & SVG. */
+
+import { t as tr } from '../core/i18n.js?v=20261213114639';
+import { esc } from '../core/dom.js?v=20261213114639';
+import { toast } from '../core/toast.js?v=20261213114639';
+import { namaSekarang, setNama } from './nama.js?v=20261213114639';
+import {
+  ambilTemaBeranda, ubahTemaBeranda, pasangMediaKeBeranda, resetSlotBeranda,
+  PALET_AKSEN_BERANDA, warnaAksenAktif, BATAS_UKURAN_MEDIA,
+} from './beranda-tema.js?v=20261213114639';
+
+const ICO = {
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  img: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 15l-4.5-4.5L9 18"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+  spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+  check: '<path d="M5 13l4 4L19 7"/>',
+};
+const svg = k => `<svg class="bh-sh-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k] || ''}</svg>`;
+
+let tabAktif = 'bawah'; // 'atas' | 'bawah' | 'aksen'
+let sheetEl = null;
+let onSapaanUbahCb = null;
+
+export function tutupAturBeranda() {
+  if (sheetEl) {
+    sheetEl.remove();
+    sheetEl = null;
+  }
+}
+
+export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
+  tutupAturBeranda();
+  tabAktif = ['atas', 'bawah', 'aksen'].includes(tab) ? tab : 'bawah';
+  onSapaanUbahCb = onSapaanUbah;
+
+  const bg = document.createElement('div');
+  bg.id = 'bh-atur-bg';
+  bg.className = 'bh-sh-bg';
+  bg.setAttribute('role', 'dialog');
+  bg.setAttribute('aria-modal', 'true');
+  bg.setAttribute('aria-label', tr('Atur Beranda'));
+  sheetEl = bg;
+
+  const render = () => {
+    const t = ambilTemaBeranda();
+    const aksenHex = warnaAksenAktif(t);
+
+    let isi = '';
+    if (tabAktif === 'atas') {
+      const a = t.atas;
+      isi = `
+        <div class="bh-sh-row-acts">
+          <button type="button" class="bh-sh-btn pri" data-bha="pilih-atas">${svg('img')}<span>${tr('Pilih Gambar / GIF')}</span></button>
+          ${a.adaMedia ? `<button type="button" class="bh-sh-btn" data-bha="reset-atas">${svg('reset')}<span>${tr('Bawaan')}</span></button>` : ''}
+        </div>
+        <p class="bh-sh-hint">${tr('Mendukung JPG, PNG, WebP, dan GIF animasi. Disimpan offline di perangkat.')}</p>
+
+        <div class="bh-sh-grp">
+          <div class="bh-sh-lbl">${tr('Tinggi area atas')}</div>
+          <div class="bh-sh-seg">
+            ${[['ringkas', 'Ringkas'], ['normal', 'Normal'], ['tinggi', 'Tinggi']].map(([v, l]) =>
+              `<button type="button" class="bh-sh-seg-b${a.tinggi === v ? ' on' : ''}" data-bha-set="atas.tinggi" data-val="${v}">${tr(l)}</button>`
+            ).join('')}
+          </div>
+        </div>
+
+        <div class="bh-sh-sliders">
+          <label class="bh-sh-sl"><span>${tr('Posisi kiri–kanan')}</span><b data-bha-out="atas.posX">${a.posX}%</b>
+            <input type="range" min="0" max="100" value="${a.posX}" data-bha-rng="atas.posX"></label>
+          <label class="bh-sh-sl"><span>${tr('Posisi atas–bawah')}</span><b data-bha-out="atas.posY">${a.posY}%</b>
+            <input type="range" min="0" max="100" value="${a.posY}" data-bha-rng="atas.posY"></label>
+          <label class="bh-sh-sl"><span>${tr('Zoom gambar')}</span><b data-bha-out="atas.zoom">${a.zoom}%</b>
+            <input type="range" min="100" max="180" value="${a.zoom}" data-bha-rng="atas.zoom"></label>
+          <label class="bh-sh-sl"><span>${tr('Kegelapan teks')}</span><b data-bha-out="atas.gelap">${a.gelap}%</b>
+            <input type="range" min="0" max="75" value="${a.gelap}" data-bha-rng="atas.gelap"></label>
+        </div>
+
+        <label class="bh-sh-tog">
+          <span><b>${tr('Mode Tajam (Pixel Art)')}</b><small>${tr('Jaga piksel tetap tajam tanpa blur untuk karya piksel atau GIF retro.')}</small></span>
+          <input type="checkbox" ${a.pixelArt ? 'checked' : ''} data-bha-chk="atas.pixelArt">
+        </label>
+      `;
+    } else if (tabAktif === 'bawah') {
+      const b = t.bawah;
+      isi = `
+        <label class="bh-sh-tog">
+          <span><b>${tr('Tampilkan visual bawah')}</b><small>${tr('Isi ruang bawah Beranda dengan gambar atau GIF pilihanmu.')}</small></span>
+          <input type="checkbox" ${b.tampil ? 'checked' : ''} data-bha-chk="bawah.tampil">
+        </label>
+
+        <div class="bh-sh-row-acts">
+          <button type="button" class="bh-sh-btn pri" data-bha="pilih-bawah">${svg('img')}<span>${tr('Pilih Gambar / GIF')}</span></button>
+          ${b.adaMedia ? `<button type="button" class="bh-sh-btn" data-bha="reset-bawah">${svg('reset')}<span>${tr('Hapus')}</span></button>` : ''}
+        </div>
+
+        <div class="bh-sh-grp">
+          <div class="bh-sh-lbl">${tr('Gaya tampilan')}</div>
+          <div class="bh-sh-seg">
+            <button type="button" class="bh-sh-seg-b${b.gaya === 'kartu' ? ' on' : ''}" data-bha-set="bawah.gaya" data-val="kartu">${tr('Kartu Estetik')}</button>
+            <button type="button" class="bh-sh-seg-b${b.gaya === 'menyatu' ? ' on' : ''}" data-bha-set="bawah.gaya" data-val="menyatu">${tr('Menyatu (Full-Bleed)')}</button>
+          </div>
+        </div>
+
+        <div class="bh-sh-grp">
+          <div class="bh-sh-lbl">${tr('Ukuran tinggi')}</div>
+          <div class="bh-sh-seg">
+            ${[['kecil', 'Ringkas'], ['sedang', 'Sedang'], ['besar', 'Besar']].map(([v, l]) =>
+              `<button type="button" class="bh-sh-seg-b${b.ukuran === v ? ' on' : ''}" data-bha-set="bawah.ukuran" data-val="${v}">${tr(l)}</button>`
+            ).join('')}
+          </div>
+        </div>
+
+        <div class="bh-sh-sliders">
+          <label class="bh-sh-sl"><span>${tr('Posisi kiri–kanan')}</span><b data-bha-out="bawah.posX">${b.posX}%</b>
+            <input type="range" min="0" max="100" value="${b.posX}" data-bha-rng="bawah.posX"></label>
+          <label class="bh-sh-sl"><span>${tr('Posisi atas–bawah')}</span><b data-bha-out="bawah.posY">${b.posY}%</b>
+            <input type="range" min="0" max="100" value="${b.posY}" data-bha-rng="bawah.posY"></label>
+          <label class="bh-sh-sl"><span>${tr('Zoom gambar')}</span><b data-bha-out="bawah.zoom">${b.zoom}%</b>
+            <input type="range" min="100" max="180" value="${b.zoom}" data-bha-rng="bawah.zoom"></label>
+          <label class="bh-sh-sl"><span>${tr('Kegelapan lapisan')}</span><b data-bha-out="bawah.gelap">${b.gelap}%</b>
+            <input type="range" min="0" max="65" value="${b.gelap}" data-bha-rng="bawah.gelap"></label>
+        </div>
+
+        <label class="bh-sh-tog">
+          <span><b>${tr('Mode Tajam (Pixel Art)')}</b><small>${tr('Cocok untuk GIF atau sprite dari Studio Piksel.')}</small></span>
+          <input type="checkbox" ${b.pixelArt ? 'checked' : ''} data-bha-chk="bawah.pixelArt">
+        </label>
+
+        <div class="bh-sh-grp">
+          <label class="bh-sh-lbl" for="bha-caption">${tr('Caption singkat (opsional)')}</label>
+          <input id="bha-caption" type="text" class="bh-sh-in" maxlength="48" placeholder="${tr('Kosongkan untuk tampilan polos…')}" value="${esc(b.caption)}" data-bha-caption>
+        </div>
+      `;
+    } else {
+      const k = t.aksen;
+      isi = `
+        <div class="bh-sh-grp">
+          <label class="bh-sh-lbl" for="bha-nama">${tr('Nama panggilan di sapaan')}</label>
+          <input id="bha-nama" type="text" class="bh-sh-in" maxlength="30" placeholder="${tr('Contoh: Hara')}" value="${esc(namaSekarang())}" data-bha-nama>
+        </div>
+
+        <div class="bh-sh-grp">
+          <div class="bh-sh-lbl">${tr('Warna aksen Beranda')}</div>
+          <div class="bh-sh-seg">
+            <button type="button" class="bh-sh-seg-b${k.mode === 'bawaan' ? ' on' : ''}" data-bha-set="aksen.mode" data-val="bawaan">${tr('Bawaan')}</button>
+            <button type="button" class="bh-sh-seg-b${k.mode === 'auto' ? ' on' : ''}" data-bha-set="aksen.mode" data-val="auto">${tr('Otomatis')}</button>
+            <button type="button" class="bh-sh-seg-b${k.mode === 'kustom' ? ' on' : ''}" data-bha-set="aksen.mode" data-val="kustom">${tr('Pilihan')}</button>
+          </div>
+          <p class="bh-sh-hint">${k.mode === 'auto'
+            ? tr('Otomatis mengambil warna serasi dari gambar/GIF bagian atas.')
+            : tr('Menyelaraskan ikon alat, agenda, dan sorotan di Beranda.')}</p>
+        </div>
+
+        <div class="bh-sh-swatches">
+          ${PALET_AKSEN_BERANDA.map(p => {
+            const aktif = k.mode === 'kustom' && k.warna.toUpperCase() === p.hex.toUpperCase();
+            return `<button type="button" class="bh-sh-sw${aktif ? ' on' : ''}" style="--sw:${p.hex}" data-bha-warna="${p.hex}" title="${tr(p.nama)}" aria-label="${tr(p.nama)}">${aktif ? svg('check') : ''}</button>`;
+          }).join('')}
+          <label class="bh-sh-sw-pick" title="${tr('Warna kustom')}">
+            <input type="color" value="${esc(aksenHex)}" data-bha-color>
+            <span style="background:${esc(aksenHex)}"></span>
+          </label>
+        </div>
+      `;
+    }
+
+    bg.innerHTML = `<div class="bh-sh-panel" style="--bh-aksen:${esc(aksenHex)}">
+      <div class="bh-sh-grab" aria-hidden="true"></div>
+      <header class="bh-sh-head">
+        <h3>${svg('spark')}<span>${tr('Atur Beranda')}</span></h3>
+        <button type="button" class="bh-sh-x" data-bha="tutup" aria-label="${tr('Tutup')}">${svg('x')}</button>
+      </header>
+      <nav class="bh-sh-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected="${tabAktif === 'atas'}" class="bh-sh-tab${tabAktif === 'atas' ? ' on' : ''}" data-bha-tab="atas">${tr('Atas')}</button>
+        <button type="button" role="tab" aria-selected="${tabAktif === 'bawah'}" class="bh-sh-tab${tabAktif === 'bawah' ? ' on' : ''}" data-bha-tab="bawah">${tr('Bawah')}</button>
+        <button type="button" role="tab" aria-selected="${tabAktif === 'aksen'}" class="bh-sh-tab${tabAktif === 'aksen' ? ' on' : ''}" data-bha-tab="aksen">${tr('Warna & Nama')}</button>
+      </nav>
+      <div class="bh-sh-body">${isi}</div>
+      <input type="file" accept="image/*,.gif,.webp,.png,.jpg,.jpeg" hidden data-bha-file="atas">
+      <input type="file" accept="image/*,.gif,.webp,.png,.jpg,.jpeg" hidden data-bha-file="bawah">
+    </div>`;
+  };
+
+  const terapkanPath = (path, val) => {
+    const [sec, key] = path.split('.');
+    ubahTemaBeranda(t => {
+      if (t[sec]) t[sec][key] = val;
+      return t;
+    });
+  };
+
+  bg.addEventListener('click', async e => {
+    if (e.target === bg) { tutupAturBeranda(); return; }
+    const bTab = e.target.closest('[data-bha-tab]');
+    if (bTab) { tabAktif = bTab.dataset.bhaTab; render(); return; }
+
+    const bSet = e.target.closest('[data-bha-set]');
+    if (bSet) {
+      terapkanPath(bSet.dataset.bhaSet, bSet.dataset.val);
+      render();
+      return;
+    }
+
+    const bWarna = e.target.closest('[data-bha-warna]');
+    if (bWarna) {
+      ubahTemaBeranda(t => {
+        t.aksen.mode = 'kustom';
+        t.aksen.warna = bWarna.dataset.bhaWarna;
+        return t;
+      });
+      render();
+      return;
+    }
+
+    const bAksi = e.target.closest('[data-bha]');
+    if (!bAksi) return;
+    const aksi = bAksi.dataset.bha;
+    if (aksi === 'tutup') { tutupAturBeranda(); return; }
+    if (aksi === 'pilih-atas') { bg.querySelector('[data-bha-file="atas"]')?.click(); return; }
+    if (aksi === 'pilih-bawah') { bg.querySelector('[data-bha-file="bawah"]')?.click(); return; }
+    if (aksi === 'reset-atas') {
+      await resetSlotBeranda('atas');
+      toast(tr('Gambar atas dikembalikan ke bawaan'));
+      render();
+      return;
+    }
+    if (aksi === 'reset-bawah') {
+      await resetSlotBeranda('bawah');
+      toast(tr('Gambar bawah dihapus'));
+      render();
+      return;
+    }
+  });
+
+  bg.addEventListener('input', e => {
+    const rng = e.target.closest('[data-bha-rng]');
+    if (rng) {
+      const path = rng.dataset.bhaRng;
+      const val = Number(rng.value);
+      const out = bg.querySelector(`[data-bha-out="${path}"]`);
+      if (out) out.textContent = `${val}%`;
+      terapkanPath(path, val);
+      return;
+    }
+    if (e.target.matches('[data-bha-caption]')) {
+      terapkanPath('bawah.caption', e.target.value);
+      return;
+    }
+    if (e.target.matches('[data-bha-nama]')) {
+      setNama(e.target.value);
+      onSapaanUbahCb?.();
+      return;
+    }
+    if (e.target.matches('[data-bha-color]')) {
+      ubahTemaBeranda(t => {
+        t.aksen.mode = 'kustom';
+        t.aksen.warna = e.target.value;
+        return t;
+      });
+      const sw = e.target.parentElement?.querySelector('span');
+      if (sw) sw.style.background = e.target.value;
+    }
+  });
+
+  bg.addEventListener('change', async e => {
+    const chk = e.target.closest('[data-bha-chk]');
+    if (chk) {
+      terapkanPath(chk.dataset.bhaChk, !!chk.checked);
+      return;
+    }
+    const fi = e.target.closest('[data-bha-file]');
+    if (fi) {
+      const slot = fi.dataset.bhaFile;
+      const file = fi.files?.[0];
+      fi.value = '';
+      if (!file) return;
+      if (file.size > BATAS_UKURAN_MEDIA) {
+        toast(tr('Ukuran gambar/GIF terlalu besar (maks 25 MB)'));
+        return;
+      }
+      try {
+        await pasangMediaKeBeranda(slot, file);
+        toast(slot === 'atas' ? tr('Gambar atas Beranda diperbarui') : tr('Gambar bawah Beranda diperbarui'));
+        render();
+      } catch {
+        toast(tr('Gagal memuat gambar'));
+      }
+    }
+  });
+
+  render();
+  document.body.appendChild(bg);
+}
