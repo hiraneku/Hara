@@ -6,19 +6,23 @@
    - Sapaan & tanggal real-time, quote acak, cuaca (Open-Meteo), kartu musik terakhir diputar,
      ringkasan Agenda 1 baris, bilah 5 alat, transparansi kartu kaca, & warna aksen serasi. */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213132832';
-import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261213132832';
-import { bukaMenuFitur, pasangMenuFitur } from './menu-fitur.js?v=20261213132832';
-import { toast } from '../core/toast.js?v=20261213132832';
-import { namaSekarang, setNama } from './nama.js?v=20261213132832';
-import { kartuMusikHtml } from '../musik/kartu.js?v=20261213132832';
-import { togglePutarMusik } from '../musik/index.js?v=20261213132832';
-import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261213132832';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213140851';
+import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261213140851';
+import { bukaMenuFitur, pasangMenuFitur } from './menu-fitur.js?v=20261213140851';
+import { toast } from '../core/toast.js?v=20261213140851';
+import { namaSekarang, setNama } from './nama.js?v=20261213140851';
+import { kartuMusikHtml } from '../musik/kartu.js?v=20261213140851';
+import { togglePutarMusik } from '../musik/index.js?v=20261213140851';
+import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261213140851';
 import {
   ambilTemaBeranda, onTemaBerandaUbah, muatUrlMediaBeranda, lepaskanUrlMediaBeranda,
   warnaAksenAktif, hexKeRgbTriplet, pasanganGradasiLatar,
-} from './beranda-tema.js?v=20261213132832';
-import { bukaAturBeranda, tutupAturBeranda } from './beranda-atur.js?v=20261213132832';
+} from './beranda-tema.js?v=20261213140851';
+import { bukaAturBeranda, tutupAturBeranda } from './beranda-atur.js?v=20261213140851';
+import {
+  spotlightPillHtml, pasangSpotlightBeranda,
+  mulaiRotasiHintSpotlight, hentikanRotasiHintSpotlight, tutupSpotlight,
+} from './beranda-spotlight.js?v=20261213140851';
 
 const escHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -223,6 +227,7 @@ export function berandaView() {
     </header>
 
     <div class="bh-tumpuk">
+      <div id="bh-spot-wadah">${spotlightPillHtml(t)}</div>
       ${kartuMusikHtml()}
       ${kalenderRingkasHtml()}
 
@@ -288,6 +293,15 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda()) {
     hero.classList.remove('bh-hero-ringkas', 'bh-hero-normal', 'bh-hero-tinggi');
     hero.classList.add(`bh-hero-${tema.atas.tinggi || 'normal'}`);
     hero.classList.toggle('bh-hero-bawaan', !tema.atas.adaMedia);
+  }
+
+  const wadahSpot = el('bh-spot-wadah');
+  if (wadahSpot) {
+    const tampilSpot = tema.kartu.spotlight !== false;
+    const adaSpot = !!wadahSpot.querySelector('#bh-spot-wrap');
+    if (tampilSpot !== adaSpot) {
+      wadahSpot.innerHTML = spotlightPillHtml(tema);
+    }
   }
 
   const wadahBawah = el('bh-bawah-wadah');
@@ -402,11 +416,17 @@ function gantiQuote() {
 /* ── pemasangan (sekali, dari app.js) ── */
 let sudahPasang = false;
 
+function segarkanAgendaBeranda() {
+  const kal = document.querySelector('#bh-root .bh-kalender');
+  if (kal) kal.outerHTML = kalenderRingkasHtml();
+}
+
 export function mulaiBeranda() {
   if (sudahPasang) return;
   sudahPasang = true;
   pasangMenuFitur();
   bindKalenderRingkas();
+  pasangSpotlightBeranda({ onBerandaBerubah: segarkanAgendaBeranda });
 
   onTemaBerandaUbah(tema => {
     if (cur === 'home') segarkanTemaDOM(tema);
@@ -444,6 +464,8 @@ export function mulaiBeranda() {
   onBeforeLeave(from => {
     if (from === 'home') {
       tutupAturBeranda();
+      tutupSpotlight();
+      hentikanRotasiHintSpotlight();
       lepaskanUrlMediaBeranda();
     }
   });
@@ -455,6 +477,7 @@ export function mulaiBeranda() {
       segarkanSapaanDOM();
       segarkanCuacaDOM();
       segarkanTemaDOM();
+      mulaiRotasiHintSpotlight();
       ambilCuaca(false);
     }
   });

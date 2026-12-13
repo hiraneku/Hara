@@ -66,6 +66,7 @@ export const TEMA_AWAL = Object.freeze({
   },
   kartu: {
     opasitas: 52,      // 18..82 % transparansi kartu kaca
+    spotlight: true,   // tampilkan bilah Spotlight & Tangkap Cepat di Beranda
   },
   aksen: {
     mode: 'bawaan',    // 'bawaan' | 'auto' | 'kustom'
@@ -137,6 +138,7 @@ export function normalisasiTemaBeranda(raw = {}) {
     },
     kartu: {
       opasitas: klamp(c.opasitas, 18, 82, TEMA_AWAL.kartu.opasitas),
+      spotlight: c.spotlight !== false,
     },
     aksen: {
       mode: modeAksenValid.includes(k.mode) ? k.mode : TEMA_AWAL.aksen.mode,
