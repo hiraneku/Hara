@@ -153,4 +153,48 @@ Dokumen rencana pengembangan modul **Studio Foto** (`docs/foto/`) — pengedit g
 |---|---|---|
 | **F6.20** | **Auto Remove Background Subjek Kompleks / Auto Subject Mask** | Penghapus latar otomatis berbasis model lokal ONNX on-demand (`RMBG-1.4`) + mesin cadangan instan 0 MB, lengkap dengan **Hapus/Ganti Latar**, **Portrait Bokeh AI**, **Auto Subject/Background Mask** (Selektif), **Teks di Belakang Subjek (*Depth Text*)**, & **Pusat Model AI**. |
 
+---
+
+## Fase 7 — Studio Foto Ultimate (Kelas Flagship Lightroom / Photoshop / Dehancer / Luminar)
+
+Seluruh fitur Fase 7 berjalan **100% lokal di perangkat** (DSP/GPU 0 MB atau ONNX on-demand tanpa server berbayar).
+
+### Bagian 1 — Mesin Darkroom & Film Kelas Flagship *(Selesai)*
+
+| Kode | Fitur | Ringkasan |
+|---|---|---|
+| **F7.1** | **Point Color Pro (Lightroom-style)** | Pilih hingga 6 warna target bebas lewat pipet kanvas / pemilih `#HEX`, atur rentang presisi CIE Lab ($\Delta E$), lalu geser Hue, Saturasi, & Luminansi khusus warna itu tanpa menyentuh warna kulit. |
+| **F7.2** | **Real Film Emulation: True Halation & Organic 3-Layer Film Grain** | Pendar optik merah-oranye nyata di sekitar sumber cahaya terang (khas *Cinestill 800T / Vision3*) + butiran film organik berbasis kepadatan tonal (multi-skala & *chromatic dye clouds*). |
+| **F7.3** | **Frequency Separation Retouch (Photoshop Beauty)** | Pisahkan *Low Frequency* (warna/bayangan kulit) dan *High Frequency* (pori & detail mikro) untuk meratakan warna kulit tanpa merusak tekstur pori asli. |
+| **F7.4** | **Multi-Frame Computational Photography (HDR, Focus Stack, Crowd Remover)** | Gabungkan 2–8 foto secara lokal: **HDR Exposure Fusion (Mertens)**, **Focus Stacking** makro tajam penuh, & **Crowd / Tourist Remover (Median Stack)** penghapus orang lewat otomatis. |
+| **F7.5** | **Dukungan Format Kamera Pro (RAW / DNG & HEIC)** | Parser biner TIFF/DNG/RAW (ekstraksi embedded JPEG penuh & Bayer RGGB demosaicing) + dukungan baca berkas HEIC/HEIF langsung di Studio Foto. |
+
+### Bagian 2 — Komposit & Desain Kelas Photoshop / Canva Pro *(Direncanakan)*
+
+| Kode | Fitur | Ringkasan |
+|---|---|---|
+| **F7.6** | **Smart Selection (Lasso Bebas, Magic Wand Lab, & Cutout ke Layer Baru)** | Seleksi area bebas atau toleransi warna Lab, atur Feather/Expand, lalu potong/salin menjadi Layer independen. |
+| **F7.7** | **Layer Styles & Auto Sticker Cutout** | *Drop Shadow*, *Outline/Stroke* (garis tepi putih stiker WA/Telegram), & *Outer Glow* pada potongan Subjek AI atau layer PNG. |
+| **F7.8** | **AI Realistic Contact & Cast Shadow saat Ganti Latar** | Bayangan pijakan & bayangan jatuh otomatis sesuai arah cahaya agar subjek AI menyatu nyata di latar baru. |
+| **F7.9** | **Perspective 4-Sudut & Mesh Warp untuk Layer** | Tempelkan logo/foto ke bidang miring 4-sudut (reklame, layar laptop) atau permukaan melengkung dengan blending tekstur. |
+| **F7.10** | **Adjustment Layers** | Lapisan penyesuaian warna/LUT/B&W independen di tumpukan layer dengan kontrol urutan & opasitas. |
+
+### Bagian 3 — AI Lokal Generasi Berikutnya *(Direncanakan)*
+
+| Kode | Fitur | Ringkasan |
+|---|---|---|
+| **F7.11** | **AI 3D Relight (Lampu Virtual 3D dari Depth Map)** | Turunkan *Surface Normal Map* dari Peta Depth 3D lalu geser lampu virtual (*Key/Rim/Golden Side Light*) secara interaktif. |
+| **F7.12** | **AI Motion Deblur / Anti-Goyang (`NAFNet` / Wiener Deconvolution)** | Pulihkan ketajaman foto goyang tangan (*motion blur*) & sedikit meleset fokus. |
+| **F7.13** | **AI Reflection & Glare Remover** | Redam pantulan kaca jendela, silau kacamata, & pola *moiré* layar. |
+| **F7.14** | **AI Semantic Photo Search Galeri** | Cari proyek/foto di galeri Studio Foto memakai kalimat alami (*"pantai senja"*, *"struk belanja"*). |
+
+### Bagian 4 — Performa & Produksi Profesional *(Direncanakan)*
+
+| Kode | Fitur | Ringkasan |
+|---|---|---|
+| **F7.15** | **Pipeline GPU WebGL2 16-bit Float** | Jalur warna, kurva, HSL, LUT, & blur di shader GPU 16-bit float untuk pratinjau 60 FPS bebas *banding* di foto 24–50 MP. |
+| **F7.16** | **Soft Proofing CMYK & Out-of-Gamut Warning** | Simulasi warna cetak CMYK dan penanda warna di luar gamut printer untuk desain cetak. |
+| **F7.17** | **Selective EXIF / IPTC Privacy Editor** | Hapus GPS saja sambil mempertahankan data kamera/lensa, atau sematkan hak cipta fotografer saat ekspor. |
+
+
 

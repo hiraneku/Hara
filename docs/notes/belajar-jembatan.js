@@ -8,7 +8,7 @@ let _loading = null;
 async function muatBelajar() {
   if (_mod) return _mod;
   if (!_loading) {
-    _loading = import('./belajar-materi.js?v=20261213005107').then(m => {
+    _loading = import('./belajar-materi.js?v=20261213014208').then(m => {
       _mod = m;
       return m;
     }).catch(err => {

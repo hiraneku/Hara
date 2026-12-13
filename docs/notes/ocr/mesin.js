@@ -9,8 +9,8 @@
 
    Berkas di vendor dicatat di docs/vendor/tesseract/README.md. */
 
-import { itemDariHasil, SISI_OCR } from './ocr-teks.js?v=20261213005107';
-import { praolahKanvasOcrPro } from './praolah-pro.js?v=20261213005107';
+import { itemDariHasil, SISI_OCR } from './ocr-teks.js?v=20261213014208';
+import { praolahKanvasOcrPro } from './praolah-pro.js?v=20261213014208';
 
 const BASE = new URL('../../vendor/tesseract/', import.meta.url).href;
 const BAHASA = ['eng', 'ind'];

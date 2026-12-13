@@ -12,9 +12,9 @@
  *    kelompokDuplikat
  */
 
-import { RULE_TYPES, parseFileName } from './model.js?v=20261213005107';
+import { RULE_TYPES, parseFileName } from './model.js?v=20261213014208';
 // Impor timbal-balik dengan engine.js aman: keduanya hanya memakai fungsi saat dipanggil.
-import { applyRule } from './engine.js?v=20261213005107';
+import { applyRule } from './engine.js?v=20261213014208';
 
 /* ───────────────────────── K23 · kondisi & grup ───────────────────────── */
 

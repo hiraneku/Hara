@@ -5,17 +5,17 @@
    - F2.5: Coretan, Bentuk, & Sensor Privasi (Kuas, Panah, Kotak, Lingkaran, Mosaic, Blur)
    - F2.6: Bingkai Estetik (Polos, Polaroid + Caption, Feed 1:1/4:5/16:9/9:16, Latar Buram) */
 
-import { esc } from '../core/dom.js?v=20261213005107';
-import { t as tr } from '../core/i18n.js?v=20261213005107';
+import { esc } from '../core/dom.js?v=20261213014208';
+import { t as tr } from '../core/i18n.js?v=20261213014208';
 import {
   HSL_SALURAN, FONT_TEKS, BINGKAI_JENIS, GRADIEN_BINGKAI, KURVA_PRESET,
   GRADIEN_TEKS, TEMPLAT_TEKS, KALIBRASI_PRESET, BW_TONING_OPSI,
   bangunLutKurva, warnaDariHue, kurvaAdalahIdentitas,
-} from './logika.js?v=20261213005107';
+} from './logika.js?v=20261213014208';
 import {
   MESH_BINGKAI, OUTPAINT_MODE, adalahJenisMockup, muatDaftarFontKustom,
-} from './desain-pro.js?v=20261213005107';
-import { ikon } from './ikon.js?v=20261213005107';
+} from './desain-pro.js?v=20261213014208';
+import { ikon } from './ikon.js?v=20261213014208';
 
 const RATA_6_TEKS = [
   { id: 'kiri',     label: 'Kiri' },
@@ -32,6 +32,7 @@ const WARNA_BINGKAI = ['#ffffff', '#0f1115', '#f5efe6', '#e5e7eb', '#1e293b', '#
 function renderSubmodeHslBar(mode, resetAttr) {
   return `<div class="ft-submode-bar">
     <button type="button" class="ft-pill${mode === 'mixer' ? ' on' : ''}" data-ft-hsl-mode="mixer">${tr('HSL Mixer')}</button>
+    <button type="button" class="ft-pill${mode === 'point' ? ' on' : ''}" data-ft-hsl-mode="point">${tr('Point Color')}</button>
     <button type="button" class="ft-pill${mode === 'grading' ? ' on' : ''}" data-ft-hsl-mode="grading">${tr('Color Grading')}</button>
     <button type="button" class="ft-pill${mode === 'kalibrasi' ? ' on' : ''}" data-ft-hsl-mode="kalibrasi">${tr('Kalibrasi')}</button>
     <button type="button" class="ft-pill${mode === 'bw' ? ' on' : ''}" data-ft-hsl-mode="bw">${tr('B&W Pro')}</button>
@@ -39,9 +40,47 @@ function renderSubmodeHslBar(mode, resetAttr) {
   </div>`;
 }
 
-/* ── F2.2, F2.3, F6.1, & F6.3: Panel HSL 8-Saluran + Color Grading + Color Calibration + B&W Pro ── */
+/* ── F2.2, F2.3, F6.1, F6.3, & F7.1: Panel HSL + Point Color Pro + Color Grading + Kalibrasi + B&W Pro ── */
 export function renderPanelHsl(resep, ui) {
-  const mode = ui.hslMode || 'mixer'; /* 'mixer' | 'grading' | 'kalibrasi' | 'bw' */
+  const mode = ui.hslMode || 'mixer'; /* 'mixer' | 'point' | 'grading' | 'kalibrasi' | 'bw' */
+
+  if (mode === 'point') {
+    const daftar = Array.isArray(resep.efek?.pointColor) ? resep.efek.pointColor : [];
+    const aktif = daftar.find(x => x.id === ui.pointColorId) || daftar[0] || null;
+    const fmt = v => `${v > 0 ? '+' : ''}${v || 0}`;
+    return `<div class="ft-panel-isi">
+      ${renderSubmodeHslBar(mode, 'data-ft-pc-reset')}
+      <div class="ft-strip-chip">
+        <button type="button" class="ft-chip ft-chip-aksen" data-ft-pc-tambah>+ ${tr('Tambah Warna')}</button>
+        ${aktif ? `<button type="button" class="ft-chip${ui.pcPipet ? ' on' : ''}" data-ft-pc-pipet>${ikon('pipet')} ${tr(ui.pcPipet ? 'Ketuk foto…' : 'Pilih di Foto')}</button>
+        <input type="color" class="ft-color-pick" data-ft-pc-warna value="${esc(aktif.target)}" aria-label="${tr('Warna target')}">
+        <button type="button" class="ft-chip ft-chip-bahaya" data-ft-pc-hapus="${esc(aktif.id)}">${ikon('hapus')}</button>` : ''}
+      </div>
+      ${daftar.length ? `<div class="ft-hsl-bola-bar" role="radiogroup" aria-label="${tr('Daftar Point Color')}">
+        ${daftar.map(p => `<button type="button" class="ft-hsl-bola${aktif && p.id === aktif.id ? ' on' : ''}${(p.hue || p.sat || p.lum) ? ' berubah' : ''}"
+          data-ft-pc-pilih="${esc(p.id)}" style="--bola:${esc(p.target)}" title="${esc(p.target)}" aria-checked="${aktif && p.id === aktif.id}"></button>`).join('')}
+        ${aktif ? `<span class="ft-hsl-nama">${esc(aktif.target.toUpperCase())}</span>` : ''}
+      </div>` : `<small class="ft-kurva-tip">${tr('Point Color Pro memilih 1 warna spesifik di foto (CIE Lab ΔE) untuk diubah Hue/Saturasi/Luminansi tanpa menyentuh warna kulit.')}</small>`}
+      ${aktif ? `<div class="ft-grid-slider-2">
+        <label class="ft-mini-sl">
+          <span>${tr('Rentang Presisi')} <b data-ft-val-pc="rentang">${aktif.rentang}</b></span>
+          <input class="ft-slider" type="range" data-ft-pc-sl="rentang" min="10" max="100" step="1" value="${aktif.rentang}">
+        </label>
+        <label class="ft-mini-sl">
+          <span>${tr('Geser Hue')} <b data-ft-val-pc="hue">${fmt(aktif.hue)}°</b></span>
+          <input class="ft-slider" type="range" data-ft-pc-sl="hue" min="-180" max="180" step="1" value="${aktif.hue}">
+        </label>
+        <label class="ft-mini-sl">
+          <span>${tr('Saturasi')} <b data-ft-val-pc="sat">${fmt(aktif.sat)}</b></span>
+          <input class="ft-slider" type="range" data-ft-pc-sl="sat" min="-100" max="100" step="1" value="${aktif.sat}">
+        </label>
+        <label class="ft-mini-sl">
+          <span>${tr('Luminansi')} <b data-ft-val-pc="lum">${fmt(aktif.lum)}</b></span>
+          <input class="ft-slider" type="range" data-ft-pc-sl="lum" min="-100" max="100" step="1" value="${aktif.lum}">
+        </label>
+      </div>` : ''}
+    </div>`;
+  }
 
   if (mode === 'kalibrasi') {
     const k = resep.kalibrasi || {};

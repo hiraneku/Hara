@@ -3,15 +3,15 @@
    - F4.7: Kartu Watermark Preset Sekali Simpan (1-ketuk & Pola Miring Transparan)
    - F4.8: Modal Info Foto & EXIF (Kamera, Lensa, ISO, Shutter, Tanggal, + Status Bersih GPS) */
 
-import { esc } from '../core/dom.js?v=20261213005107';
-import { t as tr } from '../core/i18n.js?v=20261213005107';
+import { esc } from '../core/dom.js?v=20261213014208';
+import { t as tr } from '../core/i18n.js?v=20261213014208';
 import {
   LEAK_PRESET, FLARE_PRESET, CERMIN_MODE, GAYA_ARTISTIK, WARNA_COLOR_POP,
   SCAN_DOKUMEN_MODE, GRADIEN_BINGKAI, dimensiOutput,
-} from './logika.js?v=20261213005107';
-import { LANGIT_PRESET, AI_ILUSTRASI_OPSI } from './ai-kreatif.js?v=20261213005107';
-import { tutupDialogFoto } from './panel-ekspor.js?v=20261213005107';
-import { ikon } from './ikon.js?v=20261213005107';
+} from './logika.js?v=20261213014208';
+import { LANGIT_PRESET, AI_ILUSTRASI_OPSI } from './ai-kreatif.js?v=20261213014208';
+import { tutupDialogFoto } from './panel-ekspor.js?v=20261213014208';
+import { ikon } from './ikon.js?v=20261213014208';
 
 const WARNA_TANGGAL = ['#ff7b29', '#ef4444', '#facc15', '#ffffff'];
 const WARNA_WM = ['#ffffff', '#000000', '#facc15', '#93c5fd'];
@@ -20,7 +20,7 @@ const WARNA_WM = ['#ffffff', '#000000', '#facc15', '#93c5fd'];
 export function renderPanelEfek(resep, ui) {
   const e = resep.efek;
   const sub = ui.efekSub || 'bokeh';
-  const cahayaBerubah = (e.leakJenis !== 'tanpa' && e.leakKuat > 0) || e.bloomKuat > 0 || e.debuKuat > 0 || (e.flareJenis !== 'tanpa' && e.flareKuat > 0);
+  const cahayaBerubah = (e.leakJenis !== 'tanpa' && e.leakKuat > 0) || e.bloomKuat > 0 || e.debuKuat > 0 || (e.flareJenis !== 'tanpa' && e.flareKuat > 0) || (e.halasiKuat || 0) > 0 || (e.grainFilmKuat || 0) > 0;
   const distorsiBerubah = e.rgbSplit > 0 || e.cermin !== 'tanpa';
   const artistikBerubah = e.colorPopAktif || e.gayaJenis !== 'tanpa' || e.aiIlustrasiJenis !== 'tanpa' || (e.aiWarnaBwKuat || 0) > 0;
   const cerdasBerubah = e.scanDokumen !== 'tanpa' || e.chromaAktif || (!!e.aiSubjekMask && e.aiSubjekMode !== 'asli') || (e.aiMalamKuat || 0) > 0 || (!!e.aiDepthMask && ((e.aiDepthBlur || 0) > 0 || (e.aiDepthKabut || 0) > 0)) || (!!e.aiLangitMask && e.aiLangitPreset !== 'asli');
@@ -79,6 +79,38 @@ export function renderPanelEfek(resep, ui) {
           <span>${tr('Debu & Goresan')} <b data-ft-val-debu>${e.debuKuat}%</b></span>
           <input class="ft-slider" type="range" data-ft-efek-sl="debuKuat" min="0" max="100" step="1" value="${e.debuKuat}">
         </label>
+      </div>
+      <div class="ft-ai-blok">
+        <div class="ft-grid-slider-2">
+          <label class="ft-mini-sl">
+            <span>${tr('True Halation Film')} <b data-ft-val-halasi>${e.halasiKuat || 0}%</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="halasiKuat" min="0" max="100" step="1" value="${e.halasiKuat || 0}">
+          </label>
+          <label class="ft-mini-sl">
+            <span>${tr('Organic Film Grain')} <b data-ft-val-gfilm>${e.grainFilmKuat || 0}%</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="grainFilmKuat" min="0" max="100" step="1" value="${e.grainFilmKuat || 0}">
+          </label>
+        </div>
+        ${(e.halasiKuat || 0) > 0 ? `<div class="ft-grid-slider-2">
+          <label class="ft-mini-sl">
+            <span>${tr('Ambang Halasi')} <b data-ft-val-halamb>${e.halasiAmbang ?? 205}</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="halasiAmbang" min="150" max="250" step="1" value="${e.halasiAmbang ?? 205}">
+          </label>
+          <label class="ft-mini-sl">
+            <span>${tr('Radius Halasi')} <b data-ft-val-halrad>${e.halasiRadius ?? 10}</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="halasiRadius" min="2" max="24" step="1" value="${e.halasiRadius ?? 10}">
+          </label>
+        </div>` : ''}
+        ${(e.grainFilmKuat || 0) > 0 ? `<div class="ft-grid-slider-2">
+          <label class="ft-mini-sl">
+            <span>${tr('Ukuran Butiran')} <b data-ft-val-gfilmuk>${e.grainFilmUkuran ?? 2}</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="grainFilmUkuran" min="1" max="4" step="1" value="${e.grainFilmUkuran ?? 2}">
+          </label>
+          <label class="ft-mini-sl">
+            <span>${tr('Warna Butiran (C-41)')} <b data-ft-val-gfilmwr>${e.grainFilmWarna ?? 35}%</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="grainFilmWarna" min="0" max="100" step="1" value="${e.grainFilmWarna ?? 35}">
+          </label>
+        </div>` : ''}
       </div>
       ${(e.leakJenis !== 'tanpa' || e.flareJenis !== 'tanpa') ? `<div class="ft-grid-slider-2">
         ${e.leakJenis !== 'tanpa' ? `<label class="ft-mini-sl">

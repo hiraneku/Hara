@@ -3,14 +3,14 @@
    - F3.2: Selective Edit & Masking (Gradien Linear, Radial, Kuas Masker + 7 Parameter Lokal)
    - F3.3: Retouch Lokal (Spot Healing otomatis & Clone Stamp dengan titik sumber) */
 
-import { esc } from '../core/dom.js?v=20261213005107';
-import { t as tr } from '../core/i18n.js?v=20261213005107';
-import { BLEND_MODES, MASKER_PARAM } from './logika.js?v=20261213005107';
-import { muatWatermarkTersimpan } from './simpan.js?v=20261213005107';
-import { renderKartuWatermark } from './panel-fase4.js?v=20261213005107';
-import { KATEGORI_STIKER, STIKER_BAWAAN, WARNA_STIKER_HAMOJI, daftarStikerHamoji } from './stiker.js?v=20261213005107';
-import { LAYER_MASK_JENIS, BENTUK_VEKTOR } from './desain-pro.js?v=20261213005107';
-import { ikon } from './ikon.js?v=20261213005107';
+import { esc } from '../core/dom.js?v=20261213014208';
+import { t as tr } from '../core/i18n.js?v=20261213014208';
+import { BLEND_MODES, MASKER_PARAM } from './logika.js?v=20261213014208';
+import { muatWatermarkTersimpan } from './simpan.js?v=20261213014208';
+import { renderKartuWatermark } from './panel-fase4.js?v=20261213014208';
+import { KATEGORI_STIKER, STIKER_BAWAAN, WARNA_STIKER_HAMOJI, daftarStikerHamoji } from './stiker.js?v=20261213014208';
+import { LAYER_MASK_JENIS, BENTUK_VEKTOR } from './desain-pro.js?v=20261213014208';
+import { ikon } from './ikon.js?v=20261213014208';
 
 const RATA_6_OPSI = [
   { id: 'kiri',     label: 'Kiri' },
@@ -378,6 +378,22 @@ export function renderPanelRetouch(resep, ui) {
         ${warnaRambutCepat.map(w => `<button type="button" class="ft-warna-dot${(e.aiRambutWarna || '').toLowerCase() === w ? ' on' : ''}" data-ft-ai-rambut-warna="${w}" style="--c:${w};background:${w}" aria-label="${w}"></button>`).join('')}
         <input type="color" class="ft-color-pick" data-ft-ai-rambut-pick value="${esc(e.aiRambutWarna || '#7c3aed')}" aria-label="${tr('Warna rambut AI')}">
       </div>` : `<small class="ft-kurva-tip">${tr('Ketuk Deteksi Wajah AI untuk Soft Skin khusus kulit (mata/bibir tetap tajam), Terangkan Wajah, ganti warna rambut, atau Sensor Wajah 1-ketuk.')}</small>`}
+      <div class="ft-ai-blok">
+        <div class="ft-strip-chip">
+          <strong class="ft-kurva-tip" style="margin:0">${tr('Frequency Separation (Kulit & Pori)')}</strong>
+          <button type="button" class="ft-chip${e.fsSeluruh ? ' on' : ''}" data-ft-fs-seluruh>${tr(e.fsSeluruh ? 'Seluruh Foto' : 'Area Kulit')}</button>
+        </div>
+        <div class="ft-grid-slider-2">
+          <label class="ft-mini-sl">
+            <span>${tr('Ratakan Warna Kulit')} <b data-ft-val-fsrata>${e.fsRatakan || 0}%</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="fsRatakan" min="0" max="100" step="1" value="${e.fsRatakan || 0}">
+          </label>
+          <label class="ft-mini-sl">
+            <span>${tr('Tekstur Pori (HF)')} <b data-ft-val-fstek>${(e.fsTekstur || 0) > 0 ? '+' : ''}${e.fsTekstur || 0}%</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="fsTekstur" min="-50" max="100" step="1" value="${e.fsTekstur || 0}">
+          </label>
+        </div>
+      </div>
     </div>`;
   }
 

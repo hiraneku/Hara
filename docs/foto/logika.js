@@ -413,6 +413,32 @@ export function efekAwal() {
     aiWarnaBwKuat: 0,       /* 0..100 */
     aiIlustrasiJenis: 'tanpa', /* 'tanpa' | 'anime' | 'ghibli' | 'sketsa' | 'minyak' */
     aiIlustrasiKuat: 75,    /* 10..100 */
+    /* Fase 7A: Point Color Pro (Lightroom), True Halation, Organic Film Grain, & Frequency Separation */
+    pointColor: [],         /* maks 6: { id, target, rentang, hue, sat, lum, aktif } */
+    halasiKuat: 0,          /* 0..100 */
+    halasiAmbang: 205,      /* 150..250 */
+    halasiRadius: 10,       /* 2..24 */
+    grainFilmKuat: 0,       /* 0..100 */
+    grainFilmUkuran: 2,     /* 1..4 */
+    grainFilmWarna: 35,     /* 0..100 */
+    fsRatakan: 0,           /* 0..100 (Low Frequency skin smoothing) */
+    fsTekstur: 0,           /* -50..100 (High Frequency pore detail) */
+    fsSeluruh: false,       /* false = area kulit, true = seluruh foto */
+  };
+}
+
+export const MAKS_POINT_COLOR = 6;
+
+export function buatPointColor(target = '#ef4444', patch = {}) {
+  const hex = /^#[0-9a-f]{6}$/i.test(String(target || '')) ? String(target) : '#ef4444';
+  return {
+    id: `pc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+    target: hex,
+    rentang: Math.round(jepit(patch.rentang ?? 42, 10, 100)),
+    hue: Math.round(jepit(patch.hue ?? 0, -180, 180)),
+    sat: Math.round(jepit(patch.sat ?? 0, -100, 100)),
+    lum: Math.round(jepit(patch.lum ?? 0, -100, 100)),
+    aktif: patch.aktif !== false,
   };
 }
 
@@ -1097,6 +1123,27 @@ export function normalisasiEfek(e) {
   d.aiWarnaBwKuat = Math.round(jepit(e.aiWarnaBwKuat ?? 0, 0, 100));
   d.aiIlustrasiJenis = ['tanpa', 'anime', 'ghibli', 'sketsa', 'minyak'].includes(e.aiIlustrasiJenis) ? e.aiIlustrasiJenis : 'tanpa';
   d.aiIlustrasiKuat = Math.round(jepit(e.aiIlustrasiKuat ?? 75, 10, 100));
+  /* Fase 7A */
+  d.pointColor = Array.isArray(e.pointColor)
+    ? e.pointColor.slice(0, MAKS_POINT_COLOR).filter(x => x && typeof x === 'object').map((x, idx) => ({
+      id: typeof x.id === 'string' && x.id ? x.id : `pc_${idx + 1}`,
+      target: /^#[0-9a-f]{6}$/i.test(String(x.target || '')) ? String(x.target) : '#ef4444',
+      rentang: Math.round(jepit(x.rentang ?? 42, 10, 100)),
+      hue: Math.round(jepit(x.hue ?? 0, -180, 180)),
+      sat: Math.round(jepit(x.sat ?? 0, -100, 100)),
+      lum: Math.round(jepit(x.lum ?? 0, -100, 100)),
+      aktif: x.aktif !== false,
+    }))
+    : [];
+  d.halasiKuat = Math.round(jepit(e.halasiKuat ?? 0, 0, 100));
+  d.halasiAmbang = Math.round(jepit(e.halasiAmbang ?? 205, 150, 250));
+  d.halasiRadius = Math.round(jepit(e.halasiRadius ?? 10, 2, 24));
+  d.grainFilmKuat = Math.round(jepit(e.grainFilmKuat ?? 0, 0, 100));
+  d.grainFilmUkuran = Math.round(jepit(e.grainFilmUkuran ?? 2, 1, 4));
+  d.grainFilmWarna = Math.round(jepit(e.grainFilmWarna ?? 35, 0, 100));
+  d.fsRatakan = Math.round(jepit(e.fsRatakan ?? 0, 0, 100));
+  d.fsTekstur = Math.round(jepit(e.fsTekstur ?? 0, -50, 100));
+  d.fsSeluruh = !!e.fsSeluruh;
   return d;
 }
 
@@ -1123,7 +1170,12 @@ export function adaEfekAktif(e) {
     (!!n.aiDepthMask && (n.aiDepthBlur > 0 || n.aiDepthKabut > 0)) ||
     (!!n.aiLangitMask && n.aiLangitPreset !== 'asli') ||
     n.aiWarnaBwKuat > 0 ||
-    n.aiIlustrasiJenis !== 'tanpa';
+    n.aiIlustrasiJenis !== 'tanpa' ||
+    n.pointColor.some(p => p.aktif && (p.hue !== 0 || p.sat !== 0 || p.lum !== 0)) ||
+    n.halasiKuat > 0 ||
+    n.grainFilmKuat > 0 ||
+    n.fsRatakan > 0 ||
+    n.fsTekstur !== 0;
 }
 
 export function normalisasiWatermark(w) {
@@ -1251,7 +1303,7 @@ export function tabAktifBerisiEdit(r) {
     preset: (n.presetId !== 'asli' && n.presetIntensitas > 0) || !!(n.lutId && n.lutIntensitas > 0),
     cahaya: KUNCI_CAHAYA.some(k => n[k] !== 0),
     warna: KUNCI_WARNA.some(k => n[k] !== 0),
-    hsl: adaHslAktif(n.hsl) || adaGradingAktif(n.grading) || adaKalibrasiAktif(n.kalibrasi) || adaBwAktif(n.bw),
+    hsl: adaHslAktif(n.hsl) || adaGradingAktif(n.grading) || adaKalibrasiAktif(n.kalibrasi) || adaBwAktif(n.bw) || (n.efek?.pointColor || []).some(p => p.aktif && (p.hue !== 0 || p.sat !== 0 || p.lum !== 0)),
     kurva: adaKurvaAktif(n.kurva),
     detail: KUNCI_DETAIL.some(k => n[k] !== 0) || n.sharpenMask !== 0 || (n.sharpen > 0 && n.sharpenRadius !== 10),
     efek: adaEfekAktif(n.efek),
@@ -1292,6 +1344,7 @@ export function resetBagianResep(r, tab) {
     n.grading = awal.grading;
     n.kalibrasi = awal.kalibrasi;
     n.bw = awal.bw;
+    n.efek.pointColor = [];
   } else if (tab === 'kurva') {
     n.kurva = awal.kurva;
   } else if (tab === 'detail') {
