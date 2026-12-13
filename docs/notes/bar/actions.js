@@ -1,12 +1,12 @@
 /* Apa yang dilakukan tiap tombol. Satu tombol = satu baris. */
-import { setBlock, insertHr, indent, clearFormat, moveBlock, insertTanggal } from '../editor/blocks.js?v=20261213052358';
-import { toggleMark } from '../editor/marks.js?v=20261213052358';
-import { undo as undoRiwayat, redo as redoRiwayat } from '../editor/history.js?v=20261213052358';
-import { refresh } from '../editor/cleanup.js?v=20261213052358';
-import { pilihGambar } from '../editor/image.js?v=20261213052358';
-import { toggleRef } from '../editor/blockref.js?v=20261213052358';
-import { insertToggle, insertTable, bukaPerekamMemoSuara } from '../editor/blok-modern.js?v=20261213052358';
-import { tambahTape, tapeSemuaUi } from '../editor/tape.js?v=20261213052358';
+import { setBlock, insertHr, indent, clearFormat, moveBlock, insertTanggal } from '../editor/blocks.js?v=20261213060504';
+import { toggleMark } from '../editor/marks.js?v=20261213060504';
+import { undo as undoRiwayat, redo as redoRiwayat } from '../editor/history.js?v=20261213060504';
+import { refresh } from '../editor/cleanup.js?v=20261213060504';
+import { pilihGambar } from '../editor/image.js?v=20261213060504';
+import { toggleRef } from '../editor/blockref.js?v=20261213060504';
+import { insertToggle, insertTable, bukaPerekamMemoSuara } from '../editor/blok-modern.js?v=20261213060504';
+import { tambahTape, tapeSemuaUi } from '../editor/tape.js?v=20261213060504';
 
 export const ACTIONS = {
   p:      () => setBlock('b-p'),

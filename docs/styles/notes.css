@@ -3636,6 +3636,60 @@ body.sedang-pilih .card.card-grid .row .pinx{display:none}
 .ent-btn-pri{background:var(--accent-weak);border-color:var(--accent);color:var(--accent)}
 .ent-calc-all{margin-top:4px;align-self:flex-start;padding:7px 12px;font-size:12.5px}
 
+/* ════════ CATATAN V3 BAGIAN 3 (C3.14–C3.16) ════════ */
+/* C3.14 · Summary Footer Tabel & Galeri Database Properti */
+.b-table tfoot.tbl-foot td{background:var(--sunken);border-top:1.5px solid var(--border-strong);
+  font-size:11.5px;font-weight:700;color:var(--accent);padding:5px 8px;font-variant-numeric:tabular-nums;
+  white-space:nowrap}
+.fl-galeri{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:10px}
+.fl-gcard{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:12px;
+  border:1px solid var(--border);background:var(--surface);cursor:pointer;text-align:left;
+  transition:border-color .15s,transform .15s,box-shadow .15s}
+.fl-gcard:hover{border-color:var(--accent);transform:translateY(-1px);box-shadow:var(--shadow-sm)}
+.fl-gt{font-weight:700;font-size:13.5px;color:var(--text);line-height:1.3}
+.fl-gp{font-size:12px;color:var(--muted);line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;
+  -webkit-box-orient:vertical;overflow:hidden}
+.fl-gchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.db-chip{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:999px;
+  font-size:11px;background:var(--sunken);border:1px solid var(--border);color:var(--text)}
+.db-chip.ok{background:rgba(46,160,67,.14);border-color:rgba(46,160,67,.4);color:#2ea043}
+.db-chip.warn{background:rgba(210,153,34,.16);border-color:rgba(210,153,34,.45);color:#b07d12}
+.db-chip.hi{background:rgba(229,83,75,.14);border-color:rgba(229,83,75,.4);color:#d93f38}
+.db-chip.tag{background:var(--accent-weak);border-color:transparent;color:var(--accent)}
+.db-rl{display:inline-flex;align-items:center;gap:4px;margin-top:2px;padding:3px 8px;border-radius:8px;
+  font-size:11px;font-weight:600;background:var(--accent-weak);color:var(--accent);width:fit-content}
+
+/* C3.15 · Blok Query Dinamis Inline (/query) */
+.b-query{margin:10px 0;padding:10px 12px;border-radius:12px;border:1px solid var(--border);
+  background:var(--sunken);position:relative}
+.qry-hd{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.qry-lbl{font-weight:700;font-size:13px;color:var(--text)}
+.qry-pill{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--accent-weak);color:var(--accent);font-weight:600}
+.qry-acts{margin-left:auto;display:flex;gap:4px}
+.qry-list{display:flex;flex-direction:column;gap:4px}
+.qry-item{display:flex;align-items:center;gap:8px;width:100%;padding:7px 9px;border-radius:9px;
+  border:1px solid var(--border);background:var(--surface);color:var(--text);text-align:left;cursor:pointer}
+.qry-item:hover{border-color:var(--accent)}
+.qry-ico{font-size:13px;flex:none}
+.qry-main{display:flex;flex-direction:column;min-width:0;gap:1px}
+.qry-t{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qry-s{font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qry-empty,.qry-more{font-size:12px;color:var(--muted);padding:4px 2px}
+.qry-ed{margin-top:8px;padding-top:8px;border-top:1px dashed var(--border)}
+.qry-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px}
+.qry-grid .in{height:34px;font-size:12.5px}
+
+/* C3.16 · Panel Progres & Rollup Relasi */
+.rl-prog{margin:6px 0 8px;display:flex;flex-direction:column;gap:4px}
+.rl-prog-top{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.rl-prog-top b{color:var(--text)}
+.rl-bar{height:7px;border-radius:999px;background:var(--sunken);overflow:hidden;border:1px solid var(--border)}
+.rl-bar i{display:block;height:100%;background:var(--accent);border-radius:999px;transition:width .25s ease}
+.rl-nums{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.rl-chip{font-size:11.5px;padding:3px 8px;border-radius:8px;background:var(--sunken);
+  border:1px solid var(--border);color:var(--text)}
+
+
 
 
 

@@ -2,8 +2,8 @@
    Keduanya didefinisikan di sini karena dipakai dua layar: editor dan
    "Properties" (lihat views/props.js). */
 
-import { html } from './html-util.js?v=20261213052358';
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213052358';
+import { html } from './html-util.js?v=20261213060504';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213060504';
 
 /* Contoh nilai properti (saran visual) — diterjemahkan terpisah dari
    kamus global karena maknanya tunggal (mis. jenis "Catatan" = Note,
@@ -48,6 +48,8 @@ export const KET_PROP = {
   tanggal: { nama: 'Tanggal', lebar: 120 },
   tenggat: { nama: 'Tenggat', lebar: 120 },
   alias: { nama: 'Alias', lebar: 140 },
+  proyek: { nama: 'Proyek', lebar: 140 },
+  relasi: { nama: 'Relasi', lebar: 160 },
 };
 
 export function namaProp(k) {

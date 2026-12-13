@@ -4,16 +4,16 @@
      langsung ke state.notes + tombol Buka), & Label Grup.
    - Panah penghubung Bézier berlabel antar kartu, banyak papan kanvas, & Ekspor SVG offline. */
 
-import { state } from '../core/store.js?v=20261213052358';
-import { flush } from '../core/autosave.js?v=20261213052358';
-import { esc } from '../core/dom.js?v=20261213052358';
-import { toast } from '../core/toast.js?v=20261213052358';
-import { t as tr } from '../core/i18n.js?v=20261213052358';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261213052358';
-import { terlihat } from './kunci.js?v=20261213052358';
-import { excerptOf } from './note-model.js?v=20261213052358';
-import { openNote } from './model.js?v=20261213052358';
-import { inputSheet } from './sheet.js?v=20261213052358';
+import { state } from '../core/store.js?v=20261213060504';
+import { flush } from '../core/autosave.js?v=20261213060504';
+import { esc } from '../core/dom.js?v=20261213060504';
+import { toast } from '../core/toast.js?v=20261213060504';
+import { t as tr } from '../core/i18n.js?v=20261213060504';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261213060504';
+import { terlihat } from './kunci.js?v=20261213060504';
+import { excerptOf } from './note-model.js?v=20261213060504';
+import { openNote } from './model.js?v=20261213060504';
+import { inputSheet } from './sheet.js?v=20261213060504';
 
 const KEY_KANVAS = 'hara.v1.kanvas';
 

@@ -3,8 +3,8 @@
    Hanya blok dasar; command lanjutan sengaja tidak dimasukkan.
    Bisa difilter dengan mengetik, dipilih lewat sentuh maupun papan ketik. */
 
-import { esc } from '../../core/dom.js?v=20261213052358';
-import { t as tr } from '../../core/i18n.js?v=20261213052358';
+import { esc } from '../../core/dom.js?v=20261213060504';
+import { t as tr } from '../../core/i18n.js?v=20261213060504';
 
 /* [ikon, nama, pintasan markdown, aksi, kata kunci pencarian] */
 export const SLASH = [
@@ -28,6 +28,7 @@ export const SLASH = [
   ['i-graph',  'Grafik & chart',   '/chart',  'chart',    'grafik chart batang garis donat pie progress data'],
   ['i-graph',  'Diagram dari teks','/diagram','diagram',  'diagram alur flowchart mindmap timeline sequence mermaid'],
   ['i-table',  'Multi-kolom',      '/columns','columns',  'kolom columns tata letak layout berdampingan 2 3'],
+  ['i-filter', 'Query dinamis',    '/query',  'query',    'query saring daftar dinamis database live filter tag tugas'],
   ['i-link2',  'Kartu tautan',     '',        'bookmark', 'bookmark kartu tautan link url web'],
   ['i-clip',   'Lampiran berkas',  '',        'file',     'lampiran berkas file pdf dokumen attachment'],
   /* aksi cepat tambahan (B13) — bukan blok, tapi jalan pintas yang

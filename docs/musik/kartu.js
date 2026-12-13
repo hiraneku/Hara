@@ -2,13 +2,13 @@
    terakhir yang diputar dengan sampulnya. Ketuk badan kartu → layar Musik;
    tombol putar → lanjut/jeda lagu itu. */
 
-import { esc } from '../core/dom.js?v=20261213052358';
-import { t as tr } from '../core/i18n.js?v=20261213052358';
-import * as M from './mesin.js?v=20261213052358';
-import * as S from './simpan.js?v=20261213052358';
-import { formatWaktu, laguTerakhir } from './logika.js?v=20261213052358';
-import { ikon } from './ikon.js?v=20261213052358';
-import { pustakaPerangkatTersedia } from './perangkat.js?v=20261213052358';
+import { esc } from '../core/dom.js?v=20261213060504';
+import { t as tr } from '../core/i18n.js?v=20261213060504';
+import * as M from './mesin.js?v=20261213060504';
+import * as S from './simpan.js?v=20261213060504';
+import { formatWaktu, laguTerakhir } from './logika.js?v=20261213060504';
+import { ikon } from './ikon.js?v=20261213060504';
+import { pustakaPerangkatTersedia } from './perangkat.js?v=20261213060504';
 
 /* Lagu yang ditampilkan: yang terakhir diputar, atau yang terakhir diimpor. */
 function laguKartu() {

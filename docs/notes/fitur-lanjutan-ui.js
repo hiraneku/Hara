@@ -8,28 +8,29 @@
  * - Pindah Ruang / Folder & Riwayat Versi Lokal Catatan
  */
 
-import { state, save } from '../core/store.js?v=20261213052358';
-import { go, cur } from '../core/router.js?v=20261213052358';
-import { flush } from '../core/autosave.js?v=20261213052358';
-import { toast } from '../core/toast.js?v=20261213052358';
-import { stamp } from '../core/dom.js?v=20261213052358';
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213052358';
-import { bacaKeras, hentikanBaca, mulaiDikte, tersediaDikte } from '../core/suara.js?v=20261213052358';
+import { state, save } from '../core/store.js?v=20261213060504';
+import { go, cur } from '../core/router.js?v=20261213060504';
+import { flush } from '../core/autosave.js?v=20261213060504';
+import { toast } from '../core/toast.js?v=20261213060504';
+import { stamp } from '../core/dom.js?v=20261213060504';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213060504';
+import { bacaKeras, hentikanBaca, mulaiDikte, tersediaDikte } from '../core/suara.js?v=20261213060504';
 export { hentikanBaca };
-import { buatCadanganTerenkripsi, bukaCadanganTerenkripsi, adalahCadanganTerenkripsi, MIN_FRASA } from '../core/enkripsi.js?v=20261213052358';
-import { makeNote, makeBlock, plainText, touch } from './note-model.js?v=20261213052358';
-import { openNote } from './model.js?v=20261213052358';
-import { waktuTenggat } from './pengingat.js?v=20261213052358';
-import { terlihat } from './kunci.js?v=20261213052358';
-import { cadanganJson, siapImporJson, terapkanImporJson, unduh, namaHariIni } from './data-io.js?v=20261213052358';
-import { openPop, closeAll } from './menus/pop.js?v=20261213052358';
+import { buatCadanganTerenkripsi, bukaCadanganTerenkripsi, adalahCadanganTerenkripsi, MIN_FRASA } from '../core/enkripsi.js?v=20261213060504';
+import { makeNote, makeBlock, plainText, touch } from './note-model.js?v=20261213060504';
+import { openNote } from './model.js?v=20261213060504';
+import { waktuTenggat } from './pengingat.js?v=20261213060504';
+import { terlihat } from './kunci.js?v=20261213060504';
+import { hitungRollupCatatan } from './relasi-rollup.js?v=20261213060504';
+import { cadanganJson, siapImporJson, terapkanImporJson, unduh, namaHariIni } from './data-io.js?v=20261213060504';
+import { openPop, closeAll } from './menus/pop.js?v=20261213060504';
 import { htmlKanban, htmlKalender, pindahKeKolom, ubahPropCatatanInline, buatCatatanDiKolom,
-         geserKalender, pilihHariKalender, setKelompok, setKalenderKunci } from './papan.js?v=20261213052358';
-import { inputSheet } from './sheet.js?v=20261213052358';
+         geserKalender, pilihHariKalender, setKelompok, setKalenderKunci } from './papan.js?v=20261213060504';
+import { inputSheet } from './sheet.js?v=20261213060504';
 import {
   daftarRuang, jalurRuang, tambahRuang, pindahkanCatatanKeRuang,
   ambilVersiCatatan, pulihkanVersiCatatan, bandingVersiDenganSekarang,
-} from './ruang.js?v=20261213052358';
+} from './ruang.js?v=20261213060504';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KODE_BAHASA = { id: 'id-ID', en: 'en-US', ja: 'ja-JP' };
@@ -162,10 +163,48 @@ export function jadikanBarisTenggatTugas() {
 
 let _modeDb = 'tabel';
 
+function chipWarnaProp(k, v) {
+  const vl = String(v || '').toLowerCase();
+  let cls = 'db-chip';
+  if (/selesai|done|lunas|rendah/.test(vl)) cls += ' ok';
+  else if (/sedang|proses|progress|menengah/.test(vl)) cls += ' warn';
+  else if (/tinggi|urgent|penting|batal|terlambat/.test(vl)) cls += ' hi';
+  return `<span class="${cls}"><b>${esc(k)}</b>: ${esc(v)}</span>`;
+}
+
+function lencanaRollupDb(n) {
+  const r = hitungRollupCatatan(n, state.notes || []);
+  if (!r.punyaRelasi) return '';
+  const parts = [];
+  if (r.tugas.total > 0) parts.push(`${r.tugas.persen}% (${r.tugas.selesai}/${r.tugas.total})`);
+  if (r.numerik[0]) parts.push(`${r.numerik[0].kunci}: ${r.numerik[0].tampilan}`);
+  if (!parts.length) parts.push(`${r.terkait.length} ${tr('relasi')}`);
+  return `<span class="db-rl">📊 ${esc(parts.join(' · '))}</span>`;
+}
+
+function htmlGaleri(aktif) {
+  return `<div class="fl-galeri">${aktif.map(n => {
+    const cuplikan = plainText(n).slice(0, 120);
+    const props = (n.props || []).filter(p => p && p.k && p.v).slice(0, 4);
+    const tags = (n.tags || []).slice(0, 3);
+    const rl = lencanaRollupDb(n);
+    return `<div class="fl-gcard" role="button" tabindex="0" data-buka="${esc(n.id)}">
+      <div class="fl-gt">${esc(n.title || tr('Tanpa judul'))}</div>
+      ${cuplikan ? `<div class="fl-gp">${esc(cuplikan)}</div>` : ''}
+      <div class="fl-gchips">
+        ${props.map(p => chipWarnaProp(p.k, p.v)).join('')}
+        ${tags.map(tg => `<span class="db-chip tag">#${esc(tg)}</span>`).join('')}
+      </div>
+      ${rl}
+    </div>`;
+  }).join('')}</div>`;
+}
+
 export function bukaTabelProperti(modeAwal = '') {
   if (modeAwal) _modeDb = modeAwal;
   const aktif = state.notes.filter(n => !n.deletedAt && !n.archived && terlihat(n) && Array.isArray(n.props) && n.props.length);
   const kolom = [...new Set(aktif.flatMap(n => n.props.map(p => p.k)).filter(Boolean))];
+  const adaRollup = aktif.some(n => hitungRollupCatatan(n, state.notes || []).punyaRelasi);
 
   const baris = aktif.map(n => `<tr>
     <td style="padding:7px 8px;border-bottom:1px solid var(--border)"><a href="#" data-buka="${esc(n.id)}" style="color:var(--accent);font-weight:500">${esc(n.title || tr('Tanpa judul'))}</a></td>
@@ -177,6 +216,7 @@ export function bukaTabelProperti(modeAwal = '') {
         <input type="text" class="prop-inline-in" data-prop-inline-id="${esc(n.id)}" data-prop-inline-k="${esc(k)}" value="${esc(val)}" aria-label="${esc(k)}">
       </td>`;
     }).join('')}
+    ${adaRollup ? `<td style="padding:4px 6px;border-bottom:1px solid var(--border)">${lencanaRollupDb(n) || '—'}</td>` : ''}
   </tr>`).join('');
 
   const tombolMode = (mode, label) =>
@@ -185,18 +225,20 @@ export function bukaTabelProperti(modeAwal = '') {
   let isi;
   if (aktif.length === 0) isi = `<p style="font-size:12.5px;color:var(--muted)">${tr('Belum ada catatan dengan properti.')}</p>`;
   else if (_modeDb === 'kanban') isi = htmlKanban(aktif);
+  else if (_modeDb === 'galeri') isi = htmlGaleri(aktif);
   else if (_modeDb === 'kalender') isi = htmlKalender(aktif);
   else isi = `<div style="overflow-x:auto"><table style="width:100%;font-size:12.5px;border-collapse:collapse">
-      <thead><tr><th style="text-align:left;padding:6px 8px;border-bottom:1.5px solid var(--border-strong)">${tr('Catatan')}</th>${kolom.map(k => `<th style="text-align:left;padding:6px 8px;border-bottom:1.5px solid var(--border-strong)">${esc(k)}</th>`).join('')}</tr></thead>
+      <thead><tr><th style="text-align:left;padding:6px 8px;border-bottom:1.5px solid var(--border-strong)">${tr('Catatan')}</th>${kolom.map(k => `<th style="text-align:left;padding:6px 8px;border-bottom:1.5px solid var(--border-strong)">${esc(k)}</th>`).join('')}${adaRollup ? `<th style="text-align:left;padding:6px 8px;border-bottom:1.5px solid var(--border-strong)">${tr('Rollup')}</th>` : ''}</tr></thead>
       <tbody>${baris}</tbody></table></div>`;
 
   openPop(`
-    <div class="rn-modal-box" style="max-width:760px;max-height:82vh;overflow:auto">
+    <div class="rn-modal-box" style="max-width:780px;max-height:82vh;overflow:auto">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
         <h3 class="rn-modal-title">${tr('Tabel properti')}</h3>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           ${tombolMode('tabel', tr('Tabel'))}
           ${tombolMode('kanban', 'Kanban')}
+          ${tombolMode('galeri', tr('Galeri'))}
           ${tombolMode('kalender', tr('Kalender'))}
           <button type="button" class="iconbtn" data-pop-close style="width:28px;height:28px"><svg class="ico"><use href="#i-x"/></svg></button>
         </div>
@@ -492,4 +534,4 @@ export async function bukaPanelVersiCatatan(anchor) {
 /* ───────── K30 · sumber pencarian lintas modul (dipakai palette) ───────── */
 
 /* sumberTugasTerbuka di-re-export dari tugas-sumber.js (ringan untuk palette) */
-export { sumberTugasTerbuka } from './tugas-sumber.js?v=20261213052358';
+export { sumberTugasTerbuka } from './tugas-sumber.js?v=20261213060504';

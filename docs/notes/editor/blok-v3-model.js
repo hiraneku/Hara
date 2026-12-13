@@ -1,10 +1,11 @@
 /* Helper model untuk 4 blok Catatan V3 (calc, chart, diagram, columns):
    Menjaga docs/notes/note-model.js tetap ramping (< 1000 LOC) & modular. */
 
-import { renderHtmlBlokCalc, evaluasiDokumenCalc } from './blok-calc.js?v=20261213052358';
-import { renderHtmlBlokChart } from './blok-chart.js?v=20261213052358';
-import { renderHtmlBlokDiagram } from './blok-diagram.js?v=20261213052358';
-import { renderHtmlBlokKolom, normalRasioKolom } from './blok-kolom.js?v=20261213052358';
+import { renderHtmlBlokCalc, evaluasiDokumenCalc } from './blok-calc.js?v=20261213060504';
+import { renderHtmlBlokChart } from './blok-chart.js?v=20261213060504';
+import { renderHtmlBlokDiagram } from './blok-diagram.js?v=20261213060504';
+import { renderHtmlBlokKolom, normalRasioKolom } from './blok-kolom.js?v=20261213060504';
+import { renderHtmlBlokQuery, normalMetaQuery } from './blok-query.js?v=20261213060504';
 
 const escAttr = s => String(s ?? '').replace(/"/g, '&quot;');
 const stripHtml = s => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -19,6 +20,7 @@ export function plainTextBlokV3(b) {
   if (b.type === 'chart') return [m.judul, m.data].filter(Boolean).join('\n');
   if (b.type === 'diagram') return String(m.kode || '');
   if (b.type === 'columns') return (Array.isArray(m.kolom) ? m.kolom : []).map(stripHtml).filter(Boolean).join(' ');
+  if (b.type === 'query') return [m.judul, m.tag ? '#' + m.tag : '', m.propK ? `${m.propK}=${m.propV || ''}` : ''].filter(Boolean).join(' ');
   return null;
 }
 
@@ -43,6 +45,11 @@ export function blockV3ToHtml(b, { bid, ref, bgAttr, pegangan }) {
     const rasio = normalRasioKolom(m.rasio);
     const kolom = Array.isArray(m.kolom) ? m.kolom : ['', ''];
     return `<div class="b-cols" contenteditable="false" data-kol-rasio="${escAttr(rasio)}"${bid}${ref}${bgAttr}>${renderHtmlBlokKolom({ rasio, kolom })}${pegangan}</div>`;
+  }
+  if (b.type === 'query') {
+    const q = normalMetaQuery(m);
+    const enc = escAttr(JSON.stringify(q));
+    return `<div class="b-query" contenteditable="false" data-qry="${enc}"${bid}${ref}${bgAttr}>${renderHtmlBlokQuery(q)}${pegangan}</div>`;
   }
   return null;
 }
@@ -71,6 +78,14 @@ export function bacaMetaBlokV3(type, el, meta) {
     meta.rasio = normalRasioKolom(el.getAttribute('data-kol-rasio'));
     const cells = el.querySelectorAll ? Array.from(el.querySelectorAll('.kol-cell')) : [];
     meta.kolom = cells.map(c => c.innerHTML || '');
+    return true;
+  }
+  if (type === 'query') {
+    let base = {};
+    try { base = JSON.parse(el.getAttribute('data-qry') || '{}'); } catch {}
+    const fields = el.querySelectorAll ? Array.from(el.querySelectorAll('[data-qf]')) : [];
+    for (const f of fields) base[f.getAttribute('data-qf')] = f.value;
+    Object.assign(meta, normalMetaQuery(base));
     return true;
   }
   return false;

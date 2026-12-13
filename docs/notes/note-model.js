@@ -28,19 +28,19 @@
    reference, undo per-blok, dan sinkronisasi nanti bisa diandalkan. */
 
 /* ── jenis blok yang dikenal ── */
-import { t as tr } from '../core/i18n.js?v=20261213052358';
-import { ukuranTerbaca } from '../core/blobs.js?v=20261213052358';
-import { hitungTabel, lolosSaring, ambilKeadaanTabel, adalahRumus } from './tabel-rumus.js?v=20261213052358';
-import { adalahPdf } from './pdf/logika.js?v=20261213052358';
-import { tautanAman } from './url-aman.js?v=20261213052358';
-import { bersihKutipan, escHtml } from './tautan-murni.js?v=20261213052358';
-import { bersihkanHtmlBlok, PERLU_SARING } from './html-aman.js?v=20261213052358';
-import { plainTextBlokV3, blockV3ToHtml, bacaMetaBlokV3 } from './editor/blok-v3-model.js?v=20261213052358';
+import { t as tr } from '../core/i18n.js?v=20261213060504';
+import { ukuranTerbaca } from '../core/blobs.js?v=20261213060504';
+import { hitungTabel, lolosSaring, ambilKeadaanTabel, adalahRumus, ringkasanKolomTabel } from './tabel-rumus.js?v=20261213060504';
+import { adalahPdf } from './pdf/logika.js?v=20261213060504';
+import { tautanAman } from './url-aman.js?v=20261213060504';
+import { bersihKutipan, escHtml } from './tautan-murni.js?v=20261213060504';
+import { bersihkanHtmlBlok, PERLU_SARING } from './html-aman.js?v=20261213060504';
+import { plainTextBlokV3, blockV3ToHtml, bacaMetaBlokV3 } from './editor/blok-v3-model.js?v=20261213060504';
 
 export const BLOCK_TYPES = [
   'paragraph', 'heading', 'bullet', 'ordered-list', 'todo', 'quote', 'code',
   'divider', 'image', 'callout', 'toggle', 'table', 'audio', 'math', 'bookmark', 'file',
-  'calc', 'chart', 'diagram', 'columns',
+  'calc', 'chart', 'diagram', 'columns', 'query',
 ];
 
 /* Pemetaan jenis blok <-> kelas CSS yang dipakai editor saat ini. */
@@ -49,7 +49,7 @@ const TYPE_TO_CLASS = {
   quote: 'b-quote', code: 'b-code', divider: 'b-div', image: 'b-img',
   callout: 'b-cal', toggle: 'b-toggle', table: 'b-table', audio: 'b-audio',
   math: 'b-math', bookmark: 'b-bmk', file: 'b-file',
-  calc: 'b-calc', chart: 'b-chart', diagram: 'b-diagram', columns: 'b-cols',
+  calc: 'b-calc', chart: 'b-chart', diagram: 'b-diagram', columns: 'b-cols', query: 'b-query',
 };
 
 const CLASS_TO_TYPE = {
@@ -57,7 +57,7 @@ const CLASS_TO_TYPE = {
   'b-li': 'bullet', 'b-ol': 'ordered-list', 'b-todo': 'todo', 'b-quote': 'quote',
   'b-code': 'code', 'b-div': 'divider', 'b-img': 'image', 'b-cal': 'callout',
   'b-toggle': 'toggle', 'b-table': 'table', 'b-audio': 'audio', 'b-math': 'math',
-  'b-bmk': 'bookmark', 'b-calc': 'calc', 'b-chart': 'chart', 'b-diagram': 'diagram', 'b-cols': 'columns',
+  'b-bmk': 'bookmark', 'b-calc': 'calc', 'b-chart': 'chart', 'b-diagram': 'diagram', 'b-cols': 'columns', 'b-query': 'query',
   'b-file': 'file',
 };
 
@@ -478,6 +478,14 @@ function blockToHtmlMentah(b) {
       `<div class="tbl-scroll"><table>` +
       `<thead><tr>${head.map(c => `<th contenteditable="true">${escCell(c)}</th>`).join('')}</tr></thead>` +
       `<tbody>${body.map((r, i) => `<tr${lolos[i] === false ? ' hidden' : ''}>${head.map((_, idx) => `<td contenteditable="true"${hasilSel(i + 1, idx)}>${escCell(r[idx])}</td>`).join('')}</tr>`).join('')}</tbody>` +
+      (() => {
+        const ring = ringkasanKolomTabel(rawRows);
+        if (!ring.some(Boolean)) return '';
+        return `<tfoot class="tbl-foot"><tr>${head.map((_, idx) => {
+          const r = ring[idx];
+          return r ? `<td title="${escAttr(`AVG ${r.rata} · MIN ${r.min} · MAX ${r.max}`)}">∑ ${escCell(r.jumlah)}</td>` : '<td></td>';
+        }).join('')}</tr></tfoot>`;
+      })() +
       `</table></div>${pegangan()}</div>`;
   }
 
@@ -656,7 +664,7 @@ export function elToBlock(el) {
     meta.open = el.getAttribute('data-open') !== '0';
     content = isi ? isi.innerHTML || '' : '';
   } else if (type === 'table') {
-    const trs = el.querySelectorAll ? Array.from(el.querySelectorAll('tr')) : [];
+    const trs = el.querySelectorAll ? Array.from(el.querySelectorAll('thead tr, tbody tr')) : [];
     meta.rows = trs.map(row =>
       Array.from(row.querySelectorAll('th,td')).map(c => (c.textContent || '').trim())
     );

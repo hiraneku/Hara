@@ -12,14 +12,15 @@
    aman: teks di dalam <span class="wl">/…tg…> tidak pernah dianggap
    mention, dan pembungkusan mention memakai simpul teks asli. */
 
-import { state, save } from '../core/store.js?v=20261213052358';
-import { cur } from '../core/router.js?v=20261213052358';
-import { touch, plainText } from './note-model.js?v=20261213052358';
-import { terlihat } from './kunci.js?v=20261213052358';
-import { t as tr } from '../core/i18n.js?v=20261213052358';
-import { rujukanCatatan, catatanYatim } from './transklusi.js?v=20261213052358';
-import { pisahTautan } from './wikilink.js?v=20261213052358';
-import { rekomendasiCatatanTerkait } from './ai-semantik.js?v=20261213052358';
+import { state, save } from '../core/store.js?v=20261213060504';
+import { cur } from '../core/router.js?v=20261213060504';
+import { touch, plainText } from './note-model.js?v=20261213060504';
+import { terlihat } from './kunci.js?v=20261213060504';
+import { t as tr } from '../core/i18n.js?v=20261213060504';
+import { rujukanCatatan, catatanYatim } from './transklusi.js?v=20261213060504';
+import { pisahTautan } from './wikilink.js?v=20261213060504';
+import { rekomendasiCatatanTerkait } from './ai-semantik.js?v=20261213060504';
+import { hitungRollupCatatan } from './relasi-rollup.js?v=20261213060504';
 
 const esc = s => String(s ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -517,13 +518,36 @@ export function panelTerkaitAi(n) {
   </section>`;
 }
 
+/* C3.16 · Panel Progres & Rollup Relasi (muncul otomatis jika ada relasi/proyek/induk) */
+export function panelRollup(n) {
+  const r = hitungRollupCatatan(n, state.notes || []);
+  if (!r.punyaRelasi) return '';
+  const progHtml = r.tugas.total > 0
+    ? `<div class="rl-prog">
+        <div class="rl-prog-top"><span>${tr('Progres tugas')}</span><b>${r.tugas.selesai}/${r.tugas.total} (${r.tugas.persen}%)</b></div>
+        <div class="rl-bar"><i style="width:${r.tugas.persen}%"></i></div>
+      </div>`
+    : '';
+  const numHtml = r.numerik.length
+    ? `<div class="rl-nums">${r.numerik.map(x => `<span class="rl-chip"><b>${esc(x.kunci)}</b>: ${esc(x.tampilan)}</span>`).join('')}</div>`
+    : '';
+  const listHtml = r.terkait.map(it => `<div class="bl" data-dm-buka="${esc(it.id)}" role="button" tabindex="0">
+      <div class="bl-t">${esc(it.judul)}<span class="cnt">${it.arah === 'anak' ? tr('anak') : tr('terkait')}</span></div>
+      ${it.total > 0 ? `<div class="bl-c">${tr('Tugas')}: ${it.selesai}/${it.total}</div>` : ''}
+    </div>`).join('');
+  return `<section class="panel" data-panel-rollup>
+    <div class="panel-h"><svg class="ico"><use href="#i-link2"/></svg>${tr('Rollup relasi')}<span class="n">${r.terkait.length}</span></div>
+    ${progHtml}${numHtml}${listHtml}
+  </section>`;
+}
+
 /* ── pemuat: render ke #dm (dipanggil tiap render & tiap selesai simpan) ── */
 export function muatPanels() {
   if (cur !== 'editor') return;
   const dm = document.querySelector('.dm');
   const n = state.notes.find(x => x.id === state.openId);
   if (!dm || !n) return;
-  dm.innerHTML = [panelTautan(n), panelBalik(n), panelTerkaitAi(n), panelRujukan(n), panelRujukanBlok(n), panelYatim(n), panelGraf(n)].join('');
+  dm.innerHTML = [panelRollup(n), panelTautan(n), panelBalik(n), panelTerkaitAi(n), panelRujukan(n), panelRujukanBlok(n), panelYatim(n), panelGraf(n)].filter(Boolean).join('');
 }
 
 /* ── bantu kecil ── */

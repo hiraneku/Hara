@@ -5,20 +5,26 @@
    - C3.8 /columns (Tata Letak Multi-Kolom Responsif)
    - C3.9 Klik tombol kutipan PDF tertaut halaman asal ([data-pdf-cit-blob]) */
 
-import { docEl, ensureCaret, caretEnd } from './caret.js?v=20261213052358';
-import { makeBlock, blockToHtml, elToBlock } from '../note-model.js?v=20261213052358';
-import { pastikanKolomAkhir } from './blocks.js?v=20261213052358';
-import { refresh } from './cleanup.js?v=20261213052358';
-import { snap } from './history.js?v=20261213052358';
-import { ambilBlob } from '../../core/blobs.js?v=20261213052358';
-import { toast } from '../../core/toast.js?v=20261213052358';
-import { esc } from '../../core/dom.js?v=20261213052358';
-import { t as tr } from '../../core/i18n.js?v=20261213052358';
-import { muatPenampilPdf } from '../lazy-loader.js?v=20261213052358';
-import { CONTOH_CALC, evaluasiDokumenCalc, renderIsiCalcHtml } from './blok-calc.js?v=20261213052358';
-import { CONTOH_CHART, TIPE_CHART, parseDataChart, dataChartDariTabel, renderSvgChart } from './blok-chart.js?v=20261213052358';
-import { TEMPLAT_DIAGRAM, TIPE_DIAGRAM, renderSvgDiagram } from './blok-diagram.js?v=20261213052358';
-import { RASIO_KOLOM, normalRasioKolom } from './blok-kolom.js?v=20261213052358';
+import { docEl, ensureCaret, caretEnd } from './caret.js?v=20261213060504';
+import { makeBlock, blockToHtml, elToBlock } from '../note-model.js?v=20261213060504';
+import { pastikanKolomAkhir } from './blocks.js?v=20261213060504';
+import { refresh } from './cleanup.js?v=20261213060504';
+import { snap } from './history.js?v=20261213060504';
+import { ambilBlob } from '../../core/blobs.js?v=20261213060504';
+import { toast } from '../../core/toast.js?v=20261213060504';
+import { esc } from '../../core/dom.js?v=20261213060504';
+import { t as tr } from '../../core/i18n.js?v=20261213060504';
+import { muatPenampilPdf } from '../lazy-loader.js?v=20261213060504';
+import { CONTOH_CALC, evaluasiDokumenCalc, renderIsiCalcHtml } from './blok-calc.js?v=20261213060504';
+import { CONTOH_CHART, TIPE_CHART, parseDataChart, dataChartDariTabel, renderSvgChart } from './blok-chart.js?v=20261213060504';
+import { TEMPLAT_DIAGRAM, TIPE_DIAGRAM, renderSvgDiagram } from './blok-diagram.js?v=20261213060504';
+import { RASIO_KOLOM, normalRasioKolom } from './blok-kolom.js?v=20261213060504';
+import { QUERY_BAWAAN, normalMetaQuery, renderHasilQueryHtml, daftarKonteksQuery } from './blok-query.js?v=20261213060504';
+import { state } from '../../core/store.js?v=20261213060504';
+import { terlihat } from '../kunci.js?v=20261213060504';
+import { daftarRuang, turunanRuang } from '../ruang.js?v=20261213060504';
+
+daftarKonteksQuery({ getState: () => state, terlihat, daftarRuang, turunanRuang });
 
 function sisipBlokV3(blk, setelahEl = null) {
   const d = docEl();
@@ -87,6 +93,15 @@ export function insertColumnsBlock(rasio = '50-50') {
   const rk = normalRasioKolom(rasio);
   const n = RASIO_KOLOM[rk].n;
   return sisipBlokV3(makeBlock({ type: 'columns', content: '', meta: { rasio: rk, kolom: Array(n).fill('') } }));
+}
+
+export function insertQueryBlock(meta = QUERY_BAWAAN) {
+  const el = sisipBlokV3(makeBlock({ type: 'query', content: '', meta: normalMetaQuery(meta) }));
+  if (el) {
+    const ed = el.querySelector('[data-qry-ed]');
+    if (ed) ed.hidden = false;
+  }
+  return el;
 }
 
 /** Sisipkan kartu kutipan PDF tertaut halaman asal (C3.9) ke catatan yang sedang terbuka. */
@@ -237,7 +252,45 @@ export function pasangEventBlokV3() {
       return;
     }
 
-    /* 6. C3.9 Klik chip kutipan PDF tertaut halaman asal */
+    /* 6. C3.15 Blok Query Dinamis (/query): Filter, Segarkan, & Klik Hasil */
+    const btnQryEd = e.target.closest?.('[data-qry-edit]');
+    if (btnQryEd) {
+      const box = btnQryEd.closest('.b-query');
+      const ed = box?.querySelector('[data-qry-ed]');
+      if (!box || !ed) return;
+      e.preventDefault();
+      ed.hidden = !ed.hidden;
+      btnQryEd.classList.toggle('on', !ed.hidden);
+      return;
+    }
+    const btnQryRef = e.target.closest?.('[data-qry-refresh]');
+    if (btnQryRef) {
+      const box = btnQryRef.closest('.b-query');
+      if (!box) return;
+      e.preventDefault();
+      let q = {};
+      try { q = JSON.parse(box.getAttribute('data-qry') || '{}'); } catch {}
+      const body = box.querySelector('[data-qry-body]');
+      if (body) body.innerHTML = renderHasilQueryHtml(q);
+      return;
+    }
+    const btnQryGo = e.target.closest?.('[data-qry-go]');
+    if (btnQryGo) {
+      e.preventDefault();
+      const noteId = btnQryGo.dataset.qryGo;
+      const bid = btnQryGo.dataset.qryBid || '';
+      import('../model.js?v=20261213060504').then(({ openNote }) => {
+        openNote(noteId);
+        if (bid) {
+          setTimeout(() => {
+            import('../lompat-tautan.js?v=20261213060504').then(({ lompatKe }) => lompatKe(noteId, bid)).catch(() => {});
+          }, 90);
+        }
+      });
+      return;
+    }
+
+    /* 7. C3.9 Klik chip kutipan PDF tertaut halaman asal */
     const cit = e.target.closest?.('[data-pdf-cit-blob]');
     if (cit) {
       e.preventDefault();
@@ -300,6 +353,27 @@ export function pasangEventBlokV3() {
       box.setAttribute('data-diag-kode', kode);
       const body = box.querySelector('[data-diag-body]');
       if (body) body.innerHTML = renderSvgDiagram(kode, tipe);
+      refresh();
+      return;
+    }
+    const qf = e.target.closest?.('[data-qf]');
+    if (qf) {
+      const box = qf.closest('.b-query');
+      if (!box) return;
+      const mentah = {};
+      box.querySelectorAll('[data-qf]').forEach(el => { mentah[el.getAttribute('data-qf')] = el.value; });
+      const q = normalMetaQuery(mentah);
+      box.setAttribute('data-qry', JSON.stringify(q));
+      const lbl = box.querySelector('[data-qry-lbl]');
+      if (lbl) lbl.textContent = '⚡ ' + (q.judul || (q.sumber === 'tugas' ? tr('Daftar Tugas Dinamis') : tr('Daftar Catatan Dinamis')));
+      const pill = box.querySelector('[data-qry-pill]');
+      if (pill) {
+        const ringkas = [q.tag ? `#${q.tag}` : '', q.propK ? `${q.propK}${q.propV ? '=' + q.propV : ''}` : ''].filter(Boolean).join(' · ');
+        pill.textContent = ringkas;
+        pill.hidden = !ringkas;
+      }
+      const body = box.querySelector('[data-qry-body]');
+      if (body) body.innerHTML = renderHasilQueryHtml(q);
       refresh();
     }
   });

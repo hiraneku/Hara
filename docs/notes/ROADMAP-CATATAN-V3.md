@@ -31,13 +31,13 @@ Dokumen ini mencatat seluruh **36 fitur & mesin (engine) generasi baru** untuk m
 
 ---
 
-## Bagian 3 — Mesin Database, Spreadsheet & Query Dinamis *(Direncanakan)*
+## Bagian 3 — Mesin Database, Spreadsheet & Query Dinamis *(Selesai)*
 
-| Kode | Fitur / Mesin | Ringkasan |
-|---|---|---|
-| **C3.14** | **Mesin Tabel → Spreadsheet & Database Mini V2** | Tipe kolom (Teks, Angka/Rupiah, Tanggal, Checkbox, Select Berwarna, Rating, Progress, Relasi), rumus `IF`/`ROUND`/`SUMIF`/`COUNTIF`/`CONCAT`/`DATEDIF`, *Summary Footer*, & Multi-View (Tabel/Kanban/Galeri/Kalender). |
-| **C3.15** | **Mesin Query Dinamis Inline (`/query`)** | Daftar catatan/tugas live berdasarkan kriteria visual (tag, ruang, properti, status, tenggat) tanpa menulis kode. |
-| **C3.16** | **Linked Properties & Rollup** | Properti relasi antar catatan dengan perhitungan otomatis *rollup* (mis. % tugas selesai pada catatan Proyek). |
+| Kode | Fitur / Mesin | Ringkasan | Status |
+|---|---|---|---|
+| **C3.14** | **Mesin Tabel → Spreadsheet & Database Mini V2** (`tabel-rumus.js`, `note-model.js`, `blok-modern.js`, `fitur-lanjutan-ui.js`) | Rumus `IF`/`ROUND`/`ABS`/`FLOOR`/`CEIL`/`SUMIF`/`COUNTIF`/`CONCAT`/`DATEDIF`, *Summary Footer* otomatis (`tfoot.tbl-foot`), chip warna properti, & Multi-View (**Tabel · Kanban · Galeri · Kalender**). | ✅ Selesai |
+| **C3.15** | **Mesin Query Dinamis Inline (`/query`)** (`editor/blok-query.js`) | Daftar catatan/tugas live berdasarkan kriteria visual (`#tag`, ruang, properti, status tugas, urutan, batas) tanpa menulis kode — menghormati privasi catatan terkunci. | ✅ Selesai |
+| **C3.16** | **Linked Properties & Rollup** (`relasi-rollup.js`, `panels.js`, `meta-ui.js`, `fitur-lanjutan-ui.js`) | Properti relasi (`proyek`/`relasi`/`induk`) antar catatan dengan perhitungan otomatis *rollup* progres `% tugas` & total properti numerik (Rp/angka) di panel bawah & database. | ✅ Selesai |
 
 ---
 

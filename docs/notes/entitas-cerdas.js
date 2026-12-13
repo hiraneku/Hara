@@ -7,18 +7,18 @@
    - URL https:// -> buka / salin
    - Kode resi & nomor referensi (INV-..., JNE/SPX/JNT/ID...) -> salin 1-ketuk */
 
-import { state } from '../core/store.js?v=20261213052358';
-import { esc } from '../core/dom.js?v=20261213052358';
-import { toast } from '../core/toast.js?v=20261213052358';
-import { t as tr } from '../core/i18n.js?v=20261213052358';
-import { plainText, makeBlock, blockToHtml } from './note-model.js?v=20261213052358';
-import { parseAngkaPintar, formatHasilCalc } from './editor/blok-calc.js?v=20261213052358';
-import { tautanAman } from './url-aman.js?v=20261213052358';
-import { openPop, closeAll, pop } from './menus/pop.js?v=20261213052358';
-import { docEl } from './editor/caret.js?v=20261213052358';
-import { snap } from './editor/history.js?v=20261213052358';
-import { refresh } from './editor/cleanup.js?v=20261213052358';
-import { pastikanKolomAkhir } from './editor/blocks.js?v=20261213052358';
+import { state } from '../core/store.js?v=20261213060504';
+import { esc } from '../core/dom.js?v=20261213060504';
+import { toast } from '../core/toast.js?v=20261213060504';
+import { t as tr } from '../core/i18n.js?v=20261213060504';
+import { plainText, makeBlock, blockToHtml } from './note-model.js?v=20261213060504';
+import { parseAngkaPintar, formatHasilCalc } from './editor/blok-calc.js?v=20261213060504';
+import { tautanAman } from './url-aman.js?v=20261213060504';
+import { openPop, closeAll, pop } from './menus/pop.js?v=20261213060504';
+import { docEl } from './editor/caret.js?v=20261213060504';
+import { snap } from './editor/history.js?v=20261213060504';
+import { refresh } from './editor/cleanup.js?v=20261213060504';
+import { pastikanKolomAkhir } from './editor/blocks.js?v=20261213060504';
 
 const BULAN_MAP = {
   jan: 1, januari: 1, january: 1,

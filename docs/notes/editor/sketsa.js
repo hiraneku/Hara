@@ -4,19 +4,19 @@
  * serta fallback SVG/Blob murni agar tetap berjalan mulus di lingkungan uji tanpa GPU canvas).
  */
 
-import { simpanBlob, ambilBlob } from '../../core/blobs.js?v=20261213052358';
-import { toast } from '../../core/toast.js?v=20261213052358';
-import { t as tr } from '../../core/i18n.js?v=20261213052358';
-import { ensureCaret, caretEnd } from './caret.js?v=20261213052358';
-import { makeBlock, blockToHtml } from '../note-model.js?v=20261213052358';
-import { refresh } from './cleanup.js?v=20261213052358';
-import { snap } from './history.js?v=20261213052358';
-import { pasangGambar } from './image.js?v=20261213052358';
-import { pastikanKolomAkhir } from './blocks.js?v=20261213052358';
-import { bacaGoresan, serialGoresan, hitObjek, KANVAS_BATAS, faktorGaya, lebarDenganTekanan } from './goresan.js?v=20261213052358';
-import { lapisanAwal, bisaDiedit, tambahLapisan, hapusLapisan, pindahLapisan, urutanGambar, urutanRender } from './lapisan.js?v=20261213052358';
-import { daftarPreset, simpanPresetKustom, hapusPresetKustom, MAKS_PRESET_KUSTOM } from './preset-pena.js?v=20261213052358';
-import { kenaliBentuk } from './bentuk.js?v=20261213052358';
+import { simpanBlob, ambilBlob } from '../../core/blobs.js?v=20261213060504';
+import { toast } from '../../core/toast.js?v=20261213060504';
+import { t as tr } from '../../core/i18n.js?v=20261213060504';
+import { ensureCaret, caretEnd } from './caret.js?v=20261213060504';
+import { makeBlock, blockToHtml } from '../note-model.js?v=20261213060504';
+import { refresh } from './cleanup.js?v=20261213060504';
+import { snap } from './history.js?v=20261213060504';
+import { pasangGambar } from './image.js?v=20261213060504';
+import { pastikanKolomAkhir } from './blocks.js?v=20261213060504';
+import { bacaGoresan, serialGoresan, hitObjek, KANVAS_BATAS, faktorGaya, lebarDenganTekanan } from './goresan.js?v=20261213060504';
+import { lapisanAwal, bisaDiedit, tambahLapisan, hapusLapisan, pindahLapisan, urutanGambar, urutanRender } from './lapisan.js?v=20261213060504';
+import { daftarPreset, simpanPresetKustom, hapusPresetKustom, MAKS_PRESET_KUSTOM } from './preset-pena.js?v=20261213060504';
+import { kenaliBentuk } from './bentuk.js?v=20261213060504';
 
 /* A4: berapa lama ujung dibiarkan diam sebelum coretan dikenali sebagai bentuk. */
 const JEDA_TAHAN_MS = 650;
@@ -32,7 +32,7 @@ import {
   LEBAR, TINGGI, ambilKonteks2D, buatIdBlob, svgDariJejak, eksporKanvasKeBlob,
   gambarSatuObjek, ukuranGambarBerkas, gambarKisiLatar, gambarSatuJejak,
   terapkanFilterPindai,
-} from './sketsa-kanvas.js?v=20261213052358';
+} from './sketsa-kanvas.js?v=20261213060504';
 export { terapkanFilterPindai };
 
 export async function sisipkanBlobSketsa(blob, figTarget = null, goresanSimpan = '') {
