@@ -5,17 +5,17 @@
    - F2.5: Coretan, Bentuk, & Sensor Privasi (Kuas, Panah, Kotak, Lingkaran, Mosaic, Blur)
    - F2.6: Bingkai Estetik (Polos, Polaroid + Caption, Feed 1:1/4:5/16:9/9:16, Latar Buram) */
 
-import { esc } from '../core/dom.js?v=20261213065736';
-import { t as tr } from '../core/i18n.js?v=20261213065736';
+import { esc } from '../core/dom.js?v=20261213071800';
+import { t as tr } from '../core/i18n.js?v=20261213071800';
 import {
   HSL_SALURAN, FONT_TEKS, BINGKAI_JENIS, GRADIEN_BINGKAI, KURVA_PRESET,
   GRADIEN_TEKS, TEMPLAT_TEKS, KALIBRASI_PRESET, BW_TONING_OPSI,
   bangunLutKurva, warnaDariHue, kurvaAdalahIdentitas,
-} from './logika.js?v=20261213065736';
+} from './logika.js?v=20261213071800';
 import {
   MESH_BINGKAI, OUTPAINT_MODE, adalahJenisMockup, muatDaftarFontKustom,
-} from './desain-pro.js?v=20261213065736';
-import { ikon } from './ikon.js?v=20261213065736';
+} from './desain-pro.js?v=20261213071800';
+import { ikon } from './ikon.js?v=20261213071800';
 
 const RATA_6_TEKS = [
   { id: 'kiri',     label: 'Kiri' },
@@ -493,7 +493,7 @@ export function renderPanelBingkai(resep) {
 
     <div class="${(mockupMode || b.mesh) ? 'ft-grid-slider-4' : 'ft-grid-slider-3'}">
       <label class="ft-mini-sl">
-        <span>${tr('Tebal')} <b data-ft-val-btebal>${b.tebal}%</b></span>
+        <span>${tr('Ketebalan')} <b data-ft-val-btebal>${b.tebal}%</b></span>
         <input class="ft-slider" type="range" data-ft-bingkai-sl="tebal" min="0" max="100" step="1" value="${b.tebal}">
       </label>
       <label class="ft-mini-sl">

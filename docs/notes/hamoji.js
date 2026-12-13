@@ -12,26 +12,26 @@
  *    - Pembaruan warna langsung (live update) ke stiker yang sedang dipilih di kanvas
  */
 
-import { state } from '../core/store.js?v=20261213065736';
-import { touch } from './note-model.js?v=20261213065736';
-import { saveSoon } from './editor/cleanup.js?v=20261213065736';
-import { openPop, closeAll } from './menus/pop.js?v=20261213065736';
-import { esc } from '../core/dom.js?v=20261213065736';
-import { toast } from '../core/toast.js?v=20261213065736';
-import { t as tr } from '../core/i18n.js?v=20261213065736';
-import { ensureCaret, sel, docEl } from './editor/caret.js?v=20261213065736';
-import { refresh } from './editor/cleanup.js?v=20261213065736';
-import { normalizeWarna } from './editor/warna.js?v=20261213065736';
-import { WARNA_UMUM } from './menus/warna.js?v=20261213065736';
-import { bukaStudioGambar } from './hamoji-gambar.js?v=20261213065736';
-import { pasangRodaHamoji as pasangRodaHamojiWidget } from './hamoji-roda.js?v=20261213065736';
-import { bacaGulir } from '../core/scroll.js?v=20261213065736';
+import { state } from '../core/store.js?v=20261213071800';
+import { touch } from './note-model.js?v=20261213071800';
+import { saveSoon } from './editor/cleanup.js?v=20261213071800';
+import { openPop, closeAll } from './menus/pop.js?v=20261213071800';
+import { esc } from '../core/dom.js?v=20261213071800';
+import { toast } from '../core/toast.js?v=20261213071800';
+import { t as tr } from '../core/i18n.js?v=20261213071800';
+import { ensureCaret, sel, docEl } from './editor/caret.js?v=20261213071800';
+import { refresh } from './editor/cleanup.js?v=20261213071800';
+import { normalizeWarna } from './editor/warna.js?v=20261213071800';
+import { WARNA_UMUM } from './menus/warna.js?v=20261213071800';
+import { bukaStudioGambar } from './hamoji-gambar.js?v=20261213071800';
+import { pasangRodaHamoji as pasangRodaHamojiWidget } from './hamoji-roda.js?v=20261213071800';
+import { bacaGulir } from '../core/scroll.js?v=20261213071800';
 
 const STORAGE_MODE_KEY = 'hara.hamoji.mode';
 import {
   muatCustomHamoji, setDaftarCustomHamoji,
   hitungJangkarStiker, ukurBlokEditor, selaraskanPosisiStiker,
-} from './hamoji-ringan.js?v=20261213065736';
+} from './hamoji-ringan.js?v=20261213071800';
 export { muatCustomHamoji, setDaftarCustomHamoji };
 const STORAGE_CUSTOM_KEY = 'hara.hamoji.custom';
 const STORAGE_COLOR_KEY = 'hara.hamoji.color';
@@ -39,7 +39,7 @@ const STORAGE_COLOR_KEY = 'hara.hamoji.color';
 import {
   HAMOJI_STICKER_SVGS, CUSTOM_MOJI_TEMPLATES, HAMOJI_CUSTOM_PRESETS,
   HAMOJI_LIBRARY, HAMOJI_CATEGORIES,
-} from './hamoji-data.js?v=20261213065736';
+} from './hamoji-data.js?v=20261213071800';
 export {
   HAMOJI_STICKER_SVGS, CUSTOM_MOJI_TEMPLATES, HAMOJI_CUSTOM_PRESETS,
   HAMOJI_LIBRARY, HAMOJI_CATEGORIES,

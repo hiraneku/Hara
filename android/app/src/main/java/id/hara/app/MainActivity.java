@@ -52,6 +52,7 @@ public class MainActivity extends BridgeActivity {
         }
         pasangPenanganTombolKembali();
         tanganiIntentShare(getIntent());
+        tanganiIntentAksiCepat(getIntent());
     }
 
     /* Tangani tombol Back fisik & gestur geser tepi Android (termasuk Android 13+ Predictive Back):
@@ -90,6 +91,23 @@ public class MainActivity extends BridgeActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         tanganiIntentShare(intent);
+        tanganiIntentAksiCepat(intent);
+    }
+
+    private void tanganiIntentAksiCepat(Intent intent) {
+        if (intent == null) return;
+        String aksi = intent.getStringExtra("hara_aksi");
+        if (aksi == null || aksi.trim().isEmpty()) return;
+        Bridge bridge = getBridge();
+        WebView webView = bridge == null ? null : bridge.getWebView();
+        if (webView == null) return;
+        String quoted = JSONObject.quote(aksi.trim());
+        webView.post(() -> webView.evaluateJavascript(
+            "(function(){try{var a=" + quoted + ";" +
+            "window.__haraPendingAksiCepat=a;" +
+            "window.dispatchEvent(new CustomEvent('hara:aksi-cepat',{detail:{aksi:a}}));}catch(e){}})()",
+            null
+        ));
     }
 
     private boolean harusSembunyikanMenuSistem() {

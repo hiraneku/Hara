@@ -9,13 +9,13 @@
 
    Aksi dijalankan lewat delegasi klik global di app.js (`data-note-act`)
    dan baca-plus.js / navigasi-fokus.js (`data-et` + `data-pop-baca`). */
-import { state } from '../../core/store.js?v=20261213065736';
-import { esc } from '../../core/dom.js?v=20261213065736';
-import { punyaKunci, terbukaSesi } from '../kunci.js?v=20261213065736';
-import { belajarAktif } from '../belajar-jembatan.js?v=20261213065736';
-import { namaRuangUntuk } from '../ruang.js?v=20261213065736';
-import { sheet } from '../sheet.js?v=20261213065736';
-import { t as tr } from '../../core/i18n.js?v=20261213065736';
+import { state } from '../../core/store.js?v=20261213071800';
+import { esc } from '../../core/dom.js?v=20261213071800';
+import { punyaKunci, terbukaSesi } from '../kunci.js?v=20261213071800';
+import { belajarAktif } from '../belajar-jembatan.js?v=20261213071800';
+import { namaRuangUntuk } from '../ruang.js?v=20261213071800';
+import { sheet } from '../sheet.js?v=20261213071800';
+import { t as tr } from '../../core/i18n.js?v=20261213071800';
 
 const item = (act, ikon, label, { danger = false, pressed = null } = {}) =>
   `<button type="button" class="pop-i nm-i${danger ? ' pop-danger' : ''}" data-note-act="${act}"` +
@@ -113,6 +113,10 @@ export function menuCatatan() {
       ${item('pomodoro', 'i-target', tr('Pomodoro & Deep Work Timer…'))}
       ${item('jurnal-cerdas', 'i-bulb', tr('Jurnal Cerdas: Mood & On This Day…'))}
       ${item('cloze-cornell', 'i-book', tr('Active Recall Cloze & Cornell Notes…'))}
+      ${item('pemindai-dok', 'i-img', tr('Pemindai Dokumen & Struk…'))}
+      ${item('cari-suara', 'i-mic', tr('Cari dalam Suara & Bab…'))}
+      ${item('soundtrack', 'i-music', tr('Soundtrack Catatan (Musik Hara)…'))}
+      ${item('impor-vault', 'i-arch', tr('Impor Obsidian (.zip) / Evernote…'))}
       ${item('tts', 'i-volume', tr('Baca keras (TTS)'))}
       ${item('dikte', 'i-mic', tr('Dikte suara (catatan baru)'))}
       ${item('pintar', 'i-bulb', tr('Ringkas catatan (lokal)'))}
@@ -127,6 +131,7 @@ export function menuCatatan() {
   const ekspor = `<section class="nm-sec">
     <div class="nm-sec-h">${esc(tr('Ekspor, riwayat & info'))}</div>
     <div class="nm-grp">
+      ${item('ekspor-pro', 'i-book', tr('Publikasi & Ekspor Pro (HTML/EPUB/DOCX)…'))}
       ${item('ekspor', 'i-dl', tr('Ekspor .md'))}
       ${item('kartu-gambar', 'i-img', tr('Kartu gambar & HTML…'))}
       ${item('cetak', 'i-print', tr('Cetak / PDF…'))}

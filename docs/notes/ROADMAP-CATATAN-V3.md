@@ -69,13 +69,13 @@ Dokumen ini mencatat seluruh **36 fitur & mesin (engine) generasi baru** untuk m
 
 ---
 
-## Bagian 6 — Media Pro, Pemindai Dokumen, Publikasi & Ekosistem *(Direncanakan)*
+## Bagian 6 — Media Pro, Pemindai Dokumen, Publikasi & Ekosistem *(Selesai)*
 
-| Kode | Fitur / Mesin | Ringkasan |
-|---|---|---|
-| **C3.31** | **Mesin Pemindai Dokumen Multi-Halaman & Struk Otomatis** | Foto 1–10 halaman → luruskan 4-sudut + pindai bersih (mesin Studio Foto) → PDF offline + OCR otomatis. |
-| **C3.32** | **Audio Bookmark, Bab Rekaman & Pencarian dalam Suara** | Penanda poin penting di waveform rekaman & klik transkrip langsung melompat ke detik audio. |
-| **C3.33** | **Mesin Publikasi & Ekspor Pro (HTML Mandiri, EPUB, DOCX, Kartu Kutipan)** | Ekspor blog HTML 1-berkas, e-book EPUB dari kumpulan catatan, & kartu kutipan estetik siap bagikan. |
-| **C3.34** | **Impor Obsidian Vault (`.zip`) & Evernote (`.enex`)** | Impor massal beserta `[[wikilink]]`, tag, folder, dan gambar lampiran. |
-| **C3.35** | **Soundtrack Catatan (Integrasi Catatan ↔ Musik Hara)** | Sematkan tombol pemutar mini playlist Musik Hara di kepala catatan untuk fokus belajar/menulis. |
-| **C3.36** | **Widget & Quick-Tile Android Tangkap Cepat** | Akses Tangkap Cepat langsung dari layar utama Android tanpa membuka penuh aplikasi. |
+| Kode | Fitur / Mesin | Ringkasan | Status |
+|---|---|---|---|
+| **C3.31** | **Mesin Pemindai Dokumen Multi-Halaman & Struk Otomatis** (`pemindai-dokumen.js`) | Foto 1–10 halaman → pra-olah pro (`praolah-pro.js`) → generator PDF offline murni (`%PDF-1.4`) + OCR & ekstraktor struk otomatis. | ✅ Selesai |
+| **C3.32** | **Audio Bookmark, Bab Rekaman & Pencarian dalam Suara** (`audio-bab.js`) | Cari kata di seluruh bookmark bab & transkrip memo suara vault (hormat privasi catatan terkunci) + klik langsung lompat ke detik audio. | ✅ Selesai |
+| **C3.33** | **Mesin Publikasi & Ekspor Pro (HTML Mandiri, EPUB, DOCX, Kartu Kutipan)** (`ekspor-pro.js`) | Blog HTML5 mandiri 1-berkas, E-Book EPUB 3 valid (1 atau banyak catatan), dokumen Word `.docx` (OOXML), & kartu kutipan SVG 4 tema. | ✅ Selesai |
+| **C3.34** | **Impor Obsidian Vault (`.zip`) & Evernote (`.enex`)** (`impor-vault.js`) | Impor massal `.zip` (YAML frontmatter, `[[wikilink]]`, `#tag`, subfolder → Ruang Hara) & `.enex` (ENML `<en-todo>` & tag) 100% offline. | ✅ Selesai |
+| **C3.35** | **Soundtrack Catatan (Integrasi Catatan ↔ Musik Hara)** (`soundtrack-catatan.js`) | Sematkan pemutar mini playlist/lagu Musik Hara langsung di bilah kepala catatan untuk fokus belajar & menulis. | ✅ Selesai |
+| **C3.36** | **Widget & Quick-Tile Android Tangkap Cepat** (`QuickCaptureTileService.java`, `QuickCaptureWidgetProvider.java`, `app.js`) | Akses Tangkap Cepat & Catatan Baru langsung dari Quick Settings Tile & Home Screen Widget Android + deep-link PWA (`?tangkap=1`). | ✅ Selesai |
