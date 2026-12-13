@@ -424,6 +424,11 @@ export function efekAwal() {
     fsRatakan: 0,           /* 0..100 (Low Frequency skin smoothing) */
     fsTekstur: 0,           /* -50..100 (High Frequency pore detail) */
     fsSeluruh: false,       /* false = area kulit, true = seluruh foto */
+    /* Fase 7B: AI Realistic Contact & Cast Shadow (F7.8) */
+    aiBayanganKuat: 0,      /* 0..100 */
+    aiBayanganSudut: 25,    /* -80..80 derajat */
+    aiBayanganPanjang: 45,  /* 10..100 */
+    aiBayanganLembut: 14,   /* 2..40 */
   };
 }
 
@@ -836,6 +841,7 @@ export function normalisasiBingkai(b) {
 
 export function normalisasiSatuLapisan(l, idx = 0) {
   const o = l && typeof l === 'object' ? l : {};
+  const tipe = o.tipe === 'penyesuaian' ? 'penyesuaian' : 'gambar';
   const blendValid = BLEND_MODES.some(b => b.id === o.blend) ? o.blend : 'source-over';
   const maskValid = ['tanpa', 'gradien-atas', 'gradien-bawah', 'gradien-kiri', 'gradien-kanan', 'radial', 'kuas'];
   const maskerJenis = maskValid.includes(o.maskerJenis) ? o.maskerJenis : 'tanpa';
@@ -845,9 +851,40 @@ export function normalisasiSatuLapisan(l, idx = 0) {
         .slice(0, 240)
         .map(p => [jepit(p[0], 0, 1), jepit(p[1], 0, 1), p[2] === 1 ? 1 : 0])
     : [];
+  const hex = (v, fb) => (/^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v) : fb);
+  const g = o.gaya && typeof o.gaya === 'object' ? o.gaya : {};
+  const gaya = {
+    strokeLebar: Math.round(jepit(g.strokeLebar ?? 0, 0, 40)),
+    strokeWarna: hex(g.strokeWarna, '#ffffff'),
+    shadowKuat: Math.round(jepit(g.shadowKuat ?? 0, 0, 100)),
+    shadowBlur: Math.round(jepit(g.shadowBlur ?? 14, 0, 60)),
+    shadowX: Math.round(jepit(g.shadowX ?? 6, -60, 60)),
+    shadowY: Math.round(jepit(g.shadowY ?? 10, -60, 60)),
+    shadowWarna: hex(g.shadowWarna, '#000000'),
+    glowKuat: Math.round(jepit(g.glowKuat ?? 0, 0, 100)),
+    glowRadius: Math.round(jepit(g.glowRadius ?? 16, 2, 50)),
+    glowWarna: hex(g.glowWarna, '#38bdf8'),
+  };
+  const warpMode = ['tanpa', 'perspektif', 'lengkung'].includes(o.warpMode) ? o.warpMode : 'tanpa';
+  const sudutDef = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }];
+  const warpSudut = Array.isArray(o.warpSudut) && o.warpSudut.length === 4
+    ? o.warpSudut.map((p, i) => ({ x: jepit(p?.x ?? sudutDef[i].x, -0.35, 1.35), y: jepit(p?.y ?? sudutDef[i].y, -0.35, 1.35) }))
+    : sudutDef;
+  const a = o.adj && typeof o.adj === 'object' ? o.adj : {};
+  const adjJenisValid = ['warna', 'bw', 'duotone', 'kurva-s', 'hangat-film', 'teal-orange', 'invert'];
+  const adj = {
+    jenis: adjJenisValid.includes(a.jenis) ? a.jenis : 'warna',
+    exposure: Math.round(jepit(a.exposure ?? 0, -100, 100)),
+    contrast: Math.round(jepit(a.contrast ?? 0, -100, 100)),
+    saturation: Math.round(jepit(a.saturation ?? 0, -100, 100)),
+    temperature: Math.round(jepit(a.temperature ?? 0, -100, 100)),
+    warnaA: hex(a.warnaA, '#1e1b4b'),
+    warnaB: hex(a.warnaB, '#fb7185'),
+  };
   return {
     id: typeof o.id === 'string' && o.id.trim() ? o.id.trim() : `lay_${idx}_${Date.now().toString(36)}`,
-    nama: String(o.nama || `Lapisan ${idx + 1}`).slice(0, 60),
+    tipe,
+    nama: String(o.nama || (tipe === 'penyesuaian' ? `Penyesuaian ${idx + 1}` : `Lapisan ${idx + 1}`)).slice(0, 60),
     dataUrl: typeof o.dataUrl === 'string' && o.dataUrl.startsWith('data:image/') ? o.dataUrl : '',
     x: jepit(o.x ?? 0.5, -0.5, 1.5),
     y: jepit(o.y ?? 0.5, -0.5, 1.5),
@@ -863,6 +900,12 @@ export function normalisasiSatuLapisan(l, idx = 0) {
     maskerHalus: Math.round(jepit(o.maskerHalus ?? 55, 5, 100)),
     maskerUkuran: Math.round(jepit(o.maskerUkuran ?? 16, 4, 40)),
     maskerTitik,
+    gaya,
+    warpMode,
+    warpSudut,
+    warpLengkung: Math.round(jepit(o.warpLengkung ?? 0, -100, 100)),
+    warpArah: o.warpArah === 'vertikal' ? 'vertikal' : 'horizontal',
+    adj,
   };
 }
 
@@ -871,7 +914,7 @@ export function normalisasiLapisan(arr) {
   return arr
     .slice(0, MAKS_LAPISAN)
     .map((l, i) => normalisasiSatuLapisan(l, i))
-    .filter(l => l.dataUrl);
+    .filter(l => l.dataUrl || l.tipe === 'penyesuaian');
 }
 
 export function buatLapisanOverlay(opsi = {}) {
@@ -879,8 +922,29 @@ export function buatLapisanOverlay(opsi = {}) {
   return normalisasiSatuLapisan({ ...opsi, id });
 }
 
+export function buatAdjustmentLayer(jenis = 'warna', opsi = {}) {
+  const namaMap = {
+    warna: 'Adj: Warna',
+    bw: 'Adj: Hitam-Putih',
+    duotone: 'Adj: Duotone',
+    'kurva-s': 'Adj: Kontras S',
+    'hangat-film': 'Adj: Hangat Film',
+    'teal-orange': 'Adj: Teal & Orange',
+    invert: 'Adj: Negatif',
+  };
+  const id = opsi.id || ('adj_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6));
+  return normalisasiSatuLapisan({
+    id,
+    tipe: 'penyesuaian',
+    nama: opsi.nama || namaMap[jenis] || 'Penyesuaian',
+    opasitas: opsi.opasitas ?? 100,
+    adj: { jenis, ...(opsi.adj || {}) },
+    ...opsi,
+  });
+}
+
 export function adaLapisanAktif(arr) {
-  return Array.isArray(arr) && arr.some(l => l && l.tampil && l.dataUrl && l.opasitas > 0);
+  return Array.isArray(arr) && arr.some(l => l && l.tampil && (l.dataUrl || l.tipe === 'penyesuaian') && l.opasitas > 0);
 }
 
 export function normalisasiSatuMasker(m, idx = 0) {
@@ -1144,6 +1208,10 @@ export function normalisasiEfek(e) {
   d.fsRatakan = Math.round(jepit(e.fsRatakan ?? 0, 0, 100));
   d.fsTekstur = Math.round(jepit(e.fsTekstur ?? 0, -50, 100));
   d.fsSeluruh = !!e.fsSeluruh;
+  d.aiBayanganKuat = Math.round(jepit(e.aiBayanganKuat ?? 0, 0, 100));
+  d.aiBayanganSudut = Math.round(jepit(e.aiBayanganSudut ?? 25, -80, 80));
+  d.aiBayanganPanjang = Math.round(jepit(e.aiBayanganPanjang ?? 45, 10, 100));
+  d.aiBayanganLembut = Math.round(jepit(e.aiBayanganLembut ?? 14, 2, 40));
   return d;
 }
 

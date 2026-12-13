@@ -3,15 +3,15 @@
    - F4.7: Kartu Watermark Preset Sekali Simpan (1-ketuk & Pola Miring Transparan)
    - F4.8: Modal Info Foto & EXIF (Kamera, Lensa, ISO, Shutter, Tanggal, + Status Bersih GPS) */
 
-import { esc } from '../core/dom.js?v=20261213014208';
-import { t as tr } from '../core/i18n.js?v=20261213014208';
+import { esc } from '../core/dom.js?v=20261213015910';
+import { t as tr } from '../core/i18n.js?v=20261213015910';
 import {
   LEAK_PRESET, FLARE_PRESET, CERMIN_MODE, GAYA_ARTISTIK, WARNA_COLOR_POP,
   SCAN_DOKUMEN_MODE, GRADIEN_BINGKAI, dimensiOutput,
-} from './logika.js?v=20261213014208';
-import { LANGIT_PRESET, AI_ILUSTRASI_OPSI } from './ai-kreatif.js?v=20261213014208';
-import { tutupDialogFoto } from './panel-ekspor.js?v=20261213014208';
-import { ikon } from './ikon.js?v=20261213014208';
+} from './logika.js?v=20261213015910';
+import { LANGIT_PRESET, AI_ILUSTRASI_OPSI } from './ai-kreatif.js?v=20261213015910';
+import { tutupDialogFoto } from './panel-ekspor.js?v=20261213015910';
+import { ikon } from './ikon.js?v=20261213015910';
 
 const WARNA_TANGGAL = ['#ff7b29', '#ef4444', '#facc15', '#ffffff'];
 const WARNA_WM = ['#ffffff', '#000000', '#facc15', '#93c5fd'];
@@ -232,7 +232,25 @@ export function renderPanelEfek(resep, ui) {
             <span>${tr('Koreksi tepi')} <b data-ft-val-aikor>${e.aiSubjekKoreksi > 0 ? `+${e.aiSubjekKoreksi}` : e.aiSubjekKoreksi}</b></span>
             <input class="ft-slider" type="range" data-ft-efek-sl="aiSubjekKoreksi" min="-6" max="6" step="1" value="${e.aiSubjekKoreksi}">
           </label>
-        </div>` : ''}` : ''}
+          ${['warna', 'gradien', 'bokeh'].includes(e.aiSubjekMode) ? `<label class="ft-mini-sl">
+            <span>${tr('Bayangan Realistis AI')} <b data-ft-val-aibay>${e.aiBayanganKuat || 0}%</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="aiBayanganKuat" min="0" max="100" step="1" value="${e.aiBayanganKuat || 0}">
+          </label>` : ''}
+        </div>
+        ${['warna', 'gradien', 'bokeh'].includes(e.aiSubjekMode) && (e.aiBayanganKuat || 0) > 0 ? `<div class="ft-grid-slider-3">
+          <label class="ft-mini-sl">
+            <span>${tr('Arah Cahaya')} <b data-ft-val-aibaysud>${(e.aiBayanganSudut ?? 25) > 0 ? '+' : ''}${e.aiBayanganSudut ?? 25}°</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="aiBayanganSudut" min="-80" max="80" step="1" value="${e.aiBayanganSudut ?? 25}">
+          </label>
+          <label class="ft-mini-sl">
+            <span>${tr('Panjang Bayangan')} <b data-ft-val-aibaypj>${e.aiBayanganPanjang ?? 45}%</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="aiBayanganPanjang" min="10" max="100" step="1" value="${e.aiBayanganPanjang ?? 45}">
+          </label>
+          <label class="ft-mini-sl">
+            <span>${tr('Kelembutan Bayangan')} <b data-ft-val-aibaylmb>${e.aiBayanganLembut ?? 14}</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="aiBayanganLembut" min="2" max="40" step="1" value="${e.aiBayanganLembut ?? 14}">
+          </label>
+        </div>` : ''}` : ''}` : ''}
         <div class="ft-strip-chip">
           <button type="button" class="ft-chip" data-ft-ai-upscale="2">${ikon('efek')} ${tr('Perbesar AI 2×')}</button>
           <button type="button" class="ft-chip" data-ft-ai-upscale="4">${ikon('efek')} ${tr('Perbesar AI 4×')}</button>

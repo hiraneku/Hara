@@ -7,15 +7,15 @@
    Templat isi (templat.js) tidak ikut menyimpan latar.
    Templat kustom buatan sendiri disimpan di localStorage (maks 8), seperti preset pena (A3). */
 
-import { state, save } from '../core/store.js?v=20261213014208';
+import { state, save } from '../core/store.js?v=20261213015910';
 import {
   touch, KERTAS_JENIS, KERTAS_POLA, KERTAS_SPASI, KERTAS_WARNA, KERTAS_MARGIN,
   kelasKertasNote, variabelKertasNote, sanitasiAturKertas,
-} from './note-model.js?v=20261213014208';
-import { openPop, closeAll } from './menus/pop.js?v=20261213014208';
-import { toast } from '../core/toast.js?v=20261213014208';
-import { esc } from '../core/dom.js?v=20261213014208';
-import { t as tr } from '../core/i18n.js?v=20261213014208';
+} from './note-model.js?v=20261213015910';
+import { openPop, closeAll } from './menus/pop.js?v=20261213015910';
+import { toast } from '../core/toast.js?v=20261213015910';
+import { esc } from '../core/dom.js?v=20261213015910';
+import { t as tr } from '../core/i18n.js?v=20261213015910';
 
 export const KUNCI_TEMPLAT_KERTAS = 'hara.kertas.v1';
 export const MAKS_TEMPLAT_KERTAS = 8;

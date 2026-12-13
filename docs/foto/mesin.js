@@ -15,39 +15,44 @@ import {
   bangunLutGabunganKurva, hslKeRgb, hitungGeometriBingkai, ekstrakPaletWarna,
   daftarSlotScrapbook, maskerPunyaEdit, adaEfekAktif, adaWatermarkAktif,
   adaKeystoneAktif, adaLensaAktif, jepit,
-} from './logika.js?v=20261213014208';
-import { semuaPreset } from './preset.js?v=20261213014208';
-import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261213014208';
+} from './logika.js?v=20261213015910';
+import { semuaPreset } from './preset.js?v=20261213015910';
+import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261213015910';
 import {
   hitungStatistikLab, terapkanMatchColorData, terapkanChromaKeyData,
   terapkanScanDokumenData, deteksiWarnaTepiHex, terapkanKeystoneKeKanvas,
-} from './alat-cerdas.js?v=20261213014208';
+} from './alat-cerdas.js?v=20261213015910';
 import {
   terapkanDehazeData, terapkanDenoiseBilateralData, terapkanSharpenProData,
   terapkanDistorsiLensaKeKanvas, terapkanDefringeData, terapkanOverlayClippingData,
   parseHexRgb, hitungBobotMaskerRentang, terapkanRetouchProData, terapkanLiquifyKeKanvas,
-} from './darkroom-pro.js?v=20261213014208';
+} from './darkroom-pro.js?v=20261213015910';
 import {
   adaMaskerLapisan, buatKanvasLapisanBermasker,
   adalahJenisMockup, gambarLatarMeshNoise, gambarMockupBingkai,
   gambarOutpaintFill, cariFontKustom,
-} from './desain-pro.js?v=20261213014208';
-import { gambarAnotasiModern } from './produksi-pro.js?v=20261213014208';
+} from './desain-pro.js?v=20261213015910';
+import { gambarAnotasiModern } from './produksi-pro.js?v=20261213015910';
 import {
   terapkanLatarAiSubjek, ambilBobotMaskerSubjek, gambarTeksDenganDepthSubjek,
-} from './ai-subjek.js?v=20261213014208';
-import { terapkanPotretAi } from './ai-wajah-objek.js?v=20261213014208';
+} from './ai-subjek.js?v=20261213015910';
+import { terapkanPotretAi } from './ai-wajah-objek.js?v=20261213015910';
 import {
   terapkanMagicEraserData, terapkanFotoMalamAi, terapkanRestorasiWajahAi,
-} from './ai-restorasi.js?v=20261213014208';
+} from './ai-restorasi.js?v=20261213015910';
 import {
   ambilBobotMaskerLangit, terapkanDepth3dAi, terapkanLangitAi,
   terapkanPewarnaBwAi, terapkanGayaIlustrasiAi,
-} from './ai-kreatif.js?v=20261213014208';
+} from './ai-kreatif.js?v=20261213015910';
 import {
   terapkanPointColorData, terapkanHalationData,
   terapkanGrainFilmOrganikData, terapkanFrequencySeparationData,
-} from './film-darkroom.js?v=20261213014208';
+} from './film-darkroom.js?v=20261213015910';
+import {
+  adaGayaLayerAktif, terapkanGayaLayerKeKanvas,
+  adaWarpLayerAktif, renderLayerTerwarp,
+  terapkanAdjustmentLayerData,
+} from './komposit-pro.js?v=20261213015910';
 
 export const MAKS_PREVIEW_SISI = 1440;
 export const MAKS_DRAFT_SISI = 640;
@@ -1682,13 +1687,24 @@ export function siapkanSemuaLapisan(daftarLapisan) {
 
 function gambarLapisanOverlay(kanvas, daftarLapisan, onAssetSiap) {
   if (!Array.isArray(daftarLapisan) || !daftarLapisan.length) return;
-  const ctx = kanvas.getContext('2d');
+  const ctx = kanvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return;
   const w = kanvas.width, h = kanvas.height;
   const basis = Math.min(w, h);
 
   for (const l of daftarLapisan) {
-    if (!l || !l.tampil || !l.dataUrl || l.opasitas <= 0) continue;
+    if (!l || !l.tampil || l.opasitas <= 0) continue;
+
+    /* F7.10 · Adjustment Layer non-destruktif di urutan tumpukan saat ini */
+    if (l.tipe === 'penyesuaian') {
+      let imgData;
+      try { imgData = ctx.getImageData(0, 0, w, h); } catch { continue; }
+      terapkanAdjustmentLayerData(imgData.data, w, h, l);
+      ctx.putImageData(imgData, 0, 0);
+      continue;
+    }
+
+    if (!l.dataUrl) continue;
     let img = cacheOverlayImg.get(l.dataUrl);
     if (!img) {
       img = new Image();
@@ -1703,16 +1719,33 @@ function gambarLapisanOverlay(kanvas, daftarLapisan, onAssetSiap) {
     const rasio = l.rasio || (iw / ih);
     const drawW = basis * l.skala;
     const drawH = drawW / Math.max(0.05, rasio);
-    const sumberGambar = adaMaskerLapisan(l)
+    let sumberGambar = adaMaskerLapisan(l)
       ? (buatKanvasLapisanBermasker(img, drawW, drawH, l) || img)
       : img;
+
+    /* F7.9 · Perspective 4-Sudut / Mesh Warp Lengkung */
+    if (adaWarpLayerAktif(l)) {
+      const terwarp = renderLayerTerwarp(sumberGambar, drawW, drawH, l);
+      if (terwarp) sumberGambar = terwarp;
+    }
+
+    /* F7.7 · Layer Styles (Contour Outline / Drop Shadow / Outer Glow) */
+    let outW = drawW, outH = drawH;
+    if (adaGayaLayerAktif(l.gaya)) {
+      const bergaya = terapkanGayaLayerKeKanvas(sumberGambar, drawW, drawH, l.gaya);
+      if (bergaya) {
+        sumberGambar = bergaya.kanvas;
+        outW = bergaya.lebar;
+        outH = bergaya.tinggi;
+      }
+    }
 
     ctx.save();
     ctx.globalAlpha = jepit((l.opasitas ?? 100) / 100, 0, 1);
     ctx.globalCompositeOperation = l.blend || 'source-over';
     ctx.translate(l.x * w, l.y * h);
     if (l.rotasi) ctx.rotate((l.rotasi * Math.PI) / 180);
-    ctx.drawImage(sumberGambar, -drawW / 2, -drawH / 2, drawW, drawH);
+    ctx.drawImage(sumberGambar, -outW / 2, -outH / 2, outW, outH);
     ctx.restore();
   }
 }
@@ -2497,6 +2530,7 @@ export function hitungKotakItem(kanvas, jenis, item) {
   const h = kanvas.height;
 
   if (jenis === 'lapisan') {
+    if (item.tipe === 'penyesuaian') return null;
     const img = item.dataUrl ? cacheOverlayImg.get(item.dataUrl) : null;
     const iw = img ? (img.naturalWidth || img.width || 0) : 0;
     const ih = img ? (img.naturalHeight || img.height || 0) : 0;

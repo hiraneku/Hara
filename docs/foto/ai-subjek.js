@@ -5,8 +5,9 @@
    3. Auto Subject Mask & Auto Background Mask di tab Selektif (termasuk Color Pop Subjek)
    4. Teks di Belakang Subjek (Depth Text) di tab Teks */
 
-import { GRADIEN_BINGKAI } from './logika.js?v=20261213014208';
-import { ambilAtauBuatSesiOnnx } from './ai-manajer.js?v=20261213014208';
+import { GRADIEN_BINGKAI } from './logika.js?v=20261213015910';
+import { ambilAtauBuatSesiOnnx } from './ai-manajer.js?v=20261213015910';
+import { terapkanBayanganKontakDanJatuhData } from './komposit-pro.js?v=20261213015910';
 
 const jepit = (v, a, b) => Math.min(b, Math.max(a, Number(v) || 0));
 
@@ -502,13 +503,25 @@ export function terapkanLatarAiSubjek(kanvas, efek) {
     return;
   }
 
+  const opsiBay = (efek.aiBayanganKuat || 0) > 0 ? {
+    kuat: efek.aiBayanganKuat,
+    sudut: efek.aiBayanganSudut ?? 25,
+    panjang: efek.aiBayanganPanjang ?? 45,
+    lembut: efek.aiBayanganLembut ?? 14,
+  } : null;
+
   if (mode === 'warna') {
     const [br, bg, bb] = parseHexRgb(efek.aiSubjekWarna || '#ffffff');
+    const latar = new Uint8ClampedArray(w * h * 4);
+    for (let i = 0; i < latar.length; i += 4) {
+      latar[i] = br; latar[i + 1] = bg; latar[i + 2] = bb; latar[i + 3] = 255;
+    }
+    if (opsiBay) terapkanBayanganKontakDanJatuhData(latar, alpha, w, h, opsiBay);
     for (let p = 0, i = 0; p < w * h; p++, i += 4) {
       const a = alpha[p] / 255;
-      d[i] = Math.round(d[i] * a + br * (1 - a));
-      d[i + 1] = Math.round(d[i + 1] * a + bg * (1 - a));
-      d[i + 2] = Math.round(d[i + 2] * a + bb * (1 - a));
+      d[i] = Math.round(d[i] * a + latar[i] * (1 - a));
+      d[i + 1] = Math.round(d[i + 1] * a + latar[i + 1] * (1 - a));
+      d[i + 2] = Math.round(d[i + 2] * a + latar[i + 2] * (1 - a));
       d[i + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
@@ -521,22 +534,26 @@ export function terapkanLatarAiSubjek(kanvas, efek) {
     const [r2, g2, b2] = parseHexRgb(gr.ke);
     const rad = ((gr.sudut || 135) * Math.PI) / 180;
     const dx = Math.cos(rad), dy = Math.sin(rad);
+    const latar = new Uint8ClampedArray(w * h * 4);
     for (let y = 0; y < h; y++) {
       const ny = y / Math.max(1, h - 1) - 0.5;
       for (let x = 0; x < w; x++) {
         const nx = x / Math.max(1, w - 1) - 0.5;
         const t = jepit(nx * dx + ny * dy + 0.5, 0, 1);
-        const br = r1 + (r2 - r1) * t;
-        const bg = g1 + (g2 - g1) * t;
-        const bb = b1 + (b2 - b1) * t;
-        const p = y * w + x;
-        const i = p * 4;
-        const a = alpha[p] / 255;
-        d[i] = Math.round(d[i] * a + br * (1 - a));
-        d[i + 1] = Math.round(d[i + 1] * a + bg * (1 - a));
-        d[i + 2] = Math.round(d[i + 2] * a + bb * (1 - a));
-        d[i + 3] = 255;
+        const i = (y * w + x) * 4;
+        latar[i] = Math.round(r1 + (r2 - r1) * t);
+        latar[i + 1] = Math.round(g1 + (g2 - g1) * t);
+        latar[i + 2] = Math.round(b1 + (b2 - b1) * t);
+        latar[i + 3] = 255;
       }
+    }
+    if (opsiBay) terapkanBayanganKontakDanJatuhData(latar, alpha, w, h, opsiBay);
+    for (let p = 0, i = 0; p < w * h; p++, i += 4) {
+      const a = alpha[p] / 255;
+      d[i] = Math.round(d[i] * a + latar[i] * (1 - a));
+      d[i + 1] = Math.round(d[i + 1] * a + latar[i + 1] * (1 - a));
+      d[i + 2] = Math.round(d[i + 2] * a + latar[i + 2] * (1 - a));
+      d[i + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
     return;
@@ -548,6 +565,7 @@ export function terapkanLatarAiSubjek(kanvas, efek) {
     /* Dua lintasan box blur mendekati Gaussian bokeh halus */
     let buram = blurRgbaCepat(d, w, h, radius);
     buram = blurRgbaCepat(buram, w, h, Math.max(1, Math.round(radius * 0.65)));
+    if (opsiBay) terapkanBayanganKontakDanJatuhData(buram, alpha, w, h, opsiBay);
     for (let p = 0, i = 0; p < w * h; p++, i += 4) {
       const a = alpha[p] / 255;
       d[i] = Math.round(d[i] * a + buram[i] * (1 - a));

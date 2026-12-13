@@ -169,7 +169,7 @@ Seluruh fitur Fase 7 berjalan **100% lokal di perangkat** (DSP/GPU 0 MB atau ONN
 | **F7.4** | **Multi-Frame Computational Photography (HDR, Focus Stack, Crowd Remover)** | Gabungkan 2–8 foto secara lokal: **HDR Exposure Fusion (Mertens)**, **Focus Stacking** makro tajam penuh, & **Crowd / Tourist Remover (Median Stack)** penghapus orang lewat otomatis. |
 | **F7.5** | **Dukungan Format Kamera Pro (RAW / DNG & HEIC)** | Parser biner TIFF/DNG/RAW (ekstraksi embedded JPEG penuh & Bayer RGGB demosaicing) + dukungan baca berkas HEIC/HEIF langsung di Studio Foto. |
 
-### Bagian 2 — Komposit & Desain Kelas Photoshop / Canva Pro *(Direncanakan)*
+### Bagian 2 — Komposit & Desain Kelas Photoshop / Canva Pro *(Selesai)*
 
 | Kode | Fitur | Ringkasan |
 |---|---|---|
