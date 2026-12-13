@@ -31,11 +31,11 @@
    sorotan tidak pernah salah tempat karena entitas (&amp;) dihitung
    sebagai teks biasa. */
 
-import { esc } from '../core/dom.js?v=20261213161740';
-import { tagUntukTampil } from './tags.js?v=20261213161740';
-import { teksOcrCatatan, bacaTeksOcrBlob } from './ocr/ocr-indeks.js?v=20261213161740';
-import { plainText } from './note-model.js?v=20261213161740';
-import { peringkat, cocokPersis, kosongKueri } from './cari-inti.js?v=20261213161740';
+import { esc } from '../core/dom.js?v=20261213162702';
+import { tagUntukTampil } from './tags.js?v=20261213162702';
+import { teksOcrCatatan, bacaTeksOcrBlob } from './ocr/ocr-indeks.js?v=20261213162702';
+import { plainText } from './note-model.js?v=20261213162702';
+import { peringkat, cocokPersis, kosongKueri } from './cari-inti.js?v=20261213162702';
 
 const KEY = 'hara.cari.v1';
 const MAKS_RIWAYAT = 6;

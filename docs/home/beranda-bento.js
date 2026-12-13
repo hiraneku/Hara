@@ -10,16 +10,16 @@
       • Tab Countdown: hitung mundur ke momen penting + progress bar tipis + switcher
         multi-target + Mini Modal Liquid Glass untuk tambah/edit/hapus countdown. */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213161740';
-import { esc } from '../core/dom.js?v=20261213161740';
-import { go, cur } from '../core/router.js?v=20261213161740';
-import { toast } from '../core/toast.js?v=20261213161740';
-import { state } from '../core/store.js?v=20261213161740';
-import { terlihat } from '../notes/kunci.js?v=20261213161740';
-import { tenggatBlok } from '../notes/pengingat.js?v=20261213161740';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213162702';
+import { esc } from '../core/dom.js?v=20261213162702';
+import { go, cur } from '../core/router.js?v=20261213162702';
+import { toast } from '../core/toast.js?v=20261213162702';
+import { state } from '../core/store.js?v=20261213162702';
+import { terlihat } from '../notes/kunci.js?v=20261213162702';
+import { tenggatBlok } from '../notes/pengingat.js?v=20261213162702';
 import {
   ambienceKeadaan, toggleAmbienceJenis, bukaAmbience, onAmbienceUbah,
-} from '../notes/ambience.js?v=20261213161740';
+} from '../notes/ambience.js?v=20261213162702';
 
 const KUNCI_FOKUS = 'hara.beranda.bento.fokus.v1';
 const KUNCI_MOOD = 'hara.beranda.bento.mood.v1';
@@ -356,6 +356,18 @@ export function resetFokus() {
   stFokus.sisaMs = stFokus.totalMs;
   simpanFokus();
   segarkanBentoDOM();
+}
+
+export function ambilStatusFokus() {
+  const sisaMs = stFokus.berjalan ? Math.max(0, stFokus.endAt - Date.now()) : stFokus.sisaMs;
+  const totalMs = Math.max(1000, stFokus.totalMs || durasiModeMs());
+  return {
+    mode: stFokus.mode,
+    berjalan: !!stFokus.berjalan,
+    sisaMs,
+    totalMs,
+    teks: formatMmSs(sisaMs),
+  };
 }
 
 function cekSelesaiFokus() {

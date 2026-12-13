@@ -18,7 +18,7 @@ Catatan induk untuk 4 paket peningkatan Beranda setelah rampungnya Fondasi Beran
 
 ---
 
-## Paket 2 — Kartu Musik "Living Aura" & Integrasi Ambience Pomodoro *(Selesai)*
+## Paket 2 — Kartu Musik "Living Aura" & Integrasi Ambience Pomodoro *(Selesai — `14f59749`)*
 - **Adaptive Cover Glow:** pendar warna halus dari sampul lagu pada kartu Musik saat diputar.
 - **Mini Visualizer 3–4 bar + Progress Bar tipis** di tepi bawah kartu Musik.
 - **Tombol Prev / Next** langsung di kartu Musik Beranda.
@@ -26,7 +26,7 @@ Catatan induk untuk 4 paket peningkatan Beranda setelah rampungnya Fondasi Beran
 
 ---
 
-## Paket 3 — Mode "StandBy / Meja Kerja" & Cuaca Interaktif
+## Paket 3 — Mode "StandBy / Meja Kerja" & Cuaca Interaktif *(Selesai)*
 - **Mode StandBy Layar Penuh:** ketuk Jam Hero untuk masuk ke mode meja kerja estetik (Wallpaper/GIF + Jam besar + Mantra + kontrol Musik/Pomodoro ringkas).
 - **Glass Weather Sheet + Ganti Kota:** detail suhu terasa, kelembapan, angin, prakiraan per jam, fase matahari/bulan, dan pilihan kota/lokasi kustom.
 

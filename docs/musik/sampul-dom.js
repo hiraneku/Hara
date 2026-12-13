@@ -1,9 +1,9 @@
 /* Menampilkan sampul lagu di DOM serta mengekstrak rona atmosfer lembut (B4)
    untuk latar belakang pemutar yang aman di Light maupun Dark mode. */
 
-import * as S from './simpan.js?v=20261213161740';
-import { hueDariId } from './logika.js?v=20261213161740';
-import { ikon } from './ikon.js?v=20261213161740';
+import * as S from './simpan.js?v=20261213162702';
+import { hueDariId } from './logika.js?v=20261213162702';
+import { ikon } from './ikon.js?v=20261213162702';
 
 const warnaAtmosferCache = new Map();
 

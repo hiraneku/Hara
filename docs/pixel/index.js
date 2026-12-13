@@ -2,11 +2,11 @@
    Mendaftarkan rute 'pixel', memasang event interaksi, dan menjaga penyimpanan otomatis
    saat meninggalkan ruang kerja. */
 
-import { registerViews, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261213161740';
+import { registerViews, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261213162702';
 import {
   pixelView, pasangEventPiksel, segarkanSesudahRender, saatMeninggalkanPiksel,
   tanganiKembaliStudioPiksel,
-} from './layar.js?v=20261213161740';
+} from './layar.js?v=20261213162702';
 
 let terpasang = false;
 

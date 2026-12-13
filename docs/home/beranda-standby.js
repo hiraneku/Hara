@@ -1,0 +1,305 @@
+/**
+ * Mode "StandBy / Meja Kerja" (Ambient Fullscreen Desk Clock)
+ * - Wallpaper/GIF pilihan pengguna + Jam raksasa (3 gaya: Tipis · Editorial · Mono)
+ * - Tanggal, badge cuaca ringkas, & Quote / Mantra pribadi
+ * - Kontrol Musik mini (Prev · Play/Pause · Next) & Pomodoro + Ambience real-time
+ * - Mode Redup Malam (AMOLED Dim), auto-hide top bar, Wake Lock API opsional, & Android Back
+ */
+
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213162702';
+import { esc } from '../core/dom.js?v=20261213162702';
+import { ambilTemaBeranda, warnaAksenAktif, hexKeRgbTriplet, muatUrlMediaBeranda } from './beranda-tema.js?v=20261213162702';
+import { ambilRingkasanCuaca } from './beranda-cuaca.js?v=20261213162702';
+import { ambilStatusFokus, toggleMulaiFokus } from './beranda-bento.js?v=20261213162702';
+import { ambienceKeadaan, toggleAmbienceJenis } from '../notes/ambience.js?v=20261213162702';
+import * as M from '../musik/mesin.js?v=20261213162702';
+import * as S from '../musik/simpan.js?v=20261213162702';
+import { laguTerakhir } from '../musik/logika.js?v=20261213162702';
+import { togglePutarMusik, prevLaguMusik, nextLaguMusik } from '../musik/index.js?v=20261213162702';
+
+const KUNCI_STANDBY = 'hara.beranda.standby.v1';
+const WALLPAPER_BAWAAN = 'home/aset/wallpaper-hero.jpg';
+export const GAYA_JAM_STANDBY = Object.freeze(['tipis', 'editorial', 'mono']);
+
+const ICO = {
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  play: '<path d="M7 5v14l12-7z" fill="currentColor" stroke="none"/>',
+  pause: '<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/>',
+  prev: '<path d="M6 6v12"/><path d="M18 6.5v11l-8-5.5z" fill="currentColor"/>',
+  next: '<path d="M18 6v12"/><path d="M6 6.5v11l8-5.5z" fill="currentColor"/>',
+  flame: '<path d="M12 3c2 3.2 5 5.6 5 9.5a5 5 0 0 1-10 0c0-2 .9-3.8 2-5 .3 1.4 1.3 2.2 2.2 2.2C10.5 7.6 11 5.2 12 3z"/>',
+  wave: '<path d="M3 12h2l2-5 3 10 3-8 2 3h6"/>',
+  font: '<path d="M4 20h16M7 16l5-12 5 12M9 12h6"/>',
+};
+const svg = k => `<svg class="bh-sb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k] || ''}</svg>`;
+
+function muatPref() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KUNCI_STANDBY) || 'null');
+    return {
+      gaya: GAYA_JAM_STANDBY.includes(raw?.gaya) ? raw.gaya : 'tipis',
+      dim: !!raw?.dim,
+    };
+  } catch {
+    return { gaya: 'tipis', dim: false };
+  }
+}
+
+function simpanPref(pref) {
+  try { localStorage.setItem(KUNCI_STANDBY, JSON.stringify(pref)); } catch {}
+}
+
+function formatJam(d = new Date()) {
+  const pad = n => String(n).padStart(2, '0');
+  return {
+    hm: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+    det: pad(d.getSeconds()),
+  };
+}
+
+function formatTanggal(d = new Date()) {
+  const lok = { id: 'id-ID', en: 'en-US', ja: 'ja-JP' }[bahasaSekarang()] || 'id-ID';
+  return new Intl.DateTimeFormat(lok, { weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+}
+
+function infoMusikSekarang() {
+  const k = M.keadaan();
+  const lagu = (k.id && S.laguById(k.id)) || (S.terakhirId() && S.laguById(S.terakhirId())) || laguTerakhir(S.daftarLagu());
+  if (!lagu) return null;
+  const putar = k.id === lagu.id && k.status === 'putar';
+  const pos = k.id === lagu.id ? (k.posisi || 0) : (S.aturLagu(lagu.id).posisi || 0);
+  const dur = lagu.durasi || 0;
+  const pct = dur > 0 ? Math.min(100, (pos / dur) * 100) : 0;
+  return { id: lagu.id, nama: lagu.nama, putar, pct, bisaGanti: S.daftarLagu().length > 1 };
+}
+
+let overlayEl = null;
+let tickTimer = null;
+let idleTimer = null;
+let wakeLockRef = null;
+let onKeyGlobal = null;
+
+async function mintaWakeLock() {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.wakeLock?.request) {
+      wakeLockRef = await navigator.wakeLock.request('screen');
+    }
+  } catch { wakeLockRef = null; }
+}
+
+function lepasWakeLock() {
+  if (wakeLockRef) {
+    try { wakeLockRef.release?.(); } catch {}
+    wakeLockRef = null;
+  }
+}
+
+export function standbyTerbuka() {
+  return !!overlayEl;
+}
+
+export function tutupStandBy() {
+  if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+  if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+  if (onKeyGlobal) {
+    document.removeEventListener('keydown', onKeyGlobal);
+    onKeyGlobal = null;
+  }
+  lepasWakeLock();
+  if (overlayEl) {
+    overlayEl.remove();
+    overlayEl = null;
+  }
+}
+
+export function bukaStandBy({ quoteFallback = '' } = {}) {
+  tutupStandBy();
+
+  const pref = muatPref();
+  const tema = ambilTemaBeranda();
+  const aksen = warnaAksenAktif(tema);
+  const rgb = hexKeRgbTriplet(aksen);
+  const d = new Date();
+  const { hm, det } = formatJam(d);
+  const cuaca = ambilRingkasanCuaca();
+  const mantra = String(tema.hero?.quoteKustom || '').trim() || quoteFallback;
+
+  const bg = document.createElement('div');
+  bg.id = 'bh-standby-bg';
+  bg.className = `bh-sb-bg bh-sb-${pref.gaya}${pref.dim ? ' bh-sb-dim' : ''}`;
+  bg.setAttribute('role', 'dialog');
+  bg.setAttribute('aria-modal', 'true');
+  bg.setAttribute('aria-label', tr('Mode StandBy'));
+  bg.setAttribute('style', `--bh-aksen:${aksen};--bh-aksen-rgb:${rgb}`);
+  overlayEl = bg;
+
+  const imgHeroAktif = document.getElementById('bh-img-atas')?.getAttribute('src') || WALLPAPER_BAWAAN;
+  const musik = infoMusikSekarang();
+  const fokus = ambilStatusFokus();
+  const amb = ambienceKeadaan();
+
+  bg.innerHTML = `
+    <div class="bh-sb-wall" aria-hidden="true">
+      <img id="bh-sb-img" class="bh-sb-img${tema.atas.pixelArt ? ' bh-crisp' : ''}" src="${esc(imgHeroAktif)}" alt="" decoding="async">
+      <div class="bh-sb-scrim"></div>
+    </div>
+
+    <header class="bh-sb-top" id="bh-sb-top">
+      <div class="bh-sb-badge">${esc(tr('StandBy'))}</div>
+      <div class="bh-sb-acts">
+        <button type="button" class="bh-sb-btn" data-sb="gaya" title="${esc(tr('Ganti gaya jam'))}" aria-label="${esc(tr('Ganti gaya jam'))}">${svg('font')}<span data-sb-gaya-lbl>${esc(tr(pref.gaya === 'editorial' ? 'Editorial' : pref.gaya === 'mono' ? 'Mono' : 'Tipis'))}</span></button>
+        <button type="button" class="bh-sb-btn${pref.dim ? ' on' : ''}" data-sb="dim" title="${esc(tr('Mode redup malam'))}" aria-label="${esc(tr('Mode redup malam'))}">${svg('moon')}</button>
+        <button type="button" class="bh-sb-btn bh-sb-close" data-sb="tutup" data-tutup aria-label="${esc(tr('Tutup'))}">${svg('x')}</button>
+      </div>
+    </header>
+
+    <main class="bh-sb-mid">
+      <div class="bh-sb-date" id="bh-sb-date">${esc(formatTanggal(d))}</div>
+      <div class="bh-sb-clock" aria-live="off">
+        <span class="bh-sb-hm" id="bh-sb-hm">${hm}</span><span class="bh-sb-det" id="bh-sb-det">${det}</span>
+      </div>
+      <div class="bh-sb-meta" id="bh-sb-meta">${esc(`${cuaca.suhu} · ${cuaca.label} · ${cuaca.namaKota}`)}</div>
+      ${mantra ? `<p class="bh-sb-mantra">${esc(mantra)}</p>` : ''}
+    </main>
+
+    <footer class="bh-sb-dock">
+      ${musik ? `
+        <div class="bh-sb-pill bh-sb-mus" id="bh-sb-mus">
+          <div class="bh-sb-mus-info">
+            <b id="bh-sb-mus-judul">${esc(musik.nama)}</b>
+            <span class="bh-sb-mus-bar"><i id="bh-sb-mus-prog" style="width:${musik.pct.toFixed(1)}%"></i></span>
+          </div>
+          <div class="bh-sb-mus-ctrl">
+            ${musik.bisaGanti ? `<button type="button" class="bh-sb-cbtn" data-sb="mus-prev" aria-label="${esc(tr('Lagu sebelumnya'))}">${svg('prev')}</button>` : ''}
+            <button type="button" class="bh-sb-cbtn pri" data-sb="mus-play" id="bh-sb-mus-play" aria-label="${esc(musik.putar ? tr('Jeda') : tr('Putar'))}">${svg(musik.putar ? 'pause' : 'play')}</button>
+            ${musik.bisaGanti ? `<button type="button" class="bh-sb-cbtn" data-sb="mus-next" aria-label="${esc(tr('Lagu berikutnya'))}">${svg('next')}</button>` : ''}
+          </div>
+        </div>
+      ` : ''}
+
+      <div class="bh-sb-pill bh-sb-fok" id="bh-sb-fok">
+        <span class="bh-sb-fok-ico">${svg('flame')}</span>
+        <div class="bh-sb-fok-info">
+          <small id="bh-sb-fok-mode">${esc(fokus.mode === 'istirahat' ? tr('Istirahat') : tr('Fokus'))}</small>
+          <b id="bh-sb-fok-time">${fokus.teks}</b>
+        </div>
+        <button type="button" class="bh-sb-cbtn pri" data-sb="fok-play" id="bh-sb-fok-play" aria-label="${esc(fokus.berjalan ? tr('Jeda fokus') : tr('Mulai fokus'))}">${svg(fokus.berjalan ? 'pause' : 'play')}</button>
+        <button type="button" class="bh-sb-cbtn${amb.status === 'putar' ? ' on' : ''}" data-sb="amb-toggle" id="bh-sb-amb" title="${esc(tr('Suara latar'))}" aria-label="${esc(tr('Suara latar'))}">${svg('wave')}</button>
+      </div>
+    </footer>
+  `;
+
+  const resetIdle = () => {
+    bg.classList.remove('bh-sb-idle');
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      if (overlayEl === bg) bg.classList.add('bh-sb-idle');
+    }, 4200);
+    idleTimer?.unref?.();
+  };
+
+  const perbaruiInPlace = () => {
+    if (overlayEl !== bg || !bg.isConnected) return;
+    const now = new Date();
+    const { hm: h2, det: s2 } = formatJam(now);
+    const hmEl = bg.querySelector('#bh-sb-hm');
+    const detEl = bg.querySelector('#bh-sb-det');
+    if (hmEl && hmEl.textContent !== h2) hmEl.textContent = h2;
+    if (detEl && detEl.textContent !== s2) detEl.textContent = s2;
+
+    const f = ambilStatusFokus();
+    const ft = bg.querySelector('#bh-sb-fok-time');
+    if (ft && ft.textContent !== f.teks) ft.textContent = f.teks;
+    const fm = bg.querySelector('#bh-sb-fok-mode');
+    const fmTeks = f.mode === 'istirahat' ? tr('Istirahat') : tr('Fokus');
+    if (fm && fm.textContent !== fmTeks) fm.textContent = fmTeks;
+    const fp = bg.querySelector('#bh-sb-fok-play');
+    if (fp) {
+      const inginIkon = f.berjalan ? 'pause' : 'play';
+      if (fp.dataset.ico !== inginIkon) {
+        fp.dataset.ico = inginIkon;
+        fp.innerHTML = svg(inginIkon);
+      }
+    }
+
+    const ambSt = ambienceKeadaan();
+    const ambBtn = bg.querySelector('#bh-sb-amb');
+    if (ambBtn) ambBtn.classList.toggle('on', ambSt.status === 'putar');
+
+    const m = infoMusikSekarang();
+    if (m) {
+      const mj = bg.querySelector('#bh-sb-mus-judul');
+      if (mj && mj.textContent !== m.nama) mj.textContent = m.nama;
+      const mp = bg.querySelector('#bh-sb-mus-prog');
+      if (mp) mp.style.width = `${m.pct.toFixed(1)}%`;
+      const mBtn = bg.querySelector('#bh-sb-mus-play');
+      if (mBtn) {
+        const ingin = m.putar ? 'pause' : 'play';
+        if (mBtn.dataset.ico !== ingin) {
+          mBtn.dataset.ico = ingin;
+          mBtn.innerHTML = svg(ingin);
+        }
+      }
+    }
+  };
+
+  bg.addEventListener('pointerdown', resetIdle, { passive: true });
+  bg.addEventListener('click', async e => {
+    resetIdle();
+    const btn = e.target.closest('[data-sb]');
+    if (!btn) return;
+    const cmd = btn.dataset.sb;
+    if (cmd === 'tutup') { tutupStandBy(); return; }
+    if (cmd === 'gaya') {
+      const i = (GAYA_JAM_STANDBY.indexOf(pref.gaya) + 1) % GAYA_JAM_STANDBY.length;
+      pref.gaya = GAYA_JAM_STANDBY[i];
+      simpanPref(pref);
+      bg.classList.remove('bh-sb-tipis', 'bh-sb-editorial', 'bh-sb-mono');
+      bg.classList.add(`bh-sb-${pref.gaya}`);
+      const lbl = bg.querySelector('[data-sb-gaya-lbl]');
+      if (lbl) lbl.textContent = tr(pref.gaya === 'editorial' ? 'Editorial' : pref.gaya === 'mono' ? 'Mono' : 'Tipis');
+      return;
+    }
+    if (cmd === 'dim') {
+      pref.dim = !pref.dim;
+      simpanPref(pref);
+      bg.classList.toggle('bh-sb-dim', pref.dim);
+      btn.classList.toggle('on', pref.dim);
+      return;
+    }
+    if (cmd === 'mus-play') { togglePutarMusik(); setTimeout(perbaruiInPlace, 40); return; }
+    if (cmd === 'mus-prev') { prevLaguMusik(); setTimeout(perbaruiInPlace, 80); return; }
+    if (cmd === 'mus-next') { nextLaguMusik(); setTimeout(perbaruiInPlace, 80); return; }
+    if (cmd === 'fok-play') { toggleMulaiFokus(); perbaruiInPlace(); return; }
+    if (cmd === 'amb-toggle') {
+      await toggleAmbienceJenis(ambienceKeadaan().suara);
+      perbaruiInPlace();
+    }
+  });
+
+  onKeyGlobal = e => {
+    if (e.key === 'Escape' && overlayEl === bg) {
+      e.preventDefault();
+      tutupStandBy();
+    }
+  };
+  document.addEventListener('keydown', onKeyGlobal);
+
+  document.body.appendChild(bg);
+  resetIdle();
+  mintaWakeLock();
+
+  // Pastikan gambar Hero kustom termuat bila belum ada src
+  if (tema.atas.adaMedia && (!imgHeroAktif || imgHeroAktif === WALLPAPER_BAWAAN)) {
+    muatUrlMediaBeranda('atas').then(url => {
+      if (url && overlayEl === bg) {
+        const img = bg.querySelector('#bh-sb-img');
+        if (img) img.src = url;
+      }
+    });
+  }
+
+  tickTimer = setInterval(perbaruiInPlace, 1000);
+  tickTimer?.unref?.();
+}

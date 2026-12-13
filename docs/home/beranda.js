@@ -6,44 +6,43 @@
    - Sapaan & tanggal real-time, quote acak, cuaca (Open-Meteo), kartu musik terakhir diputar,
      ringkasan Agenda 1 baris, bilah 5 alat, transparansi kartu kaca, & warna aksen serasi. */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213161740';
-import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261213161740';
-import { bukaMenuFitur, pasangMenuFitur } from './menu-fitur.js?v=20261213161740';
-import { toast } from '../core/toast.js?v=20261213161740';
-import { namaSekarang, setNama } from './nama.js?v=20261213161740';
-import { kartuMusikHtml, sinkronAuraKartuMusik } from '../musik/kartu.js?v=20261213161740';
-import { togglePutarMusik, prevLaguMusik, nextLaguMusik } from '../musik/index.js?v=20261213161740';
-import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261213161740';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213162702';
+import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261213162702';
+import { bukaMenuFitur, pasangMenuFitur } from './menu-fitur.js?v=20261213162702';
+import { toast } from '../core/toast.js?v=20261213162702';
+import { namaSekarang, setNama } from './nama.js?v=20261213162702';
+import { kartuMusikHtml, sinkronAuraKartuMusik } from '../musik/kartu.js?v=20261213162702';
+import { togglePutarMusik, prevLaguMusik, nextLaguMusik } from '../musik/index.js?v=20261213162702';
+import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261213162702';
 import {
   ambilTemaBeranda, onTemaBerandaUbah, muatUrlMediaBeranda, lepaskanUrlMediaBeranda,
   warnaAksenAktif, hexKeRgbTriplet, pasanganGradasiLatar,
-} from './beranda-tema.js?v=20261213161740';
-import { bukaAturBeranda, tutupAturBeranda } from './beranda-atur.js?v=20261213161740';
+} from './beranda-tema.js?v=20261213162702';
+import { bukaAturBeranda, tutupAturBeranda } from './beranda-atur.js?v=20261213162702';
 import {
   spotlightPillHtml, pasangSpotlightBeranda, bukaSpotlight,
   mulaiRotasiHintSpotlight, hentikanRotasiHintSpotlight, tutupSpotlight,
-} from './beranda-spotlight.js?v=20261213161740';
+} from './beranda-spotlight.js?v=20261213162702';
 import {
   sinkronAtmosfer, hentikanAtmosfer, faseWaktuSekarang,
-} from './beranda-atmosfer.js?v=20261213161740';
+} from './beranda-atmosfer.js?v=20261213162702';
 import {
   bentoDeckHtml, pasangBentoBeranda, segarkanBentoDOM,
   mulaiTickBento, hentikanTickBento, tutupModalCountdown,
-} from './beranda-bento.js?v=20261213161740';
+} from './beranda-bento.js?v=20261213162702';
 import {
   lanjutDockHtml, pasangLanjutBeranda, segarkanLanjutDOM, muatUlangMediaLanjut,
-} from './beranda-lanjut.js?v=20261213161740';
+} from './beranda-lanjut.js?v=20261213162702';
+import {
+  ambilRingkasanCuaca, ambilCuacaBeranda, onCuacaBerubah,
+  bukaCuacaSheet, tutupCuacaSheet,
+} from './beranda-cuaca.js?v=20261213162702';
+import { bukaStandBy, tutupStandBy } from './beranda-standby.js?v=20261213162702';
 
 const escHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const WALLPAPER_BAWAAN = 'home/aset/wallpaper-hero.jpg';
 const adalahAndroid = () => typeof window !== 'undefined' && window.Capacitor?.getPlatform?.() === 'android';
-
-/* Balikpapan dipakai sebagai lokasi awal. */
-const LOKASI = { nama: 'Balikpapan', lat: -1.2379, lon: 116.8529 };
-const URL_CUACA = `https://api.open-meteo.com/v1/forecast?latitude=${LOKASI.lat}&longitude=${LOKASI.lon}`
-  + '&current=temperature_2m,weather_code,is_day&timezone=Asia%2FMakassar';
-const KUNCI_CUACA = 'hara.cuacaTerakhir';
 const SEGAR_MS = 15 * 60 * 1000;
 
 const QUOTE = [
@@ -59,21 +58,10 @@ const QUOTE = [
   'Yang penting bukan seberapa cepat, tapi tetap berjalan.',
 ];
 
-/* Kode cuaca WMO -> label & ikon. */
-const KODE_CUACA = [
-  [[0], 'Cerah', 'sun'],
-  [[1, 2], 'Cerah berawan', 'cloud-sun'],
-  [[3], 'Berawan', 'cloud'],
-  [[45, 48], 'Berkabut', 'fog'],
-  [[51, 53, 55, 56, 57], 'Gerimis', 'rain'],
-  [[61, 63, 65, 66, 67, 80, 81, 82], 'Hujan', 'rain'],
-  [[71, 73, 75, 77, 85, 86], 'Salju', 'snow'],
-  [[95, 96, 99], 'Badai petir', 'storm'],
-];
-
 const AWAN = 'M7 18h10.5a4 4 0 0 0 .4-8 6 6 0 0 0-11.6 1.8A3.4 3.4 0 0 0 7 18z';
 const IKON = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   'cloud-sun': `<path d="${AWAN}"/><circle cx="8" cy="7" r="2.5"/><path d="M8 2v1M3.5 7H3M5 3.6l.6.6M11 3.6l-.6.6"/>`,
   cloud: `<path d="${AWAN}"/>`,
   fog: '<path d="M4 9h16M3 13h18M6 17h12"/>',
@@ -86,6 +74,7 @@ const IKON = {
   task: '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8 12l3 3 5-6"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/>',
+  standby: '<rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M8 21h8M12 17v4"/><circle cx="12" cy="11" r="2.2"/>',
   play: '<path d="M7 5v14l12-7z"/>',
   pause: '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>',
   spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
@@ -99,10 +88,6 @@ const ikon = (nama, kelas = '') =>
 
 /* ── keadaan ── */
 let quoteIdx = 0;
-let cuaca = null;
-let cuacaGagal = false;
-
-try { cuaca = JSON.parse(localStorage.getItem(KUNCI_CUACA) || 'null'); } catch { cuaca = null; }
 
 function sapaan(d = new Date()) {
   const j = d.getHours();
@@ -118,18 +103,7 @@ function tanggal(d = new Date()) {
   return s.replace(/\./g, '');
 }
 
-function infoKode(kode) {
-  const hit = KODE_CUACA.find(([daftar]) => daftar.includes(kode));
-  return hit ? { label: hit[1], ikon: hit[2] } : { label: 'Tidak diketahui', ikon: 'cloud' };
-}
-
-function isiCuaca() {
-  if (!cuaca) {
-    return { suhu: '--°', label: cuacaGagal ? 'Tidak ada koneksi' : 'Memuat…', ikon: 'cloud' };
-  }
-  const info = infoKode(cuaca.kode);
-  return { suhu: `${cuaca.suhu}°C`, label: info.label, ikon: info.ikon };
-}
+const isiCuaca = () => ambilRingkasanCuaca();
 
 function styleTemaRoot(t) {
   const aksen = warnaAksenAktif(t);
@@ -211,9 +185,9 @@ function jamHeroHtml(tema, d = new Date()) {
   const mode = tema?.hero?.jam || 'mati';
   if (mode === 'mati') return '';
   const { hm, det } = formatJamHero(d);
-  return `<div class="bh-jam bh-jam-${mode}" id="bh-jam" aria-live="off">
+  return `<button type="button" class="bh-jam bh-jam-${mode}" id="bh-jam" data-bh="standby" title="${tr('Buka Mode StandBy')}" aria-label="${tr('Buka Mode StandBy')}">
     <span class="bh-jam-hm" id="bh-jam-hm">${hm}</span><span class="bh-jam-det" id="bh-jam-det">${det}</span>
-  </div>`;
+  </button>`;
 }
 
 function teksQuoteAktif(tema) {
@@ -300,9 +274,14 @@ export function berandaView() {
 
     <div class="bh-topbar">
       <div class="bh-tgl">${ikon('spark')}<span id="bh-tgl">${tanggal(d)}</span></div>
-      <button type="button" class="bh-atur-btn" data-bh="atur" title="${tr('Atur Beranda')}" aria-label="${tr('Atur Beranda')}">
-        ${ikon('sliders')}<span>${tr('Atur')}</span>
-      </button>
+      <div class="bh-topbar-acts">
+        <button type="button" class="bh-standby-btn" data-bh="standby" title="${tr('Mode StandBy')}" aria-label="${tr('Mode StandBy')}">
+          ${ikon('standby')}
+        </button>
+        <button type="button" class="bh-atur-btn" data-bh="atur" title="${tr('Atur Beranda')}" aria-label="${tr('Atur Beranda')}">
+          ${ikon('sliders')}<span>${tr('Atur')}</span>
+        </button>
+      </div>
     </div>
 
     <header class="bh-atas">
@@ -315,11 +294,11 @@ export function berandaView() {
           <span id="bh-quote">${escHtml(teksQuoteAktif(t))}</span>
         </button>
       </div>
-      <button type="button" class="bh-cuaca" data-bh="cuaca" title="${tr('Muat ulang cuaca')}">
+      <button type="button" class="bh-cuaca" data-bh="cuaca" title="${tr('Detail cuaca & ganti kota')}">
         <div class="bh-cuaca-utama">${ikon(c.ikon, 'bh-cuaca-ikon')}<span class="bh-suhu" id="bh-suhu">${c.suhu}</span></div>
         <div class="bh-cuaca-label" id="bh-cuaca-label">${c.label}</div>
         <div class="bh-cuaca-garis"></div>
-        <div class="bh-lokasi">${ikon('pin')}<span>${LOKASI.nama}</span></div>
+        <div class="bh-lokasi">${ikon('pin')}<span id="bh-lokasi-nama">${escHtml(c.namaKota)}</span></div>
       </button>
     </header>
 
@@ -340,7 +319,10 @@ function segarkanCuacaDOM() {
   const suhu = el('bh-suhu');
   if (!suhu) return;
   suhu.textContent = c.suhu;
-  el('bh-cuaca-label').textContent = c.label;
+  const lbl = el('bh-cuaca-label');
+  if (lbl) lbl.textContent = c.label;
+  const lokEl = el('bh-lokasi-nama');
+  if (lokEl) lokEl.textContent = c.namaKota;
   const ikonEl = document.querySelector('.bh-cuaca-ikon');
   if (ikonEl) ikonEl.outerHTML = ikon(c.ikon, 'bh-cuaca-ikon');
   // Sinkronkan partikel mode 'auto' bila cuaca baru saja diperbarui
@@ -621,25 +603,7 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda()) {
   }
 }
 
-async function ambilCuaca(paksa = false) {
-  if (!paksa && cuaca && Date.now() - cuaca.waktu < SEGAR_MS) return;
-  try {
-    const r = await fetch(URL_CUACA, { cache: 'no-store' });
-    if (!r.ok) throw new Error('http ' + r.status);
-    const j = await r.json();
-    cuaca = {
-      suhu: Math.round(j.current.temperature_2m),
-      kode: j.current.weather_code,
-      siang: j.current.is_day === 1,
-      waktu: Date.now(),
-    };
-    cuacaGagal = false;
-    localStorage.setItem(KUNCI_CUACA, JSON.stringify(cuaca));
-  } catch {
-    cuacaGagal = true;
-  }
-  segarkanCuacaDOM();
-}
+const ambilCuaca = (paksa = false) => ambilCuacaBeranda(paksa);
 
 function gantiQuote() {
   const t = ambilTemaBeranda();
@@ -682,6 +646,9 @@ export function mulaiBeranda() {
   onTemaBerandaUbah(tema => {
     if (cur === 'home') segarkanTemaDOM(tema);
   });
+  onCuacaBerubah(() => {
+    if (cur === 'home') segarkanCuacaDOM();
+  });
 
   /* Nama di Pengaturan: simpan saat selesai diketik, sapaan langsung ikut berubah. */
   document.addEventListener('change', e => {
@@ -695,7 +662,8 @@ export function mulaiBeranda() {
     if (!b || cur !== 'home') return;
     const a = b.dataset.bh;
     if (a === 'quote') gantiQuote();
-    else if (a === 'cuaca') ambilCuaca(true);
+    else if (a === 'cuaca') bukaCuacaSheet();
+    else if (a === 'standby') bukaStandBy({ quoteFallback: QUOTE[quoteIdx] });
     else if (a === 'sticky-cari') bukaSpotlight({ mode: 'cari', onBerandaBerubah: segarkanAgendaBeranda });
     else if (a === 'atur') bukaAturBeranda({ tab: 'latar', onSapaanUbah: segarkanSapaanDOM });
     else if (a === 'atur-bawah') bukaAturBeranda({ tab: 'bawah', onSapaanUbah: segarkanSapaanDOM });
@@ -718,6 +686,8 @@ export function mulaiBeranda() {
   onBeforeLeave(from => {
     if (from === 'home') {
       tutupAturBeranda();
+      tutupCuacaSheet();
+      tutupStandBy();
       tutupSpotlight();
       tutupModalCountdown();
       hentikanRotasiHintSpotlight();
