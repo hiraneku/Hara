@@ -10,16 +10,16 @@
       • Tab Countdown: hitung mundur ke momen penting + progress bar tipis + switcher
         multi-target + Mini Modal Liquid Glass untuk tambah/edit/hapus countdown. */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214060136';
-import { esc } from '../core/dom.js?v=20261214060136';
-import { go, cur } from '../core/router.js?v=20261214060136';
-import { toast } from '../core/toast.js?v=20261214060136';
-import { state } from '../core/store.js?v=20261214060136';
-import { terlihat } from '../notes/kunci.js?v=20261214060136';
-import { tenggatBlok } from '../notes/pengingat.js?v=20261214060136';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214062105';
+import { esc } from '../core/dom.js?v=20261214062105';
+import { go, cur } from '../core/router.js?v=20261214062105';
+import { toast } from '../core/toast.js?v=20261214062105';
+import { state } from '../core/store.js?v=20261214062105';
+import { terlihat } from '../notes/kunci.js?v=20261214062105';
+import { tenggatBlok } from '../notes/pengingat.js?v=20261214062105';
 import {
   ambienceKeadaan, toggleAmbienceJenis, bukaAmbience, onAmbienceUbah,
-} from '../notes/ambience.js?v=20261214060136';
+} from '../notes/ambience.js?v=20261214062105';
 
 const KUNCI_FOKUS = 'hara.beranda.bento.fokus.v1';
 const KUNCI_MOOD = 'hara.beranda.bento.mood.v1';
@@ -347,6 +347,8 @@ export function toggleMulaiFokus() {
   }
   simpanFokus();
   segarkanBentoDOM();
+  if (stFokus.berjalan) mulaiTickBento();
+  else hentikanTickBento();
 }
 
 export function resetFokus() {
@@ -354,6 +356,7 @@ export function resetFokus() {
   stFokus.endAt = 0;
   stFokus.totalMs = durasiModeMs();
   stFokus.sisaMs = stFokus.totalMs;
+  hentikanTickBento();
   simpanFokus();
   segarkanBentoDOM();
 }
@@ -656,8 +659,9 @@ function perbaruiDetikFokusInPlace() {
 let timerTick = null;
 export function mulaiTickBento() {
   hentikanTickBento();
-  if (stFokus.berjalan) cekSelesaiFokus();
-  timerTick = setInterval(perbaruiDetikFokusInPlace, 500);
+  if (!stFokus.berjalan) return;
+  if (cekSelesaiFokus()) return;
+  timerTick = setInterval(perbaruiDetikFokusInPlace, 1000);
   timerTick?.unref?.();
 }
 

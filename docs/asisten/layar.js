@@ -1,37 +1,64 @@
-/* Layar Utama Asisten Karakter Hara (Fase 1):
-   - Chat multi-sesi dengan riwayat & pencarian sesi.
-   - Living Context adaptif + saran chip cepat kontekstual.
-   - Kartu aksi interaktif (buka catatan, putar lagu, buka layar) & kartu konfirmasi destruktif 1-ketuk.
-   - Sheet cepat Pengaturan Karakter & Privasi Konteks (fondasi Character Studio Pro Fase 2). */
+/* Layar Utama Asisten Karakter Hara (Fase 1–3 — Desain Visual Editorial Glass):
+   - Chat multi-sesi dengan riwayat & pencarian sesi + ringkasan otomatis Memori Episodik.
+   - Living Context adaptif + Welcome Hero modern + saran cepat kontekstual.
+   - Kartu aksi interaktif & konfirmasi destruktif 1-ketuk.
+   - Correct & Teach langsung di balasan AI (👍 / Ajari → Exemplar Bank).
+   - Progressive disclosure: Character Studio Pro (Fase 2) & Lab Latihan/Memori (Fase 3)
+     tersedia secara opsional tanpa memenuhi layar chat utama. */
 
-import { esc } from '../core/dom.js?v=20261214060136';
-import { t as tr } from '../core/i18n.js?v=20261214060136';
-import { go } from '../core/router.js?v=20261214060136';
-import { toast } from '../core/toast.js?v=20261214060136';
-import { openNote } from '../notes/model.js?v=20261214060136';
-import * as A from '../musik/aksi.js?v=20261214060136';
+import { esc } from '../core/dom.js?v=20261214062105';
+import { t as tr } from '../core/i18n.js?v=20261214062105';
+import { go } from '../core/router.js?v=20261214062105';
+import { toast } from '../core/toast.js?v=20261214062105';
+import { openNote } from '../notes/model.js?v=20261214062105';
+import * as A from '../musik/aksi.js?v=20261214062105';
 import {
   sesiAktif, daftarSesi, buatSesiBaru, pilihSesi, hapusSesi,
   tambahPesan, perbaruiPesan, cariRiwayatSesi,
   ambilPrefAsisten, ubahPrefAsisten,
-} from './simpan.js?v=20261214060136';
+} from './simpan.js?v=20261214062105';
 import {
   karakterAktif, daftarKarakter, pilihKarakter, simpanKarakter,
-} from './karakter.js?v=20261214060136';
-import { htmlAvatarKarakter } from './karakter-layar.js?v=20261214060136';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261214060136';
+} from './karakter.js?v=20261214062105';
+import { htmlAvatarKarakter } from './karakter-layar.js?v=20261214062105';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261214062105';
 import {
   prosesPesanInstan, buatSapaanKonteks, saranCepatKontekstual,
-} from './otak-instan.js?v=20261214060136';
-import { jalankanTool } from './tools.js?v=20261214060136';
+} from './otak-instan.js?v=20261214062105';
+import { jalankanTool } from './tools.js?v=20261214062105';
+import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261214062105';
+import { simpanRingkasanSesi, daftarProfilUser } from './memori.js?v=20261214062105';
+
+/* Kumpulan ikon SVG vektor tajam (1.8px stroke) untuk tampilan chat flagship */
+const ICO = Object.freeze({
+  baru:    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>',
+  riwayat: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>',
+  menu:    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/></svg>',
+  studio:  '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>',
+  lab:     '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6.5L5.2 18a2 2 0 0 0 1.7 3h10.2a2 2 0 0 0 1.7-3L14 9.5V3"/><path d="M8.5 14h7"/></svg>',
+  kirim:   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>',
+  salin:   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  suka:    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88L14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z"/></svg>',
+  ajari:   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>',
+  hapus:   '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>',
+  tutup:   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+  panah:   '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>',
+  kilau:   '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.4L18.2 9.2l-4.4 1.8L12 15.4l-1.8-4.4L5.8 9.2l4.4-1.8L12 3z"/></svg>',
+});
 
 let drawerTerbuka = false;
 let setelanTerbuka = false;
 let pemilihKarTerbuka = false;
+let ajariMsgId = '';
 let cariSesiQ = '';
 let sedangProses = false;
 
 export function tutupOverlayAsisten() {
+  if (ajariMsgId) {
+    ajariMsgId = '';
+    segarLayarAsisten();
+    return true;
+  }
   if (pemilihKarTerbuka) {
     pemilihKarTerbuka = false;
     segarLayarAsisten();
@@ -73,7 +100,21 @@ function labelSumber(s) {
   if (s === 'rag') return tr('Vault Lokal');
   if (s === 'konteks') return tr('Konteks Hidup');
   if (s === 'persona') return tr('Suara Karakter');
+  if (s === 'memori') return tr('Memori');
+  if (s === 'lorebook') return tr('Lorebook');
+  if (s === 'kurikulum') return tr('Kurikulum');
+  if (s === 'playbook') return tr('Playbook');
+  if (s === 'latihan') return tr('Terlatih');
   return tr('Otak Instan');
+}
+
+function cariPertanyaanSebelum(sesi, msgId) {
+  const idx = sesi.pesan.findIndex(m => m.id === msgId);
+  if (idx <= 0) return '';
+  for (let i = idx - 1; i >= 0; i--) {
+    if (sesi.pesan[i].peran === 'user') return sesi.pesan[i].teks;
+  }
+  return '';
 }
 
 function htmlKonfirmasi(msg) {
@@ -103,12 +144,13 @@ function htmlAksi(aksi = []) {
 
 function htmlPesan(msg, karakter) {
   const isUser = msg.peran === 'user';
-  const avatar = isUser
-    ? ''
-    : htmlAvatarKarakter(karakter, 'as-av-mini');
+  const avatar = isUser ? '' : htmlAvatarKarakter(karakter, 'as-av-mini');
   const badge = !isUser && msg.sumber
     ? `<span class="as-badge-src">${esc(labelSumber(msg.sumber))}</span>`
     : '';
+  const sudahSuka = msg.umpanBalik === 'bagus';
+  const sudahAjari = msg.umpanBalik === 'diajarkan';
+
   return `<article class="as-row ${isUser ? 'as-row-user' : 'as-row-ai'}" data-msg-id="${esc(msg.id)}">
     ${avatar}
     <div class="as-bubble ${isUser ? 'as-bubble-user' : 'as-bubble-ai'}">
@@ -118,7 +160,13 @@ function htmlPesan(msg, karakter) {
       <footer class="as-bubble-meta">
         ${badge}
         <time class="as-jam">${esc(formatJamPesan(msg.waktu))}</time>
-        ${!isUser ? `<button type="button" class="as-salin" data-as="salin" data-msg="${esc(msg.id)}" title="${esc(tr('Salin balasan'))}" aria-label="${esc(tr('Salin balasan'))}">⧉</button>` : ''}
+        ${!isUser ? `
+          <div class="as-msg-tools">
+            <button type="button" class="as-tool-btn ${sudahSuka ? 'aktif' : ''}" data-as="nilai-bagus" data-msg="${esc(msg.id)}" title="${esc(tr('Tandai jawaban bagus'))}" aria-label="${esc(tr('Tandai jawaban bagus'))}">${ICO.suka}</button>
+            <button type="button" class="as-tool-btn ${sudahAjari ? 'aktif' : ''}" data-as="buka-ajari" data-msg="${esc(msg.id)}" title="${esc(tr('Perbaiki & Ajari'))}" aria-label="${esc(tr('Perbaiki & Ajari'))}">${ICO.ajari}<span>${esc(sudahAjari ? tr('Terlatih') : tr('Ajari'))}</span></button>
+            <button type="button" class="as-tool-btn" data-as="salin" data-msg="${esc(msg.id)}" title="${esc(tr('Salin balasan'))}" aria-label="${esc(tr('Salin balasan'))}">${ICO.salin}</button>
+          </div>
+        ` : ''}
       </footer>
     </div>
   </article>`;
@@ -129,7 +177,9 @@ function htmlKosong(lc, pref, karakter) {
   const saran = saranCepatKontekstual(lc);
 
   return `<section class="as-welcome">
-    ${htmlAvatarKarakter(karakter, 'as-welcome-av')}
+    <div class="as-welcome-aura">
+      ${htmlAvatarKarakter(karakter, 'as-welcome-av')}
+    </div>
     <h2 class="as-welcome-title">${esc(sapa.judul)}</h2>
     <p class="as-welcome-sub">${esc(sapa.sub)}</p>
     <div class="as-welcome-pill">
@@ -138,7 +188,10 @@ function htmlKosong(lc, pref, karakter) {
     </div>
     <div class="as-welcome-grid">
       ${saran.map(s => `<button type="button" class="as-card-saran" data-as="${s.isiSaja ? 'isi-input' : 'kirim-cepat'}" data-teks="${esc(s.teks)}">
-        <span class="as-card-saran-lbl">${esc(s.label)}</span>
+        <span class="as-card-saran-top">
+          <span class="as-card-saran-ico" aria-hidden="true">${ICO.kilau}</span>
+          <span class="as-card-saran-lbl">${esc(s.label)}</span>
+        </span>
         <span class="as-card-saran-ex">${esc(s.teks)}</span>
       </button>`).join('')}
     </div>
@@ -152,7 +205,7 @@ function htmlPemilihKarakter(aktif) {
     <section class="as-sheet" role="dialog" aria-label="${esc(tr('Pilih Karakter'))}">
       <header class="as-drawer-hd">
         <h3>${esc(tr('Pilih Karakter'))}</h3>
-        <button type="button" class="as-ico-btn" data-as="tutup-overlay" aria-label="${esc(tr('Tutup'))}">✕</button>
+        <button type="button" class="as-ico-btn" data-as="tutup-overlay" aria-label="${esc(tr('Tutup'))}">${ICO.tutup}</button>
       </header>
       <div class="as-kar-list">
         ${semua.map(k => `<button type="button" class="as-kar-row ${k.id === aktif.id ? 'on' : ''}" data-as="ganti-kar" data-id="${esc(k.id)}" style="--as-ak:${esc(k.aksen)}">
@@ -164,8 +217,9 @@ function htmlPemilihKarakter(aktif) {
           ${k.id === aktif.id ? `<span class="as-kar-cek">✓</span>` : ''}
         </button>`).join('')}
       </div>
-      <div class="as-kar-foot">
-        <button type="button" class="as-btn-baru" data-as="buka-studio">✦ ${esc(tr('Buka Character Studio Pro'))}</button>
+      <div class="as-kar-foot as-kar-foot-grid">
+        <button type="button" class="as-btn-sek-pill" data-as="buka-studio">${ICO.studio}<span>${esc(tr('Studio Pro'))}</span></button>
+        <button type="button" class="as-btn-sek-pill" data-as="buka-lab">${ICO.lab}<span>${esc(tr('Lab Latihan'))}</span></button>
       </div>
     </section>
   </div>`;
@@ -178,11 +232,11 @@ function htmlDrawer(sesiSekarang) {
     <aside class="as-drawer" role="dialog" aria-label="${esc(tr('Riwayat Obrolan'))}">
       <header class="as-drawer-hd">
         <h3>${esc(tr('Riwayat Obrolan'))}</h3>
-        <button type="button" class="as-ico-btn" data-as="tutup-overlay" aria-label="${esc(tr('Tutup'))}">✕</button>
+        <button type="button" class="as-ico-btn" data-as="tutup-overlay" aria-label="${esc(tr('Tutup'))}">${ICO.tutup}</button>
       </header>
       <div class="as-drawer-tools">
         <input type="search" class="as-drawer-cari" id="as-cari-sesi" value="${esc(cariSesiQ)}" placeholder="${esc(tr('Cari riwayat percakapan…'))}" autocomplete="off">
-        <button type="button" class="as-btn-baru" data-as="sesi-baru">+ ${esc(tr('Obrolan Baru'))}</button>
+        <button type="button" class="as-btn-baru" data-as="sesi-baru">${ICO.baru}<span>${esc(tr('Obrolan Baru'))}</span></button>
       </div>
       <div class="as-drawer-list">
         ${daftar.length ? daftar.map(s => `<div class="as-sesi-item ${s.id === sesiSekarang.id ? 'on' : ''}">
@@ -190,7 +244,7 @@ function htmlDrawer(sesiSekarang) {
             <span class="as-sesi-judul">${esc(s.judul)}</span>
             <span class="as-sesi-meta">${esc(tr('{n} pesan', { n: s.pesan.length }))}</span>
           </button>
-          <button type="button" class="as-sesi-hapus" data-as="hapus-sesi" data-id="${esc(s.id)}" title="${esc(tr('Hapus obrolan'))}" aria-label="${esc(tr('Hapus obrolan'))}">🗑</button>
+          <button type="button" class="as-sesi-hapus" data-as="hapus-sesi" data-id="${esc(s.id)}" title="${esc(tr('Hapus obrolan'))}" aria-label="${esc(tr('Hapus obrolan'))}">${ICO.hapus}</button>
         </div>`).join('') : `<p class="as-drawer-kosong">${esc(tr('Belum ada riwayat yang cocok.'))}</p>`}
       </div>
     </aside>
@@ -199,20 +253,36 @@ function htmlDrawer(sesiSekarang) {
 
 function htmlSetelan(pref, karakter) {
   if (!setelanTerbuka) return '';
+  const jmlEx = daftarExemplar(karakter.id).length;
+  const jmlLore = daftarLorebook(karakter.id).length;
+  const jmlMem = daftarProfilUser().length;
+
   return `<div class="as-overlay" data-as="tutup-overlay">
     <section class="as-sheet" role="dialog" aria-label="${esc(tr('Karakter & Privasi'))}">
       <header class="as-drawer-hd">
         <h3>${esc(tr('Karakter & Privasi'))}</h3>
-        <button type="button" class="as-ico-btn" data-as="tutup-overlay" aria-label="${esc(tr('Tutup'))}">✕</button>
+        <button type="button" class="as-ico-btn" data-as="tutup-overlay" aria-label="${esc(tr('Tutup'))}">${ICO.tutup}</button>
       </header>
+      <div class="as-opt-group">
+        <div class="as-opt-label">${esc(tr('Kustomisasi Opsional'))}</div>
+        <button type="button" class="as-opt-card" data-as="buka-studio">
+          <span class="as-opt-ico">${ICO.studio}</span>
+          <span class="as-opt-txt">
+            <strong>${esc(tr('Character Studio Pro'))}</strong>
+            <small>${esc(karakter.nama)} · ${esc(tr('Kepribadian, gaya bicara, & contoh dialog'))}</small>
+          </span>
+          <span class="as-opt-arrow">${ICO.panah}</span>
+        </button>
+        <button type="button" class="as-opt-card" data-as="buka-lab">
+          <span class="as-opt-ico">${ICO.lab}</span>
+          <span class="as-opt-txt">
+            <strong>${esc(tr('Lab Latihan & Memori'))}</strong>
+            <small>${esc(tr('{ex} pelajaran · {lore} lorebook · {mem} memori', { ex: jmlEx, lore: jmlLore, mem: jmlMem }))}</small>
+          </span>
+          <span class="as-opt-arrow">${ICO.panah}</span>
+        </button>
+      </div>
       <form class="as-form" id="as-form-pref">
-        <div class="as-studio-banner">
-          <div>
-            <strong>${esc(karakter.nama)}</strong>
-            <small>${esc(karakter.tagline || tr('Edit 6 dimensi kepribadian, gaya bicara, & Few-Shot'))}</small>
-          </div>
-          <button type="button" class="as-btn-ok" data-as="buka-studio">${esc(tr('Studio Pro'))}</button>
-        </div>
         <label class="as-field">
           <span>${esc(tr('Panggilan untukmu'))}</span>
           <input type="text" name="panggilanUser" maxlength="32" value="${esc(karakter.panggilanUser || pref.panggilanUser)}" placeholder="${esc(tr('Opsional, misal namamu'))}">
@@ -227,7 +297,40 @@ function htmlSetelan(pref, karakter) {
         </label>
         <p class="as-sheet-note">${esc(tr('Catatan terkunci dan Sampah tidak pernah dibaca oleh asisten.'))}</p>
         <div class="as-sheet-foot">
+          <button type="button" class="as-btn-batal" data-as="ringkas-sesi">${esc(tr('Simpan ke Memori'))}</button>
           <button type="submit" class="as-btn-ok">${esc(tr('Simpan'))}</button>
+        </div>
+      </form>
+    </section>
+  </div>`;
+}
+
+/* Modal Correct & Teach (Fase 3.1) langsung dari pesan balasan AI */
+function htmlModalAjari(sesi) {
+  if (!ajariMsgId) return '';
+  const msg = sesi.pesan.find(m => m.id === ajariMsgId);
+  if (!msg) return '';
+  const pertanyaan = cariPertanyaanSebelum(sesi, ajariMsgId);
+  return `<div class="as-overlay" data-as="tutup-overlay">
+    <section class="as-sheet" role="dialog" aria-label="${esc(tr('Perbaiki & Ajari'))}">
+      <header class="as-drawer-hd">
+        <h3>${esc(tr('Perbaiki & Ajari'))}</h3>
+        <button type="button" class="as-ico-btn" data-as="tutup-overlay" aria-label="${esc(tr('Tutup'))}">${ICO.tutup}</button>
+      </header>
+      <form class="as-form" id="as-form-ajari">
+        <p class="as-sheet-note">${esc(tr('Tulis jawaban yang lebih pas agar karakter mengingat gaya yang kamu sukai di kesempatan berikutnya.'))}</p>
+        ${pertanyaan ? `<div class="as-ajari-prev"><span>${esc(tr('Situasi'))}</span><p>${esc(pertanyaan)}</p></div>` : ''}
+        <label class="as-field">
+          <span>${esc(tr('Jawaban ideal'))}</span>
+          <textarea name="jawabanIdeal" rows="3" maxlength="600" placeholder="${esc(tr('Bagaimana seharusnya karakter menjawab...'))}">${esc(msg.teks)}</textarea>
+        </label>
+        <label class="as-field">
+          <span>${esc(tr('Aturan singkat (opsional)'))}</span>
+          <input type="text" name="aturan" maxlength="200" placeholder="${esc(tr('Mis: jawab lebih ringkas dan langsung ke inti'))}">
+        </label>
+        <div class="as-sheet-foot">
+          <button type="button" class="as-btn-batal" data-as="tutup-overlay">${esc(tr('Batal'))}</button>
+          <button type="submit" class="as-btn-ok">${esc(tr('Simpan Pelajaran'))}</button>
         </div>
       </form>
     </section>
@@ -245,6 +348,7 @@ export function renderAsisten() {
   const saran = saranCepatKontekstual(lc);
 
   return `<div class="as-page" id="as-page" style="--as-ak:${esc(karakter.aksen)}">
+    <div class="as-ambient" aria-hidden="true"></div>
     <header class="as-topbar">
       <button type="button" class="as-id as-id-btn" data-as="buka-pemilih-kar" title="${esc(tr('Pilih atau ganti karakter'))}">
         ${htmlAvatarKarakter(karakter, 'as-av')}
@@ -257,10 +361,9 @@ export function renderAsisten() {
         </div>
       </button>
       <div class="as-top-acts">
-        <button type="button" class="as-ico-btn" data-as="buka-studio" title="${esc(tr('Character Studio Pro'))}" aria-label="${esc(tr('Character Studio Pro'))}">✦</button>
-        <button type="button" class="as-ico-btn" data-as="buka-drawer" title="${esc(tr('Riwayat Obrolan'))}" aria-label="${esc(tr('Riwayat Obrolan'))}">☰</button>
-        <button type="button" class="as-ico-btn" data-as="sesi-baru" title="${esc(tr('Obrolan Baru'))}" aria-label="${esc(tr('Obrolan Baru'))}">＋</button>
-        <button type="button" class="as-ico-btn" data-as="buka-setelan" title="${esc(tr('Karakter & Privasi'))}" aria-label="${esc(tr('Karakter & Privasi'))}">⚙</button>
+        <button type="button" class="as-ico-btn" data-as="sesi-baru" title="${esc(tr('Obrolan Baru'))}" aria-label="${esc(tr('Obrolan Baru'))}">${ICO.baru}</button>
+        <button type="button" class="as-ico-btn" data-as="buka-drawer" title="${esc(tr('Riwayat Obrolan'))}" aria-label="${esc(tr('Riwayat Obrolan'))}">${ICO.riwayat}</button>
+        <button type="button" class="as-ico-btn" data-as="buka-setelan" title="${esc(tr('Karakter & Privasi'))}" aria-label="${esc(tr('Karakter & Privasi'))}">${ICO.menu}</button>
       </div>
     </header>
 
@@ -271,18 +374,21 @@ export function renderAsisten() {
     </main>
 
     <footer class="as-composer-wrap">
-      <div class="as-chips-strip" role="list">
-        ${saran.map(s => `<button type="button" class="as-chip-mini" data-as="${s.isiSaja ? 'isi-input' : 'kirim-cepat'}" data-teks="${esc(s.teks)}">${esc(s.label)}</button>`).join('')}
-      </div>
+      ${sesi.pesan.length ? `
+        <div class="as-chips-strip" role="list">
+          ${saran.map(s => `<button type="button" class="as-chip-mini" data-as="${s.isiSaja ? 'isi-input' : 'kirim-cepat'}" data-teks="${esc(s.teks)}">${esc(s.label)}</button>`).join('')}
+        </div>
+      ` : ''}
       <div class="as-composer">
         <textarea id="as-input" class="as-input" rows="1" placeholder="${esc(tr('Tanya catatan, jadwalkan, atau kontrol Hara…'))}" aria-label="${esc(tr('Tulis pesan untuk Asisten Hara'))}"></textarea>
-        <button type="button" class="as-send" id="as-send" data-as="kirim" aria-label="${esc(tr('Kirim pesan'))}" ${sedangProses ? 'disabled' : ''}>↑</button>
+        <button type="button" class="as-send" id="as-send" data-as="kirim" aria-label="${esc(tr('Kirim pesan'))}" ${sedangProses ? 'disabled' : ''}>${ICO.kirim}</button>
       </div>
     </footer>
 
     ${htmlDrawer(sesi)}
     ${htmlSetelan(pref, karakter)}
     ${htmlPemilihKarakter(karakter)}
+    ${htmlModalAjari(sesi)}
   </div>`;
 }
 
@@ -422,7 +528,7 @@ function pasangEventInput() {
             <span class="as-sesi-judul">${esc(s.judul)}</span>
             <span class="as-sesi-meta">${esc(tr('{n} pesan', { n: s.pesan.length }))}</span>
           </button>
-          <button type="button" class="as-sesi-hapus" data-as="hapus-sesi" data-id="${esc(s.id)}" title="${esc(tr('Hapus obrolan'))}" aria-label="${esc(tr('Hapus obrolan'))}">🗑</button>
+          <button type="button" class="as-sesi-hapus" data-as="hapus-sesi" data-id="${esc(s.id)}" title="${esc(tr('Hapus obrolan'))}" aria-label="${esc(tr('Hapus obrolan'))}">${ICO.hapus}</button>
         </div>`).join('') : `<p class="as-drawer-kosong">${esc(tr('Belum ada riwayat yang cocok.'))}</p>`;
       }
     });
@@ -446,6 +552,34 @@ function pasangEventInput() {
       segarLayarAsisten();
     });
   }
+  const formAjari = document.getElementById('as-form-ajari');
+  if (formAjari && !formAjari.dataset.bound) {
+    formAjari.dataset.bound = '1';
+    formAjari.addEventListener('submit', e => {
+      e.preventDefault();
+      const fd = new FormData(formAjari);
+      const jawabanIdeal = String(fd.get('jawabanIdeal') || '').trim();
+      const aturan = String(fd.get('aturan') || '').trim();
+      if (!jawabanIdeal && !aturan) {
+        toast(tr('Isi jawaban ideal atau aturan singkat terlebih dahulu'));
+        return;
+      }
+      const sesi = sesiAktif();
+      const msg = sesi.pesan.find(m => m.id === ajariMsgId);
+      const pertanyaan = cariPertanyaanSebelum(sesi, ajariMsgId);
+      tambahExemplar(karakterAktif().id, {
+        pertanyaan,
+        jawabanLama: msg?.teks || '',
+        jawabanIdeal,
+        aturan,
+        penilaian: -1,
+      });
+      if (msg) perbaruiPesan(sesi.id, msg.id, { umpanBalik: 'diajarkan' });
+      ajariMsgId = '';
+      toast(tr('Pelajaran disimpan ke Exemplar Bank'));
+      segarLayarAsisten();
+    });
+  }
 }
 
 export function pasangAsistenSetelahRender() {
@@ -463,6 +597,7 @@ export function tanganiKlikAsisten(e) {
     drawerTerbuka = false;
     setelanTerbuka = false;
     pemilihKarTerbuka = false;
+    ajariMsgId = '';
     segarLayarAsisten();
     return true;
   }
@@ -470,6 +605,7 @@ export function tanganiKlikAsisten(e) {
     pemilihKarTerbuka = true;
     drawerTerbuka = false;
     setelanTerbuka = false;
+    ajariMsgId = '';
     segarLayarAsisten();
     return true;
   }
@@ -484,13 +620,23 @@ export function tanganiKlikAsisten(e) {
     pemilihKarTerbuka = false;
     setelanTerbuka = false;
     drawerTerbuka = false;
+    ajariMsgId = '';
     go('asisten-studio');
+    return true;
+  }
+  if (aksi === 'buka-lab') {
+    pemilihKarTerbuka = false;
+    setelanTerbuka = false;
+    drawerTerbuka = false;
+    ajariMsgId = '';
+    go('asisten-lab');
     return true;
   }
   if (aksi === 'buka-drawer') {
     drawerTerbuka = true;
     setelanTerbuka = false;
     pemilihKarTerbuka = false;
+    ajariMsgId = '';
     segarLayarAsisten();
     return true;
   }
@@ -498,13 +644,24 @@ export function tanganiKlikAsisten(e) {
     setelanTerbuka = true;
     drawerTerbuka = false;
     pemilihKarTerbuka = false;
+    ajariMsgId = '';
     segarLayarAsisten();
     return true;
   }
   if (aksi === 'sesi-baru') {
+    /* Simpan otomatis ringkasan sesi sebelumnya ke Memori Episodik bila cukup panjang */
+    const lama = sesiAktif();
+    if (lama && lama.pesan.length >= 4) {
+      simpanRingkasanSesi(lama, karakterAktif().id);
+    }
     buatSesiBaru();
     drawerTerbuka = false;
     segarLayarAsisten({ fokusInput: true });
+    return true;
+  }
+  if (aksi === 'ringkas-sesi') {
+    const res = simpanRingkasanSesi(sesiAktif(), karakterAktif().id);
+    toast(res ? tr('Ringkasan sesi disimpan ke Memori Episodik') : tr('Sesi belum memiliki cukup percakapan untuk diringkas'));
     return true;
   }
   if (aksi === 'pilih-sesi') {
@@ -553,6 +710,30 @@ export function tanganiKlikAsisten(e) {
   }
   if (aksi === 'aksi-kartu') {
     tanganiAksiKartu(el.dataset.jenis, el.dataset.target);
+    return true;
+  }
+  if (aksi === 'nilai-bagus') {
+    const sesi = sesiAktif();
+    const msg = sesi.pesan.find(m => m.id === el.dataset.msg);
+    if (msg) {
+      const pertanyaan = cariPertanyaanSebelum(sesi, msg.id);
+      tambahExemplar(karakterAktif().id, {
+        pertanyaan,
+        jawabanIdeal: msg.teks,
+        penilaian: 1,
+      });
+      perbaruiPesan(sesi.id, msg.id, { umpanBalik: 'bagus' });
+      toast(tr('Ditandai sebagai contoh jawaban bagus'));
+      segarLayarAsisten();
+    }
+    return true;
+  }
+  if (aksi === 'buka-ajari') {
+    ajariMsgId = el.dataset.msg || '';
+    drawerTerbuka = false;
+    setelanTerbuka = false;
+    pemilihKarTerbuka = false;
+    segarLayarAsisten();
     return true;
   }
   if (aksi === 'salin') {

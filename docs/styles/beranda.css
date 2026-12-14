@@ -4272,6 +4272,40 @@ button.bh-jam:active { transform: scale(.97); }
   display: inline-flex;
 }
 
+/* ── OPTIMASI PERFORMA RENDER & SCROLL BERANDA (ANDROID WEBVIEW 60FPS) ── */
+.bh-kartu,
+.bh-bento,
+.bh-spot-wrap {
+  contain: layout style paint;
+}
+.bh-hero-img {
+  will-change: transform;
+}
+.bh-wslot:nth-child(n + 4),
+.bh-bawah {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
+}
+
+/* Pada layar sentuh (HP Android), hindari belasan GPU backdrop-filter blur pass bertumpuk
+   saat jari menggulir layar — pertahankan kesan kaca lembut dengan radius ringan & warna padat. */
+@media (pointer: coarse), (max-width: 768px) {
+  .bh-kartu,
+  .bh-bn-card,
+  .bh-spot-pill,
+  .bh-cuaca,
+  .bh-atur-btn,
+  .bh-standby-btn,
+  .bh-alat-item {
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+  .bh-sticky-bar {
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+}
+
 
 
 

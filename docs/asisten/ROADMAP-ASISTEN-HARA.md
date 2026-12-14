@@ -49,23 +49,23 @@ Dokumen ini menjadi panduan arsitektur dan implementasi modul **Asisten Karakter
 
 ---
 
-## Fase 3 — Training Lab & Memori Bertingkat ("Melatih Karakter Makin Pintar")
-*Target: Pelatihan mendalam berbasis in-context learning lokal yang instan, transparan, dan 100% bisa diedit.*
+## Fase 3 — Training Lab & Memori Bertingkat ("Melatih Karakter Makin Pintar") ✅
+*Target: Pelatihan mendalam berbasis in-context learning lokal yang instan, transparan, opsional (progressive disclosure), dan 100% bisa diedit.*
 
-- [ ] **3.1 Latih dari Koreksi Langsung (*Correct & Teach / Exemplar Bank*)** (`docs/asisten/latihan.js`):
-  - Tombol 👍 / 👎 + **"Perbaiki & Ajari"** langsung di gelembung chat.
+- [x] **3.1 Latih dari Koreksi Langsung (*Correct & Teach / Exemplar Bank*)** (`docs/asisten/latihan.js`):
+  - Tombol 👍 + **"Ajari"** (*Perbaiki & Ajari*) langsung di gelembung chat.
   - Menyimpan pasangan `[situasi -> jawaban ideal / aturan]` dan memanggilnya otomatis secara semantik pada topik serupa.
-- [ ] **3.2 Lorebook / World Info Dinamis:**
+- [x] **3.2 Lorebook / World Info Dinamis:**
   - Entri pengetahuan berbasis kata kunci pemicu, prioritas, dan kategori (*Orang, Tempat, Istilah, Aturan, Proyek*).
-  - Hanya disuntikkan ke konteks saat kata kunci relevan muncul agar hemat RAM.
-- [ ] **3.3 Kurikulum & Bahan Belajar (*Knowledge Binding*):**
-  - Mengaitkan catatan/tag Hara tertentu atau dokumen teks materi sebagai bahan belajar khusus per karakter + mode uji tanya-jawab.
-- [ ] **3.4 Skill Playbooks:**
-  - Resep prosedur/format khusus per keahlian (mis. *Ringkas Cornell*, *Coach Bahasa Jepang*, *Pecah Target ke Kalender*) yang bisa dinyalakan per karakter.
-- [ ] **3.5 Memori Bertingkat 3-Lapis** (`docs/asisten/memori.js`):
-  - **Profil User** (fakta inti tentang pengguna) + **Memori Episodik** (ringkasan obrolan lintas sesi) + panel transparan untuk melihat, mengedit, mengunci, atau menghapus setiap memori.
-- [ ] **3.6 Context Budget Manager** (`docs/asisten/konteks.js`):
-  - Pengalokasi jatah token otomatis agar Persona + Anchor + Memori + Lorebook + Contoh Latihan + RAG + Riwayat Chat selalu muat optimal dalam batas konteks perangkat.
+  - Hanya disuntikkan ke konteks saat kata kunci relevan muncul agar hemat RAM + simulator uji pemicu langsung.
+- [x] **3.3 Kurikulum & Bahan Belajar (*Knowledge Binding*):**
+  - Mengaitkan catatan/tag Hara tertentu atau dokumen teks materi sebagai bahan belajar khusus per karakter + mode uji kuis tanya-jawab (catatan terkunci tetap aman).
+- [x] **3.4 Skill Playbooks:**
+  - 5 playbook bawaan (*Ringkas Cornell*, *Brainstorm Ide 3×3*, *Tutor Sokratik*, *Perencana Harian*, *Pengulas Tulisan*) + pembuatan playbook kustom per karakter.
+- [x] **3.5 Memori Bertingkat 3-Lapis** (`docs/asisten/memori.js`):
+  - **Profil User** (termasuk perintah chat `"Ingat bahwa ..."`) + **Memori Episodik** (ringkasan obrolan lintas sesi otomatis/manual) + panel transparan edit/kunci/hapus di `asisten-lab`.
+- [x] **3.6 Context Budget Manager** (`docs/asisten/konteks.js`):
+  - Pengalokasi jatah token otomatis (2K / 4K / 8K) agar Persona + Anchor + Memori + Lorebook + Contoh Latihan + Kurikulum/RAG + Riwayat Chat selalu muat optimal dalam batas konteks perangkat + meteran token visual.
 
 ---
 

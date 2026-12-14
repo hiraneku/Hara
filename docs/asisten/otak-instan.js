@@ -4,13 +4,19 @@
    - Fallback RAG lokal (mencari di Catatan, Agenda, Tugas, & Musik tanpa membocorkan catatan terkunci).
    - Gaya karakter personal + sapaan Living Context. */
 
-import { t as tr } from '../core/i18n.js?v=20261214060136';
-import { ambilPrefAsisten } from './simpan.js?v=20261214060136';
+import { t as tr } from '../core/i18n.js?v=20261214062105';
+import { ambilPrefAsisten } from './simpan.js?v=20261214062105';
 import {
   karakterAktif, daftarKarakter, pilihKarakter,
-} from './karakter.js?v=20261214060136';
-import { cariVaultLokal, kumpulkanLivingContext, isoDariDate, skorCocokTeks } from './rag-lokal.js?v=20261214060136';
-import { jalankanTool, hitungEkspresiAman } from './tools.js?v=20261214060136';
+} from './karakter.js?v=20261214062105';
+import {
+  cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
+} from './latihan.js?v=20261214062105';
+import {
+  deteksiPerintahIngat, tambahFaktaUser, daftarProfilUser, cariEpisodikRelevan,
+} from './memori.js?v=20261214062105';
+import { cariVaultLokal, kumpulkanLivingContext, isoDariDate, skorCocokTeks } from './rag-lokal.js?v=20261214062105';
+import { jalankanTool, hitungEkspresiAman } from './tools.js?v=20261214062105';
 
 const NAMA_HARI_MAP = Object.freeze({
   minggu: 0, ahad: 0, sunday: 0, sun: 0, 日曜: 0,
@@ -363,6 +369,15 @@ export function analisisIntent(masukan, dasar = new Date()) {
     return { jenis: 'tool', tool: 'sistem_bahasa', args: { bahasa } };
   }
 
+  /* 7b. MEMORI EKSPLISIT ("Ingat bahwa...") & CEK MEMORI USER */
+  const faktaIngat = deteksiPerintahIngat(asli);
+  if (faktaIngat) {
+    return { jenis: 'ingat_fakta', fakta: faktaIngat };
+  }
+  if (/(?:apa\s+yang\s+kamu\s+ingat|ingat\s+apa\s+tentang|lihat\s+memori|daftar\s+memori|what\s+do\s+you\s+remember|my\s+memory|何を覚えて)/i.test(rendah)) {
+    return { jenis: 'lihat_memori' };
+  }
+
   /* 8. KALENDER — LIHAT JADWAL & TAMBAH AGENDA */
   if (/(?:apa\s+)?(?:jadwal|agenda|kegiatan|schedule|events?|予定)/i.test(rendah) &&
       !/(?:buat|tambah|jadwalkan|catat|add|create|schedule\s+a)/i.test(rendah)) {
@@ -477,6 +492,7 @@ export function analisisIntent(masukan, dasar = new Date()) {
       { re: /^(?:tag|tags)$/, layar: 'tags' },
       { re: /^(?:pengaturan|setelan|settings?)$/, layar: 'set' },
       { re: /^(?:studio\s+karakter|character\s+studio(?:\s+pro)?|karakter|persona)$/, layar: 'asisten-studio' },
+      { re: /^(?:lab\s+latihan|training\s+lab|memori|lorebook|kurikulum|playbook)$/, layar: 'asisten-lab' },
     ];
     for (const p of petaLayar) {
       if (p.re.test(t)) return { jenis: 'tool', tool: 'navigasi_buka', args: { layar: p.layar } };
@@ -516,6 +532,55 @@ export async function prosesPesanInstan(masukan, { sekarang = new Date(), pref: 
 
   if (intent.jenis === 'kosong') {
     return { teks: '', sumber: 'instan', aksi: [] };
+  }
+
+  if (intent.jenis === 'ingat_fakta') {
+    const tersimpan = tambahFaktaUser(intent.fakta);
+    if (!tersimpan) {
+      return { teks: tr('Maaf, teks memori terlalu singkat untuk disimpan.'), sumber: 'instan', aksi: [] };
+    }
+    return {
+      teks: hiasBalasanKarakter(
+        tr('Baik, sudah kusimpan ke Profil Memori ({kat}): **"{isi}"**. Kamu bisa melihat, mengedit, atau menghapusnya kapan saja.', {
+          kat: tersimpan.kategori,
+          isi: tersimpan.isi,
+        }),
+        pref,
+        { sapa: true, karakter },
+      ),
+      sumber: 'memori',
+      aksi: [{ jenis: 'buka-layar', target: 'asisten-lab', label: tr('Kelola Memori') }],
+    };
+  }
+
+  if (intent.jenis === 'lihat_memori') {
+    const profil = daftarProfilUser();
+    const epi = cariEpisodikRelevan('', karakter.id, 4);
+    if (!profil.length && !epi.length) {
+      return {
+        teks: tr('Saat ini aku belum menyimpan fakta memori khusus tentangmu. Kamu bisa mengetik **"Ingat bahwa ..."** kapan saja, atau membukanya di Lab Latihan & Memori.'),
+        sumber: 'memori',
+        aksi: [{ jenis: 'buka-layar', target: 'asisten-lab', label: tr('Buka Lab Latihan & Memori') }],
+      };
+    }
+    const baris = [tr('Ini yang kusimpan di memoriku saat ini (100% lokal di perangkatmu):')];
+    if (profil.length) {
+      baris.push(`\n**${tr('Profil User')}:**`);
+      for (const p of profil.slice(0, 8)) {
+        baris.push(`• [${p.kategori}] ${p.isi}${p.terkunci ? ' 📌' : ''}`);
+      }
+    }
+    if (epi.length) {
+      baris.push(`\n**${tr('Memori Episodik')}:**`);
+      for (const e of epi) {
+        baris.push(`• **${e.judul}** — ${e.ringkasan}`);
+      }
+    }
+    return {
+      teks: baris.join('\n'),
+      sumber: 'memori',
+      aksi: [{ jenis: 'buka-layar', target: 'asisten-lab', label: tr('Kelola Memori') }],
+    };
   }
 
   if (intent.jenis === 'ganti_karakter') {
@@ -623,7 +688,19 @@ export async function prosesPesanInstan(masukan, { sekarang = new Date(), pref: 
     };
   }
 
-  /* Cek kecocokan Bank Contoh Dialog (Few-Shot) karakter aktif terlebih dahulu */
+  /* 1. Cek Exemplar Bank (Correct & Teach) — koreksi eksplisit dari pengguna adalah prioritas tertinggi */
+  const exCocok = cariExemplarRelevan(karakter.id, intent.kueri, 1);
+  if (exCocok.length && exCocok[0].skor >= 12 && exCocok[0].jawabanIdeal) {
+    const panggilan = karakter.panggilanUser || pref.panggilanUser || '';
+    const balasan = exCocok[0].jawabanIdeal.replace(/\{user\}/gi, panggilan ? `, ${panggilan}` : '');
+    return {
+      teks: hiasBalasanKarakter(balasan, pref, { sapa: false, karakter }),
+      sumber: 'latihan',
+      aksi: [],
+    };
+  }
+
+  /* 2. Cek kecocokan Bank Contoh Dialog (Few-Shot) karakter aktif */
   const contoh = cariContohDialogCocok(intent.kueri, karakter);
   if (contoh) {
     const panggilan = karakter.panggilanUser || pref.panggilanUser || '';
@@ -635,45 +712,90 @@ export async function prosesPesanInstan(masukan, { sekarang = new Date(), pref: 
     };
   }
 
-  /* Fallback RAG lintas ekosistem lokal Hara */
+  /* 3. Gabungkan Lorebook Dinamis, Kurikulum Karakter, Memori Episodik, Skill Playbook, & RAG Vault */
+  const loreTerpicu = picuLorebook(karakter.id, intent.kueri, 3);
+  const kurCocok = cariMateriKurikulum(karakter.id, intent.kueri, 2);
+  const epiCocok = cariEpisodikRelevan(intent.kueri, karakter.id, 2).filter(e => e.skor > 18);
+  const pbAktif = cocokkanPlaybookAktif(karakter.id, intent.kueri);
   const rag = cariVaultLokal(intent.kueri, { batasCatatan: 3, batasAgenda: 3, batasTugas: 3, batasLagu: 3 });
-  const total = rag.catatan.length + rag.agenda.length + rag.tugas.length + rag.lagu.length + rag.playlist.length;
+
+  const total = loreTerpicu.length + kurCocok.length + epiCocok.length + pbAktif.length
+    + rag.catatan.length + rag.agenda.length + rag.tugas.length + rag.lagu.length + rag.playlist.length;
 
   if (total > 0) {
-    const baris = [tr('Ini yang kutemukan di data lokal Hara untuk "{kueri}":', { kueri: intent.kueri })];
+    const baris = [];
     const aksi = [];
 
-    if (rag.catatan.length) {
-      baris.push(`\n**${tr('Catatan')}:**`);
-      for (const c of rag.catatan) {
-        baris.push(`• **${c.judul}**${c.cuplikan ? ` — ${c.cuplikan}` : ''}`);
-        aksi.push({ jenis: 'buka-catatan', target: c.id, label: c.judul });
+    if (pbAktif.length) {
+      baris.push(`**${tr('Mode Keahlian Aktif')}:** ${pbAktif.map(p => tr(p.nama)).join(', ')}`);
+      baris.push(pbAktif[0].instruksi);
+    }
+
+    if (loreTerpicu.length) {
+      baris.push(`${baris.length ? '\n' : ''}**${tr('Lorebook')}:**`);
+      for (const l of loreTerpicu) {
+        baris.push(`• **${l.judul}** — ${l.isi}`);
       }
     }
-    if (rag.agenda.length) {
-      baris.push(`\n**${tr('Agenda Kalender')}:**`);
-      for (const a of rag.agenda) {
-        baris.push(`• **${a.judul}** (${a.tanggal} · ${a.waktuLabel})`);
-      }
-      aksi.push({ jenis: 'buka-layar', target: 'task', label: tr('Buka Kalender') });
-    }
-    if (rag.tugas.length) {
-      baris.push(`\n**${tr('Tugas')}:**`);
-      for (const t of rag.tugas) {
-        baris.push(`• ${t.selesai ? '[x]' : '[ ]'} ${t.teks} _(${t.noteJudul})_`);
+
+    if (kurCocok.length) {
+      baris.push(`${baris.length ? '\n' : ''}**${tr('Bahan Belajar')}:**`);
+      for (const m of kurCocok) {
+        baris.push(`• **${m.judul}** — ${m.cuplikan}`);
+        if (m.catatanId) aksi.push({ jenis: 'buka-catatan', target: m.catatanId, label: m.judul });
       }
     }
-    if (rag.lagu.length) {
-      baris.push(`\n**${tr('Musik')}:**`);
-      for (const l of rag.lagu) {
-        baris.push(`• ${l.nama}${l.artis ? ` — ${l.artis}` : ''}`);
-        aksi.push({ jenis: 'putar-lagu', target: l.id, label: `▶ ${l.nama}` });
+
+    if (epiCocok.length) {
+      baris.push(`${baris.length ? '\n' : ''}**${tr('Memori Sebelumnya')}:**`);
+      for (const e of epiCocok) {
+        baris.push(`• **${e.judul}** — ${e.ringkasan}`);
       }
     }
+
+    const totalVault = rag.catatan.length + rag.agenda.length + rag.tugas.length + rag.lagu.length + rag.playlist.length;
+    if (totalVault > 0) {
+      if (!baris.length) {
+        baris.push(tr('Ini yang kutemukan di data lokal Hara untuk "{kueri}":', { kueri: intent.kueri }));
+      }
+      if (rag.catatan.length) {
+        baris.push(`\n**${tr('Catatan')}:**`);
+        for (const c of rag.catatan) {
+          baris.push(`• **${c.judul}**${c.cuplikan ? ` — ${c.cuplikan}` : ''}`);
+          aksi.push({ jenis: 'buka-catatan', target: c.id, label: c.judul });
+        }
+      }
+      if (rag.agenda.length) {
+        baris.push(`\n**${tr('Agenda Kalender')}:**`);
+        for (const a of rag.agenda) {
+          baris.push(`• **${a.judul}** (${a.tanggal} · ${a.waktuLabel})`);
+        }
+        aksi.push({ jenis: 'buka-layar', target: 'task', label: tr('Buka Kalender') });
+      }
+      if (rag.tugas.length) {
+        baris.push(`\n**${tr('Tugas')}:**`);
+        for (const t of rag.tugas) {
+          baris.push(`• ${t.selesai ? '[x]' : '[ ]'} ${t.teks} _(${t.noteJudul})_`);
+        }
+      }
+      if (rag.lagu.length) {
+        baris.push(`\n**${tr('Musik')}:**`);
+        for (const l of rag.lagu) {
+          baris.push(`• ${l.nama}${l.artis ? ` — ${l.artis}` : ''}`);
+          aksi.push({ jenis: 'putar-lagu', target: l.id, label: `▶ ${l.nama}` });
+        }
+      }
+    }
+
+    const sumber = loreTerpicu.length ? 'lorebook'
+      : kurCocok.length ? 'kurikulum'
+      : pbAktif.length ? 'playbook'
+      : epiCocok.length ? 'memori'
+      : 'rag';
 
     return {
       teks: baris.join('\n'),
-      sumber: 'rag',
+      sumber,
       aksi: aksi.slice(0, 6),
     };
   }

@@ -1,0 +1,192 @@
+/* Context Budget Manager (Fase 3.6):
+   Mengalokasikan jatah token secara cerdas dan terukur (2K / 4K / 8K token)
+   agar seluruh lapisan — Persona, Persona Anchor, Memori 3-Lapis, Lorebook,
+   Exemplar Bank (Correct & Teach), Skill Playbooks, Kurikulum, RAG Vault, &
+   Riwayat Chat — selalu muat optimal dalam batas memori HP Android. */
+
+import {
+  susunSystemPrompt, susunPersonaAnchor, estimasiTokenTeks, karakterAktif,
+} from './karakter.js?v=20261214062105';
+import {
+  cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
+} from './latihan.js?v=20261214062105';
+import {
+  cariProfilRelevan, cariEpisodikRelevan,
+} from './memori.js?v=20261214062105';
+import { cariVaultLokal } from './rag-lokal.js?v=20261214062105';
+
+export const PRESET_KONTEKS = Object.freeze([2048, 4096, 8192]);
+const KUNCI_BUDGET = 'hara.v3.asisten.konteksBatas';
+
+export function batasKonteksAktif() {
+  try {
+    if (typeof localStorage === 'undefined') return 4096;
+    const n = Number(localStorage.getItem(KUNCI_BUDGET));
+    return PRESET_KONTEKS.includes(n) ? n : 4096;
+  } catch {
+    return 4096;
+  }
+}
+
+export function aturBatasKonteks(batas) {
+  const n = PRESET_KONTEKS.includes(Number(batas)) ? Number(batas) : 4096;
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(KUNCI_BUDGET, String(n));
+  } catch { /* abaikan */ }
+  return n;
+}
+
+function potongKeToken(teks, maksToken) {
+  if (maksToken <= 0) return '';
+  const s = String(teks || '').trim();
+  if (!s) return '';
+  const maksKarakter = Math.floor(maksToken * 3.8);
+  if (s.length <= maksKarakter) return s;
+  return s.slice(0, Math.max(0, maksKarakter - 1)).trim() + '…';
+}
+
+/* Rakit seluruh lapisan konteks dalam satu paket pesan siap-inferensi + laporan meteran token. */
+export function rakitKonteksOptimal({
+  karakter = null,
+  riwayatPesan = [],
+  pesanTerbaru = '',
+  livingContext = null,
+  batasToken = batasKonteksAktif(),
+  cadanganJawaban = 512,
+  sertakanRag = true,
+} = {}) {
+  const k = karakter || karakterAktif();
+  const batas = Math.max(1024, Number(batasToken) || 4096);
+  const ruangInput = Math.max(512, batas - Math.min(cadanganJawaban, Math.floor(batas * 0.25)));
+  const kueri = String(pesanTerbaru || '').trim();
+
+  /* 1. Persona System Prompt (wajib) */
+  const personaTeks = potongKeToken(susunSystemPrompt(k, { livingContext }), Math.floor(ruangInput * 0.34));
+  const tokPersona = estimasiTokenTeks(personaTeks);
+
+  /* 2. Persona Anchor (wajib — disisipkan menjelang pesan terakhir) */
+  const anchorTeks = potongKeToken(susunPersonaAnchor(k), Math.floor(ruangInput * 0.10));
+  const tokAnchor = estimasiTokenTeks(anchorTeks);
+
+  /* 3. Pesan terbaru pengguna (wajib) */
+  const tokTerbaru = estimasiTokenTeks(kueri);
+
+  let sisa = Math.max(0, ruangInput - tokPersona - tokAnchor - tokTerbaru);
+
+  /* 4. Memori Bertingkat (Profil User + Memori Episodik) */
+  const jatahMemori = Math.min(sisa, Math.floor(ruangInput * 0.14));
+  const profil = cariProfilRelevan(kueri, 8);
+  const episodik = cariEpisodikRelevan(kueri, k.id, 3);
+  const bagianMem = [];
+  if (profil.length) {
+    bagianMem.push('Profil Pengguna:\n' + profil.map(p => `- [${p.kategori}] ${p.isi}`).join('\n'));
+  }
+  if (episodik.length) {
+    bagianMem.push('Memori Percakapan Sebelumnya:\n' + episodik.map(e => `- ${e.judul}: ${e.ringkasan}`).join('\n'));
+  }
+  const memoriTeks = potongKeToken(bagianMem.join('\n'), jatahMemori);
+  const tokMemori = estimasiTokenTeks(memoriTeks);
+  sisa = Math.max(0, sisa - tokMemori);
+
+  /* 5. Lorebook Dinamis (hanya entri terpicu kata kunci!) */
+  const jatahLore = Math.min(sisa, Math.floor(ruangInput * 0.12));
+  const loreTerpicu = picuLorebook(k.id, kueri, 4);
+  const loreTeks = loreTerpicu.length
+    ? potongKeToken('Lorebook / World Info Relevan:\n' + loreTerpicu.map(l => `- [${l.kategori}] ${l.judul}: ${l.isi}`).join('\n'), jatahLore)
+    : '';
+  const tokLore = estimasiTokenTeks(loreTeks);
+  sisa = Math.max(0, sisa - tokLore);
+
+  /* 6. Exemplar Bank (Correct & Teach) + Skill Playbooks */
+  const jatahLatihan = Math.min(sisa, Math.floor(ruangInput * 0.14));
+  const exemplars = cariExemplarRelevan(k.id, kueri, 3);
+  const playbooks = cocokkanPlaybookAktif(k.id, kueri);
+  const bagianLat = [];
+  if (playbooks.length) {
+    bagianLat.push('Skill Playbook Aktif:\n' + playbooks.map(p => `- ${p.nama}: ${p.instruksi}`).join('\n'));
+  }
+  if (exemplars.length) {
+    bagianLat.push('Pelajaran dari Koreksi Sebelumnya:\n' + exemplars.map(ex => {
+      const baris = [];
+      if (ex.pertanyaan) baris.push(`Situasi: ${ex.pertanyaan}`);
+      if (ex.jawabanIdeal) baris.push(`Jawaban ideal: ${ex.jawabanIdeal}`);
+      if (ex.aturan) baris.push(`Aturan: ${ex.aturan}`);
+      return `- ${baris.join(' | ')}`;
+    }).join('\n'));
+  }
+  const latihanTeks = potongKeToken(bagianLat.join('\n'), jatahLatihan);
+  const tokLatihan = estimasiTokenTeks(latihanTeks);
+  sisa = Math.max(0, sisa - tokLatihan);
+
+  /* 7. Kurikulum (Knowledge Binding) & RAG Vault Lokal */
+  const jatahPengetahuan = Math.min(sisa, Math.floor(ruangInput * 0.14));
+  const materiKur = cariMateriKurikulum(k.id, kueri, 3);
+  const ragVault = (sertakanRag && kueri)
+    ? cariVaultLokal(kueri, { batasCatatan: 2, batasAgenda: 2, batasTugas: 2, batasLagu: 0 })
+    : { catatan: [], agenda: [], tugas: [] };
+  const bagianKnow = [];
+  if (materiKur.length) {
+    bagianKnow.push('Bahan Belajar Karakter:\n' + materiKur.map(m => `- ${m.judul}: ${m.cuplikan}`).join('\n'));
+  }
+  if (ragVault.catatan.length) {
+    bagianKnow.push('Catatan Hara Relevan:\n' + ragVault.catatan.map(c => `- ${c.judul}: ${c.cuplikan}`).join('\n'));
+  }
+  const pengetahuanTeks = potongKeToken(bagianKnow.join('\n'), jatahPengetahuan);
+  const tokPengetahuan = estimasiTokenTeks(pengetahuanTeks);
+  sisa = Math.max(0, sisa - tokPengetahuan);
+
+  /* 8. Riwayat Chat — ambil dari pesan terbaru mundur selama sisa token mencukupi */
+  const riwayatTerpilih = [];
+  let tokRiwayat = 0;
+  const daftarRiwayat = Array.isArray(riwayatPesan) ? riwayatPesan : [];
+  for (let i = daftarRiwayat.length - 1; i >= 0; i--) {
+    const m = daftarRiwayat[i];
+    if (!m || !m.teks) continue;
+    const t = estimasiTokenTeks(m.teks) + 4;
+    if (tokRiwayat + t > sisa) break;
+    tokRiwayat += t;
+    riwayatTerpilih.unshift({
+      role: m.peran === 'user' ? 'user' : 'assistant',
+      content: String(m.teks),
+    });
+  }
+
+  /* Susun array final pesan dengan urutan optimal & Persona Anchor tepat menjelang pesan terbaru */
+  const systemGabung = [personaTeks, memoriTeks, loreTeks, latihanTeks, pengetahuanTeks]
+    .filter(Boolean)
+    .join('\n\n');
+
+  const pesan = [{ role: 'system', content: systemGabung }];
+  for (const r of riwayatTerpilih) pesan.push(r);
+  if (anchorTeks) pesan.push({ role: 'system', content: anchorTeks });
+  if (kueri) pesan.push({ role: 'user', content: kueri });
+
+  const totalTerpakai = tokPersona + tokAnchor + tokMemori + tokLore + tokLatihan + tokPengetahuan + tokRiwayat + tokTerbaru;
+
+  return {
+    pesan,
+    dipicu: {
+      profil: profil.length,
+      episodik: episodik.length,
+      lorebook: loreTerpicu,
+      exemplar: exemplars,
+      playbook: playbooks,
+      kurikulum: materiKur,
+    },
+    anggaran: {
+      batas,
+      ruangInput,
+      cadanganJawaban,
+      persona: tokPersona,
+      anchor: tokAnchor,
+      memori: tokMemori,
+      lorebook: tokLore,
+      latihan: tokLatihan,
+      pengetahuan: tokPengetahuan,
+      riwayat: tokRiwayat,
+      pesanTerbaru: tokTerbaru,
+      total: totalTerpakai,
+      persen: Math.min(100, Math.round((totalTerpakai / batas) * 100)),
+    },
+  };
+}

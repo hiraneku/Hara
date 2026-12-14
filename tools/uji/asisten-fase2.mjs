@@ -261,7 +261,8 @@ await uji('UI JSDOM: Quick Character Switcher di Chat & 5 Tab penuh di Character
   assert.equal(karakterAktif().nama, 'Yuki');
   assert.ok(document.getElementById('as-page').getAttribute('style').includes('#6B5B9E'));
 
-  /* Masuk ke Character Studio Pro dari tombol topbar */
+  /* Masuk ke Character Studio Pro secara opsional lewat menu Karakter & Privasi */
+  document.querySelector('[data-as="buka-setelan"]').click();
   document.querySelector('[data-as="buka-studio"]').click();
   assert.equal(router.cur, 'asisten-studio');
   assert.ok(document.getElementById('cs-page'));
