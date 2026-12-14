@@ -64,6 +64,23 @@ fi
 export HARA_VERSION_CODE="${GITHUB_RUN_NUMBER:-1}"
 export HARA_VERSION_NAME="1.0.${GITHUB_RUN_NUMBER:-1}"
 
+echo "== Siapkan llama.cpp Native ARM64 (Fase 4) ==" | tee -a "$LOG"
+LLAMA_DIR="$ROOT/android/app/src/main/cpp/llama.cpp"
+SDK_PRE="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+if [ ! -f "$LLAMA_DIR/CMakeLists.txt" ] && [ -n "$SDK_PRE" ] && [ -d "$SDK_PRE/ndk" ]; then
+  if [ -d "$SDK_PRE/cmake/3.22.1" ] || command -v cmake >/dev/null 2>&1; then
+    echo "Mengunduh sumber llama.cpp (v1.1.1) untuk kompilasi libhara_llama.so ARM64..." | tee -a "$LOG"
+    if git clone --depth 1 --branch v1.1.1 https://github.com/ggml-org/llama.cpp.git "$LLAMA_DIR" 2>&1 | tee -a "$LOG"; then
+      echo "llama.cpp v1.1.1 siap dikompilasi oleh Gradle CMake." | tee -a "$LOG"
+    else
+      echo "::warning::Gagal mengunduh llama.cpp; APK tetap dibangun tanpa biner JNI native." | tee -a "$LOG"
+      rm -rf "$LLAMA_DIR"
+    fi
+  else
+    echo "CMake 3.22.1 tidak ditemukan di runner; lewati kompilasi JNI llama.cpp." | tee -a "$LOG"
+  fi
+fi
+
 echo "== Gradle ==" | tee -a "$LOG"
 cd "$ROOT/android"
 chmod +x gradlew

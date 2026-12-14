@@ -37,6 +37,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(AudioLibraryPlugin.class);
         registerPlugin(MusicControlsPlugin.class);
+        registerPlugin(LocalLlmPlugin.class);
         super.onCreate(savedInstanceState);
         Bridge bridge = getBridge();
         if (bridge != null && bridge.getWebView() != null) {

@@ -69,21 +69,22 @@ Dokumen ini menjadi panduan arsitektur dan implementasi modul **Asisten Karakter
 
 ---
 
-## Fase 4 — Mesin Offline Native `Qwen3.5 2B` (Android `llama.cpp`) & Hybrid Router
+## Fase 4 — Mesin Offline Native `Qwen3.5 2B` (Android `llama.cpp`) & Hybrid Router ✅
 *Target: Inferensi LLM 100% offline mulus di Android (optimal untuk RAM 8 GB seperti Infinix Note 40 Pro).*
 
-- [ ] **4.1 Plugin Native Android `LocalLlmPlugin` (`llama.cpp` ARM64 NEON):**
-  - Streaming token per kata ke WebView, pembatalan generasi (*Stop*), proteksi batas RAM, dan *auto-unload* saat idle agar HP tetap adem & aplikasi lain stabil.
-- [ ] **4.2 Manajer Model Offline & Impor `.gguf`:**
+- [x] **4.1 Plugin Native Android `LocalLlmPlugin` (`llama.cpp` ARM64 NEON):**
+  - `LocalLlmPlugin.java` + `hara_llama_jni.cpp` + `CMakeLists.txt` (terdaftar di `MainActivity.java` & terhubung ke CI APK `ci-build.sh` dengan `llama.cpp@v1.1.1`).
+  - Streaming token per kata ke WebView (aman UTF-8 multi-byte), pembatalan generasi (*Stop*) atomik + `abort_callback`, proteksi batas RAM, dan *auto-unload* saat idle / `onTrimMemory`.
+- [x] **4.2 Manajer Model Offline & Impor `.gguf`** (`docs/asisten/mesin-llm.js`, `docs/asisten/mesin-layar.js`):
   - Deteksi RAM perangkat otomatis + rekomendasi aman.
-  - Unduhan on-demand dengan *progress bar*, jeda/lanjut (*resume*), verifikasi integritas, dan opsi **Impor berkas `.gguf` lokal**.
-  - Preset model: **Ringan (`Gemma 3 1B`, ~0,7 GB)** · **Direkomendasikan (`Qwen3.5 2B Q4_K_M`, ~1,3 GB)** · **Maksimal (`Qwen3.5 4B Q4_K_M`, ~2,7 GB)**.
-- [ ] **4.3 Kontrol Parameter Inferensi:**
-  - Toggle *Thinking Mode* (Mati / Otomatis / Aktif), *Temperature*, *Top-P*, *Repetition Penalty*, panjang respons maksimal, dan jendela konteks (2K / 4K / 8K).
-- [ ] **4.4 Hybrid Router & Tool Calling JSON** (`docs/asisten/router-otak.js`):
+  - Unduhan on-demand dengan *progress bar*, jeda/lanjut (*HTTP Range Resume*), verifikasi integritas header `GGUF` + SHA-256, dan opsi **Impor berkas `.gguf` lokal** lewat Android SAF.
+  - Preset model: **Ringan (`Gemma 3 1B`, ~0,72 GB)** · **Direkomendasikan (`Qwen3.5 2B Q4_K_M`, ~1,35 GB)** · **Maksimal (`Qwen3.5 4B Q4_K_M`, ~2,70 GB)**.
+- [x] **4.3 Kontrol Parameter Inferensi:**
+  - Toggle *Thinking Mode* (Mati / Otomatis / Aktif) + accordion *Proses Berpikir* `<think>` di chat, *Temperature*, *Top-P*, *Repetition Penalty*, panjang respons maksimal, *Auto-Unload Idle*, dan jendela konteks (2K / 4K / 8K tersinkron ke Context Budget Manager).
+- [x] **4.4 Hybrid Router & Tool Calling JSON** (`docs/asisten/router-otak.js`):
   - Perintah cepat jelas → **Otak Instan 0 MB** (< 10 ms) + gaya bicara karakter.
-  - Chat bebas, tanya-jawab, ringkasan, & perintah berantai → **`Qwen3.5 2B`** + Character Studio + Training Lab + Tool Calling ke seluruh fitur Hara.
-  - Slot opsional **Ollama lokal / OpenAI-compatible** di Pengaturan Lanjutan (berguna juga untuk pemakaian di Browser/PC).
+  - Chat bebas, tanya-jawab, ringkasan, & perintah berantai → **`Qwen3.5 2B`** + Character Studio + Training Lab + Memori 3-Lapis + Tool Calling JSON ke seluruh fitur Hara (dengan proteksi konfirmasi 1-ketuk untuk aksi destruktif).
+  - Slot opsional **Ollama lokal / OpenAI-compatible** dengan SSE streaming & uji koneksi di `asisten-mesin`.
 
 ---
 

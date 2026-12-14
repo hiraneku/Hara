@@ -4,19 +4,19 @@
    - Fallback RAG lokal (mencari di Catatan, Agenda, Tugas, & Musik tanpa membocorkan catatan terkunci).
    - Gaya karakter personal + sapaan Living Context. */
 
-import { t as tr } from '../core/i18n.js?v=20261214062105';
-import { ambilPrefAsisten } from './simpan.js?v=20261214062105';
+import { t as tr } from '../core/i18n.js?v=20261214063822';
+import { ambilPrefAsisten } from './simpan.js?v=20261214063822';
 import {
   karakterAktif, daftarKarakter, pilihKarakter,
-} from './karakter.js?v=20261214062105';
+} from './karakter.js?v=20261214063822';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261214062105';
+} from './latihan.js?v=20261214063822';
 import {
   deteksiPerintahIngat, tambahFaktaUser, daftarProfilUser, cariEpisodikRelevan,
-} from './memori.js?v=20261214062105';
-import { cariVaultLokal, kumpulkanLivingContext, isoDariDate, skorCocokTeks } from './rag-lokal.js?v=20261214062105';
-import { jalankanTool, hitungEkspresiAman } from './tools.js?v=20261214062105';
+} from './memori.js?v=20261214063822';
+import { cariVaultLokal, kumpulkanLivingContext, isoDariDate, skorCocokTeks } from './rag-lokal.js?v=20261214063822';
+import { jalankanTool, hitungEkspresiAman } from './tools.js?v=20261214063822';
 
 const NAMA_HARI_MAP = Object.freeze({
   minggu: 0, ahad: 0, sunday: 0, sun: 0, 日曜: 0,
@@ -493,6 +493,7 @@ export function analisisIntent(masukan, dasar = new Date()) {
       { re: /^(?:pengaturan|setelan|settings?)$/, layar: 'set' },
       { re: /^(?:studio\s+karakter|character\s+studio(?:\s+pro)?|karakter|persona)$/, layar: 'asisten-studio' },
       { re: /^(?:lab\s+latihan|training\s+lab|memori|lorebook|kurikulum|playbook)$/, layar: 'asisten-lab' },
+      { re: /^(?:mesin\s+ai(?:\s+offline)?|model\s+offline|model\s+llm|llm|qwen|gguf|ollama)$/, layar: 'asisten-mesin' },
     ];
     for (const p of petaLayar) {
       if (p.re.test(t)) return { jenis: 'tool', tool: 'navigasi_buka', args: { layar: p.layar } };

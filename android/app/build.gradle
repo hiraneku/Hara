@@ -19,6 +19,25 @@ android {
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
+        if (file("src/main/cpp/llama.cpp/CMakeLists.txt").exists()) {
+            ndk {
+                abiFilters "arm64-v8a"
+            }
+            externalNativeBuild {
+                cmake {
+                    cppFlags "-O3 -std=c++17"
+                    arguments "-DANDROID_STL=c++_shared", "-DGGML_CPU=ON", "-DLLAMA_BUILD_COMMON=OFF", "-DLLAMA_BUILD_TESTS=OFF", "-DLLAMA_BUILD_EXAMPLES=OFF", "-DLLAMA_BUILD_SERVER=OFF", "-DLLAMA_CURL=OFF"
+                }
+            }
+        }
+    }
+    if (file("src/main/cpp/llama.cpp/CMakeLists.txt").exists()) {
+        externalNativeBuild {
+            cmake {
+                path "src/main/cpp/CMakeLists.txt"
+                version "3.22.1"
+            }
+        }
     }
     // Keystore TETAP. Android hanya memasang pembaruan di atas APK lama bila
     // tanda tangannya sama — jadi kunci harus sama di setiap build. Berasal dari

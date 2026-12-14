@@ -6,28 +6,30 @@
    - Progressive disclosure: Character Studio Pro (Fase 2) & Lab Latihan/Memori (Fase 3)
      tersedia secara opsional tanpa memenuhi layar chat utama. */
 
-import { esc } from '../core/dom.js?v=20261214062105';
-import { t as tr } from '../core/i18n.js?v=20261214062105';
-import { go } from '../core/router.js?v=20261214062105';
-import { toast } from '../core/toast.js?v=20261214062105';
-import { openNote } from '../notes/model.js?v=20261214062105';
-import * as A from '../musik/aksi.js?v=20261214062105';
+import { esc } from '../core/dom.js?v=20261214063822';
+import { t as tr } from '../core/i18n.js?v=20261214063822';
+import { go } from '../core/router.js?v=20261214063822';
+import { toast } from '../core/toast.js?v=20261214063822';
+import { openNote } from '../notes/model.js?v=20261214063822';
+import * as A from '../musik/aksi.js?v=20261214063822';
 import {
   sesiAktif, daftarSesi, buatSesiBaru, pilihSesi, hapusSesi,
   tambahPesan, perbaruiPesan, cariRiwayatSesi,
   ambilPrefAsisten, ubahPrefAsisten,
-} from './simpan.js?v=20261214062105';
+} from './simpan.js?v=20261214063822';
 import {
   karakterAktif, daftarKarakter, pilihKarakter, simpanKarakter,
-} from './karakter.js?v=20261214062105';
-import { htmlAvatarKarakter } from './karakter-layar.js?v=20261214062105';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261214062105';
+} from './karakter.js?v=20261214063822';
+import { htmlAvatarKarakter } from './karakter-layar.js?v=20261214063822';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261214063822';
 import {
-  prosesPesanInstan, buatSapaanKonteks, saranCepatKontekstual,
-} from './otak-instan.js?v=20261214062105';
-import { jalankanTool } from './tools.js?v=20261214062105';
-import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261214062105';
-import { simpanRingkasanSesi, daftarProfilUser } from './memori.js?v=20261214062105';
+  buatSapaanKonteks, saranCepatKontekstual,
+} from './otak-instan.js?v=20261214063822';
+import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261214063822';
+import { statusMesinLlm } from './mesin-llm.js?v=20261214063822';
+import { jalankanTool } from './tools.js?v=20261214063822';
+import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261214063822';
+import { simpanRingkasanSesi, daftarProfilUser } from './memori.js?v=20261214063822';
 
 /* Kumpulan ikon SVG vektor tajam (1.8px stroke) untuk tampilan chat flagship */
 const ICO = Object.freeze({
@@ -36,7 +38,9 @@ const ICO = Object.freeze({
   menu:    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/></svg>',
   studio:  '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>',
   lab:     '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6.5L5.2 18a2 2 0 0 0 1.7 3h10.2a2 2 0 0 0 1.7-3L14 9.5V3"/><path d="M8.5 14h7"/></svg>',
+  mesin:   '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>',
   kirim:   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>',
+  stop:    '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>',
   salin:   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
   suka:    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88L14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z"/></svg>',
   ajari:   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>',
@@ -52,6 +56,7 @@ let pemilihKarTerbuka = false;
 let ajariMsgId = '';
 let cariSesiQ = '';
 let sedangProses = false;
+let drafStream = null; /* { teks, pemikiran, sedangBerpikir } */
 
 export function tutupOverlayAsisten() {
   if (ajariMsgId) {
@@ -105,6 +110,7 @@ function labelSumber(s) {
   if (s === 'kurikulum') return tr('Kurikulum');
   if (s === 'playbook') return tr('Playbook');
   if (s === 'latihan') return tr('Terlatih');
+  if (s === 'llm') return tr('LLM Lokal');
   return tr('Otak Instan');
 }
 
@@ -146,14 +152,18 @@ function htmlPesan(msg, karakter) {
   const isUser = msg.peran === 'user';
   const avatar = isUser ? '' : htmlAvatarKarakter(karakter, 'as-av-mini');
   const badge = !isUser && msg.sumber
-    ? `<span class="as-badge-src">${esc(labelSumber(msg.sumber))}</span>`
+    ? `<span class="as-badge-src">${esc(labelSumber(msg.sumber))}${msg.tokensPerSec ? ` · ${msg.tokensPerSec} tok/s` : ''}</span>`
     : '';
   const sudahSuka = msg.umpanBalik === 'bagus';
   const sudahAjari = msg.umpanBalik === 'diajarkan';
+  const blokPikir = !isUser && msg.pemikiran
+    ? `<details class="as-think-box"><summary>${esc(tr('Proses Berpikir'))}</summary><div class="as-think-isi">${renderTeksAman(msg.pemikiran)}</div></details>`
+    : '';
 
   return `<article class="as-row ${isUser ? 'as-row-user' : 'as-row-ai'}" data-msg-id="${esc(msg.id)}">
     ${avatar}
     <div class="as-bubble ${isUser ? 'as-bubble-user' : 'as-bubble-ai'}">
+      ${blokPikir}
       <div class="as-bubble-body">${renderTeksAman(msg.teks)}</div>
       ${!isUser ? htmlKonfirmasi(msg) : ''}
       ${!isUser ? htmlAksi(msg.aksi) : ''}
@@ -168,6 +178,20 @@ function htmlPesan(msg, karakter) {
           </div>
         ` : ''}
       </footer>
+    </div>
+  </article>`;
+}
+
+function htmlStreamRow(karakter) {
+  if (!sedangProses) return '';
+  const teks = drafStream?.teks || '';
+  const pemikiran = drafStream?.pemikiran || '';
+  const sedangBerpikir = !!drafStream?.sedangBerpikir;
+  return `<article class="as-row as-row-ai" id="as-stream-row">
+    ${htmlAvatarKarakter(karakter, 'as-av-mini')}
+    <div class="as-bubble as-bubble-ai as-bubble-stream">
+      ${pemikiran ? `<details class="as-think-box" ${sedangBerpikir ? 'open' : ''}><summary>${esc(sedangBerpikir ? tr('Sedang berpikir...') : tr('Proses Berpikir'))}</summary><div class="as-think-isi" id="as-stream-think">${renderTeksAman(pemikiran)}</div></details>` : ''}
+      <div class="as-bubble-body" id="as-stream-body">${teks ? renderTeksAman(teks) : `<span class="as-typing-dots"><i></i><i></i><i></i></span>`}</div>
     </div>
   </article>`;
 }
@@ -281,6 +305,14 @@ function htmlSetelan(pref, karakter) {
           </span>
           <span class="as-opt-arrow">${ICO.panah}</span>
         </button>
+        <button type="button" class="as-opt-card" data-as="buka-mesin">
+          <span class="as-opt-ico">${ICO.mesin}</span>
+          <span class="as-opt-txt">
+            <strong>${esc(tr('Mesin AI Offline'))}</strong>
+            <small>${esc(statusMesinLlm().label)}</small>
+          </span>
+          <span class="as-opt-arrow">${ICO.panah}</span>
+        </button>
       </div>
       <form class="as-form" id="as-form-pref">
         <label class="as-field">
@@ -341,6 +373,7 @@ export function renderAsisten() {
   const sesi = sesiAktif();
   const pref = ambilPrefAsisten();
   const karakter = karakterAktif();
+  const stMesin = statusMesinLlm();
   const lc = kumpulkanLivingContext(new Date(), {
     ...pref,
     panggilanUser: karakter.panggilanUser || pref.panggilanUser,
@@ -356,7 +389,7 @@ export function renderAsisten() {
           <div class="as-nama">${esc(karakter.nama)} <span class="as-caret" aria-hidden="true">▾</span></div>
           <div class="as-status">
             <span class="as-dot-live" aria-hidden="true"></span>
-            <span>${esc(tr('Offline Instan · 0 MB'))}</span>
+            <span>${esc(stMesin.jenis === 'instan' ? tr('Offline Instan · 0 MB') : stMesin.label)}</span>
           </div>
         </div>
       </button>
@@ -369,7 +402,7 @@ export function renderAsisten() {
 
     <main class="as-feed" id="as-feed" aria-live="polite">
       ${sesi.pesan.length
-        ? sesi.pesan.map(m => htmlPesan(m, karakter)).join('')
+        ? sesi.pesan.map(m => htmlPesan(m, karakter)).join('') + htmlStreamRow(karakter)
         : htmlKosong(lc, pref, karakter)}
     </main>
 
@@ -381,7 +414,9 @@ export function renderAsisten() {
       ` : ''}
       <div class="as-composer">
         <textarea id="as-input" class="as-input" rows="1" placeholder="${esc(tr('Tanya catatan, jadwalkan, atau kontrol Hara…'))}" aria-label="${esc(tr('Tulis pesan untuk Asisten Hara'))}"></textarea>
-        <button type="button" class="as-send" id="as-send" data-as="kirim" aria-label="${esc(tr('Kirim pesan'))}" ${sedangProses ? 'disabled' : ''}>${ICO.kirim}</button>
+        ${sedangProses
+          ? `<button type="button" class="as-send as-send-stop" id="as-stop" data-as="stop-generasi" title="${esc(tr('Hentikan generasi'))}" aria-label="${esc(tr('Hentikan generasi'))}">${ICO.stop}</button>`
+          : `<button type="button" class="as-send" id="as-send" data-as="kirim" aria-label="${esc(tr('Kirim pesan'))}">${ICO.kirim}</button>`}
       </div>
     </footer>
 
@@ -419,34 +454,75 @@ function sesuaikanTinggiInput(el) {
   el.style.height = Math.min(132, Math.max(40, el.scrollHeight)) + 'px';
 }
 
+function perbaruiStreamDom() {
+  const row = document.getElementById('as-stream-row');
+  if (!row || !drafStream) return;
+  const bubble = row.querySelector('.as-bubble-stream');
+  if (!bubble) return;
+  const pem = drafStream.pemikiran || '';
+  const txt = drafStream.teks || '';
+  const bp = !!drafStream.sedangBerpikir;
+  let thinkEl = document.getElementById('as-stream-think');
+  if (pem && !thinkEl) {
+    bubble.insertAdjacentHTML(
+      'afterbegin',
+      `<details class="as-think-box" ${bp ? 'open' : ''}><summary>${esc(bp ? tr('Sedang berpikir...') : tr('Proses Berpikir'))}</summary><div class="as-think-isi" id="as-stream-think"></div></details>`,
+    );
+    thinkEl = document.getElementById('as-stream-think');
+  }
+  if (thinkEl) {
+    thinkEl.innerHTML = renderTeksAman(pem);
+    const sum = thinkEl.parentElement?.querySelector('summary');
+    if (sum) sum.textContent = bp ? tr('Sedang berpikir...') : tr('Proses Berpikir');
+  }
+  const bodyEl = document.getElementById('as-stream-body');
+  if (bodyEl) {
+    bodyEl.innerHTML = txt ? renderTeksAman(txt) : `<span class="as-typing-dots"><i></i><i></i><i></i></span>`;
+  }
+  gulirKeBawah();
+}
+
 export async function kirimPesanPengguna(teksMasuk) {
   const teks = String(teksMasuk || '').trim();
   if (!teks || sedangProses) return;
   sedangProses = true;
+  drafStream = { teks: '', pemikiran: '', sedangBerpikir: false };
   const sesi = sesiAktif();
+  const riwayatSebelum = sesi.pesan.slice();
   tambahPesan(sesi.id, { peran: 'user', teks });
   const inputEl = document.getElementById('as-input');
   if (inputEl) inputEl.value = '';
   segarLayarAsisten();
 
   try {
-    const hasil = await prosesPesanInstan(teks);
+    const hasil = await prosesPesanHybrid(teks, {
+      riwayatPesan: riwayatSebelum,
+      onStream: ev => {
+        drafStream = ev;
+        perbaruiStreamDom();
+      },
+    });
     if (hasil.teks) {
       tambahPesan(sesi.id, {
         peran: 'assistant',
         teks: hasil.teks,
+        pemikiran: hasil.pemikiran || '',
         sumber: hasil.sumber || 'instan',
         toolDipakai: hasil.toolDipakai || '',
         aksi: hasil.aksi || [],
         konfirmasi: hasil.konfirmasi || null,
+        tokensPerSec: hasil.tokensPerSec || 0,
       });
     }
     if (hasil.segarLayar) {
+      sedangProses = false;
+      drafStream = null;
       go('asisten', { segar: true });
       return;
     }
   } finally {
     sedangProses = false;
+    drafStream = null;
     segarLayarAsisten();
   }
 }
@@ -630,6 +706,19 @@ export function tanganiKlikAsisten(e) {
     drawerTerbuka = false;
     ajariMsgId = '';
     go('asisten-lab');
+    return true;
+  }
+  if (aksi === 'buka-mesin') {
+    pemilihKarTerbuka = false;
+    setelanTerbuka = false;
+    drawerTerbuka = false;
+    ajariMsgId = '';
+    go('asisten-mesin');
+    return true;
+  }
+  if (aksi === 'stop-generasi') {
+    hentikanGenerasiAktif();
+    toast(tr('Menghentikan generasi...'));
     return true;
   }
   if (aksi === 'buka-drawer') {

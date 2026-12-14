@@ -6,42 +6,42 @@
    - Sapaan & tanggal real-time, quote acak, cuaca (Open-Meteo), kartu musik terakhir diputar,
      ringkasan Agenda 1 baris, bilah 5 alat, transparansi kartu kaca, & warna aksen serasi. */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214062105';
-import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261214062105';
-import { bukaMenuFitur, pasangMenuFitur } from './menu-fitur.js?v=20261214062105';
-import { toast } from '../core/toast.js?v=20261214062105';
-import { namaSekarang, setNama } from './nama.js?v=20261214062105';
-import { kartuMusikHtml, sinkronAuraKartuMusik } from '../musik/kartu.js?v=20261214062105';
-import { togglePutarMusik, prevLaguMusik, nextLaguMusik } from '../musik/index.js?v=20261214062105';
-import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261214062105';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214063822';
+import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261214063822';
+import { bukaMenuFitur, pasangMenuFitur } from './menu-fitur.js?v=20261214063822';
+import { toast } from '../core/toast.js?v=20261214063822';
+import { namaSekarang, setNama } from './nama.js?v=20261214063822';
+import { kartuMusikHtml, sinkronAuraKartuMusik } from '../musik/kartu.js?v=20261214063822';
+import { togglePutarMusik, prevLaguMusik, nextLaguMusik } from '../musik/index.js?v=20261214063822';
+import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261214063822';
 import {
   ambilTemaBeranda, onTemaBerandaUbah, muatUrlMediaBeranda, lepaskanUrlMediaBeranda,
   warnaAksenAktif, hexKeRgbTriplet, pasanganGradasiLatar,
-} from './beranda-tema.js?v=20261214062105';
-import { bukaAturBeranda, tutupAturBeranda } from './beranda-atur.js?v=20261214062105';
+} from './beranda-tema.js?v=20261214063822';
+import { bukaAturBeranda, tutupAturBeranda } from './beranda-atur.js?v=20261214063822';
 import {
   spotlightPillHtml, pasangSpotlightBeranda, bukaSpotlight,
   mulaiRotasiHintSpotlight, hentikanRotasiHintSpotlight, tutupSpotlight,
-} from './beranda-spotlight.js?v=20261214062105';
+} from './beranda-spotlight.js?v=20261214063822';
 import {
   sinkronAtmosfer, hentikanAtmosfer, faseWaktuSekarang,
-} from './beranda-atmosfer.js?v=20261214062105';
+} from './beranda-atmosfer.js?v=20261214063822';
 import {
   bentoDeckHtml, pasangBentoBeranda, segarkanBentoDOM,
   mulaiTickBento, hentikanTickBento, tutupModalCountdown,
-} from './beranda-bento.js?v=20261214062105';
+} from './beranda-bento.js?v=20261214063822';
 import {
   lanjutDockHtml, pasangLanjutBeranda, segarkanLanjutDOM, muatUlangMediaLanjut,
-} from './beranda-lanjut.js?v=20261214062105';
+} from './beranda-lanjut.js?v=20261214063822';
 import {
   ambilRingkasanCuaca, ambilCuacaBeranda, onCuacaBerubah,
   bukaCuacaSheet, tutupCuacaSheet,
-} from './beranda-cuaca.js?v=20261214062105';
-import { bukaStandBy, tutupStandBy } from './beranda-standby.js?v=20261214062105';
+} from './beranda-cuaca.js?v=20261214063822';
+import { bukaStandBy, tutupStandBy } from './beranda-standby.js?v=20261214063822';
 import {
   coretanWidgetHtml, habitWidgetHtml, kilasBalikWidgetHtml,
   segarkanWidgetEkstraDOM, pasangWidgetEkstraBeranda,
-} from './beranda-widget-ekstra.js?v=20261214062105';
+} from './beranda-widget-ekstra.js?v=20261214063822';
 
 const escHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 

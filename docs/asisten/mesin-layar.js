@@ -1,0 +1,500 @@
+/* Layar Opsional Mesin AI Offline (asisten-mesin — Fase 4):
+   - Tab 1: Manajer Model Offline (Deteksi RAM + Rekomendasi + Unduh/Resume + Impor .gguf + Muat/Lepas).
+   - Tab 2: Kontrol Parameter Inferensi (Hybrid Router, Thinking Mode, Temperature, Top-P, Repetition Penalty, Context Window 2K/4K/8K, Auto-Unload).
+   - Tab 3: Slot Opsional Ollama Lokal / OpenAI-Compatible + Uji Koneksi. */
+
+import { esc } from '../core/dom.js?v=20261214063822';
+import { t as tr } from '../core/i18n.js?v=20261214063822';
+import { go } from '../core/router.js?v=20261214063822';
+import { toast } from '../core/toast.js?v=20261214063822';
+import { PRESET_KONTEKS } from './konteks.js?v=20261214063822';
+import {
+  PRESET_MODEL_LLM, ambilSetelanLlm, simpanSetelanLlm,
+  deteksiPerangkatLlm, daftarModelTerpasang, langgananProgressUnduhan,
+  unduhPresetModel, jedaUnduhModel, imporBerkasGguf, hapusModelLokal,
+  muatModelLokal, lepasModelLokal, ujiKoneksiEndpoint, statusMesinLlm,
+} from './mesin-llm.js?v=20261214063822';
+
+const TAB_MESIN = Object.freeze([
+  { id: 'model',     label: 'Model Offline' },
+  { id: 'parameter', label: 'Parameter' },
+  { id: 'koneksi',   label: 'Ollama / API' },
+]);
+
+let tabAktif = 'model';
+let infoPerangkat = null;
+let modelTerpasang = [];
+let statusUnduhan = {}; /* { [fileName]: { status, percent, downloadedBytes, totalBytes } } */
+let hasilUjiKoneksi = null;
+let sedangUji = false;
+let sedangMuat = '';
+let terikatDom = false;
+let lepasListenerProgress = null;
+
+function formatUkuran(bytes) {
+  const n = Number(bytes) || 0;
+  if (n >= 1024 * 1024 * 1024) return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  if (n >= 1024 * 1024) return `${Math.round(n / (1024 * 1024))} MB`;
+  if (n >= 1024) return `${Math.round(n / 1024)} KB`;
+  return `${n} B`;
+}
+
+export function renderMesinLlm() {
+  const stMesin = statusMesinLlm();
+  return `
+    <div class="as-lab-root" id="as-mesin-root">
+      <header class="as-hdr as-lab-hdr">
+        <button type="button" class="as-ikon-btn" id="as-mesin-kembali" aria-label="${esc(tr('Kembali'))}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div class="as-lab-judul-wrap">
+          <h1 class="as-judul">${esc(tr('Mesin AI Offline'))}</h1>
+          <div class="as-sub as-lab-sub">
+            <span class="as-dot-live" aria-hidden="true"></span>
+            <span>${esc(stMesin.label)}</span>
+          </div>
+        </div>
+      </header>
+
+      <nav class="as-studio-tabs as-lab-tabs" id="as-mesin-tabs" role="tablist">
+        ${TAB_MESIN.map(tb => `
+          <button type="button" class="as-studio-tab ${tabAktif === tb.id ? 'aktif' : ''}" data-mesin-tab="${tb.id}" role="tab" aria-selected="${tabAktif === tb.id}">
+            ${esc(tr(tb.label))}
+          </button>
+        `).join('')}
+      </nav>
+
+      <div class="as-lab-isi" id="as-mesin-isi">
+        ${htmlIsiTab()}
+      </div>
+    </div>
+  `;
+}
+
+function htmlIsiTab() {
+  if (tabAktif === 'parameter') return htmlTabParameter();
+  if (tabAktif === 'koneksi') return htmlTabKoneksi();
+  return htmlTabModel();
+}
+
+function htmlTabModel() {
+  const dev = infoPerangkat || {
+    platform: 'web',
+    nativeTersedia: false,
+    totalRamGb: 8,
+    cpuCores: 4,
+    freeStorageBytes: 0,
+    rekomendasiId: 'qwen35-2b',
+    modelTermuat: '',
+    termuat: false,
+  };
+  const st = ambilSetelanLlm();
+  const petaTerpasang = new Map(modelTerpasang.map(m => [m.fileName, m]));
+  const presetFileSet = new Set(PRESET_MODEL_LLM.map(p => p.fileName));
+  const modelKustom = modelTerpasang.filter(m => !presetFileSet.has(m.fileName) && !m.partial);
+  const rekPreset = PRESET_MODEL_LLM.find(p => p.id === dev.rekomendasiId) || PRESET_MODEL_LLM[1];
+
+  return `
+    <section class="as-st-kartu">
+      <div class="as-st-baris-atas">
+        <span class="as-st-label">${esc(tr('Deteksi Perangkat'))}</span>
+        <span class="as-lab-badge ${dev.nativeTersedia ? 'suka' : ''}">${esc(dev.nativeTersedia ? tr('llama.cpp ARM64 Aktif') : (dev.platform === 'android' ? tr('APK Tanpa Biner Native') : tr('Mode Browser / Web')))}</span>
+      </div>
+      <div class="as-llm-spec">
+        <div><span>${esc(tr('RAM Terdeteksi'))}</span><strong>~${esc(dev.totalRamGb)} GB</strong></div>
+        <div><span>${esc(tr('Inti CPU'))}</span><strong>${esc(dev.cpuCores)} core</strong></div>
+        <div><span>${esc(tr('Rekomendasi Aman'))}</span><strong>${esc(rekPreset.nama)}</strong></div>
+      </div>
+      ${!dev.nativeTersedia ? `
+        <p class="as-st-bantuan">${esc(tr('Inferensi GGUF langsung berjalan di APK Android (ARM64 NEON). Di browser/PC, kamu tetap bisa menghubungkan Ollama lokal atau server OpenAI-Compatible di tab Ollama / API.'))}</p>
+      ` : `
+        <p class="as-st-bantuan">${esc(tr('Model disimpan 100% lokal di perangkatmu dan otomatis dilepas dari RAM saat idle agar HP tetap adem.'))}</p>
+      `}
+    </section>
+
+    <section class="as-st-kartu">
+      <div class="as-st-baris-atas">
+        <span class="as-st-label">${esc(tr('Preset Model Offline (GGUF)'))}</span>
+        <button type="button" class="as-btn-sekunder as-btn-mini" id="as-llm-impor">+ ${esc(tr('Impor .gguf Lokal'))}</button>
+      </div>
+      <div class="as-lab-daftar">
+        ${PRESET_MODEL_LLM.map(p => {
+          const terpasang = petaTerpasang.get(p.fileName);
+          const prog = statusUnduhan[p.fileName];
+          const sedangUnduh = prog && prog.status === 'downloading';
+          const terjeda = (prog && prog.status === 'paused') || (terpasang && terpasang.partial);
+          const lengkap = terpasang && !terpasang.partial && terpasang.validGguf;
+          const sedangAktif = lengkap && (terpasang.loaded || dev.modelTermuat === p.fileName);
+          const cocokRek = p.id === dev.rekomendasiId;
+          const terlaluBerat = dev.totalRamGb > 0 && dev.totalRamGb < p.minRamGb;
+
+          return `
+            <article class="as-lab-item ${sedangAktif ? 'as-pb-item aktif' : ''}">
+              <div class="as-lab-item-atas">
+                <div class="as-lab-item-judul">
+                  <strong>${esc(p.nama)}</strong>
+                  <span class="as-lab-badge ${cocokRek ? 'koreksi' : ''}">${esc(tr(p.tingkat))}</span>
+                  <span class="as-lab-badge">${esc(p.kuantisasi)} · ${esc(p.ukuranLabel)}</span>
+                </div>
+                ${sedangAktif ? `<span class="as-lab-badge suka">${esc(tr('Aktif di RAM'))}</span>` : ''}
+              </div>
+              <div class="as-lab-baris">${esc(tr(p.catatan))}</div>
+              <div class="as-meter-rinci">
+                <span>${esc(tr('Min RAM'))}: ${p.minRamGb} GB</span>
+                <span>${esc(tr('Kecepatan'))}: ${esc(p.estimasiTokPerDetik)}</span>
+                ${p.dukungThinking ? `<span>✦ ${esc(tr('Thinking Mode'))}</span>` : ''}
+                ${terlaluBerat ? `<span class="as-llm-warn">⚠ ${esc(tr('Mungkin berat untuk RAM perangkat ini'))}</span>` : ''}
+              </div>
+              ${sedangUnduh || terjeda ? `
+                <div class="as-meter-bar"><div class="as-meter-isi" style="width:${prog?.percent || 0}%"></div></div>
+                <div class="as-meter-ringkas">
+                  <span>${esc(sedangUnduh ? tr('Mengunduh...') : tr('Terjeda (bisa dilanjutkan)'))} ${prog?.percent || 0}%</span>
+                  <span>${formatUkuran(prog?.downloadedBytes || terpasang?.sizeBytes || 0)}${prog?.totalBytes > 0 ? ` / ${formatUkuran(prog.totalBytes)}` : ''}</span>
+                </div>
+              ` : ''}
+              <div class="as-lab-kuis-aksi">
+                ${sedangUnduh ? `
+                  <button type="button" class="as-btn-sekunder as-btn-mini" data-llm-jeda="${esc(p.fileName)}">${esc(tr('Jeda Unduhan'))}</button>
+                ` : lengkap ? `
+                  ${sedangAktif ? `
+                    <button type="button" class="as-btn-sekunder as-btn-mini" data-llm-lepas="${esc(p.fileName)}">${esc(tr('Lepas dari RAM'))}</button>
+                  ` : `
+                    <button type="button" class="as-btn-utama as-btn-mini" data-llm-muat="${esc(p.fileName)}" ${sedangMuat ? 'disabled' : ''}>${esc(sedangMuat === p.fileName ? tr('Memuat...') : tr('Muat & Aktifkan'))}</button>
+                  `}
+                  <button type="button" class="as-btn-sekunder as-btn-mini" data-llm-hapus="${esc(p.fileName)}">${esc(tr('Hapus'))}</button>
+                ` : `
+                  <button type="button" class="as-btn-utama as-btn-mini" data-llm-unduh="${esc(p.id)}">${esc(terjeda ? tr('Lanjutkan Unduhan') : tr('Unduh Model'))}</button>
+                  ${terjeda ? `<button type="button" class="as-btn-sekunder as-btn-mini" data-llm-hapus="${esc(p.fileName)}">${esc(tr('Batalkan'))}</button>` : ''}
+                `}
+              </div>
+            </article>
+          `;
+        }).join('')}
+      </div>
+    </section>
+
+    ${modelKustom.length ? `
+      <section class="as-st-kartu">
+        <div class="as-st-label">${esc(tr('Model .gguf Hasil Impor'))} (${modelKustom.length})</div>
+        <div class="as-lab-daftar">
+          ${modelKustom.map(m => {
+            const aktif = m.loaded || st.modelAktifFile === m.fileName;
+            return `
+              <article class="as-lab-item ${aktif ? 'as-pb-item aktif' : ''}">
+                <div class="as-lab-item-atas">
+                  <strong>${esc(m.fileName)}</strong>
+                  <span class="as-lab-badge">${formatUkuran(m.sizeBytes)}</span>
+                </div>
+                <div class="as-lab-kuis-aksi">
+                  ${m.loaded
+                    ? `<button type="button" class="as-btn-sekunder as-btn-mini" data-llm-lepas="${esc(m.fileName)}">${esc(tr('Lepas dari RAM'))}</button>`
+                    : `<button type="button" class="as-btn-utama as-btn-mini" data-llm-muat="${esc(m.fileName)}">${esc(tr('Muat & Aktifkan'))}</button>`}
+                  <button type="button" class="as-btn-sekunder as-btn-mini" data-llm-hapus="${esc(m.fileName)}">${esc(tr('Hapus'))}</button>
+                </div>
+              </article>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    ` : ''}
+  `;
+}
+
+function htmlTabParameter() {
+  const st = ambilSetelanLlm();
+  return `
+    <section class="as-st-kartu">
+      <div class="as-st-label">${esc(tr('Mode Hybrid Router'))}</div>
+      <p class="as-st-bantuan">${esc(tr('Atur bagaimana Hara memilih antara Otak Instan 0 MB (<10 ms) dan mesin LLM offline.'))}</p>
+      <div class="as-llm-seg" role="radiogroup">
+        ${[
+          { id: 'otomatis', label: 'Hybrid Otomatis' },
+          { id: 'instan',   label: 'Otak Instan 0 MB' },
+          { id: 'llm',      label: 'Utamakan LLM' },
+        ].map(opt => `
+          <button type="button" class="as-lab-preset-btn ${st.modeRouter === opt.id ? 'aktif' : ''}" data-llm-mode="${opt.id}">${esc(tr(opt.label))}</button>
+        `).join('')}
+      </div>
+    </section>
+
+    <section class="as-st-kartu">
+      <div class="as-st-label">${esc(tr('Thinking Mode (Qwen3.5)'))}</div>
+      <p class="as-st-bantuan">${esc(tr('Aktifkan alur berpikir langkah-demi-langkah untuk soal rumit, atau matikan agar balasan lebih cepat & langsung.'))}</p>
+      <div class="as-llm-seg" role="radiogroup">
+        ${[
+          { id: 'mati',     label: 'Mati' },
+          { id: 'otomatis', label: 'Otomatis' },
+          { id: 'aktif',    label: 'Aktif' },
+        ].map(opt => `
+          <button type="button" class="as-lab-preset-btn ${st.thinkingMode === opt.id ? 'aktif' : ''}" data-llm-think="${opt.id}">${esc(tr(opt.label))}</button>
+        `).join('')}
+      </div>
+    </section>
+
+    <section class="as-st-kartu">
+      <div class="as-st-baris-atas">
+        <span class="as-st-label">${esc(tr('Jendela Konteks (Context Window)'))}</span>
+        <div class="as-lab-preset-wrap">
+          ${PRESET_KONTEKS.map(n => `
+            <button type="button" class="as-lab-preset-btn ${st.nCtx === n ? 'aktif' : ''}" data-llm-ctx="${n}">${n / 1024}K</button>
+          `).join('')}
+        </div>
+      </div>
+      <p class="as-st-bantuan">${esc(tr('Tersinkron otomatis dengan Context Budget Manager (4K paling seimbang untuk RAM 8 GB).'))}</p>
+
+      <div class="as-llm-sliders">
+        <label class="as-llm-sl-row">
+          <div class="as-st-baris-atas"><span>Temperature</span><strong id="as-val-temp">${st.temperature}</strong></div>
+          <input type="range" min="0" max="1.5" step="0.05" value="${st.temperature}" data-llm-range="temperature" />
+        </label>
+        <label class="as-llm-sl-row">
+          <div class="as-st-baris-atas"><span>Top-P</span><strong id="as-val-topp">${st.topP}</strong></div>
+          <input type="range" min="0.1" max="1.0" step="0.05" value="${st.topP}" data-llm-range="topP" />
+        </label>
+        <label class="as-llm-sl-row">
+          <div class="as-st-baris-atas"><span>Repetition Penalty</span><strong id="as-val-rep">${st.repeatPenalty}</strong></div>
+          <input type="range" min="1.0" max="1.5" step="0.02" value="${st.repeatPenalty}" data-llm-range="repeatPenalty" />
+        </label>
+        <label class="as-llm-sl-row">
+          <div class="as-st-baris-atas"><span>${esc(tr('Panjang Maksimal (token)'))}</span><strong id="as-val-maxtok">${st.maxTokens}</strong></div>
+          <input type="range" min="128" max="2048" step="64" value="${st.maxTokens}" data-llm-range="maxTokens" />
+        </label>
+        <label class="as-llm-sl-row">
+          <div class="as-st-baris-atas"><span>${esc(tr('Auto-Unload Saat Idle (menit)'))}</span><strong id="as-val-idle">${st.autoUnloadMenit === 0 ? tr('Nonaktif') : `${st.autoUnloadMenit} mnt`}</strong></div>
+          <input type="range" min="0" max="30" step="1" value="${st.autoUnloadMenit}" data-llm-range="autoUnloadMenit" />
+        </label>
+      </div>
+    </section>
+  `;
+}
+
+function htmlTabKoneksi() {
+  const st = ambilSetelanLlm();
+  return `
+    <section class="as-st-kartu">
+      <div class="as-st-label">${esc(tr('Slot Ollama Lokal / OpenAI-Compatible'))}</div>
+      <p class="as-st-bantuan">${esc(tr('Opsional — berguna saat memakai Hara di Browser/PC atau menghubungkan ke Ollama / llama-server di jaringan lokalmu.'))}</p>
+      <form class="as-lab-form" id="as-llm-endpoint-form">
+        <label class="as-pb-toggle">
+          <input type="checkbox" name="endpointAktif" ${st.endpointAktif ? 'checked' : ''} />
+          <strong>${esc(tr('Aktifkan Endpoint Ollama / OpenAI-Compatible'))}</strong>
+        </label>
+        <label class="as-field">
+          <span>${esc(tr('URL Endpoint Chat Completions'))}</span>
+          <input type="url" class="as-st-input" name="endpointUrl" value="${esc(st.endpointUrl)}" placeholder="http://127.0.0.1:11434/v1/chat/completions" />
+        </label>
+        <label class="as-field">
+          <span>${esc(tr('Nama Model'))}</span>
+          <input type="text" class="as-st-input" name="endpointModel" value="${esc(st.endpointModel)}" placeholder="qwen3.5:2b" />
+        </label>
+        <label class="as-field">
+          <span>${esc(tr('API Key (opsional)'))}</span>
+          <input type="password" class="as-st-input" name="endpointApiKey" value="${esc(st.endpointApiKey)}" placeholder="${esc(tr('Kosongkan untuk Ollama lokal'))}" autocomplete="off" />
+        </label>
+        <div class="as-lab-kuis-aksi">
+          <button type="submit" class="as-btn-utama">${esc(tr('Simpan Koneksi'))}</button>
+          <button type="button" class="as-btn-sekunder" id="as-llm-uji" ${sedangUji ? 'disabled' : ''}>${esc(sedangUji ? tr('Menguji...') : tr('Uji Koneksi'))}</button>
+        </div>
+      </form>
+      ${hasilUjiKoneksi ? `
+        <div class="as-lab-kuis-jawab ${hasilUjiKoneksi.ok ? '' : 'as-llm-err'}">
+          ${esc(hasilUjiKoneksi.ok
+            ? `${tr('Koneksi berhasil!')} (${hasilUjiKoneksi.balasan})`
+            : `${tr('Koneksi gagal:')} ${hasilUjiKoneksi.pesan}`)}
+        </div>
+      ` : ''}
+    </section>
+  `;
+}
+
+function segarkanMesin() {
+  const isi = document.getElementById('as-mesin-isi');
+  if (isi) isi.innerHTML = htmlIsiTab();
+  document.querySelectorAll('#as-mesin-tabs [data-mesin-tab]').forEach(btn => {
+    const aktif = btn.dataset.mesinTab === tabAktif;
+    btn.classList.toggle('aktif', aktif);
+    btn.setAttribute('aria-selected', String(aktif));
+  });
+  const sub = document.querySelector('#as-mesin-root .as-lab-sub span:last-child');
+  if (sub) sub.textContent = statusMesinLlm().label;
+}
+
+async function muatStatusAwal() {
+  infoPerangkat = await deteksiPerangkatLlm();
+  modelTerpasang = await daftarModelTerpasang();
+  if (document.getElementById('as-mesin-root')) segarkanMesin();
+}
+
+export function pasangEventMesinLlm() {
+  muatStatusAwal();
+  if (!lepasListenerProgress) {
+    lepasListenerProgress = langgananProgressUnduhan(ev => {
+      if (ev && ev.fileName) {
+        statusUnduhan[ev.fileName] = ev;
+        if (ev.status === 'done') {
+          daftarModelTerpasang().then(arr => {
+            modelTerpasang = arr;
+            if (document.getElementById('as-mesin-root')) segarkanMesin();
+          });
+        } else if (document.getElementById('as-mesin-root')) {
+          segarkanMesin();
+        }
+      }
+    });
+  }
+
+  if (terikatDom) return;
+  terikatDom = true;
+
+  document.addEventListener('click', async e => {
+    const root = document.getElementById('as-mesin-root');
+    if (!root || !root.contains(e.target)) return;
+
+    if (e.target.closest('#as-mesin-kembali')) {
+      go('asisten');
+      return;
+    }
+
+    const tabBtn = e.target.closest('[data-mesin-tab]');
+    if (tabBtn) {
+      tabAktif = tabBtn.dataset.mesinTab;
+      segarkanMesin();
+      return;
+    }
+
+    const unduhBtn = e.target.closest('[data-llm-unduh]');
+    if (unduhBtn) {
+      const id = unduhBtn.dataset.llmUnduh;
+      const preset = PRESET_MODEL_LLM.find(p => p.id === id);
+      if (preset) statusUnduhan[preset.fileName] = { status: 'downloading', percent: 0, downloadedBytes: 0, totalBytes: preset.ukuranBytes };
+      segarkanMesin();
+      const res = await unduhPresetModel(id);
+      if (!res.ok && !res.paused) {
+        if (preset) delete statusUnduhan[preset.fileName];
+        toast(res.pesan || tr('Unduhan gagal'));
+      } else if (res.ok) {
+        toast(tr('Model selesai diunduh dan diverifikasi'));
+      }
+      await muatStatusAwal();
+      return;
+    }
+
+    if (e.target.closest('[data-llm-jeda]')) {
+      await jedaUnduhModel();
+      toast(tr('Unduhan dijeda — dapat dilanjutkan kapan saja'));
+      await muatStatusAwal();
+      return;
+    }
+
+    if (e.target.closest('#as-llm-impor')) {
+      const res = await imporBerkasGguf();
+      if (res.ok) toast(tr('Model .gguf berhasil diimpor'));
+      else toast(res.pesan || tr('Impor dibatalkan'));
+      await muatStatusAwal();
+      return;
+    }
+
+    const muatBtn = e.target.closest('[data-llm-muat]');
+    if (muatBtn) {
+      const fn = muatBtn.dataset.llmMuat;
+      sedangMuat = fn;
+      segarkanMesin();
+      const res = await muatModelLokal(fn);
+      sedangMuat = '';
+      toast(res.ok ? tr('Model dimuat ke RAM dan siap dipakai') : (res.pesan || tr('Gagal memuat model')));
+      await muatStatusAwal();
+      return;
+    }
+
+    if (e.target.closest('[data-llm-lepas]')) {
+      await lepasModelLokal();
+      toast(tr('Model dilepas dari RAM'));
+      await muatStatusAwal();
+      return;
+    }
+
+    const hapusBtn = e.target.closest('[data-llm-hapus]');
+    if (hapusBtn) {
+      const fn = hapusBtn.dataset.llmHapus;
+      await hapusModelLokal(fn);
+      delete statusUnduhan[fn];
+      toast(tr('Berkas model dihapus'));
+      await muatStatusAwal();
+      return;
+    }
+
+    const modeBtn = e.target.closest('[data-llm-mode]');
+    if (modeBtn) {
+      simpanSetelanLlm({ modeRouter: modeBtn.dataset.llmMode });
+      segarkanMesin();
+      return;
+    }
+
+    const thinkBtn = e.target.closest('[data-llm-think]');
+    if (thinkBtn) {
+      simpanSetelanLlm({ thinkingMode: thinkBtn.dataset.llmThink });
+      segarkanMesin();
+      return;
+    }
+
+    const ctxBtn = e.target.closest('[data-llm-ctx]');
+    if (ctxBtn) {
+      simpanSetelanLlm({ nCtx: Number(ctxBtn.dataset.llmCtx) });
+      toast(tr('Jendela konteks & Context Budget diperbarui'));
+      segarkanMesin();
+      return;
+    }
+
+    if (e.target.closest('#as-llm-uji')) {
+      const form = document.getElementById('as-llm-endpoint-form');
+      const opsi = form ? {
+        endpointUrl: form.querySelector('[name="endpointUrl"]')?.value || '',
+        endpointModel: form.querySelector('[name="endpointModel"]')?.value || '',
+        endpointApiKey: form.querySelector('[name="endpointApiKey"]')?.value || '',
+      } : null;
+      sedangUji = true;
+      hasilUjiKoneksi = null;
+      segarkanMesin();
+      hasilUjiKoneksi = await ujiKoneksiEndpoint(opsi);
+      sedangUji = false;
+      segarkanMesin();
+    }
+  });
+
+  document.addEventListener('input', e => {
+    const root = document.getElementById('as-mesin-root');
+    if (!root || !root.contains(e.target)) return;
+    const rng = e.target.closest('[data-llm-range]');
+    if (!rng) return;
+    const key = rng.dataset.llmRange;
+    const val = Number(rng.value);
+    const baru = simpanSetelanLlm({ [key]: val });
+    const mapId = {
+      temperature: 'as-val-temp',
+      topP: 'as-val-topp',
+      repeatPenalty: 'as-val-rep',
+      maxTokens: 'as-val-maxtok',
+      autoUnloadMenit: 'as-val-idle',
+    };
+    const lbl = document.getElementById(mapId[key]);
+    if (lbl) {
+      lbl.textContent = key === 'autoUnloadMenit'
+        ? (baru.autoUnloadMenit === 0 ? tr('Nonaktif') : `${baru.autoUnloadMenit} mnt`)
+        : String(baru[key]);
+    }
+  });
+
+  document.addEventListener('submit', e => {
+    const form = e.target.closest('#as-llm-endpoint-form');
+    if (!form) return;
+    e.preventDefault();
+    simpanSetelanLlm({
+      endpointAktif: !!form.querySelector('[name="endpointAktif"]')?.checked,
+      endpointUrl: form.querySelector('[name="endpointUrl"]')?.value || '',
+      endpointModel: form.querySelector('[name="endpointModel"]')?.value || '',
+      endpointApiKey: form.querySelector('[name="endpointApiKey"]')?.value || '',
+    });
+    toast(tr('Konfigurasi koneksi LLM disimpan'));
+    segarkanMesin();
+  });
+}

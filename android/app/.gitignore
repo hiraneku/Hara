@@ -1,2 +1,6 @@
 /build/*
 !/build/.npmkeep
+/src/main/cpp/llama.cpp/
+/src/main/cpp/.cxx/
+/.cxx/
+

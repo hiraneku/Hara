@@ -1,8 +1,8 @@
 /* Perpindahan layar + tumpukan riwayat navigasi + tombol Back perangkat (Android & PWA).
    Modul mendaftarkan view-nya lewat registerViews(). */
-import { t as tr } from './i18n.js?v=20261214062105';
-import { aturGulir } from './scroll.js?v=20261214062105';
-import { toast } from './toast.js?v=20261214062105';
+import { t as tr } from './i18n.js?v=20261214063822';
+import { aturGulir } from './scroll.js?v=20261214063822';
+import { toast } from './toast.js?v=20261214063822';
 
 const views  = {};
 const titles = {};
@@ -60,7 +60,7 @@ const MUSIK_LAYAR = ['musik', 'musik-set', 'musik-daftar', 'musik-pustaka', 'mus
 const FOTO_LAYAR = ['foto'];
 /* Persiapan ujian (C8): tiga layar dengan tombol kembali, tanpa navigasi bawah. */
 const UJIAN_LAYAR = ['ujian', 'ujian-ruang', 'ujian-latihan'];
-const ASISTEN_LAYAR = ['asisten', 'asisten-studio', 'asisten-lab'];
+const ASISTEN_LAYAR = ['asisten', 'asisten-studio', 'asisten-lab', 'asisten-mesin'];
 
 const akar = v => { while (induk[v]) v = induk[v]; return v; };
 const saudara = (a, b) => akar(a) === akar(b);

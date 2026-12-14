@@ -105,7 +105,7 @@ function normalisasiPesan(m) {
   if (!m || typeof m !== 'object') return null;
   const peran = m.peran === 'user' ? 'user' : 'assistant';
   const teks = String(m.teks || '').slice(0, 12000);
-  return {
+  const out = {
     id: String(m.id || idUnik('msg')),
     peran,
     teks,
@@ -115,6 +115,16 @@ function normalisasiPesan(m) {
     aksi: normalisasiAksi(m.aksi),
     konfirmasi: normalisasiKonfirmasi(m.konfirmasi),
   };
+  if (typeof m.pemikiran === 'string' && m.pemikiran.trim()) {
+    out.pemikiran = m.pemikiran.slice(0, 6000);
+  }
+  if (typeof m.umpanBalik === 'string' && m.umpanBalik) {
+    out.umpanBalik = m.umpanBalik;
+  }
+  if (Number.isFinite(Number(m.tokensPerSec)) && Number(m.tokensPerSec) > 0) {
+    out.tokensPerSec = Number(m.tokensPerSec);
+  }
+  return out;
 }
 
 function normalisasiSesi(s) {
