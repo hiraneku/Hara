@@ -6,9 +6,9 @@
    - Daftar besar (150 – 5.000+ catatan) hanya mempertahankan ~40–55 node DOM
      di sekitar viewport, menjaga memori rendah dan gulir tetap 60fps di Android. */
 
-import { rowFor } from './views/row.js?v=20261214223922';
-import { pasangThumbDaftar } from './editor/image.js?v=20261214223922';
-import { bacaGulir, pasangPantauGulir } from '../core/scroll.js?v=20261214223922';
+import { rowFor } from './views/row.js?v=20261214230810';
+import { pasangThumbDaftar } from './editor/image.js?v=20261214230810';
+import { bacaGulir, pasangPantauGulir } from '../core/scroll.js?v=20261214230810';
 
 export const AMBANG_VIRTUAL = 120;
 const TINGGI_BAWAAN = 76;

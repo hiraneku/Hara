@@ -3,17 +3,17 @@
    - F4.7: Kartu Watermark Preset Sekali Simpan (1-ketuk & Pola Miring Transparan)
    - F4.8: Modal Info Foto & EXIF (Kamera, Lensa, ISO, Shutter, Tanggal, + Status Bersih GPS) */
 
-import { esc } from '../core/dom.js?v=20261214223922';
-import { t as tr } from '../core/i18n.js?v=20261214223922';
+import { esc } from '../core/dom.js?v=20261214230810';
+import { t as tr } from '../core/i18n.js?v=20261214230810';
 import {
   LEAK_PRESET, FLARE_PRESET, CERMIN_MODE, GAYA_ARTISTIK, WARNA_COLOR_POP,
   SCAN_DOKUMEN_MODE, GRADIEN_BINGKAI, dimensiOutput,
-} from './logika.js?v=20261214223922';
-import { LANGIT_PRESET, AI_ILUSTRASI_OPSI } from './ai-kreatif.js?v=20261214223922';
-import { RELIGHT_PRESET } from './ai-lanjut.js?v=20261214223922';
-import { infoPipelineGpu } from './mesin.js?v=20261214223922';
-import { tutupDialogFoto } from './panel-ekspor.js?v=20261214223922';
-import { ikon } from './ikon.js?v=20261214223922';
+} from './logika.js?v=20261214230810';
+import { LANGIT_PRESET, AI_ILUSTRASI_OPSI } from './ai-kreatif.js?v=20261214230810';
+import { RELIGHT_PRESET } from './ai-lanjut.js?v=20261214230810';
+import { infoPipelineGpu } from './mesin.js?v=20261214230810';
+import { tutupDialogFoto } from './panel-ekspor.js?v=20261214230810';
+import { ikon } from './ikon.js?v=20261214230810';
 
 const WARNA_TANGGAL = ['#ff7b29', '#ef4444', '#facc15', '#ffffff'];
 const WARNA_WM = ['#ffffff', '#000000', '#facc15', '#93c5fd'];

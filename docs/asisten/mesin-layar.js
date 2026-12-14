@@ -3,18 +3,19 @@
    - Tab 2: Kontrol Parameter Inferensi (Hybrid Router, Thinking Mode, Temperature, Top-P, Repetition Penalty, Context Window 2K/4K/8K, Auto-Unload).
    - Tab 3: Slot Opsional Ollama Lokal / OpenAI-Compatible + Uji Koneksi. */
 
-import { esc } from '../core/dom.js?v=20261214223922';
-import { t as tr } from '../core/i18n.js?v=20261214223922';
-import { go } from '../core/router.js?v=20261214223922';
-import { toast } from '../core/toast.js?v=20261214223922';
-import { PRESET_KONTEKS } from './konteks.js?v=20261214223922';
+import { esc } from '../core/dom.js?v=20261214230810';
+import { t as tr } from '../core/i18n.js?v=20261214230810';
+import { go } from '../core/router.js?v=20261214230810';
+import { toast } from '../core/toast.js?v=20261214230810';
+import { PRESET_KONTEKS } from './konteks.js?v=20261214230810';
 import {
   PRESET_MODEL_LLM, PRESET_PROVIDER_API, ambilSetelanLlm, simpanSetelanLlm,
   deteksiPerangkatLlm, daftarModelTerpasang, langgananProgressUnduhan,
   unduhPresetModel, jedaUnduhModel, imporBerkasGguf, hapusModelLokal,
   muatModelLokal, lepasModelLokal, ujiKoneksiEndpoint, ambilDaftarModelEndpoint,
   normalisasiUrlEndpoint, statusMesinLlm,
-} from './mesin-llm.js?v=20261214223922';
+  daftarProfilKoneksi, simpanProfilKoneksi, muatProfilKoneksi, hapusProfilKoneksi,
+} from './mesin-llm.js?v=20261214230810';
 
 const TAB_MESIN = Object.freeze([
   { id: 'model',     label: 'Model Offline' },
@@ -71,7 +72,7 @@ export function renderMesinLlm() {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
         </button>
         <div class="as-lab-judul-wrap">
-          <h1 class="as-judul">${esc(tr('Mesin AI Offline'))}</h1>
+          <h1 class="as-judul">${esc(tr('Mesin AI & API'))}</h1>
           <div class="as-sub as-lab-sub">
             <span class="as-dot-live" aria-hidden="true"></span>
             <span>${esc(stMesin.label)}</span>
@@ -330,6 +331,8 @@ function htmlTabKoneksi() {
   const sumberChip = daftarModelRemote.length ? daftarModelRemote : (presetAktif.contohModel || []);
   const qModel = filterModelRemote.trim().toLowerCase();
   const saranModel = qModel ? sumberChip.filter(m => m.toLowerCase().includes(qModel)) : sumberChip;
+  const profilTersimpan = daftarProfilKoneksi();
+  const normAktif = normalisasiUrlEndpoint(st.endpointUrl);
   return `
     <section class="as-st-kartu">
       <div class="as-st-label">${esc(tr('Sumber Otak LLM Aktif'))}</div>
@@ -344,6 +347,31 @@ function htmlTabKoneksi() {
         `).join('')}
       </div>
     </section>
+
+    ${profilTersimpan.length ? `
+      <section class="as-st-kartu">
+        <div class="as-st-label">${esc(tr('Profil Koneksi Tersimpan'))} (${profilTersimpan.length})</div>
+        <p class="as-st-bantuan">${esc(tr('Ketuk untuk berpindah kembali ke koneksi API cloud sebelumnya dalam 1 klik.'))}</p>
+        <div class="as-lab-daftar as-api-profil-list">
+          ${profilTersimpan.map(p => {
+            const aktif = st.endpointAktif && normAktif === p.url && st.endpointModel === p.model;
+            return `
+              <article class="as-lab-item ${aktif ? 'as-pb-item aktif' : ''}">
+                <div class="as-lab-item-atas">
+                  <strong>${esc(p.nama)}</strong>
+                  ${aktif ? `<span class="as-lab-badge">${esc(tr('Aktif'))}</span>` : ''}
+                </div>
+                <div class="as-st-bantuan" style="margin:2px 0 8px;word-break:break-all">${esc(p.url)}</div>
+                <div class="as-lab-kuis-aksi">
+                  <button type="button" class="as-btn-utama as-btn-mini" data-llm-muat-profil="${esc(p.id)}">${esc(tr('Pakai Profil'))}</button>
+                  <button type="button" class="as-btn-sekunder as-btn-mini" data-llm-hapus-profil="${esc(p.id)}">${esc(tr('Hapus'))}</button>
+                </div>
+              </article>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    ` : ''}
 
     <section class="as-st-kartu">
       <div class="as-st-label">${esc(tr('API Key Universal (OpenAI-Compatible)'))}</div>
@@ -534,6 +562,28 @@ export function pasangEventMesinLlm() {
       return;
     }
 
+    const muatProf = e.target.closest('[data-llm-muat-profil]');
+    if (muatProf) {
+      const p = muatProfilKoneksi(muatProf.dataset.llmMuatProfil);
+      if (p) {
+        daftarModelRemote = [];
+        filterModelRemote = '';
+        pesanModelRemote = '';
+        hasilUjiKoneksi = null;
+        toast(`${tr('Profil API dimuat')}: ${p.nama}`);
+        segarkanMesin();
+      }
+      return;
+    }
+
+    const hapusProf = e.target.closest('[data-llm-hapus-profil]');
+    if (hapusProf) {
+      hapusProfilKoneksi(hapusProf.dataset.llmHapusProfil);
+      toast(tr('Profil API dihapus'));
+      segarkanMesin();
+      return;
+    }
+
     const sumberBtn = e.target.closest('[data-llm-sumber]');
     if (sumberBtn) {
       const s = sumberBtn.dataset.llmSumber;
@@ -670,18 +720,31 @@ export function pasangEventMesinLlm() {
     const aktif = !!form.querySelector('[name="endpointAktif"]')?.checked;
     const rawUrl = form.querySelector('[name="endpointUrl"]')?.value || '';
     const normUrl = normalisasiUrlEndpoint(rawUrl);
+    const model = form.querySelector('[name="endpointModel"]')?.value || '';
+    const apiKey = form.querySelector('[name="endpointApiKey"]')?.value || '';
+    const headers = form.querySelector('[name="endpointHeaders"]')?.value || '';
     const cur = ambilSetelanLlm();
-    simpanSetelanLlm({
+    const hasil = simpanSetelanLlm({
       endpointAktif: aktif,
       endpointUrl: normUrl || rawUrl,
-      endpointModel: form.querySelector('[name="endpointModel"]')?.value || '',
-      endpointApiKey: form.querySelector('[name="endpointApiKey"]')?.value || '',
-      endpointHeaders: form.querySelector('[name="endpointHeaders"]')?.value || '',
+      endpointModel: model,
+      endpointApiKey: apiKey,
+      endpointHeaders: headers,
       /* Jika pengguna baru saja menyalakan API Key, pastikan sumber LLM ikut berpindah ke endpoint
          agar langsung terpakai tanpa bentrok dengan model GGUF offline */
       sumberLlm: aktif ? 'endpoint' : (cur.sumberLlm === 'endpoint' ? 'otomatis' : cur.sumberLlm),
     });
-    toast(tr('Konfigurasi koneksi LLM disimpan'));
+    /* Simpan otomatis ke daftar Profil Koneksi Tersimpan agar bisa di-load ulang 1-ketuk kapan saja */
+    if (hasil.endpointUrl && hasil.endpointModel) {
+      simpanProfilKoneksi({
+        provider: hasil.endpointProvider,
+        url: hasil.endpointUrl,
+        model: hasil.endpointModel,
+        apiKey: hasil.endpointApiKey,
+        headers: hasil.endpointHeaders,
+      });
+    }
+    toast(tr('Konfigurasi & profil koneksi API disimpan'));
     segarkanMesin();
   });
 }

@@ -4,13 +4,13 @@
    [[Judul#^ref]]. Dipindahkan dari index.js supaya modul editor juga bisa
    memakainya tanpa mengimpor index.js. */
 
-import { openNote } from './model.js?v=20261214223922';
-import { docEl } from './editor/caret.js?v=20261214223922';
-import { toast } from '../core/toast.js?v=20261214223922';
-import { t as tr } from '../core/i18n.js?v=20261214223922';
-import { cariBagian } from './wikilink.js?v=20261214223922';
-import { ambilBlob } from '../core/blobs.js?v=20261214223922';
-import { muatPenampilPdf } from './lazy-loader.js?v=20261214223922';
+import { openNote } from './model.js?v=20261214230810';
+import { docEl } from './editor/caret.js?v=20261214230810';
+import { toast } from '../core/toast.js?v=20261214230810';
+import { t as tr } from '../core/i18n.js?v=20261214230810';
+import { cariBagian } from './wikilink.js?v=20261214230810';
+import { ambilBlob } from '../core/blobs.js?v=20261214230810';
+import { muatPenampilPdf } from './lazy-loader.js?v=20261214230810';
 
 /* Buka catatan, lalu gulir ke blok `bid` dan sorot sebentar. Tanpa `bid`, hanya membuka. */
 export function lompatKe(noteId, bid) {

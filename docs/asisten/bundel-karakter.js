@@ -8,17 +8,17 @@
 import {
   karakterById, karakterAktif, eksporCharacterCardV2, imporCharacterCardV2,
   simpanKarakter, hapusKarakter,
-} from './karakter.js?v=20261214223922';
+} from './karakter.js?v=20261214230810';
 import {
   eksporDataLatihanKarakter, imporDataLatihanKarakter,
-} from './latihan.js?v=20261214223922';
+} from './latihan.js?v=20261214230810';
 import {
   daftarEpisodik, tambahEpisodikManual, daftarProfilUser, tambahFaktaUser,
-} from './memori.js?v=20261214223922';
+} from './memori.js?v=20261214230810';
 import {
   ambilSetelanSuara, simpanSetelanSuara,
-} from './suara.js?v=20261214223922';
-import { hitungJumlahSprite } from './ekspresi.js?v=20261214223922';
+} from './suara.js?v=20261214230810';
+import { hitungJumlahSprite } from './ekspresi.js?v=20261214230810';
 
 export const BUNDEL_SPEC = 'hara_character_bundle_v1';
 

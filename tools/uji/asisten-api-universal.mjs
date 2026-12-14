@@ -222,10 +222,20 @@ await uji('3. Pipeline penuh ke xAI Grok: tanpa repeat_penalty, tanpa /no_think,
     assert.ok(sys.includes('Bos'), 'Panggilan user wajib ada di system prompt');
     assert.ok(sys.includes('suasana hujan malam'), 'Author\'s Note wajib ikut tergabung');
 
-    /* Hasil reasoning_content & content terurai sempurna */
-    assert.ok(res.pemikiran.includes('persona Kuro'));
+    /* Saat thinkingMode = 'mati', reasoning_content wajib disaring (tidak bocor ke balon thinking) */
+    assert.equal(res.pemikiran, '', 'Saat thinkingMode mati, pemikiran harus kosong');
     assert.ok(res.teks.includes('Menarik sekali, Bos!'));
     assert.equal(res.sumber, 'llm');
+
+    /* Saat thinkingMode = 'aktif', reasoning_content wajib terurai utuh */
+    simpanSetelanLlm({ thinkingMode: 'aktif' });
+    const resAktif = await prosesPesanHybrid('Bantu aku susun strategi minggu ini dong', {
+      riwayatPesan: riwayatPanjang,
+      karakter: karakterAktif(),
+      authorsNoteSesi: { aktif: true, teks: 'Pertahankan suasana hujan malam yang tenang.', kedalaman: 2 },
+    });
+    assert.ok(resAktif.pemikiran.includes('persona Kuro'), 'Saat thinkingMode aktif, reasoning_content harus terurai');
+    assert.ok(resAktif.teks.includes('Menarik sekali, Bos!'));
   } finally {
     globalThis.fetch = origFetch;
   }
@@ -338,10 +348,128 @@ await uji('5. UI Layar Mesin AI: Preset 1-ketuk, anti-reset URL saat Fetch/Pilih
     'Opsi Lanjutan: Header Tambahan (JSON)',
     'Cari dari {n} model…',
     'Tidak ada model yang cocok.',
+    'Mesin AI & API',
+    'Profil Koneksi Tersimpan ({n})',
+    'Foto Profil AI & Latar Chat (Foto / GIF)',
   ]) {
     assert.ok(EN[k], `EN kurang: ${k}`);
     assert.ok(JA[k], `JA kurang: ${k}`);
   }
+});
+
+await uji('8. Tahap 0 — Thinking Mode Mati pada model cloud (glm-5.3-flash-free) + Auto-Retry 400 + Uji Koneksi Reasoning', async () => {
+  const {
+    simpanSetelanLlm, jalankanInferensiLlm, ujiKoneksiEndpoint,
+  } = await import('../../docs/asisten/mesin-llm.js');
+
+  simpanSetelanLlm({
+    endpointAktif: true,
+    sumberLlm: 'endpoint',
+    endpointProvider: 'nararouter',
+    endpointUrl: 'https://router.bynara.id/v1/chat/completions',
+    endpointModel: 'glm-5.3-flash-free',
+    endpointApiKey: 'sk-nry-test',
+    thinkingMode: 'mati',
+  });
+
+  const origFetch = globalThis.fetch;
+  const bodies = [];
+  let panggilan = 0;
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    bodies.push(body);
+    panggilan += 1;
+    /* Panggilan pertama simulasi provider menolak enable_thinking dengan HTTP 400 -> auto-retry */
+    if (panggilan === 1 && body.enable_thinking === false) {
+      return {
+        ok: false,
+        status: 400,
+        async text() { return '{"error":{"message":"unknown parameter enable_thinking"}}'; },
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      headers: { get: () => 'application/json' },
+      async json() {
+        return {
+          choices: [{
+            message: {
+              reasoning_content: 'Pikiran rahasia model GLM yang seharusnya tidak tampil',
+              content: '<think>Internal thought lagi</think>Halo, langsung ke jawaban bersih!',
+            },
+          }],
+        };
+      },
+    };
+  };
+
+  try {
+    const res = await jalankanInferensiLlm({
+      pesan: [
+        { role: 'system', content: 'Asisten singkat.' },
+        { role: 'user', content: 'Halo' },
+      ],
+      disableThinking: true,
+    });
+    assert.equal(bodies.length, 2, 'Harus auto-retry saat provider menolak enable_thinking');
+    assert.equal(bodies[0].enable_thinking, false, 'Percobaan awal wajib kirim enable_thinking: false');
+    assert.equal(bodies[1].enable_thinking, undefined, 'Retry wajib melepas enable_thinking');
+    assert.equal(res.ok, true);
+    assert.ok(!res.teks.includes('<think>'), 'Tag <think> wajib disaring saat disableThinking=true');
+    assert.ok(!res.teks.includes('Pikiran rahasia'), 'reasoning_content tidak boleh bocor saat disableThinking=true');
+    assert.ok(res.teks.includes('langsung ke jawaban bersih!'));
+
+    /* Uji koneksi saat model hanya membalas reasoning_content */
+    globalThis.fetch = async () => ({
+      ok: true,
+      status: 200,
+      async json() {
+        return { choices: [{ message: { content: '', reasoning_content: 'OK siap' } }] };
+      },
+    });
+    const ujiRes = await ujiKoneksiEndpoint();
+    assert.equal(ujiRes.ok, true);
+    assert.ok(ujiRes.balasan.includes('OK'));
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+await uji('9. Tahap 0 — CRUD Profil Koneksi Cloud Tersimpan (Save / Load / Delete) & Setelan Background Chat', async () => {
+  const {
+    simpanProfilKoneksi, daftarProfilKoneksi, muatProfilKoneksi, hapusProfilKoneksi, ambilSetelanLlm,
+  } = await import('../../docs/asisten/mesin-llm.js');
+  const {
+    PRESET_BG_CHAT, ambilSetelanBgChat, simpanSetelanBgChat,
+  } = await import('../../docs/asisten/media-chat.js');
+
+  const p1 = simpanProfilKoneksi({
+    nama: 'Nara GLM',
+    provider: 'nararouter',
+    url: 'https://router.bynara.id/v1/chat/completions',
+    model: 'glm-5.3-flash-free',
+    apiKey: 'sk-nry-1',
+  });
+  const p2 = simpanProfilKoneksi({
+    nama: 'Cerebras Qwen',
+    provider: 'cerebras',
+    url: 'https://api.cerebras.ai/v1/chat/completions',
+    model: 'qwen-3-32b',
+    apiKey: 'csk-2',
+  });
+  assert.ok(daftarProfilKoneksi().length >= 2);
+  const loaded = muatProfilKoneksi(p1.id);
+  assert.equal(loaded.model, 'glm-5.3-flash-free');
+  assert.equal(ambilSetelanLlm().endpointApiKey, 'sk-nry-1');
+  hapusProfilKoneksi(p2.id);
+  assert.ok(!daftarProfilKoneksi().some(x => x.id === p2.id));
+
+  assert.ok(PRESET_BG_CHAT.length >= 5);
+  const bg = simpanSetelanBgChat({ mode: 'preset', presetId: 'aurora', blur: 8, gelap: 40, gelembungKaca: true });
+  assert.equal(bg.presetId, 'aurora');
+  assert.equal(ambilSetelanBgChat().blur, 8);
+  assert.equal(ambilSetelanBgChat().gelap, 40);
 });
 
 console.log(`\nSemua ${lulus} uji AI Universal LULUS 100%.`);

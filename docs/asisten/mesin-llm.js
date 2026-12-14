@@ -6,10 +6,12 @@
    - Klien Universal OpenAI-Compatible API (xAI Grok, Cerebras, NaraRouter, OpenRouter, Groq, OpenAI,
      Google Gemini, DeepSeek, Ollama, LM Studio, & endpoint OpenAI-compatible kustom apa pun). */
 
-import { t as tr } from '../core/i18n.js?v=20261214223922';
-import { aturBatasKonteks, PRESET_KONTEKS } from './konteks.js?v=20261214223922';
+import { t as tr } from '../core/i18n.js?v=20261214230810';
+import { aturBatasKonteks, PRESET_KONTEKS } from './konteks.js?v=20261214230810';
 
 const KUNCI_LLM = 'hara.v4.asisten.llm';
+const KUNCI_PROFIL_API = 'hara.v4.asisten.apiProfil';
+const MAKS_PROFIL_API = 20;
 
 export const PRESET_PROVIDER_API = Object.freeze([
   {
@@ -227,6 +229,87 @@ export function adalahEndpointLokal(rawUrl = '') {
 /** Hanya model Qwen3 / Qwen3.5 yang mengenali direktif inline `/no_think` & `/think`. */
 export function modelDukungTagQwenThink(namaModel = '') {
   return /\bqwen[-_.]?3(?:\.\d+)?\b/i.test(String(namaModel || ''));
+}
+
+/** Model/router yang mendukung field `enable_thinking: false` saat Thinking Mode dimatikan. */
+export function modelDukungEnableThinking(url = '', namaModel = '') {
+  const m = String(namaModel || '').toLowerCase();
+  const u = String(url || '').toLowerCase();
+  return /\b(?:glm|qwen|deepseek)\b/.test(m) || u.includes('router.bynara.') || u.includes('openrouter.ai');
+}
+
+/* ── PROFIL KONEKSI API CLOUD TERSIMPAN (SAVE & LOAD 1-KETUK) ───────────── */
+
+export function daftarProfilKoneksi() {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(KUNCI_PROFIL_API) : null;
+    const arr = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(arr)) return [];
+    return arr
+      .filter(p => p && typeof p === 'object' && p.url && p.model)
+      .slice(0, MAKS_PROFIL_API);
+  } catch {
+    return [];
+  }
+}
+
+function tulisProfilKoneksi(arr) {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(KUNCI_PROFIL_API, JSON.stringify(arr.slice(0, MAKS_PROFIL_API)));
+    }
+  } catch {}
+}
+
+export function simpanProfilKoneksi(opsi = {}) {
+  const st = ambilSetelanLlm();
+  const url = normalisasiUrlEndpoint(opsi.url ?? st.endpointUrl);
+  const model = String(opsi.model ?? st.endpointModel ?? '').trim().slice(0, 160);
+  if (!url || !model) return null;
+  const provider = String(opsi.provider ?? st.endpointProvider ?? 'kustom').trim();
+  const apiKey = String(opsi.apiKey ?? st.endpointApiKey ?? '').trim().slice(0, 320);
+  const headers = String(opsi.headers ?? st.endpointHeaders ?? '').trim().slice(0, 800);
+  const provLabel = deteksiLabelProvider(url, provider);
+  const nama = String(opsi.nama || '').trim().slice(0, 64) || `${provLabel} · ${model}`;
+
+  const semua = daftarProfilKoneksi();
+  /* Jika sudah ada profil dengan URL + model yang sama (atau id sama), perbarui agar tidak duplikat */
+  const idx = semua.findIndex(p => (opsi.id && p.id === opsi.id) || (p.url === url && p.model === model));
+  const entri = {
+    id: idx >= 0 ? semua[idx].id : `api_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+    nama,
+    provider,
+    url,
+    model,
+    apiKey,
+    headers,
+    diubah: Date.now(),
+  };
+  if (idx >= 0) semua.splice(idx, 1);
+  semua.unshift(entri);
+  tulisProfilKoneksi(semua);
+  return entri;
+}
+
+export function muatProfilKoneksi(id) {
+  const target = daftarProfilKoneksi().find(p => p.id === id);
+  if (!target) return null;
+  simpanSetelanLlm({
+    endpointAktif: true,
+    sumberLlm: 'endpoint',
+    endpointProvider: target.provider || 'kustom',
+    endpointUrl: target.url,
+    endpointModel: target.model,
+    endpointApiKey: target.apiKey || '',
+    endpointHeaders: target.headers || '',
+  });
+  return target;
+}
+
+export function hapusProfilKoneksi(id) {
+  const sisa = daftarProfilKoneksi().filter(p => p.id !== id);
+  tulisProfilKoneksi(sisa);
+  return sisa;
 }
 
 /** Parse JSON header kustom opsional secara aman (untuk proxy/router khusus). */
@@ -710,6 +793,7 @@ export async function jalankanInferensiLlm({
   }
 
   const disableThinking = tentukanDisableThinking(pesan, st.thinkingMode);
+  const saringPaksaThinking = st.thinkingMode === 'mati';
   const pesanBersih = pesan.map(m => ({ role: m.role, content: String(m.content || '') }));
   /* Untuk API OpenAI-Compatible: gabungkan system prompt di indeks 0 agar 100% diterima Grok,
      Cerebras, NaraRouter, OpenRouter, Gemini, DeepSeek, Groq, OpenAI, dll.
@@ -829,13 +913,28 @@ export async function jalankanInferensiLlm({
     if (lokal) {
       payloadObj.repeat_penalty = st.repeatPenalty;
     }
+    /* Jika user mematikan Thinking Mode, minta router/model GLM/Qwen/DeepSeek menonaktifkan thinking */
+    const cobaNonThink = disableThinking && !lokal && modelDukungEnableThinking(urlTarget, st.endpointModel);
+    if (cobaNonThink) {
+      payloadObj.enable_thinking = false;
+    }
 
-    const resp = await fetch(urlTarget, {
+    let resp = await fetch(urlTarget, {
       method: 'POST',
       headers,
       body: JSON.stringify(payloadObj),
       signal: ctrl.signal,
     });
+    /* Auto-retry bersih tanpa enable_thinking jika provider tertentu menolak field tambahan (HTTP 400/422) */
+    if (!resp.ok && cobaNonThink && (resp.status === 400 || resp.status === 422)) {
+      delete payloadObj.enable_thinking;
+      resp = await fetch(urlTarget, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payloadObj),
+        signal: ctrl.signal,
+      });
+    }
     if (!resp.ok) {
       const detail = await ekstrakPesanGalatHttp(resp);
       return { ok: false, dibatalkan, pesan: `Endpoint LLM menolak permintaan (${detail}).` };
@@ -847,9 +946,14 @@ export async function jalankanInferensiLlm({
       const msg = json?.choices?.[0]?.message || json?.message || {};
       const reason = msg?.reasoning_content || msg?.reasoning || '';
       const kont = msg?.content || '';
-      const teks = reason && !kont.includes('<think>')
-        ? `<think>${reason}</think>\n${kont}`
-        : kont;
+      let teks = kont;
+      if (!saringPaksaThinking && reason && !kont.includes('<think>')) {
+        teks = `<think>${reason}</think>\n${kont}`;
+      } else if (saringPaksaThinking) {
+        /* Hormati Thinking Mode = Mati: buang blok <think> dari model yang tetap memancarkannya */
+        const tanpaThink = String(kont).replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+        teks = tanpaThink || kont || reason;
+      }
       if (teks && typeof onToken === 'function') onToken(teks);
       return { ok: true, dibatalkan, teks, mesin: status.label };
     }
@@ -863,6 +967,7 @@ export async function jalankanInferensiLlm({
 
     const dec = new TextDecoder('utf-8');
     let penuh = '';
+    let cadanganReason = '';
     let sisaBaris = '';
     let dalamReasoning = false;
 
@@ -887,10 +992,15 @@ export async function jalankanInferensiLlm({
             ?? '';
 
           if (deltaReason) {
-            const chunk = dalamReasoning ? deltaReason : `<think>${deltaReason}`;
-            dalamReasoning = true;
-            penuh += chunk;
-            if (typeof onToken === 'function') onToken(chunk);
+            if (saringPaksaThinking) {
+              /* Simpan senyap sebagai cadangan hanya jika model tidak menghasilkan content */
+              cadanganReason += deltaReason;
+            } else {
+              const chunk = dalamReasoning ? deltaReason : `<think>${deltaReason}`;
+              dalamReasoning = true;
+              penuh += chunk;
+              if (typeof onToken === 'function') onToken(chunk);
+            }
           }
           if (delta) {
             const chunk = dalamReasoning ? `</think>\n${delta}` : delta;
@@ -904,6 +1014,10 @@ export async function jalankanInferensiLlm({
     if (dalamReasoning) {
       penuh += '</think>';
       if (typeof onToken === 'function') onToken('</think>');
+    }
+    if (saringPaksaThinking) {
+      const bersih = penuh.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+      penuh = bersih || penuh.trim() || cadanganReason.trim();
     }
 
     return { ok: true, dibatalkan, teks: penuh, mesin: status.label };
@@ -953,23 +1067,36 @@ export async function ujiKoneksiEndpoint(opsi = null) {
     };
     if (st.endpointApiKey) headers.Authorization = `Bearer ${st.endpointApiKey}`;
     if (urlTarget.includes('openrouter.ai') && !headers['X-Title']) headers['X-Title'] = 'Hara';
-    const resp = await fetch(urlTarget, {
+    const testBody = {
+      model: st.endpointModel,
+      messages: [{ role: 'user', content: 'Balas dengan satu kata: OK' }],
+      max_tokens: 64,
+      temperature: 0,
+      stream: false,
+    };
+    const cobaNonThink = !adalahEndpointLokal(urlTarget) && modelDukungEnableThinking(urlTarget, st.endpointModel);
+    if (cobaNonThink) testBody.enable_thinking = false;
+    let resp = await fetch(urlTarget, {
       method: 'POST',
       headers,
       signal: ctrl.signal,
-      body: JSON.stringify({
-        model: st.endpointModel,
-        messages: [{ role: 'user', content: 'Balas dengan satu kata: OK' }],
-        max_tokens: 16,
-        temperature: 0,
-        stream: false,
-      }),
+      body: JSON.stringify(testBody),
     });
+    if (!resp.ok && cobaNonThink && (resp.status === 400 || resp.status === 422)) {
+      delete testBody.enable_thinking;
+      resp = await fetch(urlTarget, {
+        method: 'POST',
+        headers,
+        signal: ctrl.signal,
+        body: JSON.stringify(testBody),
+      });
+    }
     if (!resp.ok) {
       return { ok: false, pesan: await ekstrakPesanGalatHttp(resp) };
     }
     const data = await resp.json().catch(() => null);
-    const balasan = data?.choices?.[0]?.message?.content || data?.message?.content || 'OK';
+    const msg = data?.choices?.[0]?.message || data?.message || {};
+    const balasan = msg?.content || msg?.reasoning_content || 'OK';
     return { ok: true, balasan: String(balasan).trim().slice(0, 80), url: urlTarget };
   } catch (e) {
     return { ok: false, pesan: e?.name === 'AbortError' ? 'Koneksi melewati batas waktu (timeout).' : String(e?.message || e) };

@@ -453,16 +453,21 @@
 .as-overlay{
   position:fixed;
   inset:0;
-  z-index:90;
+  z-index:260;
   background:rgba(16,16,14,.42);
   backdrop-filter:blur(3px);
   display:flex;
   justify-content:flex-end;
+  padding:calc(env(safe-area-inset-top, 0px) + 64px) 10px calc(env(safe-area-inset-bottom, 0px) + 12px);
+}
+.as-overlay:has(> .as-drawer){
+  padding:0;
 }
 
 .as-drawer{
   width:min(330px, 88vw);
   height:100%;
+  padding-top:calc(env(safe-area-inset-top, 0px) + 56px);
   background:var(--surface);
   color:var(--text);
   border-left:1px solid var(--border);
@@ -477,6 +482,11 @@
   justify-content:space-between;
   padding:14px 16px;
   border-bottom:1px solid var(--border);
+  flex:0 0 auto;
+  background:var(--surface);
+  position:sticky;
+  top:0;
+  z-index:4;
 }
 .as-drawer-hd h3{ margin:0; font-size:15.5px; font-weight:650; }
 
@@ -564,14 +574,26 @@
 
 .as-sheet{
   margin:auto;
-  width:min(440px, 92vw);
-  max-height:88dvh;
-  overflow-y:auto;
+  width:min(440px, 94vw);
+  max-height:calc(100dvh - 82px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
   background:var(--surface);
   color:var(--text);
   border:1px solid var(--border);
   border-radius:var(--r-lg);
   box-shadow:var(--shadow-modal);
+}
+.as-sheet-scroll{
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+}
+.as-sheet > :not(.as-drawer-hd):not(.as-sheet-scroll){
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
 }
 .as-form{
   padding:14px 16px 16px;
@@ -3076,6 +3098,76 @@
   font-size:12.5px;color:var(--muted);
 }
 .as-api-adv summary{cursor:pointer;font-weight:600;color:var(--text)}
+
+/* Profil Koneksi Cloud Tersimpan */
+.as-api-prof-list{
+  display:flex;flex-direction:column;gap:8px;margin-top:8px;
+}
+.as-api-prof-item{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:9px 11px;border-radius:12px;border:1px solid var(--border);background:var(--sunken);
+}
+.as-api-prof-info{min-width:0;display:flex;flex-direction:column;gap:2px}
+.as-api-prof-info strong{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.as-api-prof-info small{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.as-api-prof-acts{display:flex;gap:6px;flex-shrink:0}
+
+/* Pengaturan Foto Profil AI & Background Chat AI (Foto / GIF) */
+.as-media-row{
+  display:flex;align-items:center;gap:10px;margin:4px 0 8px;
+}
+.as-media-acts{
+  display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+}
+.as-bg-presets{
+  display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;
+}
+
+.as-bg-layer{
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  overflow:hidden;
+}
+.as-bg-img,
+.as-bg-grad{
+  position:absolute;
+  inset:-16px;
+  width:calc(100% + 32px);
+  height:calc(100% + 32px);
+  object-fit:cover;
+  filter:blur(var(--as-bg-blur, 0px));
+  transform:scale(1.03);
+}
+.as-bg-scrim{
+  position:absolute;
+  inset:0;
+  background:rgba(12, 14, 18, var(--as-bg-scrim, 0.25));
+}
+.as-page.as-has-bg > .as-topbar,
+.as-page.as-has-bg > .as-feed,
+.as-page.as-has-bg > .as-composer-wrap{
+  position:relative;
+  z-index:1;
+}
+.as-page.as-has-bg > .as-topbar{
+  background:color-mix(in srgb, var(--surface) 78%, transparent);
+  backdrop-filter:blur(14px);
+}
+.as-page.as-has-bg > .as-composer-wrap{
+  background:color-mix(in srgb, var(--surface) 80%, transparent);
+  backdrop-filter:blur(14px);
+}
+.as-page.as-has-bg.as-bg-kaca .as-bubble{
+  background:color-mix(in srgb, var(--surface) 76%, transparent);
+  backdrop-filter:blur(12px);
+  border-color:color-mix(in srgb, var(--border) 70%, rgba(255,255,255,.22));
+}
+.as-page.as-has-bg.as-bg-kaca .as-row-u .as-bubble{
+  background:color-mix(in srgb, var(--as-ak, var(--accent)) 84%, transparent);
+  backdrop-filter:blur(12px);
+}
 
 
 
