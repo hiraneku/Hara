@@ -5,25 +5,25 @@
    - C3.8 /columns (Tata Letak Multi-Kolom Responsif)
    - C3.9 Klik tombol kutipan PDF tertaut halaman asal ([data-pdf-cit-blob]) */
 
-import { docEl, ensureCaret, caretEnd } from './caret.js?v=20261214162011';
-import { makeBlock, blockToHtml, elToBlock } from '../note-model.js?v=20261214162011';
-import { pastikanKolomAkhir } from './blocks.js?v=20261214162011';
-import { refresh } from './cleanup.js?v=20261214162011';
-import { snap } from './history.js?v=20261214162011';
-import { ambilBlob } from '../../core/blobs.js?v=20261214162011';
-import { toast } from '../../core/toast.js?v=20261214162011';
-import { esc } from '../../core/dom.js?v=20261214162011';
-import { t as tr } from '../../core/i18n.js?v=20261214162011';
-import { muatPenampilPdf } from '../lazy-loader.js?v=20261214162011';
-import { CONTOH_CALC, evaluasiDokumenCalc, renderIsiCalcHtml } from './blok-calc.js?v=20261214162011';
-import { CONTOH_CHART, TIPE_CHART, parseDataChart, dataChartDariTabel, renderSvgChart } from './blok-chart.js?v=20261214162011';
-import { TEMPLAT_DIAGRAM, TIPE_DIAGRAM, renderSvgDiagram } from './blok-diagram.js?v=20261214162011';
-import { RASIO_KOLOM, normalRasioKolom } from './blok-kolom.js?v=20261214162011';
-import { QUERY_BAWAAN, normalMetaQuery, renderHasilQueryHtml, daftarKonteksQuery } from './blok-query.js?v=20261214162011';
-import { pasangInteraksiBlokV4 } from './blok-v4-interaksi.js?v=20261214162011';
-import { state } from '../../core/store.js?v=20261214162011';
-import { terlihat } from '../kunci.js?v=20261214162011';
-import { daftarRuang, turunanRuang } from '../ruang.js?v=20261214162011';
+import { docEl, ensureCaret, caretEnd } from './caret.js?v=20261214162420';
+import { makeBlock, blockToHtml, elToBlock } from '../note-model.js?v=20261214162420';
+import { pastikanKolomAkhir } from './blocks.js?v=20261214162420';
+import { refresh } from './cleanup.js?v=20261214162420';
+import { snap } from './history.js?v=20261214162420';
+import { ambilBlob } from '../../core/blobs.js?v=20261214162420';
+import { toast } from '../../core/toast.js?v=20261214162420';
+import { esc } from '../../core/dom.js?v=20261214162420';
+import { t as tr } from '../../core/i18n.js?v=20261214162420';
+import { muatPenampilPdf } from '../lazy-loader.js?v=20261214162420';
+import { CONTOH_CALC, evaluasiDokumenCalc, renderIsiCalcHtml } from './blok-calc.js?v=20261214162420';
+import { CONTOH_CHART, TIPE_CHART, parseDataChart, dataChartDariTabel, renderSvgChart } from './blok-chart.js?v=20261214162420';
+import { TEMPLAT_DIAGRAM, TIPE_DIAGRAM, renderSvgDiagram } from './blok-diagram.js?v=20261214162420';
+import { RASIO_KOLOM, normalRasioKolom } from './blok-kolom.js?v=20261214162420';
+import { QUERY_BAWAAN, normalMetaQuery, renderHasilQueryHtml, daftarKonteksQuery } from './blok-query.js?v=20261214162420';
+import { pasangInteraksiBlokV4 } from './blok-v4-interaksi.js?v=20261214162420';
+import { state } from '../../core/store.js?v=20261214162420';
+import { terlihat } from '../kunci.js?v=20261214162420';
+import { daftarRuang, turunanRuang } from '../ruang.js?v=20261214162420';
 
 daftarKonteksQuery({ getState: () => state, terlihat, daftarRuang, turunanRuang });
 
@@ -281,11 +281,11 @@ export function pasangEventBlokV3() {
       e.preventDefault();
       const noteId = btnQryGo.dataset.qryGo;
       const bid = btnQryGo.dataset.qryBid || '';
-      import('../model.js?v=20261214162011').then(({ openNote }) => {
+      import('../model.js?v=20261214162420').then(({ openNote }) => {
         openNote(noteId);
         if (bid) {
           setTimeout(() => {
-            import('../lompat-tautan.js?v=20261214162011').then(({ lompatKe }) => lompatKe(noteId, bid)).catch(() => {});
+            import('../lompat-tautan.js?v=20261214162420').then(({ lompatKe }) => lompatKe(noteId, bid)).catch(() => {});
           }, 90);
         }
       });

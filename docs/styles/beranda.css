@@ -6421,6 +6421,51 @@ button.bh-jam:active { transform: scale(.97); }
   color: #fff;
 }
 
+/* ═════════ Fase F: Mode Light Frost Glass untuk Beranda (Tema Terang) ═════════ */
+.beranda.bh-light-frost {
+  --bh-card-bg: rgba(255, 255, 255, .74);
+  --bh-card-bd: rgba(15, 23, 42, .10);
+  --bh-fg: #0f172a;
+  --bh-fg-muted: rgba(15, 23, 42, .64);
+  color: #0f172a;
+}
+.beranda.bh-light-frost .bh-bg-grad {
+  background: linear-gradient(160deg, #eef4fb 0%, #f8fafc 48%, #edf2f7 100%) !important;
+}
+.beranda.bh-light-frost .bh-bg-scrim {
+  background: linear-gradient(180deg, rgba(255,255,255,.35) 0%, rgba(241,245,249,.68) 100%);
+}
+.beranda.bh-light-frost .bh-card,
+.beranda.bh-light-frost .bh-spot-pill,
+.beranda.bh-light-frost .bh-alat-bar,
+.beranda.bh-light-frost .bh-kalender,
+.beranda.bh-light-frost .bh-bento-card,
+.beranda.bh-light-frost .bh-lanjut-card,
+.beranda.bh-light-frost .bh-shb-card,
+.beranda.bh-light-frost .bh-ringkas-card,
+.beranda.bh-light-frost .bh-fokus-card {
+  background: rgba(255, 255, 255, .74) !important;
+  border-color: rgba(15, 23, 42, .10) !important;
+  color: #0f172a !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, .92) inset,
+    0 12px 32px rgba(15, 23, 42, .08);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+}
+.beranda.bh-light-frost .bh-hero-nama,
+.beranda.bh-light-frost .bh-hero-sapa,
+.beranda.bh-light-frost .bh-hero-tgl,
+.beranda.bh-light-frost .bh-hero-quote {
+  color: #0f172a;
+  text-shadow: 0 1px 12px rgba(255, 255, 255, .85);
+}
+.beranda.bh-light-frost .bh-alat-b,
+.beranda.bh-light-frost .bh-fokus-teks,
+.beranda.bh-light-frost .bh-shb-sapa {
+  color: #0f172a;
+}
+
 
 
 

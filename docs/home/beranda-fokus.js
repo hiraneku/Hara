@@ -13,16 +13,16 @@
  *  - Prefiks CSS terisolasi `.bh-f3-*` / `data-f3` (bebas bentrok, ringan 60fps).
  */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214162011';
-import { esc } from '../core/dom.js?v=20261214162011';
-import { cur } from '../core/router.js?v=20261214162011';
-import { toast } from '../core/toast.js?v=20261214162011';
-import { state, save } from '../core/store.js?v=20261214162011';
-import { terlihat } from '../notes/kunci.js?v=20261214162011';
-import { plainText } from '../notes/note-model.js?v=20261214162011';
-import { tenggatBlok } from '../notes/pengingat.js?v=20261214162011';
-import { openNote } from '../notes/model.js?v=20261214162011';
-import { bukaAsistenDenganPesan } from '../asisten/layar.js?v=20261214162011';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214162420';
+import { esc } from '../core/dom.js?v=20261214162420';
+import { cur } from '../core/router.js?v=20261214162420';
+import { toast } from '../core/toast.js?v=20261214162420';
+import { state, save } from '../core/store.js?v=20261214162420';
+import { terlihat } from '../notes/kunci.js?v=20261214162420';
+import { plainText } from '../notes/note-model.js?v=20261214162420';
+import { tenggatBlok } from '../notes/pengingat.js?v=20261214162420';
+import { openNote } from '../notes/model.js?v=20261214162420';
+import { bukaAsistenDenganPesan } from '../asisten/layar.js?v=20261214162420';
 
 const KUNCI_TOP3 = 'hara.beranda.top3.v1';
 const MAKS_SLOT = 3;
@@ -577,7 +577,7 @@ export function pasangFokusBeranda({ onBerandaBerubah, onBukaRuangFokus } = {}) 
         if (typeof onBukaRuangFokus === 'function') {
           onBukaRuangFokus(idx);
         } else {
-          import('./beranda-standby.js?v=20261214162011')
+          import('./beranda-standby.js?v=20261214162420')
             .then(m => m.bukaRuangFokus?.(idx, { onFokusBerubah: () => onBerandaBerubah?.() }))
             .catch(() => {});
         }

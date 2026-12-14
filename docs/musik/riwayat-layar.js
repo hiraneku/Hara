@@ -1,11 +1,11 @@
-import { cur, go } from '../core/router.js?v=20261214162011';
-import { esc } from '../core/dom.js?v=20261214162011';
-import { t as tr } from '../core/i18n.js?v=20261214162011';
-import * as S from './simpan.js?v=20261214162011';
-import * as A from './aksi.js?v=20261214162011';
-import * as R from './riwayat.js?v=20261214162011';
-import { formatWaktu } from './logika.js?v=20261214162011';
-import { ikon } from './ikon.js?v=20261214162011';
+import { cur, go } from '../core/router.js?v=20261214162420';
+import { esc } from '../core/dom.js?v=20261214162420';
+import { t as tr } from '../core/i18n.js?v=20261214162420';
+import * as S from './simpan.js?v=20261214162420';
+import * as A from './aksi.js?v=20261214162420';
+import * as R from './riwayat.js?v=20261214162420';
+import { formatWaktu } from './logika.js?v=20261214162420';
+import { ikon } from './ikon.js?v=20261214162420';
 
 let terpasang = false;
 

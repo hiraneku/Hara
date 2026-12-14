@@ -39,7 +39,7 @@ export function setDaftarCustomHamoji(daftarBaru, gabung = false) {
 export async function muatHamojiPenuh() {
   if (_mod) return _mod;
   if (!_loading) {
-    _loading = import('./hamoji.js?v=20261214162011').then(m => {
+    _loading = import('./hamoji.js?v=20261214162420').then(m => {
       _mod = m;
       if (typeof m.bindHamoji === 'function') m.bindHamoji();
       return m;

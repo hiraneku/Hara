@@ -5,11 +5,11 @@
    3. Bawah (Gambar/GIF, Kartu Estetik vs Menyatu Full-Bleed, ukuran, caption, Pixel Art)
    4. Gaya (Nama panggilan, Transparansi Kartu Kaca, & Warna Aksen Serasi) */
 
-import { t as tr } from '../core/i18n.js?v=20261214162011';
-import { esc } from '../core/dom.js?v=20261214162011';
-import { toast } from '../core/toast.js?v=20261214162011';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261214162011';
-import { namaSekarang, setNama } from './nama.js?v=20261214162011';
+import { t as tr } from '../core/i18n.js?v=20261214162420';
+import { esc } from '../core/dom.js?v=20261214162420';
+import { toast } from '../core/toast.js?v=20261214162420';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261214162420';
+import { namaSekarang, setNama } from './nama.js?v=20261214162420';
 import {
   ambilTemaBeranda, ubahTemaBeranda, pasangMediaKeBeranda, resetSlotBeranda,
   terapkanPresetBeranda, terapkanTemaKurasi, pindahUrutanWidget,
@@ -17,7 +17,7 @@ import {
   eksporSetupTemaBeranda, imporSetupTemaBeranda,
   URUTAN_WIDGET_BAWAAN, DAFTAR_WIDGET_BERANDA, PRESET_GAYA_BERANDA, TEMA_KURASI_BERANDA,
   PALET_AKSEN_BERANDA, PALET_LATAR_BERANDA, warnaAksenAktif, BATAS_UKURAN_MEDIA,
-} from './beranda-tema.js?v=20261214162011';
+} from './beranda-tema.js?v=20261214162420';
 
 const ICO = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -187,6 +187,11 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
         <label class="bh-sh-tog">
           <span><b>${tr('Nuansa adaptif waktu')}</b><small>${tr('Sentuhan warna tipis yang berubah halus saat Pagi, Siang, Senja, & Malam.')}</small></span>
           <input type="checkbox" ${l.nuansaWaktu ? 'checked' : ''} data-bha-chk="latar.nuansaWaktu">
+        </label>
+
+        <label class="bh-sh-tog">
+          <span><b>${tr('Auto-Tema Beranda sesuai waktu')}</b><small>${tr('Otomatis berganti Warm Matcha (Pagi), Nordic Frost (Siang), Autumn Tea (Senja), & Obsidian (Malam).')}</small></span>
+          <input type="checkbox" ${l.autoTemaWaktu ? 'checked' : ''} data-bha-chk="latar.autoTemaWaktu">
         </label>
       `;
     } else if (tabAktif === 'bawah') {
@@ -412,6 +417,11 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
         <label class="bh-sh-tog">
           <span><b>${tr('Kilau Tepi Kaca (Liquid Glass Rim)')}</b><small>${tr('Garis pantulan cahaya halus 1px di tepi atas kartu, ringan tanpa lag.')}</small></span>
           <input type="checkbox" ${t.kartu.rim !== false ? 'checked' : ''} data-bha-chk="kartu.rim">
+        </label>
+
+        <label class="bh-sh-tog">
+          <span><b>${tr('Mode Light Frost Glass')}</b><small>${tr('Kaca buram terang bertekstur es halus saat aplikasi memakai tema Terang.')}</small></span>
+          <input type="checkbox" ${t.kartu.frostTerang !== false ? 'checked' : ''} data-bha-chk="kartu.frostTerang">
         </label>
 
         <div class="bh-sh-grp">
@@ -697,6 +707,12 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
     const chk = e.target.closest('[data-bha-chk]');
     if (chk) {
       terapkanPath(chk.dataset.bhaChk, !!chk.checked);
+      if (chk.dataset.bhaChk === 'latar.autoTemaWaktu' && chk.checked) {
+        import('./beranda-tema.js?v=20261214162420').then(m => {
+          m.terapkanAutoTemaWaktu();
+          render();
+        });
+      }
       return;
     }
     const fiSetup = e.target.closest('[data-bha-impor-setup]');

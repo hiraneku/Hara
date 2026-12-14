@@ -9,15 +9,16 @@
 
    Modul ini tidak menyentuh penyimpanan. Perubahan diumumkan lewat dengar(). */
 
-import { PitchShifter } from '../vendor/soundtouch/soundtouch.js?v=20261214162011';
-import { buatRantaiEfek } from './efek-dsp.js?v=20261214162011';
+import { PitchShifter } from '../vendor/soundtouch/soundtouch.js?v=20261214162420';
+import { buatRantaiEfek } from './efek-dsp.js?v=20261214162420';
+import { terapkanCrossfadeMasuk } from './wrapped.js?v=20261214162420';
 import {
   klampTempo, klampPitch, klampPosisi, loopBerikutnya, tandaiLoop, geserLoop,
   sahkanLoop, puncakGelombang, LOOP_KOSONG, LOMPAT_DETIK,
   EQ_FREKUENSI, EQ_AWAL, normalisasiEq, gainNormalisasi, kurvaCrossfade,
   SPEED_TRAINER_AWAL, normalisasiSpeedTrainer, langkahSpeedTrainer,
   harusPakaiStreaming,
-} from './logika.js?v=20261214162011';
+} from './logika.js?v=20261214162420';
 
 const pendengar = new Set();
 /* Umumkan perubahan dari luar mesin (mis. sampul baru tersedia). */
@@ -874,8 +875,7 @@ export async function putar() {
     tokenPudar++;
     tidurPudar = null;
     if (pudarAktif && ctx) {
-      pudarAktif.gain.cancelScheduledValues(ctx.currentTime);
-      pudarAktif.gain.setValueAtTime(1, ctx.currentTime);
+      terapkanCrossfadeMasuk(pudarAktif, ctx);
     }
     try { await el.play(); } catch {
       if (giliran === token) { sedangAkanPutar = false; kirim('status'); }

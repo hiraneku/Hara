@@ -216,6 +216,7 @@ export const TEMA_AWAL = Object.freeze({
     pixelArt: false,
     pola: 'mati',       // 'mati' | 'pijar' | 'titik' | 'grain'
     nuansaWaktu: false, // tint atmosfer lembut mengikuti Pagi / Siang / Senja / Malam
+    autoTemaWaktu: false, // Fase F: ganti tema kurasi otomatis sesuai Pagi / Siang / Senja / Malam
   },
   bawah: {
     tampil: true,
@@ -240,6 +241,7 @@ export const TEMA_AWAL = Object.freeze({
     opasitas: 52,      // 18..82 % transparansi kartu kaca
     gaya: 'kaca',      // 'kaca' | 'bening' | 'garis'
     rim: true,         // kilau tepi kaca Liquid Glass Rim (tanpa backdrop berlapis)
+    frostTerang: true, // Fase F: Mode Light Frost Glass elegan saat tema terang aktif
     spotlight: true,   // tampilkan bilah Spotlight & Tangkap Cepat di Beranda
     bento: true,       // tampilkan Grid Bento 2-Kolom (Fokus & Progres/Countdown)
     lanjut: true,      // tampilkan Strip Lanjutkan Terakhir & Studio Kreatif
@@ -352,6 +354,7 @@ export function normalisasiTemaBeranda(raw = {}) {
       pixelArt: !!l.pixelArt,
       pola: polaValid.includes(l.pola) ? l.pola : TEMA_AWAL.latar.pola,
       nuansaWaktu: !!l.nuansaWaktu,
+      autoTemaWaktu: !!l.autoTemaWaktu,
     },
     bawah: {
       tampil: b.tampil !== false,
@@ -376,6 +379,7 @@ export function normalisasiTemaBeranda(raw = {}) {
       opasitas: klamp(c.opasitas, 18, 82, TEMA_AWAL.kartu.opasitas),
       gaya: gayaKartuValid.includes(c.gaya) ? c.gaya : TEMA_AWAL.kartu.gaya,
       rim: c.rim !== false,
+      frostTerang: c.frostTerang !== false,
       spotlight: tampil.spotlight,
       bento: tampil.bento,
       lanjut: tampil.lanjut,
@@ -419,6 +423,34 @@ export function terapkanTemaKurasi(temaId) {
     aksen: { ...cur.aksen, ...(item.patch.aksen || {}) },
     kartu: { ...cur.kartu, ...(item.patch.kartu || {}) },
     hero:  { ...cur.hero,  ...(item.patch.hero  || {}) },
+  }));
+}
+
+/**
+ * Fase F: Pilih id tema kurasi terbaik untuk jam lokal (0..23):
+ * Pagi (05-10) -> matcha | Siang (11-15) -> nordic | Senja (16-18) -> autumn | Malam (19-04) -> obsidian
+ */
+export function pilihTemaKurasiWaktu(jam = new Date().getHours()) {
+  const j = ((Number(jam) || 0) % 24 + 24) % 24;
+  if (j >= 5 && j < 11) return 'matcha';
+  if (j >= 11 && j < 16) return 'nordic';
+  if (j >= 16 && j < 19) return 'autumn';
+  return 'obsidian';
+}
+
+/** Terapkan Auto-Tema Waktu Hari bila latar.autoTemaWaktu aktif (tetap menjaga flag autoTemaWaktu). */
+export function terapkanAutoTemaWaktu(jam = new Date().getHours()) {
+  const cur = ambilTemaBeranda();
+  if (!cur.latar?.autoTemaWaktu) return cur;
+  const target = pilihTemaKurasiWaktu(jam);
+  const item = TEMA_KURASI_BERANDA.find(x => x.id === target);
+  if (!item) return cur;
+  return ubahTemaBeranda(prev => ({
+    ...prev,
+    latar: { ...prev.latar, ...(item.patch.latar || {}), autoTemaWaktu: true },
+    aksen: { ...prev.aksen, ...(item.patch.aksen || {}) },
+    kartu: { ...prev.kartu, ...(item.patch.kartu || {}) },
+    hero:  { ...prev.hero,  ...(item.patch.hero  || {}) },
   }));
 }
 
