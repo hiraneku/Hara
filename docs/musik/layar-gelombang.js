@@ -2,12 +2,12 @@
    Menangani warna adaptif Light/Dark, markup seek bar + pin markah (B11),
    rendering kanvas ber-cache (A1.3 & C4), dan interaksi geser/pointer (A1.4). */
 
-import { cur } from '../core/router.js?v=20261214161624';
-import { esc } from '../core/dom.js?v=20261214161624';
-import { t as tr } from '../core/i18n.js?v=20261214161624';
-import * as M from './mesin.js?v=20261214161624';
-import * as S from './simpan.js?v=20261214161624';
-import * as L from './logika.js?v=20261214161624';
+import { cur } from '../core/router.js?v=20261214162011';
+import { esc } from '../core/dom.js?v=20261214162011';
+import { t as tr } from '../core/i18n.js?v=20261214162011';
+import * as M from './mesin.js?v=20261214162011';
+import * as S from './simpan.js?v=20261214162011';
+import * as L from './logika.js?v=20261214162011';
 
 const JUMLAH_BAR = 160;
 const WARNA_MAIN_CADANGAN = '#4D775C';

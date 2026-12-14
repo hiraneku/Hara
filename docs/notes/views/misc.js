@@ -1,23 +1,23 @@
 /* Layar pendukung modul catatan: cari, tag, sampah, arsip, pengaturan.
    Reminder & Tugas masih menunggu modulnya sendiri (tools/reminder,
    tools/tasks) — tombolnya bilang jujur, tidak pura-pura bekerja. */
-import { state } from '../../core/store.js?v=20261214161624';
-import { logAktif } from '../log-ketik.js?v=20261214161624';
-import { esc, stamp } from '../../core/dom.js?v=20261214161624';
-import { rowFor } from './row.js?v=20261214161624';
-import { semuaTag, tagUntukTampil, pohonTag } from '../tags.js?v=20261214161624';
-import { AK, akSekarang } from '../../core/theme.js?v=20261214161624';
-import { t as tr, bahasaSekarang, DAFTAR_BAHASA } from '../../core/i18n.js?v=20261214161624';
-import { tandaTag, WARNA_TAG } from '../label.js?v=20261214161624';
-import { terlihat, pengaturanAutoLock } from '../kunci.js?v=20261214161624';
-import { pecahKueri, kataSorot, riwayatCari, cariPeringkat, labelOperator, cariBlokCocok } from '../cari.js?v=20261214161624';
-import { petaNamaRuang } from '../ruang.js?v=20261214161624';
-import { PILIHAN, mutuSekarang } from '../mutu-gambar.js?v=20261214161624';
-import { pengaturanPasangan } from '../editor/pasangan.js?v=20261214161624';
-import { modeTempel } from '../editor/tempel-mode.js?v=20261214161624';
-import { saranTugasAktif } from '../editor/auto-tugas.js?v=20261214161624';
-import { namaSekarang } from '../../home/nama.js?v=20261214161624';
-import { renderSimpanSaringanHtml } from '../saringan.js?v=20261214161624';
+import { state } from '../../core/store.js?v=20261214162011';
+import { logAktif } from '../log-ketik.js?v=20261214162011';
+import { esc, stamp } from '../../core/dom.js?v=20261214162011';
+import { rowFor } from './row.js?v=20261214162011';
+import { semuaTag, tagUntukTampil, pohonTag } from '../tags.js?v=20261214162011';
+import { AK, akSekarang } from '../../core/theme.js?v=20261214162011';
+import { t as tr, bahasaSekarang, DAFTAR_BAHASA } from '../../core/i18n.js?v=20261214162011';
+import { tandaTag, WARNA_TAG } from '../label.js?v=20261214162011';
+import { terlihat, pengaturanAutoLock } from '../kunci.js?v=20261214162011';
+import { pecahKueri, kataSorot, riwayatCari, cariPeringkat, labelOperator, cariBlokCocok } from '../cari.js?v=20261214162011';
+import { petaNamaRuang } from '../ruang.js?v=20261214162011';
+import { PILIHAN, mutuSekarang } from '../mutu-gambar.js?v=20261214162011';
+import { pengaturanPasangan } from '../editor/pasangan.js?v=20261214162011';
+import { modeTempel } from '../editor/tempel-mode.js?v=20261214162011';
+import { saranTugasAktif } from '../editor/auto-tugas.js?v=20261214162011';
+import { namaSekarang } from '../../home/nama.js?v=20261214162011';
+import { renderSimpanSaringanHtml } from '../saringan.js?v=20261214162011';
 
 /* Kueri pencarian terakhir — dibawa lintas render ulang layar, supaya
    pindah layar (atau aksi dari hasil cari) tidak menghapus ketikan. */
@@ -369,6 +369,8 @@ set:()=>{ const akPilih = akSekarang() || '';
   </div>
   <div class="sec"><h2>${tr('Data')}</h2></div>
   <div class="card">
+    <div class="row"><div class="row-b"><div class="row-t">${tr('Hara Vault Terpadu')}</div><div class="row-s">${tr('Cadangkan & pulihkan seluruh ekosistem Hara dalam 1 berkas (.hara-vault.json), opsional AES-256.')}</div></div><button type="button" class="btn btn-pri" data-vault-terpadu>${tr('Kelola Vault')}</button></div>
+    <div class="row"><div class="row-b"><div class="row-t">${tr('Kesehatan Penyimpanan')}</div><div class="row-s">${tr('Lihat grafik pemakaian ruang lokal per modul & bersihkan cache sementara secara aman.')}</div></div><button type="button" class="btn btn-sec" data-storage-health>${tr('Buka')}</button></div>
     <div class="row"><div class="row-b"><div class="row-t">${tr('Kesehatan vault')}</div><div class="row-s">${tr('Temukan judul ganda, catatan kosong, dan wikilink tanpa sasaran tanpa mengubah data.')}</div></div><button type="button" class="btn btn-sec" data-vault-health>${tr('Periksa')}</button></div>
     <div class="row"><div class="row-b"><div class="row-t">${tr('Pusat lampiran')}</div><div class="row-s">${tr('Tinjau berkas lokal, ukurannya, pemakaian, dan lampiran yang tidak dirujuk.')}</div></div><button type="button" class="btn btn-sec" data-attachment-center>${tr('Kelola')}</button></div>
     <div class="row"><div class="row-b"><div class="row-t">${tr('Impor')}</div>

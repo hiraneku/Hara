@@ -3992,6 +3992,38 @@ body.typewriter-on #ed > div:focus-within,body.typewriter-on #ed > div:hover{opa
   .kal-ics-bg,.kal-ics-card{animation:none !important;transition:none !important}
 }
 
+/* Fase E: Hara Vault Backup Terpadu & Pusat Kesehatan Penyimpanan */
+.hv-ov{position:fixed;inset:0;z-index:860;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,10,16,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.hv-box{width:min(520px,100%);max-height:88dvh;overflow:auto;padding:20px;border-radius:18px;background:var(--surface);border:1px solid var(--border);box-shadow:0 24px 64px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:14px}
+.hv-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.hv-hd h3{margin:0;font-size:17px;font-weight:700}
+.hv-sub{margin:3px 0 0;font-size:12.5px;color:var(--muted);line-height:1.45}
+.hv-x{width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:var(--sunken);color:var(--text);cursor:pointer;flex:none}
+.hv-sec{display:flex;flex-direction:column;gap:8px}
+.hv-lbl{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.hv-mods{display:flex;flex-direction:column;gap:8px}
+.hv-mod{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--sunken);cursor:pointer}
+.hv-mod input{width:17px;height:17px;accent-color:var(--accent);flex:none}
+.hv-dot{width:10px;height:10px;border-radius:999px;flex:none}
+.hv-mod-b{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hv-mod-b strong{font-size:13.5px}
+.hv-mod-b small{font-size:11.5px;color:var(--muted)}
+.hv-inp{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--sunken);color:var(--text);font:inherit;box-sizing:border-box}
+.hv-acts{display:flex;flex-wrap:wrap;gap:8px}
+.hv-impor-lbl{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.hv-status{min-height:18px;font-size:12.5px;color:var(--accent)}
+.hv-st-ringkas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.hv-badge{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.hv-badge.ok{background:rgba(52,211,153,.16);color:#10b981}
+.hv-badge.warn{background:rgba(251,191,36,.18);color:#d97706}
+.hv-st-tot{font-size:12.5px;color:var(--muted)}
+.hv-bar{height:12px;width:100%;border-radius:999px;overflow:hidden;display:flex;gap:2px;background:var(--sunken);padding:2px;box-sizing:border-box}
+.hv-bar-seg{height:100%;border-radius:999px;min-width:4px}
+.hv-st-list{display:flex;flex-direction:column;gap:8px}
+.hv-st-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--sunken);font-size:13px}
+.hv-st-nama{flex:1;min-width:0}
+.hv-st-val{font-variant-numeric:tabular-nums;font-weight:600;color:var(--muted)}
+
 
 
 
