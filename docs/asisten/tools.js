@@ -4,27 +4,27 @@
    - Siap dipakai oleh Otak Instan 0 MB (Fase 1) maupun JSON Tool Calling `Qwen3.5 2B` (Fase 4).
    - Aksi destruktif (`destruktif: true`) WAJIB melewati konfirmasi 1-ketuk sebelum dijalankan. */
 
-import { state, save } from '../core/store.js?v=20261214041621';
-import { go } from '../core/router.js?v=20261214041621';
-import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261214041621';
-import { modeSekarang, toggle as toggleTema, terapkan as terapkanTema } from '../core/theme.js?v=20261214041621';
-import { esc } from '../core/dom.js?v=20261214041621';
-import { makeNote, makeBlock } from '../notes/note-model.js?v=20261214041621';
-import { openNote, findNote, hapusNoteDariList } from '../notes/model.js?v=20261214041621';
+import { state, save } from '../core/store.js?v=20261214060136';
+import { go } from '../core/router.js?v=20261214060136';
+import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261214060136';
+import { modeSekarang, toggle as toggleTema, terapkan as terapkanTema } from '../core/theme.js?v=20261214060136';
+import { esc } from '../core/dom.js?v=20261214060136';
+import { makeNote, makeBlock } from '../notes/note-model.js?v=20261214060136';
+import { openNote, findNote, hapusNoteDariList } from '../notes/model.js?v=20261214060136';
 import {
   normalisasiAcara, timestampDariDinding,
-} from '../notes/kalender-acara-murni.js?v=20261214041621';
-import { jadwalkan as jadwalkanPengingatKalender } from '../notes/kalender-pengingat.js?v=20261214041621';
-import * as M from '../musik/mesin.js?v=20261214041621';
-import * as S from '../musik/simpan.js?v=20261214041621';
-import * as A from '../musik/aksi.js?v=20261214041621';
-import * as T from '../musik/tidur.js?v=20261214041621';
-import * as EQ from '../musik/eq.js?v=20261214041621';
-import { PRESET_EQ, NAMA_PRESET_EQ } from '../musik/logika.js?v=20261214041621';
+} from '../notes/kalender-acara-murni.js?v=20261214060136';
+import { jadwalkan as jadwalkanPengingatKalender } from '../notes/kalender-pengingat.js?v=20261214060136';
+import * as M from '../musik/mesin.js?v=20261214060136';
+import * as S from '../musik/simpan.js?v=20261214060136';
+import * as A from '../musik/aksi.js?v=20261214060136';
+import * as T from '../musik/tidur.js?v=20261214060136';
+import * as EQ from '../musik/eq.js?v=20261214060136';
+import { PRESET_EQ, NAMA_PRESET_EQ } from '../musik/logika.js?v=20261214060136';
 import {
   cariVaultLokal, catatanTerlihat, ringkasTeksCatatan, agendaPadaTanggal,
   daftarTugasTerbuka, kumpulkanLivingContext, isoDariDate, zonaLokal,
-} from './rag-lokal.js?v=20261214041621';
+} from './rag-lokal.js?v=20261214060136';
 
 /* Evaluasi ekspresi aritmetika aman (recursive descent parser — 0% eval/Function). */
 export function hitungEkspresiAman(ekspresi) {
@@ -134,6 +134,8 @@ const LAYAR_INFO = Object.freeze({
   renamer:       { nama: 'Ganti Nama Massal' },
   ujian:         { nama: 'Persiapan Ujian' },
   set:           { nama: 'Pengaturan' },
+  asisten:       { nama: 'Asisten Hara' },
+  'asisten-studio': { nama: 'Character Studio Pro' },
 });
 
 const REGISTRY = new Map();

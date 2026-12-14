@@ -2,6 +2,7 @@
    Memakai penuh token tema Hara agar otomatis adaptif Terang / Gelap & warna aksen. */
 
 .as-page{
+  --as-ak:var(--accent);
   display:flex;
   flex-direction:column;
   height:calc(100dvh - 54px);
@@ -29,20 +30,39 @@
   gap:10px;
   min-width:0;
 }
+.as-id-btn{
+  border:none;
+  background:transparent;
+  color:inherit;
+  text-align:left;
+  padding:2px 6px 2px 2px;
+  border-radius:var(--r-md);
+  cursor:pointer;
+}
+.as-id-btn:hover{ background:var(--sunken); }
+.as-caret{ font-size:11px; color:var(--muted); margin-left:2px; }
 
 .as-av{
   width:38px;
   height:38px;
   border-radius:12px;
-  background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 68%, #2F6E8F));
+  background:linear-gradient(135deg, var(--as-ak, var(--accent)), color-mix(in srgb, var(--as-ak, var(--accent)) 68%, #2F6E8F));
   color:#fff;
   font-weight:700;
   font-size:16px;
   display:grid;
   place-items:center;
   flex-shrink:0;
-  box-shadow:0 2px 8px color-mix(in srgb, var(--accent) 28%, transparent);
+  overflow:hidden;
+  box-shadow:0 2px 8px color-mix(in srgb, var(--as-ak, var(--accent)) 28%, transparent);
 }
+.as-av svg, .as-welcome-av svg, .as-av-mini svg, .cs-av-preview svg, .cs-pill-av svg{
+  width:56%;
+  height:56%;
+}
+.as-av-imgwrap{ background:var(--sunken); }
+.as-av-img{ width:100%; height:100%; object-fit:cover; display:block; }
+.as-av-crisp{ image-rendering:pixelated; }
 
 .as-id-txt{ min-width:0; }
 .as-nama{
@@ -67,7 +87,7 @@
   width:7px;
   height:7px;
   border-radius:50%;
-  background:var(--accent);
+  background:var(--as-ak, var(--accent));
   display:inline-block;
   flex-shrink:0;
 }
@@ -120,13 +140,14 @@
   width:60px;
   height:60px;
   border-radius:20px;
-  background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 62%, #2F6E8F));
+  background:linear-gradient(135deg, var(--as-ak, var(--accent)), color-mix(in srgb, var(--as-ak, var(--accent)) 62%, #2F6E8F));
   color:#fff;
   font-size:26px;
   font-weight:700;
   display:grid;
   place-items:center;
-  box-shadow:0 8px 22px color-mix(in srgb, var(--accent) 26%, transparent);
+  overflow:hidden;
+  box-shadow:0 8px 22px color-mix(in srgb, var(--as-ak, var(--accent)) 26%, transparent);
   margin-bottom:4px;
 }
 
@@ -208,12 +229,13 @@
   width:28px;
   height:28px;
   border-radius:9px;
-  background:var(--accent-weak);
-  color:var(--accent);
+  background:color-mix(in srgb, var(--as-ak, var(--accent)) 16%, var(--surface));
+  color:var(--as-ak, var(--accent));
   font-weight:700;
   font-size:12.5px;
   display:grid;
   place-items:center;
+  overflow:hidden;
   flex-shrink:0;
 }
 
@@ -227,7 +249,7 @@
   overflow-wrap:anywhere;
 }
 .as-bubble-user{
-  background:var(--accent);
+  background:var(--as-ak, var(--accent));
   color:#fff;
   border-bottom-right-radius:5px;
 }
@@ -414,7 +436,7 @@
   height:40px;
   border-radius:13px;
   border:none;
-  background:var(--accent);
+  background:var(--as-ak, var(--accent));
   color:#fff;
   font-size:18px;
   font-weight:700;
@@ -618,4 +640,482 @@
 @media (max-width: 520px){
   .as-welcome-grid{ grid-template-columns:1fr; }
   .as-bubble{ max-width:88%; }
+}
+
+/* ── QUICK CHARACTER SWITCHER & BANNER STUDIO ── */
+.as-studio-banner{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:11px 12px;
+  border-radius:var(--r-md);
+  border:1px solid color-mix(in srgb, var(--as-ak, var(--accent)) 35%, var(--border));
+  background:color-mix(in srgb, var(--as-ak, var(--accent)) 10%, var(--bg));
+}
+.as-studio-banner strong{ display:block; font-size:14px; }
+.as-studio-banner small{ display:block; font-size:11.5px; color:var(--muted); margin-top:2px; }
+
+.as-kar-list{
+  padding:10px 12px;
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  max-height:56dvh;
+  overflow-y:auto;
+}
+.as-kar-row{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:9px 10px;
+  border-radius:var(--r-md);
+  border:1px solid var(--border);
+  background:var(--bg);
+  color:var(--text);
+  text-align:left;
+  cursor:pointer;
+}
+.as-kar-row.on{
+  border-color:var(--as-ak, var(--accent));
+  background:color-mix(in srgb, var(--as-ak, var(--accent)) 11%, var(--surface));
+}
+.as-kar-info{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.as-kar-info strong{ font-size:13.5px; }
+.as-kar-info small{
+  font-size:11.5px;
+  color:var(--muted);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.as-kar-cek{ color:var(--as-ak, var(--accent)); font-weight:700; font-size:15px; }
+.as-kar-foot{ padding:10px 12px 14px; border-top:1px solid var(--border); }
+
+/* ── LAYAR CHARACTER STUDIO PRO (`.cs-*`) ── */
+.cs-page{
+  --as-ak:var(--accent);
+  display:flex;
+  flex-direction:column;
+  height:calc(100dvh - 54px);
+  max-width:880px;
+  margin:0 auto;
+  background:var(--bg);
+  color:var(--text);
+}
+
+.cs-strip-wrap{
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  padding:10px 14px;
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+  flex-shrink:0;
+}
+
+.cs-strip{
+  display:flex;
+  gap:8px;
+  overflow-x:auto;
+  scrollbar-width:none;
+  padding-bottom:2px;
+}
+.cs-strip::-webkit-scrollbar{ display:none; }
+
+.cs-kar-pill{
+  flex-shrink:0;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:5px 11px 5px 6px;
+  border-radius:999px;
+  border:1px solid var(--border);
+  background:var(--bg);
+  color:var(--text);
+  font-size:13px;
+  font-weight:600;
+  cursor:pointer;
+}
+.cs-kar-pill.on{
+  border-color:var(--as-ak, var(--accent));
+  background:color-mix(in srgb, var(--as-ak, var(--accent)) 14%, var(--surface));
+  color:var(--as-ak, var(--accent));
+}
+.cs-kar-add{
+  padding:5px 13px;
+  border-style:dashed;
+  color:var(--muted);
+}
+.cs-pill-av{
+  width:26px;
+  height:26px;
+  border-radius:50%;
+  background:var(--as-ak, var(--accent));
+  color:#fff;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  flex-shrink:0;
+}
+
+.cs-toolbar{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+.cs-tool-btn{
+  border:1px solid var(--border);
+  background:var(--bg);
+  color:var(--text);
+  font-size:12px;
+  font-weight:600;
+  padding:6px 11px;
+  border-radius:var(--r-md);
+  cursor:pointer;
+}
+.cs-tool-btn:hover{ border-color:var(--border-strong); background:var(--sunken); }
+.cs-tool-primary{
+  margin-left:auto;
+  border-color:var(--as-ak, var(--accent));
+  background:var(--as-ak, var(--accent));
+  color:#fff;
+}
+.cs-tool-primary:hover{ filter:brightness(.94); background:var(--as-ak, var(--accent)); }
+.cs-tool-danger{ color:var(--danger); border-color:color-mix(in srgb, var(--danger) 35%, var(--border)); }
+
+.cs-tabs{
+  display:flex;
+  gap:4px;
+  padding:8px 12px 0;
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  overflow-x:auto;
+  scrollbar-width:none;
+  flex-shrink:0;
+}
+.cs-tabs::-webkit-scrollbar{ display:none; }
+.cs-tab{
+  flex-shrink:0;
+  border:none;
+  border-bottom:2px solid transparent;
+  background:transparent;
+  color:var(--muted);
+  font-size:13px;
+  font-weight:600;
+  padding:8px 12px 10px;
+  cursor:pointer;
+}
+.cs-tab.on{
+  color:var(--as-ak, var(--accent));
+  border-bottom-color:var(--as-ak, var(--accent));
+}
+
+.cs-body{
+  flex:1;
+  min-height:0;
+  overflow-y:auto;
+  padding:16px 14px calc(24px + env(safe-area-inset-bottom, 0px));
+}
+.cs-section{
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  max-width:740px;
+  margin:0 auto;
+}
+.cs-section textarea, .cs-section select{
+  padding:9px 11px;
+  border-radius:var(--r-md);
+  border:1px solid var(--border-strong);
+  background:var(--surface);
+  color:var(--text);
+  font-family:var(--sans);
+  font-size:13.5px;
+  line-height:1.45;
+  resize:vertical;
+}
+.cs-section input[type="text"]{ background:var(--surface); }
+
+.cs-grid-2{
+  display:grid;
+  grid-template-columns:repeat(2, minmax(0, 1fr));
+  gap:10px;
+}
+
+.cs-av-bar{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin-top:2px;
+}
+.cs-av-preview{
+  width:56px;
+  height:56px;
+  border-radius:16px;
+  background:linear-gradient(135deg, var(--as-ak, var(--accent)), color-mix(in srgb, var(--as-ak, var(--accent)) 65%, #2F6E8F));
+  color:#fff;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  flex-shrink:0;
+}
+.cs-av-acts{ display:flex; flex-wrap:wrap; gap:7px; }
+.cs-btn-sec{
+  border:1px solid var(--border-strong);
+  background:var(--surface);
+  color:var(--text);
+  font-size:12.5px;
+  font-weight:600;
+  padding:7px 12px;
+  border-radius:var(--r-md);
+  cursor:pointer;
+}
+.cs-btn-sec:hover{ border-color:var(--as-ak, var(--accent)); color:var(--as-ak, var(--accent)); }
+
+.cs-ikon-grid{
+  display:grid;
+  grid-template-columns:repeat(8, minmax(0, 1fr));
+  gap:6px;
+  margin-top:8px;
+}
+.cs-ikon-btn{
+  aspect-ratio:1;
+  border-radius:var(--r-md);
+  border:1px solid var(--border);
+  background:var(--surface);
+  color:var(--muted);
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+}
+.cs-ikon-btn svg{ width:20px; height:20px; }
+.cs-ikon-btn.on{
+  border-color:var(--as-ak, var(--accent));
+  background:color-mix(in srgb, var(--as-ak, var(--accent)) 14%, var(--surface));
+  color:var(--as-ak, var(--accent));
+}
+
+.cs-warna-row{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+  margin-top:4px;
+}
+.cs-swatch{
+  width:30px;
+  height:30px;
+  border-radius:50%;
+  border:2px solid transparent;
+  cursor:pointer;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);
+}
+.cs-swatch.on{
+  border-color:var(--text);
+  transform:scale(1.1);
+}
+.cs-swatch-kustom{
+  width:30px;
+  height:30px;
+  border-radius:50%;
+  border:1.5px dashed var(--border-strong);
+  display:grid;
+  place-items:center;
+  font-size:15px;
+  color:var(--muted);
+  cursor:pointer;
+  position:relative;
+  overflow:hidden;
+}
+.cs-swatch-kustom input{
+  position:absolute;
+  inset:0;
+  opacity:0;
+  cursor:pointer;
+}
+
+/* 6 Slider Kepribadian */
+.cs-preset-bar{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:7px;
+}
+.cs-sub-lbl{ font-size:12px; color:var(--muted); font-weight:600; }
+.cs-pill{
+  border:1px solid var(--border);
+  background:var(--surface);
+  color:var(--text);
+  font-size:12px;
+  font-weight:600;
+  padding:5px 11px;
+  border-radius:999px;
+  cursor:pointer;
+}
+.cs-pill:hover{ border-color:var(--as-ak, var(--accent)); color:var(--as-ak, var(--accent)); }
+
+.cs-sliders{
+  display:grid;
+  grid-template-columns:repeat(2, minmax(0, 1fr));
+  gap:10px;
+}
+.cs-slider-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--r-lg);
+  padding:12px 13px;
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+}
+.cs-slider-hd{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  font-size:12.5px;
+  font-weight:650;
+}
+.cs-slider-val{
+  font-family:var(--mono);
+  font-size:12px;
+  padding:1px 7px;
+  border-radius:999px;
+  background:color-mix(in srgb, var(--as-ak, var(--accent)) 14%, var(--surface));
+  color:var(--as-ak, var(--accent));
+}
+.cs-range{
+  width:100%;
+  accent-color:var(--as-ak, var(--accent));
+  cursor:pointer;
+}
+.cs-slider-ket{
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  font-size:11px;
+  color:var(--muted);
+}
+
+/* Daftar Chip & Aturan */
+.cs-list-wrap{ display:flex; flex-direction:column; gap:8px; }
+.cs-chip-list{ display:flex; flex-wrap:wrap; gap:6px; }
+.cs-tag-item{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:5px 9px;
+  border-radius:999px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  font-size:12.5px;
+  font-weight:500;
+  color:var(--text);
+}
+.cs-tag-del{
+  border:none;
+  background:transparent;
+  color:var(--muted);
+  cursor:pointer;
+  padding:0 2px;
+  font-size:12px;
+}
+.cs-tag-del:hover{ color:var(--danger); }
+.cs-empty-hint{ font-size:12px; color:var(--muted); font-weight:400; }
+.cs-add-row{ display:flex; gap:7px; }
+.cs-add-row input{ flex:1; }
+
+.cs-sapa-grid{ display:flex; flex-direction:column; gap:8px; }
+.cs-sapa-row{ display:flex; flex-direction:column; gap:3px; }
+.cs-sapa-row small{ font-size:11.5px; color:var(--muted); font-weight:550; }
+
+/* Contoh Dialog Few-Shot */
+.cs-dialog-list{ display:flex; flex-direction:column; gap:10px; }
+.cs-dialog-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--r-lg);
+  padding:12px;
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+}
+.cs-dialog-hd{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  font-size:12px;
+  font-weight:650;
+  color:var(--muted);
+}
+
+/* Anchor & Pratinjau Prompt */
+.cs-preview-box{
+  padding:13px;
+  border-radius:var(--r-lg);
+  border:1px solid var(--border);
+  background:var(--sunken);
+}
+.cs-preview-lbl{
+  font-size:11.5px;
+  font-weight:650;
+  color:var(--muted);
+  margin-bottom:10px;
+}
+.cs-code-box{
+  border:1px solid var(--border);
+  border-radius:var(--r-lg);
+  background:var(--surface);
+  overflow:hidden;
+}
+.cs-code-hd{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:8px 12px;
+  border-bottom:1px solid var(--border);
+  font-size:12px;
+  font-weight:650;
+  color:var(--muted);
+  background:var(--sunken);
+}
+.cs-pre{
+  margin:0;
+  padding:11px 12px;
+  font-family:var(--mono);
+  font-size:11.5px;
+  line-height:1.5;
+  white-space:pre-wrap;
+  word-break:break-word;
+  max-height:260px;
+  overflow-y:auto;
+  color:var(--text);
+}
+
+/* Modal Galeri Piksel */
+.cs-piksel-grid{
+  padding:14px;
+  display:grid;
+  grid-template-columns:repeat(3, minmax(0, 1fr));
+  gap:10px;
+}
+.cs-piksel-item{
+  border:1px solid var(--border);
+  border-radius:var(--r-md);
+  background:var(--bg);
+  color:var(--text);
+  padding:8px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:6px;
+  cursor:pointer;
+}
+.cs-piksel-item:hover{ border-color:var(--as-ak, var(--accent)); }
+.cs-piksel-item img{ width:64px; height:64px; object-fit:contain; }
+.cs-piksel-item span{ font-size:11.5px; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+@media (max-width: 600px){
+  .cs-grid-2, .cs-sliders{ grid-template-columns:1fr; }
+  .cs-ikon-grid{ grid-template-columns:repeat(4, minmax(0, 1fr)); }
 }

@@ -4,29 +4,39 @@
    - Kartu aksi interaktif (buka catatan, putar lagu, buka layar) & kartu konfirmasi destruktif 1-ketuk.
    - Sheet cepat Pengaturan Karakter & Privasi Konteks (fondasi Character Studio Pro Fase 2). */
 
-import { esc } from '../core/dom.js?v=20261214041621';
-import { t as tr } from '../core/i18n.js?v=20261214041621';
-import { go } from '../core/router.js?v=20261214041621';
-import { toast } from '../core/toast.js?v=20261214041621';
-import { openNote } from '../notes/model.js?v=20261214041621';
-import * as A from '../musik/aksi.js?v=20261214041621';
+import { esc } from '../core/dom.js?v=20261214060136';
+import { t as tr } from '../core/i18n.js?v=20261214060136';
+import { go } from '../core/router.js?v=20261214060136';
+import { toast } from '../core/toast.js?v=20261214060136';
+import { openNote } from '../notes/model.js?v=20261214060136';
+import * as A from '../musik/aksi.js?v=20261214060136';
 import {
   sesiAktif, daftarSesi, buatSesiBaru, pilihSesi, hapusSesi,
   tambahPesan, perbaruiPesan, cariRiwayatSesi,
   ambilPrefAsisten, ubahPrefAsisten,
-} from './simpan.js?v=20261214041621';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261214041621';
+} from './simpan.js?v=20261214060136';
+import {
+  karakterAktif, daftarKarakter, pilihKarakter, simpanKarakter,
+} from './karakter.js?v=20261214060136';
+import { htmlAvatarKarakter } from './karakter-layar.js?v=20261214060136';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261214060136';
 import {
   prosesPesanInstan, buatSapaanKonteks, saranCepatKontekstual,
-} from './otak-instan.js?v=20261214041621';
-import { jalankanTool } from './tools.js?v=20261214041621';
+} from './otak-instan.js?v=20261214060136';
+import { jalankanTool } from './tools.js?v=20261214060136';
 
 let drawerTerbuka = false;
 let setelanTerbuka = false;
+let pemilihKarTerbuka = false;
 let cariSesiQ = '';
 let sedangProses = false;
 
 export function tutupOverlayAsisten() {
+  if (pemilihKarTerbuka) {
+    pemilihKarTerbuka = false;
+    segarLayarAsisten();
+    return true;
+  }
   if (setelanTerbuka) {
     setelanTerbuka = false;
     segarLayarAsisten();
@@ -62,6 +72,7 @@ function labelSumber(s) {
   if (s === 'aksi') return tr('Aksi Hara');
   if (s === 'rag') return tr('Vault Lokal');
   if (s === 'konteks') return tr('Konteks Hidup');
+  if (s === 'persona') return tr('Suara Karakter');
   return tr('Otak Instan');
 }
 
@@ -90,11 +101,11 @@ function htmlAksi(aksi = []) {
   ).join('')}</div>`;
 }
 
-function htmlPesan(msg, namaKarakter) {
+function htmlPesan(msg, karakter) {
   const isUser = msg.peran === 'user';
   const avatar = isUser
     ? ''
-    : `<div class="as-av-mini" aria-hidden="true">${esc((namaKarakter || 'H').slice(0, 1).toUpperCase())}</div>`;
+    : htmlAvatarKarakter(karakter, 'as-av-mini');
   const badge = !isUser && msg.sumber
     ? `<span class="as-badge-src">${esc(labelSumber(msg.sumber))}</span>`
     : '';
@@ -113,13 +124,12 @@ function htmlPesan(msg, namaKarakter) {
   </article>`;
 }
 
-function htmlKosong(lc, pref) {
-  const sapa = buatSapaanKonteks(lc, pref);
+function htmlKosong(lc, pref, karakter) {
+  const sapa = buatSapaanKonteks(lc, pref, karakter);
   const saran = saranCepatKontekstual(lc);
-  const inisial = (sapa.namaKarakter || 'H').slice(0, 1).toUpperCase();
 
   return `<section class="as-welcome">
-    <div class="as-welcome-av" aria-hidden="true"><span>${esc(inisial)}</span></div>
+    ${htmlAvatarKarakter(karakter, 'as-welcome-av')}
     <h2 class="as-welcome-title">${esc(sapa.judul)}</h2>
     <p class="as-welcome-sub">${esc(sapa.sub)}</p>
     <div class="as-welcome-pill">
@@ -133,6 +143,32 @@ function htmlKosong(lc, pref) {
       </button>`).join('')}
     </div>
   </section>`;
+}
+
+function htmlPemilihKarakter(aktif) {
+  if (!pemilihKarTerbuka) return '';
+  const semua = daftarKarakter();
+  return `<div class="as-overlay" data-as="tutup-overlay">
+    <section class="as-sheet" role="dialog" aria-label="${esc(tr('Pilih Karakter'))}">
+      <header class="as-drawer-hd">
+        <h3>${esc(tr('Pilih Karakter'))}</h3>
+        <button type="button" class="as-ico-btn" data-as="tutup-overlay" aria-label="${esc(tr('Tutup'))}">✕</button>
+      </header>
+      <div class="as-kar-list">
+        ${semua.map(k => `<button type="button" class="as-kar-row ${k.id === aktif.id ? 'on' : ''}" data-as="ganti-kar" data-id="${esc(k.id)}" style="--as-ak:${esc(k.aksen)}">
+          ${htmlAvatarKarakter(k, 'as-av')}
+          <span class="as-kar-info">
+            <strong>${esc(k.nama)}</strong>
+            <small>${esc(k.tagline || k.peran || '')}</small>
+          </span>
+          ${k.id === aktif.id ? `<span class="as-kar-cek">✓</span>` : ''}
+        </button>`).join('')}
+      </div>
+      <div class="as-kar-foot">
+        <button type="button" class="as-btn-baru" data-as="buka-studio">✦ ${esc(tr('Buka Character Studio Pro'))}</button>
+      </div>
+    </section>
+  </div>`;
 }
 
 function htmlDrawer(sesiSekarang) {
@@ -161,14 +197,8 @@ function htmlDrawer(sesiSekarang) {
   </div>`;
 }
 
-function htmlSetelan(pref) {
+function htmlSetelan(pref, karakter) {
   if (!setelanTerbuka) return '';
-  const gayaList = [
-    { id: 'hangat', label: tr('Hangat') },
-    { id: 'santai', label: tr('Santai') },
-    { id: 'ringkas', label: tr('Ringkas') },
-    { id: 'profesional', label: tr('Profesional') },
-  ];
   return `<div class="as-overlay" data-as="tutup-overlay">
     <section class="as-sheet" role="dialog" aria-label="${esc(tr('Karakter & Privasi'))}">
       <header class="as-drawer-hd">
@@ -176,20 +206,17 @@ function htmlSetelan(pref) {
         <button type="button" class="as-ico-btn" data-as="tutup-overlay" aria-label="${esc(tr('Tutup'))}">✕</button>
       </header>
       <form class="as-form" id="as-form-pref">
-        <label class="as-field">
-          <span>${esc(tr('Nama karakter'))}</span>
-          <input type="text" name="namaKarakter" maxlength="32" value="${esc(pref.namaKarakter)}" placeholder="Hara">
-        </label>
+        <div class="as-studio-banner">
+          <div>
+            <strong>${esc(karakter.nama)}</strong>
+            <small>${esc(karakter.tagline || tr('Edit 6 dimensi kepribadian, gaya bicara, & Few-Shot'))}</small>
+          </div>
+          <button type="button" class="as-btn-ok" data-as="buka-studio">${esc(tr('Studio Pro'))}</button>
+        </div>
         <label class="as-field">
           <span>${esc(tr('Panggilan untukmu'))}</span>
-          <input type="text" name="panggilanUser" maxlength="32" value="${esc(pref.panggilanUser)}" placeholder="${esc(tr('Opsional, misal namamu'))}">
+          <input type="text" name="panggilanUser" maxlength="32" value="${esc(karakter.panggilanUser || pref.panggilanUser)}" placeholder="${esc(tr('Opsional, misal namamu'))}">
         </label>
-        <div class="as-field">
-          <span>${esc(tr('Gaya bicara'))}</span>
-          <div class="as-gaya-row">
-            ${gayaList.map(g => `<button type="button" class="as-gaya-btn ${pref.gaya === g.id ? 'on' : ''}" data-as="pilih-gaya" data-gaya="${g.id}">${esc(g.label)}</button>`).join('')}
-          </div>
-        </div>
         <label class="as-toggle">
           <input type="checkbox" name="izinKonteksHidup" ${pref.izinKonteksHidup ? 'checked' : ''}>
           <span>${esc(tr('Izinkan Konteks Hidup (agenda, musik aktif, mood)'))}</span>
@@ -198,7 +225,7 @@ function htmlSetelan(pref) {
           <input type="checkbox" name="konfirmasiDestruktif" ${pref.konfirmasiDestruktif ? 'checked' : ''}>
           <span>${esc(tr('Konfirmasi 1-ketuk sebelum aksi hapus'))}</span>
         </label>
-        <p class="as-sheet-note">${esc(tr('Catatan terkunci dan Sampah tidak pernah dibaca oleh asisten. Studio Karakter penuh & model lokal Qwen3.5 2B akan hadir di tahap berikutnya.'))}</p>
+        <p class="as-sheet-note">${esc(tr('Catatan terkunci dan Sampah tidak pernah dibaca oleh asisten.'))}</p>
         <div class="as-sheet-foot">
           <button type="submit" class="as-btn-ok">${esc(tr('Simpan'))}</button>
         </div>
@@ -210,23 +237,27 @@ function htmlSetelan(pref) {
 export function renderAsisten() {
   const sesi = sesiAktif();
   const pref = ambilPrefAsisten();
-  const lc = kumpulkanLivingContext(new Date(), pref);
+  const karakter = karakterAktif();
+  const lc = kumpulkanLivingContext(new Date(), {
+    ...pref,
+    panggilanUser: karakter.panggilanUser || pref.panggilanUser,
+  });
   const saran = saranCepatKontekstual(lc);
-  const inisial = (pref.namaKarakter || 'H').slice(0, 1).toUpperCase();
 
-  return `<div class="as-page" id="as-page">
+  return `<div class="as-page" id="as-page" style="--as-ak:${esc(karakter.aksen)}">
     <header class="as-topbar">
-      <div class="as-id">
-        <div class="as-av" aria-hidden="true">${esc(inisial)}</div>
+      <button type="button" class="as-id as-id-btn" data-as="buka-pemilih-kar" title="${esc(tr('Pilih atau ganti karakter'))}">
+        ${htmlAvatarKarakter(karakter, 'as-av')}
         <div class="as-id-txt">
-          <div class="as-nama">${esc(pref.namaKarakter || 'Hara')}</div>
+          <div class="as-nama">${esc(karakter.nama)} <span class="as-caret" aria-hidden="true">▾</span></div>
           <div class="as-status">
             <span class="as-dot-live" aria-hidden="true"></span>
             <span>${esc(tr('Offline Instan · 0 MB'))}</span>
           </div>
         </div>
-      </div>
+      </button>
       <div class="as-top-acts">
+        <button type="button" class="as-ico-btn" data-as="buka-studio" title="${esc(tr('Character Studio Pro'))}" aria-label="${esc(tr('Character Studio Pro'))}">✦</button>
         <button type="button" class="as-ico-btn" data-as="buka-drawer" title="${esc(tr('Riwayat Obrolan'))}" aria-label="${esc(tr('Riwayat Obrolan'))}">☰</button>
         <button type="button" class="as-ico-btn" data-as="sesi-baru" title="${esc(tr('Obrolan Baru'))}" aria-label="${esc(tr('Obrolan Baru'))}">＋</button>
         <button type="button" class="as-ico-btn" data-as="buka-setelan" title="${esc(tr('Karakter & Privasi'))}" aria-label="${esc(tr('Karakter & Privasi'))}">⚙</button>
@@ -235,8 +266,8 @@ export function renderAsisten() {
 
     <main class="as-feed" id="as-feed" aria-live="polite">
       ${sesi.pesan.length
-        ? sesi.pesan.map(m => htmlPesan(m, pref.namaKarakter)).join('')
-        : htmlKosong(lc, pref)}
+        ? sesi.pesan.map(m => htmlPesan(m, karakter)).join('')
+        : htmlKosong(lc, pref, karakter)}
     </main>
 
     <footer class="as-composer-wrap">
@@ -250,7 +281,8 @@ export function renderAsisten() {
     </footer>
 
     ${htmlDrawer(sesi)}
-    ${htmlSetelan(pref)}
+    ${htmlSetelan(pref, karakter)}
+    ${htmlPemilihKarakter(karakter)}
   </div>`;
 }
 
@@ -401,12 +433,14 @@ function pasangEventInput() {
     form.addEventListener('submit', e => {
       e.preventDefault();
       const fd = new FormData(form);
+      const panggilan = String(fd.get('panggilanUser') || '').trim();
       ubahPrefAsisten({
-        namaKarakter: String(fd.get('namaKarakter') || 'Hara'),
-        panggilanUser: String(fd.get('panggilanUser') || ''),
+        panggilanUser: panggilan,
         izinKonteksHidup: form.querySelector('[name="izinKonteksHidup"]')?.checked !== false,
         konfirmasiDestruktif: form.querySelector('[name="konfirmasiDestruktif"]')?.checked !== false,
       });
+      const k = karakterAktif();
+      simpanKarakter(k.id, { panggilanUser: panggilan });
       setelanTerbuka = false;
       toast(tr('Pengaturan karakter disimpan'));
       segarLayarAsisten();
@@ -428,18 +462,42 @@ export function tanganiKlikAsisten(e) {
     if (el.classList.contains('as-overlay') && e.target !== el) return false;
     drawerTerbuka = false;
     setelanTerbuka = false;
+    pemilihKarTerbuka = false;
     segarLayarAsisten();
+    return true;
+  }
+  if (aksi === 'buka-pemilih-kar') {
+    pemilihKarTerbuka = true;
+    drawerTerbuka = false;
+    setelanTerbuka = false;
+    segarLayarAsisten();
+    return true;
+  }
+  if (aksi === 'ganti-kar') {
+    const baru = pilihKarakter(el.dataset.id);
+    pemilihKarTerbuka = false;
+    toast(tr('Karakter aktif: {nama}', { nama: baru.nama }));
+    segarLayarAsisten();
+    return true;
+  }
+  if (aksi === 'buka-studio') {
+    pemilihKarTerbuka = false;
+    setelanTerbuka = false;
+    drawerTerbuka = false;
+    go('asisten-studio');
     return true;
   }
   if (aksi === 'buka-drawer') {
     drawerTerbuka = true;
     setelanTerbuka = false;
+    pemilihKarTerbuka = false;
     segarLayarAsisten();
     return true;
   }
   if (aksi === 'buka-setelan') {
     setelanTerbuka = true;
     drawerTerbuka = false;
+    pemilihKarTerbuka = false;
     segarLayarAsisten();
     return true;
   }

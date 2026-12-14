@@ -12,19 +12,19 @@ Dokumen ini menjadi panduan arsitektur dan implementasi modul **Asisten Karakter
 
 ---
 
-## Fase 1 — Fondasi Asisten, Tool Registry Seluruh Fitur Hara, & Otak Instan 0 MB
+## Fase 1 — Fondasi Asisten, Tool Registry Seluruh Fitur Hara, & Otak Instan 0 MB ✅
 *Target: Langsung aktif tanpa unduhan (0 MB, < 10 ms) dan mampu mengontrol seluruh fitur Hara.*
 
-- [ ] **1.1 UI Asisten Hara & Multi-Sesi Chat** (`docs/asisten/index.js`, `docs/asisten/layar.js`, `docs/styles/asisten.css`):
+- [x] **1.1 UI Asisten Hara & Multi-Sesi Chat** (`docs/asisten/index.js`, `docs/asisten/layar.js`, `docs/styles/asisten.css`):
   - Layar `asisten` + akses cepat dari Beranda & navigasi.
   - Multi-sesi riwayat obrolan tersimpan lokal, pencarian riwayat, *quick action chips*, dan kartu hasil aksi interaktif (tombol buka catatan/lagu/agenda langsung dari chat).
-- [ ] **1.2 Tool Registry Terpadu Seluruh Fitur Hara** (`docs/asisten/tools.js`):
+- [x] **1.2 Tool Registry Terpadu Seluruh Fitur Hara** (`docs/asisten/tools.js`):
   - **Musik:** putar/jeda/next/prev, cari & putar lagu/daftar putar, atur tempo/nada/EQ/efek, sleep timer, tambah antrean.
   - **Catatan:** buat catatan baru, tambah paragraf/ceklis ke catatan, cari & baca ringkasan catatan (menghormati catatan terkunci/sampah).
   - **Kalender & Tugas:** tambah agenda/pengingat/todo (parser tanggal/jam alami ID/EN/JA: *"besok jam 9"*, *"Jumat depan"*), cek jadwal hari ini/minggu ini, tandai selesai.
   - **Modul Kreatif & Sistem:** buka Studio Foto, Studio Piksel, Renamer (+ preset cepat), ubah tema/bahasa, kalkulator presisi, ringkasan statistik Hara.
   - **Pengaman Aksi:** konfirmasi 1-ketuk wajib sebelum aksi destruktif (hapus/timpa data).
-- [ ] **1.3 Otak Instan Offline (0 MB)** (`docs/asisten/otak-instan.js`, `docs/asisten/rag-lokal.js`):
+- [x] **1.3 Otak Instan Offline (0 MB)** (`docs/asisten/otak-instan.js`, `docs/asisten/rag-lokal.js`):
   - Pengurai niat + ekstraksi parameter multibahasa (ID / EN / JA).
   - RAG semantik lokal atas Catatan, Kalender/Tugas, & Musik.
   - **Living Context:** membaca jam/waktu, lagu yang sedang diputar, agenda terdekat, progres tugas, dan mood Beranda.
@@ -32,19 +32,19 @@ Dokumen ini menjadi panduan arsitektur dan implementasi modul **Asisten Karakter
 
 ---
 
-## Fase 2 — Character Studio Pro (Kustomisasi Persona & Psikologi Mendalam)
+## Fase 2 — Character Studio Pro (Kustomisasi Persona & Psikologi Mendalam) ✅
 *Target: Pengaturan karakter yang sangat mendalam, kaya, dan konsisten menjaga persona.*
 
-- [ ] **2.1 Multi-Karakter & Preset Siap Pakai** (`docs/asisten/karakter.js`, `docs/asisten/karakter-layar.js`):
+- [x] **2.1 Multi-Karakter & Preset Siap Pakai** (`docs/asisten/karakter.js`, `docs/asisten/karakter-layar.js`):
   - Karakter bawaan **Hara** + preset (*Teman Santai*, *Mentor Produktif*, *Coach Belajar*, *Rekan Kreatif*) + buat, duplikat, & hapus karakter kustom tanpa batas.
-- [ ] **2.2 Editor Identitas & 6 Dimensi Kepribadian:**
-  - Nama, panggilan ke user, peran, *backstory*, avatar (ekspresi bawaan / unggah gambar / ambil dari Studio Foto & Studio Piksel), serta warna aksen tema obrolan.
+- [x] **2.2 Editor Identitas & 6 Dimensi Kepribadian:**
+  - Nama, panggilan ke user, peran, *backstory*, avatar (ekspresi bawaan / unggah gambar / ambil dari Studio Piksel), serta warna aksen tema obrolan.
   - **6 Slider Kepribadian:** Hangat ↔ Dingin · Santai ↔ Formal · Humoris ↔ Serius · Ringkas ↔ Mendalam · Empatik ↔ Analitis · Proaktif ↔ Tenang.
-  - **Gaya Bicara & Aturan:** kebiasaan kata/partikel (*quirks*), pola kalimat, aturan wajib (*always do*), larangan (*never say*), sapaan per waktu (pagi/siang/sore/malam).
-- [ ] **2.3 Bank Contoh Dialog (*Few-Shot*) & Persona Anchor:**
+  - **Gaya Bicara & Aturan:** kebiasaan kata/partikel (*quirks*), pola kalimat, aturan wajib (*always do*), larangan (*never say*), sapaan per waktu (pagi/siang/sore/malam/larut).
+- [x] **2.3 Bank Contoh Dialog (*Few-Shot*) & Persona Anchor:**
   - Editor pasangan contoh dialog untuk mengunci gaya bicara model kecil secara presisi.
   - **Persona Anchor** otomatis disisipkan menjelang pesan terakhir agar sifat karakter tidak pernah luntur pada obrolan panjang.
-- [ ] **2.4 Ekspor & Impor Character Card JSON:**
+- [x] **2.4 Ekspor & Impor Character Card JSON:**
   - Cadangan & berbagi karakter penuh (kompatibel struktur field Character Card V2 + ekstensi Hara).
 
 ---

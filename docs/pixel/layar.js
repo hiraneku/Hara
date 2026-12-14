@@ -7,60 +7,60 @@
      Shading Brush (Lighten/Darken + Hue-Shift), Custom Stamp Brush, Efek 1-Ketuk (Auto-Outline, Drop Shadow,
      Color Swap, HSB, Invert, Desaturate), Tiled Mode 3×3 Seamless, Isometric Grid 2:1, & Reference Image Overlay */
 
-import { esc } from '../core/dom.js?v=20261214041621';
-import { toast } from '../core/toast.js?v=20261214041621';
-import { t as tr } from '../core/i18n.js?v=20261214041621';
-import { go } from '../core/router.js?v=20261214041621';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261214041621';
-import { state as appState, save as saveApp } from '../core/store.js?v=20261214041621';
-import { makeNote, makeBlock, touch } from '../notes/note-model.js?v=20261214041621';
-import { openNote } from '../notes/model.js?v=20261214041621';
+import { esc } from '../core/dom.js?v=20261214060136';
+import { toast } from '../core/toast.js?v=20261214060136';
+import { t as tr } from '../core/i18n.js?v=20261214060136';
+import { go } from '../core/router.js?v=20261214060136';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261214060136';
+import { state as appState, save as saveApp } from '../core/store.js?v=20261214060136';
+import { makeNote, makeBlock, touch } from '../notes/note-model.js?v=20261214060136';
+import { openNote } from '../notes/model.js?v=20261214060136';
 import {
   PRESET_KANVAS, buatProyekBaru, buatRiwayat, buatSnapshotStruktur, renderKeKanvas,
   tambahLayer, hapusLayer, duplikatLayer, gabungKeBawah, geserUrutanLayer, kunciCel,
-} from './mesin.js?v=20261214041621';
+} from './mesin.js?v=20261214060136';
 import {
   ubahUkuranKanvas, pangkasKanvas, hitungBboxKonten,
-} from './seleksi-transform.js?v=20261214041621';
+} from './seleksi-transform.js?v=20261214060136';
 import {
   MODE_SIMETRI, POLA_DITHER,
-} from './artistik.js?v=20261214041621';
+} from './artistik.js?v=20261214060136';
 import {
   WARNA_TAG, tambahFrame, duplikatFrame, hapusFrame,
   aturDurasiFrame, aturFpsSemuaFrame, tautkanCel, lepasTautanCel,
   tambahTag, hapusTag, buatPemutarAnimasi,
-} from './animasi.js?v=20261214041621';
+} from './animasi.js?v=20261214060136';
 import {
   encodeGifAnimasi, buatSpriteSheet, spriteSheetKeKanvas,
   eksporZipPerFrame, serialisasiHarapx, deserialisasiHarapx,
-} from './ekspor-industri.js?v=20261214041621';
-import { pixelateRgbaKeBuffer, gambarKeRgba } from './pixelate.js?v=20261214041621';
+} from './ekspor-industri.js?v=20261214060136';
+import { pixelateRgbaKeBuffer, gambarKeRgba } from './pixelate.js?v=20261214060136';
 import {
   PALET_KURASI, cariPalet, hexKeU32, u32KeHex, u32KeRgba, rgbaKeU32, rgbKeHsv, hsvKeRgb,
   buatRampHueShift, uraiBerkasPalet, buatTeksGpl,
-} from './warna.js?v=20261214041621';
+} from './warna.js?v=20261214060136';
 import {
   daftarProyek, muatProyek, simpanProyek, hapusProyek, duplikatProyek,
-} from './simpan.js?v=20261214041621';
-import { buatKontrolKanvas } from './kanvas-view.js?v=20261214041621';
-import { renderIsiPalet, pasangSeretSv } from './panel-palet.js?v=20261214041621';
-import { renderIsiLayer } from './panel-layer.js?v=20261214041621';
-import { renderIsiTimeline } from './panel-timeline.js?v=20261214041621';
-import { renderTeksDariHex } from './teks-piksel.js?v=20261214041621';
+} from './simpan.js?v=20261214060136';
+import { buatKontrolKanvas } from './kanvas-view.js?v=20261214060136';
+import { renderIsiPalet, pasangSeretSv } from './panel-palet.js?v=20261214060136';
+import { renderIsiLayer } from './panel-layer.js?v=20261214060136';
+import { renderIsiTimeline } from './panel-timeline.js?v=20261214060136';
+import { renderTeksDariHex } from './teks-piksel.js?v=20261214060136';
 import {
   ekstrakTilesetDariProyek, buatKanvasTileset, buatTilemapTiledJson,
-} from './tilemap.js?v=20261214041621';
+} from './tilemap.js?v=20261214060136';
 import {
   PRESET_SUASANA_PALET, ekstrakPaletDariProyek, terapkanPaletteSwap,
   remapKePalet, kuantisasiWarnaProyek,
-} from './palet-remap.js?v=20261214041621';
+} from './palet-remap.js?v=20261214060136';
 import {
   buatFrameTween, terapkanMotionTrail, eksporWebpStiker, eksporWebmAnimasi,
-} from './animasi-lanjut.js?v=20261214041621';
+} from './animasi-lanjut.js?v=20261214060136';
 import {
   renderModalTeks, renderModalTilemap, renderModalRemap,
   renderModalTween, renderMenuCepatJempol,
-} from './panel-fase6.js?v=20261214041621';
+} from './panel-fase6.js?v=20261214060136';
 
 const pxIco = id => `<svg class="px-ico-sm" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -1872,7 +1872,7 @@ export function pasangEventPiksel() {
       await simpanProyek(proyekAktif);
       modalAktif = null;
       sinkronKelasBody(false);
-      const { bukaBlobKeStudio } = await import('../foto/layar.js?v=20261214041621');
+      const { bukaBlobKeStudio } = await import('../foto/layar.js?v=20261214060136');
       go('foto');
       await bukaBlobKeStudio(blob, { nama: namaBerkas });
       toast(tr('Dibuka di Studio Foto Hara'));
@@ -1883,7 +1883,7 @@ export function pasangEventPiksel() {
     const stBtn = e.target.closest('[data-px-soundtrack]');
     if (stBtn) {
       try {
-        const M = await import('../musik/mesin.js?v=20261214041621');
+        const M = await import('../musik/mesin.js?v=20261214060136');
         const st = typeof M.keadaan === 'function' ? M.keadaan() : null;
         if (st && st.id && typeof M.togglePutar === 'function') {
           const sedangMain = st.status === 'putar';
@@ -1964,7 +1964,7 @@ export function pasangEventPiksel() {
           blob = await new Promise(res => cv.toBlob(b => res(b), 'image/png'));
         }
         if (blob) {
-          const { pasangMediaKeBeranda } = await import('../home/beranda-tema.js?v=20261214041621');
+          const { pasangMediaKeBeranda } = await import('../home/beranda-tema.js?v=20261214060136');
           await pasangMediaKeBeranda(slot, blob, { pixelArt: true });
           tutupModalAktif();
           toast(slot === 'atas'
