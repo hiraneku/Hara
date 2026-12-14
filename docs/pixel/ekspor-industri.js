@@ -4,8 +4,8 @@
    - P5.1c Arsip ZIP Per-Frame (Store ZIP + CRC-32 IEEE murni tanpa dependensi)
    - P5.1d Format proyek portabel `.harapx` (serialisasi & deserialisasi base64 penuh) */
 
-import { buatProyekBaru, komposisiFrame, normalisasiLayer, kunciCel } from './mesin.js?v=20261214231653';
-import { hexKeU32 } from './warna.js?v=20261214231653';
+import { buatProyekBaru, komposisiFrame, normalisasiLayer, kunciCel } from './mesin.js?v=20261214232309';
+import { hexKeU32 } from './warna.js?v=20261214232309';
 
 /* ══════════════ UTILITAS BINER & BASE64 ══════════════ */
 

@@ -7,15 +7,15 @@
  * - integrasi UI, preset, file picker, auto ZIP extractor, audio ID3 metadata parser, EXIF parser, manual reordering, dan ekspor catatan Hara
  */
 
-import { registerViews, onAfterRender, cur, go } from '../core/router.js?v=20261214231653';
-import { toast } from '../core/toast.js?v=20261214231653';
-import { t as tr } from '../core/i18n.js?v=20261214231653';
-import { openPop, closeAll } from '../notes/menus/pop.js?v=20261214231653';
-import { unduh, namaBerkasAman } from '../notes/berkas-unduh.js?v=20261214231653';
-import { muatDataIo, muatRenamerAlat } from '../notes/lazy-loader.js?v=20261214231653';
-import { terlihat } from '../notes/kunci.js?v=20261214231653';
-import { state as haraStoreState } from '../core/store.js?v=20261214231653';
-import { esc } from '../core/dom.js?v=20261214231653';
+import { registerViews, onAfterRender, cur, go } from '../core/router.js?v=20261214232309';
+import { toast } from '../core/toast.js?v=20261214232309';
+import { t as tr } from '../core/i18n.js?v=20261214232309';
+import { openPop, closeAll } from '../notes/menus/pop.js?v=20261214232309';
+import { unduh, namaBerkasAman } from '../notes/berkas-unduh.js?v=20261214232309';
+import { muatDataIo, muatRenamerAlat } from '../notes/lazy-loader.js?v=20261214232309';
+import { terlihat } from '../notes/kunci.js?v=20261214232309';
+import { state as haraStoreState } from '../core/store.js?v=20261214232309';
+import { esc } from '../core/dom.js?v=20261214232309';
 import {
   createRenamerItem,
   createRule,
@@ -27,8 +27,8 @@ import {
   FILE_STATUS,
   formatFileSize,
   sanitizeFileName,
-} from './model.js?v=20261214231653';
-import { runPipeline, sortFiles } from './engine.js?v=20261214231653';
+} from './model.js?v=20261214232309';
+import { runPipeline, sortFiles } from './engine.js?v=20261214232309';
 import {
   renamerView,
   filterAndSearchItems,
@@ -41,25 +41,25 @@ import {
   renderSmartSuggestionsBar,
   renderFlashFillBanner,
   renderDuplicateBanner,
-} from './view.js?v=20261214231653';
+} from './view.js?v=20261214232309';
 import {
   deteksiFlashFillInline,
   analisisDuplikatAntrean,
   terapkanAksiDuplikat,
   sarankanResepOtomatis,
-} from './asisten.js?v=20261214231653';
+} from './asisten.js?v=20261214232309';
 import {
   kategoriBerkas,
   ringkasAturan,
   hitungDampakAturan,
-} from './diff-nama.js?v=20261214231653';
-import { buatSkripRename } from './organisasi.js?v=20261214231653';
-import { createZipBlob } from './zip.js?v=20261214231653';
-import { extractZip, CATEGORY_LABELS } from './unzip.js?v=20261214231653';
-import { parseExif } from './exif.js?v=20261214231653';
-import { parseId3 } from './id3.js?v=20261214231653';
-import { simpanKvSoon, muatKv } from '../core/riwayat-sesi.js?v=20261214231653';
-import { buatCsvLog, MAKS_LOG } from './log.js?v=20261214231653';
+} from './diff-nama.js?v=20261214232309';
+import { buatSkripRename } from './organisasi.js?v=20261214232309';
+import { createZipBlob } from './zip.js?v=20261214232309';
+import { extractZip, CATEGORY_LABELS } from './unzip.js?v=20261214232309';
+import { parseExif } from './exif.js?v=20261214232309';
+import { parseId3 } from './id3.js?v=20261214232309';
+import { simpanKvSoon, muatKv } from '../core/riwayat-sesi.js?v=20261214232309';
+import { buatCsvLog, MAKS_LOG } from './log.js?v=20261214232309';
 
 /* ── K26 · log ganti nama lintas sesi (IndexedDB) ──
    Riwayat UNDO renamer tetap di memori: undo memulihkan objek berkas yang
@@ -323,7 +323,7 @@ export async function imporCatatanHara() {
  * Fase 4 (R4.3): Impor daftar lagu dari Pustaka Musik Hara.
  */
 export async function imporMusikHara() {
-  const musikSimpan = await import('../musik/simpan.js?v=20261214231653');
+  const musikSimpan = await import('../musik/simpan.js?v=20261214232309');
   const laguList = musikSimpan.daftarLagu({ termasukTersaring: true }) || [];
   if (laguList.length === 0) {
     toast(tr('Belum ada lagu di Pustaka Musik Hara'));
@@ -364,7 +364,7 @@ export async function imporMusikHara() {
  * Fase 4 (R4.3): Impor daftar proyek dari Studio Foto Hara.
  */
 export async function imporStudioFotoHara() {
-  const fotoSimpan = await import('../foto/simpan.js?v=20261214231653');
+  const fotoSimpan = await import('../foto/simpan.js?v=20261214232309');
   const proyekList = fotoSimpan.daftarProyek() || [];
   if (proyekList.length === 0) {
     toast(tr('Belum ada proyek di Studio Foto Hara'));
@@ -404,7 +404,7 @@ export async function imporStudioFotoHara() {
  * Fase 4 (R4.3): Impor daftar karya dari Studio Piksel Hara.
  */
 export async function imporStudioPikselHara() {
-  const pxSimpan = await import('../pixel/simpan.js?v=20261214231653');
+  const pxSimpan = await import('../pixel/simpan.js?v=20261214232309');
   const proyekList = (await pxSimpan.daftarProyek()) || [];
   if (proyekList.length === 0) {
     toast(tr('Belum ada karya di Studio Piksel Hara'));
@@ -483,7 +483,7 @@ export async function pindaiDuplikatMendalam() {
   renamerState.isScanningDup = true;
   updateLivePreviewOnly();
   try {
-    const { hitungSha256, dHashDariBlob } = await import('./lanjutan.js?v=20261214231653');
+    const { hitungSha256, dHashDariBlob } = await import('./lanjutan.js?v=20261214232309');
     for (const f of renamerState.files) {
       if (!f || !f.file || typeof f.file.arrayBuffer !== 'function') continue;
       const prev = renamerState.dupHashes.get(f.id) || {};
@@ -892,21 +892,21 @@ export async function terapkanGantiNama() {
 
     let updated = 0;
     if (jenis === 'musik') {
-      const m = await import('../musik/simpan.js?v=20261214231653');
+      const m = await import('../musik/simpan.js?v=20261214232309');
       for (const item of ecoItems) {
         const cleanTitle = parseFileName(item.newName).baseName || item.newName;
         m.perbaruiLagu(item.meta.ecoId, { nama: cleanTitle });
         updated++;
       }
     } else if (jenis === 'foto') {
-      const f = await import('../foto/simpan.js?v=20261214231653');
+      const f = await import('../foto/simpan.js?v=20261214232309');
       for (const item of ecoItems) {
         const cleanTitle = parseFileName(item.newName).baseName || item.newName;
         f.ubahNamaProyek(item.meta.ecoId, cleanTitle);
         updated++;
       }
     } else if (jenis === 'pixel') {
-      const px = await import('../pixel/simpan.js?v=20261214231653');
+      const px = await import('../pixel/simpan.js?v=20261214232309');
       for (const item of ecoItems) {
         const pr = await px.muatProyek(item.meta.ecoId);
         if (pr) {

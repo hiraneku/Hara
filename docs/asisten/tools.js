@@ -4,28 +4,35 @@
    - Siap dipakai oleh Otak Instan 0 MB (Fase 1) maupun JSON Tool Calling `Qwen3.5 2B` (Fase 4).
    - Aksi destruktif (`destruktif: true`) WAJIB melewati konfirmasi 1-ketuk sebelum dijalankan. */
 
-import { state, save } from '../core/store.js?v=20261214231653';
-import { go } from '../core/router.js?v=20261214231653';
-import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261214231653';
-import { modeSekarang, toggle as toggleTema, terapkan as terapkanTema } from '../core/theme.js?v=20261214231653';
-import { esc } from '../core/dom.js?v=20261214231653';
-import { makeNote, makeBlock } from '../notes/note-model.js?v=20261214231653';
-import { openNote, findNote, hapusNoteDariList } from '../notes/model.js?v=20261214231653';
+import { state, save } from '../core/store.js?v=20261214232309';
+import { go } from '../core/router.js?v=20261214232309';
+import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261214232309';
+import { modeSekarang, toggle as toggleTema, terapkan as terapkanTema } from '../core/theme.js?v=20261214232309';
+import { esc } from '../core/dom.js?v=20261214232309';
+import { makeNote, makeBlock } from '../notes/note-model.js?v=20261214232309';
+import { openNote, findNote, hapusNoteDariList } from '../notes/model.js?v=20261214232309';
 import {
   normalisasiAcara, timestampDariDinding,
-} from '../notes/kalender-acara-murni.js?v=20261214231653';
-import { jadwalkan as jadwalkanPengingatKalender } from '../notes/kalender-pengingat.js?v=20261214231653';
-import * as M from '../musik/mesin.js?v=20261214231653';
-import * as S from '../musik/simpan.js?v=20261214231653';
-import * as A from '../musik/aksi.js?v=20261214231653';
-import * as T from '../musik/tidur.js?v=20261214231653';
-import * as EQ from '../musik/eq.js?v=20261214231653';
-import { PRESET_EQ, NAMA_PRESET_EQ } from '../musik/logika.js?v=20261214231653';
+} from '../notes/kalender-acara-murni.js?v=20261214232309';
+import { jadwalkan as jadwalkanPengingatKalender } from '../notes/kalender-pengingat.js?v=20261214232309';
+import * as M from '../musik/mesin.js?v=20261214232309';
+import * as S from '../musik/simpan.js?v=20261214232309';
+import * as A from '../musik/aksi.js?v=20261214232309';
+import * as T from '../musik/tidur.js?v=20261214232309';
+import * as EQ from '../musik/eq.js?v=20261214232309';
+import { PRESET_EQ, NAMA_PRESET_EQ } from '../musik/logika.js?v=20261214232309';
 import {
   cariVaultLokal, catatanTerlihat, ringkasTeksCatatan, agendaPadaTanggal,
-  daftarTugasTerbuka, kumpulkanLivingContext, isoDariDate, zonaLokal,
-} from './rag-lokal.js?v=20261214231653';
-import { cariWebPublik, bacaHalamanWeb } from './cari-web.js?v=20261214231653';
+  daftarTugasTerbuka, kumpulkanLivingContext, isoDariDate, zonaLokal, teksCatatan,
+} from './rag-lokal.js?v=20261214232309';
+import { cariWebPublik, bacaHalamanWeb } from './cari-web.js?v=20261214232309';
+import { markdownKeBlokCatatan } from './simpan-catatan.js?v=20261214232309';
+import { hitungWrappedMini } from '../musik/wrapped.js?v=20261214232309';
+import { terapkanTemaKurasi, ubahTemaBeranda } from '../home/beranda-tema.js?v=20261214232309';
+import { bukaAmbience, ambienceKeadaan } from '../notes/ambience.js?v=20261214232309';
+import {
+  bersihkanCacheAman, bukaModalVaultTerpadu, formatUkuranByte,
+} from '../core/vault-terpadu.js?v=20261214232309';
 
 /* Evaluasi ekspresi aritmetika aman (recursive descent parser — 0% eval/Function). */
 export function hitungEkspresiAman(ekspresi) {
@@ -901,6 +908,571 @@ daftar({
       ok: true,
       teks: `${tr('Cuplikan halaman')} (${res.url}):\n${res.teks.slice(0, 900)}`,
       sumberWeb: [{ judul: res.url, url: res.url, domain: new URL(res.url).hostname, cuplikan: res.teks.slice(0, 180) }],
+      aksi: [],
+    };
+  },
+});
+
+/* ── 6. EKSPANSİ EKOSISTEM PENUH (TAHAP 2: CATATAN PRO, KALENDER, FOKUS, BERANDA, MUSIK DJ, & VAULT) ── */
+
+daftar({
+  id: 'catatan_baca',
+  nama: 'Baca Isi Penuh Catatan',
+  kategori: 'catatan',
+  deskripsi: 'Membaca isi teks lengkap sebuah catatan berdasarkan judul/kueri atau noteId (menghormati privasi catatan terkunci).',
+  destruktif: false,
+  params: { kueri: 'string', noteId: 'string?' },
+  async jalankan({ kueri = '', noteId = '' }) {
+    let target = noteId ? findNote(noteId) : null;
+    if (!target && kueri) {
+      const hasil = cariVaultLokal(kueri, { batasCatatan: 1, batasAgenda: 0, batasTugas: 0, batasLagu: 0 });
+      if (hasil.catatan[0]) target = findNote(hasil.catatan[0].id);
+    }
+    if (!target || !catatanTerlihat(target)) {
+      return { ok: false, teks: tr('Catatan "{kueri}" tidak ditemukan atau sedang terkunci.', { kueri: kueri || noteId }) };
+    }
+    const judul = target.title || tr('Tanpa judul');
+    const isiPenuh = teksCatatan(target).trim();
+    const cuplikan = isiPenuh.slice(0, 3200);
+    return {
+      ok: true,
+      teks: cuplikan
+        ? `${tr('Isi catatan "{judul}"', { judul })}:\n\n${cuplikan}${isiPenuh.length > 3200 ? '…' : ''}`
+        : tr('Catatan "{judul}" masih kosong.', { judul }),
+      aksi: [{ jenis: 'buka-catatan', target: target.id, label: tr('Buka "{judul}"', { judul }) }],
+    };
+  },
+});
+
+daftar({
+  id: 'catatan_edit',
+  nama: 'Edit / Sisip Blok Catatan',
+  kategori: 'catatan',
+  deskripsi: 'Mengubah judul catatan atau menyisipkan isi Markdown terstruktur (heading, todo, list, kode) ke catatan yang sudah ada.',
+  destruktif: false,
+  params: { kueri: 'string', judulBaru: 'string?', isiMarkdown: 'string?', mode: 'tambah|ganti?', noteId: 'string?' },
+  async jalankan({ kueri = '', judulBaru = '', isiMarkdown = '', mode = 'tambah', noteId = '' }) {
+    let target = noteId ? findNote(noteId) : null;
+    if (!target && kueri) {
+      const hasil = cariVaultLokal(kueri, { batasCatatan: 1, batasAgenda: 0, batasTugas: 0, batasLagu: 0 });
+      if (hasil.catatan[0]) target = findNote(hasil.catatan[0].id);
+    }
+    if (!target || !catatanTerlihat(target)) {
+      return { ok: false, teks: tr('Catatan yang ingin diedit tidak ditemukan atau sedang terkunci.') };
+    }
+    if (judulBaru && String(judulBaru).trim()) {
+      target.title = String(judulBaru).trim().slice(0, 120);
+    }
+    if (isiMarkdown && String(isiMarkdown).trim()) {
+      const blokBaru = markdownKeBlokCatatan(String(isiMarkdown));
+      if (mode === 'ganti') target.blocks = blokBaru.length ? blokBaru : target.blocks;
+      else target.blocks.push(...blokBaru);
+    }
+    target.updatedAt = Date.now();
+    save();
+    const judul = target.title || tr('Tanpa judul');
+    return {
+      ok: true,
+      teks: tr('Catatan "{judul}" berhasil diperbarui.', { judul }),
+      aksi: [{ jenis: 'buka-catatan', target: target.id, label: tr('Buka "{judul}"', { judul }) }],
+    };
+  },
+});
+
+daftar({
+  id: 'catatan_tag_atur',
+  nama: 'Atur Tag Catatan',
+  kategori: 'catatan',
+  deskripsi: 'Menambahkan atau menghapus tag pada sebuah catatan Hara.',
+  destruktif: false,
+  params: { kueri: 'string', tag: 'string', aksi: 'tambah|hapus?' },
+  async jalankan({ kueri = '', tag = '', aksi = 'tambah' }) {
+    const tBersih = String(tag || '').replace(/^#+/, '').trim().toLowerCase().slice(0, 32);
+    if (!tBersih) return { ok: false, teks: tr('Sebutkan nama tag yang ingin diatur.') };
+    const hasil = cariVaultLokal(kueri, { batasCatatan: 1, batasAgenda: 0, batasTugas: 0, batasLagu: 0 });
+    const target = hasil.catatan[0] ? findNote(hasil.catatan[0].id) : null;
+    if (!target || !catatanTerlihat(target)) {
+      return { ok: false, teks: tr('Catatan tidak ditemukan.') };
+    }
+    target.tags = Array.isArray(target.tags) ? target.tags : [];
+    target.tagsManual = Array.isArray(target.tagsManual) ? target.tagsManual : [];
+    if (aksi === 'hapus') {
+      target.tags = target.tags.filter(x => x !== tBersih);
+      target.tagsManual = target.tagsManual.filter(x => x !== tBersih);
+    } else {
+      if (!target.tags.includes(tBersih)) target.tags.push(tBersih);
+      if (!target.tagsManual.includes(tBersih)) target.tagsManual.push(tBersih);
+    }
+    target.updatedAt = Date.now();
+    save();
+    return {
+      ok: true,
+      teks: aksi === 'hapus'
+        ? tr('Tag #{tag} dihapus dari "{judul}".', { tag: tBersih, judul: target.title || tr('Tanpa judul') })
+        : tr('Tag #{tag} ditambahkan ke "{judul}".', { tag: tBersih, judul: target.title || tr('Tanpa judul') }),
+      aksi: [{ jenis: 'buka-catatan', target: target.id, label: tr('Buka "{judul}"', { judul: target.title || tr('Tanpa judul') }) }],
+    };
+  },
+});
+
+daftar({
+  id: 'jurnal_tulis',
+  nama: 'Tulis Jurnal Hari Ini',
+  kategori: 'catatan',
+  deskripsi: 'Menambahkan entri refleksi atau catatan harian ke Jurnal Hari Ini (otomatis dibuat jika belum ada).',
+  destruktif: false,
+  params: { isi: 'string', mood: 'string?' },
+  async jalankan({ isi = '', mood = '' }) {
+    const teks = String(isi || '').trim();
+    if (!teks) return { ok: false, teks: tr('Tuliskan isi jurnal yang ingin dicatat hari ini.') };
+    const iso = isoDariDate(new Date());
+    let target = (state.notes || []).find(n => catatanTerlihat(n) && (n.journalDate === iso || (n.title || '').includes(iso)));
+    const blokBaru = markdownKeBlokCatatan(mood ? `**Mood:** ${mood}\n\n${teks}` : teks);
+    if (!target) {
+      target = makeNote({
+        title: `${tr('Jurnal')} ${iso}`,
+        blocks: blokBaru,
+        tags: ['jurnal'],
+      });
+      target.journalDate = iso;
+      state.notes.unshift(target);
+    } else {
+      target.blocks.push(...blokBaru);
+      target.updatedAt = Date.now();
+    }
+    save();
+    return {
+      ok: true,
+      teks: tr('Entri berhasil dicatat ke Jurnal Hari Ini ({iso}).', { iso }),
+      aksi: [{ jenis: 'buka-catatan', target: target.id, label: tr('Buka Jurnal') }],
+    };
+  },
+});
+
+daftar({
+  id: 'kalender_cari_slot',
+  nama: 'Cari Slot Waktu Kosong',
+  kategori: 'kalender',
+  deskripsi: 'Mencari rentang jam kosong pada tanggal tertentu di Kalender Hara (antara 08:00–21:00).',
+  destruktif: false,
+  params: { tanggalIso: 'YYYY-MM-DD?', durasiMenit: 'number?' },
+  async jalankan({ tanggalIso = '', durasiMenit = 60 } = {}) {
+    const iso = /^\d{4}-\d{2}-\d{2}$/.test(tanggalIso) ? tanggalIso : isoDariDate(new Date());
+    const durasi = Math.max(15, Math.min(360, Number(durasiMenit) || 60));
+    const zona = zonaLokal();
+    const awalHari = timestampDariDinding(iso, '08:00', zona);
+    const akhirHari = timestampDariDinding(iso, '21:00', zona);
+    const batasHariAwal = timestampDariDinding(iso, '00:00', zona);
+    const batasHariAkhir = batasHariAwal + 24 * 3600 * 1000;
+    const acara = (state.acaraKalender || [])
+      .filter(a => !a.sepanjangHari && Number.isFinite(a.mulai) && Number.isFinite(a.selesai)
+        && a.selesai > batasHariAwal && a.mulai < batasHariAkhir)
+      .sort((a, b) => a.mulai - b.mulai);
+
+    const slot = [];
+    let kursor = awalHari;
+    for (const a of acara) {
+      if (a.mulai > kursor && (a.mulai - kursor) >= durasi * 60000) {
+        slot.push([kursor, Math.min(a.mulai, akhirHari)]);
+      }
+      if (a.selesai > kursor) kursor = a.selesai;
+    }
+    if (akhirHari > kursor && (akhirHari - kursor) >= durasi * 60000) {
+      slot.push([kursor, akhirHari]);
+    }
+    const fmt = ms => {
+      const d = new Date(ms);
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    };
+    if (!slot.length) {
+      return {
+        ok: true,
+        teks: tr('Jadwal pada {iso} penuh untuk slot {durasi} menit.', { iso, durasi }),
+        aksi: [{ jenis: 'buka-layar', target: 'calendar', label: tr('Buka Kalender') }],
+      };
+    }
+    const daftarSlot = slot.slice(0, 6).map(([s, e]) => `- ${fmt(s)}–${fmt(e)}`).join('\n');
+    return {
+      ok: true,
+      teks: `${tr('Slot kosong minimal {durasi} menit pada {iso}', { durasi, iso })}:\n${daftarSlot}`,
+      aksi: [{ jenis: 'buka-layar', target: 'calendar', label: tr('Buka Kalender') }],
+    };
+  },
+});
+
+daftar({
+  id: 'kalender_ubah_agenda',
+  nama: 'Ubah Agenda Kalender',
+  kategori: 'kalender',
+  deskripsi: 'Mengubah judul, tanggal, atau jam sebuah agenda yang sudah ada di Kalender Hara.',
+  destruktif: false,
+  params: { kueri: 'string', judulBaru: 'string?', tanggalIso: 'YYYY-MM-DD?', jam: 'HH:MM?', durasiMenit: 'number?' },
+  async jalankan({ kueri = '', judulBaru = '', tanggalIso = '', jam = '', durasiMenit = 60 }) {
+    const q = String(kueri || '').trim().toLowerCase();
+    const list = state.acaraKalender || [];
+    const target = list.find(a => (a.judul || '').toLowerCase().includes(q));
+    if (!target) return { ok: false, teks: tr('Agenda yang cocok dengan "{kueri}" tidak ditemukan.', { kueri }) };
+    if (judulBaru && String(judulBaru).trim()) target.judul = String(judulBaru).trim().slice(0, 120);
+    if (tanggalIso && /^\d{4}-\d{2}-\d{2}$/.test(tanggalIso)) {
+      const zona = target.zonaWaktu || zonaLokal();
+      if (jam && /^\d{2}:\d{2}$/.test(jam)) {
+        const m = timestampDariDinding(tanggalIso, jam, zona);
+        if (m !== null) {
+          target.sepanjangHari = false;
+          target.mulai = m;
+          target.selesai = m + Math.max(15, Number(durasiMenit) || 60) * 60000;
+        }
+      } else {
+        target.tanggalMulai = tanggalIso;
+        target.tanggalSelesai = tanggalIso;
+      }
+    }
+    target.diubahPada = Date.now();
+    save();
+    try { jadwalkanPengingatKalender(); } catch { /* abaikan */ }
+    return {
+      ok: true,
+      teks: tr('Agenda "{judul}" berhasil diperbarui.', { judul: target.judul }),
+      aksi: [{ jenis: 'buka-layar', target: 'calendar', label: tr('Buka Kalender') }],
+    };
+  },
+});
+
+daftar({
+  id: 'kalender_hapus_agenda',
+  nama: 'Hapus Agenda Kalender',
+  kategori: 'kalender',
+  deskripsi: 'Menghapus satu agenda dari Kalender Hara. Aksi destruktif — wajib konfirmasi pengguna.',
+  destruktif: true,
+  params: { kueri: 'string' },
+  ringkasKonfirmasi({ kueri = '' }) {
+    const q = String(kueri || '').trim().toLowerCase();
+    const target = (state.acaraKalender || []).find(a => (a.judul || '').toLowerCase().includes(q));
+    return target
+      ? tr('Hapus agenda "{judul}" dari Kalender?', { judul: target.judul })
+      : tr('Hapus agenda yang cocok dengan "{kueri}" dari Kalender?', { kueri });
+  },
+  async jalankan({ kueri = '' }) {
+    const q = String(kueri || '').trim().toLowerCase();
+    const list = state.acaraKalender || [];
+    const idx = list.findIndex(a => (a.judul || '').toLowerCase().includes(q));
+    if (idx < 0) return { ok: false, teks: tr('Agenda yang ingin dihapus tidak ditemukan.') };
+    const [terhapus] = list.splice(idx, 1);
+    save();
+    return {
+      ok: true,
+      teks: tr('Agenda "{judul}" dihapus dari Kalender.', { judul: terhapus.judul }),
+      aksi: [{ jenis: 'buka-layar', target: 'calendar', label: tr('Buka Kalender') }],
+    };
+  },
+});
+
+daftar({
+  id: 'beranda_top3_atur',
+  nama: 'Atur Top 3 Fokus Hari Ini',
+  kategori: 'beranda',
+  deskripsi: 'Melihat, menambahkan, mencentang selesai, atau mereset daftar Top 3 Fokus prioritas hari ini di Beranda.',
+  destruktif: false,
+  params: { aksi: 'lihat|tambah|centang|reset', teks: 'string?', slot: 'number?' },
+  async jalankan({ aksi = 'lihat', teks = '', slot = 0 } = {}) {
+    const iso = isoDariDate(new Date());
+    const kunci = 'hara.beranda.top3.v1';
+    let data = { hari: {} };
+    try {
+      const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(kunci) : null;
+      if (raw) data = JSON.parse(raw) || { hari: {} };
+    } catch { data = { hari: {} }; }
+    if (!data.hari || typeof data.hari !== 'object') data.hari = {};
+    if (!data.hari[iso] || !Array.isArray(data.hari[iso].item)) {
+      data.hari[iso] = { item: [{ teks: '', selesai: false }, { teks: '', selesai: false }, { teks: '', selesai: false }] };
+    }
+    const items = data.hari[iso].item;
+    while (items.length < 3) items.push({ teks: '', selesai: false });
+
+    const simpanTop3 = () => {
+      try { if (typeof localStorage !== 'undefined') localStorage.setItem(kunci, JSON.stringify(data)); } catch {}
+    };
+
+    if (aksi === 'tambah') {
+      const t = String(teks || '').trim().slice(0, 96);
+      if (!t) return { ok: false, teks: tr('Sebutkan prioritas fokus yang ingin ditambahkan.') };
+      const idx = (slot >= 1 && slot <= 3)
+        ? slot - 1
+        : items.findIndex(x => !String(x.teks || '').trim());
+      const targetIdx = idx >= 0 ? idx : 2;
+      items[targetIdx] = { teks: t, selesai: false };
+      simpanTop3();
+      return {
+        ok: true,
+        teks: tr('Prioritas #{slot} hari ini disetel: "{teks}".', { slot: targetIdx + 1, teks: t }),
+        aksi: [{ jenis: 'buka-layar', target: 'home', label: tr('Buka Beranda') }],
+      };
+    }
+    if (aksi === 'centang') {
+      const idx = (slot >= 1 && slot <= 3)
+        ? slot - 1
+        : items.findIndex(x => x.teks && !x.selesai && (!teks || x.teks.toLowerCase().includes(String(teks).toLowerCase())));
+      if (idx < 0 || !items[idx]?.teks) {
+        return { ok: false, teks: tr('Prioritas fokus yang ingin ditandai selesai tidak ditemukan.') };
+      }
+      items[idx].selesai = true;
+      simpanTop3();
+      return {
+        ok: true,
+        teks: tr('Mantap! Fokus #{slot} ("{teks}") ditandai selesai.', { slot: idx + 1, teks: items[idx].teks }),
+        aksi: [{ jenis: 'buka-layar', target: 'home', label: tr('Buka Beranda') }],
+      };
+    }
+    if (aksi === 'reset') {
+      data.hari[iso] = { item: [{ teks: '', selesai: false }, { teks: '', selesai: false }, { teks: '', selesai: false }] };
+      simpanTop3();
+      return { ok: true, teks: tr('Top 3 Fokus hari ini dikosongkan.') };
+    }
+    const terisi = items.map((x, i) => (x.teks ? `${i + 1}. [${x.selesai ? '✓' : ' '}] ${x.teks}` : null)).filter(Boolean);
+    return {
+      ok: true,
+      teks: terisi.length
+        ? `${tr('Top 3 Fokus Hari Ini')}:\n${terisi.join('\n')}`
+        : tr('Top 3 Fokus hari ini belum diisi. Mau kutambahkan prioritas utamamu?'),
+      aksi: [{ jenis: 'buka-layar', target: 'home', label: tr('Buka Beranda') }],
+    };
+  },
+});
+
+daftar({
+  id: 'beranda_mood_catat',
+  nama: 'Catat Mood Harian Beranda',
+  kategori: 'beranda',
+  deskripsi: 'Mencatat suasana hati (mood) hari ini ke widget Mood Beranda Hara.',
+  destruktif: false,
+  params: { mood: 'senang|tenang|fokus|lelah|semangat' },
+  async jalankan({ mood = 'tenang' }) {
+    const m = String(mood || 'tenang').trim().toLowerCase().slice(0, 24);
+    const iso = isoDariDate(new Date());
+    const kunci = 'hara.beranda.bento.mood.v1';
+    try {
+      const prev = JSON.parse(localStorage.getItem(kunci) || '{}') || {};
+      prev[iso] = m;
+      localStorage.setItem(kunci, JSON.stringify(prev));
+    } catch { /* abaikan */ }
+    return {
+      ok: true,
+      teks: tr('Mood hari ini tercatat: **{mood}**.', { mood: m }),
+      aksi: [{ jenis: 'buka-layar', target: 'home', label: tr('Buka Beranda') }],
+    };
+  },
+});
+
+daftar({
+  id: 'beranda_tema_atur',
+  nama: 'Atur Tema & Aksen Beranda',
+  kategori: 'beranda',
+  deskripsi: 'Mengganti tema kurasi Beranda (matcha, kyoto, midnight, sakura, cyber, nordic) atau warna aksen Beranda.',
+  destruktif: false,
+  params: { temaId: 'matcha|kyoto|midnight|sakura|cyber|nordic?', aksen: 'sage|senja|langit|sakura|lavender|emas?' },
+  async jalankan({ temaId = '', aksen = '' } = {}) {
+    if (temaId) {
+      terapkanTemaKurasi(String(temaId).toLowerCase());
+      return {
+        ok: true,
+        teks: tr('Tema kurasi Beranda diubah ke **{tema}**.', { tema: temaId }),
+        aksi: [{ jenis: 'buka-layar', target: 'home', label: tr('Lihat Beranda') }],
+      };
+    }
+    if (aksen) {
+      ubahTemaBeranda(t => { t.aksen = String(aksen).toLowerCase(); });
+      return {
+        ok: true,
+        teks: tr('Warna aksen Beranda diubah ke **{aksen}**.', { aksen }),
+        aksi: [{ jenis: 'buka-layar', target: 'home', label: tr('Lihat Beranda') }],
+      };
+    }
+    return { ok: false, teks: tr('Sebutkan tema Beranda (matcha, kyoto, midnight, sakura, cyber, nordic) atau warna aksen.') };
+  },
+});
+
+daftar({
+  id: 'fokus_mulai',
+  nama: 'Mulai Sesi Fokus Pomodoro',
+  kategori: 'fokus',
+  deskripsi: 'Menyetel durasi sesi fokus Pomodoro (menit) dan membuka Beranda / Ambience agar siap berkonsentrasi.',
+  destruktif: false,
+  params: { menit: 'number?' },
+  async jalankan({ menit = 25 } = {}) {
+    const m = Math.max(5, Math.min(120, Number(menit) || 25));
+    try {
+      const kunci = 'hara.beranda.bento.fokus.v1';
+      const prev = JSON.parse(localStorage.getItem(kunci) || '{}') || {};
+      prev.menitFokus = m;
+      localStorage.setItem(kunci, JSON.stringify(prev));
+    } catch { /* abaikan */ }
+    return {
+      ok: true,
+      teks: tr('Sesi Fokus Pomodoro disiapkan selama **{m} menit**. Selamat fokus!', { m }),
+      aksi: [{ jenis: 'buka-layar', target: 'home', label: tr('Mulai di Beranda') }],
+    };
+  },
+});
+
+daftar({
+  id: 'ambience_atur',
+  nama: 'Buka / Cek Suara Ambience',
+  kategori: 'fokus',
+  deskripsi: 'Membuka panel suara latar Ambience (hujan, kafe, hutan, api unggun, ombak) atau memeriksa statusnya.',
+  destruktif: false,
+  params: { aksi: 'buka|status?' },
+  async jalankan({ aksi = 'buka' } = {}) {
+    const st = ambienceKeadaan();
+    if (aksi === 'buka') {
+      try { bukaAmbience(); } catch { /* abaikan di non-DOM */ }
+    }
+    return {
+      ok: true,
+      teks: st?.bermain
+        ? tr('Suara Ambience sedang aktif ({nama}).', { nama: st.nama || 'Ambience' })
+        : tr('Panel suara Ambience siap dibuka (hujan, kafe, hutan, ombak).'),
+      aksi: [],
+    };
+  },
+});
+
+daftar({
+  id: 'musik_dj_mood',
+  nama: 'Mood DJ Musik Lokal',
+  kategori: 'musik',
+  deskripsi: 'Memilih & memutar lagu dari pustaka musik lokal yang paling sesuai dengan suasana/mood (fokus, santai, semangat, malam, senang) atau kata kunci.',
+  destruktif: false,
+  params: { mood: 'string' },
+  async jalankan({ mood = 'santai' }) {
+    const katalog = S.daftarLagu() || [];
+    if (!katalog.length) {
+      return {
+        ok: false,
+        teks: tr('Pustaka musik lokal masih kosong. Impor beberapa lagu dulu di layar Musik.'),
+        aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
+      };
+    }
+    const q = String(mood || '').toLowerCase();
+    const kataMood = {
+      fokus: ['lofi', 'piano', 'study', 'ambient', 'instrumental', 'rain', 'focus', 'acoustic'],
+      santai: ['chill', 'acoustic', 'jazz', 'slow', 'senja', 'relax', 'calm', 'bossa'],
+      semangat: ['rock', 'pop', 'dance', 'upbeat', 'workout', 'energy', 'edm', 'run'],
+      malam: ['night', 'malam', 'moon', 'midnight', 'sleep', 'ballad', 'rain'],
+      senang: ['happy', 'sun', 'smile', 'summer', 'pop', 'bright'],
+    };
+    const kunciCari = kataMood[q] || [q];
+    const cocok = katalog.filter(l => {
+      const hay = `${l.nama || ''} ${l.artis || ''} ${l.album || ''} ${l.genre || ''}`.toLowerCase();
+      return kunciCari.some(k => hay.includes(k));
+    });
+    const terpilih = cocok.length ? cocok[0] : katalog[Math.floor(Math.random() * katalog.length)];
+    try { await A.putarLagu(terpilih.id); } catch { /* abaikan di headless */ }
+    return {
+      ok: true,
+      teks: tr('Mood DJ (**{mood}**) memutar: **{judul}**{artis}.', {
+        mood,
+        judul: terpilih.nama || 'Lagu',
+        artis: terpilih.artis ? ` — ${terpilih.artis}` : '',
+      }),
+      aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Pemutar Musik') }],
+    };
+  },
+});
+
+daftar({
+  id: 'musik_wrapped',
+  nama: 'Ringkasan Hara Wrapped Mini',
+  kategori: 'musik',
+  deskripsi: 'Menampilkan statistik pendengaran musik lokal (Hara Wrapped Mini: total lagu, artis & lagu favorit).',
+  destruktif: false,
+  params: { periodeHari: 'number?' },
+  async jalankan({ periodeHari = 30 } = {}) {
+    const katalog = S.daftarLagu() || [];
+    const w = hitungWrappedMini(katalog, Number(periodeHari) || 30);
+    const topLagu = (w.laguTeratas || []).slice(0, 3).map((x, i) => `${i + 1}. ${x.nama || x.judul} (${x.putar || x.hitung || 0}×)`).join('\n');
+    return {
+      ok: true,
+      teks: [
+        tr('Hara Wrapped Mini ({hari} hari terakhir):', { hari: w.periodeHari || 30 }),
+        tr('- Total lagu di pustaka: {n}', { n: katalog.length }),
+        tr('- Total pemutaran: {n}×', { n: w.totalPutar || 0 }),
+        ...(topLagu ? [tr('Lagu teratas:') + '\n' + topLagu] : []),
+      ].join('\n'),
+      aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
+    };
+  },
+});
+
+daftar({
+  id: 'sistem_kesehatan_penyimpanan',
+  nama: 'Cek Kesehatan Penyimpanan Hara',
+  kategori: 'sistem',
+  deskripsi: 'Memeriksa ukuran penyimpanan lokal (localStorage) serta jumlah catatan, agenda, dan lagu di Hara.',
+  destruktif: false,
+  params: {},
+  async jalankan() {
+    let totalByte = 0;
+    let jmlKunci = 0;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        jmlKunci = localStorage.length;
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i) || '';
+          const v = localStorage.getItem(k) || '';
+          totalByte += (k.length + v.length) * 2;
+        }
+      }
+    } catch { /* abaikan */ }
+    const catatanAktif = (state.notes || []).filter(n => !n.deletedAt).length;
+    const sampah = (state.notes || []).filter(n => n.deletedAt).length;
+    const agenda = (state.acaraKalender || []).length;
+    let lagu = 0;
+    try { lagu = (S.daftarLagu() || []).length; } catch {}
+    return {
+      ok: true,
+      teks: [
+        tr('Kesehatan Penyimpanan Hara:'),
+        tr('- Penyimpanan lokal: {ukuran} ({kunci} entri)', { ukuran: formatUkuranByte(totalByte), kunci: jmlKunci }),
+        tr('- Catatan aktif: {aktif} · Sampah: {sampah} · Agenda: {agenda} · Lagu: {lagu}', {
+          aktif: catatanAktif, sampah, agenda, lagu,
+        }),
+      ].join('\n'),
+      aksi: [],
+    };
+  },
+});
+
+daftar({
+  id: 'sistem_bersihkan_cache',
+  nama: 'Bersihkan Cache Aman',
+  kategori: 'sistem',
+  deskripsi: 'Membersihkan cache sementara yang aman tanpa menghapus catatan, agenda, lagu, atau karakter AI.',
+  destruktif: false,
+  params: {},
+  async jalankan() {
+    const res = bersihkanCacheAman();
+    return {
+      ok: true,
+      teks: tr('Cache aman dibersihkan ({n} entri sementara dilepas, seluruh data pribadimu utuh).', {
+        n: res?.jumlahDihapus || 0,
+      }),
+      aksi: [],
+    };
+  },
+});
+
+daftar({
+  id: 'vault_buka',
+  nama: 'Buka Hara Vault Terpadu',
+  kategori: 'sistem',
+  deskripsi: 'Membuka jendela Hara Vault untuk mencadangkan (ekspor) atau memulihkan seluruh data aplikasi Hara.',
+  destruktif: false,
+  params: {},
+  async jalankan() {
+    try { bukaModalVaultTerpadu(); } catch { /* abaikan di non-DOM */ }
+    return {
+      ok: true,
+      teks: tr('Hara Vault Terpadu dibuka. Kamu bisa mencadangkan atau memulihkan seluruh datamu dari sana.'),
       aksi: [],
     };
   },
