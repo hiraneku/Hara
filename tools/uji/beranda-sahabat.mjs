@@ -1,0 +1,128 @@
+/* Uji Regresi Widget "Sahabat Hara" (Companion Card — Beranda Paket 5.1):
+   1. Widget 'sahabat' terdaftar pada URUTAN_WIDGET_BAWAAN & DAFTAR_WIDGET_BERANDA (default aktif).
+   2. Render kartu Editorial Glass menampilkan karakter aktif, Sprite Pack ekspresi dinamis,
+      relasi/tagline, sapaan adaptif Living Context, chip aksi cepat, & input Tanya Kilat.
+   3. Quick Character Switcher 1-ketuk (putarKarakterBeranda) mengganti karakter aktif & memperbarui DOM.
+   4. Chip aksi cepat kontekstual merespons musik aktif, agenda hari ini, & tugas terbuka.
+   5. Anti-XSS total pada nama/tagline/sapaan karakter & paritas kamus i18n EN/JA 100%. */
+
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { JSDOM } from 'jsdom';
+
+const dom = new JSDOM('<!doctype html><html><body><div id="wrap"></div></body></html>', {
+  url: 'https://hara.local/',
+});
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+globalThis.localStorage = dom.window.localStorage;
+globalThis.HTMLElement = dom.window.HTMLElement;
+globalThis.Node = dom.window.Node;
+globalThis.FormData = dom.window.FormData;
+
+const verMatch = fs.readFileSync('docs/home/beranda-sahabat.js', 'utf8').match(/\?v=\d+/);
+const vq = verMatch ? verMatch[0] : '';
+
+const {
+  URUTAN_WIDGET_BAWAAN, DAFTAR_WIDGET_BERANDA, ambilTemaBeranda,
+} = await import(`../../docs/home/beranda-tema.js${vq}`);
+const {
+  buatKarakter, karakterAktif, pilihKarakter, resetCacheKarakter,
+} = await import(`../../docs/asisten/karakter.js${vq}`);
+const {
+  sahabatWidgetHtml, susunAksiCepatSahabat, ringkasSuasanaSahabat, putarKarakterBeranda,
+} = await import(`../../docs/home/beranda-sahabat.js${vq}`);
+const { EN } = await import(`../../docs/core/bahasa-en.js${vq}`);
+const { JA } = await import(`../../docs/core/bahasa-ja.js${vq}`);
+
+let lulus = 0;
+function uji(nama, fn) {
+  fn();
+  console.log('  ✓', nama);
+  lulus++;
+}
+
+console.log('=== Uji Beranda Paket 5.1: Widget "Sahabat Hara" (Companion Card) ===');
+
+uji('1. Slot widget "sahabat" terdaftar lengkap di beranda-tema.js & aktif default', () => {
+  assert.ok(URUTAN_WIDGET_BAWAAN.includes('sahabat'), 'sahabat ada di URUTAN_WIDGET_BAWAAN');
+  assert.ok(DAFTAR_WIDGET_BERANDA.some(w => w.id === 'sahabat' && w.bawaan === true), 'sahabat terdaftar sebagai widget bawaan');
+  const tema = ambilTemaBeranda();
+  assert.equal(tema.widget.tampil.sahabat, true, 'tampil.sahabat aktif default');
+});
+
+uji('2. Render Companion Card memuat karakter, Sprite Pack ekspresi, relasi, sapaan, chip & input Tanya Kilat', () => {
+  resetCacheKarakter();
+  const spriteLarut = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB';
+  const kar = buatKarakter({
+    nama: 'Yuki Senja',
+    tagline: 'Teman menulis malam',
+    aksen: '#8CC8F0',
+    relasi: { status: 'Sahabat dekat', tingkatAkrab: 90, moodDefault: 'Tenang' },
+    avatar: {
+      jenis: 'gambar',
+      dataUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAAC',
+      ekspresiSprites: { larut: spriteLarut },
+    },
+  });
+  pilihKarakter(kar.id);
+
+  /* Jam 23:00 -> ekspresi larut malam memakai spriteLarut */
+  const malam = new Date(2026, 11, 14, 23, 15, 0);
+  const html = sahabatWidgetHtml(ambilTemaBeranda(), malam);
+  assert.ok(html.includes('id="bh-sahabat-card"'), 'kartu sahabat dirender');
+  assert.ok(html.includes('Yuki Senja'), 'nama karakter tampil');
+  assert.ok(html.includes('Sahabat dekat · Tenang'), 'relasi & mood tampil');
+  assert.ok(html.includes(spriteLarut), 'Sprite Pack ekspresi larut malam otomatis dipakai');
+  assert.ok(html.includes('id="bh-sahabat-form"') && html.includes('id="bh-sahabat-input"'), 'kotak Tanya Kilat hadir');
+  assert.ok(html.includes('data-comp="ganti-kar"'), 'tombol Quick Character Switcher hadir');
+});
+
+uji('3. Quick Character Switcher 1-ketuk mengganti karakter aktif berurutan', () => {
+  const sebelum = karakterAktif().id;
+  const sesudah = putarKarakterBeranda();
+  assert.notEqual(sesudah.id, sebelum, 'karakter berpindah ke karakter berikutnya');
+  assert.equal(karakterAktif().id, sesudah.id, 'karakter aktif tersimpan konsisten');
+});
+
+uji('4. Chip aksi cepat & badge suasana adaptif terhadap musik, agenda, dan tugas', () => {
+  const lc = {
+    musik: { sedangPutar: true, judul: 'Midnight City Lo-Fi' },
+    agendaHariIni: [{ judul: 'Review Desain', waktuLabel: '14:00' }],
+    tugasTerbuka: 4,
+  };
+  const aksi = susunAksiCepatSahabat(lc, { nama: 'Hara' });
+  assert.equal(aksi.length, 4, 'menghasilkan 4 chip kontekstual');
+  assert.ok(aksi.some(a => a.label.includes('Tugas (4)')), 'chip tugas menampilkan jumlah aktual');
+  assert.ok(aksi.some(a => a.teks.includes('Midnight City Lo-Fi')), 'chip bahas lagu membawa judul lagu aktif');
+
+  const su = ringkasSuasanaSahabat(lc);
+  assert.equal(su.ikon, '♪');
+  assert.ok(su.teks.includes('Midnight City Lo-Fi'), 'badge suasana menyorot lagu yang sedang diputar');
+});
+
+uji('5. Anti-XSS total & paritas 100% kamus i18n EN & JA untuk docs/home/beranda-sahabat.js', () => {
+  const karXss = buatKarakter({
+    nama: '<img src=x onerror=alert(1)>',
+    tagline: '<script>evil()</script>',
+  });
+  pilihKarakter(karXss.id);
+  const html = sahabatWidgetHtml(ambilTemaBeranda());
+  assert.ok(!html.includes('<script>') && !html.includes('<img src=x'), 'anti-XSS: HTML mentah di-escape');
+
+  const src = fs.readFileSync('docs/home/beranda-sahabat.js', 'utf8');
+  const re = /\btr\(\s*(['"])((?:\\.|(?!\1).)*)\1/g;
+  const missEn = [];
+  const missJa = [];
+  let m;
+  while ((m = re.exec(src)) !== null) {
+    const k = m[2].replace(/\\'/g, "'").replace(/\\"/g, '"');
+    if (!(k in EN)) missEn.push(k);
+    if (!(k in JA)) missJa.push(k);
+  }
+  assert.deepEqual(missEn, [], `Kunci hilang EN: ${missEn.join(', ')}`);
+  assert.deepEqual(missJa, [], `Kunci hilang JA: ${missJa.join(', ')}`);
+});
+
+pilihKarakter('hara');
+console.log(`\n✓ Semua ${lulus} uji Beranda Paket 5.1 (Sahabat Hara) lulus!`);

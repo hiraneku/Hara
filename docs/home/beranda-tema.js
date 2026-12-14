@@ -28,11 +28,12 @@ export const PALET_LATAR_BERANDA = [
 ];
 
 export const URUTAN_WIDGET_BAWAAN = Object.freeze([
-  'spotlight', 'musik', 'agenda', 'bento', 'lanjut', 'coretan', 'habit', 'kilas', 'alat',
+  'spotlight', 'sahabat', 'musik', 'agenda', 'bento', 'lanjut', 'coretan', 'habit', 'kilas', 'alat',
 ]);
 
 export const DAFTAR_WIDGET_BERANDA = Object.freeze([
   { id: 'spotlight', nama: 'Spotlight & Tangkap Cepat',    ket: 'Cari lintas fitur, kalkulator & tambah cepat', bawaan: true },
+  { id: 'sahabat',   nama: 'Sahabat Hara (Karakter AI)',   ket: 'Sapaan karakter aktif, ekspresi & tanya kilat', bawaan: true },
   { id: 'musik',     nama: 'Kartu Musik',                  ket: 'Pemutar lagu terakhir diputar',                bawaan: true },
   { id: 'agenda',    nama: 'Agenda Ringkas',               ket: 'Jadwal & tenggat tugas hari ini',              bawaan: true },
   { id: 'bento',     nama: 'Grid Bento (Fokus & Progres)', ket: 'Pomodoro Ring, Mood 7 hari & Hitung Mundur',   bawaan: true },
@@ -204,9 +205,10 @@ export const TEMA_AWAL = Object.freeze({
     lanjut: true,      // tampilkan Strip Lanjutkan Terakhir & Studio Kreatif
   },
   widget: {
-    urutan: ['spotlight', 'musik', 'agenda', 'bento', 'lanjut', 'coretan', 'habit', 'kilas', 'alat'],
+    urutan: ['spotlight', 'sahabat', 'musik', 'agenda', 'bento', 'lanjut', 'coretan', 'habit', 'kilas', 'alat'],
     tampil: {
       spotlight: true,
+      sahabat: true,
       musik: true,
       agenda: true,
       bento: true,
@@ -268,6 +270,7 @@ export function normalisasiTemaBeranda(raw = {}) {
   };
   const tampil = {
     spotlight: cekTampil('spotlight', c.spotlight, true),
+    sahabat:   cekTampil('sahabat', undefined, true),
     musik:     cekTampil('musik', undefined, true),
     agenda:    cekTampil('agenda', undefined, true),
     bento:     cekTampil('bento', c.bento, true),

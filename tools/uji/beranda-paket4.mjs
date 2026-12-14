@@ -190,6 +190,8 @@ await tes('Drag-to-Reorder di tab Widget & Tombol "Intip" (Peek) pada sheet Atur
   assert.ok(rowAlat && rowMusik, 'Baris widget draggable hadir');
   assert.equal(rowAlat.getAttribute('draggable'), 'true');
 
+  const idxMusikSebelum = [...document.querySelectorAll('#bh-tumpuk > [data-bh-widget]')].map(x => x.dataset.bhWidget).indexOf('musik');
+
   // Simulasi dragstart -> dragover -> drop: pindah 'alat' ke posisi 'musik'
   rowAlat.dispatchEvent(new dom.window.Event('dragstart', { bubbles: true }));
   rowMusik.dispatchEvent(new dom.window.Event('dragover', { bubbles: true, cancelable: true }));
@@ -197,7 +199,7 @@ await tes('Drag-to-Reorder di tab Widget & Tombol "Intip" (Peek) pada sheet Atur
   rowAlat.dispatchEvent(new dom.window.Event('dragend', { bubbles: true }));
 
   const urutanDom = [...document.querySelectorAll('#bh-tumpuk > [data-bh-widget]')].map(x => x.dataset.bhWidget);
-  assert.equal(urutanDom[1], 'alat', 'Drag-to-Reorder memindahkan widget alat ke urutan #2');
+  assert.equal(urutanDom[idxMusikSebelum], 'alat', 'Drag-to-Reorder memindahkan widget alat ke posisi musik');
 
   // Uji Tombol Intip (Peek)
   sh.querySelector('[data-bha="intip"]')?.click();

@@ -40,3 +40,13 @@ Catatan induk untuk 4 paket peningkatan Beranda setelah rampungnya Fondasi Beran
   - **Habit Dots / Kebiasaan Harian** (3–5 kebiasaan + *streak*).
   - **Kilas Balik Catatan** (*Memory / Rediscover*, menghormati catatan terkunci).
 - **Drag-to-Reorder** langsung di tab Widget + tombol **Intip** pada bottom sheet *Atur Beranda*.
+
+---
+
+## Paket 5 — Beranda Hidup & Personal
+- [x] **5.1 Widget "Sahabat Hara" (*Companion Card*)** (`docs/home/beranda-sahabat.js`, `docs/home/beranda-tema.js`, `docs/home/beranda.js`, `docs/asisten/layar.js`, `docs/styles/beranda.css`):
+  - Kartu Editorial Glass dengan aura aksen karakter aktif, avatar + **Sprite Pack ekspresi dinamis** (6 suasana real-time), badge suasana, sapaan adaptif *Living Context* (menghormati saklar privasi), tombol **Quick Character Switcher** 1-ketuk, 3–4 chip aksi cepat kontekstual, & kotak **Tanya Kilat** yang langsung mengirim pesan ke layar Asisten Hara.
+- [ ] **5.2 Widget "Top 3 Fokus Hari Ini" (*Daily Focus Pin*)**: 3 prioritas utama harian dengan centang langsung, progress bar halus, & *carry-over*.
+- [ ] **5.3 "Papan Kenangan" (*Photo & Pixel Pinboard*)**: kartu Polaroid/Film Strip mini dari karya Studio Piksel & Studio Foto.
+- [ ] **5.4 Ringkasan Harian Adaptif (*Morning Briefing* & *Evening Wrap-Up*)**: briefing pagi & rekap malam 1-ketuk simpan ke Jurnal Catatan.
+- [ ] **5.5 Poles Visual & Kustomisasi Lanjut**: Jam Analog & Flip Clock, 3 tema kurasi baru, *Liquid Glass Rim*, & ekspor/impor setup tema `.hara-home.json`.

@@ -3,8 +3,8 @@
    - Habit Tracker: daftar kebiasaan dengan heatmap 7/14/28 hari, streak counter otomatis, & % konsistensi.
    - Progress Bar: bilah progres interaktif (judul, nilai, target, satuan, tombol -/+1/+10, atau mode otomatis to-do). */
 
-import { esc } from '../../core/dom.js?v=20261214131035';
-import { t as tr } from '../../core/i18n.js?v=20261214131035';
+import { esc } from '../../core/dom.js?v=20261214135155';
+import { t as tr } from '../../core/i18n.js?v=20261214135155';
 
 export function tanggalIsoOffset(offsetHari = 0, acuan = new Date()) {
   const d = new Date(acuan.getFullYear(), acuan.getMonth(), acuan.getDate() + offsetHari);

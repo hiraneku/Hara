@@ -4333,6 +4333,373 @@ button.bh-jam:active { transform: scale(.97); }
   }
 }
 
+/* ==========================================================================
+   PAKET 5.1 — WIDGET "SAHABAT HARA" (COMPANION CARD EDITORIAL GLASS)
+   ========================================================================== */
+
+.bh-sahabat {
+  position: relative;
+  overflow: hidden;
+  padding: 14px 14px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  border-color: rgba(var(--bh-comp-rgb, 169, 207, 166), .28);
+  contain: layout style paint;
+}
+
+.bh-comp-aura {
+  position: absolute;
+  inset: -40% auto auto -20%;
+  width: 220px;
+  height: 170px;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(var(--bh-comp-rgb, 169, 207, 166), .24) 0%, rgba(var(--bh-comp-rgb, 169, 207, 166), 0) 70%);
+}
+
+.bh-comp-hd {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.bh-comp-id {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  flex: 1;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bh-comp-av-wrap {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+}
+
+.bh-comp-av {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, rgba(var(--bh-comp-rgb, 169, 207, 166), .32), rgba(255, 255, 255, .06));
+  border: 1.5px solid rgba(var(--bh-comp-rgb, 169, 207, 166), .58);
+  color: #F6F8FB;
+  box-shadow: 0 4px 14px rgba(var(--bh-comp-rgb, 169, 207, 166), .18);
+}
+
+.bh-comp-av svg {
+  width: 22px;
+  height: 22px;
+}
+
+.bh-comp-av-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.bh-comp-expr-dot {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 19px;
+  height: 19px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  line-height: 1;
+  background: #121720;
+  color: var(--bh-comp-ak, #A9CFA6);
+  border: 1.5px solid rgba(var(--bh-comp-rgb, 169, 207, 166), .65);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .4);
+}
+
+.bh-comp-expr-musik .bh-comp-av {
+  animation: bhCompPulse 2.4s ease-in-out infinite;
+}
+.bh-gerak-hemat .bh-comp-expr-musik .bh-comp-av {
+  animation: none;
+}
+@keyframes bhCompPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(var(--bh-comp-rgb, 169, 207, 166), .30); }
+  50%      { box-shadow: 0 0 0 6px rgba(var(--bh-comp-rgb, 169, 207, 166), 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bh-comp-expr-musik .bh-comp-av { animation: none; }
+}
+
+.bh-comp-meta {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.bh-comp-nama-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.bh-comp-nama {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  color: #F7F9FC;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bh-comp-suasana {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(var(--bh-comp-rgb, 169, 207, 166), .16);
+  border: 1px solid rgba(var(--bh-comp-rgb, 169, 207, 166), .30);
+  color: #EEF5F0;
+  font-size: 10.5px;
+  font-weight: 600;
+  max-width: 150px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bh-comp-sub {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, .64);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bh-comp-acts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.bh-comp-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, .13);
+  background: rgba(255, 255, 255, .07);
+  color: #F2F5FA;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 120ms ease, background 150ms ease, border-color 150ms ease;
+}
+
+.bh-comp-btn:active {
+  transform: scale(.93);
+}
+
+.bh-comp-btn-buka {
+  background: rgba(var(--bh-comp-rgb, 169, 207, 166), .20);
+  border-color: rgba(var(--bh-comp-rgb, 169, 207, 166), .42);
+  color: #F7FBF8;
+}
+
+.bh-comp-ico {
+  width: 16px;
+  height: 16px;
+}
+
+.bh-comp-panah {
+  width: 13px;
+  height: 13px;
+}
+
+/* Gelembung Sapaan Hidup */
+.bh-comp-bubble {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 12px 9px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .10);
+  background: rgba(255, 255, 255, .055);
+  color: #F3F6FA;
+  text-align: left;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.bh-comp-bubble:hover {
+  background: rgba(255, 255, 255, .085);
+  border-color: rgba(var(--bh-comp-rgb, 169, 207, 166), .36);
+}
+
+.bh-comp-quote-txt {
+  font-size: 13px;
+  line-height: 1.48;
+  color: rgba(255, 255, 255, .92);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.bh-comp-bubble-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, .58);
+}
+
+.bh-comp-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bh-comp-ak, #A9CFA6);
+  box-shadow: 0 0 8px rgba(var(--bh-comp-rgb, 169, 207, 166), .85);
+  flex-shrink: 0;
+}
+
+.bh-comp-bubble-go {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 650;
+  color: var(--bh-comp-ak, #A9CFA6);
+}
+
+/* Strip Chip Aksi Cepat Kontekstual */
+.bh-comp-chips {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 1px;
+}
+.bh-comp-chips::-webkit-scrollbar { display: none; }
+
+.bh-comp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, .06);
+  color: rgba(255, 255, 255, .88);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 110ms ease, border-color 150ms ease, background 150ms ease;
+}
+
+.bh-comp-chip:hover {
+  border-color: rgba(var(--bh-comp-rgb, 169, 207, 166), .48);
+  background: rgba(var(--bh-comp-rgb, 169, 207, 166), .14);
+}
+
+.bh-comp-chip:active {
+  transform: scale(.96);
+}
+
+.bh-comp-chip-ico {
+  font-size: 11px;
+  color: var(--bh-comp-ak, #A9CFA6);
+}
+
+/* Kotak Input Tanya Kilat */
+.bh-comp-form {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 4px 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(0, 0, 0, .24);
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.bh-comp-form:focus-within {
+  border-color: rgba(var(--bh-comp-rgb, 169, 207, 166), .65);
+  background: rgba(0, 0, 0, .34);
+}
+
+.bh-comp-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: #F6F8FB;
+  font-size: 12.5px;
+  outline: none;
+  padding: 5px 0;
+}
+
+.bh-comp-input::placeholder {
+  color: rgba(255, 255, 255, .48);
+}
+
+.bh-comp-send {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--bh-comp-ak, #A9CFA6);
+  color: #0D1411;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 110ms ease, opacity 140ms ease;
+}
+
+.bh-comp-send:active {
+  transform: scale(.92);
+}
+
+.bh-comp-send .bh-comp-ico {
+  width: 15px;
+  height: 15px;
+}
+
+/* Adaptasi Gaya Kartu Beranda */
+.bh-surf-garis .bh-sahabat {
+  background: rgba(10, 14, 22, .48);
+  border-color: rgba(var(--bh-comp-rgb, 169, 207, 166), .42);
+}
+.bh-surf-bening .bh-sahabat .bh-comp-bubble {
+  background: rgba(255, 255, 255, .04);
+}
+
 
 
 
