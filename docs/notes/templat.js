@@ -22,14 +22,14 @@
    otomatis; nama lain ({proyek}, …) meminta isian sebelum catatan
    dibuat (lihat templat-var.js). Templat tanpa isian langsung dibuat. */
 
-import { state } from '../core/store.js?v=20261214140758';
-import { makeNote, htmlToBlocks, blocksToDom } from './note-model.js?v=20261214140758';
-import { go } from '../core/router.js?v=20261214140758';
-import { esc } from '../core/dom.js?v=20261214140758';
-import { toast } from '../core/toast.js?v=20261214140758';
-import { t as tr, LOKALE, bahasaSekarang } from '../core/i18n.js?v=20261214140758';
-import { judulJurnalHari } from './harian.js?v=20261214140758';
-import { isianDiperlukan, gantiVariabel } from './templat-var.js?v=20261214140758';
+import { state } from '../core/store.js?v=20261214141823';
+import { makeNote, htmlToBlocks, blocksToDom } from './note-model.js?v=20261214141823';
+import { go } from '../core/router.js?v=20261214141823';
+import { esc } from '../core/dom.js?v=20261214141823';
+import { toast } from '../core/toast.js?v=20261214141823';
+import { t as tr, LOKALE, bahasaSekarang } from '../core/i18n.js?v=20261214141823';
+import { judulJurnalHari } from './harian.js?v=20261214141823';
+import { isianDiperlukan, gantiVariabel } from './templat-var.js?v=20261214141823';
 
 const KUNCI = 'hara.v1.tpl';
 

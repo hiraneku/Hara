@@ -22,12 +22,12 @@
      penyimpanan atau riwayat kedua.
 */
 
-import { docEl, sel, curBlock, caretEnd, nearestEditable } from './caret.js?v=20261214140758';
-import { sisipGambar } from './image.js?v=20261214140758';
-import { bersihkanHtmlBlok } from '../html-aman.js?v=20261214140758';
+import { docEl, sel, curBlock, caretEnd, nearestEditable } from './caret.js?v=20261214141823';
+import { sisipGambar } from './image.js?v=20261214141823';
+import { bersihkanHtmlBlok } from '../html-aman.js?v=20261214141823';
 import { barisMekanik, teksKeBaris, bagiIndent, polaBaris, padUntuk,
   tautkanTeks, tautanAman, hrefDari, htmlTautan }
-  from './tempel-mekanik.js?v=20261214140758';
+  from './tempel-mekanik.js?v=20261214141823';
 
 /* Tag inline yang boleh bertahan — sama persis dengan yang dikenal marks.js.
    Selain ini, isinya dipertahankan tapi bungkusnya dibuang. */

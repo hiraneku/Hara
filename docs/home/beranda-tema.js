@@ -28,7 +28,7 @@ export const PALET_LATAR_BERANDA = [
 ];
 
 export const URUTAN_WIDGET_BAWAAN = Object.freeze([
-  'spotlight', 'sahabat', 'fokus', 'musik', 'agenda', 'bento', 'lanjut', 'coretan', 'habit', 'kilas', 'alat',
+  'spotlight', 'sahabat', 'fokus', 'musik', 'agenda', 'bento', 'lanjut', 'kenangan', 'coretan', 'habit', 'kilas', 'alat',
 ]);
 
 export const DAFTAR_WIDGET_BERANDA = Object.freeze([
@@ -39,6 +39,7 @@ export const DAFTAR_WIDGET_BERANDA = Object.freeze([
   { id: 'agenda',    nama: 'Agenda Ringkas',               ket: 'Jadwal & tenggat tugas hari ini',              bawaan: true },
   { id: 'bento',     nama: 'Grid Bento (Fokus & Progres)', ket: 'Pomodoro Ring, Mood 7 hari & Hitung Mundur',   bawaan: true },
   { id: 'lanjut',    nama: 'Lanjutkan & Studio Kreatif',   ket: 'Catatan terbaru, karya Piksel/Foto & Renamer', bawaan: true },
+  { id: 'kenangan',  nama: 'Papan Kenangan (Pinboard)',    ket: 'Polaroid & Film 35mm dari Foto & Studio Piksel', bawaan: true },
   { id: 'coretan',   nama: 'Coretan Cepat',                ket: 'Scratchpad kilat + 1-ketuk jadi Catatan',      bawaan: false },
   { id: 'habit',     nama: 'Kebiasaan Harian (Habit)',     ket: 'Lingkaran kebiasaan harian & pelacak streak',  bawaan: false },
   { id: 'kilas',     nama: 'Kilas Balik Catatan',          ket: 'Temukan ulang kutipan dari arsip catatanmu',   bawaan: false },
@@ -206,7 +207,7 @@ export const TEMA_AWAL = Object.freeze({
     lanjut: true,      // tampilkan Strip Lanjutkan Terakhir & Studio Kreatif
   },
   widget: {
-    urutan: ['spotlight', 'sahabat', 'fokus', 'musik', 'agenda', 'bento', 'lanjut', 'coretan', 'habit', 'kilas', 'alat'],
+    urutan: ['spotlight', 'sahabat', 'fokus', 'musik', 'agenda', 'bento', 'lanjut', 'kenangan', 'coretan', 'habit', 'kilas', 'alat'],
     tampil: {
       spotlight: true,
       sahabat: true,
@@ -215,6 +216,7 @@ export const TEMA_AWAL = Object.freeze({
       agenda: true,
       bento: true,
       lanjut: true,
+      kenangan: true,
       coretan: false,
       habit: false,
       kilas: false,
@@ -278,6 +280,7 @@ export function normalisasiTemaBeranda(raw = {}) {
     agenda:    cekTampil('agenda', undefined, true),
     bento:     cekTampil('bento', c.bento, true),
     lanjut:    cekTampil('lanjut', c.lanjut, true),
+    kenangan:  cekTampil('kenangan', undefined, true),
     coretan:   cekTampil('coretan', undefined, false),
     habit:     cekTampil('habit', undefined, false),
     kilas:     cekTampil('kilas', undefined, false),

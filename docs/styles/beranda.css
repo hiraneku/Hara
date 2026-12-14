@@ -5242,6 +5242,463 @@ button.bh-jam:active { transform: scale(.97); }
   }
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   PAKET 5.3 — WIDGET "PAPAN KENANGAN" (PHOTO & PIXEL PINBOARD)
+   Prefiks terisolasi .bh-pb-* · Polaroid & Film 35mm · Pixel-perfect · 60fps
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.bh-pinboard {
+  padding: 14px 15px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  contain: layout style;
+}
+
+.bh-pb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bh-pb-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  color: #F4F5F0;
+}
+
+.bh-pb-hico {
+  width: 16px;
+  height: 16px;
+  color: var(--bh-aksen, #A9CFA6);
+  flex-shrink: 0;
+}
+
+.bh-pb-cnt {
+  padding: 1px 6.5px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: rgba(255, 255, 255, .10);
+  color: rgba(244, 245, 240, .82);
+}
+
+.bh-pb-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.bh-pb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(255, 255, 255, .06);
+  color: rgba(244, 245, 240, .88);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 110ms ease, background 140ms ease;
+}
+
+.bh-pb-btn.pri {
+  border-color: transparent;
+  background: var(--bh-aksen, #A9CFA6);
+  color: #0D1411;
+}
+
+.bh-pb-btn.danger {
+  border-color: rgba(244, 114, 128, .35);
+  background: rgba(244, 114, 128, .14);
+  color: #FCA5AE;
+}
+
+.bh-pb-btn:active { transform: scale(.93); }
+.bh-pb-bico { width: 12.5px; height: 12.5px; flex-shrink: 0; }
+.bh-pb-ico { width: 16px; height: 16px; flex-shrink: 0; }
+
+/* Rail Carousel Horizontal */
+.bh-pb-rail {
+  display: flex;
+  gap: 11px;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 5px 2px 6px;
+  margin: 0 -2px;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.bh-pb-rail::-webkit-scrollbar { display: none; }
+
+.bh-pb-rail.gaya-film {
+  gap: 4px;
+  padding: 2px;
+  border-radius: 12px;
+  background: #0B0C11;
+  border: 1px solid rgba(255, 255, 255, .10);
+}
+
+/* Kartu Polaroid Hangat */
+.bh-pb-card {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 160ms ease;
+}
+
+.bh-pb-card.is-polaroid {
+  width: 116px;
+  padding: 6px 6px 9px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, .42);
+  background: linear-gradient(180deg, #F8F5EE 0%, #EDE7DA 100%);
+  color: #1F2220;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .28);
+  transform: rotate(var(--pb-rot, 0deg));
+}
+
+.bh-pb-card.is-polaroid:hover {
+  transform: rotate(0deg) translateY(-2px);
+}
+.bh-pb-card.is-polaroid:active {
+  transform: scale(.96);
+}
+
+.bh-pb-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #141820;
+  display: grid;
+  place-items: center;
+}
+
+.bh-pb-media.is-pix {
+  background-color: #151924;
+  background-image:
+    linear-gradient(45deg, rgba(255, 255, 255, .05) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(255, 255, 255, .05) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, .05) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, .05) 75%);
+  background-size: 12px 12px;
+  background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+}
+
+.bh-pb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.bh-pb-img.is-pix,
+.bh-pb-lb-img.is-pix {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  object-fit: contain;
+  padding: 6px;
+}
+
+.bh-pb-ph {
+  color: rgba(255, 255, 255, .38);
+  display: grid;
+  place-items: center;
+}
+
+.bh-pb-chip {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 1.5px 5.5px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  background: rgba(10, 13, 20, .72);
+  color: #F4F5F0;
+}
+
+.bh-pb-pcap {
+  padding-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.bh-pb-pcap .bh-pb-jdl {
+  font-size: 11px;
+  font-weight: 700;
+  color: #202421;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bh-pb-pcap small {
+  font-size: 9.5px;
+  color: #676B65;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Kartu Film Strip 35mm */
+.bh-pb-card.is-film {
+  width: 126px;
+  padding: 5px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: #12141B;
+  color: #F4F5F0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.bh-pb-card.is-film:active { transform: scale(.97); }
+.bh-pb-card.is-film .bh-pb-media {
+  aspect-ratio: 4 / 3;
+  border-radius: 2px;
+}
+
+.bh-pb-perf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 8.5px;
+  letter-spacing: .06em;
+  color: #E7B973;
+}
+
+.bh-pb-perf > i {
+  width: 8px;
+  height: 5px;
+  border-radius: 1.5px;
+  background: rgba(255, 255, 255, .20);
+  display: block;
+}
+
+.bh-pb-fcap {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 5px;
+}
+
+.bh-pb-fcap .bh-pb-jdl {
+  font-size: 10.8px;
+  font-weight: 600;
+  color: #F4F5F0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bh-pb-fcap small {
+  font-size: 9px;
+  color: rgba(244, 245, 240, .54);
+  flex-shrink: 0;
+}
+
+/* Kondisi Kosong — 3 Bingkai Ajakan Ringkas */
+.bh-pb-empty {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.bh-pb-ecard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 11px 6px;
+  border-radius: 12px;
+  border: 1px dashed rgba(255, 255, 255, .15);
+  background: rgba(255, 255, 255, .03);
+  color: #F4F5F0;
+  text-align: center;
+  cursor: pointer;
+  transition: background 140ms ease, transform 110ms ease;
+}
+
+.bh-pb-ecard:active { transform: scale(.96); }
+.bh-pb-ecard:hover { background: rgba(var(--bh-aksen-rgb, 169, 207, 166), .10); }
+
+.bh-pb-eorb {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(var(--bh-aksen-rgb, 169, 207, 166), .18);
+  color: var(--bh-aksen, #A9CFA6);
+  display: grid;
+  place-items: center;
+}
+
+.bh-pb-ecard b {
+  font-size: 11.2px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.bh-pb-ecard small {
+  font-size: 9.5px;
+  color: rgba(244, 245, 240, .58);
+  line-height: 1.25;
+}
+
+/* Mini Glass Lightbox */
+.bh-pb-lb {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+
+.bh-pb-lb-bg {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 7, 12, .78);
+  backdrop-filter: blur(8px);
+}
+
+.bh-pb-lb-box {
+  position: relative;
+  z-index: 1;
+  width: min(92vw, 390px);
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(16, 20, 30, .94);
+  color: #F4F5F0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, .56);
+}
+
+.bh-pb-lb-x {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(10, 12, 18, .72);
+  color: #F4F5F0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.bh-pb-lb-stage {
+  width: 100%;
+  max-height: 58vh;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0D1017;
+  display: grid;
+  place-items: center;
+}
+
+.bh-pb-lb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.bh-pb-lb-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bh-pb-lb-inp {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(0, 0, 0, .28);
+  color: #F6F8FB;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.bh-pb-lb-inp:focus {
+  border-color: var(--bh-aksen, #A9CFA6);
+}
+
+.bh-pb-lb-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.bh-pb-lb-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bh-pb-lb-meta b {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bh-pb-lb-meta small {
+  font-size: 11px;
+  color: rgba(244, 245, 240, .62);
+}
+
+/* Adaptasi Gaya Kartu & Mode Gerak Hemat */
+.bh-surf-garis .bh-pinboard {
+  background: rgba(10, 14, 22, .48);
+  border-color: rgba(var(--bh-aksen-rgb, 169, 207, 166), .36);
+}
+.bh-gerak-hemat .bh-pb-card.is-polaroid {
+  transform: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bh-pb-card.is-polaroid {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
 
 
 

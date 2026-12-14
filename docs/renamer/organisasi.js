@@ -4,7 +4,7 @@
  * 100% murni (zero-DOM), aman terhadap karakter khusus & path traversal.
  */
 
-import { ILLEGAL_CHARS_REGEX } from './model.js?v=20261214140758';
+import { ILLEGAL_CHARS_REGEX } from './model.js?v=20261214141823';
 
 const RESERVED_FOLDER = new Set([
   'con', 'prn', 'aux', 'nul',

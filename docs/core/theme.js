@@ -3,7 +3,7 @@
    - Setelah pengguna mengganti lewat tombol, pilihan disimpan dan
      mengikuti sistem dimatikan sampai ia menghapus pilihannya. */
 
-import { t as tr } from './i18n.js?v=20261214140758';
+import { t as tr } from './i18n.js?v=20261214141823';
 
 const KEY = 'hara.tema.v1';
 const KEY_AK = 'hara.ak.v1';

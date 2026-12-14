@@ -50,6 +50,8 @@ Catatan induk untuk 4 paket peningkatan Beranda setelah rampungnya Fondasi Beran
   - Tepat 3 prioritas utama harian (`#1`, `#2`, `#3`) dengan edit inline langsung di kartu, centang 1-ketuk, progress bar halus & badge perayaan saat semua fokus tuntas.
   - **Smart *Carry-Over* lintas hari**: deteksi fokus belum tuntas dari hari sebelumnya & tombol 1-ketuk *Bawa ke Hari Ini* (atau *Abaikan*).
   - **Tarik 1-ketuk dari Tugas Catatan Hara** (menghormati catatan terkunci & sampah) dengan sinkronisasi centang **2-arah** ke blok `todo` asli + tombol sinergi ke Asisten Hara & 7 titik ritme fokus + streak.
-- [ ] **5.3 "Papan Kenangan" (*Photo & Pixel Pinboard*)**: kartu Polaroid/Film Strip mini dari karya Studio Piksel & Studio Foto.
+- [x] **5.3 "Papan Kenangan" (*Photo & Pixel Pinboard*)** (`docs/home/beranda-kenangan.js`, `docs/home/beranda-tema.js`, `docs/home/beranda.js`, `docs/styles/beranda.css`):
+  - Galeri **Polaroid** hangat (dengan sudut artistik halus) & **Film Strip 35mm** sinematik (perforasi + nomor frame `01A`), 1-ketuk tukar gaya.
+  - Menggabungkan otomatis **Pin Foto Pribadi** (kompresi ringan + IndexedDB offline, edit caption, hapus), **Karya Studio Piksel** (*pixel-perfect* `image-rendering: pixelated`), & **Karya Studio Foto**, lengkap dengan **Mini Glass Lightbox** & tombol 1-ketuk *Buka di Studio*.
 - [ ] **5.4 Ringkasan Harian Adaptif (*Morning Briefing* & *Evening Wrap-Up*)**: briefing pagi & rekap malam 1-ketuk simpan ke Jurnal Catatan.
 - [ ] **5.5 Poles Visual & Kustomisasi Lanjut**: Jam Analog & Flip Clock, 3 tema kurasi baru, *Liquid Glass Rim*, & ekspor/impor setup tema `.hara-home.json`.
