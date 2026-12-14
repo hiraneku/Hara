@@ -1,36 +1,36 @@
 /* Delegasi interaksi daftar catatan, pencarian, templat (lazy), sampah,
    dan layar Tugas / Kalender. Diekstrak dari docs/notes/index.js (Gelombang 2). */
 
-import { cur, go } from '../core/router.js?v=20261214155602';
-import { toast } from '../core/toast.js?v=20261214155602';
-import { t as tr } from '../core/i18n.js?v=20261214155602';
-import { pasangMuatLebih, tambahBatasDaftar, setKueriDaftar, renderIsiDaftarNotes, toggleTodoDaftar } from './views/list.js?v=20261214155602';
-import { pasangDaftarVirtual } from './daftar-virtual.js?v=20261214155602';
-import { renderHasilCari, daftarTagHtml, setSaringTag, setKueriCari, toggleOperatorKueri } from './views/misc.js?v=20261214155602';
+import { cur, go } from '../core/router.js?v=20261214160244';
+import { toast } from '../core/toast.js?v=20261214160244';
+import { t as tr } from '../core/i18n.js?v=20261214160244';
+import { pasangMuatLebih, tambahBatasDaftar, setKueriDaftar, renderIsiDaftarNotes, toggleTodoDaftar } from './views/list.js?v=20261214160244';
+import { pasangDaftarVirtual } from './daftar-virtual.js?v=20261214160244';
+import { renderHasilCari, daftarTagHtml, setSaringTag, setKueriCari, toggleOperatorKueri } from './views/misc.js?v=20261214160244';
 import {
-  tundaTodo, geserKalender, unduhIcs, imporIcs, toggleTodoDariDaftar,
+  tundaTodo, geserKalender, unduhIcs, imporIcs, bukaPratinjauImporIcs, bukaDialogEksporIcs, toggleTodoDariDaftar,
   ubahLapisanKalender, ubahTampilanKalender, cariKalender, pilihBulanKalender, pilihTanggalTahun,
   bukaEditAcara, hapusAcaraKalender, simpanAcaraKalender, pindahAcaraKalender, isiPratinjauAcaraCepat,
   simpanBlokJadwal, hapusBlokJadwal, kecualikanKejadianKalender, terapkanTemplatAcara,
-} from './views/tugas.js?v=20261214155602';
-import { togglePengingatKalender, setPengingatDariKontrol, tanganiAksiBanner } from './kalender-pengingat.js?v=20261214155602';
-import { openPop, closeAll } from './menus/pop.js?v=20261214155602';
-import { pasangThumbDaftar } from './editor/image.js?v=20261214155602';
-import { pulihkanSampah, hapusPermanen, openNote, sematDariList, hapusNoteDariList, arsipNoteId } from './model.js?v=20261214155602';
-import { setUrut, menuUrut, namaUrut } from './urut.js?v=20261214155602';
-import { bukaJurnalHari, bukaJurnalTanggal, navigasiJurnal } from './harian.js?v=20261214155602';
+} from './views/tugas.js?v=20261214160244';
+import { togglePengingatKalender, setPengingatDariKontrol, tanganiAksiBanner } from './kalender-pengingat.js?v=20261214160244';
+import { openPop, closeAll } from './menus/pop.js?v=20261214160244';
+import { pasangThumbDaftar } from './editor/image.js?v=20261214160244';
+import { pulihkanSampah, hapusPermanen, openNote, sematDariList, hapusNoteDariList, arsipNoteId } from './model.js?v=20261214160244';
+import { setUrut, menuUrut, namaUrut } from './urut.js?v=20261214160244';
+import { bukaJurnalHari, bukaJurnalTanggal, navigasiJurnal } from './harian.js?v=20261214160244';
 import {
   setRuangAktif, ruangAktif, tambahRuang, hapusRuang, toggleModeTampilDaftar,
   pohonRuang, ubahNamaRuang, ubahIndukRuang,
-} from './ruang.js?v=20261214155602';
-import { gantiNamaTagMassal, gabungTagMassal, hapusTagMassal } from './tags.js?v=20261214155602';
-import { inputSheet, konfirmasiSheet } from './sheet.js?v=20261214155602';
-import { esc } from '../core/dom.js?v=20261214155602';
-import { setTag, stt } from './views/data.js?v=20261214155602';
-import { simpanRiwayat, hapusRiwayat } from './cari.js?v=20261214155602';
-import { lompatKe } from './lompat-tautan.js?v=20261214155602';
-import { muatFiturLanjutan, muatStatistik, muatTemplat, muatTanyaVault, muatInboxCerdas, muatKanvasSpasial } from './lazy-loader.js?v=20261214155602';
-import { bacaGulir, aturGulir } from '../core/scroll.js?v=20261214155602';
+} from './ruang.js?v=20261214160244';
+import { gantiNamaTagMassal, gabungTagMassal, hapusTagMassal } from './tags.js?v=20261214160244';
+import { inputSheet, konfirmasiSheet } from './sheet.js?v=20261214160244';
+import { esc } from '../core/dom.js?v=20261214160244';
+import { setTag, stt } from './views/data.js?v=20261214160244';
+import { simpanRiwayat, hapusRiwayat } from './cari.js?v=20261214160244';
+import { lompatKe } from './lompat-tautan.js?v=20261214160244';
+import { muatFiturLanjutan, muatStatistik, muatTemplat, muatTanyaVault, muatInboxCerdas, muatKanvasSpasial } from './lazy-loader.js?v=20261214160244';
+import { bacaGulir, aturGulir } from '../core/scroll.js?v=20261214160244';
 
 let tambatTpl = null;
 let timerYakin = null;
@@ -466,6 +466,7 @@ export function bindDaftarDanKalender() {
     if (hapusBlok) { hapusBlokJadwal(hapusBlok.dataset.kalBlokHapus); return; }
     if (e.target.closest('[data-kal-batal-edit]')) { bukaEditAcara(''); return; }
     if (e.target.closest('[data-ics-unduh]')) { unduhIcs(); return; }
+    if (e.target.closest('[data-ics-selektif]')) { bukaDialogEksporIcs(); return; }
   });
 
   /* drag-and-drop acara kalender */
@@ -489,7 +490,7 @@ export function bindDaftarDanKalender() {
   document.addEventListener('change', e => {
     if (e.target && e.target.id === 'cari-in') { simpanRiwayat(e.target.value); return; }
     const f = e.target.closest && e.target.closest('[data-ics-impor]');
-    if (f) { imporIcs(f.files && f.files[0]); f.value = ''; return; }
+    if (f) { bukaPratinjauImporIcs(f.files && f.files[0]); f.value = ''; return; }
     if (e.target.closest('[data-kal-notif-menit],[data-kal-notif-seharian],[data-kal-notif-tenang],[data-kal-notif-mulai],[data-kal-notif-selesai],[data-kal-notif-penting]')) {
       setPengingatDariKontrol(e.target);
       return;
@@ -510,6 +511,10 @@ export function bindDaftarDanKalender() {
     if (filter) { ubahTampilanKalender('filter', filter.value); return; }
     const kategori = e.target.closest('[data-kal-kategori]');
     if (kategori) { ubahTampilanKalender('kategori', kategori.value); return; }
+    const prio = e.target.closest('[data-kal-prioritas]');
+    if (prio) { ubahTampilanKalender('prioritas', prio.value); return; }
+    const tagK = e.target.closest('[data-kal-tag]');
+    if (tagK) { ubahTampilanKalender('tag', tagK.value); return; }
     const tanggal = e.target.closest('[data-kal-tanggal]');
     if (tanggal && tanggal.value) geserKalender('pilih', new Date(`${tanggal.value}T12:00:00`).getTime());
   });

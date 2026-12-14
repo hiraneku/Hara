@@ -4,10 +4,10 @@
  * 100% murni (zero-DOM), ringan, dan deterministik.
  */
 
-import { RULE_TYPES } from './model.js?v=20261214155602';
-import { applyRule } from './engine.js?v=20261214155602';
-import { cocokGrupDanKondisi } from './lanjutan.js?v=20261214155602';
-import { formatAngkaPro } from './mesin-pro.js?v=20261214155602';
+import { RULE_TYPES } from './model.js?v=20261214160244';
+import { applyRule } from './engine.js?v=20261214160244';
+import { cocokGrupDanKondisi } from './lanjutan.js?v=20261214160244';
+import { formatAngkaPro } from './mesin-pro.js?v=20261214160244';
 
 /**
  * Menghitung diff karakter-per-karakter antara nama lama dan nama baru

@@ -5,11 +5,11 @@
    3. Bawah (Gambar/GIF, Kartu Estetik vs Menyatu Full-Bleed, ukuran, caption, Pixel Art)
    4. Gaya (Nama panggilan, Transparansi Kartu Kaca, & Warna Aksen Serasi) */
 
-import { t as tr } from '../core/i18n.js?v=20261214155602';
-import { esc } from '../core/dom.js?v=20261214155602';
-import { toast } from '../core/toast.js?v=20261214155602';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261214155602';
-import { namaSekarang, setNama } from './nama.js?v=20261214155602';
+import { t as tr } from '../core/i18n.js?v=20261214160244';
+import { esc } from '../core/dom.js?v=20261214160244';
+import { toast } from '../core/toast.js?v=20261214160244';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261214160244';
+import { namaSekarang, setNama } from './nama.js?v=20261214160244';
 import {
   ambilTemaBeranda, ubahTemaBeranda, pasangMediaKeBeranda, resetSlotBeranda,
   terapkanPresetBeranda, terapkanTemaKurasi, pindahUrutanWidget,
@@ -17,7 +17,7 @@ import {
   eksporSetupTemaBeranda, imporSetupTemaBeranda,
   URUTAN_WIDGET_BAWAAN, DAFTAR_WIDGET_BERANDA, PRESET_GAYA_BERANDA, TEMA_KURASI_BERANDA,
   PALET_AKSEN_BERANDA, PALET_LATAR_BERANDA, warnaAksenAktif, BATAS_UKURAN_MEDIA,
-} from './beranda-tema.js?v=20261214155602';
+} from './beranda-tema.js?v=20261214160244';
 
 const ICO = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>',

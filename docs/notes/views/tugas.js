@@ -5,25 +5,28 @@
    layar ini tidak pernah bisa berbeda dari catatan aslinya. Matriks dan
    kalender hanya membaca; ekspor/impor ICS memakai ics.js. */
 
-import { state, save } from '../../core/store.js?v=20261214155602';
-import { simpanBerkasPerangkat } from '../../core/unduh-berkas.js?v=20261214155602';
-import { kejadianAcaraPadaTanggal, labelWaktuAcara, normalisasiAcara, timestampDariDinding } from '../kalender-acara-murni.js?v=20261214155602';
-import { benturanJadwal, normalisasiBlokJadwal, ringkasanPekan, tafsirAcaraCepat } from '../kalender-produktivitas-murni.js?v=20261214155602';
-import { esc } from '../../core/dom.js?v=20261214155602';
-import { tugasMendatang, tenggatHariIni, tenggatTodo, sisaWaktu, chipTenggat, jadwalUlang, ulangSetelahCentang, uraiTugas } from '../pengingat.js?v=20261214155602';
-import { kuadranTugas, jatuhPada } from '../kalender.js?v=20261214155602';
-import { bangunIcs, uraiIcs, barisTodoDariAcara } from '../ics.js?v=20261214155602';
-import { rowFor } from './row.js?v=20261214155602';
-import { terlihat } from '../kunci.js?v=20261214155602';
-import { t as tr, bahasaSekarang } from '../../core/i18n.js?v=20261214155602';
-import { hariBerjurnal } from '../jurnal-tanggal.js?v=20261214155602';
-import { toast } from '../../core/toast.js?v=20261214155602';
-import { htmlPengaturanPengingat } from '../kalender-pengingat.js?v=20261214155602';
-import { touch, makeNote } from '../note-model.js?v=20261214155602';
-import { go, cur } from '../../core/router.js?v=20261214155602';
-import { flush } from '../../core/autosave.js?v=20261214155602';
-import { openNote } from '../model.js?v=20261214155602';
-import { konfirmasiSheet } from '../sheet.js?v=20261214155602';
+import { state, save } from '../../core/store.js?v=20261214160244';
+import { simpanBerkasPerangkat } from '../../core/unduh-berkas.js?v=20261214160244';
+import { kejadianAcaraPadaTanggal, labelWaktuAcara, normalisasiAcara, timestampDariDinding } from '../kalender-acara-murni.js?v=20261214160244';
+import { benturanJadwal, normalisasiBlokJadwal, ringkasanPekan, tafsirAcaraCepat } from '../kalender-produktivitas-murni.js?v=20261214160244';
+import { esc } from '../../core/dom.js?v=20261214160244';
+import { tugasMendatang, tenggatHariIni, tenggatTodo, sisaWaktu, chipTenggat, jadwalUlang, ulangSetelahCentang, uraiTugas } from '../pengingat.js?v=20261214160244';
+import { kuadranTugas, jatuhPada } from '../kalender.js?v=20261214160244';
+import {
+  bangunIcs, uraiIcs, barisTodoDariAcara,
+  uraiIcsLanjut, analisisPratinjauIcs, terapkanImporIcs, bangunIcsSelektif,
+} from '../ics.js?v=20261214160244';
+import { rowFor } from './row.js?v=20261214160244';
+import { terlihat } from '../kunci.js?v=20261214160244';
+import { t as tr, bahasaSekarang } from '../../core/i18n.js?v=20261214160244';
+import { hariBerjurnal } from '../jurnal-tanggal.js?v=20261214160244';
+import { toast } from '../../core/toast.js?v=20261214160244';
+import { htmlPengaturanPengingat } from '../kalender-pengingat.js?v=20261214160244';
+import { touch, makeNote } from '../note-model.js?v=20261214160244';
+import { go, cur } from '../../core/router.js?v=20261214160244';
+import { flush } from '../../core/autosave.js?v=20261214160244';
+import { openNote } from '../model.js?v=20261214160244';
+import { konfirmasiSheet } from '../sheet.js?v=20261214160244';
 
 const aktif = () => state.notes.filter(n => !n.archived && !n.deletedAt && terlihat(n));
 const awalHari = ms => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
@@ -45,9 +48,11 @@ let prefKal = bacaPrefKal();
 let kueriKalender = '';
 let filterKalender = 'semua';
 let kategoriKalender = 'semua';
+let prioritasKalender = 'semua';
+let tagKalender = '';
 let acaraEditId = '';
 const LAPISAN_KUNCI = 'hara.kalender.lapisan.v1';
-const lapisanDefault = { tenggat: true, acara: true, jurnal: true, blok: true };
+const lapisanDefault = { tenggat: true, acara: true, impor: true, jurnal: true, blok: true };
 const bacaLapisan = () => {
   try { return { ...lapisanDefault, ...JSON.parse(localStorage.getItem(LAPISAN_KUNCI) || '{}') }; }
   catch { return { ...lapisanDefault }; }
@@ -70,6 +75,8 @@ export function ubahTampilanKalender(kunci, nilai) {
   else if (kunci === 'kepadatan' && ['ringkas','nyaman'].includes(nilai)) prefKal.kepadatan = nilai;
   else if (kunci === 'filter') filterKalender = ['semua','acara','tenggat','blok'].includes(nilai) ? nilai : 'semua';
   else if (kunci === 'kategori') kategoriKalender = ['semua','personal','work','study','other'].includes(nilai) ? nilai : 'semua';
+  else if (kunci === 'prioritas') prioritasKalender = ['semua','3','2','1'].includes(String(nilai)) ? String(nilai) : 'semua';
+  else if (kunci === 'tag') tagKalender = String(nilai || '').trim().replace(/^#/, '').slice(0, 32);
   else return;
   try { localStorage.setItem(PREF_KALENDER_KUNCI, JSON.stringify(prefKal)); } catch { /* pengaturan sesi tetap berlaku */ }
   if (cur === 'task') go('task');
@@ -482,17 +489,42 @@ const jurnalPeta = (mulai, jumlah, tahunCache = new Map()) => {
   return hasil;
 };
 const catatanTenggatHari = (ms, daftarTenggat) => lapisan.tenggat && ['semua','tenggat'].includes(filterKalender)
-  ? daftarTenggat.filter(x => jatuhPada(x, ms) && cocokCari(teksTugas(x))) : [];
-const acaraHariTampil = (ms, acara) => lapisan.acara && ['semua','acara'].includes(filterKalender)
+  ? daftarTenggat.filter(x => {
+      if (!jatuhPada(x, ms) || !cocokCari(teksTugas(x))) return false;
+      if (prioritasKalender !== 'semua' && String(x.prioritas || 0) !== prioritasKalender) return false;
+      if (tagKalender) {
+        const tagNota = (x.n?.tags || []).map(t => String(t).toLowerCase());
+        const cari = tagKalender.toLowerCase();
+        if (!tagNota.includes(cari) && !teksTugas(x).includes(`#${cari}`)) return false;
+      }
+      return true;
+    }) : [];
+const acaraHariTampil = (ms, acara) => (lapisan.acara || lapisan.impor) && ['semua','acara'].includes(filterKalender)
   ? acara.flatMap(a => kejadianAcaraPadaTanggal(a, isoHari(ms)))
-    .filter(a => cocokKategori(a) && cocokCari(a.judul)) : [];
+    .filter(a => {
+      const isImpor = !!a.sumberIcs;
+      if (isImpor && !lapisan.impor) return false;
+      if (!isImpor && !lapisan.acara) return false;
+      if (!cocokKategori(a) || !cocokCari(a.judul)) return false;
+      if (prioritasKalender !== 'semua') {
+        const pri = a.prioritas || (a.penting ? 3 : 0);
+        if (String(pri) !== prioritasKalender) return false;
+      }
+      if (tagKalender) {
+        const tags = (a.tag || []).map(t => String(t).toLowerCase());
+        if (!tags.includes(tagKalender.toLowerCase())) return false;
+      }
+      return true;
+    }) : [];
 const kontrolLapisanHtml = () => `<div class="kal-lapisan" role="group" aria-label="${tr('Tampilkan lapisan kalender')}">
-  ${[['tenggat','Tenggat & pengingat'],['acara','Acara'],['blok','Blok jadwal'],['jurnal','Jurnal']].map(([k,l]) => `<label class="kal-layer"><input type="checkbox" data-kal-lapisan="${k}" ${lapisan[k] ? 'checked' : ''}><span class="kal-layer-dot kal-layer-${k}"></span>${tr(l)}</label>`).join('')}
+  ${[['tenggat','Tenggat & pengingat'],['acara','Acara'],['impor','Kalender impor'],['blok','Blok jadwal'],['jurnal','Jurnal']].map(([k,l]) => `<label class="kal-layer"><input type="checkbox" data-kal-lapisan="${k}" ${lapisan[k] ? 'checked' : ''}><span class="kal-layer-dot kal-layer-${k}"></span>${tr(l)}</label>`).join('')}
 </div>`;
-const kontrolCariHtml = () => `<details class="kal-filter-detail" ${kueriKalender||filterKalender!=='semua'||kategoriKalender!=='semua'?'open':''}><summary>${tr('Cari & filter')}</summary><form class="kal-cari" data-kal-cari-form role="search">
+const kontrolCariHtml = () => `<details class="kal-filter-detail" ${kueriKalender||filterKalender!=='semua'||kategoriKalender!=='semua'||prioritasKalender!=='semua'||tagKalender?'open':''}><summary>${tr('Cari & filter')}</summary><form class="kal-cari" data-kal-cari-form role="search">
   <label class="kal-cari-input"><span aria-hidden="true">⌕</span><input type="search" name="q" value="${esc(kueriKalender)}" placeholder="${tr('Cari acara atau tugas')}" aria-label="${tr('Cari acara atau tugas')}"></label>
   <select data-kal-filter aria-label="${tr('Filter jenis agenda')}">${[['semua','Semua'],['acara','Acara'],['tenggat','Tenggat'],['blok','Blok jadwal']].map(([v,l])=>`<option value="${v}" ${filterKalender===v?'selected':''}>${tr(l)}</option>`).join('')}</select>
   <select data-kal-kategori aria-label="${tr('Kategori acara')}">${[['semua','Semua kategori'],['personal','Pribadi'],['work','Kerja'],['study','Belajar'],['other','Lainnya']].map(([v,l])=>`<option value="${v}" ${kategoriKalender===v?'selected':''}>${tr(l)}</option>`).join('')}</select>
+  <select data-kal-prioritas aria-label="${tr('Filter prioritas')}">${[['semua','Semua prioritas'],['3','Prioritas tinggi (!!!)'],['2','Prioritas sedang (!!)'],['1','Prioritas rendah (!)']].map(([v,l])=>`<option value="${v}" ${prioritasKalender===v?'selected':''}>${tr(l)}</option>`).join('')}</select>
+  <input type="text" data-kal-tag value="${esc(tagKalender)}" placeholder="${tr('Filter tag (#kerja)')}" aria-label="${tr('Filter tag')}" maxlength="32">
   <button type="submit" class="kal-cari-tombol">${tr('Cari')}</button>
 </form></details>`;
 const kontrolPreferensiHtml = () => `<details class="kal-prefs"><summary>${tr('Tampilan kalender')}</summary><div class="kal-prefs-isi">
@@ -639,7 +671,7 @@ export function tampilkanKalenderTanggal(ms) {
   setTimeout(() => { const el=document.getElementById('kal-bagian');if(el?.scrollIntoView){try{el.scrollIntoView({block:'start',behavior:'smooth'});}catch{el.scrollIntoView();}} }, 0);
 }
 
-/* ── K8 · ekspor & impor .ics ── */
+/* ── K8 · ekspor & impor .ics (termasuk Tahap 6 pratinjau anti-duplikat & ekspor selektif) ── */
 export function unduhIcs() {
   const teks = bangunIcs(aktif());
   if (!teks.includes('BEGIN:VEVENT')) return toast(tr('Belum ada tenggat untuk diekspor'));
@@ -647,7 +679,7 @@ export function unduhIcs() {
   toast(tr('Kalender diunduh'));
 }
 
-/* Acara dari berkas .ics → satu catatan baru berisi to-do. */
+/* Acara dari berkas .ics → satu catatan baru berisi to-do (tetap dipertahankan untuk kompatibilitas). */
 export async function imporIcs(berkas) {
   if (!berkas) return;
   const acara = uraiIcs(await berkas.text());
@@ -664,9 +696,185 @@ export async function imporIcs(berkas) {
   openNote(n.id);
 }
 
+/**
+ * Tahap 6 — Pratinjau impor .ics sebelum mengubah data (lapisan terpisah + anti-duplikat).
+ */
+export async function bukaPratinjauImporIcs(berkas) {
+  if (!berkas) return;
+  const teks = typeof berkas === 'string' ? berkas : await berkas.text();
+  const hasilUrai = uraiIcsLanjut(teks, { zonaBawaan: zonaLokal(), sumberIcs: 'impor' });
+  const pratinjau = analisisPratinjauIcs(hasilUrai, state.acaraKalender || []);
+  if (!pratinjau.totalTerbaca && !pratinjau.takDidukung.length) {
+    return toast(tr('Tidak ada acara di berkas .ics'));
+  }
+
+  document.getElementById('kal-ics-modal')?.remove();
+  const bg = document.createElement('div');
+  bg.id = 'kal-ics-modal';
+  bg.className = 'kal-ics-bg';
+  bg.setAttribute('role', 'dialog');
+  bg.setAttribute('aria-modal', 'true');
+  bg.setAttribute('aria-label', tr('Pratinjau Impor Kalender (.ics)'));
+  const namaSumber = pratinjau.namaKalender || (berkas?.name ? String(berkas.name).replace(/\.ics$/i, '') : tr('Impor kalender'));
+
+  bg.innerHTML = `<div class="kal-ics-card">
+    <div class="kal-ics-head">
+      <h3>${esc(tr('Pratinjau Impor Kalender (.ics)'))}</h3>
+      <button type="button" class="kal-ics-x" data-kics="tutup" aria-label="${esc(tr('Tutup'))}">✕</button>
+    </div>
+    <div class="kal-ics-stats">
+      <div class="kal-ics-stat"><b>${pratinjau.baru.length}</b><span>${esc(tr('Acara baru'))}</span></div>
+      <div class="kal-ics-stat"><b>${pratinjau.duplikat.length}</b><span>${esc(tr('Kemungkinan duplikat'))}</span></div>
+      <div class="kal-ics-stat"><b>${pratinjau.takDidukung.length}</b><span>${esc(tr('Tidak didukung'))}</span></div>
+    </div>
+    <div class="kal-ics-fields">
+      <label>${esc(tr('Nama lapisan kalender'))}
+        <input type="text" id="kics-sumber" maxlength="60" value="${esc(namaSumber)}">
+      </label>
+      <label>${esc(tr('Kategori tujuan'))}
+        <select id="kics-kat">
+          ${[['other','Lainnya'],['personal','Pribadi'],['work','Kerja'],['study','Belajar']].map(([v,l]) => `<option value="${v}">${esc(tr(l))}</option>`).join('')}
+        </select>
+      </label>
+      ${pratinjau.duplikat.length ? `<label>${esc(tr('Penanganan duplikat'))}
+        <select id="kics-dup">
+          <option value="lewati">${esc(tr('Lewati duplikat (aman, tidak menimpa)'))}</option>
+          <option value="perbarui">${esc(tr('Perbarui acara yang cocok'))}</option>
+        </select>
+      </label>` : ''}
+    </div>
+    ${pratinjau.baru.length ? `<div class="kal-ics-preview">
+      <b>${esc(tr('Contoh acara yang akan masuk:'))}</b>
+      <ul>${pratinjau.baru.slice(0, 5).map(a => `<li>${esc(a.judul)} <small>(${esc(a.sepanjangHari ? a.tanggalMulai : new Date(a.mulai).toLocaleDateString(localeKalender()))}${a.pengulangan ? ` · ${esc(tr('Berulang'))}` : ''})</small></li>`).join('')}</ul>
+    </div>` : ''}
+    ${(pratinjau.takDidukung.length || pratinjau.peringatan.length) ? `<div class="kal-ics-warn">
+      <b>${esc(tr('Catatan impor:'))}</b>
+      <ul>
+        ${pratinjau.takDidukung.slice(0, 4).map(x => `<li>${esc(x.judul)}: ${esc(x.alasan)}</li>`).join('')}
+        ${pratinjau.peringatan.slice(0, 4).map(x => `<li>${esc(x.judul)}: ${esc(x.pesan)}</li>`).join('')}
+      </ul>
+    </div>` : ''}
+    <p class="kal-ics-priv">${esc(tr('Semua data tetap tersimpan lokal di perangkatmu. Tidak ada unggahan ke server luar.'))}</p>
+    <div class="kal-ics-acts">
+      <button type="button" class="btn btn-pri" data-kics="terapkan">${esc(tr('Impor ke Lapisan Kalender'))}</button>
+      <button type="button" class="btn" data-kics="todo">${esc(tr('Jadikan Catatan To-do'))}</button>
+      <button type="button" class="btn" data-kics="tutup">${esc(tr('Batal'))}</button>
+    </div>
+  </div>`;
+
+  bg.addEventListener('click', e => {
+    if (e.target === bg) { bg.remove(); return; }
+    const b = e.target.closest('[data-kics]');
+    if (!b) return;
+    const cmd = b.dataset.kics;
+    if (cmd === 'tutup') { bg.remove(); return; }
+    if (cmd === 'terapkan') {
+      const sumberIcs = (bg.querySelector('#kics-sumber')?.value || 'impor').trim() || 'impor';
+      const kategori = bg.querySelector('#kics-kat')?.value || 'other';
+      const modeDuplikat = bg.querySelector('#kics-dup')?.value || 'lewati';
+      const res = terapkanImporIcs(pratinjau, state.acaraKalender || [], { modeDuplikat, kategori, sumberIcs });
+      state.acaraKalender = res.daftarBaru;
+      lapisan.impor = true;
+      try { localStorage.setItem(LAPISAN_KUNCI, JSON.stringify(lapisan)); } catch {}
+      save();
+      bg.remove();
+      toast(tr('Impor selesai: +{baru} baru, {ubah} diperbarui, {lewat} dilewati')
+        .replace('{baru}', String(res.ditambah))
+        .replace('{ubah}', String(res.diperbarui))
+        .replace('{lewat}', String(res.dilewati)));
+      if (cur === 'task') go('task');
+      return;
+    }
+    if (cmd === 'todo') {
+      bg.remove();
+      const daftarLama = uraiIcs(teks);
+      if (!daftarLama.length) return toast(tr('Tidak ada acara di berkas .ics'));
+      flush();
+      const n = makeNote({
+        title: namaSumber,
+        blocks: daftarLama.map(a => ({ type: 'todo', content: barisTodoDariAcara(a) })),
+      });
+      state.seq++;
+      state.notes.unshift(n);
+      save();
+      toast(`${tr('Diimpor')} ${daftarLama.length}`);
+      openNote(n.id);
+    }
+  });
+  document.body.appendChild(bg);
+}
+
+/**
+ * Tahap 6 — Modal Ekspor Selektif .ics per lapisan, kategori, & rentang tanggal.
+ */
+export function bukaDialogEksporIcs() {
+  document.getElementById('kal-ics-modal')?.remove();
+  const bg = document.createElement('div');
+  bg.id = 'kal-ics-modal';
+  bg.className = 'kal-ics-bg';
+  bg.setAttribute('role', 'dialog');
+  bg.setAttribute('aria-modal', 'true');
+  bg.setAttribute('aria-label', tr('Ekspor Kalender Selektif (.ics)'));
+
+  bg.innerHTML = `<div class="kal-ics-card">
+    <div class="kal-ics-head">
+      <h3>${esc(tr('Ekspor Kalender Selektif (.ics)'))}</h3>
+      <button type="button" class="kal-ics-x" data-kexp="tutup" aria-label="${esc(tr('Tutup'))}">✕</button>
+    </div>
+    <div class="kal-ics-fields">
+      <label class="kal-centang"><input type="checkbox" id="kexp-tenggat" checked> ${esc(tr('Tenggat to-do dari catatan terbuka'))}</label>
+      <label class="kal-centang"><input type="checkbox" id="kexp-acara" checked> ${esc(tr('Acara kalender mandiri'))}</label>
+      <label class="kal-centang"><input type="checkbox" id="kexp-impor" checked> ${esc(tr('Acara lapisan kalender impor'))}</label>
+      <label>${esc(tr('Kategori acara'))}
+        <select id="kexp-kat">
+          ${[['semua','Semua kategori'],['personal','Pribadi'],['work','Kerja'],['study','Belajar'],['other','Lainnya']].map(([v,l]) => `<option value="${v}">${esc(tr(l))}</option>`).join('')}
+        </select>
+      </label>
+      <div class="kal-form-grid">
+        <label>${esc(tr('Dari tanggal (opsional)'))}<input type="date" id="kexp-dari"></label>
+        <label>${esc(tr('Sampai tanggal (opsional)'))}<input type="date" id="kexp-sampai"></label>
+      </div>
+    </div>
+    <p class="kal-ics-priv">${esc(tr('Berkas .ics hanya berisi judul, jadwal, & kategori dari lapisan terpilih. Catatan terkunci & sampah tidak pernah disertakan.'))}</p>
+    <div class="kal-ics-acts">
+      <button type="button" class="btn btn-pri" data-kexp="unduh">${esc(tr('Unduh .ics Terpilih'))}</button>
+      <button type="button" class="btn" data-kexp="tutup">${esc(tr('Batal'))}</button>
+    </div>
+  </div>`;
+
+  bg.addEventListener('click', e => {
+    if (e.target === bg) { bg.remove(); return; }
+    const b = e.target.closest('[data-kexp]');
+    if (!b) return;
+    if (b.dataset.kexp === 'tutup') { bg.remove(); return; }
+    if (b.dataset.kexp === 'unduh') {
+      const res = bangunIcsSelektif({
+        notes: aktif(),
+        events: state.acaraKalender || [],
+        sertakanTenggat: !!bg.querySelector('#kexp-tenggat')?.checked,
+        sertakanAcara: !!bg.querySelector('#kexp-acara')?.checked,
+        sertakanImpor: !!bg.querySelector('#kexp-impor')?.checked,
+        kategoriDipilih: bg.querySelector('#kexp-kat')?.value || 'semua',
+        dariIso: bg.querySelector('#kexp-dari')?.value || '',
+        sampaiIso: bg.querySelector('#kexp-sampai')?.value || '',
+      });
+      if (!res.jumlahEntri) {
+        toast(tr('Tidak ada acara pada lapisan/rentang terpilih'));
+        return;
+      }
+      const tgl = new Date().toISOString().slice(0, 10);
+      simpanBerkasPerangkat(`hara-kalender-${tgl}.ics`, res.teks, 'text/calendar;charset=utf-8').catch(() => {});
+      bg.remove();
+      toast(tr('Kalender diekspor ({n} entri)').replace('{n}', String(res.jumlahEntri)));
+    }
+  });
+  document.body.appendChild(bg);
+}
+
 /* ── tampilan ── */
 const aksiIcsHtml = () => `<div class="ics-aksi">
     <button class="btn" type="button" data-ics-unduh>${tr('Unduh kalender (.ics)')}</button>
+    <button class="btn" type="button" data-ics-selektif>${tr('Ekspor selektif .ics')}</button>
     <label class="btn" style="cursor:pointer">${tr('Impor .ics')}
       <input type="file" accept=".ics,text/calendar" data-ics-impor hidden></label>
   </div>`;

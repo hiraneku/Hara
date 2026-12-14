@@ -5,8 +5,8 @@
    - Kontrol parameter inferensi (Thinking Mode, Temperature, Top-P, Repetition Penalty, Max Tokens, Context Window 2K/4K/8K).
    - Slot opsional Ollama lokal / OpenAI-compatible dengan SSE streaming (nyaman di Browser/PC maupun LAN). */
 
-import { t as tr } from '../core/i18n.js?v=20261214155602';
-import { aturBatasKonteks, PRESET_KONTEKS } from './konteks.js?v=20261214155602';
+import { t as tr } from '../core/i18n.js?v=20261214160244';
+import { aturBatasKonteks, PRESET_KONTEKS } from './konteks.js?v=20261214160244';
 
 const KUNCI_LLM = 'hara.v4.asisten.llm';
 

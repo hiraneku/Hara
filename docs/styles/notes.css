@@ -3966,6 +3966,32 @@ body.typewriter-on #ed > div:focus-within,body.typewriter-on #ed > div:hover{opa
 /* Optimasi 60 FPS untuk daftar catatan panjang & kartu */
 .srow, .ncard{content-visibility:auto;contain-intrinsic-size:auto 72px;contain:layout style}
 
+/* ── Kalender Tahap 6 & 7: Lapisan impor, Modal Pratinjau/Ekspor .ics, & Aksesibilitas ── */
+.kal-layer-impor{background:#63b3ed}
+.kal-ics-bg{position:fixed;inset:0;z-index:340;background:rgba(10,12,18,.56);display:flex;align-items:center;justify-content:center;padding:16px}
+.kal-ics-card{width:min(94vw,460px);max-height:88vh;overflow:auto;border-radius:18px;padding:18px;background:var(--surface);color:var(--text);border:1px solid var(--border);box-shadow:0 22px 48px -16px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:12px}
+.kal-ics-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.kal-ics-head h3{margin:0;font-size:16px;font-weight:700}
+.kal-ics-x{min-width:36px;min-height:36px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;font-size:15px}
+.kal-ics-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kal-ics-stat{padding:10px;border-radius:12px;background:var(--sunken);text-align:center;display:flex;flex-direction:column;gap:2px}
+.kal-ics-stat b{font-size:19px;line-height:1.1}
+.kal-ics-stat span{font-size:11px;color:var(--muted)}
+.kal-ics-fields{display:flex;flex-direction:column;gap:8px;font-size:13px}
+.kal-ics-fields label{display:flex;flex-direction:column;gap:4px}
+.kal-ics-fields label.kal-centang{flex-direction:row;align-items:center;gap:8px;min-height:36px}
+.kal-ics-fields input[type="text"],.kal-ics-fields input[type="date"],.kal-ics-fields select{min-height:38px;padding:6px 10px;border-radius:10px;border:1px solid var(--border);background:var(--sunken);color:var(--text)}
+.kal-ics-preview,.kal-ics-warn{padding:10px 12px;border-radius:12px;background:var(--sunken);font-size:12.5px}
+.kal-ics-preview ul,.kal-ics-warn ul{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.kal-ics-warn{border:1px solid color-mix(in srgb,#e5a93c 45%,var(--border))}
+.kal-ics-priv{margin:0;font-size:11.5px;color:var(--muted);line-height:1.45}
+.kal-ics-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.kal-ics-acts .btn,.kal-acara-btn,.kal-cari-tombol,.ics-aksi .btn{min-height:40px}
+.kal-layer:focus-within,.kal-ics-card :focus-visible,.kal-acara-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){
+  .kal-ics-bg,.kal-ics-card{animation:none !important;transition:none !important}
+}
+
 
 
 

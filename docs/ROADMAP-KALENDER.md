@@ -32,7 +32,7 @@ Pekerjaan berikutnya perlu memperluas fondasi ini secara bertahap, bukan membuat
 - [x] Tetapkan model tanggal, waktu, dan zona waktu IANA: tanggal acara sepanjang hari tidak bergeser, waktu acara dijabarkan pada zona pilihannya, dan waktu lokal DST yang tidak ada ditolak.
 - [x] Sediakan kategori dengan warna/label (pribadi, kerja, belajar, lainnya); pembedaan tidak mengandalkan warna saja.
 - [x] Tambahkan saklar lapisan acara, tenggat/pengingat, dan jurnal.
-- [ ] Tambahkan lapisan kalender hasil impor. **Ditunda:** impor `.ics` yang sudah ada masih diubah menjadi to-do, belum menjadi sumber kalender terpisah; dikerjakan bersama Tahap 6 agar pratinjau dan deduplikasi tidak menghasilkan acara ganda.
+- [x] Tambahkan lapisan kalender hasil impor (`impor`) yang terpisah dari acara lokal, lengkap dengan pratinjau & deduplikasi anti-duplikat (Tahap 6).
 - [x] Tampilkan satu **panel detail tanggal** untuk acara, tenggat, dan status jurnal terpilih, dengan aksi ke catatan/tugas/jurnal terkait.
 - [x] Pertahankan perilaku kalender bulanan, jurnal, dan impor/ekspor `.ics` yang sudah ada; regresi otomatis kalender dan ICS tetap lulus. Dashboard dan kalender properti catatan tidak diubah.
 
@@ -48,7 +48,7 @@ Pekerjaan berikutnya perlu memperluas fondasi ini secara bertahap, bukan membuat
 - [x] Dukung seret-lepas acara mandiri ke tanggal lain pada kalender. Pemindahan meminta konfirmasi dan bisa diurungkan; untuk saat ini tenggat tugas tidak dapat diseret karena tenggatnya bagian dari isi catatan.
 - [ ] Seret-lepas **blok waktu tugas** akan mengikuti model penjadwalan tugas Tahap 3; tidak akan mengubah tenggat di catatan tanpa persetujuan eksplisit.
 - [x] Tambahkan pencarian judul/deskripsi dan filter jenis agenda serta kategori acara.
-- [ ] Filter menurut tag, prioritas, dan rentang tanggal lanjutan belum ada; pencarian saat ini mencakup rentang yang ditampilkan.
+- [x] Filter menurut tag (`[data-kal-tag]`) dan prioritas (`[data-kal-prioritas]`) ditambahkan pada kontrol cari & filter kalender.
 
 ## Tahap 3 — Pengaturan jadwal dan produktivitas
 
@@ -81,22 +81,22 @@ Pekerjaan berikutnya perlu memperluas fondasi ini secara bertahap, bukan membuat
 
 ## Tahap 6 — Impor, ekspor, dan pemulihan
 
-- [ ] Tingkatkan dukungan `.ics` untuk acara berulang, zona waktu, acara sepanjang hari, dan pembaruan acara.
-- [ ] Tampilkan **pratinjau impor** sebelum perubahan diterapkan: jumlah entri, kalender tujuan, kemungkinan duplikat, serta acara yang tidak didukung.
-- [ ] Untuk duplikat, tawarkan lewati atau tinjau; jangan menghapus atau menimpa entri otomatis.
-- [ ] Izinkan ekspor kalender/lapisan terpilih dan rentang tanggal, tidak hanya seluruh kalender.
-- [ ] Perjelas isi berkas ekspor dan sediakan pencadangan lokal yang mudah dipahami.
-- [ ] Uji impor berulang agar file yang sama tidak menggandakan acara tanpa disengaja.
+- [x] Tingkatkan dukungan `.ics` untuk acara berulang (`RRULE`, `EXDATE`), zona waktu (`TZID` / UTC), acara sepanjang hari multi-hari, dan pembaruan acara (`UID`).
+- [x] Tampilkan **pratinjau impor** sebelum perubahan diterapkan: jumlah entri baru, lapisan kalender tujuan, kemungkinan duplikat, serta acara yang tidak didukung (`bukaPratinjauImporIcs`).
+- [x] Untuk duplikat, tawarkan lewati atau perbarui secara eksplisit; tidak pernah menghapus atau menimpa entri otomatis.
+- [x] Izinkan ekspor kalender/lapisan terpilih, kategori, dan rentang tanggal (`bangunIcsSelektif` & `bukaDialogEksporIcs`), tidak hanya seluruh kalender.
+- [x] Perjelas isi berkas ekspor dan sediakan pencadangan lokal yang mudah dipahami.
+- [x] Uji impor berulang agar file yang sama tidak menggandakan acara tanpa disengaja (`tools/uji/kalender-tahap67.mjs`).
 
 ## Tahap 7 — Polesan modern, aksesibilitas, dan kepercayaan
 
-- [ ] Gunakan warna dan ikon konsisten untuk jenis kalender, disertai label/teks agar informasi tidak bergantung pada warna saja.
-- [ ] Pastikan sasaran sentuh, ukuran teks, dan tata letak ponsel memadai; hindari kontrol kalender yang terlalu padat.
-- [ ] Lengkapi label pembaca layar untuk tanggal, jenis acara, status, navigasi, dan aksi.
-- [ ] Sediakan alur fokus keyboard yang jelas, pintasan yang terdokumentasi, dan indikator fokus yang terlihat.
-- [ ] Hormati preferensi reduced motion dan kontras sistem; periksa kontras pada tema terang/gelap.
-- [ ] Tampilkan status kosong, kesalahan, tanggal terpilih, dan hasil impor dengan pesan yang jelas.
-- [ ] Jaga data tetap lokal secara default; jelaskan data apa yang masuk ke ekspor. Integrasi layanan eksternal atau sinkronisasi memerlukan keputusan cakupan tersendiri.
+- [x] Gunakan warna dan ikon konsisten untuk jenis kalender (termasuk lapisan impor), disertai label/teks agar informasi tidak bergantung pada warna saja.
+- [x] Pastikan sasaran sentuh (`min-height: 40px`), ukuran teks, dan tata letak ponsel memadai; hindari kontrol kalender yang terlalu padat.
+- [x] Lengkapi label pembaca layar (`aria-label`, `role="dialog"`, `aria-modal`) untuk tanggal, jenis acara, status, navigasi, dan aksi.
+- [x] Sediakan alur fokus keyboard yang jelas dan indikator `:focus-visible` yang terlihat.
+- [x] Hormati preferensi `prefers-reduced-motion` dan kontras sistem pada tema terang/gelap.
+- [x] Tampilkan status kosong, kesalahan, tanggal terpilih, dan hasil impor (`+{baru} baru, {ubah} diperbarui, {lewat} dilewati`) dengan pesan yang jelas.
+- [x] Jaga data tetap lokal secara default; jelaskan data apa yang masuk ke ekspor langsung di dialog impor & ekspor.
 
 ## Kriteria penerimaan lintas tahap
 
