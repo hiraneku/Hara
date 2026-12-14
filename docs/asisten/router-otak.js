@@ -6,21 +6,21 @@
      Fase 2 (Persona & Anchor) & Fase 3 (Memori 3-Lapis, Lorebook, Exemplar, Playbooks, RAG)
      + JSON Tool Calling ke seluruh Tool Registry Hara dengan guard destruktif 1-ketuk. */
 
-import { t as tr } from '../core/i18n.js?v=20261214072145';
-import { ambilPrefAsisten } from './simpan.js?v=20261214072145';
-import { karakterAktif } from './karakter.js?v=20261214072145';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261214072145';
-import { rakitKonteksOptimal } from './konteks.js?v=20261214072145';
-import { daftarSkemaTools, jalankanTool } from './tools.js?v=20261214072145';
+import { t as tr } from '../core/i18n.js?v=20261214094214';
+import { ambilPrefAsisten } from './simpan.js?v=20261214094214';
+import { karakterAktif } from './karakter.js?v=20261214094214';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261214094214';
+import { rakitKonteksOptimal } from './konteks.js?v=20261214094214';
+import { daftarSkemaTools, jalankanTool } from './tools.js?v=20261214094214';
 import {
   analisisIntent, prosesPesanInstan, hiasBalasanKarakter,
-} from './otak-instan.js?v=20261214072145';
+} from './otak-instan.js?v=20261214094214';
 import {
   ambilSetelanLlm, statusMesinLlm, jalankanInferensiLlm, hentikanInferensiLlm, pisahThinking,
-} from './mesin-llm.js?v=20261214072145';
+} from './mesin-llm.js?v=20261214094214';
 import {
   ambilSetelanWeb, deteksiKueriWeb, cariWebPublik, formatKonteksWebUntukLlm,
-} from './cari-web.js?v=20261214072145';
+} from './cari-web.js?v=20261214094214';
 
 /* Susun panduan singkat JSON Tool Calling agar Qwen3.5 2B dapat memanggil alat Hara secara hemat token. */
 export function susunInstruksiToolCalling() {
@@ -134,11 +134,72 @@ export async function prosesPesanHybrid(masukan, {
   onStream = null,
   paksaWeb = false,
   catatanKonteks = null,
+  mode = 'normal',          /* 'normal' | 'regenerate' | 'continue' */
+  teksSebelum = '',
+  variasiKe = 0,
 } = {}) {
   const pref = prefOpsi || ambilPrefAsisten();
   const karakter = karOpsi || karakterAktif();
   const st = ambilSetelanLlm();
   const stWeb = ambilSetelanWeb();
+
+  /* Mode Continue (Lanjutkan jawaban terakhir tanpa mengulang dari awal) */
+  if (mode === 'continue') {
+    const ekor = String(teksSebelum || '').trim();
+    if (!statusMesinLlm().siapLlm) {
+      const lanjutan = ekor
+        ? tr('Kalau mau kita dalami lagi dari poin terakhir, sebutkan bagian mana yang ingin diuraikan lebih rinci atau aktifkan mesin LLM offline untuk kelanjutan panjang.')
+        : tr('Silakan tuliskan arah topik yang ingin dilanjutkan.');
+      return {
+        teks: hiasBalasanKarakter(lanjutan, pref, { sapa: false, karakter }),
+        sumber: 'instan',
+        aksi: [],
+      };
+    }
+    const lc = kumpulkanLivingContext(sekarang, {
+      ...pref,
+      panggilanUser: karakter.panggilanUser || pref.panggilanUser,
+    });
+    const konteks = rakitKonteksOptimal({
+      karakter,
+      riwayatPesan,
+      pesanTerbaru: masukan || 'Lanjutkan jawaban sebelumnya.',
+      livingContext: lc,
+      batasToken: st.nCtx,
+      cadanganJawaban: st.maxTokens,
+      sertakanRag: false,
+    });
+    const pesanLanjut = [
+      ...konteks.pesan,
+      ...(ekor ? [{ role: 'assistant', content: ekor }] : []),
+      {
+        role: 'user',
+        content: 'Lanjutkan langsung dari akhir jawabanmu sebelumnya tanpa mengulang kalimat yang sudah ditulis. Pertahankan gaya karakter.',
+      },
+    ];
+    let akumulasiLanjut = '';
+    const resLanjut = await jalankanInferensiLlm({
+      pesan: pesanLanjut,
+      setelan: st,
+      onToken: chunk => {
+        akumulasiLanjut += chunk;
+        if (typeof onStream === 'function') {
+          const { pemikiran, jawaban, sedangBerpikir } = pisahThinking(akumulasiLanjut);
+          onStream({ teks: jawaban.trim(), pemikiran, sedangBerpikir });
+        }
+      },
+    });
+    const { pemikiran, jawaban } = pisahThinking(resLanjut.teks || akumulasiLanjut);
+    return {
+      teks: jawaban.trim() || tr('Tidak ada kelanjutan tambahan.'),
+      pemikiran,
+      sumber: 'llm',
+      tokensPerSec: resLanjut.tokensPerSec || 0,
+      cacheReusedTokens: resLanjut.cacheReusedTokens || 0,
+      aksi: [],
+    };
+  }
+
   const detWeb = deteksiKueriWeb(masukan, { paksaWeb, modeWeb: stWeb.modeWeb });
 
   /* Jalur Mode Online Opsional (Web Search Publik) — selalu menghormati saklar privasi! */
@@ -185,7 +246,17 @@ export async function prosesPesanHybrid(masukan, {
   const keputusan = putuskanRuteOtak(masukan, { sekarang, setelan: st });
 
   if (keputusan.rute === 'instan' && !sumberWebKonteks.length && !catatanKonteks) {
-    return prosesPesanInstan(masukan, { sekarang, pref, karakter });
+    const resInstan = await prosesPesanInstan(masukan, { sekarang, pref, karakter });
+    if (mode === 'regenerate' && resInstan?.teks && resInstan.sumber !== 'aksi') {
+      const pembukaAlt = [
+        tr('Versi lain yang lebih ringkas:'),
+        tr('Coba kita lihat dari sudut berbeda:'),
+        tr('Dengan penyampaian alternatif:'),
+      ];
+      const prefAlt = pembukaAlt[Math.abs(Number(variasiKe) || 0) % pembukaAlt.length];
+      return { ...resInstan, teks: `${prefAlt}\n\n${resInstan.teks}` };
+    }
+    return resInstan;
   }
 
   /* Jika tidak ada LLM aktif tetapi datang dari tombol "Tanya Karakter" di Editor Catatan */
@@ -230,10 +301,13 @@ export async function prosesPesanHybrid(masukan, {
       : { ...m }
   ));
 
+  const stEfektif = mode === 'regenerate'
+    ? { ...st, temperature: Math.min(1.15, Math.max(0.5, Number(st.temperature || 0.7) + 0.12)) }
+    : st;
   let akumulasi = '';
   const hasilLlm = await jalankanInferensiLlm({
     pesan: pesanLlm,
-    setelan: st,
+    setelan: stEfektif,
     onToken: chunk => {
       akumulasi += chunk;
       if (typeof onStream === 'function') {

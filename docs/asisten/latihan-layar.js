@@ -6,32 +6,32 @@
    4. Skill Playbooks (preset & kustom)
    5. Memori 3-Lapis (Profil User + Memori Episodik) & Meteran Context Budget */
 
-import { esc } from '../core/dom.js?v=20261214072145';
-import { t } from '../core/i18n.js?v=20261214072145';
-import { go } from '../core/router.js?v=20261214072145';
-import { toast } from '../core/toast.js?v=20261214072145';
-import { state } from '../core/store.js?v=20261214072145';
-import { catatanTerlihat } from './rag-lokal.js?v=20261214072145';
+import { esc } from '../core/dom.js?v=20261214094214';
+import { t } from '../core/i18n.js?v=20261214094214';
+import { go } from '../core/router.js?v=20261214094214';
+import { toast } from '../core/toast.js?v=20261214094214';
+import { state } from '../core/store.js?v=20261214094214';
+import { catatanTerlihat } from './rag-lokal.js?v=20261214094214';
 
 const $ = sel => document.querySelector(sel);
-import { karakterAktif } from './karakter.js?v=20261214072145';
-import { htmlAvatarKarakter } from './karakter-layar.js?v=20261214072145';
-import { sesiAktif } from './simpan.js?v=20261214072145';
+import { karakterAktif } from './karakter.js?v=20261214094214';
+import { htmlAvatarKarakter } from './karakter-layar.js?v=20261214094214';
+import { sesiAktif } from './simpan.js?v=20261214094214';
 import {
   daftarExemplar, tambahExemplar, hapusExemplar,
   daftarLorebook, tambahLorebook, hapusLorebook, picuLorebook, KATEGORI_LORE,
   ambilKurikulum, toggleCatatanKurikulum, tambahTagKurikulum, hapusTagKurikulum,
   tambahDokumenKurikulum, hapusDokumenKurikulum, buatKuisKurikulum,
   daftarPlaybook, togglePlaybook, tambahPlaybookKustom, hapusPlaybookKustom,
-} from './latihan.js?v=20261214072145';
+} from './latihan.js?v=20261214094214';
 import {
   daftarProfilUser, tambahFaktaUser, ubahFaktaUser, hapusFaktaUser,
   daftarEpisodik, tambahEpisodikManual, ubahEpisodik, hapusEpisodik,
   simpanRingkasanSesi, KATEGORI_MEMORI,
-} from './memori.js?v=20261214072145';
+} from './memori.js?v=20261214094214';
 import {
   rakitKonteksOptimal, PRESET_KONTEKS, batasKonteksAktif, aturBatasKonteks,
-} from './konteks.js?v=20261214072145';
+} from './konteks.js?v=20261214094214';
 
 const TAB_LAB = Object.freeze([
   { id: 'exemplar',  label: 'Ajari' },
@@ -140,7 +140,7 @@ function htmlTabLorebook(k) {
   return `
     <section class="as-st-kartu">
       <div class="as-st-label">${esc(t('Tambah Entri Lorebook'))} (${list.length})</div>
-      <p class="as-st-bantuan">${esc(t('Fakta dunia, istilah proyek, atau info khusus yang otomatis disuntikkan ke AI hanya saat kata kuncinya muncul di obrolan.'))}</p>
+      <p class="as-st-bantuan">${esc(t('Fakta dunia, istilah proyek, atau info khusus yang otomatis disuntikkan ke AI berdasarkan kata kunci multi-pesan, prioritas, atau mode Selalu Aktif.'))}</p>
       <div class="as-lab-form">
         <div class="as-lab-row">
           <input type="text" class="as-st-input" id="as-lore-judul" placeholder="${esc(t('Judul entri (mis: Proyek Hara)'))}" maxlength="80" />
@@ -149,7 +149,28 @@ function htmlTabLorebook(k) {
           </select>
         </div>
         <input type="text" class="as-st-input" id="as-lore-kunci" placeholder="${esc(t('Kata kunci pemicu (pisah koma, mis: hara, rilis, apk)'))}" maxlength="200" />
-        <textarea class="as-st-textarea" id="as-lore-isi" rows="3" placeholder="${esc(t('Penjelasan atau fakta yang perlu diingat karakter...'))}" maxlength="1200"></textarea>
+        <div class="as-lab-row">
+          <input type="text" class="as-st-input" id="as-lore-sekunder" placeholder="${esc(t('Kata kunci sekunder opsional (pisah koma)'))}" maxlength="200" />
+          <select class="as-st-input as-lab-sel" id="as-lore-mode-sek" aria-label="${esc(t('Mode kata kunci sekunder'))}">
+            <option value="and">${esc(t('Harus ada (AND)'))}</option>
+            <option value="not">${esc(t('Kecualikan (NOT)'))}</option>
+          </select>
+        </div>
+        <div class="as-lab-row as-lore-meta-row">
+          <label class="as-lore-num">
+            <span>${esc(t('Prioritas'))}</span>
+            <input type="number" class="as-st-input" id="as-lore-prio" min="1" max="100" value="50" />
+          </label>
+          <label class="as-lore-num">
+            <span>${esc(t('Pindai pesan'))}</span>
+            <input type="number" class="as-st-input" id="as-lore-depth" min="1" max="8" value="4" />
+          </label>
+          <label class="as-toggle as-lore-const">
+            <input type="checkbox" id="as-lore-const" />
+            <span>${esc(t('Selalu aktif'))}</span>
+          </label>
+        </div>
+        <textarea class="as-st-textarea" id="as-lore-isi" rows="3" placeholder="${esc(t('Penjelasan atau fakta yang perlu diingat karakter...'))}" maxlength="1600"></textarea>
         <button type="button" class="as-btn-utama" id="as-lore-tambah">+ ${esc(t('Tambah ke Lorebook'))}</button>
       </div>
     </section>
@@ -160,7 +181,7 @@ function htmlTabLorebook(k) {
       ${tesLoreKueri ? `
         <div class="as-lab-tes-hasil">
           ${terpicu.length
-            ? terpicu.map(l => `<span class="as-lab-chip-aktif">⚡ ${esc(l.judul)}</span>`).join('')
+            ? terpicu.map(l => `<span class="as-lab-chip-aktif">${l.selaluAktif ? '📌' : '⚡'} ${esc(l.judul)}</span>`).join('')
             : `<span class="as-st-bantuan">${esc(t('Tidak ada entri Lorebook yang terpicu oleh kalimat ini.'))}</span>`}
         </div>
       ` : ''}
@@ -176,11 +197,14 @@ function htmlTabLorebook(k) {
                 <div class="as-lab-item-judul">
                   <strong>${esc(l.judul)}</strong>
                   <span class="as-lab-badge">${esc(t(KATEGORI_LORE.find(c => c.id === l.kategori)?.label || 'Fakta'))}</span>
+                  ${l.selaluAktif ? `<span class="as-lab-badge as-lab-badge-const">${esc(t('Selalu aktif'))}</span>` : ''}
+                  <span class="as-lab-badge">P${esc(String(l.prioritas ?? 50))} · ${esc(String(l.kedalamanPindai ?? 4))}p</span>
                 </div>
                 <button type="button" class="as-st-hapus-kecil" data-hapus-lore="${esc(l.id)}" aria-label="${esc(t('Hapus'))}">✕</button>
               </div>
               <div class="as-lab-kunci-wrap">
                 ${(l.kataKunci || []).map(w => `<span class="as-lab-kunci">${esc(w)}</span>`).join('')}
+                ${(l.kataKunciSekunder || []).map(w => `<span class="as-lab-kunci as-lab-kunci-sek">${esc((l.modeSekunder === 'not' ? 'NOT ' : 'AND ') + w)}</span>`).join('')}
               </div>
               <div class="as-lab-baris">${esc(l.isi)}</div>
             </article>
@@ -469,14 +493,22 @@ export function onAfterRender() {
     /* Lorebook */
     if (e.target.closest('#as-lore-tambah')) {
       const judul = $('#as-lore-judul')?.value || '';
-      const kategori = $('#as-lore-kat')?.value || 'fakta';
+      const kategori = $('#as-lore-kat')?.value || 'istilah';
       const kataKunci = $('#as-lore-kunci')?.value || '';
+      const kataKunciSekunder = $('#as-lore-sekunder')?.value || '';
+      const modeSekunder = $('#as-lore-mode-sek')?.value || 'and';
+      const prioritas = Number($('#as-lore-prio')?.value || 50);
+      const kedalamanPindai = Number($('#as-lore-depth')?.value || 4);
+      const selaluAktif = Boolean($('#as-lore-const')?.checked);
       const isi = $('#as-lore-isi')?.value || '';
       if (!judul.trim() || !isi.trim()) {
         toast(t('Judul dan isi Lorebook wajib diisi'));
         return;
       }
-      tambahLorebook(k.id, { judul, kategori, kataKunci, isi });
+      tambahLorebook(k.id, {
+        judul, kategori, kataKunci, kataKunciSekunder, modeSekunder,
+        prioritas, kedalamanPindai, selaluAktif, isi,
+      });
       toast(t('Entri Lorebook ditambahkan'));
       segarkanIsi();
       return;

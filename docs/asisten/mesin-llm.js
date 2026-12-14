@@ -5,7 +5,7 @@
    - Kontrol parameter inferensi (Thinking Mode, Temperature, Top-P, Repetition Penalty, Max Tokens, Context Window 2K/4K/8K).
    - Slot opsional Ollama lokal / OpenAI-compatible dengan SSE streaming (nyaman di Browser/PC maupun LAN). */
 
-import { aturBatasKonteks, PRESET_KONTEKS } from './konteks.js?v=20261214072145';
+import { aturBatasKonteks, PRESET_KONTEKS } from './konteks.js?v=20261214094214';
 
 const KUNCI_LLM = 'hara.v4.asisten.llm';
 
@@ -447,6 +447,7 @@ export async function jalankanInferensiLlm({
         dibatalkan,
         teks: String(res?.text || ''),
         tokensPerSec: Number(res?.tokensPerSec) || 0,
+        cacheReusedTokens: Number(res?.cacheReusedTokens) || 0,
         mesin: status.label,
       };
     } catch (e) {
@@ -555,6 +556,15 @@ export function hentikanInferensiLlm() {
   const native = pluginNativeLlm();
   if (native && typeof native.stopGeneration === 'function') {
     try { native.stopGeneration(); } catch { /* abaikan */ }
+    return true;
+  }
+  return false;
+}
+
+export function bersihkanKvCacheLokal() {
+  const native = pluginNativeLlm();
+  if (native && typeof native.clearKvCache === 'function') {
+    try { native.clearKvCache(); } catch { /* abaikan */ }
     return true;
   }
   return false;

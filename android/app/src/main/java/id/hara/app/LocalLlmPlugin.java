@@ -78,6 +78,8 @@ public final class LocalLlmPlugin extends Plugin {
     private native void nativeUnloadModel();
     private native boolean nativeIsLoaded();
     private native void nativeStop();
+    private native void nativeClearKvCache();
+    private native int nativeGetLastCacheReused();
     private native String nativeApplyChatTemplate(String[] roles, String[] contents, boolean addAssistant);
     private native int nativeGenerate(
         String prompt,
@@ -608,6 +610,16 @@ public final class LocalLlmPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void clearKvCache(PluginCall call) {
+        if (nativeLibAvailable) {
+            llmExecutor.execute(() -> {
+                if (!generating.get()) nativeClearKvCache();
+            });
+        }
+        call.resolve(new JSObject().put("ok", true));
+    }
+
+    @PluginMethod
     public void generate(PluginCall call) {
         if (!nativeLibAvailable) {
             call.reject("Mesin native llama.cpp tidak tersedia.");
@@ -663,6 +675,7 @@ public final class LocalLlmPlugin extends Plugin {
 
                 long elapsed = Math.max(1L, System.currentTimeMillis() - startMs);
                 double tokPerSec = nGenerated > 0 ? (nGenerated * 1000.0) / elapsed : 0.0;
+                int reusedTokens = Math.max(0, nativeGetLastCacheReused());
 
                 JSObject doneEv = new JSObject();
                 doneEv.put("requestId", requestId);
@@ -670,6 +683,7 @@ public final class LocalLlmPlugin extends Plugin {
                 doneEv.put("done", true);
                 doneEv.put("tokensGenerated", Math.max(0, nGenerated));
                 doneEv.put("tokensPerSec", Math.round(tokPerSec * 10.0) / 10.0);
+                doneEv.put("cacheReusedTokens", reusedTokens);
                 notifyListeners("llmToken", doneEv);
 
                 JSObject out = new JSObject();
@@ -678,6 +692,7 @@ public final class LocalLlmPlugin extends Plugin {
                 out.put("text", fullText.toString());
                 out.put("tokensGenerated", Math.max(0, nGenerated));
                 out.put("tokensPerSec", Math.round(tokPerSec * 10.0) / 10.0);
+                out.put("cacheReusedTokens", reusedTokens);
                 out.put("elapsedMs", elapsed);
                 call.resolve(out);
             } catch (Exception e) {

@@ -2240,5 +2240,130 @@
   align-self:flex-start;
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   FASE 6 (PRIORITAS 1) — Swipe Varian, Edit Inline, Filter Sesi, & Lorebook Pro
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.as-swipe{
+  display:inline-flex;
+  align-items:center;
+  gap:2px;
+  padding:1px 4px;
+  border-radius:999px;
+  border:1px solid var(--border);
+  background:var(--bg);
+  font-size:11px;
+  font-weight:600;
+  color:var(--muted);
+}
+.as-swipe-btn{
+  width:20px;
+  height:20px;
+  border-radius:999px;
+  border:none;
+  background:transparent;
+  color:var(--fg);
+  font-size:13px;
+  line-height:1;
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+}
+.as-swipe-btn:hover{ background:var(--sunken); }
+.as-swipe-num{
+  min-width:24px;
+  text-align:center;
+  font-variant-numeric:tabular-nums;
+}
+
+/* Edit pesan user inline */
+.as-bubble-editing{
+  width:min(100%, 460px);
+  padding:10px;
+}
+.as-edit-ta{
+  width:100%;
+  resize:vertical;
+  min-height:68px;
+  padding:8px 10px;
+  border-radius:10px;
+  border:1px solid var(--border);
+  background:var(--bg);
+  color:var(--fg);
+  font:inherit;
+  font-size:13.5px;
+  line-height:1.45;
+}
+.as-edit-acts{
+  display:flex;
+  justify-content:flex-end;
+  gap:8px;
+  margin-top:8px;
+}
+.as-msg-tools-user{
+  margin-left:auto;
+  opacity:.72;
+}
+.as-msg-tools-user:hover,
+.as-row-user:hover .as-msg-tools-user{ opacity:1; }
+
+/* Filter karakter di Drawer Riwayat */
+.as-drawer-tabs{
+  display:grid;
+  grid-template-columns:repeat(2, minmax(0, 1fr));
+  gap:6px;
+  padding:0 14px 10px;
+}
+.as-drawer-tab{
+  padding:7px 10px;
+  border-radius:10px;
+  border:1px solid var(--border);
+  background:var(--bg);
+  color:var(--muted);
+  font-size:12.2px;
+  font-weight:600;
+  cursor:pointer;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  transition:all .15s ease;
+}
+.as-drawer-tab.on{
+  background:color-mix(in srgb, var(--as-ak, var(--accent)) 16%, var(--surface));
+  border-color:color-mix(in srgb, var(--as-ak, var(--accent)) 55%, var(--border));
+  color:var(--fg);
+}
+
+/* Lorebook Multi-Turn (Constant / Prioritas / Depth / AND-NOT) di Lab Latihan */
+.as-lore-meta-row{
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.as-lore-num{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-size:12px;
+  color:var(--muted);
+}
+.as-lore-num input{
+  width:68px;
+  padding:6px 8px;
+}
+.as-lore-const{
+  margin-left:auto;
+}
+.as-lab-badge-const{
+  background:color-mix(in srgb, var(--as-ak, var(--accent)) 18%, var(--surface));
+  color:var(--as-ak, var(--accent));
+  border-color:color-mix(in srgb, var(--as-ak, var(--accent)) 45%, var(--border));
+}
+.as-lab-kunci-sek{
+  border-style:dashed;
+  opacity:.9;
+}
+
+
 
 

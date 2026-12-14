@@ -2,16 +2,16 @@
    Menyematkan pemutar mini playlist atau lagu dari Musik Hara pada sebuah catatan
    untuk menemani fokus belajar/menulis tanpa meninggalkan editor. */
 
-import { state, save } from '../core/store.js?v=20261214072145';
-import { esc } from '../core/dom.js?v=20261214072145';
-import { toast } from '../core/toast.js?v=20261214072145';
-import { t as tr } from '../core/i18n.js?v=20261214072145';
-import { touch } from './note-model.js?v=20261214072145';
-import { daftarLagu } from '../musik/simpan.js?v=20261214072145';
-import { semuaDaftar } from '../musik/daftar.js?v=20261214072145';
-import { mainkanLagu, aturAntrean, togglePutarUtama, gantiLagu } from '../musik/aksi.js?v=20261214072145';
-import { keadaan } from '../musik/mesin.js?v=20261214072145';
-import { openPop, closeAll } from './menus/pop.js?v=20261214072145';
+import { state, save } from '../core/store.js?v=20261214094214';
+import { esc } from '../core/dom.js?v=20261214094214';
+import { toast } from '../core/toast.js?v=20261214094214';
+import { t as tr } from '../core/i18n.js?v=20261214094214';
+import { touch } from './note-model.js?v=20261214094214';
+import { daftarLagu } from '../musik/simpan.js?v=20261214094214';
+import { semuaDaftar } from '../musik/daftar.js?v=20261214094214';
+import { mainkanLagu, aturAntrean, togglePutarUtama, gantiLagu } from '../musik/aksi.js?v=20261214094214';
+import { keadaan } from '../musik/mesin.js?v=20261214094214';
+import { openPop, closeAll } from './menus/pop.js?v=20261214094214';
 
 export function aturSoundtrackCatatan(note, soundtrack) {
   if (!note) return false;

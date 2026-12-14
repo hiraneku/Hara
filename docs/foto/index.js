@@ -2,11 +2,11 @@
    Mendaftarkan rute 'foto', memasang event interaksi, dan menyediakan jembatan
    2-arah untuk mengedit gambar langsung dari Catatan. */
 
-import { registerViews, onAfterRender, onBeforeLeave, go } from '../core/router.js?v=20261214072145';
+import { registerViews, onAfterRender, onBeforeLeave, go } from '../core/router.js?v=20261214094214';
 import {
   fotoView, pasangEventFoto, segarkanSesudahRender, saatMeninggalkanFoto,
   bukaBlobKeStudio,
-} from './layar.js?v=20261214072145';
+} from './layar.js?v=20261214094214';
 
 let terpasang = false;
 

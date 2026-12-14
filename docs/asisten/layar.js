@@ -6,36 +6,38 @@
    - Progressive disclosure: Character Studio Pro (Fase 2) & Lab Latihan/Memori (Fase 3)
      tersedia secara opsional tanpa memenuhi layar chat utama. */
 
-import { esc } from '../core/dom.js?v=20261214072145';
-import { t as tr } from '../core/i18n.js?v=20261214072145';
-import { go } from '../core/router.js?v=20261214072145';
-import { toast } from '../core/toast.js?v=20261214072145';
-import { openNote } from '../notes/model.js?v=20261214072145';
-import * as A from '../musik/aksi.js?v=20261214072145';
+import { esc } from '../core/dom.js?v=20261214094214';
+import { t as tr } from '../core/i18n.js?v=20261214094214';
+import { go } from '../core/router.js?v=20261214094214';
+import { toast } from '../core/toast.js?v=20261214094214';
+import { openNote } from '../notes/model.js?v=20261214094214';
+import * as A from '../musik/aksi.js?v=20261214094214';
 import {
-  sesiAktif, daftarSesi, buatSesiBaru, pilihSesi, hapusSesi,
+  sesiAktif, daftarSesi, buatSesiBaru, pilihSesi, pilihSesiUntukKarakter, hapusSesi,
   tambahPesan, perbaruiPesan, cariRiwayatSesi,
+  tambahVarianPesan, pilihVarianPesan, lanjutkanIsiPesan,
+  editPesanDanPotongSetelah, hapusPesan,
   ambilPrefAsisten, ubahPrefAsisten,
-} from './simpan.js?v=20261214072145';
+} from './simpan.js?v=20261214094214';
 import {
-  karakterAktif, daftarKarakter, pilihKarakter, simpanKarakter,
-} from './karakter.js?v=20261214072145';
-import { htmlAvatarKarakter } from './karakter-layar.js?v=20261214072145';
-import { kumpulkanLivingContext, teksCatatan } from './rag-lokal.js?v=20261214072145';
+  karakterAktif, karakterById, daftarKarakter, pilihKarakter, simpanKarakter,
+} from './karakter.js?v=20261214094214';
+import { htmlAvatarKarakter } from './karakter-layar.js?v=20261214094214';
+import { kumpulkanLivingContext, teksCatatan } from './rag-lokal.js?v=20261214094214';
 import {
   buatSapaanKonteks, saranCepatKontekstual,
-} from './otak-instan.js?v=20261214072145';
-import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261214072145';
-import { statusMesinLlm } from './mesin-llm.js?v=20261214072145';
-import { jalankanTool } from './tools.js?v=20261214072145';
-import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261214072145';
-import { simpanRingkasanSesi, daftarProfilUser } from './memori.js?v=20261214072145';
-import { ambilSetelanWeb, simpanSetelanWeb } from './cari-web.js?v=20261214072145';
-import { tentukanEkspresiKarakter, htmlBadgeEkspresi } from './ekspresi.js?v=20261214072145';
+} from './otak-instan.js?v=20261214094214';
+import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261214094214';
+import { statusMesinLlm, bersihkanKvCacheLokal } from './mesin-llm.js?v=20261214094214';
+import { jalankanTool } from './tools.js?v=20261214094214';
+import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261214094214';
+import { simpanRingkasanSesi, daftarProfilUser } from './memori.js?v=20261214094214';
+import { ambilSetelanWeb, simpanSetelanWeb } from './cari-web.js?v=20261214094214';
+import { tentukanEkspresiKarakter, htmlBadgeEkspresi } from './ekspresi.js?v=20261214094214';
 import {
   ambilSetelanSuara, simpanSetelanSuara, bacakanTeks, hentikanBicara,
   idPesanDibaca, mulaiDikteSuara, hentikanDikteSuara, sedangDikteSuara,
-} from './suara.js?v=20261214072145';
+} from './suara.js?v=20261214094214';
 
 /* Kumpulan ikon SVG vektor tajam (1.8px stroke) untuk tampilan chat flagship */
 const ICO = Object.freeze({
@@ -58,12 +60,16 @@ const ICO = Object.freeze({
   mic:     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg>',
   suara:   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9.5 9.5 0 0 1 0 14"/></svg>',
   tautan:  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
+  ulang:   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>',
+  lanjut:  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>',
 });
 
 let drawerTerbuka = false;
 let setelanTerbuka = false;
 let pemilihKarTerbuka = false;
 let ajariMsgId = '';
+let editMsgId = '';
+let filterSesiKar = 'aktif'; /* 'aktif' | 'semua' */
 let cariSesiQ = '';
 let sedangProses = false;
 let drafStream = null; /* { teks, pemikiran, sedangBerpikir } */
@@ -191,8 +197,9 @@ function htmlSumberWeb(sumberWeb = []) {
   </div>`;
 }
 
-function htmlPesan(msg, karakter) {
+function htmlPesan(msg, karakter, { isTerakhirAi = false } = {}) {
   const isUser = msg.peran === 'user';
+  const sedangEdit = isUser && editMsgId === msg.id;
   const avatar = isUser ? '' : htmlAvatarKarakter(karakter, 'as-av-mini');
   const badge = !isUser && msg.sumber
     ? `<span class="as-badge-src">${esc(labelSumber(msg.sumber))}${msg.tokensPerSec ? ` · ${msg.tokensPerSec} tok/s` : ''}</span>`
@@ -200,9 +207,32 @@ function htmlPesan(msg, karakter) {
   const sudahSuka = msg.umpanBalik === 'bagus';
   const sudahAjari = msg.umpanBalik === 'diajarkan';
   const sedangDibaca = !isUser && idPesanDibaca() === msg.id;
+  const jmlVar = !isUser && Array.isArray(msg.varians) ? msg.varians.length : 0;
+  const idxVar = jmlVar > 1 ? Math.max(0, Math.min(jmlVar - 1, Number(msg.varianAktif) || 0)) : 0;
+  const swipeHtml = jmlVar > 1
+    ? `<div class="as-swipe" role="group" aria-label="${esc(tr('Varian jawaban'))}">
+        <button type="button" class="as-swipe-btn" data-as="swipe-prev" data-msg="${esc(msg.id)}" aria-label="${esc(tr('Varian sebelumnya'))}">‹</button>
+        <span class="as-swipe-num">${idxVar + 1}/${jmlVar}</span>
+        <button type="button" class="as-swipe-btn" data-as="swipe-next" data-msg="${esc(msg.id)}" aria-label="${esc(tr('Varian berikutnya'))}">›</button>
+      </div>`
+    : '';
   const blokPikir = !isUser && msg.pemikiran
     ? `<details class="as-think-box"><summary>${esc(tr('Proses Berpikir'))}</summary><div class="as-think-isi">${renderTeksAman(msg.pemikiran)}</div></details>`
     : '';
+
+  if (sedangEdit) {
+    return `<article class="as-row as-row-user" data-msg-id="${esc(msg.id)}">
+      <div class="as-bubble as-bubble-user as-bubble-editing">
+        <form id="as-edit-form" data-msg="${esc(msg.id)}">
+          <textarea class="as-edit-ta" id="as-edit-ta" rows="3" maxlength="12000">${esc(msg.teks)}</textarea>
+          <div class="as-edit-acts">
+            <button type="button" class="as-btn-batal" data-as="batal-edit-user">${esc(tr('Batal'))}</button>
+            <button type="submit" class="as-btn-ok">${esc(tr('Simpan & Kirim Ulang'))}</button>
+          </div>
+        </form>
+      </div>
+    </article>`;
+  }
 
   return `<article class="as-row ${isUser ? 'as-row-user' : 'as-row-ai'}" data-msg-id="${esc(msg.id)}">
     ${avatar}
@@ -214,15 +244,24 @@ function htmlPesan(msg, karakter) {
       ${!isUser ? htmlAksi(msg.aksi) : ''}
       <footer class="as-bubble-meta">
         ${badge}
+        ${swipeHtml}
         <time class="as-jam">${esc(formatJamPesan(msg.waktu))}</time>
         ${!isUser ? `
           <div class="as-msg-tools">
+            <button type="button" class="as-tool-btn" data-as="regen-pesan" data-msg="${esc(msg.id)}" title="${esc(tr('Buat ulang jawaban'))}" aria-label="${esc(tr('Buat ulang jawaban'))}">${ICO.ulang}</button>
+            ${isTerakhirAi ? `<button type="button" class="as-tool-btn" data-as="lanjut-pesan" data-msg="${esc(msg.id)}" title="${esc(tr('Lanjutkan jawaban'))}" aria-label="${esc(tr('Lanjutkan jawaban'))}">${ICO.lanjut}</button>` : ''}
             <button type="button" class="as-tool-btn ${sedangDibaca ? 'aktif' : ''}" data-as="baca-tts" data-msg="${esc(msg.id)}" title="${esc(sedangDibaca ? tr('Hentikan suara') : tr('Bacakan balasan'))}" aria-label="${esc(sedangDibaca ? tr('Hentikan suara') : tr('Bacakan balasan'))}">${ICO.suara}</button>
             <button type="button" class="as-tool-btn ${sudahSuka ? 'aktif' : ''}" data-as="nilai-bagus" data-msg="${esc(msg.id)}" title="${esc(tr('Tandai jawaban bagus'))}" aria-label="${esc(tr('Tandai jawaban bagus'))}">${ICO.suka}</button>
             <button type="button" class="as-tool-btn ${sudahAjari ? 'aktif' : ''}" data-as="buka-ajari" data-msg="${esc(msg.id)}" title="${esc(tr('Perbaiki & Ajari'))}" aria-label="${esc(tr('Perbaiki & Ajari'))}">${ICO.ajari}<span>${esc(sudahAjari ? tr('Terlatih') : tr('Ajari'))}</span></button>
             <button type="button" class="as-tool-btn" data-as="salin" data-msg="${esc(msg.id)}" title="${esc(tr('Salin balasan'))}" aria-label="${esc(tr('Salin balasan'))}">${ICO.salin}</button>
+            <button type="button" class="as-tool-btn" data-as="hapus-pesan" data-msg="${esc(msg.id)}" title="${esc(tr('Hapus pesan'))}" aria-label="${esc(tr('Hapus pesan'))}">${ICO.hapus}</button>
           </div>
-        ` : ''}
+        ` : `
+          <div class="as-msg-tools as-msg-tools-user">
+            <button type="button" class="as-tool-btn" data-as="edit-user" data-msg="${esc(msg.id)}" title="${esc(tr('Edit & cabang ulang'))}" aria-label="${esc(tr('Edit & cabang ulang'))}">${ICO.ajari}</button>
+            <button type="button" class="as-tool-btn" data-as="hapus-pesan" data-msg="${esc(msg.id)}" title="${esc(tr('Hapus pesan'))}" aria-label="${esc(tr('Hapus pesan'))}">${ICO.hapus}</button>
+          </div>
+        `}
       </footer>
     </div>
   </article>`;
@@ -300,27 +339,40 @@ function htmlPemilihKarakter(aktif) {
   </div>`;
 }
 
-function htmlDrawer(sesiSekarang) {
+function htmlDaftarSesiDrawer(sesiSekarang, karakter) {
+  const kidFilter = filterSesiKar === 'aktif' ? karakter.id : '';
+  const daftar = cariRiwayatSesi(cariSesiQ, kidFilter);
+  if (!daftar.length) return `<p class="as-drawer-kosong">${esc(tr('Belum ada riwayat yang cocok.'))}</p>`;
+  return daftar.map(s => {
+    const namaKar = filterSesiKar === 'semua' ? (karakterById(s.karakterId)?.nama || '') : '';
+    return `<div class="as-sesi-item ${s.id === sesiSekarang.id ? 'on' : ''}">
+      <button type="button" class="as-sesi-pilih" data-as="pilih-sesi" data-id="${esc(s.id)}">
+        <span class="as-sesi-judul">${esc(s.judul)}</span>
+        <span class="as-sesi-meta">${namaKar ? `${esc(namaKar)} · ` : ''}${esc(tr('{n} pesan', { n: s.pesan.length }))}</span>
+      </button>
+      <button type="button" class="as-sesi-hapus" data-as="hapus-sesi" data-id="${esc(s.id)}" title="${esc(tr('Hapus obrolan'))}" aria-label="${esc(tr('Hapus obrolan'))}">${ICO.hapus}</button>
+    </div>`;
+  }).join('');
+}
+
+function htmlDrawer(sesiSekarang, karakter) {
   if (!drawerTerbuka) return '';
-  const daftar = cariRiwayatSesi(cariSesiQ);
   return `<div class="as-overlay" data-as="tutup-overlay">
     <aside class="as-drawer" role="dialog" aria-label="${esc(tr('Riwayat Obrolan'))}">
       <header class="as-drawer-hd">
         <h3>${esc(tr('Riwayat Obrolan'))}</h3>
         <button type="button" class="as-ico-btn" data-as="tutup-overlay" aria-label="${esc(tr('Tutup'))}">${ICO.tutup}</button>
       </header>
+      <div class="as-drawer-tabs" role="tablist">
+        <button type="button" class="as-drawer-tab ${filterSesiKar === 'aktif' ? 'on' : ''}" data-as="filter-sesi" data-mode="aktif">${esc(karakter.nama)}</button>
+        <button type="button" class="as-drawer-tab ${filterSesiKar === 'semua' ? 'on' : ''}" data-as="filter-sesi" data-mode="semua">${esc(tr('Semua Karakter'))}</button>
+      </div>
       <div class="as-drawer-tools">
         <input type="search" class="as-drawer-cari" id="as-cari-sesi" value="${esc(cariSesiQ)}" placeholder="${esc(tr('Cari riwayat percakapan…'))}" autocomplete="off">
         <button type="button" class="as-btn-baru" data-as="sesi-baru">${ICO.baru}<span>${esc(tr('Obrolan Baru'))}</span></button>
       </div>
       <div class="as-drawer-list">
-        ${daftar.length ? daftar.map(s => `<div class="as-sesi-item ${s.id === sesiSekarang.id ? 'on' : ''}">
-          <button type="button" class="as-sesi-pilih" data-as="pilih-sesi" data-id="${esc(s.id)}">
-            <span class="as-sesi-judul">${esc(s.judul)}</span>
-            <span class="as-sesi-meta">${esc(tr('{n} pesan', { n: s.pesan.length }))}</span>
-          </button>
-          <button type="button" class="as-sesi-hapus" data-as="hapus-sesi" data-id="${esc(s.id)}" title="${esc(tr('Hapus obrolan'))}" aria-label="${esc(tr('Hapus obrolan'))}">${ICO.hapus}</button>
-        </div>`).join('') : `<p class="as-drawer-kosong">${esc(tr('Belum ada riwayat yang cocok.'))}</p>`}
+        ${htmlDaftarSesiDrawer(sesiSekarang, karakter)}
       </div>
     </aside>
   </div>`;
@@ -521,9 +573,14 @@ export function renderAsisten() {
     </header>
 
     <main class="as-feed" id="as-feed" aria-live="polite">
-      ${sesi.pesan.length
-        ? sesi.pesan.map(m => htmlPesan(m, karakter)).join('') + htmlStreamRow(karakter)
-        : htmlKosong(lc, pref, karakter, ekspresi)}
+      ${(() => {
+        if (!sesi.pesan.length) return htmlKosong(lc, pref, karakter, ekspresi);
+        let idxAiAkhir = -1;
+        for (let i = sesi.pesan.length - 1; i >= 0; i--) {
+          if (sesi.pesan[i].peran !== 'user') { idxAiAkhir = i; break; }
+        }
+        return sesi.pesan.map((m, idx) => htmlPesan(m, karakter, { isTerakhirAi: idx === idxAiAkhir })).join('') + htmlStreamRow(karakter);
+      })()}
     </main>
 
     <footer class="as-composer-wrap">
@@ -548,7 +605,7 @@ export function renderAsisten() {
       </div>
     </footer>
 
-    ${htmlDrawer(sesi)}
+    ${htmlDrawer(sesi, karakter)}
     ${htmlSetelan(pref, karakter)}
     ${htmlPemilihKarakter(karakter)}
     ${htmlModalAjari(sesi)}
@@ -678,6 +735,146 @@ export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false } = {}) {
   }
 }
 
+/* Fase 6.2 — Regenerate jawaban AI menjadi varian baru (Swipe ◀ 1/N ▶) */
+export async function regenerasiPesanAi(msgId) {
+  if (sedangProses) return;
+  const sesi = sesiAktif();
+  const idx = sesi.pesan.findIndex(m => m.id === msgId);
+  if (idx < 0) return;
+  const msg = sesi.pesan[idx];
+  if (msg.peran === 'user') return;
+
+  let idxUser = -1;
+  for (let i = idx - 1; i >= 0; i--) {
+    if (sesi.pesan[i].peran === 'user') { idxUser = i; break; }
+  }
+  const pertanyaan = idxUser >= 0 ? sesi.pesan[idxUser].teks : '';
+  if (!pertanyaan) return;
+
+  const riwayatSebelum = idxUser >= 0 ? sesi.pesan.slice(0, idxUser) : sesi.pesan.slice(0, idx);
+  const variasiKe = Array.isArray(msg.varians) ? msg.varians.length : 1;
+
+  sedangProses = true;
+  drafStream = { teks: '', pemikiran: '', sedangBerpikir: false };
+  segarLayarAsisten();
+
+  try {
+    const hasil = await prosesPesanHybrid(pertanyaan, {
+      riwayatPesan: riwayatSebelum,
+      catatanKonteks: catatanKonteksAktif ? { ...catatanKonteksAktif } : null,
+      mode: 'regenerate',
+      variasiKe,
+      onStream: ev => {
+        drafStream = ev;
+        perbaruiStreamDom();
+      },
+    });
+    if (hasil.teks) {
+      tambahVarianPesan(sesi.id, msg.id, {
+        teks: hasil.teks,
+        pemikiran: hasil.pemikiran || '',
+        sumber: hasil.sumber || 'instan',
+        toolDipakai: hasil.toolDipakai || '',
+        aksi: hasil.aksi || [],
+        sumberWeb: hasil.sumberWeb || [],
+        konfirmasi: hasil.konfirmasi || null,
+        tokensPerSec: hasil.tokensPerSec || 0,
+      });
+    }
+  } finally {
+    sedangProses = false;
+    drafStream = null;
+    segarLayarAsisten();
+  }
+}
+
+/* Fase 6.2 — Continue (Lanjutkan jawaban AI terakhir) */
+export async function lanjutkanPesanAi(msgId) {
+  if (sedangProses) return;
+  const sesi = sesiAktif();
+  const idx = sesi.pesan.findIndex(m => m.id === msgId);
+  if (idx < 0) return;
+  const msg = sesi.pesan[idx];
+  if (msg.peran === 'user') return;
+
+  let idxUser = -1;
+  for (let i = idx - 1; i >= 0; i--) {
+    if (sesi.pesan[i].peran === 'user') { idxUser = i; break; }
+  }
+  const pertanyaan = idxUser >= 0 ? sesi.pesan[idxUser].teks : '';
+  const riwayatSebelum = idxUser >= 0 ? sesi.pesan.slice(0, idxUser) : sesi.pesan.slice(0, idx);
+
+  sedangProses = true;
+  drafStream = { teks: '', pemikiran: '', sedangBerpikir: false };
+  segarLayarAsisten();
+
+  try {
+    const hasil = await prosesPesanHybrid(pertanyaan, {
+      riwayatPesan: riwayatSebelum,
+      mode: 'continue',
+      teksSebelum: msg.teks,
+      onStream: ev => {
+        drafStream = ev;
+        perbaruiStreamDom();
+      },
+    });
+    if (hasil.teks) {
+      lanjutkanIsiPesan(sesi.id, msg.id, hasil.teks, { tokensPerSec: hasil.tokensPerSec || 0 });
+    }
+  } finally {
+    sedangProses = false;
+    drafStream = null;
+    segarLayarAsisten();
+  }
+}
+
+/* Fase 6.2 — Edit pesan user & cabang ulang (potong balasan setelahnya lalu kirim ulang) */
+export async function simpanEditPesanUser(msgId, teksBaru) {
+  if (sedangProses) return;
+  const bersih = String(teksBaru || '').trim();
+  if (!bersih) return;
+  const sesi = sesiAktif();
+  const edited = editPesanDanPotongSetelah(sesi.id, msgId, bersih);
+  editMsgId = '';
+  if (!edited) {
+    segarLayarAsisten();
+    return;
+  }
+
+  sedangProses = true;
+  drafStream = { teks: '', pemikiran: '', sedangBerpikir: false };
+  const riwayatSebelum = sesi.pesan.slice(0, -1);
+  segarLayarAsisten();
+
+  try {
+    const hasil = await prosesPesanHybrid(bersih, {
+      riwayatPesan: riwayatSebelum,
+      catatanKonteks: catatanKonteksAktif ? { ...catatanKonteksAktif } : null,
+      onStream: ev => {
+        drafStream = ev;
+        perbaruiStreamDom();
+      },
+    });
+    if (hasil.teks) {
+      tambahPesan(sesi.id, {
+        peran: 'assistant',
+        teks: hasil.teks,
+        pemikiran: hasil.pemikiran || '',
+        sumber: hasil.sumber || 'instan',
+        toolDipakai: hasil.toolDipakai || '',
+        aksi: hasil.aksi || [],
+        sumberWeb: hasil.sumberWeb || [],
+        konfirmasi: hasil.konfirmasi || null,
+        tokensPerSec: hasil.tokensPerSec || 0,
+      });
+    }
+  } finally {
+    sedangProses = false;
+    drafStream = null;
+    segarLayarAsisten();
+  }
+}
+
 async function tanganiKonfirmasi(msgId, setuju) {
   const sesi = sesiAktif();
   const msg = sesi.pesan.find(m => m.id === msgId);
@@ -755,16 +952,20 @@ function pasangEventInput() {
       cariSesiQ = cari.value;
       const listEl = document.querySelector('.as-drawer-list');
       if (listEl) {
-        const sesi = sesiAktif();
-        const daftar = cariRiwayatSesi(cariSesiQ);
-        listEl.innerHTML = daftar.length ? daftar.map(s => `<div class="as-sesi-item ${s.id === sesi.id ? 'on' : ''}">
-          <button type="button" class="as-sesi-pilih" data-as="pilih-sesi" data-id="${esc(s.id)}">
-            <span class="as-sesi-judul">${esc(s.judul)}</span>
-            <span class="as-sesi-meta">${esc(tr('{n} pesan', { n: s.pesan.length }))}</span>
-          </button>
-          <button type="button" class="as-sesi-hapus" data-as="hapus-sesi" data-id="${esc(s.id)}" title="${esc(tr('Hapus obrolan'))}" aria-label="${esc(tr('Hapus obrolan'))}">${ICO.hapus}</button>
-        </div>`).join('') : `<p class="as-drawer-kosong">${esc(tr('Belum ada riwayat yang cocok.'))}</p>`;
+        listEl.innerHTML = htmlDaftarSesiDrawer(sesiAktif(), karakterAktif());
       }
+    });
+  }
+  const formEdit = document.getElementById('as-edit-form');
+  if (formEdit && !formEdit.dataset.bound) {
+    formEdit.dataset.bound = '1';
+    const ta = document.getElementById('as-edit-ta');
+    if (ta) ta.focus();
+    formEdit.addEventListener('submit', e => {
+      e.preventDefault();
+      const id = formEdit.dataset.msg;
+      const val = document.getElementById('as-edit-ta')?.value || '';
+      simpanEditPesanUser(id, val);
     });
   }
   const form = document.getElementById('as-form-pref');
@@ -875,7 +1076,10 @@ export function tanganiKlikAsisten(e) {
   }
   if (aksi === 'ganti-kar') {
     const baru = pilihKarakter(el.dataset.id);
+    pilihSesiUntukKarakter(baru.id);
+    bersihkanKvCacheLokal();
     pemilihKarTerbuka = false;
+    editMsgId = '';
     toast(tr('Karakter aktif: {nama}', { nama: baru.nama }));
     segarLayarAsisten();
     return true;
@@ -928,12 +1132,20 @@ export function tanganiKlikAsisten(e) {
   if (aksi === 'sesi-baru') {
     /* Simpan otomatis ringkasan sesi sebelumnya ke Memori Episodik bila cukup panjang */
     const lama = sesiAktif();
+    const kar = karakterAktif();
     if (lama && lama.pesan.length >= 4) {
-      simpanRingkasanSesi(lama, karakterAktif().id);
+      simpanRingkasanSesi(lama, kar.id);
     }
-    buatSesiBaru();
+    buatSesiBaru({ karakterId: kar.id });
+    bersihkanKvCacheLokal();
     drawerTerbuka = false;
+    editMsgId = '';
     segarLayarAsisten({ fokusInput: true });
+    return true;
+  }
+  if (aksi === 'filter-sesi') {
+    filterSesiKar = el.dataset.mode === 'semua' ? 'semua' : 'aktif';
+    segarLayarAsisten();
     return true;
   }
   if (aksi === 'ringkas-sesi') {
@@ -942,15 +1154,21 @@ export function tanganiKlikAsisten(e) {
     return true;
   }
   if (aksi === 'pilih-sesi') {
-    pilihSesi(el.dataset.id);
+    const s = pilihSesi(el.dataset.id);
+    /* Jika sesi yang dibuka berasal dari karakter lain, sinkronkan karakter aktif otomatis */
+    if (s && s.karakterId && s.karakterId !== karakterAktif().id) {
+      pilihKarakter(s.karakterId);
+    }
+    bersihkanKvCacheLokal();
     drawerTerbuka = false;
+    editMsgId = '';
     segarLayarAsisten();
     return true;
   }
   if (aksi === 'hapus-sesi') {
     const id = el.dataset.id;
     hapusSesi(id);
-    if (!daftarSesi().length) buatSesiBaru();
+    if (!daftarSesi().length) buatSesiBaru({ karakterId: karakterAktif().id });
     segarLayarAsisten();
     return true;
   }
@@ -1098,6 +1316,46 @@ export function tanganiKlikAsisten(e) {
   if (aksi === 'lepas-catatan-konteks') {
     catatanKonteksAktif = null;
     segarLayarAsisten();
+    return true;
+  }
+  if (aksi === 'regen-pesan') {
+    regenerasiPesanAi(el.dataset.msg);
+    return true;
+  }
+  if (aksi === 'lanjut-pesan') {
+    lanjutkanPesanAi(el.dataset.msg);
+    return true;
+  }
+  if (aksi === 'swipe-prev' || aksi === 'swipe-next') {
+    const sesi = sesiAktif();
+    const msg = sesi.pesan.find(m => m.id === el.dataset.msg);
+    if (msg && Array.isArray(msg.varians) && msg.varians.length > 1) {
+      const curIdx = Number(msg.varianAktif) || 0;
+      const delta = aksi === 'swipe-next' ? 1 : -1;
+      pilihVarianPesan(sesi.id, msg.id, curIdx + delta);
+      segarLayarAsisten();
+    }
+    return true;
+  }
+  if (aksi === 'edit-user') {
+    if (sedangProses) return true;
+    editMsgId = el.dataset.msg || '';
+    segarLayarAsisten();
+    return true;
+  }
+  if (aksi === 'batal-edit-user') {
+    editMsgId = '';
+    segarLayarAsisten();
+    return true;
+  }
+  if (aksi === 'hapus-pesan') {
+    if (sedangProses) return true;
+    const sesi = sesiAktif();
+    if (hapusPesan(sesi.id, el.dataset.msg)) {
+      if (editMsgId === el.dataset.msg) editMsgId = '';
+      toast(tr('Pesan dihapus'));
+      segarLayarAsisten();
+    }
     return true;
   }
   return false;

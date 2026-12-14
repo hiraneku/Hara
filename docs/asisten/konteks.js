@@ -6,14 +6,14 @@
 
 import {
   susunSystemPrompt, susunPersonaAnchor, estimasiTokenTeks, karakterAktif,
-} from './karakter.js?v=20261214072145';
+} from './karakter.js?v=20261214094214';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261214072145';
+} from './latihan.js?v=20261214094214';
 import {
   cariProfilRelevan, cariEpisodikRelevan,
-} from './memori.js?v=20261214072145';
-import { cariVaultLokal } from './rag-lokal.js?v=20261214072145';
+} from './memori.js?v=20261214094214';
+import { cariVaultLokal } from './rag-lokal.js?v=20261214094214';
 
 export const PRESET_KONTEKS = Object.freeze([2048, 4096, 8192]);
 const KUNCI_BUDGET = 'hara.v3.asisten.konteksBatas';
@@ -88,9 +88,9 @@ export function rakitKonteksOptimal({
   const tokMemori = estimasiTokenTeks(memoriTeks);
   sisa = Math.max(0, sisa - tokMemori);
 
-  /* 5. Lorebook Dinamis (hanya entri terpicu kata kunci!) */
-  const jatahLore = Math.min(sisa, Math.floor(ruangInput * 0.12));
-  const loreTerpicu = picuLorebook(k.id, kueri, 4);
+  /* 5. Lorebook Dinamis Multi-Turn (Constant + Scan Depth + Prioritas + AND/NOT) */
+  const jatahLore = Math.min(sisa, Math.floor(ruangInput * 0.16));
+  const loreTerpicu = picuLorebook(k.id, kueri, { batas: 6, riwayatPesan });
   const loreTeks = loreTerpicu.length
     ? potongKeToken('Lorebook / World Info Relevan:\n' + loreTerpicu.map(l => `- [${l.kategori}] ${l.judul}: ${l.isi}`).join('\n'), jatahLore)
     : '';

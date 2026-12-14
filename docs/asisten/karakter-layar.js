@@ -5,18 +5,21 @@
      Bank Contoh Dialog (Few-Shot), dan Persona Anchor + Pratinjau System Prompt.
    - Ekspor & Impor Character Card V2 JSON (kompatibel Hara V2 & standar komunitas). */
 
-import { esc } from '../core/dom.js?v=20261214072145';
-import { t as tr } from '../core/i18n.js?v=20261214072145';
-import { go } from '../core/router.js?v=20261214072145';
-import { toast } from '../core/toast.js?v=20261214072145';
-import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261214072145';
+import { esc } from '../core/dom.js?v=20261214094214';
+import { t as tr } from '../core/i18n.js?v=20261214094214';
+import { go } from '../core/router.js?v=20261214094214';
+import { toast } from '../core/toast.js?v=20261214094214';
+import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261214094214';
 import {
   daftarKarakter, karakterAktif, pilihKarakter, buatKarakter,
   simpanKarakter, duplikatKarakter, hapusKarakter, resetKarakterBawaan,
   WARNA_AKSEN_PRESET, IKON_AVATAR, DIMENSI_META,
   susunPersonaAnchor, susunSystemPrompt, estimasiTokenTeks,
-  eksporCharacterCardV2, imporCharacterCardV2, svgIkonAvatar,
-} from './karakter.js?v=20261214072145';
+  eksporCharacterCardV2, svgIkonAvatar,
+} from './karakter.js?v=20261214094214';
+import {
+  eksporBundelKarakter, imporBundelKarakter,
+} from './bundel-karakter.js?v=20261214094214';
 
 let tabAktif = 'identitas'; /* identitas | kepribadian | gaya | dialog | anchor */
 let modalPikselTerbuka = false;
@@ -318,11 +321,12 @@ export function renderCharacterStudio() {
         <button type="button" class="cs-tool-btn" data-cs="duplikat">${esc(tr('Duplikat'))}</button>
         <button type="button" class="cs-tool-btn" data-cs="impor-json">${esc(tr('Impor JSON'))}</button>
         <button type="button" class="cs-tool-btn" data-cs="ekspor-json">${esc(tr('Ekspor JSON'))}</button>
+        <button type="button" class="cs-tool-btn" data-cs="ekspor-bundel" title="${esc(tr('Ekspor karakter + Lorebook + Latihan + Suara + Memori dalam 1 berkas'))}">${esc(tr('Ekspor Bundel'))}</button>
         ${aktif.bawaan
           ? `<button type="button" class="cs-tool-btn" data-cs="reset-bawaan">${esc(tr('Reset Bawaan'))}</button>`
           : `<button type="button" class="cs-tool-btn cs-tool-danger" data-cs="hapus-kar">${esc(tr('Hapus'))}</button>`}
         <button type="button" class="cs-tool-btn cs-tool-primary" data-cs="mulai-chat">${esc(tr('Pakai & Chat'))}</button>
-        <input type="file" id="cs-file-json" accept=".json,application/json" hidden>
+        <input type="file" id="cs-file-json" accept=".json,.hara-char.json,application/json" hidden>
       </div>
     </header>
 
@@ -403,6 +407,27 @@ function unduhJsonKarakter(karakter) {
   }
 }
 
+function unduhBundelKarakter(karakter) {
+  const bundel = eksporBundelKarakter(karakter.id, { sertakanMemoriEpisodik: true, sertakanProfilUser: false });
+  const json = JSON.stringify(bundel, null, 2);
+  const slug = String(karakter.nama || 'hara').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'karakter';
+  const namaBerkas = `${slug}.hara-char.json`;
+  try {
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = namaBerkas;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast(tr('Bundel lengkap diekspor: {nama}', { nama: namaBerkas }));
+  } catch {
+    toast(tr('Gagal mengekspor bundel karakter'));
+  }
+}
+
 export function pasangEventStudio() {
   const root = document.getElementById('cs-page');
   if (!root || root.dataset.bound) return;
@@ -467,15 +492,27 @@ export function pasangEventStudio() {
     if (t.id === 'cs-file-json' && t.files?.[0]) {
       const reader = new FileReader();
       reader.onload = () => {
-        const res = imporCharacterCardV2(String(reader.result || ''));
-        if (res.ok) {
-          toast(tr('Karakter "{nama}" berhasil diimpor', { nama: res.karakter.nama }));
-          segarStudio();
-        } else {
-          toast(res.galat || tr('Gagal mengimpor Character Card'));
+        try {
+          const res = imporBundelKarakter(String(reader.result || ''));
+          if (res.ok) {
+            if (res.formatBundel) {
+              const s = res.statistik;
+              toast(tr('Bundel "{nama}" diimpor ({lore} lore · {ex} pelajaran · {ep} memori)', {
+                nama: res.karakter.nama, lore: s.lorebook, ex: s.exemplar, ep: s.episodik,
+              }));
+            } else {
+              toast(tr('Karakter "{nama}" berhasil diimpor', { nama: res.karakter.nama }));
+            }
+            segarStudio();
+          } else {
+            toast(res.galat || tr('Gagal mengimpor Character Card'));
+          }
+        } catch {
+          toast(tr('Gagal mengimpor Character Card'));
         }
       };
       reader.readAsText(t.files[0]);
+      t.value = '';
     }
   });
 
@@ -548,6 +585,10 @@ export async function tanganiKlikStudio(e) {
   }
   if (aksi === 'ekspor-json') {
     unduhJsonKarakter(k);
+    return true;
+  }
+  if (aksi === 'ekspor-bundel') {
+    unduhBundelKarakter(k);
     return true;
   }
   if (aksi === 'impor-json') {

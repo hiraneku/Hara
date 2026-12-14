@@ -4,10 +4,10 @@
    3. Kurikulum & Bahan Belajar (Knowledge Binding ke Catatan/Tag Hara + Dokumen Materi).
    4. Skill Playbooks (resep prosedur/format keahlian bawaan & kustom). */
 
-import { state } from '../core/store.js?v=20261214072145';
+import { state } from '../core/store.js?v=20261214094214';
 import {
   catatanTerlihat, teksCatatan, skorCocokTeks, cuplikanRelevan, tokenisasi,
-} from './rag-lokal.js?v=20261214072145';
+} from './rag-lokal.js?v=20261214094214';
 
 const KUNCI_LATIHAN = 'hara.v3.asisten.latihan';
 
@@ -200,64 +200,107 @@ export function cariExemplarRelevan(karakterId = 'hara', kueri = '', batas = 3) 
   return hasil.slice(0, batas);
 }
 
-/* ── 3.2 LOREBOOK / WORLD INFO DINAMIS ──────────────────────────────────── */
+/* ── 3.2 LOREBOOK / WORLD INFO DINAMIS (FASE 6.3 MULTI-TURN PINTAR) ────── */
+
+function pecahKataKunci(raw) {
+  return [...new Set(
+    (Array.isArray(raw) ? raw : String(raw || '').split(/[,;\n]/))
+      .map(x => String(x || '').trim().toLowerCase())
+      .filter(Boolean)
+      .slice(0, 12),
+  )];
+}
+
+function normalisasiEntriLore(x = {}) {
+  const kataKunci = pecahKataKunci(x.kataKunci);
+  const kataKunciSekunder = pecahKataKunci(x.kataKunciSekunder);
+  const modeSekunder = x.modeSekunder === 'not' ? 'not' : 'and';
+  const prioritasRaw = Number(x.prioritas);
+  const prioritas = Number.isFinite(prioritasRaw)
+    ? Math.max(1, Math.min(100, Math.round(prioritasRaw)))
+    : 50;
+  const kedalamanRaw = Number(x.kedalamanPindai);
+  const kedalamanPindai = Number.isFinite(kedalamanRaw)
+    ? Math.max(1, Math.min(8, Math.round(kedalamanRaw)))
+    : 4;
+  return {
+    id: String(x.id || idUnik('lore')),
+    judul: String(x.judul || kataKunci[0] || '').trim().slice(0, 80),
+    kategori: KATEGORI_LORE.some(k => k.id === x.kategori) ? x.kategori : 'istilah',
+    kataKunci,
+    kataKunciSekunder,
+    modeSekunder,
+    isi: String(x.isi || '').trim().slice(0, 1600),
+    prioritas,
+    kedalamanPindai,
+    selaluAktif: Boolean(x.selaluAktif),
+    aktif: x.aktif !== false,
+    diubah: Number(x.diubah) || Date.now(),
+  };
+}
 
 export function daftarLorebook(karakterId = 'hara') {
-  return wadahKarakter(karakterId).lorebook.map(x => ({ ...x, kataKunci: [...x.kataKunci] }));
+  return wadahKarakter(karakterId).lorebook.map(x => normalisasiEntriLore(x));
 }
 
 export function tambahLorebook(karakterId = 'hara', {
-  judul = '', kategori = 'istilah', kataKunci = [], isi = '', prioritas = 5, aktif = true,
+  judul = '', kategori = 'istilah', kataKunci = [], kataKunciSekunder = [],
+  modeSekunder = 'and', isi = '', prioritas = 50, kedalamanPindai = 4,
+  selaluAktif = false, aktif = true,
 } = {}) {
   const j = String(judul || '').trim().slice(0, 80);
-  const body = String(isi || '').trim().slice(0, 1200);
-  const kunciArr = (Array.isArray(kataKunci) ? kataKunci : String(kataKunci || '').split(/[,;\n]/))
-    .map(x => String(x || '').trim().toLowerCase())
-    .filter(Boolean)
-    .slice(0, 12);
+  const body = String(isi || '').trim().slice(0, 1600);
+  const kunciArr = pecahKataKunci(kataKunci);
+  const sekunderArr = pecahKataKunci(kataKunciSekunder);
   if (!j && !body) return null;
-  if (!kunciArr.length && j) kunciArr.push(j.toLowerCase());
+  if (!kunciArr.length && j && !selaluAktif) kunciArr.push(j.toLowerCase());
 
   const w = wadahKarakter(karakterId);
   if (w.lorebook.length >= MAKS_LOREBOOK) return null;
 
-  const katSah = KATEGORI_LORE.some(k => k.id === kategori) ? kategori : 'istilah';
-  const item = {
+  const item = normalisasiEntriLore({
     id: idUnik('lore'),
-    judul: j || kunciArr[0],
-    kategori: katSah,
-    kataKunci: [...new Set(kunciArr)],
+    judul: j || kunciArr[0] || 'Lore',
+    kategori,
+    kataKunci: kunciArr,
+    kataKunciSekunder: sekunderArr,
+    modeSekunder,
     isi: body,
-    prioritas: Math.max(1, Math.min(10, Math.round(Number(prioritas) || 5))),
-    aktif: !!aktif,
+    prioritas,
+    kedalamanPindai,
+    selaluAktif,
+    aktif,
     diubah: Date.now(),
-  };
+  });
   w.lorebook.unshift(item);
   simpanStore();
-  return { ...item, kataKunci: [...item.kataKunci] };
+  return normalisasiEntriLore(item);
 }
 
 export function ubahLorebook(karakterId = 'hara', id, patch = {}) {
   const w = wadahKarakter(karakterId);
   const idx = w.lorebook.findIndex(x => x.id === id);
   if (idx < 0) return null;
-  const lama = w.lorebook[idx];
-  const kunciBaru = patch.kataKunci !== undefined
-    ? [...new Set((Array.isArray(patch.kataKunci) ? patch.kataKunci : String(patch.kataKunci || '').split(/[,;\n]/))
-        .map(x => String(x || '').trim().toLowerCase()).filter(Boolean).slice(0, 12))]
-    : lama.kataKunci;
-  w.lorebook[idx] = {
+  const lama = normalisasiEntriLore(w.lorebook[idx]);
+  const kunciBaru = patch.kataKunci !== undefined ? pecahKataKunci(patch.kataKunci) : lama.kataKunci;
+  const sekunderBaru = patch.kataKunciSekunder !== undefined ? pecahKataKunci(patch.kataKunciSekunder) : lama.kataKunciSekunder;
+  const selaluBaru = typeof patch.selaluAktif === 'boolean' ? patch.selaluAktif : lama.selaluAktif;
+  w.lorebook[idx] = normalisasiEntriLore({
     ...lama,
     judul: patch.judul !== undefined ? String(patch.judul).trim().slice(0, 80) || lama.judul : lama.judul,
     kategori: KATEGORI_LORE.some(k => k.id === patch.kategori) ? patch.kategori : lama.kategori,
-    kataKunci: kunciBaru.length ? kunciBaru : lama.kataKunci,
-    isi: patch.isi !== undefined ? String(patch.isi).trim().slice(0, 1200) : lama.isi,
-    prioritas: patch.prioritas !== undefined ? Math.max(1, Math.min(10, Math.round(Number(patch.prioritas) || 5))) : lama.prioritas,
+    kataKunci: (kunciBaru.length || selaluBaru) ? kunciBaru : lama.kataKunci,
+    kataKunciSekunder: sekunderBaru,
+    modeSekunder: patch.modeSekunder === 'not' || patch.modeSekunder === 'and' ? patch.modeSekunder : lama.modeSekunder,
+    isi: patch.isi !== undefined ? String(patch.isi).trim().slice(0, 1600) : lama.isi,
+    prioritas: patch.prioritas !== undefined ? patch.prioritas : lama.prioritas,
+    kedalamanPindai: patch.kedalamanPindai !== undefined ? patch.kedalamanPindai : lama.kedalamanPindai,
+    selaluAktif: selaluBaru,
     aktif: typeof patch.aktif === 'boolean' ? patch.aktif : lama.aktif,
     diubah: Date.now(),
-  };
+  });
   simpanStore();
-  return { ...w.lorebook[idx], kataKunci: [...w.lorebook[idx].kataKunci] };
+  return normalisasiEntriLore(w.lorebook[idx]);
 }
 
 export function hapusLorebook(karakterId = 'hara', id) {
@@ -269,20 +312,60 @@ export function hapusLorebook(karakterId = 'hara', id) {
   return true;
 }
 
-/* Hanya picu entri Lorebook aktif saat kata kunci pemicunya muncul dalam teks (hemat RAM/token!). */
-export function picuLorebook(karakterId = 'hara', teks = '', batas = 4) {
-  const rendah = String(teks || '').toLowerCase();
-  if (!rendah.trim()) return [];
+/* Picu entri Lorebook aktif: mendukung Constant/Sticky, Scan Depth 1–8 pesan terakhir,
+   Prioritas 1–100, serta Kata Kunci Sekunder (mode AND / NOT).
+   Tetap 100% kompatibel dengan pemanggilan lama: picuLorebook(karId, teks, batas). */
+export function picuLorebook(karakterId = 'hara', teks = '', batasAtauOpsi = 4) {
+  const opsi = typeof batasAtauOpsi === 'object' && batasAtauOpsi !== null
+    ? batasAtauOpsi
+    : { batas: batasAtauOpsi };
+  const batas = Math.max(1, Math.min(16, Number(opsi.batas) || 4));
+  const riwayat = Array.isArray(opsi.riwayatPesan) ? opsi.riwayatPesan : [];
+
+  /* Susun daftar teks per giliran (terlama -> terbaru), selalu mengakhiri dengan `teks` bila ada */
+  const barisRiwayat = riwayat
+    .map(m => String(typeof m === 'string' ? m : (m?.teks ?? m?.content ?? '')).trim().toLowerCase())
+    .filter(Boolean);
+  const teksBaru = String(teks || '').trim().toLowerCase();
+  if (teksBaru && barisRiwayat[barisRiwayat.length - 1] !== teksBaru) {
+    barisRiwayat.push(teksBaru);
+  }
+
   const w = wadahKarakter(karakterId);
   const terpicu = [];
-  for (const item of w.lorebook) {
+
+  for (const mentah of w.lorebook) {
+    const item = normalisasiEntriLore(mentah);
     if (!item.aktif) continue;
-    const cocok = item.kataKunci.filter(k => k && rendah.includes(k));
-    if (cocok.length) {
-      terpicu.push({ ...item, kataCocok: cocok });
+
+    /* 1. Constant / Selalu Aktif → selalu masuk meski teks kosong */
+    if (item.selaluAktif) {
+      terpicu.push({ ...item, kataCocok: [], alasanPicu: 'constant' });
+      continue;
     }
+
+    if (!barisRiwayat.length) continue;
+
+    /* 2. Pindai hingga `kedalamanPindai` pesan terakhir */
+    const korpus = barisRiwayat.slice(-item.kedalamanPindai).join('\n');
+    const cocokPrimer = item.kataKunci.filter(k => k && korpus.includes(k));
+    if (!cocokPrimer.length) continue;
+
+    /* 3. Evaluasi Kata Kunci Sekunder (AND / NOT) bila diisi */
+    if (item.kataKunciSekunder.length) {
+      const cocokSek = item.kataKunciSekunder.filter(k => k && korpus.includes(k));
+      if (item.modeSekunder === 'and' && !cocokSek.length) continue;
+      if (item.modeSekunder === 'not' && cocokSek.length) continue;
+    }
+
+    terpicu.push({ ...item, kataCocok: cocokPrimer, alasanPicu: 'keyword' });
   }
-  terpicu.sort((a, b) => b.prioritas - a.prioritas || b.kataCocok.length - a.kataCocok.length);
+
+  terpicu.sort((a, b) =>
+    Number(b.selaluAktif) - Number(a.selaluAktif)
+    || b.prioritas - a.prioritas
+    || b.kataCocok.length - a.kataCocok.length
+  );
   return terpicu.slice(0, batas);
 }
 
@@ -554,4 +637,115 @@ export function ringkasanLatihanKarakter(karakterId = 'hara') {
     kurikulum: w.kurikulum.tags.length + w.kurikulum.noteIds.length + w.kurikulum.dokumen.length,
     playbookAktif: w.playbookAktifIds.length,
   };
+}
+
+/* Ekspor & impor utuh seluruh data Training Lab milik 1 karakter (Fase 6.4 Bundel Karakter). */
+export function eksporDataLatihanKarakter(karakterId = 'hara') {
+  const w = wadahKarakter(karakterId);
+  return {
+    exemplar: w.exemplar.map(x => ({ ...x })),
+    lorebook: w.lorebook.map(x => normalisasiEntriLore(x)),
+    kurikulum: {
+      tags: [...w.kurikulum.tags],
+      noteIds: [...w.kurikulum.noteIds],
+      dokumen: w.kurikulum.dokumen.map(d => ({ ...d })),
+    },
+    playbookAktifIds: [...w.playbookAktifIds],
+    playbookKustom: w.playbookKustom.map(p => ({ ...p, pemicu: [...(p.pemicu || [])] })),
+  };
+}
+
+export function imporDataLatihanKarakter(karakterId = 'hara', data = {}, { timpa = false } = {}) {
+  if (!data || typeof data !== 'object') {
+    return { exemplar: 0, lorebook: 0, dokumen: 0, playbook: 0 };
+  }
+  const w = wadahKarakter(karakterId);
+  if (timpa) {
+    w.exemplar = [];
+    w.lorebook = [];
+    w.kurikulum = { tags: [], noteIds: [], dokumen: [] };
+    w.playbookKustom = [];
+    w.playbookAktifIds = [];
+  }
+
+  let cEx = 0;
+  for (const ex of (Array.isArray(data.exemplar) ? data.exemplar : [])) {
+    if (w.exemplar.length >= MAKS_EXEMPLAR) break;
+    if (!ex || typeof ex !== 'object') continue;
+    const jwb = String(ex.jawabanIdeal || '').trim().slice(0, 600);
+    const atr = String(ex.aturan || '').trim().slice(0, 200);
+    if (!jwb && !atr) continue;
+    w.exemplar.push({
+      id: idUnik('ex'),
+      pertanyaan: String(ex.pertanyaan || '').trim().slice(0, 300),
+      jawabanLama: String(ex.jawabanLama || '').trim().slice(0, 400),
+      jawabanIdeal: jwb,
+      aturan: atr,
+      penilaian: ex.penilaian === -1 ? -1 : 1,
+      dibuat: Number(ex.dibuat) || Date.now(),
+    });
+    cEx++;
+  }
+
+  let cLore = 0;
+  for (const l of (Array.isArray(data.lorebook) ? data.lorebook : [])) {
+    if (w.lorebook.length >= MAKS_LOREBOOK) break;
+    if (!l || typeof l !== 'object') continue;
+    const ent = normalisasiEntriLore({ ...l, id: idUnik('lore') });
+    if (!ent.judul && !ent.isi) continue;
+    w.lorebook.push(ent);
+    cLore++;
+  }
+
+  let cDok = 0;
+  if (data.kurikulum && typeof data.kurikulum === 'object') {
+    for (const tg of (Array.isArray(data.kurikulum.tags) ? data.kurikulum.tags : [])) {
+      const s = String(tg || '').trim().toLowerCase().replace(/^#/, '').slice(0, 32);
+      if (s && !w.kurikulum.tags.includes(s)) w.kurikulum.tags.push(s);
+    }
+    for (const d of (Array.isArray(data.kurikulum.dokumen) ? data.kurikulum.dokumen : [])) {
+      if (w.kurikulum.dokumen.length >= MAKS_DOKUMEN) break;
+      if (!d || typeof d !== 'object') continue;
+      const isi = String(d.isi || '').trim().slice(0, 6000);
+      if (!isi) continue;
+      w.kurikulum.dokumen.push({
+        id: idUnik('dok'),
+        judul: String(d.judul || 'Materi').trim().slice(0, 80),
+        isi,
+        dibuat: Number(d.dibuat) || Date.now(),
+      });
+      cDok++;
+    }
+  }
+
+  let cPb = 0;
+  for (const p of (Array.isArray(data.playbookKustom) ? data.playbookKustom : [])) {
+    if (w.playbookKustom.length >= MAKS_PLAYBOOK_KUSTOM) break;
+    if (!p || typeof p !== 'object') continue;
+    const nama = String(p.nama || '').trim().slice(0, 60);
+    const instruksi = String(p.instruksi || '').trim().slice(0, 600);
+    if (!nama || !instruksi) continue;
+    const idBaru = idUnik('pb');
+    w.playbookKustom.push({
+      id: idBaru,
+      bawaan: false,
+      nama,
+      deskripsi: String(p.deskripsi || '').trim().slice(0, 140),
+      pemicu: pecahKataKunci(p.pemicu),
+      instruksi,
+    });
+    w.playbookAktifIds.push(idBaru);
+    cPb++;
+  }
+
+  if (Array.isArray(data.playbookAktifIds)) {
+    for (const pid of data.playbookAktifIds) {
+      if (PLAYBOOK_BAWAAN.some(b => b.id === pid) && !w.playbookAktifIds.includes(pid)) {
+        w.playbookAktifIds.push(pid);
+      }
+    }
+  }
+
+  simpanStore();
+  return { exemplar: cEx, lorebook: cLore, dokumen: cDok, playbook: cPb };
 }

@@ -103,3 +103,32 @@ Dokumen ini menjadi panduan arsitektur dan implementasi modul **Asisten Karakter
 - [x] **5.4 Integrasi Lintas Modul, i18n, & Uji Menyeluruh** (`docs/notes/menus/note-menu.js`, `docs/home/beranda-spotlight.js`, `docs/core/bahasa-{en,ja}.js`, `tools/uji/asisten-fase5.mjs`):
   - Tombol cepat *"Tanya [Nama Karakter]"* di Editor Catatan (membawa konteks catatan aktif dengan proteksi catatan terkunci) & Beranda (tetap super ringan).
   - Paritas penuh kamus ID / EN / JA + suite uji otomatis menyeluruh `tools/uji/asisten-fase5.mjs`.
+
+---
+
+## Fase 6 — Fondasi & Pengayaan Karakter Kompleks *(Persiapan Sebelum Karakter Flagship)*
+*Target: Mengangkat performa inferensi, kontrol percakapan, kedalaman lore, ekspresi visual, dan perkakas tuning sebelum membangun karakter kompleks penuh.*
+
+### Prioritas 1 — Fondasi Wajib Karakter Kompleks ✅
+- [x] **6.1 KV-Cache Prefix Reuse di Native `llama.cpp`** (`android/app/src/main/cpp/hara_llama_jni.cpp`, `LocalLlmPlugin.java`, `docs/asisten/mesin-llm.js`):
+  - Pertahankan prefix token KV-cache yang identik antar giliran (*Longest Common Prefix*) via `llama_memory_seq_rm` dengan fallback bersih ke `llama_memory_clear` untuk arsitektur hybrid/recurrent non-partial-evictable.
+  - Simpan token generasi ke cache, sediakan `clearKvCache()`, & laporkan statistik `cacheReusedTokens` untuk TTFT jauh lebih cepat dan baterai lebih hemat.
+- [x] **6.2 Kontrol Percakapan Chat Esensial & Sesi per Karakter** (`docs/asisten/simpan.js`, `docs/asisten/router-otak.js`, `docs/asisten/layar.js`):
+  - **Regenerate & Swipe (`◀ 1/3 ▶`)** multi-varian pada balasan AI.
+  - **Edit & Cabang Ulang** pada pesan user, **Continue (Lanjutkan)** pada balasan AI terakhir, & **Hapus Pesan**.
+  - **Riwayat sesi terikat per karakter** + filter *"Karakter Ini"* vs *"Semua Karakter"* di drawer riwayat.
+- [x] **6.3 Lorebook Multi-Turn Pintar** (`docs/asisten/latihan.js`, `docs/asisten/konteks.js`, `docs/asisten/latihan-layar.js`):
+  - **Scan Depth** (pindai 1–8 pesan terakhir, default 4), flag **Selalu Aktif (*Constant/Sticky*)**, **Prioritas (1–100)**, serta **Kata Kunci Sekunder** dengan mode **AND / NOT**.
+- [x] **6.4 Ekspor & Impor Bundel Utuh Karakter (`.hara-char.json`)** (`docs/asisten/bundel-karakter.js`, `docs/asisten/karakter-layar.js`):
+  - Satu berkas bundel `hara_character_bundle_v1` (tetap menyertakan `chara_card_v2`) berisi Karakter + Lorebook + Exemplar Bank + Kurikulum + Playbook + Setelan Suara TTS + Memori Episodik (opsional Profil User).
+
+### Prioritas 2 — Karakter Kompleks Terasa Hidup
+- [ ] **6.5 Avatar Ekspresi Kustom (*Sprite Pack*)**: Gambar terpisah per emosi (Menyapa, Berpikir, Senang, Fokus, Larut Malam, Musik), terintegrasi dengan Studio Piksel & Studio Foto.
+- [ ] **6.6 Author's Note Dinamis, Mood/Relasi, & *Alternate Greetings***: Sisipan *Author's Note* pada kedalaman tertentu & beberapa skenario pembuka siap pakai dalam 1 karakter.
+- [ ] **6.7 Render Markdown Kaya & Gaya Dialog vs Narasi**: Blok kode dengan tombol Salin, daftar terstruktur, blockquote, dan pewarnaan halus aksi/narasi (`*...*`).
+- [ ] **6.8 Ekstraksi Memori Otomatis 1-Ketuk (*Auto-Memory*)**: Ekstraksi fakta profil & momen penting dari sesi panjang untuk disetujui user.
+
+### Prioritas 3 — Perkakas Tuning & Integrasi Lanjut
+- [ ] **6.9 Inspektor Prompt Penuh & *Consistency Test Bench***: Pratinjau prompt aktual + rincian token + tes cepat gaya bicara, pemicu lore, & batas larangan di Studio Pro.
+- [ ] **6.10 Simpan Balasan AI → Catatan**: Tombol 1-ketuk menyimpan balasan AI ke catatan baru atau menempelkan ke catatan yang sedang dibahas.
+

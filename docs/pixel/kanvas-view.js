@@ -12,21 +12,21 @@
 import {
   ambilCelAktif, buatPatchDiff, tulisKuas, titikGaris, filterPixelPerfect,
   titikPersegi, titikElips, titikPoligon, floodFill, gantiWarnaCel, komposisiFrame,
-} from './mesin.js?v=20261214072145';
+} from './mesin.js?v=20261214094214';
 import {
   seleksiKotak, seleksiElips, seleksiLasso, seleksiMagicWand, seleksiSemua,
   gabungMask, inversiMask, hitungBboxMask, ekstrakTepiMask,
   salinFragmen, hapusAreaMask, tempelFragmen,
   geserBuffer, balikHorizontal, balikVertikal, putar90, rotSprite, skalaNearest,
-} from './seleksi-transform.js?v=20261214072145';
+} from './seleksi-transform.js?v=20261214094214';
 import {
   hitungTitikSimetri, tulisKuasDither, gambarGradienDither,
   tulisKuasShading, tulisStamp,
   efekAutoOutline, efekDropShadow, efekColorSwap, efekHSB, efekInvert, efekDesaturate,
-} from './artistik.js?v=20261214072145';
-import { daftarFrameOnion, buatBufferOnionTint } from './animasi.js?v=20261214072145';
-import { stempelTileKeBuffer, hapusTileDiBuffer } from './tilemap.js?v=20261214072145';
-import { u32KeHex } from './warna.js?v=20261214072145';
+} from './artistik.js?v=20261214094214';
+import { daftarFrameOnion, buatBufferOnionTint } from './animasi.js?v=20261214094214';
+import { stempelTileKeBuffer, hapusTileDiBuffer } from './tilemap.js?v=20261214094214';
+import { u32KeHex } from './warna.js?v=20261214094214';
 
 const ALAT_SELEKSI = new Set(['sel-kotak', 'sel-elips', 'sel-lasso', 'sel-wand']);
 

@@ -18,6 +18,8 @@ namespace {
 std::mutex g_mutex;
 llama_model * g_model = nullptr;
 llama_context * g_ctx = nullptr;
+std::vector<llama_token> g_cached_tokens;
+int32_t g_last_reused_tokens = 0;
 std::atomic<bool> g_backend_ready{false};
 std::atomic<bool> g_stop_flag{false};
 
@@ -57,6 +59,8 @@ void emit_utf8_chunk(JNIEnv * env, jobject callback, jmethodID on_bytes_mid, con
 }
 
 void unload_locked() {
+    g_cached_tokens.clear();
+    g_last_reused_tokens = 0;
     if (g_ctx) {
         llama_free(g_ctx);
         g_ctx = nullptr;
@@ -174,6 +178,23 @@ Java_id_hara_app_LocalLlmPlugin_nativeStop(JNIEnv * /*env*/, jobject /*thiz*/) {
     g_stop_flag.store(true, std::memory_order_relaxed);
 }
 
+JNIEXPORT void JNICALL
+Java_id_hara_app_LocalLlmPlugin_nativeClearKvCache(JNIEnv * /*env*/, jobject /*thiz*/) {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    if (g_ctx) {
+        llama_memory_t mem = llama_get_memory(g_ctx);
+        if (mem) llama_memory_clear(mem, true);
+    }
+    g_cached_tokens.clear();
+    g_last_reused_tokens = 0;
+}
+
+JNIEXPORT jint JNICALL
+Java_id_hara_app_LocalLlmPlugin_nativeGetLastCacheReused(JNIEnv * /*env*/, jobject /*thiz*/) {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    return static_cast<jint>(g_last_reused_tokens);
+}
+
 JNIEXPORT jstring JNICALL
 Java_id_hara_app_LocalLlmPlugin_nativeApplyChatTemplate(
     JNIEnv * env,
@@ -275,12 +296,6 @@ Java_id_hara_app_LocalLlmPlugin_nativeGenerate(
     const llama_vocab * vocab = llama_model_get_vocab(g_model);
     if (!vocab) return -3;
 
-    /* Bersihkan KV cache sesi sebelumnya agar bebas kontaminasi */
-    llama_memory_t mem = llama_get_memory(g_ctx);
-    if (mem) {
-        llama_memory_clear(mem, true);
-    }
-
     /* Tokenisasi prompt */
     int32_t n_prompt = -llama_tokenize(
         vocab, prompt.c_str(), static_cast<int32_t>(prompt.size()),
@@ -304,16 +319,70 @@ Java_id_hara_app_LocalLlmPlugin_nativeGenerate(
         tokens.erase(tokens.begin(), tokens.end() - static_cast<std::ptrdiff_t>(keep));
     }
 
-    /* Prefill bertahap per 512 token */
+    /* Fase 6.1 — KV-Cache Prefix Reuse (Longest Common Prefix) */
+    llama_memory_t mem = llama_get_memory(g_ctx);
+    size_t lcp = 0;
+    const size_t max_common = std::min(g_cached_tokens.size(), tokens.size());
+    while (lcp < max_common && g_cached_tokens[lcp] == tokens[lcp]) {
+        ++lcp;
+    }
+    /* Minimal 1 token terakhir tetap di-decode ulang agar logits sampling segar */
+    if (lcp > 0 && lcp >= tokens.size()) {
+        lcp = tokens.size() - 1;
+    }
+
+    if (mem) {
+        if (lcp == 0) {
+            llama_memory_clear(mem, true);
+            g_cached_tokens.clear();
+        } else if (lcp < g_cached_tokens.size()) {
+            /* Hapus hanya suffix [lcp, inf); bila arsitektur recurrent menolak partial rm, fallback clear */
+            if (!llama_memory_seq_rm(mem, 0, static_cast<llama_pos>(lcp), -1)) {
+                llama_memory_clear(mem, true);
+                g_cached_tokens.clear();
+                lcp = 0;
+            } else {
+                g_cached_tokens.resize(lcp);
+            }
+        }
+    } else {
+        g_cached_tokens.clear();
+        lcp = 0;
+    }
+
+    g_last_reused_tokens = static_cast<int32_t>(lcp);
+    LOGI("KV-Cache Prefix Reuse: reused=%zu / prompt=%zu tokens", lcp, tokens.size());
+
+    /* Prefill bertahap hanya untuk token suffix [lcp .. tokens.size() - 1] dengan posisi eksplisit */
     const size_t chunk_size = 512;
-    for (size_t pos = 0; pos < tokens.size(); pos += chunk_size) {
-        if (g_stop_flag.load(std::memory_order_relaxed)) return 0;
+    llama_batch prefill_batch = llama_batch_init(static_cast<int32_t>(chunk_size), 0, 1);
+    for (size_t pos = lcp; pos < tokens.size(); pos += chunk_size) {
+        if (g_stop_flag.load(std::memory_order_relaxed)) {
+            llama_batch_free(prefill_batch);
+            return 0;
+        }
         const int32_t take = static_cast<int32_t>(std::min(chunk_size, tokens.size() - pos));
-        llama_batch batch = llama_batch_get_one(tokens.data() + pos, take);
-        if (llama_decode(g_ctx, batch) != 0) {
+        prefill_batch.n_tokens = take;
+        for (int32_t j = 0; j < take; ++j) {
+            prefill_batch.token[j] = tokens[pos + static_cast<size_t>(j)];
+            prefill_batch.pos[j] = static_cast<llama_pos>(pos + static_cast<size_t>(j));
+            prefill_batch.n_seq_id[j] = 1;
+            prefill_batch.seq_id[j][0] = 0;
+            prefill_batch.logits[j] = ((pos + static_cast<size_t>(j) + 1) == tokens.size()) ? 1 : 0;
+        }
+        if (llama_decode(g_ctx, prefill_batch) != 0) {
+            llama_batch_free(prefill_batch);
+            if (mem) llama_memory_clear(mem, true);
+            g_cached_tokens.clear();
             return g_stop_flag.load() ? 0 : -6;
         }
+        g_cached_tokens.insert(
+            g_cached_tokens.end(),
+            tokens.begin() + static_cast<std::ptrdiff_t>(pos),
+            tokens.begin() + static_cast<std::ptrdiff_t>(pos + static_cast<size_t>(take))
+        );
     }
+    llama_batch_free(prefill_batch);
 
     /* Rakit sampler chain sesuai parameter pengguna */
     auto sparams = llama_sampler_chain_default_params();
@@ -344,10 +413,12 @@ Java_id_hara_app_LocalLlmPlugin_nativeGenerate(
     int32_t generated = 0;
     std::string pending_utf8;
     char piece_buf[256];
+    llama_batch gen_batch = llama_batch_init(1, 0, 1);
 
     for (int32_t step = 0; step < safe_max_gen; ++step) {
         if (g_stop_flag.load(std::memory_order_relaxed)) break;
-        if (tokens.size() + static_cast<size_t>(generated) >= n_ctx - 2) break;
+        const size_t cur_pos = tokens.size() + static_cast<size_t>(generated);
+        if (cur_pos >= n_ctx - 2) break;
 
         llama_token tok = llama_sampler_sample(smpl, g_ctx, -1);
         if (llama_vocab_is_eog(vocab, tok)) break;
@@ -364,12 +435,20 @@ Java_id_hara_app_LocalLlmPlugin_nativeGenerate(
             }
         }
 
-        llama_batch next_batch = llama_batch_get_one(&tok, 1);
-        if (llama_decode(g_ctx, next_batch) != 0) {
+        gen_batch.n_tokens = 1;
+        gen_batch.token[0] = tok;
+        gen_batch.pos[0] = static_cast<llama_pos>(cur_pos);
+        gen_batch.n_seq_id[0] = 1;
+        gen_batch.seq_id[0][0] = 0;
+        gen_batch.logits[0] = 1;
+        if (llama_decode(g_ctx, gen_batch) != 0) {
             break;
         }
+        g_cached_tokens.push_back(tok);
         ++generated;
     }
+
+    llama_batch_free(gen_batch);
 
     if (!pending_utf8.empty()) {
         emit_utf8_chunk(env, callback, on_bytes_mid, pending_utf8);

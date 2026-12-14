@@ -101,6 +101,40 @@ function normalisasiKonfirmasi(k) {
   };
 }
 
+function normalisasiSumberWeb(sumberWeb) {
+  if (!Array.isArray(sumberWeb) || !sumberWeb.length) return [];
+  return sumberWeb
+    .filter(s => s && typeof s.url === 'string' && /^https?:\/\//i.test(s.url) && typeof s.judul === 'string')
+    .slice(0, 6)
+    .map(s => ({
+      judul: String(s.judul).slice(0, 140),
+      url: String(s.url).slice(0, 500),
+      domain: String(s.domain || '').slice(0, 90),
+      cuplikan: String(s.cuplikan || '').slice(0, 260),
+    }));
+}
+
+function normalisasiVarian(v) {
+  if (!v || typeof v !== 'object') return null;
+  const out = {
+    teks: String(v.teks || '').slice(0, 12000),
+    waktu: Number(v.waktu) || Date.now(),
+    sumber: typeof v.sumber === 'string' ? v.sumber : '',
+    toolDipakai: typeof v.toolDipakai === 'string' ? v.toolDipakai : '',
+    aksi: normalisasiAksi(v.aksi),
+    konfirmasi: normalisasiKonfirmasi(v.konfirmasi),
+  };
+  if (typeof v.pemikiran === 'string' && v.pemikiran.trim()) {
+    out.pemikiran = v.pemikiran.slice(0, 6000);
+  }
+  if (Number.isFinite(Number(v.tokensPerSec)) && Number(v.tokensPerSec) > 0) {
+    out.tokensPerSec = Number(v.tokensPerSec);
+  }
+  const sw = normalisasiSumberWeb(v.sumberWeb);
+  if (sw.length) out.sumberWeb = sw;
+  return out;
+}
+
 function normalisasiPesan(m) {
   if (!m || typeof m !== 'object') return null;
   const peran = m.peran === 'user' ? 'user' : 'assistant';
@@ -124,16 +158,15 @@ function normalisasiPesan(m) {
   if (Number.isFinite(Number(m.tokensPerSec)) && Number(m.tokensPerSec) > 0) {
     out.tokensPerSec = Number(m.tokensPerSec);
   }
-  if (Array.isArray(m.sumberWeb) && m.sumberWeb.length) {
-    out.sumberWeb = m.sumberWeb
-      .filter(s => s && typeof s.url === 'string' && /^https?:\/\//i.test(s.url) && typeof s.judul === 'string')
-      .slice(0, 6)
-      .map(s => ({
-        judul: String(s.judul).slice(0, 140),
-        url: String(s.url).slice(0, 500),
-        domain: String(s.domain || '').slice(0, 90),
-        cuplikan: String(s.cuplikan || '').slice(0, 260),
-      }));
+  const sw = normalisasiSumberWeb(m.sumberWeb);
+  if (sw.length) out.sumberWeb = sw;
+  if (Array.isArray(m.varians) && m.varians.length) {
+    const vars = m.varians.map(normalisasiVarian).filter(Boolean).slice(0, 10);
+    if (vars.length) {
+      out.varians = vars;
+      const idx = Math.max(0, Math.min(vars.length - 1, Math.round(Number(m.varianAktif) || 0)));
+      out.varianAktif = idx;
+    }
   }
   return out;
 }
@@ -145,6 +178,7 @@ function normalisasiSesi(s) {
     : [];
   return {
     id: String(s.id),
+    karakterId: String(s.karakterId || 'hara').trim() || 'hara',
     judul: String(s.judul || '').trim().slice(0, 72) || 'Obrolan baru',
     dibuat: Number(s.dibuat) || Date.now(),
     diubah: Number(s.diubah) || Number(s.dibuat) || Date.now(),
@@ -176,19 +210,26 @@ export function resetCacheAsisten() {
   cachePref = null;
 }
 
-export function daftarSesi() {
-  return muatSesi().map(s => ({ ...s, pesan: s.pesan.slice() }));
+export function daftarSesi(karakterId = '') {
+  const kid = String(karakterId || '').trim();
+  return muatSesi()
+    .filter(s => !kid || s.karakterId === kid)
+    .map(s => ({ ...s, pesan: s.pesan.slice() }));
 }
 
 export function sesiById(id) {
   return muatSesi().find(s => s.id === id) || null;
 }
 
-export function buatSesiBaru(judul = '') {
+export function buatSesiBaru(judulAtauOpsi = '', karakterIdParam = '') {
   const arr = muatSesi();
   const kini = Date.now();
+  const isObj = judulAtauOpsi && typeof judulAtauOpsi === 'object';
+  const judul = isObj ? judulAtauOpsi.judul : judulAtauOpsi;
+  const karakterId = String((isObj ? judulAtauOpsi.karakterId : karakterIdParam) || 'hara').trim() || 'hara';
   const s = {
     id: idUnik('sesi'),
+    karakterId,
     judul: String(judul || '').trim().slice(0, 72) || 'Obrolan baru',
     dibuat: kini,
     diubah: kini,
@@ -198,6 +239,18 @@ export function buatSesiBaru(judul = '') {
   cacheAktif = s.id;
   simpanSesi();
   return s;
+}
+
+export function pilihSesiUntukKarakter(karakterId = 'hara') {
+  const kid = String(karakterId || 'hara').trim() || 'hara';
+  const arr = muatSesi();
+  const cocok = arr.find(s => s.karakterId === kid);
+  if (cocok) {
+    cacheAktif = cocok.id;
+    tulisJson(KUNCI_AKTIF, cacheAktif);
+    return cocok;
+  }
+  return buatSesiBaru({ karakterId: kid });
 }
 
 export function sesiAktif() {
@@ -269,9 +322,118 @@ export function perbaruiPesan(sesiId, msgId, patch = {}) {
   return m;
 }
 
-export function cariRiwayatSesi(kueri) {
+/* Fase 6.2 — Kontrol Percakapan: Multi-Varian (Swipe), Continue, Edit & Cabang Ulang, & Hapus */
+function salinVarianDariPesan(m) {
+  return normalisasiVarian({
+    teks: m.teks,
+    pemikiran: m.pemikiran || '',
+    sumber: m.sumber || '',
+    toolDipakai: m.toolDipakai || '',
+    aksi: m.aksi || [],
+    konfirmasi: m.konfirmasi || null,
+    sumberWeb: m.sumberWeb || [],
+    tokensPerSec: m.tokensPerSec || 0,
+    waktu: m.waktu || Date.now(),
+  });
+}
+
+function terapkanVarianKePesan(m, v) {
+  if (!v) return;
+  m.teks = v.teks;
+  m.sumber = v.sumber || '';
+  m.toolDipakai = v.toolDipakai || '';
+  m.aksi = normalisasiAksi(v.aksi);
+  m.konfirmasi = normalisasiKonfirmasi(v.konfirmasi);
+  m.waktu = v.waktu || Date.now();
+  if (v.pemikiran) m.pemikiran = v.pemikiran;
+  else delete m.pemikiran;
+  if (v.tokensPerSec) m.tokensPerSec = v.tokensPerSec;
+  else delete m.tokensPerSec;
+  if (v.sumberWeb?.length) m.sumberWeb = normalisasiSumberWeb(v.sumberWeb);
+  else delete m.sumberWeb;
+}
+
+export function tambahVarianPesan(sesiId, msgId, varianBaru = {}) {
+  const s = sesiById(sesiId);
+  if (!s) return null;
+  const m = s.pesan.find(x => x.id === msgId);
+  if (!m) return null;
+  if (!Array.isArray(m.varians) || !m.varians.length) {
+    m.varians = [salinVarianDariPesan(m)];
+  }
+  const baru = normalisasiVarian({ ...varianBaru, waktu: varianBaru.waktu || Date.now() });
+  if (!baru) return null;
+  m.varians.push(baru);
+  if (m.varians.length > 10) m.varians = m.varians.slice(-10);
+  m.varianAktif = m.varians.length - 1;
+  terapkanVarianKePesan(m, baru);
+  s.diubah = Date.now();
+  simpanSesi();
+  return m;
+}
+
+export function pilihVarianPesan(sesiId, msgId, indeks) {
+  const s = sesiById(sesiId);
+  if (!s) return null;
+  const m = s.pesan.find(x => x.id === msgId);
+  if (!m || !Array.isArray(m.varians) || !m.varians.length) return m || null;
+  const len = m.varians.length;
+  const idx = ((Math.round(Number(indeks) || 0) % len) + len) % len;
+  m.varianAktif = idx;
+  terapkanVarianKePesan(m, m.varians[idx]);
+  s.diubah = Date.now();
+  simpanSesi();
+  return m;
+}
+
+export function lanjutkanIsiPesan(sesiId, msgId, tambahanTeks = '', meta = {}) {
+  const s = sesiById(sesiId);
+  if (!s) return null;
+  const m = s.pesan.find(x => x.id === msgId);
+  if (!m) return null;
+  const tambah = String(tambahanTeks || '').trim();
+  if (!tambah) return m;
+  const sep = m.teks && !/[\s\n]$/.test(m.teks) ? '\n\n' : '';
+  m.teks = `${m.teks}${sep}${tambah}`.slice(0, 12000);
+  if (meta.tokensPerSec) m.tokensPerSec = Number(meta.tokensPerSec);
+  if (Array.isArray(m.varians) && m.varians.length) {
+    const idx = Math.max(0, Math.min(m.varians.length - 1, Number(m.varianAktif) || 0));
+    m.varians[idx] = salinVarianDariPesan(m);
+  }
+  s.diubah = Date.now();
+  simpanSesi();
+  return m;
+}
+
+export function editPesanDanPotongSetelah(sesiId, msgId, teksBaru = '') {
+  const s = sesiById(sesiId);
+  if (!s) return null;
+  const idx = s.pesan.findIndex(x => x.id === msgId);
+  if (idx < 0) return null;
+  const bersih = String(teksBaru || '').trim().slice(0, 12000);
+  if (!bersih) return null;
+  s.pesan[idx].teks = bersih;
+  s.pesan[idx].waktu = Date.now();
+  s.pesan = s.pesan.slice(0, idx + 1);
+  s.diubah = Date.now();
+  simpanSesi();
+  return s.pesan[idx];
+}
+
+export function hapusPesan(sesiId, msgId) {
+  const s = sesiById(sesiId);
+  if (!s) return false;
+  const idx = s.pesan.findIndex(x => x.id === msgId);
+  if (idx < 0) return false;
+  s.pesan.splice(idx, 1);
+  s.diubah = Date.now();
+  simpanSesi();
+  return true;
+}
+
+export function cariRiwayatSesi(kueri, karakterId = '') {
   const q = String(kueri || '').trim().toLowerCase();
-  const arr = daftarSesi();
+  const arr = daftarSesi(karakterId);
   if (!q) return arr;
   return arr.filter(s => {
     if (s.judul.toLowerCase().includes(q)) return true;
