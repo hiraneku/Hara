@@ -6,38 +6,38 @@
    - Progressive disclosure: Character Studio Pro (Fase 2) & Lab Latihan/Memori (Fase 3)
      tersedia secara opsional tanpa memenuhi layar chat utama. */
 
-import { esc } from '../core/dom.js?v=20261214094214';
-import { t as tr } from '../core/i18n.js?v=20261214094214';
-import { go } from '../core/router.js?v=20261214094214';
-import { toast } from '../core/toast.js?v=20261214094214';
-import { openNote } from '../notes/model.js?v=20261214094214';
-import * as A from '../musik/aksi.js?v=20261214094214';
+import { esc } from '../core/dom.js?v=20261214100405';
+import { t as tr } from '../core/i18n.js?v=20261214100405';
+import { go } from '../core/router.js?v=20261214100405';
+import { toast } from '../core/toast.js?v=20261214100405';
+import { openNote } from '../notes/model.js?v=20261214100405';
+import * as A from '../musik/aksi.js?v=20261214100405';
 import {
   sesiAktif, daftarSesi, buatSesiBaru, pilihSesi, pilihSesiUntukKarakter, hapusSesi,
   tambahPesan, perbaruiPesan, cariRiwayatSesi,
   tambahVarianPesan, pilihVarianPesan, lanjutkanIsiPesan,
   editPesanDanPotongSetelah, hapusPesan,
   ambilPrefAsisten, ubahPrefAsisten,
-} from './simpan.js?v=20261214094214';
+} from './simpan.js?v=20261214100405';
 import {
   karakterAktif, karakterById, daftarKarakter, pilihKarakter, simpanKarakter,
-} from './karakter.js?v=20261214094214';
-import { htmlAvatarKarakter } from './karakter-layar.js?v=20261214094214';
-import { kumpulkanLivingContext, teksCatatan } from './rag-lokal.js?v=20261214094214';
+} from './karakter.js?v=20261214100405';
+import { htmlAvatarKarakter } from './karakter-layar.js?v=20261214100405';
+import { kumpulkanLivingContext, teksCatatan } from './rag-lokal.js?v=20261214100405';
 import {
   buatSapaanKonteks, saranCepatKontekstual,
-} from './otak-instan.js?v=20261214094214';
-import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261214094214';
-import { statusMesinLlm, bersihkanKvCacheLokal } from './mesin-llm.js?v=20261214094214';
-import { jalankanTool } from './tools.js?v=20261214094214';
-import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261214094214';
-import { simpanRingkasanSesi, daftarProfilUser } from './memori.js?v=20261214094214';
-import { ambilSetelanWeb, simpanSetelanWeb } from './cari-web.js?v=20261214094214';
-import { tentukanEkspresiKarakter, htmlBadgeEkspresi } from './ekspresi.js?v=20261214094214';
+} from './otak-instan.js?v=20261214100405';
+import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261214100405';
+import { statusMesinLlm, bersihkanKvCacheLokal } from './mesin-llm.js?v=20261214100405';
+import { jalankanTool } from './tools.js?v=20261214100405';
+import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261214100405';
+import { simpanRingkasanSesi, daftarProfilUser } from './memori.js?v=20261214100405';
+import { ambilSetelanWeb, simpanSetelanWeb } from './cari-web.js?v=20261214100405';
+import { tentukanEkspresiKarakter, htmlBadgeEkspresi } from './ekspresi.js?v=20261214100405';
 import {
   ambilSetelanSuara, simpanSetelanSuara, bacakanTeks, hentikanBicara,
   idPesanDibaca, mulaiDikteSuara, hentikanDikteSuara, sedangDikteSuara,
-} from './suara.js?v=20261214094214';
+} from './suara.js?v=20261214100405';
 
 /* Kumpulan ikon SVG vektor tajam (1.8px stroke) untuk tampilan chat flagship */
 const ICO = Object.freeze({
@@ -244,6 +244,7 @@ function htmlPesan(msg, karakter, { isTerakhirAi = false } = {}) {
       ${!isUser ? htmlAksi(msg.aksi) : ''}
       <footer class="as-bubble-meta">
         ${badge}
+        ${!isUser && Number(msg.tokensPerSec) > 0 ? `<span class="as-tps">${Number(msg.tokensPerSec).toFixed(1)} tok/s</span>` : ''}
         ${swipeHtml}
         <time class="as-jam">${esc(formatJamPesan(msg.waktu))}</time>
         ${!isUser ? `
@@ -272,11 +273,18 @@ function htmlStreamRow(karakter) {
   const teks = drafStream?.teks || '';
   const pemikiran = drafStream?.pemikiran || '';
   const sedangBerpikir = !!drafStream?.sedangBerpikir;
+  const fase = drafStream?.fase || '';
+  const labelFase = fase === 'memuat'
+    ? tr('Memuat model...')
+    : (fase === 'memproses' ? tr('Membaca konteks...') : '');
+  const placeholder = labelFase
+    ? `<span class="as-stream-fase"><span class="as-typing-dots"><i></i><i></i><i></i></span> <span>${esc(labelFase)}</span></span>`
+    : `<span class="as-typing-dots"><i></i><i></i><i></i></span>`;
   return `<article class="as-row as-row-ai" id="as-stream-row">
     ${htmlAvatarKarakter(karakter, 'as-av-mini')}
     <div class="as-bubble as-bubble-ai as-bubble-stream">
       ${pemikiran ? `<details class="as-think-box" ${sedangBerpikir ? 'open' : ''}><summary>${esc(sedangBerpikir ? tr('Sedang berpikir...') : tr('Proses Berpikir'))}</summary><div class="as-think-isi" id="as-stream-think">${renderTeksAman(pemikiran)}</div></details>` : ''}
-      <div class="as-bubble-body" id="as-stream-body">${teks ? renderTeksAman(teks) : `<span class="as-typing-dots"><i></i><i></i><i></i></span>`}</div>
+      <div class="as-bubble-body" id="as-stream-body">${teks ? renderTeksAman(teks) : placeholder}</div>
     </div>
   </article>`;
 }
@@ -662,7 +670,14 @@ function perbaruiStreamDom() {
   }
   const bodyEl = document.getElementById('as-stream-body');
   if (bodyEl) {
-    bodyEl.innerHTML = txt ? renderTeksAman(txt) : `<span class="as-typing-dots"><i></i><i></i><i></i></span>`;
+    const fase = drafStream.fase || '';
+    const labelFase = fase === 'memuat'
+      ? tr('Memuat model...')
+      : (fase === 'memproses' ? tr('Membaca konteks...') : '');
+    const placeholder = labelFase
+      ? `<span class="as-stream-fase"><span class="as-typing-dots"><i></i><i></i><i></i></span> <span>${esc(labelFase)}</span></span>`
+      : `<span class="as-typing-dots"><i></i><i></i><i></i></span>`;
+    bodyEl.innerHTML = txt ? renderTeksAman(txt) : placeholder;
   }
   gulirKeBawah();
 }
@@ -676,7 +691,7 @@ export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false } = {}) {
   paksaWebAktif = false;
 
   sedangProses = true;
-  drafStream = { teks: '', pemikiran: '', sedangBerpikir: false };
+  drafStream = { teks: '', pemikiran: '', sedangBerpikir: false, fase: '' };
   const sesi = sesiAktif();
   const riwayatSebelum = sesi.pesan.slice();
   tambahPesan(sesi.id, { peran: 'user', teks });
@@ -690,8 +705,13 @@ export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false } = {}) {
       riwayatPesan: riwayatSebelum,
       paksaWeb: pakaiWeb,
       catatanKonteks: ctxCatatan,
+      onStatus: fase => {
+        if (!drafStream) drafStream = { teks: '', pemikiran: '', sedangBerpikir: false, fase };
+        else drafStream.fase = fase;
+        perbaruiStreamDom();
+      },
       onStream: ev => {
-        drafStream = ev;
+        drafStream = { ...ev, fase: '' };
         perbaruiStreamDom();
       },
     });

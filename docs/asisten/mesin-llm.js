@@ -5,7 +5,7 @@
    - Kontrol parameter inferensi (Thinking Mode, Temperature, Top-P, Repetition Penalty, Max Tokens, Context Window 2K/4K/8K).
    - Slot opsional Ollama lokal / OpenAI-compatible dengan SSE streaming (nyaman di Browser/PC maupun LAN). */
 
-import { aturBatasKonteks, PRESET_KONTEKS } from './konteks.js?v=20261214094214';
+import { aturBatasKonteks, PRESET_KONTEKS } from './konteks.js?v=20261214100405';
 
 const KUNCI_LLM = 'hara.v4.asisten.llm';
 
@@ -63,6 +63,7 @@ export const DEFAULT_SETELAN_LLM = Object.freeze({
   repeatPenalty: 1.12,
   maxTokens: 512,
   nCtx: 4096,
+  nThreads: 0, /* 0 = Otomatis (4 core kencang di HP Android big.LITTLE) */
   autoUnloadMenit: 5,
   /* Slot opsional Ollama lokal / OpenAI-compatible */
   endpointAktif: false,
@@ -97,6 +98,7 @@ export function normalisasiSetelanLlm(raw = {}) {
     repeatPenalty: Math.round(clampNum(s.repeatPenalty, 1.0, 1.6, DEFAULT_SETELAN_LLM.repeatPenalty) * 100) / 100,
     maxTokens: Math.round(clampNum(s.maxTokens, 64, 2048, DEFAULT_SETELAN_LLM.maxTokens)),
     nCtx,
+    nThreads: [0, 2, 4, 6].includes(Number(s.nThreads)) ? Number(s.nThreads) : 0,
     autoUnloadMenit: Math.round(clampNum(s.autoUnloadMenit, 0, 60, DEFAULT_SETELAN_LLM.autoUnloadMenit)),
     endpointAktif: !!s.endpointAktif,
     endpointUrl: String(s.endpointUrl || DEFAULT_SETELAN_LLM.endpointUrl).trim().slice(0, 300),
@@ -295,11 +297,13 @@ export async function muatModelLokal(fileName) {
   }
   const st = ambilSetelanLlm();
   try {
-    const res = await native.loadModel({
+    const payload = {
       fileName,
       nCtx: st.nCtx,
       autoUnloadMinutes: st.autoUnloadMenit,
-    });
+    };
+    if (st.nThreads > 0) payload.nThreads = st.nThreads;
+    const res = await native.loadModel(payload);
     modelTermuatRuntime = fileName;
     simpanSetelanLlm({ modelAktifFile: fileName });
     return { ok: !!res?.ok, fileName };
@@ -348,11 +352,34 @@ export function statusMesinLlm() {
   return { siapLlm: false, jenis: 'instan', label: 'Offline Instan · 0 MB' };
 }
 
+/* Deteksi apakah pesan pengguna benar-benar butuh penalaran panjang (<think>) saat mode 'otomatis'.
+   Sapaan & obrolan biasa (mis. "Halo", "Lagi apa?") otomatis non-thinking agar langsung menjawab cepat! */
+export function perluThinkingOtomatis(teks = '') {
+  const s = String(teks || '').trim();
+  if (!s) return false;
+  if (s.length >= 160) return true;
+  return /\b(?:analisis|analisa|bandingkan|buktikan|rancang|arsitektur|algoritma|coding|kode|debug|strategi|rencanakan|persamaan|turunan|integral|probabilitas|logika|mengapa|kenapa\s+bisa|jelaskan\s+(?:secara\s+)?(?:detail|mendalam|langkah)|step[\s-]by[\s-]step|analyze|compare|prove|algorithm|explain\s+why|optimize|refactor)\b|なぜ|分析|比較|証明|アルゴリズム|設計|コード|詳しく説明/i.test(s);
+}
+
+/* Tentukan apakah thinking harus dimatikan pada panggilan ini. */
+export function tentukanDisableThinking(pesan = [], thinkingMode = 'otomatis') {
+  if (thinkingMode === 'mati') return true;
+  if (thinkingMode === 'aktif') return false;
+  /* Mode 'otomatis': cek pesan user terakhir */
+  for (let i = pesan.length - 1; i >= 0; i--) {
+    if (pesan[i]?.role === 'user') {
+      return !perluThinkingOtomatis(pesan[i].content);
+    }
+  }
+  return true;
+}
+
 /* Sisipkan direktif Thinking Mode Qwen3.5 secara bersih pada pesan terakhir bila perlu. */
 export function siapkanPesanDenganThinking(pesan = [], thinkingMode = 'otomatis') {
   const salinan = pesan.map(m => ({ role: m.role, content: String(m.content || '') }));
   if (!salinan.length) return salinan;
-  if (thinkingMode === 'mati') {
+  const matikan = tentukanDisableThinking(salinan, thinkingMode);
+  if (matikan) {
     for (let i = salinan.length - 1; i >= 0; i--) {
       if (salinan[i].role === 'user') {
         if (!salinan[i].content.includes('/no_think')) {
@@ -399,6 +426,7 @@ export function pisahThinking(teks = '') {
 export async function jalankanInferensiLlm({
   pesan = [],
   onToken = null,
+  onStatus = null,
   setelan: opsiSetelan = null,
 } = {}) {
   const st = opsiSetelan ? normalisasiSetelanLlm(opsiSetelan) : ambilSetelanLlm();
@@ -407,6 +435,7 @@ export async function jalankanInferensiLlm({
     return { ok: false, dibatalkan: false, pesan: 'Tidak ada mesin LLM yang aktif.' };
   }
 
+  const disableThinking = tentukanDisableThinking(pesan, st.thinkingMode);
   const pesanSiap = siapkanPesanDenganThinking(pesan, st.thinkingMode);
 
   /* Jalur 1: Native Android llama.cpp */
@@ -414,6 +443,7 @@ export async function jalankanInferensiLlm({
     const native = pluginNativeLlm();
     if (!native) return { ok: false, pesan: 'Plugin native tidak tersedia.' };
     if (!modelTermuatRuntime && status.fileName) {
+      if (typeof onStatus === 'function') onStatus('memuat');
       const m = await muatModelLokal(status.fileName);
       if (!m.ok) return { ok: false, pesan: m.pesan || 'Gagal memuat model GGUF.' };
     }
@@ -426,7 +456,17 @@ export async function jalankanInferensiLlm({
         try { native.stopGeneration(); } catch { /* abaikan */ }
       },
     };
+    const panggilNative = () => native.generate({
+      requestId,
+      messages: pesanSiap,
+      maxTokens: st.maxTokens,
+      temperature: st.temperature,
+      topP: st.topP,
+      repeatPenalty: st.repeatPenalty,
+      disableThinking,
+    });
     try {
+      if (typeof onStatus === 'function') onStatus('memproses');
       if (typeof native.addListener === 'function' && typeof onToken === 'function') {
         listenerHandle = await native.addListener('llmToken', ev => {
           if (ev && ev.requestId === requestId && !ev.done && ev.token) {
@@ -434,14 +474,23 @@ export async function jalankanInferensiLlm({
           }
         });
       }
-      const res = await native.generate({
-        requestId,
-        messages: pesanSiap,
-        maxTokens: st.maxTokens,
-        temperature: st.temperature,
-        topP: st.topP,
-        repeatPenalty: st.repeatPenalty,
-      });
+      let res;
+      try {
+        res = await panggilNative();
+      } catch (errAwal) {
+        /* Auto-reload 1× jika model baru di-unload Android karena idle/low-RAM */
+        const msgErr = String(errAwal?.message || errAwal || '');
+        if (!dibatalkan && status.fileName && /belum ada model|not loaded|dimuat/i.test(msgErr)) {
+          modelTermuatRuntime = '';
+          if (typeof onStatus === 'function') onStatus('memuat');
+          const mu = await muatModelLokal(status.fileName);
+          if (!mu.ok) throw errAwal;
+          if (typeof onStatus === 'function') onStatus('memproses');
+          res = await panggilNative();
+        } else {
+          throw errAwal;
+        }
+      }
       return {
         ok: !!res?.ok,
         dibatalkan,

@@ -5271,4 +5271,9 @@ export const JA = {
   "Bundel lengkap diekspor: {nama}": "完全バンドルを書き出しました：{nama}",
   "Gagal mengekspor bundel karakter": "キャラクターバンドルの書き出しに失敗しました",
   "Bundel \"{nama}\" diimpor ({lore} lore · {ex} pelajaran · {ep} memori)": "バンドル「{nama}」を読み込みました（ロア{lore}・学習{ex}・記憶{ep}）",
+  "Memuat model...": "モデルを読み込み中...",
+  "Membaca konteks...": "コンテキストを読み込み中...",
+  "Thread CPU Inferensi": "推論CPUスレッド数",
+  "Otomatis memakai 4 core kencang (paling cepat untuk HP Android big.LITTLE).": "高性能コア4つを自動使用します（Androidのbig.LITTLE端末で最速）。",
+  "Thread CPU diperbarui (berlaku saat muat model)": "CPUスレッド数を更新しました（次回モデル読込時に反映）",
 };

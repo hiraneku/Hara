@@ -6,14 +6,14 @@
 
 import {
   susunSystemPrompt, susunPersonaAnchor, estimasiTokenTeks, karakterAktif,
-} from './karakter.js?v=20261214094214';
+} from './karakter.js?v=20261214100405';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261214094214';
+} from './latihan.js?v=20261214100405';
 import {
   cariProfilRelevan, cariEpisodikRelevan,
-} from './memori.js?v=20261214094214';
-import { cariVaultLokal } from './rag-lokal.js?v=20261214094214';
+} from './memori.js?v=20261214100405';
+import { cariVaultLokal } from './rag-lokal.js?v=20261214100405';
 
 export const PRESET_KONTEKS = Object.freeze([2048, 4096, 8192]);
 const KUNCI_BUDGET = 'hara.v3.asisten.konteksBatas';
@@ -151,17 +151,21 @@ export function rakitKonteksOptimal({
     });
   }
 
-  /* Susun array final pesan dengan urutan optimal & Persona Anchor tepat menjelang pesan terbaru */
+  /* Susun array final pesan dengan urutan optimal.
+     Pada percakapan pendek (<6 pesan), Persona utama sudah tepat di atas pesan pertama sehingga
+     menghindari pesan system berpindah yang mematahkan KV-Cache Prefix Reuse (terutama Qwen3.5).
+     Pada percakapan panjang (>=6 pesan), sisipkan Persona Anchor tepat menjelang pesan terbaru. */
   const systemGabung = [personaTeks, memoriTeks, loreTeks, latihanTeks, pengetahuanTeks]
     .filter(Boolean)
     .join('\n\n');
 
   const pesan = [{ role: 'system', content: systemGabung }];
   for (const r of riwayatTerpilih) pesan.push(r);
-  if (anchorTeks) pesan.push({ role: 'system', content: anchorTeks });
+  const pakaiAnchorAkhir = Boolean(anchorTeks && riwayatTerpilih.length >= 6);
+  if (pakaiAnchorAkhir) pesan.push({ role: 'system', content: anchorTeks });
   if (kueri) pesan.push({ role: 'user', content: kueri });
 
-  const totalTerpakai = tokPersona + tokAnchor + tokMemori + tokLore + tokLatihan + tokPengetahuan + tokRiwayat + tokTerbaru;
+  const totalTerpakai = tokPersona + (pakaiAnchorAkhir ? tokAnchor : 0) + tokMemori + tokLore + tokLatihan + tokPengetahuan + tokRiwayat + tokTerbaru;
 
   return {
     pesan,

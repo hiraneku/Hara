@@ -25,8 +25,9 @@ android {
             }
             externalNativeBuild {
                 cmake {
+                    cFlags "-O3"
                     cppFlags "-O3 -std=c++17"
-                    arguments "-DANDROID_STL=c++_shared", "-DGGML_CPU=ON", "-DLLAMA_BUILD_COMMON=OFF", "-DLLAMA_BUILD_TESTS=OFF", "-DLLAMA_BUILD_EXAMPLES=OFF", "-DLLAMA_BUILD_SERVER=OFF", "-DLLAMA_CURL=OFF"
+                    arguments "-DCMAKE_BUILD_TYPE=Release", "-DANDROID_STL=c++_shared", "-DGGML_CPU=ON", "-DGGML_CPU_REPACK=ON", "-DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16", "-DLLAMA_BUILD_COMMON=OFF", "-DLLAMA_BUILD_TESTS=OFF", "-DLLAMA_BUILD_EXAMPLES=OFF", "-DLLAMA_BUILD_SERVER=OFF", "-DLLAMA_CURL=OFF"
                 }
             }
         }

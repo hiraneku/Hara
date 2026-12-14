@@ -3,17 +3,17 @@
    - Tab 2: Kontrol Parameter Inferensi (Hybrid Router, Thinking Mode, Temperature, Top-P, Repetition Penalty, Context Window 2K/4K/8K, Auto-Unload).
    - Tab 3: Slot Opsional Ollama Lokal / OpenAI-Compatible + Uji Koneksi. */
 
-import { esc } from '../core/dom.js?v=20261214094214';
-import { t as tr } from '../core/i18n.js?v=20261214094214';
-import { go } from '../core/router.js?v=20261214094214';
-import { toast } from '../core/toast.js?v=20261214094214';
-import { PRESET_KONTEKS } from './konteks.js?v=20261214094214';
+import { esc } from '../core/dom.js?v=20261214100405';
+import { t as tr } from '../core/i18n.js?v=20261214100405';
+import { go } from '../core/router.js?v=20261214100405';
+import { toast } from '../core/toast.js?v=20261214100405';
+import { PRESET_KONTEKS } from './konteks.js?v=20261214100405';
 import {
   PRESET_MODEL_LLM, ambilSetelanLlm, simpanSetelanLlm,
   deteksiPerangkatLlm, daftarModelTerpasang, langgananProgressUnduhan,
   unduhPresetModel, jedaUnduhModel, imporBerkasGguf, hapusModelLokal,
   muatModelLokal, lepasModelLokal, ujiKoneksiEndpoint, statusMesinLlm,
-} from './mesin-llm.js?v=20261214094214';
+} from './mesin-llm.js?v=20261214100405';
 
 const TAB_MESIN = Object.freeze([
   { id: 'model',     label: 'Model Offline' },
@@ -242,6 +242,21 @@ function htmlTabParameter() {
       </div>
       <p class="as-st-bantuan">${esc(tr('Tersinkron otomatis dengan Context Budget Manager (4K paling seimbang untuk RAM 8 GB).'))}</p>
 
+      <div class="as-st-baris-atas" style="margin-top:10px">
+        <span class="as-st-label">${esc(tr('Thread CPU Inferensi'))}</span>
+        <div class="as-lab-preset-wrap">
+          ${[
+            { v: 0, l: tr('Otomatis') },
+            { v: 2, l: '2' },
+            { v: 4, l: '4' },
+            { v: 6, l: '6' },
+          ].map(o => `
+            <button type="button" class="as-lab-preset-btn ${st.nThreads === o.v ? 'aktif' : ''}" data-llm-threads="${o.v}">${esc(o.l)}</button>
+          `).join('')}
+        </div>
+      </div>
+      <p class="as-st-bantuan">${esc(tr('Otomatis memakai 4 core kencang (paling cepat untuk HP Android big.LITTLE).'))}</p>
+
       <div class="as-llm-sliders">
         <label class="as-llm-sl-row">
           <div class="as-st-baris-atas"><span>Temperature</span><strong id="as-val-temp">${st.temperature}</strong></div>
@@ -441,6 +456,14 @@ export function pasangEventMesinLlm() {
     if (ctxBtn) {
       simpanSetelanLlm({ nCtx: Number(ctxBtn.dataset.llmCtx) });
       toast(tr('Jendela konteks & Context Budget diperbarui'));
+      segarkanMesin();
+      return;
+    }
+
+    const thrBtn = e.target.closest('[data-llm-threads]');
+    if (thrBtn) {
+      simpanSetelanLlm({ nThreads: Number(thrBtn.dataset.llmThreads) });
+      toast(tr('Thread CPU diperbarui (berlaku saat muat model)'));
       segarkanMesin();
       return;
     }

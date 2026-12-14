@@ -5304,4 +5304,9 @@ export const EN = {
   "Bundel lengkap diekspor: {nama}": "Full bundle exported: {nama}",
   "Gagal mengekspor bundel karakter": "Failed to export character bundle",
   "Bundel \"{nama}\" diimpor ({lore} lore · {ex} pelajaran · {ep} memori)": "Bundle \"{nama}\" imported ({lore} lore · {ex} lessons · {ep} memories)",
+  "Memuat model...": "Loading model...",
+  "Membaca konteks...": "Reading context...",
+  "Thread CPU Inferensi": "Inference CPU Threads",
+  "Otomatis memakai 4 core kencang (paling cepat untuk HP Android big.LITTLE).": "Automatically uses 4 performance cores (fastest for Android big.LITTLE phones).",
+  "Thread CPU diperbarui (berlaku saat muat model)": "CPU threads updated (applies on next model load)",
 };

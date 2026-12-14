@@ -544,8 +544,13 @@ public final class LocalLlmPlugin extends Plugin {
         }
         String fileName = sanitizeFileName(call.getString("fileName", ""));
         int nCtx = call.getInt("nCtx", 4096);
-        int defaultThreads = Math.max(2, Math.min(6, Runtime.getRuntime().availableProcessors() - 2));
-        int nThreads = call.getInt("nThreads", defaultThreads);
+        int cores = Runtime.getRuntime().availableProcessors();
+        /* Arsitektur Android big.LITTLE: 4 thread (performance cores) jauh lebih cepat daripada 6-8 thread yang terhambat core LITTLE */
+        int defaultThreads = Math.max(2, Math.min(4, cores / 2));
+        Integer reqThreads = call.getInt("nThreads");
+        int nThreads = (reqThreads != null && reqThreads > 0)
+            ? Math.max(1, Math.min(8, reqThreads))
+            : defaultThreads;
         int autoUnloadMin = call.getInt("autoUnloadMinutes", 5);
         autoUnloadDelayMs = Math.max(0, autoUnloadMin) * 60L * 1000L;
 
@@ -636,6 +641,7 @@ public final class LocalLlmPlugin extends Plugin {
         float temperature = call.getFloat("temperature", 0.7f);
         float topP = call.getFloat("topP", 0.9f);
         float repeatPenalty = call.getFloat("repeatPenalty", 1.12f);
+        boolean disableThinking = Boolean.TRUE.equals(call.getBoolean("disableThinking", false));
 
         final int count = messages.length();
         final String[] roles = new String[count];
@@ -663,6 +669,14 @@ public final class LocalLlmPlugin extends Plugin {
             final StringBuilder fullText = new StringBuilder();
             try {
                 String prompt = nativeApplyChatTemplate(roles, contents, true);
+                /* Paksa Qwen3/Qwen3.5 langsung menjawab tanpa berpikir panjang saat disableThinking aktif */
+                if (disableThinking && prompt != null) {
+                    if (prompt.endsWith("<|im_start|>assistant\n")) {
+                        prompt = prompt + "<think>\n\n</think>\n";
+                    } else if (prompt.endsWith("<|im_start|>assistant")) {
+                        prompt = prompt + "\n<think>\n\n</think>\n";
+                    }
+                }
                 int nGenerated = nativeGenerate(prompt, maxTokens, temperature, topP, repeatPenalty, bytes -> {
                     String piece = new String(bytes, StandardCharsets.UTF_8);
                     fullText.append(piece);

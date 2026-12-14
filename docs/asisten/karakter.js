@@ -591,14 +591,15 @@ export function susunSystemPrompt(karakter, { livingContext = null, alatRingkas 
 
   if (livingContext) {
     blok.push('', '# Konteks Hidup Lokal');
-    blok.push(`- Waktu: ${livingContext.waktuIso} ${livingContext.jamLabel} (${livingContext.faseWaktu})`);
+    /* Pakai tanggal + fase waktu (stabil sepanjang pagi/siang/sore/malam, tidak mematahkan KV-Cache tiap menit) */
+    blok.push(`- Waktu: ${livingContext.waktuIso} (${livingContext.faseWaktu})`);
     if (livingContext.agendaHariIni?.length) {
       blok.push(`- Agenda hari ini: ${livingContext.agendaHariIni.length} acara`);
     }
     if (livingContext.tugasAktif?.length) {
       blok.push(`- Tugas terbuka: ${livingContext.tugasAktif.length}`);
     }
-    if (livingContext.musikAktif?.bermain) {
+    if (livingContext.musikAktif?.sedangPutar || livingContext.musikAktif?.bermain) {
       blok.push(`- Sedang diputar: ${livingContext.musikAktif.judul}`);
     }
   }

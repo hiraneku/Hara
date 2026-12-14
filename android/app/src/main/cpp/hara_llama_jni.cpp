@@ -126,6 +126,8 @@ Java_id_hara_app_LocalLlmPlugin_nativeLoadModel(
 
     llama_model_params mparams = llama_model_default_params();
     mparams.n_gpu_layers = 0;
+    mparams.use_mmap = true;
+    mparams.use_mlock = false;
 
     g_model = llama_model_load_from_file(model_path.c_str(), mparams);
     if (!g_model) {
@@ -139,9 +141,10 @@ Java_id_hara_app_LocalLlmPlugin_nativeLoadModel(
     llama_context_params cparams = llama_context_default_params();
     cparams.n_ctx = static_cast<uint32_t>(safe_ctx);
     cparams.n_batch = 512;
-    cparams.n_ubatch = 256;
+    cparams.n_ubatch = 512;
     cparams.n_threads = safe_threads;
     cparams.n_threads_batch = safe_threads;
+    cparams.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_AUTO;
     cparams.no_perf = true;
     cparams.abort_callback = abort_callback_fn;
     cparams.abort_callback_data = nullptr;
@@ -384,26 +387,41 @@ Java_id_hara_app_LocalLlmPlugin_nativeGenerate(
     }
     llama_batch_free(prefill_batch);
 
-    /* Rakit sampler chain sesuai parameter pengguna */
+    /* Rakit sampler chain optimal: top_k SEBELUM penalties agar tidak memindai seluruh 248K vocab */
     auto sparams = llama_sampler_chain_default_params();
     llama_sampler * smpl = llama_sampler_chain_init(sparams);
 
     const float safe_rep = (repeat_penalty >= 1.0f && repeat_penalty <= 2.0f) ? repeat_penalty : 1.12f;
-    llama_sampler_chain_add(
-        smpl,
-        llama_sampler_init_penalties(
-            llama_vocab_n_tokens(vocab),
-            64,
-            safe_rep,
-            0.0f,
-            0.0f
-        )
-    );
 
     if (temperature <= 0.05f) {
+        if (safe_rep > 1.001f) {
+            llama_sampler_chain_add(smpl, llama_sampler_init_top_k(32));
+            llama_sampler_chain_add(
+                smpl,
+                llama_sampler_init_penalties(
+                    llama_vocab_n_tokens(vocab),
+                    64,
+                    safe_rep,
+                    0.0f,
+                    0.0f
+                )
+            );
+        }
         llama_sampler_chain_add(smpl, llama_sampler_init_greedy());
     } else {
         llama_sampler_chain_add(smpl, llama_sampler_init_top_k(40));
+        if (safe_rep > 1.001f) {
+            llama_sampler_chain_add(
+                smpl,
+                llama_sampler_init_penalties(
+                    llama_vocab_n_tokens(vocab),
+                    64,
+                    safe_rep,
+                    0.0f,
+                    0.0f
+                )
+            );
+        }
         const float safe_top_p = (top_p > 0.05f && top_p <= 1.0f) ? top_p : 0.9f;
         llama_sampler_chain_add(smpl, llama_sampler_init_top_p(safe_top_p, 1));
         llama_sampler_chain_add(smpl, llama_sampler_init_temp(temperature));

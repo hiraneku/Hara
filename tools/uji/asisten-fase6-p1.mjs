@@ -390,11 +390,45 @@ await uji('6. Paritas i18n EN & JA 100% untuk seluruh kunci Prioritas 1', () => 
     'Ekspor Bundel',
     'Bundel lengkap diekspor: {nama}',
     'Bundel "{nama}" diimpor ({lore} lore · {ex} pelajaran · {ep} memori)',
+    'Memuat model...',
+    'Membaca konteks...',
+    'Thread CPU Inferensi',
+    'Otomatis memakai 4 core kencang (paling cepat untuk HP Android big.LITTLE).',
+    'Thread CPU diperbarui (berlaku saat muat model)',
   ];
   for (const k of kunciWajib) {
     assert.ok(k in EN, `Kunci EN hilang: ${k}`);
     assert.ok(k in JA, `Kunci JA hilang: ${k}`);
   }
+});
+
+await uji('7. Optimasi Performa Qwen3.5 2B (ARM64 dotprod+fp16, FlashAttn, Smart Thinking, Conditional Tools, & KV-Prefix)', async () => {
+  const cmake = fs.readFileSync('android/app/src/main/cpp/CMakeLists.txt', 'utf8');
+  const gradle = fs.readFileSync('android/app/build.gradle', 'utf8');
+  const cpp = fs.readFileSync('android/app/src/main/cpp/hara_llama_jni.cpp', 'utf8');
+  const java = fs.readFileSync('android/app/src/main/java/id/hara/app/LocalLlmPlugin.java', 'utf8');
+
+  assert.ok(cmake.includes('armv8.2-a+dotprod+fp16') && cmake.includes('GGML_CPU_REPACK ON'), 'CMake wajib aktifkan ARM64 dotprod+fp16 & weight repack');
+  assert.ok(gradle.includes('cFlags "-O3"') && gradle.includes('CMAKE_BUILD_TYPE=Release') && gradle.includes('armv8.2-a+dotprod+fp16'), 'Gradle wajib aktifkan cFlags -O3, Release, & dotprod+fp16');
+  assert.ok(cpp.includes('LLAMA_FLASH_ATTN_TYPE_AUTO'), 'JNI C++ wajib aktifkan Flash Attention AUTO');
+  assert.ok(cpp.indexOf('llama_sampler_init_top_k(') < cpp.indexOf('llama_sampler_init_penalties'), 'top_k harus dijalankan sebelum penalties agar tidak memindai 248K vocab');
+  assert.ok(java.includes('disableThinking') && java.includes('<think>\\n\\n</think>\\n'), 'LocalLlmPlugin wajib mendukung prefill <think> kosong saat disableThinking');
+  assert.ok(java.includes('Math.min(4, cores / 2)'), 'Default nThreads Android harus dioptimalkan ke 4 core kencang big.LITTLE');
+
+  const { perluSkemaToolLlm } = await import('../../docs/asisten/router-otak.js');
+  const { perluThinkingOtomatis, tentukanDisableThinking } = await import('../../docs/asisten/mesin-llm.js');
+
+  assert.equal(perluSkemaToolLlm('Halo'), false, 'Sapaan Halo tidak boleh memicu ~900 token skema 22 tool');
+  assert.equal(perluSkemaToolLlm('Buatkan catatan rapat lalu set tema gelap'), true, 'Perintah aplikasi Hara tetap menyertakan skema tool');
+  assert.equal(perluThinkingOtomatis('Halo'), false, 'Mode thinking otomatis harus non-thinking untuk sapaan singkat');
+  assert.equal(tentukanDisableThinking([{ role: 'user', content: 'Halo' }], 'otomatis'), true);
+  assert.equal(perluThinkingOtomatis('Analisis perbandingan algoritma sorting secara mendalam langkah demi langkah'), true, 'Pertanyaan analitis mendalam tetap memicu thinking mode');
+  assert.equal(tentukanDisableThinking([{ role: 'user', content: 'Halo' }], 'aktif'), false);
+  assert.equal(tentukanDisableThinking([{ role: 'user', content: 'Analisis detail' }], 'mati'), true);
+
+  /* Verifikasi stabilitas prefix KV-Cache pada percakapan pendek (tidak ada Anchor berpindah sebelum <6 pesan) */
+  const ctxPendek = rakitKonteksOptimal({ karakter: karakterAktif(), riwayatPesan: [], pesanTerbaru: 'Halo' });
+  assert.equal(ctxPendek.pesan.length, 2, 'Percakapan pendek hanya [system, user] agar KV-Cache prefix Qwen3.5 100% stabil');
 });
 
 console.log(`\nRingkasan Uji Fase 6 Prioritas 1: ${lolos} lolos, ${gagal} gagal`);
