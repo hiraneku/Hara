@@ -14,6 +14,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.StatFs;
 import android.provider.OpenableColumns;
+import android.speech.tts.TextToSpeech;
 import android.util.Log;
 import androidx.activity.result.ActivityResult;
 import com.getcapacitor.JSArray;
@@ -24,19 +25,25 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
+import java.net.InetAddress;
 import java.net.URL;
+import java.net.URLDecoder;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -94,6 +101,8 @@ public final class LocalLlmPlugin extends Plugin {
     private volatile String activeModelFile = "";
     private volatile int activeCtxSize = 4096;
     private volatile long autoUnloadDelayMs = 5L * 60L * 1000L;
+    private volatile TextToSpeech ttsEngine = null;
+    private volatile boolean ttsReady = false;
 
     private final Runnable autoUnloadTask = () -> {
         if (!generating.get() && nativeLibAvailable && !activeModelFile.isEmpty()) {
@@ -161,6 +170,14 @@ public final class LocalLlmPlugin extends Plugin {
                 nativeStop();
                 nativeUnloadModel();
             } catch (Exception ignored) {}
+        }
+        if (ttsEngine != null) {
+            try {
+                ttsEngine.stop();
+                ttsEngine.shutdown();
+            } catch (Exception ignored) {}
+            ttsEngine = null;
+            ttsReady = false;
         }
         llmExecutor.shutdownNow();
         ioExecutor.shutdownNow();
@@ -669,6 +686,246 @@ public final class LocalLlmPlugin extends Plugin {
                 generating.set(false);
                 resetIdleTimer();
             }
+        });
+    }
+
+    /* ── FASE 5: WEB SEARCH BEBAS-CORS (OPSIONAL) & TTS LOKAL ANDROID ──── */
+
+    private boolean isPublicHttpUrl(String rawUrl) {
+        if (rawUrl == null) return false;
+        String u = rawUrl.trim();
+        if (!(u.startsWith("https://") || u.startsWith("http://"))) return false;
+        try {
+            URL parsed = new URL(u);
+            String host = parsed.getHost();
+            if (host == null || host.isEmpty()) return false;
+            String low = host.toLowerCase(Locale.ROOT);
+            if (low.equals("localhost") || low.endsWith(".local") || low.startsWith("127.")
+                || low.startsWith("10.") || low.startsWith("192.168.") || low.startsWith("169.254.")
+                || low.equals("::1") || low.equals("0.0.0.0")) {
+                return false;
+            }
+            InetAddress addr = InetAddress.getByName(host);
+            if (addr.isAnyLocalAddress() || addr.isLoopbackAddress() || addr.isSiteLocalAddress() || addr.isLinkLocalAddress()) {
+                return false;
+            }
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private String httpGetText(String urlStr, int maxBytes) throws Exception {
+        HttpURLConnection conn = null;
+        try {
+            URL url = new URL(urlStr);
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setConnectTimeout(12000);
+            conn.setReadTimeout(15000);
+            conn.setInstanceFollowRedirects(true);
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) HaraAssistant/1.0");
+            conn.setRequestProperty("Accept-Language", "id,en;q=0.8,ja;q=0.7");
+            int code = conn.getResponseCode();
+            if (code < 200 || code >= 300) {
+                throw new Exception("HTTP " + code);
+            }
+            try (InputStream in = new BufferedInputStream(conn.getInputStream());
+                 ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
+                byte[] buf = new byte[16 * 1024];
+                int total = 0;
+                int n;
+                while ((n = in.read(buf)) != -1 && total < maxBytes) {
+                    int take = Math.min(n, maxBytes - total);
+                    bos.write(buf, 0, take);
+                    total += take;
+                }
+                return new String(bos.toByteArray(), StandardCharsets.UTF_8);
+            }
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    private String stripHtmlText(String html) {
+        if (html == null || html.isEmpty()) return "";
+        String s = html
+            .replaceAll("(?is)<script[^>]*>.*?</script>", " ")
+            .replaceAll("(?is)<style[^>]*>.*?</style>", " ")
+            .replaceAll("(?is)<noscript[^>]*>.*?</noscript>", " ")
+            .replaceAll("(?is)<[^>]+>", " ")
+            .replace("&amp;", "&")
+            .replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&quot;", "\"")
+            .replace("&#39;", "'")
+            .replace("&nbsp;", " ")
+            .replaceAll("\\s+", " ")
+            .trim();
+        return s;
+    }
+
+    private String unwrapDdgUrl(String raw) {
+        if (raw == null) return "";
+        String u = raw.replace("&amp;", "&").trim();
+        if (u.startsWith("//")) u = "https:" + u;
+        int idx = u.indexOf("uddg=");
+        if (idx >= 0) {
+            int end = u.indexOf('&', idx + 5);
+            String enc = end > 0 ? u.substring(idx + 5, end) : u.substring(idx + 5);
+            try {
+                u = URLDecoder.decode(enc, "UTF-8");
+            } catch (Exception ignored) {}
+        }
+        return (u.startsWith("https://") || u.startsWith("http://")) ? u : "";
+    }
+
+    @PluginMethod
+    public void webSearch(PluginCall call) {
+        String query = call.getString("query", "").trim();
+        int limit = Math.max(1, Math.min(8, call.getInt("limit", 5)));
+        if (query.isEmpty()) {
+            call.reject("Kata kunci pencarian kosong.");
+            return;
+        }
+        ioExecutor.execute(() -> {
+            JSArray results = new JSArray();
+            try {
+                String qEnc = URLEncoder.encode(query, "UTF-8");
+                String html = httpGetText("https://html.duckduckgo.com/html/?q=" + qEnc, 350 * 1024);
+                Pattern pLink = Pattern.compile("(?is)<a[^>]*class=\"[^\"]*result__a[^\"]*\"[^>]*href=\"([^\"]+)\"[^>]*>(.*?)</a>");
+                Pattern pSnip = Pattern.compile("(?is)class=\"[^\"]*result__snippet[^\"]*\"[^>]*>(.*?)</(?:a|div|span)>");
+                Matcher mLink = pLink.matcher(html);
+                Matcher mSnip = pSnip.matcher(html);
+                while (mLink.find() && results.length() < limit) {
+                    String url = unwrapDdgUrl(mLink.group(1));
+                    String title = stripHtmlText(mLink.group(2));
+                    String snippet = mSnip.find() ? stripHtmlText(mSnip.group(1)) : "";
+                    if (url.isEmpty() || title.isEmpty()) continue;
+                    String domain = "";
+                    try { domain = new URL(url).getHost(); } catch (Exception ignored) {}
+                    JSObject item = new JSObject();
+                    item.put("title", title);
+                    item.put("url", url);
+                    item.put("snippet", snippet);
+                    item.put("domain", domain);
+                    results.put(item);
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "Pencarian DuckDuckGo gagal, mencoba fallback Wikipedia: " + e.getMessage());
+            }
+
+            if (results.length() == 0) {
+                try {
+                    String qEnc = URLEncoder.encode(query, "UTF-8");
+                    String jsonStr = httpGetText(
+                        "https://id.wikipedia.org/w/api.php?action=opensearch&format=json&limit=" + limit + "&search=" + qEnc,
+                        120 * 1024
+                    );
+                    JSONArray arr = new JSONArray(jsonStr);
+                    JSONArray titles = arr.optJSONArray(1);
+                    JSONArray descs = arr.optJSONArray(2);
+                    JSONArray urls = arr.optJSONArray(3);
+                    if (titles != null && urls != null) {
+                        for (int i = 0; i < titles.length() && results.length() < limit; i++) {
+                            String url = urls.optString(i, "");
+                            if (!url.startsWith("https://")) continue;
+                            JSObject item = new JSObject();
+                            item.put("title", titles.optString(i, ""));
+                            item.put("url", url);
+                            item.put("snippet", descs != null ? descs.optString(i, "") : "");
+                            item.put("domain", "id.wikipedia.org");
+                            results.put(item);
+                        }
+                    }
+                } catch (Exception ignored) {}
+            }
+
+            JSObject out = new JSObject();
+            out.put("ok", true);
+            out.put("query", query);
+            out.put("results", results);
+            call.resolve(out);
+        });
+    }
+
+    @PluginMethod
+    public void fetchWebPage(PluginCall call) {
+        String url = call.getString("url", "").trim();
+        int maxChars = Math.max(400, Math.min(8000, call.getInt("maxChars", 3200)));
+        if (!isPublicHttpUrl(url)) {
+            call.reject("URL publik tidak valid atau diblokir demi keamanan.");
+            return;
+        }
+        ioExecutor.execute(() -> {
+            try {
+                String html = httpGetText(url, 320 * 1024);
+                String text = stripHtmlText(html);
+                if (text.length() > maxChars) {
+                    text = text.substring(0, maxChars) + "…";
+                }
+                JSObject out = new JSObject();
+                out.put("ok", true);
+                out.put("url", url);
+                out.put("text", text);
+                call.resolve(out);
+            } catch (Exception e) {
+                call.reject("Gagal membaca halaman web: " + e.getMessage());
+            }
+        });
+    }
+
+    private Locale resolveLocale(String lang) {
+        if (lang == null) return new Locale("id", "ID");
+        String l = lang.toLowerCase(Locale.ROOT);
+        if (l.startsWith("en")) return Locale.US;
+        if (l.startsWith("ja")) return Locale.JAPAN;
+        return new Locale("id", "ID");
+    }
+
+    @PluginMethod
+    public void speakText(PluginCall call) {
+        String text = call.getString("text", "").trim();
+        String lang = call.getString("lang", "id");
+        float rate = Math.max(0.5f, Math.min(2.0f, call.getFloat("rate", 1.0f)));
+        float pitch = Math.max(0.5f, Math.min(2.0f, call.getFloat("pitch", 1.0f)));
+
+        if (text.isEmpty()) {
+            call.resolve(new JSObject().put("ok", false));
+            return;
+        }
+        String safeText = text.length() > 1600 ? text.substring(0, 1600) : text;
+
+        mainHandler.post(() -> {
+            Runnable runSpeak = () -> {
+                if (ttsEngine == null || !ttsReady) {
+                    call.reject("Mesin Text-to-Speech Android belum siap.");
+                    return;
+                }
+                ttsEngine.setLanguage(resolveLocale(lang));
+                ttsEngine.setSpeechRate(rate);
+                ttsEngine.setPitch(pitch);
+                ttsEngine.speak(safeText, TextToSpeech.QUEUE_FLUSH, null, "hara_tts_" + System.currentTimeMillis());
+                call.resolve(new JSObject().put("ok", true));
+            };
+
+            if (ttsEngine == null) {
+                ttsEngine = new TextToSpeech(getContext(), status -> {
+                    ttsReady = (status == TextToSpeech.SUCCESS);
+                    runSpeak.run();
+                });
+            } else {
+                runSpeak.run();
+            }
+        });
+    }
+
+    @PluginMethod
+    public void stopSpeaking(PluginCall call) {
+        mainHandler.post(() -> {
+            if (ttsEngine != null) {
+                try { ttsEngine.stop(); } catch (Exception ignored) {}
+            }
+            call.resolve(new JSObject().put("ok", true));
         });
     }
 

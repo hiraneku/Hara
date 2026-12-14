@@ -6,16 +6,16 @@
  * - Mode Redup Malam (AMOLED Dim), auto-hide top bar, Wake Lock API opsional, & Android Back
  */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214063822';
-import { esc } from '../core/dom.js?v=20261214063822';
-import { ambilTemaBeranda, warnaAksenAktif, hexKeRgbTriplet, muatUrlMediaBeranda } from './beranda-tema.js?v=20261214063822';
-import { ambilRingkasanCuaca } from './beranda-cuaca.js?v=20261214063822';
-import { ambilStatusFokus, toggleMulaiFokus } from './beranda-bento.js?v=20261214063822';
-import { ambienceKeadaan, toggleAmbienceJenis } from '../notes/ambience.js?v=20261214063822';
-import * as M from '../musik/mesin.js?v=20261214063822';
-import * as S from '../musik/simpan.js?v=20261214063822';
-import { laguTerakhir } from '../musik/logika.js?v=20261214063822';
-import { togglePutarMusik, prevLaguMusik, nextLaguMusik } from '../musik/index.js?v=20261214063822';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214072145';
+import { esc } from '../core/dom.js?v=20261214072145';
+import { ambilTemaBeranda, warnaAksenAktif, hexKeRgbTriplet, muatUrlMediaBeranda } from './beranda-tema.js?v=20261214072145';
+import { ambilRingkasanCuaca } from './beranda-cuaca.js?v=20261214072145';
+import { ambilStatusFokus, toggleMulaiFokus } from './beranda-bento.js?v=20261214072145';
+import { ambienceKeadaan, toggleAmbienceJenis } from '../notes/ambience.js?v=20261214072145';
+import * as M from '../musik/mesin.js?v=20261214072145';
+import * as S from '../musik/simpan.js?v=20261214072145';
+import { laguTerakhir } from '../musik/logika.js?v=20261214072145';
+import { togglePutarMusik, prevLaguMusik, nextLaguMusik } from '../musik/index.js?v=20261214072145';
 
 const KUNCI_STANDBY = 'hara.beranda.standby.v1';
 const WALLPAPER_BAWAAN = 'home/aset/wallpaper-hero.jpg';

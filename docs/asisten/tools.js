@@ -4,27 +4,28 @@
    - Siap dipakai oleh Otak Instan 0 MB (Fase 1) maupun JSON Tool Calling `Qwen3.5 2B` (Fase 4).
    - Aksi destruktif (`destruktif: true`) WAJIB melewati konfirmasi 1-ketuk sebelum dijalankan. */
 
-import { state, save } from '../core/store.js?v=20261214063822';
-import { go } from '../core/router.js?v=20261214063822';
-import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261214063822';
-import { modeSekarang, toggle as toggleTema, terapkan as terapkanTema } from '../core/theme.js?v=20261214063822';
-import { esc } from '../core/dom.js?v=20261214063822';
-import { makeNote, makeBlock } from '../notes/note-model.js?v=20261214063822';
-import { openNote, findNote, hapusNoteDariList } from '../notes/model.js?v=20261214063822';
+import { state, save } from '../core/store.js?v=20261214072145';
+import { go } from '../core/router.js?v=20261214072145';
+import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261214072145';
+import { modeSekarang, toggle as toggleTema, terapkan as terapkanTema } from '../core/theme.js?v=20261214072145';
+import { esc } from '../core/dom.js?v=20261214072145';
+import { makeNote, makeBlock } from '../notes/note-model.js?v=20261214072145';
+import { openNote, findNote, hapusNoteDariList } from '../notes/model.js?v=20261214072145';
 import {
   normalisasiAcara, timestampDariDinding,
-} from '../notes/kalender-acara-murni.js?v=20261214063822';
-import { jadwalkan as jadwalkanPengingatKalender } from '../notes/kalender-pengingat.js?v=20261214063822';
-import * as M from '../musik/mesin.js?v=20261214063822';
-import * as S from '../musik/simpan.js?v=20261214063822';
-import * as A from '../musik/aksi.js?v=20261214063822';
-import * as T from '../musik/tidur.js?v=20261214063822';
-import * as EQ from '../musik/eq.js?v=20261214063822';
-import { PRESET_EQ, NAMA_PRESET_EQ } from '../musik/logika.js?v=20261214063822';
+} from '../notes/kalender-acara-murni.js?v=20261214072145';
+import { jadwalkan as jadwalkanPengingatKalender } from '../notes/kalender-pengingat.js?v=20261214072145';
+import * as M from '../musik/mesin.js?v=20261214072145';
+import * as S from '../musik/simpan.js?v=20261214072145';
+import * as A from '../musik/aksi.js?v=20261214072145';
+import * as T from '../musik/tidur.js?v=20261214072145';
+import * as EQ from '../musik/eq.js?v=20261214072145';
+import { PRESET_EQ, NAMA_PRESET_EQ } from '../musik/logika.js?v=20261214072145';
 import {
   cariVaultLokal, catatanTerlihat, ringkasTeksCatatan, agendaPadaTanggal,
   daftarTugasTerbuka, kumpulkanLivingContext, isoDariDate, zonaLokal,
-} from './rag-lokal.js?v=20261214063822';
+} from './rag-lokal.js?v=20261214072145';
+import { cariWebPublik, bacaHalamanWeb } from './cari-web.js?v=20261214072145';
 
 /* Evaluasi ekspresi aritmetika aman (recursive descent parser — 0% eval/Function). */
 export function hitungEkspresiAman(ekspresi) {
@@ -844,6 +845,63 @@ daftar({
         { jenis: 'buka-layar', target: 'task', label: tr('Buka Kalender & Tugas') },
         { jenis: 'buka-layar', target: 'notes', label: tr('Buka Catatan') },
       ],
+    };
+  },
+});
+
+/* ── 7. MODE ONLINE OPSIONAL (WEB SEARCH PUBLIK — OFF BY DEFAULT) ───────── */
+
+daftar({
+  id: 'web_search',
+  nama: 'Pencarian Web Publik',
+  kategori: 'web',
+  deskripsi: 'Cari info terbaru di web publik (hanya aktif jika pengguna menyalakan Mode Online Opsional).',
+  destruktif: false,
+  params: { kueri: 'kata kunci pencarian publik', batas: '1..6 (opsional)' },
+  async jalankan({ kueri = '', batas = 4 } = {}) {
+    const res = await cariWebPublik(kueri, { batas });
+    if (!res.ok) {
+      return {
+        ok: false,
+        teks: res.diblokirOffline
+          ? tr('Mode Online sedang dimatikan (Offline Murni). Nyalakan Online Search di Karakter & Privasi bila kamu mengizinkan pencarian web.')
+          : (res.pesan || tr('Pencarian web belum berhasil.')),
+        aksi: res.diblokirOffline ? [{ jenis: 'aktifkan-web', target: 'minta', label: tr('Aktifkan Cari Web') }] : [],
+      };
+    }
+    if (!res.sumber.length) {
+      return { ok: true, teks: tr('Tidak ditemukan hasil web publik untuk "{kueri}".', { kueri }), sumberWeb: [], aksi: [] };
+    }
+    const baris = [tr('Hasil pencarian web untuk **"{kueri}"**:', { kueri })];
+    res.sumber.forEach((s, i) => {
+      baris.push(`${i + 1}. **${s.judul}** _(${s.domain})_${s.cuplikan ? ` — ${s.cuplikan}` : ''}`);
+    });
+    return {
+      ok: true,
+      teks: baris.join('\n'),
+      sumberWeb: res.sumber,
+      aksi: [],
+    };
+  },
+});
+
+daftar({
+  id: 'baca_halaman',
+  nama: 'Baca Ringkas Halaman Web',
+  kategori: 'web',
+  deskripsi: 'Membaca cuplikan teks dari satu tautan web publik (hanya saat Mode Online aktif).',
+  destruktif: false,
+  params: { url: 'URL https:// publik' },
+  async jalankan({ url = '' } = {}) {
+    const res = await bacaHalamanWeb(url, { maksKarakter: 2200 });
+    if (!res.ok) {
+      return { ok: false, teks: res.pesan || tr('Gagal membaca halaman web.'), aksi: [] };
+    }
+    return {
+      ok: true,
+      teks: `${tr('Cuplikan halaman')} (${res.url}):\n${res.teks.slice(0, 900)}`,
+      sumberWeb: [{ judul: res.url, url: res.url, domain: new URL(res.url).hostname, cuplikan: res.teks.slice(0, 180) }],
+      aksi: [],
     };
   },
 });

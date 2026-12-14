@@ -1,21 +1,22 @@
-/* Modul Asisten Karakter Hara (Fase 1 + Fase 2 Studio Pro + Fase 3 Training Lab & Memori + Fase 4 Mesin Offline LLM & Hybrid Router).
+/* Modul Asisten Karakter Hara (Fase 1–5: Chat Instan, Studio Pro, Lab Latihan, Mesin Offline LLM, Mode Online Opsional, Ekspresi & Suara Lokal).
    Mendaftarkan layar 'asisten', 'asisten-studio', 'asisten-lab', dan 'asisten-mesin', menangani klik global &
-   tombol kembali perangkat, serta mengekspor API inti untuk Fase 5. */
+   tombol kembali perangkat, serta mengekspor API lintas modul. */
 
-import { registerViews, onAfterRender, onBeforeLeave, daftarkanPenanganKembali, cur } from '../core/router.js?v=20261214063822';
+import { registerViews, onAfterRender, onBeforeLeave, daftarkanPenanganKembali, cur } from '../core/router.js?v=20261214072145';
 import {
   renderAsisten, pasangAsistenSetelahRender, tanganiKlikAsisten,
-  tutupOverlayAsisten, kirimPesanPengguna,
-} from './layar.js?v=20261214063822';
+  tutupOverlayAsisten, kirimPesanPengguna, bukaAsistenDenganCatatan,
+} from './layar.js?v=20261214072145';
+import { hentikanBicara, hentikanDikteSuara } from './suara.js?v=20261214072145';
 import {
   renderCharacterStudio, pasangEventStudio, tanganiKlikStudio, tutupOverlayStudio,
-} from './karakter-layar.js?v=20261214063822';
+} from './karakter-layar.js?v=20261214072145';
 import {
   render as renderLatihanLab, onAfterRender as pasangEventLab,
-} from './latihan-layar.js?v=20261214063822';
+} from './latihan-layar.js?v=20261214072145';
 import {
   renderMesinLlm, pasangEventMesinLlm,
-} from './mesin-layar.js?v=20261214063822';
+} from './mesin-layar.js?v=20261214072145';
 
 let terpasang = false;
 
@@ -56,7 +57,11 @@ export const asistenModule = {
       if (v === 'asisten-mesin') pasangEventMesinLlm();
     });
     onBeforeLeave(dari => {
-      if (dari === 'asisten') tutupOverlayAsisten();
+      if (dari === 'asisten') {
+        tutupOverlayAsisten();
+        hentikanBicara();
+        hentikanDikteSuara();
+      }
       if (dari === 'asisten-studio') tutupOverlayStudio();
     });
     daftarkanPenanganKembali(() => tanganiKembaliAsisten());
@@ -69,4 +74,4 @@ export const asistenModule = {
   },
 };
 
-export { kirimPesanPengguna };
+export { kirimPesanPengguna, bukaAsistenDenganCatatan };

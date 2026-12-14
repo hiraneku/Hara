@@ -1023,6 +1023,33 @@ body.layar-beranda .page { padding: 0; max-width: none; background: transparent;
   letter-spacing: .02em;
 }
 
+.bh-spot-ai {
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 999px;
+  flex: none;
+  border: 1px solid rgba(var(--bh-aksen-rgb, 169, 207, 166), .36);
+  background: rgba(var(--bh-aksen-rgb, 169, 207, 166), .14);
+  color: inherit;
+  font: 600 12px/1 var(--font, inherit);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform .16s ease, background .16s ease, border-color .16s ease;
+}
+.bh-spot-ai:hover {
+  background: rgba(var(--bh-aksen-rgb, 169, 207, 166), .24);
+  border-color: rgba(var(--bh-aksen-rgb, 169, 207, 166), .58);
+}
+.bh-spot-ai:active { transform: scale(0.95); }
+.bh-spot-ai .bh-sp-ico { width: 14px; height: 14px; stroke-width: 2; }
+@media (max-width: 390px) {
+  .bh-spot-ai { width: 34px; padding: 0; justify-content: center; }
+  .bh-spot-ai span { display: none; }
+}
+
 .bh-spot-add {
   width: 34px;
   height: 34px;

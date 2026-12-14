@@ -5,14 +5,14 @@
  *   3. Kilas Balik Catatan (Rediscover) — kutipan arsip catatan lama (hormati privasi/kunci)
  */
 
-import { t as tr } from '../core/i18n.js?v=20261214063822';
-import { esc } from '../core/dom.js?v=20261214063822';
-import { cur, go } from '../core/router.js?v=20261214063822';
-import { toast } from '../core/toast.js?v=20261214063822';
-import { state } from '../core/store.js?v=20261214063822';
-import { terlihat } from '../notes/kunci.js?v=20261214063822';
-import { openNote } from '../notes/model.js?v=20261214063822';
-import { tangkapCepat } from '../notes/inbox-cerdas.js?v=20261214063822';
+import { t as tr } from '../core/i18n.js?v=20261214072145';
+import { esc } from '../core/dom.js?v=20261214072145';
+import { cur, go } from '../core/router.js?v=20261214072145';
+import { toast } from '../core/toast.js?v=20261214072145';
+import { state } from '../core/store.js?v=20261214072145';
+import { terlihat } from '../notes/kunci.js?v=20261214072145';
+import { openNote } from '../notes/model.js?v=20261214072145';
+import { tangkapCepat } from '../notes/inbox-cerdas.js?v=20261214072145';
 
 const KUNCI_CORETAN = 'hara.beranda.coretan.v1';
 const KUNCI_HABIT = 'hara.beranda.habit.v1';

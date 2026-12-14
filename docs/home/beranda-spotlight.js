@@ -14,21 +14,22 @@
         • Tugas (checklist dengan tenggat cepat Hari ini / Besok / Jam → otomatis muncul di Agenda)
         • Agenda Kalender (Hari ini / Besok + jam opsional → langsung refresh Agenda Beranda) */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214063822';
-import { esc } from '../core/dom.js?v=20261214063822';
-import { go, cur } from '../core/router.js?v=20261214063822';
-import { toast } from '../core/toast.js?v=20261214063822';
-import { state, save } from '../core/store.js?v=20261214063822';
-import { ambilGrupFitur } from '../core/menu-fitur.js?v=20261214063822';
-import { openNote, newNote } from '../notes/model.js?v=20261214063822';
-import { terlihat } from '../notes/kunci.js?v=20261214063822';
-import { tangkapCepat } from '../notes/inbox-cerdas.js?v=20261214063822';
-import { normalisasiAcara, timestampDariDinding } from '../notes/kalender-acara-murni.js?v=20261214063822';
-import * as MusikSimpan from '../musik/simpan.js?v=20261214063822';
-import { mainkanLagu } from '../musik/aksi.js?v=20261214063822';
-import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261214063822';
-import { antreBukaProyekPiksel } from '../pixel/layar.js?v=20261214063822';
-import { bukaAturBeranda } from './beranda-atur.js?v=20261214063822';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214072145';
+import { esc } from '../core/dom.js?v=20261214072145';
+import { go, cur } from '../core/router.js?v=20261214072145';
+import { toast } from '../core/toast.js?v=20261214072145';
+import { state, save } from '../core/store.js?v=20261214072145';
+import { ambilGrupFitur } from '../core/menu-fitur.js?v=20261214072145';
+import { openNote, newNote } from '../notes/model.js?v=20261214072145';
+import { terlihat } from '../notes/kunci.js?v=20261214072145';
+import { tangkapCepat } from '../notes/inbox-cerdas.js?v=20261214072145';
+import { normalisasiAcara, timestampDariDinding } from '../notes/kalender-acara-murni.js?v=20261214072145';
+import * as MusikSimpan from '../musik/simpan.js?v=20261214072145';
+import { mainkanLagu } from '../musik/aksi.js?v=20261214072145';
+import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261214072145';
+import { antreBukaProyekPiksel } from '../pixel/layar.js?v=20261214072145';
+import { bukaAturBeranda } from './beranda-atur.js?v=20261214072145';
+import { karakterAktif } from '../asisten/karakter.js?v=20261214072145';
 
 const KUNCI_RIWAYAT = 'hara.beranda.spotlight.riwayat.v1';
 const MAKS_RIWAYAT = 5;
@@ -452,12 +453,17 @@ let timerHint = null;
 
 export function spotlightPillHtml(tema) {
   if (tema?.kartu?.spotlight === false) return '';
+  const namaAi = karakterAktif()?.nama || 'Hara';
   return `<div class="bh-spot-wrap" id="bh-spot-wrap">
     <div class="bh-spot-pill" role="group" aria-label="${esc(tr('Spotlight & Tangkap Cepat'))}">
       <button type="button" class="bh-spot-trigger" data-bh-sp="buka-cari" aria-label="${esc(tr('Cari cepat di Hara'))}">
         <span class="bh-spot-orb" aria-hidden="true">${ico('search')}</span>
         <span class="bh-spot-hint" id="bh-spot-hint">${esc(tr(PETUNJUK_ROTASI[hintIdx]))}</span>
         <kbd class="bh-spot-kbd" aria-hidden="true">Ctrl K</kbd>
+      </button>
+      <button type="button" class="bh-spot-ai" data-go="asisten" title="${esc(tr('Tanya {nama}', { nama: namaAi }))}" aria-label="${esc(tr('Tanya {nama}', { nama: namaAi }))}">
+        ${ico('spark')}
+        <span>${esc(tr('Tanya {nama}', { nama: namaAi }))}</span>
       </button>
       <button type="button" class="bh-spot-add" data-bh-sp="buka-tangkap" title="${esc(tr('Tangkap Cepat'))}" aria-label="${esc(tr('Tangkap Cepat'))}">
         ${ico('plus')}

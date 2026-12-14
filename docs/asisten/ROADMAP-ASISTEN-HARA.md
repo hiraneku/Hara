@@ -88,18 +88,18 @@ Dokumen ini menjadi panduan arsitektur dan implementasi modul **Asisten Karakter
 
 ---
 
-## Fase 5 — Mode Online Opsional (Web Search), Pengalaman Karakter Hidup, Suara, & Poles
+## Fase 5 — Mode Online Opsional (Web Search), Pengalaman Karakter Hidup, Suara, & Poles ✅
 *Target: Karakter terasa organik, bisa mencari info terbaru saat pengguna mengizinkan koneksi, dan menyatu dengan seluruh Hara.*
 
-- [ ] **5.1 Mode Online Opsional — Web Search Tool untuk Qwen Lokal:**
+- [x] **5.1 Mode Online Opsional — Web Search Tool untuk Qwen Lokal** (`docs/asisten/cari-web.js`, `LocalLlmPlugin.java`, `docs/asisten/tools.js`, `docs/asisten/router-otak.js`):
   - Saklar eksplisit **Offline Murni (default)** vs **Online Search (Saat Diminta / Otomatis)** + tombol cepat 🌐 *"Cari Web"* di kolom chat.
-  - `Qwen3.5 2B` tetap berjalan lokal di HP; hanya kata kunci pencarian publik yang dikirim melalui tool `web_search` / `baca_halaman` (via jembatan native Android agar bebas CORS) — catatan pribadi pengguna tidak pernah dikirim ke server luar.
-  - Menampilkan kutipan/tautan sumber yang dapat diklik pada setiap jawaban hasil pencarian web.
-- [ ] **5.2 Living Context & Sapaan Adaptif:**
-  - Sapaan kontekstual berdasarkan waktu, lagu aktif, jadwal terdekat, dan mood Beranda (dengan saklar izin privasi per sumber).
-- [ ] **5.3 Avatar Ekspresif & Mode Suara Lokal:**
-  - Ekspresi avatar dinamis (menyapa, berpikir, senang, fokus, larut malam, mendengarkan musik).
-  - Input suara (*push-to-talk* / dikte) + *Text-to-Speech* lokal Android (kecepatan & nada dapat diatur per karakter).
-- [ ] **5.4 Integrasi Lintas Modul, i18n, & Uji Menyeluruh:**
-  - Tombol cepat *"Tanya [Nama Karakter]"* di Editor Catatan & Beranda.
-  - Paritas penuh kamus ID / EN / JA + suite uji otomatis menyeluruh di `tools/uji/`.
+  - `Qwen3.5 2B` tetap berjalan lokal di HP; hanya kata kunci pencarian publik yang dikirim melalui tool `web_search` / `baca_halaman` (via jembatan native Android bebas CORS + proteksi anti-SSRF) — catatan pribadi pengguna tidak pernah dikirim ke server luar.
+  - Menampilkan kutipan/tautan sumber web yang dapat diklik pada setiap jawaban hasil pencarian web.
+- [x] **5.2 Living Context & Sapaan Adaptif** (`docs/asisten/rag-lokal.js`, `docs/asisten/simpan.js`, `docs/asisten/layar.js`):
+  - Sapaan kontekstual berdasarkan waktu, lagu aktif, jadwal terdekat, dan mood Beranda dengan saklar izin privasi granular per sumber (`izinMusik`, `izinKalender`, `izinMood`).
+- [x] **5.3 Avatar Ekspresif & Mode Suara Lokal** (`docs/asisten/ekspresi.js`, `docs/asisten/suara.js`, `LocalLlmPlugin.java`):
+  - 6 ekspresi avatar dinamis (`menyapa`, `berpikir`, `senang`, `fokus`, `larut`, `musik`) dengan badge & animasi ringan yang menghormati *reduced motion*.
+  - Input suara (*dikte*) + *Text-to-Speech* lokal Android/Web (tombol 🔊 per pesan, auto-baca opsional, serta kecepatan & nada yang dapat diatur per karakter).
+- [x] **5.4 Integrasi Lintas Modul, i18n, & Uji Menyeluruh** (`docs/notes/menus/note-menu.js`, `docs/home/beranda-spotlight.js`, `docs/core/bahasa-{en,ja}.js`, `tools/uji/asisten-fase5.mjs`):
+  - Tombol cepat *"Tanya [Nama Karakter]"* di Editor Catatan (membawa konteks catatan aktif dengan proteksi catatan terkunci) & Beranda (tetap super ringan).
+  - Paritas penuh kamus ID / EN / JA + suite uji otomatis menyeluruh `tools/uji/asisten-fase5.mjs`.

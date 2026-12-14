@@ -124,6 +124,17 @@ function normalisasiPesan(m) {
   if (Number.isFinite(Number(m.tokensPerSec)) && Number(m.tokensPerSec) > 0) {
     out.tokensPerSec = Number(m.tokensPerSec);
   }
+  if (Array.isArray(m.sumberWeb) && m.sumberWeb.length) {
+    out.sumberWeb = m.sumberWeb
+      .filter(s => s && typeof s.url === 'string' && /^https?:\/\//i.test(s.url) && typeof s.judul === 'string')
+      .slice(0, 6)
+      .map(s => ({
+        judul: String(s.judul).slice(0, 140),
+        url: String(s.url).slice(0, 500),
+        domain: String(s.domain || '').slice(0, 90),
+        cuplikan: String(s.cuplikan || '').slice(0, 260),
+      }));
+  }
   return out;
 }
 
@@ -252,6 +263,7 @@ export function perbaruiPesan(sesiId, msgId, patch = {}) {
   if (patch.aksi !== undefined) m.aksi = normalisasiAksi(patch.aksi);
   if (patch.konfirmasi !== undefined) m.konfirmasi = normalisasiKonfirmasi(patch.konfirmasi);
   if (typeof patch.sumber === 'string') m.sumber = patch.sumber;
+  if (typeof patch.umpanBalik === 'string') m.umpanBalik = patch.umpanBalik;
   s.diubah = Date.now();
   simpanSesi();
   return m;

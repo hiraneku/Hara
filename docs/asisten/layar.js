@@ -6,30 +6,36 @@
    - Progressive disclosure: Character Studio Pro (Fase 2) & Lab Latihan/Memori (Fase 3)
      tersedia secara opsional tanpa memenuhi layar chat utama. */
 
-import { esc } from '../core/dom.js?v=20261214063822';
-import { t as tr } from '../core/i18n.js?v=20261214063822';
-import { go } from '../core/router.js?v=20261214063822';
-import { toast } from '../core/toast.js?v=20261214063822';
-import { openNote } from '../notes/model.js?v=20261214063822';
-import * as A from '../musik/aksi.js?v=20261214063822';
+import { esc } from '../core/dom.js?v=20261214072145';
+import { t as tr } from '../core/i18n.js?v=20261214072145';
+import { go } from '../core/router.js?v=20261214072145';
+import { toast } from '../core/toast.js?v=20261214072145';
+import { openNote } from '../notes/model.js?v=20261214072145';
+import * as A from '../musik/aksi.js?v=20261214072145';
 import {
   sesiAktif, daftarSesi, buatSesiBaru, pilihSesi, hapusSesi,
   tambahPesan, perbaruiPesan, cariRiwayatSesi,
   ambilPrefAsisten, ubahPrefAsisten,
-} from './simpan.js?v=20261214063822';
+} from './simpan.js?v=20261214072145';
 import {
   karakterAktif, daftarKarakter, pilihKarakter, simpanKarakter,
-} from './karakter.js?v=20261214063822';
-import { htmlAvatarKarakter } from './karakter-layar.js?v=20261214063822';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261214063822';
+} from './karakter.js?v=20261214072145';
+import { htmlAvatarKarakter } from './karakter-layar.js?v=20261214072145';
+import { kumpulkanLivingContext, teksCatatan } from './rag-lokal.js?v=20261214072145';
 import {
   buatSapaanKonteks, saranCepatKontekstual,
-} from './otak-instan.js?v=20261214063822';
-import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261214063822';
-import { statusMesinLlm } from './mesin-llm.js?v=20261214063822';
-import { jalankanTool } from './tools.js?v=20261214063822';
-import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261214063822';
-import { simpanRingkasanSesi, daftarProfilUser } from './memori.js?v=20261214063822';
+} from './otak-instan.js?v=20261214072145';
+import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261214072145';
+import { statusMesinLlm } from './mesin-llm.js?v=20261214072145';
+import { jalankanTool } from './tools.js?v=20261214072145';
+import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261214072145';
+import { simpanRingkasanSesi, daftarProfilUser } from './memori.js?v=20261214072145';
+import { ambilSetelanWeb, simpanSetelanWeb } from './cari-web.js?v=20261214072145';
+import { tentukanEkspresiKarakter, htmlBadgeEkspresi } from './ekspresi.js?v=20261214072145';
+import {
+  ambilSetelanSuara, simpanSetelanSuara, bacakanTeks, hentikanBicara,
+  idPesanDibaca, mulaiDikteSuara, hentikanDikteSuara, sedangDikteSuara,
+} from './suara.js?v=20261214072145';
 
 /* Kumpulan ikon SVG vektor tajam (1.8px stroke) untuk tampilan chat flagship */
 const ICO = Object.freeze({
@@ -48,6 +54,10 @@ const ICO = Object.freeze({
   tutup:   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>',
   panah:   '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>',
   kilau:   '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.4L18.2 9.2l-4.4 1.8L12 15.4l-1.8-4.4L5.8 9.2l4.4-1.8L12 3z"/></svg>',
+  web:     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+  mic:     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg>',
+  suara:   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9.5 9.5 0 0 1 0 14"/></svg>',
+  tautan:  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
 });
 
 let drawerTerbuka = false;
@@ -57,6 +67,21 @@ let ajariMsgId = '';
 let cariSesiQ = '';
 let sedangProses = false;
 let drafStream = null; /* { teks, pemikiran, sedangBerpikir } */
+let paksaWebAktif = false;
+let catatanKonteksAktif = null; /* { id, judul, isi } dari tombol "Tanya [Karakter]" di Editor Catatan */
+
+export function bukaAsistenDenganCatatan(note) {
+  if (note && note.id) {
+    catatanKonteksAktif = {
+      id: note.id,
+      judul: String(note.title || tr('Tanpa judul')).slice(0, 80),
+      isi: teksCatatan(note).slice(0, 2400),
+    };
+  } else {
+    catatanKonteksAktif = null;
+  }
+  go('asisten');
+}
 
 export function tutupOverlayAsisten() {
   if (ajariMsgId) {
@@ -111,6 +136,7 @@ function labelSumber(s) {
   if (s === 'playbook') return tr('Playbook');
   if (s === 'latihan') return tr('Terlatih');
   if (s === 'llm') return tr('LLM Lokal');
+  if (s === 'web') return tr('Pencarian Web');
   return tr('Otak Instan');
 }
 
@@ -148,6 +174,23 @@ function htmlAksi(aksi = []) {
   ).join('')}</div>`;
 }
 
+function htmlSumberWeb(sumberWeb = []) {
+  if (!Array.isArray(sumberWeb) || !sumberWeb.length) return '';
+  return `<div class="as-web-sources" aria-label="${esc(tr('Sumber Web'))}">
+    <div class="as-web-sources-lbl">${ICO.web}<span>${esc(tr('Sumber Web'))}</span></div>
+    <div class="as-web-sources-list">
+      ${sumberWeb.slice(0, 6).map((s, idx) => `<a class="as-web-card" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">
+        <span class="as-web-num">${idx + 1}</span>
+        <span class="as-web-info">
+          <strong>${esc(s.judul || s.domain || s.url)}</strong>
+          <small>${esc(s.domain || '')}</small>
+        </span>
+        <span class="as-web-ext" aria-hidden="true">${ICO.tautan}</span>
+      </a>`).join('')}
+    </div>
+  </div>`;
+}
+
 function htmlPesan(msg, karakter) {
   const isUser = msg.peran === 'user';
   const avatar = isUser ? '' : htmlAvatarKarakter(karakter, 'as-av-mini');
@@ -156,6 +199,7 @@ function htmlPesan(msg, karakter) {
     : '';
   const sudahSuka = msg.umpanBalik === 'bagus';
   const sudahAjari = msg.umpanBalik === 'diajarkan';
+  const sedangDibaca = !isUser && idPesanDibaca() === msg.id;
   const blokPikir = !isUser && msg.pemikiran
     ? `<details class="as-think-box"><summary>${esc(tr('Proses Berpikir'))}</summary><div class="as-think-isi">${renderTeksAman(msg.pemikiran)}</div></details>`
     : '';
@@ -165,6 +209,7 @@ function htmlPesan(msg, karakter) {
     <div class="as-bubble ${isUser ? 'as-bubble-user' : 'as-bubble-ai'}">
       ${blokPikir}
       <div class="as-bubble-body">${renderTeksAman(msg.teks)}</div>
+      ${!isUser ? htmlSumberWeb(msg.sumberWeb) : ''}
       ${!isUser ? htmlKonfirmasi(msg) : ''}
       ${!isUser ? htmlAksi(msg.aksi) : ''}
       <footer class="as-bubble-meta">
@@ -172,6 +217,7 @@ function htmlPesan(msg, karakter) {
         <time class="as-jam">${esc(formatJamPesan(msg.waktu))}</time>
         ${!isUser ? `
           <div class="as-msg-tools">
+            <button type="button" class="as-tool-btn ${sedangDibaca ? 'aktif' : ''}" data-as="baca-tts" data-msg="${esc(msg.id)}" title="${esc(sedangDibaca ? tr('Hentikan suara') : tr('Bacakan balasan'))}" aria-label="${esc(sedangDibaca ? tr('Hentikan suara') : tr('Bacakan balasan'))}">${ICO.suara}</button>
             <button type="button" class="as-tool-btn ${sudahSuka ? 'aktif' : ''}" data-as="nilai-bagus" data-msg="${esc(msg.id)}" title="${esc(tr('Tandai jawaban bagus'))}" aria-label="${esc(tr('Tandai jawaban bagus'))}">${ICO.suka}</button>
             <button type="button" class="as-tool-btn ${sudahAjari ? 'aktif' : ''}" data-as="buka-ajari" data-msg="${esc(msg.id)}" title="${esc(tr('Perbaiki & Ajari'))}" aria-label="${esc(tr('Perbaiki & Ajari'))}">${ICO.ajari}<span>${esc(sudahAjari ? tr('Terlatih') : tr('Ajari'))}</span></button>
             <button type="button" class="as-tool-btn" data-as="salin" data-msg="${esc(msg.id)}" title="${esc(tr('Salin balasan'))}" aria-label="${esc(tr('Salin balasan'))}">${ICO.salin}</button>
@@ -196,19 +242,24 @@ function htmlStreamRow(karakter) {
   </article>`;
 }
 
-function htmlKosong(lc, pref, karakter) {
+function htmlKosong(lc, pref, karakter, ekspresi) {
   const sapa = buatSapaanKonteks(lc, pref, karakter);
   const saran = saranCepatKontekstual(lc);
+  const stWeb = ambilSetelanWeb();
+  const labelPill = stWeb.modeWeb === 'offline'
+    ? tr('100% Offline · Otak Instan 0 MB')
+    : tr('Hybrid · Cari Web Opsional Aktif');
 
   return `<section class="as-welcome">
-    <div class="as-welcome-aura">
+    <div class="as-welcome-aura as-expr-${esc(ekspresi.id)}">
       ${htmlAvatarKarakter(karakter, 'as-welcome-av')}
+      ${htmlBadgeEkspresi(ekspresi)}
     </div>
     <h2 class="as-welcome-title">${esc(sapa.judul)}</h2>
     <p class="as-welcome-sub">${esc(sapa.sub)}</p>
     <div class="as-welcome-pill">
-      <span class="as-dot-live" aria-hidden="true"></span>
-      <span>${esc(tr('100% Offline · Otak Instan 0 MB'))}</span>
+      <span class="as-dot-live ${stWeb.modeWeb !== 'offline' ? 'as-dot-web' : ''}" aria-hidden="true"></span>
+      <span>${esc(labelPill)}</span>
     </div>
     <div class="as-welcome-grid">
       ${saran.map(s => `<button type="button" class="as-card-saran" data-as="${s.isiSaja ? 'isi-input' : 'kirim-cepat'}" data-teks="${esc(s.teks)}">
@@ -280,6 +331,8 @@ function htmlSetelan(pref, karakter) {
   const jmlEx = daftarExemplar(karakter.id).length;
   const jmlLore = daftarLorebook(karakter.id).length;
   const jmlMem = daftarProfilUser().length;
+  const stWeb = ambilSetelanWeb();
+  const stSuara = ambilSetelanSuara(karakter.id);
 
   return `<div class="as-overlay" data-as="tutup-overlay">
     <section class="as-sheet" role="dialog" aria-label="${esc(tr('Karakter & Privasi'))}">
@@ -319,14 +372,69 @@ function htmlSetelan(pref, karakter) {
           <span>${esc(tr('Panggilan untukmu'))}</span>
           <input type="text" name="panggilanUser" maxlength="32" value="${esc(karakter.panggilanUser || pref.panggilanUser)}" placeholder="${esc(tr('Opsional, misal namamu'))}">
         </label>
-        <label class="as-toggle">
-          <input type="checkbox" name="izinKonteksHidup" ${pref.izinKonteksHidup ? 'checked' : ''}>
-          <span>${esc(tr('Izinkan Konteks Hidup (agenda, musik aktif, mood)'))}</span>
-        </label>
-        <label class="as-toggle">
-          <input type="checkbox" name="konfirmasiDestruktif" ${pref.konfirmasiDestruktif ? 'checked' : ''}>
-          <span>${esc(tr('Konfirmasi 1-ketuk sebelum aksi hapus'))}</span>
-        </label>
+
+        <div class="as-pref-sec">
+          <div class="as-opt-label">${esc(tr('Mode Online Opsional (Web Search)'))}</div>
+          <div class="as-seg-3" role="radiogroup" aria-label="${esc(tr('Mode Pencarian Web'))}">
+            <label class="as-seg-opt ${stWeb.modeWeb === 'offline' ? 'on' : ''}">
+              <input type="radio" name="modeWeb" value="offline" ${stWeb.modeWeb === 'offline' ? 'checked' : ''}>
+              <span>${esc(tr('Offline Murni'))}</span>
+            </label>
+            <label class="as-seg-opt ${stWeb.modeWeb === 'minta' ? 'on' : ''}">
+              <input type="radio" name="modeWeb" value="minta" ${stWeb.modeWeb === 'minta' ? 'checked' : ''}>
+              <span>${esc(tr('Saat Diminta'))}</span>
+            </label>
+            <label class="as-seg-opt ${stWeb.modeWeb === 'otomatis' ? 'on' : ''}">
+              <input type="radio" name="modeWeb" value="otomatis" ${stWeb.modeWeb === 'otomatis' ? 'checked' : ''}>
+              <span>${esc(tr('Otomatis'))}</span>
+            </label>
+          </div>
+          <p class="as-sheet-note">${esc(tr('Hanya kueri publik yang dikirim saat mencari di web; catatan, jadwal, & profil pribadimu tetap 100% di perangkat.'))}</p>
+        </div>
+
+        <div class="as-pref-sec">
+          <div class="as-opt-label">${esc(tr('Privasi Konteks Hidup'))}</div>
+          <label class="as-toggle">
+            <input type="checkbox" name="izinKonteksHidup" ${pref.izinKonteksHidup ? 'checked' : ''}>
+            <span>${esc(tr('Izinkan Konteks Hidup (sapaan adaptif)'))}</span>
+          </label>
+          <div class="as-sub-toggles">
+            <label class="as-toggle">
+              <input type="checkbox" name="izinMusik" ${pref.izinMusik !== false ? 'checked' : ''}>
+              <span>${esc(tr('Bagikan lagu yang sedang diputar'))}</span>
+            </label>
+            <label class="as-toggle">
+              <input type="checkbox" name="izinKalender" ${pref.izinKalender !== false ? 'checked' : ''}>
+              <span>${esc(tr('Bagikan agenda & tugas hari ini'))}</span>
+            </label>
+            <label class="as-toggle">
+              <input type="checkbox" name="izinMood" ${pref.izinMood !== false ? 'checked' : ''}>
+              <span>${esc(tr('Bagikan mood & kebiasaan Beranda'))}</span>
+            </label>
+          </div>
+          <label class="as-toggle">
+            <input type="checkbox" name="konfirmasiDestruktif" ${pref.konfirmasiDestruktif ? 'checked' : ''}>
+            <span>${esc(tr('Konfirmasi 1-ketuk sebelum aksi hapus'))}</span>
+          </label>
+        </div>
+
+        <div class="as-pref-sec">
+          <div class="as-opt-label">${esc(tr('Suara Lokal ({nama})', { nama: karakter.nama }))}</div>
+          <label class="as-toggle">
+            <input type="checkbox" name="autoBacakan" ${stSuara.autoBacakan ? 'checked' : ''}>
+            <span>${esc(tr('Bacakan balasan AI otomatis'))}</span>
+          </label>
+          <label class="as-slider-field">
+            <span>${esc(tr('Kecepatan bicara'))}: <strong id="as-val-rate">${stSuara.rate.toFixed(2)}×</strong></span>
+            <input type="range" name="suaraRate" min="0.6" max="1.6" step="0.05" value="${stSuara.rate}">
+          </label>
+          <label class="as-slider-field">
+            <span>${esc(tr('Nada suara'))}: <strong id="as-val-pitch">${stSuara.pitch.toFixed(2)}</strong></span>
+            <input type="range" name="suaraPitch" min="0.6" max="1.5" step="0.05" value="${stSuara.pitch}">
+          </label>
+          <button type="button" class="as-btn-sek-pill as-btn-tes-suara" data-as="tes-suara">${ICO.suara}<span>${esc(tr('Tes Suara Karakter'))}</span></button>
+        </div>
+
         <p class="as-sheet-note">${esc(tr('Catatan terkunci dan Sampah tidak pernah dibaca oleh asisten.'))}</p>
         <div class="as-sheet-foot">
           <button type="button" class="as-btn-batal" data-as="ringkas-sesi">${esc(tr('Simpan ke Memori'))}</button>
@@ -374,22 +482,34 @@ export function renderAsisten() {
   const pref = ambilPrefAsisten();
   const karakter = karakterAktif();
   const stMesin = statusMesinLlm();
+  const stWeb = ambilSetelanWeb();
   const lc = kumpulkanLivingContext(new Date(), {
     ...pref,
     panggilanUser: karakter.panggilanUser || pref.panggilanUser,
   });
   const saran = saranCepatKontekstual(lc);
+  const ekspresi = tentukanEkspresiKarakter({
+    sedangProses,
+    lc,
+    pesanTerakhir: sesi.pesan[sesi.pesan.length - 1] || null,
+  });
+  const dikteAktif = sedangDikteSuara();
 
   return `<div class="as-page" id="as-page" style="--as-ak:${esc(karakter.aksen)}">
     <div class="as-ambient" aria-hidden="true"></div>
     <header class="as-topbar">
       <button type="button" class="as-id as-id-btn" data-as="buka-pemilih-kar" title="${esc(tr('Pilih atau ganti karakter'))}">
-        ${htmlAvatarKarakter(karakter, 'as-av')}
+        <span class="as-av-expr-wrap as-expr-${esc(ekspresi.id)}">
+          ${htmlAvatarKarakter(karakter, 'as-av')}
+          ${htmlBadgeEkspresi(ekspresi)}
+        </span>
         <div class="as-id-txt">
           <div class="as-nama">${esc(karakter.nama)} <span class="as-caret" aria-hidden="true">▾</span></div>
           <div class="as-status">
-            <span class="as-dot-live" aria-hidden="true"></span>
-            <span>${esc(stMesin.jenis === 'instan' ? tr('Offline Instan · 0 MB') : stMesin.label)}</span>
+            <span class="as-dot-live ${stWeb.modeWeb !== 'offline' ? 'as-dot-web' : ''}" aria-hidden="true"></span>
+            <span>${esc(sedangProses
+              ? tr('Sedang berpikir...')
+              : (stMesin.jenis === 'instan' ? tr('Offline Instan · 0 MB') : stMesin.label))}</span>
           </div>
         </div>
       </button>
@@ -403,17 +523,25 @@ export function renderAsisten() {
     <main class="as-feed" id="as-feed" aria-live="polite">
       ${sesi.pesan.length
         ? sesi.pesan.map(m => htmlPesan(m, karakter)).join('') + htmlStreamRow(karakter)
-        : htmlKosong(lc, pref, karakter)}
+        : htmlKosong(lc, pref, karakter, ekspresi)}
     </main>
 
     <footer class="as-composer-wrap">
+      ${catatanKonteksAktif ? `
+        <div class="as-ctx-pill" role="status">
+          <span class="as-ctx-pill-txt">${esc(tr('Membahas catatan: {judul}', { judul: catatanKonteksAktif.judul }))}</span>
+          <button type="button" class="as-ctx-pill-x" data-as="lepas-catatan-konteks" aria-label="${esc(tr('Lepas konteks catatan'))}">×</button>
+        </div>
+      ` : ''}
       ${sesi.pesan.length ? `
         <div class="as-chips-strip" role="list">
           ${saran.map(s => `<button type="button" class="as-chip-mini" data-as="${s.isiSaja ? 'isi-input' : 'kirim-cepat'}" data-teks="${esc(s.teks)}">${esc(s.label)}</button>`).join('')}
         </div>
       ` : ''}
-      <div class="as-composer">
-        <textarea id="as-input" class="as-input" rows="1" placeholder="${esc(tr('Tanya catatan, jadwalkan, atau kontrol Hara…'))}" aria-label="${esc(tr('Tulis pesan untuk Asisten Hara'))}"></textarea>
+      <div class="as-composer ${paksaWebAktif ? 'as-composer-web' : ''}">
+        <button type="button" class="as-comp-btn ${paksaWebAktif ? 'on' : (stWeb.modeWeb !== 'offline' ? 'siap' : '')}" id="as-btn-web" data-as="toggle-web" title="${esc(paksaWebAktif ? tr('Cari Web aktif untuk pesan ini') : tr('Cari Web (Mode Online Opsional)'))}" aria-label="${esc(tr('Cari Web'))}" aria-pressed="${paksaWebAktif ? 'true' : 'false'}">${ICO.web}</button>
+        <textarea id="as-input" class="as-input" rows="1" placeholder="${esc(paksaWebAktif ? tr('Tanyakan sesuatu untuk dicari di web…') : tr('Tanya catatan, jadwalkan, atau kontrol Hara…'))}" aria-label="${esc(tr('Tulis pesan untuk Asisten Hara'))}"></textarea>
+        <button type="button" class="as-comp-btn ${dikteAktif ? 'rec' : ''}" id="as-btn-mic" data-as="dikte-suara" title="${esc(dikteAktif ? tr('Hentikan rekaman suara') : tr('Dikte pesan dengan suara'))}" aria-label="${esc(tr('Dikte pesan dengan suara'))}" aria-pressed="${dikteAktif ? 'true' : 'false'}">${ICO.mic}</button>
         ${sedangProses
           ? `<button type="button" class="as-send as-send-stop" id="as-stop" data-as="stop-generasi" title="${esc(tr('Hentikan generasi'))}" aria-label="${esc(tr('Hentikan generasi'))}">${ICO.stop}</button>`
           : `<button type="button" class="as-send" id="as-send" data-as="kirim" aria-label="${esc(tr('Kirim pesan'))}">${ICO.kirim}</button>`}
@@ -482,9 +610,14 @@ function perbaruiStreamDom() {
   gulirKeBawah();
 }
 
-export async function kirimPesanPengguna(teksMasuk) {
+export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false } = {}) {
   const teks = String(teksMasuk || '').trim();
   if (!teks || sedangProses) return;
+  if (sedangDikteSuara()) hentikanDikteSuara();
+  const pakaiWeb = Boolean(paksaWeb || paksaWebAktif);
+  const ctxCatatan = catatanKonteksAktif ? { ...catatanKonteksAktif } : null;
+  paksaWebAktif = false;
+
   sedangProses = true;
   drafStream = { teks: '', pemikiran: '', sedangBerpikir: false };
   const sesi = sesiAktif();
@@ -494,22 +627,26 @@ export async function kirimPesanPengguna(teksMasuk) {
   if (inputEl) inputEl.value = '';
   segarLayarAsisten();
 
+  let pesanBaru = null;
   try {
     const hasil = await prosesPesanHybrid(teks, {
       riwayatPesan: riwayatSebelum,
+      paksaWeb: pakaiWeb,
+      catatanKonteks: ctxCatatan,
       onStream: ev => {
         drafStream = ev;
         perbaruiStreamDom();
       },
     });
     if (hasil.teks) {
-      tambahPesan(sesi.id, {
+      pesanBaru = tambahPesan(sesi.id, {
         peran: 'assistant',
         teks: hasil.teks,
         pemikiran: hasil.pemikiran || '',
         sumber: hasil.sumber || 'instan',
         toolDipakai: hasil.toolDipakai || '',
         aksi: hasil.aksi || [],
+        sumberWeb: hasil.sumberWeb || [],
         konfirmasi: hasil.konfirmasi || null,
         tokensPerSec: hasil.tokensPerSec || 0,
       });
@@ -524,6 +661,20 @@ export async function kirimPesanPengguna(teksMasuk) {
     sedangProses = false;
     drafStream = null;
     segarLayarAsisten();
+  }
+
+  /* Auto-bacakan suara lokal bila diaktifkan untuk karakter ini */
+  if (pesanBaru && pesanBaru.teks) {
+    const kar = karakterAktif();
+    const stSuara = ambilSetelanSuara(kar.id);
+    if (stSuara.autoBacakan) {
+      bacakanTeks(pesanBaru.teks, {
+        karakterId: kar.id,
+        msgId: pesanBaru.id,
+        onSelesai: () => segarLayarAsisten(),
+      }).catch(() => {});
+      segarLayarAsisten();
+    }
   }
 }
 
@@ -573,6 +724,13 @@ async function tanganiAksiKartu(jenis, target) {
     toast(tr('Memutar lagu pilihan…'));
     return;
   }
+  if (jenis === 'aktifkan-web') {
+    simpanSetelanWeb({ modeWeb: 'minta' });
+    toast(tr('Pencarian Web aktif (Saat Diminta)'));
+    segarLayarAsisten();
+    if (target) await kirimPesanPengguna(target, { paksaWeb: true });
+    return;
+  }
   if (jenis === 'kirim-teks' && target) {
     await kirimPesanPengguna(target);
   }
@@ -612,19 +770,49 @@ function pasangEventInput() {
   const form = document.getElementById('as-form-pref');
   if (form && !form.dataset.bound) {
     form.dataset.bound = '1';
+    /* Perbarui label nilai slider & kelas segmented mode web secara langsung */
+    form.addEventListener('input', e => {
+      if (e.target.name === 'suaraRate') {
+        const el = document.getElementById('as-val-rate');
+        if (el) el.textContent = Number(e.target.value).toFixed(2) + '×';
+      }
+      if (e.target.name === 'suaraPitch') {
+        const el = document.getElementById('as-val-pitch');
+        if (el) el.textContent = Number(e.target.value).toFixed(2);
+      }
+    });
+    form.addEventListener('change', e => {
+      if (e.target.name === 'modeWeb') {
+        form.querySelectorAll('.as-seg-opt').forEach(lbl => {
+          const inp = lbl.querySelector('input');
+          lbl.classList.toggle('on', !!inp?.checked);
+        });
+      }
+    });
     form.addEventListener('submit', e => {
       e.preventDefault();
       const fd = new FormData(form);
       const panggilan = String(fd.get('panggilanUser') || '').trim();
+      const modeWeb = String(fd.get('modeWeb') || 'offline');
+      const k = karakterAktif();
       ubahPrefAsisten({
         panggilanUser: panggilan,
         izinKonteksHidup: form.querySelector('[name="izinKonteksHidup"]')?.checked !== false,
+        izinMusik: form.querySelector('[name="izinMusik"]')?.checked !== false,
+        izinKalender: form.querySelector('[name="izinKalender"]')?.checked !== false,
+        izinMood: form.querySelector('[name="izinMood"]')?.checked !== false,
         konfirmasiDestruktif: form.querySelector('[name="konfirmasiDestruktif"]')?.checked !== false,
       });
-      const k = karakterAktif();
+      simpanSetelanWeb({ modeWeb });
+      if (modeWeb === 'offline') paksaWebAktif = false;
+      simpanSetelanSuara(k.id, {
+        autoBacakan: Boolean(form.querySelector('[name="autoBacakan"]')?.checked),
+        rate: Number(fd.get('suaraRate') || 1),
+        pitch: Number(fd.get('suaraPitch') || 1),
+      });
       simpanKarakter(k.id, { panggilanUser: panggilan });
       setelanTerbuka = false;
-      toast(tr('Pengaturan karakter disimpan'));
+      toast(tr('Pengaturan karakter & privasi disimpan'));
       segarLayarAsisten();
     });
   }
@@ -830,6 +1018,86 @@ export function tanganiKlikAsisten(e) {
     if (msg && navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(msg.teks).then(() => toast(tr('Disalin ke papan klip'))).catch(() => {});
     }
+    return true;
+  }
+  if (aksi === 'toggle-web') {
+    const stWeb = ambilSetelanWeb();
+    if (stWeb.modeWeb === 'offline' && !paksaWebAktif) {
+      /* Biarkan user toggle Cari Web — saat dikirim, router akan meminta izin 1-ketuk atau mengaktifkan bila diinginkan */
+      paksaWebAktif = true;
+      toast(tr('Mode Cari Web dipilih untuk pesan ini (izin diminta jika masih Offline)'));
+    } else {
+      paksaWebAktif = !paksaWebAktif;
+      toast(paksaWebAktif ? tr('Cari Web aktif untuk pesan ini') : tr('Kembali ke mode lokal'));
+    }
+    segarLayarAsisten({ fokusInput: true });
+    return true;
+  }
+  if (aksi === 'dikte-suara') {
+    if (sedangDikteSuara()) {
+      hentikanDikteSuara();
+      segarLayarAsisten();
+      return true;
+    }
+    const mulai = mulaiDikteSuara({
+      onHasil: (hasil) => {
+        const inp = document.getElementById('as-input');
+        if (inp) {
+          inp.value = hasil;
+          sesuaikanTinggiInput(inp);
+        }
+      },
+      onSelesai: () => segarLayarAsisten({ fokusInput: true }),
+      onGalat: () => {
+        toast(tr('Input suara tidak tersedia atau izin mikrofon ditolak'));
+        segarLayarAsisten();
+      },
+    });
+    if (!mulai?.ok) {
+      toast(tr('Browser/perangkat ini belum mendukung dikte suara langsung'));
+    } else {
+      toast(tr('Mendengarkan suara…'));
+      segarLayarAsisten();
+    }
+    return true;
+  }
+  if (aksi === 'baca-tts') {
+    const msgId = el.dataset.msg;
+    if (idPesanDibaca() === msgId) {
+      hentikanBicara().finally(() => segarLayarAsisten());
+      return true;
+    }
+    const msg = sesiAktif().pesan.find(m => m.id === msgId);
+    if (msg) {
+      bacakanTeks(msg.teks, {
+        karakterId: karakterAktif().id,
+        msgId: msg.id,
+        onSelesai: () => segarLayarAsisten(),
+      }).then(res => {
+        if (!res.ok) toast(tr('Suara lokal (TTS) tidak tersedia di perangkat ini'));
+        segarLayarAsisten();
+      });
+      segarLayarAsisten();
+    }
+    return true;
+  }
+  if (aksi === 'tes-suara') {
+    const form = document.getElementById('as-form-pref');
+    const kar = karakterAktif();
+    const rate = Number(form?.querySelector('[name="suaraRate"]')?.value || 1);
+    const pitch = Number(form?.querySelector('[name="suaraPitch"]')?.value || 1);
+    simpanSetelanSuara(kar.id, { rate, pitch });
+    bacakanTeks(tr('Halo, aku {nama}. Suara lokal siap menemanimu di Hara.', { nama: kar.nama }), {
+      karakterId: kar.id,
+      msgId: 'tes',
+    }).then(res => {
+      if (!res.ok) toast(tr('Suara lokal (TTS) tidak tersedia di perangkat ini'));
+    });
+    return true;
+  }
+  if (aksi === 'lepas-catatan-konteks') {
+    catatanKonteksAktif = null;
+    segarLayarAsisten();
     return true;
   }
   return false;
