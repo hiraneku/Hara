@@ -6,20 +6,55 @@
  * - Mode Redup Malam (AMOLED Dim), auto-hide top bar, Wake Lock API opsional, & Android Back
  */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214150756';
-import { esc } from '../core/dom.js?v=20261214150756';
-import { ambilTemaBeranda, warnaAksenAktif, hexKeRgbTriplet, muatUrlMediaBeranda } from './beranda-tema.js?v=20261214150756';
-import { ambilRingkasanCuaca } from './beranda-cuaca.js?v=20261214150756';
-import { ambilStatusFokus, toggleMulaiFokus } from './beranda-bento.js?v=20261214150756';
-import { ambienceKeadaan, toggleAmbienceJenis } from '../notes/ambience.js?v=20261214150756';
-import * as M from '../musik/mesin.js?v=20261214150756';
-import * as S from '../musik/simpan.js?v=20261214150756';
-import { laguTerakhir } from '../musik/logika.js?v=20261214150756';
-import { togglePutarMusik, prevLaguMusik, nextLaguMusik } from '../musik/index.js?v=20261214150756';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214152934';
+import { esc } from '../core/dom.js?v=20261214152934';
+import { ambilTemaBeranda, warnaAksenAktif, hexKeRgbTriplet, muatUrlMediaBeranda } from './beranda-tema.js?v=20261214152934';
+import { ambilRingkasanCuaca } from './beranda-cuaca.js?v=20261214152934';
+import { ambilStatusFokus, toggleMulaiFokus } from './beranda-bento.js?v=20261214152934';
+import { ambienceKeadaan, toggleAmbienceJenis } from '../notes/ambience.js?v=20261214152934';
+import * as M from '../musik/mesin.js?v=20261214152934';
+import * as S from '../musik/simpan.js?v=20261214152934';
+import { laguTerakhir } from '../musik/logika.js?v=20261214152934';
+import { togglePutarMusik, prevLaguMusik, nextLaguMusik } from '../musik/index.js?v=20261214152934';
 
 const KUNCI_STANDBY = 'hara.beranda.standby.v1';
 const WALLPAPER_BAWAAN = 'home/aset/wallpaper-hero.jpg';
-export const GAYA_JAM_STANDBY = Object.freeze(['tipis', 'editorial', 'mono']);
+export const GAYA_JAM_STANDBY = Object.freeze(['tipis', 'editorial', 'mono', 'analog', 'flip']);
+
+const LABEL_GAYA_STANDBY = {
+  tipis: 'Tipis',
+  editorial: 'Editorial',
+  mono: 'Mono',
+  analog: 'Analog',
+  flip: 'Flip',
+};
+
+function sudutJamStandby(d = new Date()) {
+  const j = d.getHours() % 12;
+  const m = d.getMinutes();
+  const s = d.getSeconds();
+  return {
+    jamDeg: Number((j * 30 + m * 0.5).toFixed(2)),
+    menitDeg: Number((m * 6 + s * 0.1).toFixed(2)),
+    detikDeg: s * 6,
+  };
+}
+
+function dialAnalogStandbyHtml(d = new Date()) {
+  const { jamDeg, menitDeg, detikDeg } = sudutJamStandby(d);
+  const ticks = Array.from({ length: 12 }, (_, i) => {
+    const utama = i % 3 === 0;
+    return `<line x1="50" y1="${utama ? 7 : 9}" x2="50" y2="${utama ? 16 : 13.5}" class="bh-an-tk${utama ? ' maj' : ''}" transform="rotate(${i * 30} 50 50)"/>`;
+  }).join('');
+  return `<svg class="bh-sb-analog-svg" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="46" class="bh-an-face"/>
+    ${ticks}
+    <line id="bh-sb-hj" x1="50" y1="53" x2="50" y2="26" class="bh-an-h" style="transform:rotate(${jamDeg}deg)"/>
+    <line id="bh-sb-hm-arm" x1="50" y1="54" x2="50" y2="17" class="bh-an-m" style="transform:rotate(${menitDeg}deg)"/>
+    <line id="bh-sb-hs" x1="50" y1="58" x2="50" y2="14" class="bh-an-s" style="transform:rotate(${detikDeg}deg)"/>
+    <circle cx="50" cy="50" r="3.4" class="bh-an-pin"/>
+  </svg>`;
+}
 
 const ICO = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -52,8 +87,12 @@ function simpanPref(pref) {
 
 function formatJam(d = new Date()) {
   const pad = n => String(n).padStart(2, '0');
+  const jam = pad(d.getHours());
+  const mnt = pad(d.getMinutes());
   return {
-    hm: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+    jam,
+    mnt,
+    hm: `${jam}:${mnt}`,
     det: pad(d.getSeconds()),
   };
 }
@@ -121,7 +160,7 @@ export function bukaStandBy({ quoteFallback = '' } = {}) {
   const aksen = warnaAksenAktif(tema);
   const rgb = hexKeRgbTriplet(aksen);
   const d = new Date();
-  const { hm, det } = formatJam(d);
+  const { jam, mnt, hm, det } = formatJam(d);
   const cuaca = ambilRingkasanCuaca();
   const mantra = String(tema.hero?.quoteKustom || '').trim() || quoteFallback;
 
@@ -148,7 +187,7 @@ export function bukaStandBy({ quoteFallback = '' } = {}) {
     <header class="bh-sb-top" id="bh-sb-top">
       <div class="bh-sb-badge">${esc(tr('StandBy'))}</div>
       <div class="bh-sb-acts">
-        <button type="button" class="bh-sb-btn" data-sb="gaya" title="${esc(tr('Ganti gaya jam'))}" aria-label="${esc(tr('Ganti gaya jam'))}">${svg('font')}<span data-sb-gaya-lbl>${esc(tr(pref.gaya === 'editorial' ? 'Editorial' : pref.gaya === 'mono' ? 'Mono' : 'Tipis'))}</span></button>
+        <button type="button" class="bh-sb-btn" data-sb="gaya" title="${esc(tr('Ganti gaya jam'))}" aria-label="${esc(tr('Ganti gaya jam'))}">${svg('font')}<span data-sb-gaya-lbl>${esc(tr(LABEL_GAYA_STANDBY[pref.gaya] || 'Tipis'))}</span></button>
         <button type="button" class="bh-sb-btn${pref.dim ? ' on' : ''}" data-sb="dim" title="${esc(tr('Mode redup malam'))}" aria-label="${esc(tr('Mode redup malam'))}">${svg('moon')}</button>
         <button type="button" class="bh-sb-btn bh-sb-close" data-sb="tutup" data-tutup aria-label="${esc(tr('Tutup'))}">${svg('x')}</button>
       </div>
@@ -157,6 +196,13 @@ export function bukaStandBy({ quoteFallback = '' } = {}) {
     <main class="bh-sb-mid">
       <div class="bh-sb-date" id="bh-sb-date">${esc(formatTanggal(d))}</div>
       <div class="bh-sb-clock" aria-live="off">
+        ${dialAnalogStandbyHtml(d)}
+        <div class="bh-sb-flip-wrap" aria-hidden="true">
+          <span class="bh-sb-ftile" id="bh-sb-fh">${jam}</span>
+          <span class="bh-sb-fsep">:</span>
+          <span class="bh-sb-ftile" id="bh-sb-fm">${mnt}</span>
+          <span class="bh-sb-ftile sec" id="bh-sb-fs">${det}</span>
+        </div>
         <span class="bh-sb-hm" id="bh-sb-hm">${hm}</span><span class="bh-sb-det" id="bh-sb-det">${det}</span>
       </div>
       <div class="bh-sb-meta" id="bh-sb-meta">${esc(`${cuaca.suhu} · ${cuaca.label} · ${cuaca.namaKota}`)}</div>
@@ -202,11 +248,24 @@ export function bukaStandBy({ quoteFallback = '' } = {}) {
   const perbaruiInPlace = () => {
     if (overlayEl !== bg || !bg.isConnected) return;
     const now = new Date();
-    const { hm: h2, det: s2 } = formatJam(now);
+    const { jam: j2, mnt: m2, hm: h2, det: s2 } = formatJam(now);
     const hmEl = bg.querySelector('#bh-sb-hm');
     const detEl = bg.querySelector('#bh-sb-det');
     if (hmEl && hmEl.textContent !== h2) hmEl.textContent = h2;
     if (detEl && detEl.textContent !== s2) detEl.textContent = s2;
+    const flH = bg.querySelector('#bh-sb-fh');
+    const flM = bg.querySelector('#bh-sb-fm');
+    const flS = bg.querySelector('#bh-sb-fs');
+    if (flH && flH.textContent !== j2) flH.textContent = j2;
+    if (flM && flM.textContent !== m2) flM.textContent = m2;
+    if (flS && flS.textContent !== s2) flS.textContent = s2;
+    const { jamDeg, menitDeg, detikDeg } = sudutJamStandby(now);
+    const hj = bg.querySelector('#bh-sb-hj');
+    const hma = bg.querySelector('#bh-sb-hm-arm');
+    const hs = bg.querySelector('#bh-sb-hs');
+    if (hj) hj.style.transform = `rotate(${jamDeg}deg)`;
+    if (hma) hma.style.transform = `rotate(${menitDeg}deg)`;
+    if (hs) hs.style.transform = `rotate(${detikDeg}deg)`;
 
     const f = ambilStatusFokus();
     const ft = bg.querySelector('#bh-sb-fok-time');
@@ -255,10 +314,10 @@ export function bukaStandBy({ quoteFallback = '' } = {}) {
       const i = (GAYA_JAM_STANDBY.indexOf(pref.gaya) + 1) % GAYA_JAM_STANDBY.length;
       pref.gaya = GAYA_JAM_STANDBY[i];
       simpanPref(pref);
-      bg.classList.remove('bh-sb-tipis', 'bh-sb-editorial', 'bh-sb-mono');
+      bg.classList.remove('bh-sb-tipis', 'bh-sb-editorial', 'bh-sb-mono', 'bh-sb-analog', 'bh-sb-flip');
       bg.classList.add(`bh-sb-${pref.gaya}`);
       const lbl = bg.querySelector('[data-sb-gaya-lbl]');
-      if (lbl) lbl.textContent = tr(pref.gaya === 'editorial' ? 'Editorial' : pref.gaya === 'mono' ? 'Mono' : 'Tipis');
+      if (lbl) lbl.textContent = tr(LABEL_GAYA_STANDBY[pref.gaya] || 'Tipis');
       return;
     }
     if (cmd === 'dim') {

@@ -6,55 +6,55 @@
    - Sapaan & tanggal real-time, quote acak, cuaca (Open-Meteo), kartu musik terakhir diputar,
      ringkasan Agenda 1 baris, bilah 5 alat, transparansi kartu kaca, & warna aksen serasi. */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214150756';
-import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261214150756';
-import { bukaMenuFitur, pasangMenuFitur } from './menu-fitur.js?v=20261214150756';
-import { toast } from '../core/toast.js?v=20261214150756';
-import { namaSekarang, setNama } from './nama.js?v=20261214150756';
-import { kartuMusikHtml, sinkronAuraKartuMusik } from '../musik/kartu.js?v=20261214150756';
-import { togglePutarMusik, prevLaguMusik, nextLaguMusik } from '../musik/index.js?v=20261214150756';
-import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261214150756';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214152934';
+import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261214152934';
+import { bukaMenuFitur, pasangMenuFitur } from './menu-fitur.js?v=20261214152934';
+import { toast } from '../core/toast.js?v=20261214152934';
+import { namaSekarang, setNama } from './nama.js?v=20261214152934';
+import { kartuMusikHtml, sinkronAuraKartuMusik } from '../musik/kartu.js?v=20261214152934';
+import { togglePutarMusik, prevLaguMusik, nextLaguMusik } from '../musik/index.js?v=20261214152934';
+import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261214152934';
 import {
   ambilTemaBeranda, onTemaBerandaUbah, muatUrlMediaBeranda, lepaskanUrlMediaBeranda,
   warnaAksenAktif, hexKeRgbTriplet, pasanganGradasiLatar, URUTAN_WIDGET_BAWAAN,
-} from './beranda-tema.js?v=20261214150756';
-import { bukaAturBeranda, tutupAturBeranda } from './beranda-atur.js?v=20261214150756';
+} from './beranda-tema.js?v=20261214152934';
+import { bukaAturBeranda, tutupAturBeranda } from './beranda-atur.js?v=20261214152934';
 import {
   spotlightPillHtml, pasangSpotlightBeranda, bukaSpotlight,
   mulaiRotasiHintSpotlight, hentikanRotasiHintSpotlight, tutupSpotlight,
-} from './beranda-spotlight.js?v=20261214150756';
+} from './beranda-spotlight.js?v=20261214152934';
 import {
   sinkronAtmosfer, hentikanAtmosfer, faseWaktuSekarang,
-} from './beranda-atmosfer.js?v=20261214150756';
+} from './beranda-atmosfer.js?v=20261214152934';
 import {
   bentoDeckHtml, pasangBentoBeranda, segarkanBentoDOM,
   mulaiTickBento, hentikanTickBento, tutupModalCountdown,
-} from './beranda-bento.js?v=20261214150756';
+} from './beranda-bento.js?v=20261214152934';
 import {
   lanjutDockHtml, pasangLanjutBeranda, segarkanLanjutDOM, muatUlangMediaLanjut,
-} from './beranda-lanjut.js?v=20261214150756';
+} from './beranda-lanjut.js?v=20261214152934';
 import {
   ambilRingkasanCuaca, ambilCuacaBeranda, onCuacaBerubah,
   bukaCuacaSheet, tutupCuacaSheet,
-} from './beranda-cuaca.js?v=20261214150756';
-import { bukaStandBy, tutupStandBy } from './beranda-standby.js?v=20261214150756';
+} from './beranda-cuaca.js?v=20261214152934';
+import { bukaStandBy, tutupStandBy } from './beranda-standby.js?v=20261214152934';
 import {
   coretanWidgetHtml, habitWidgetHtml, kilasBalikWidgetHtml,
   segarkanWidgetEkstraDOM, pasangWidgetEkstraBeranda,
-} from './beranda-widget-ekstra.js?v=20261214150756';
+} from './beranda-widget-ekstra.js?v=20261214152934';
 import {
   sahabatWidgetHtml, segarkanSahabatDOM, pasangSahabatBeranda,
-} from './beranda-sahabat.js?v=20261214150756';
+} from './beranda-sahabat.js?v=20261214152934';
 import {
   fokusWidgetHtml, segarkanFokusDOM, pasangFokusBeranda,
-} from './beranda-fokus.js?v=20261214150756';
+} from './beranda-fokus.js?v=20261214152934';
 import {
   kenanganWidgetHtml, segarkanKenanganDOM, muatUlangMediaKenangan,
   lepaskanMediaKenangan, tutupLightboxKenangan, pasangKenanganBeranda,
-} from './beranda-kenangan.js?v=20261214150756';
+} from './beranda-kenangan.js?v=20261214152934';
 import {
   ringkasWidgetHtml, segarkanRingkasDOM, pasangRingkasBeranda,
-} from './beranda-ringkas.js?v=20261214150756';
+} from './beranda-ringkas.js?v=20261214152934';
 
 const escHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -192,17 +192,67 @@ function slotBawahHtml(t) {
   </section>`;
 }
 
-/* ── jam live minimalis & quote kustom ── */
+/* ── jam live minimalis (Tipis · Mono · Analog · Flip) & quote kustom ── */
+export function hitungSudutJarumJam(d = new Date()) {
+  const j = d.getHours() % 12;
+  const m = d.getMinutes();
+  const s = d.getSeconds();
+  return {
+    jamDeg: Number((j * 30 + m * 0.5).toFixed(2)),
+    menitDeg: Number((m * 6 + s * 0.1).toFixed(2)),
+    detikDeg: s * 6,
+  };
+}
+
 function formatJamHero(d = new Date()) {
   const pad = n => String(n).padStart(2, '0');
-  return { hm: `${pad(d.getHours())}:${pad(d.getMinutes())}`, det: pad(d.getSeconds()) };
+  const jam = pad(d.getHours());
+  const mnt = pad(d.getMinutes());
+  return { jam, mnt, hm: `${jam}:${mnt}`, det: pad(d.getSeconds()) };
+}
+
+function dialAnalogSvg(d, cls = 'bh-jam-svg', idPrefix = 'bh-jam') {
+  const { jamDeg, menitDeg, detikDeg } = hitungSudutJarumJam(d);
+  const ticks = Array.from({ length: 12 }, (_, i) => {
+    const utama = i % 3 === 0;
+    return `<line x1="50" y1="${utama ? 8 : 10}" x2="50" y2="${utama ? 16 : 14}" class="bh-an-tk${utama ? ' maj' : ''}" transform="rotate(${i * 30} 50 50)"/>`;
+  }).join('');
+  return `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="46" class="bh-an-face"/>
+    ${ticks}
+    <line id="${idPrefix}-hj" x1="50" y1="53" x2="50" y2="27" class="bh-an-h" style="transform:rotate(${jamDeg}deg)"/>
+    <line id="${idPrefix}-hm-arm" x1="50" y1="54" x2="50" y2="18" class="bh-an-m" style="transform:rotate(${menitDeg}deg)"/>
+    <line id="${idPrefix}-hs" x1="50" y1="57" x2="50" y2="15" class="bh-an-s" style="transform:rotate(${detikDeg}deg)"/>
+    <circle cx="50" cy="50" r="3.4" class="bh-an-pin"/>
+  </svg>`;
 }
 
 function jamHeroHtml(tema, d = new Date()) {
   const mode = tema?.hero?.jam || 'mati';
   if (mode === 'mati') return '';
-  const { hm, det } = formatJamHero(d);
-  return `<button type="button" class="bh-jam bh-jam-${mode}" id="bh-jam" data-bh="standby" title="${tr('Buka Mode StandBy')}" aria-label="${tr('Buka Mode StandBy')}">
+  const { jam, mnt, hm, det } = formatJamHero(d);
+
+  if (mode === 'analog') {
+    return `<button type="button" class="bh-jam bh-jam-analog" id="bh-jam" data-jam-mode="analog" data-bh="standby" title="${tr('Buka Mode StandBy')}" aria-label="${tr('Buka Mode StandBy')}">
+      ${dialAnalogSvg(d, 'bh-jam-svg', 'bh-jam')}
+      <span class="bh-jam-an-meta">
+        <span class="bh-jam-hm" id="bh-jam-hm">${hm}</span>
+        <span class="bh-jam-det" id="bh-jam-det">${det}</span>
+      </span>
+    </button>`;
+  }
+
+  if (mode === 'flip') {
+    return `<button type="button" class="bh-jam bh-jam-flip" id="bh-jam" data-jam-mode="flip" data-bh="standby" title="${tr('Buka Mode StandBy')}" aria-label="${tr('Buka Mode StandBy')}">
+      <span class="bh-flip-card" id="bh-jam-fh">${jam}</span>
+      <span class="bh-flip-sep" aria-hidden="true">:</span>
+      <span class="bh-flip-card" id="bh-jam-fm">${mnt}</span>
+      <span class="bh-flip-card sec" id="bh-jam-det">${det}</span>
+      <span class="bh-jam-hm" id="bh-jam-hm" hidden>${hm}</span>
+    </button>`;
+  }
+
+  return `<button type="button" class="bh-jam bh-jam-${mode}" id="bh-jam" data-jam-mode="${mode}" data-bh="standby" title="${tr('Buka Mode StandBy')}" aria-label="${tr('Buka Mode StandBy')}">
     <span class="bh-jam-hm" id="bh-jam-hm">${hm}</span><span class="bh-jam-det" id="bh-jam-det">${det}</span>
   </button>`;
 }
@@ -254,6 +304,7 @@ function kelasRootBeranda(t, d = new Date()) {
     `bh-font-${t.hero?.font || 'sans'}`,
     `bh-gerak-${t.hero?.gerak || 'halus'}`,
   ];
+  if (t.kartu?.rim !== false) cls.push('bh-rim-on');
   if (adalahAndroid()) cls.push('bh-android');
   if (t.latar?.nuansaWaktu) cls.push(`bh-waktu-${faseWaktuSekarang(d)}`);
   return cls.join(' ');
@@ -388,13 +439,40 @@ function segarkanSapaanDOM() {
 }
 
 let timerJamHero = null;
+function pulseFlipTile(node, teksBaru) {
+  if (!node || node.textContent === teksBaru) return;
+  node.textContent = teksBaru;
+  node.classList.remove('tick');
+  void node.offsetWidth;
+  node.classList.add('tick');
+}
+
 function segarkanJamHeroDOM() {
   const d = new Date();
-  const { hm, det } = formatJamHero(d);
+  const { jam, mnt, hm, det } = formatJamHero(d);
   const hmEl = el('bh-jam-hm');
   const detEl = el('bh-jam-det');
   if (hmEl && hmEl.textContent !== hm) hmEl.textContent = hm;
-  if (detEl && detEl.textContent !== det) detEl.textContent = det;
+
+  const jamBtn = el('bh-jam');
+  const mode = jamBtn?.dataset?.jamMode || '';
+  if (mode === 'analog') {
+    const { jamDeg, menitDeg, detikDeg } = hitungSudutJarumJam(d);
+    const hj = el('bh-jam-hj');
+    const hma = el('bh-jam-hm-arm');
+    const hs = el('bh-jam-hs');
+    if (hj) hj.style.transform = `rotate(${jamDeg}deg)`;
+    if (hma) hma.style.transform = `rotate(${menitDeg}deg)`;
+    if (hs) hs.style.transform = `rotate(${detikDeg}deg)`;
+    if (detEl && detEl.textContent !== det) detEl.textContent = det;
+  } else if (mode === 'flip') {
+    pulseFlipTile(el('bh-jam-fh'), jam);
+    pulseFlipTile(el('bh-jam-fm'), mnt);
+    pulseFlipTile(detEl, det);
+  } else if (detEl && detEl.textContent !== det) {
+    detEl.textContent = det;
+  }
+
   const sJam = el('bh-sticky-jam');
   if (sJam && sJam.textContent !== hm) sJam.textContent = hm;
 }
@@ -522,14 +600,12 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda(), { dariRenderAwal = fal
     hemat: tema.hero?.gerak === 'hemat',
   });
 
-  // Jam live minimalis & Quote kustom di Hero
+  // Jam live minimalis (Tipis / Mono / Analog / Flip) & Quote kustom di Hero
   const jamWadah = el('bh-jam-wadah');
   if (jamWadah) {
     const modeJam = tema.hero?.jam || 'mati';
     const jamAda = jamWadah.querySelector('#bh-jam');
-    const modeSekarang = jamAda
-      ? (jamAda.classList.contains('bh-jam-mono') ? 'mono' : 'tipis')
-      : 'mati';
+    const modeSekarang = jamAda ? (jamAda.dataset.jamMode || 'tipis') : 'mati';
     if (modeJam !== modeSekarang) {
       jamWadah.innerHTML = jamHeroHtml(tema);
     }

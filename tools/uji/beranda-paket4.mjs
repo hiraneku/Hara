@@ -69,7 +69,7 @@ await tes('Galeri 5 Tema Kurasi 1-ketuk & Preset Pribadi (simpan, terapkan, hapu
   aturMod.bukaAturBeranda({ tab: 'aksen' });
   const sh = document.getElementById('bh-atur-bg');
   assert.ok(sh, 'Sheet Atur Beranda terbuka');
-  assert.equal(sh.querySelectorAll('[data-bha-kurasi]').length, 5, 'Ada 5 tema kurasi');
+  assert.equal(sh.querySelectorAll('[data-bha-kurasi]').length, temaMod.TEMA_KURASI_BERANDA.length, 'Semua tema kurasi tampil');
 
   // Terapkan tema kurasi "Kyoto Rain"
   sh.querySelector('[data-bha-kurasi="kyoto"]')?.click();

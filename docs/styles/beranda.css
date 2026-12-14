@@ -5964,6 +5964,295 @@ button.bh-jam:active { transform: scale(.97); }
   transition: none !important;
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   PAKET 5.5 — POLES VISUAL & KUSTOMISASI LANJUT
+   - Jam Analog Minimalis (Hero & StandBy)
+   - Flip Clock Retro Split-Flap (Hero & StandBy)
+   - Kilau Tepi Kaca ("Liquid Glass Rim" .bh-rim-on) — 0 backdrop-filter tambahan
+   - Grid 3-kolom & baris tombol ekspor/impor di sheet Atur Beranda
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1. LIQUID GLASS RIM (Specular 1px Rim Highlight — 0ms biaya blur) ── */
+.bh-rim-on .bh-kartu {
+  position: relative;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .24),
+    inset 0 0 0 0.5px rgba(255, 255, 255, .07),
+    0 10px 26px -14px rgba(4, 7, 14, .48);
+}
+.bh-rim-on .bh-kartu::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 12px;
+  height: 1px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, .44) 24%,
+    rgba(255, 255, 255, .64) 50%,
+    rgba(255, 255, 255, .36) 76%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+.bh-rim-on.bh-surf-bening .bh-kartu {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .30),
+    inset 0 0 0 0.5px rgba(255, 255, 255, .10),
+    0 12px 30px -14px rgba(4, 7, 14, .46);
+}
+.bh-rim-on.bh-surf-garis .bh-kartu {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .18),
+    0 8px 20px -14px rgba(4, 7, 14, .42);
+}
+
+/* ── 2. JAM ANALOG MINIMALIS — HERO ── */
+.bh-jam-analog {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px 5px 6px;
+  border-radius: 999px;
+  background: rgba(11, 15, 24, .34);
+  border: 1px solid rgba(255, 255, 255, .20);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .20), 0 8px 22px -10px rgba(0, 0, 0, .55);
+  margin-bottom: 8px;
+}
+.bh-jam-svg {
+  width: 44px;
+  height: 44px;
+  display: block;
+  flex: none;
+}
+.bh-jam-an-meta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.bh-jam-analog .bh-jam-hm {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: .03em;
+  line-height: 1;
+}
+.bh-jam-analog .bh-jam-det {
+  font-size: 11px;
+  opacity: .72;
+}
+.bh-an-face {
+  fill: rgba(15, 20, 32, .56);
+  stroke: rgba(255, 255, 255, .28);
+  stroke-width: 1.5;
+}
+.bh-an-tk {
+  stroke: rgba(255, 255, 255, .36);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.bh-an-tk.maj {
+  stroke: rgba(255, 255, 255, .86);
+  stroke-width: 2.1;
+}
+.bh-an-h,
+.bh-an-m,
+.bh-an-s {
+  transform-origin: 50px 50px;
+  stroke-linecap: round;
+}
+.bh-an-h {
+  stroke: rgba(255, 255, 255, .96);
+  stroke-width: 3.8;
+}
+.bh-an-m {
+  stroke: rgba(255, 255, 255, .88);
+  stroke-width: 2.6;
+}
+.bh-an-s {
+  stroke: var(--bh-aksen, #9ec5ff);
+  stroke-width: 1.4;
+}
+.bh-an-pin {
+  fill: #fff;
+  stroke: var(--bh-aksen, #9ec5ff);
+  stroke-width: 1.4;
+}
+
+/* ── 3. FLIP CLOCK RETRO SPLIT-FLAP — HERO ── */
+.bh-jam-flip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.bh-flip-card {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  height: 44px;
+  padding: 0 7px;
+  border-radius: 10px;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  color: #f8fafc;
+  background: linear-gradient(
+    180deg,
+    rgba(28, 34, 48, .86) 0%,
+    rgba(19, 24, 36, .92) 48.5%,
+    rgba(7, 10, 16, .96) 51%,
+    rgba(22, 28, 41, .88) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, .20);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .22),
+    0 8px 18px -10px rgba(0, 0, 0, .65);
+  will-change: transform;
+}
+.bh-flip-card::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 50%;
+  height: 1px;
+  background: rgba(0, 0, 0, .56);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .09);
+  pointer-events: none;
+}
+.bh-flip-card.sec {
+  min-width: 28px;
+  height: 30px;
+  padding: 0 5px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bh-aksen, #9ec5ff);
+  margin-left: 2px;
+  align-self: flex-end;
+}
+.bh-flip-sep {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 20px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, .72);
+  margin: 0 -1px;
+}
+@keyframes bhFlipPulse {
+  0%   { transform: scaleY(1); }
+  45%  { transform: scaleY(.86); }
+  100% { transform: scaleY(1); }
+}
+.bh-flip-card.tick {
+  animation: bhFlipPulse .22s cubic-bezier(.22, 1, .36, 1);
+}
+.bh-gerak-hemat .bh-flip-card.tick {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bh-flip-card.tick { animation: none !important; }
+}
+
+/* ── 4. MODE STANDBY — ANALOG & FLIP CLOCK BESAR ── */
+.bh-sb-analog-svg,
+.bh-sb-flip-wrap {
+  display: none;
+}
+.bh-sb-bg.bh-sb-analog .bh-sb-hm,
+.bh-sb-bg.bh-sb-analog .bh-sb-det,
+.bh-sb-bg.bh-sb-flip .bh-sb-hm,
+.bh-sb-bg.bh-sb-flip .bh-sb-det {
+  display: none;
+}
+.bh-sb-bg.bh-sb-analog .bh-sb-analog-svg {
+  display: block;
+  width: clamp(148px, 36vw, 210px);
+  height: clamp(148px, 36vw, 210px);
+  filter: drop-shadow(0 16px 32px rgba(0, 0, 0, .48));
+}
+.bh-sb-bg.bh-sb-flip .bh-sb-flip-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(8px, 2vw, 14px);
+  font-variant-numeric: tabular-nums;
+}
+.bh-sb-ftile {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: clamp(82px, 22vw, 134px);
+  height: clamp(90px, 24vw, 146px);
+  padding: 0 14px;
+  border-radius: 20px;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: clamp(46px, 13vw, 82px);
+  font-weight: 700;
+  color: #f8fafc;
+  background: linear-gradient(
+    180deg,
+    rgba(28, 34, 48, .84) 0%,
+    rgba(18, 23, 35, .92) 49%,
+    rgba(7, 10, 16, .96) 51%,
+    rgba(20, 26, 39, .88) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, .20);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .22),
+    0 18px 40px -12px rgba(0, 0, 0, .65);
+}
+.bh-sb-ftile::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 50%;
+  height: 1.5px;
+  background: rgba(0, 0, 0, .6);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .08);
+  pointer-events: none;
+}
+.bh-sb-ftile.sec {
+  min-width: clamp(42px, 11vw, 60px);
+  height: clamp(46px, 12vw, 64px);
+  padding: 0 8px;
+  border-radius: 12px;
+  font-size: clamp(20px, 5vw, 28px);
+  color: var(--bh-aksen, #9ec5ff);
+  align-self: flex-end;
+}
+.bh-sb-fsep {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: clamp(38px, 10vw, 64px);
+  font-weight: 700;
+  color: rgba(255, 255, 255, .64);
+}
+
+/* ── 5. KONTROL BARU DI SHEET ATUR BERANDA ── */
+.bh-sh-seg-grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.bh-sh-row-acts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.bh-sh-row-acts .bh-sh-btn {
+  justify-content: center;
+}
+
+
 
 
 

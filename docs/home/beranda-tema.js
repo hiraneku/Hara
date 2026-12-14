@@ -104,8 +104,44 @@ export const TEMA_KURASI_BERANDA = Object.freeze([
     patch: {
       latar: { mode: 'gradasi', preset: 'kustom', warna1: '#12142B', warna2: '#060712', pola: 'titik', nuansaWaktu: false },
       aksen: { mode: 'kustom', warna: '#82E8D8' },
-      kartu: { gaya: 'garis', opasitas: 46 },
+      kartu: { gaya: 'garis', opasitas: 46, rim: true },
       hero:  { font: 'mono', jam: 'mono', partikel: 'bintang' },
+    },
+  },
+  {
+    id: 'nordic',
+    nama: 'Nordic Frost',
+    ket: 'Biru es kutub, jam flip elegan & Liquid Glass Rim',
+    swatch: ['#101D29', '#060B12', '#9CE0F4'],
+    patch: {
+      latar: { mode: 'gradasi', preset: 'kustom', warna1: '#101D29', warna2: '#060B12', pola: 'pijar', nuansaWaktu: true },
+      aksen: { mode: 'kustom', warna: '#9CE0F4' },
+      kartu: { gaya: 'bening', opasitas: 38, rim: true },
+      hero:  { font: 'sans', jam: 'flip', partikel: 'bintang' },
+    },
+  },
+  {
+    id: 'autumn',
+    nama: 'Autumn Tea',
+    ket: 'Teh amber hangat, serif editorial & kunang senja',
+    swatch: ['#241812', '#0B0705', '#EBB678'],
+    patch: {
+      latar: { mode: 'gradasi', preset: 'kustom', warna1: '#241812', warna2: '#0B0705', pola: 'grain', nuansaWaktu: false },
+      aksen: { mode: 'kustom', warna: '#EBB678' },
+      kartu: { gaya: 'garis', opasitas: 44, rim: true },
+      hero:  { font: 'serif', jam: 'tipis', partikel: 'kunang' },
+    },
+  },
+  {
+    id: 'obsidian',
+    nama: 'Obsidian Studio',
+    ket: 'Monokrom studio gelap, jam analog & grain film',
+    swatch: ['#15171C', '#060709', '#D4DFD8'],
+    patch: {
+      latar: { mode: 'gradasi', preset: 'kustom', warna1: '#15171C', warna2: '#060709', pola: 'grain', nuansaWaktu: false },
+      aksen: { mode: 'kustom', warna: '#D4DFD8' },
+      kartu: { gaya: 'kaca', opasitas: 50, rim: true },
+      hero:  { font: 'sans', jam: 'analog', partikel: 'mati' },
     },
   },
 ]);
@@ -194,7 +230,7 @@ export const TEMA_AWAL = Object.freeze({
     caption: '',
   },
   hero: {
-    jam: 'mati',        // 'mati' | 'tipis' | 'mono'
+    jam: 'mati',        // 'mati' | 'tipis' | 'mono' | 'analog' | 'flip'
     quoteKustom: '',    // mantra / kutipan kustom (kosong = quote acak bawaan)
     font: 'sans',       // 'sans' | 'serif' | 'mono' | 'santai'
     partikel: 'mati',   // 'mati' | 'auto' | 'kunang' | 'hujan' | 'sakura' | 'bintang'
@@ -203,6 +239,7 @@ export const TEMA_AWAL = Object.freeze({
   kartu: {
     opasitas: 52,      // 18..82 % transparansi kartu kaca
     gaya: 'kaca',      // 'kaca' | 'bening' | 'garis'
+    rim: true,         // kilau tepi kaca Liquid Glass Rim (tanpa backdrop berlapis)
     spotlight: true,   // tampilkan bilah Spotlight & Tangkap Cepat di Beranda
     bento: true,       // tampilkan Grid Bento 2-Kolom (Fokus & Progres/Countdown)
     lanjut: true,      // tampilkan Strip Lanjutkan Terakhir & Studio Kreatif
@@ -257,7 +294,7 @@ export function normalisasiTemaBeranda(raw = {}) {
   const polaValid = ['mati', 'pijar', 'titik', 'grain'];
   const gayaValid = ['kartu', 'menyatu', 'polaroid', 'film'];
   const ukuranValid = ['kecil', 'sedang', 'besar'];
-  const jamValid = ['mati', 'tipis', 'mono'];
+  const jamValid = ['mati', 'tipis', 'mono', 'analog', 'flip'];
   const fontValid = ['sans', 'serif', 'mono', 'santai'];
   const partikelValid = ['mati', 'auto', 'kunang', 'hujan', 'sakura', 'bintang'];
   const gerakValid = ['halus', 'hemat'];
@@ -338,6 +375,7 @@ export function normalisasiTemaBeranda(raw = {}) {
     kartu: {
       opasitas: klamp(c.opasitas, 18, 82, TEMA_AWAL.kartu.opasitas),
       gaya: gayaKartuValid.includes(c.gaya) ? c.gaya : TEMA_AWAL.kartu.gaya,
+      rim: c.rim !== false,
       spotlight: tampil.spotlight,
       bento: tampil.bento,
       lanjut: tampil.lanjut,
@@ -453,6 +491,87 @@ export function hapusPresetPribadi(id) {
   if (baru.length === daftar.length) return false;
   tulisPresetPribadi(baru);
   return true;
+}
+
+/* ── Ekspor & Impor Setup Tema Beranda (.hara-home.json) ── */
+export const FORMAT_SETUP_TEMA = 'hara-beranda-tema';
+export const VERSI_SETUP_TEMA = 1;
+
+export function eksporSetupTemaBeranda({ nama = 'Setup Beranda Hara', sertakanPresetPribadi = true } = {}) {
+  const t = ambilTemaBeranda();
+  const temaBersih = normalisasiTemaBeranda({
+    ...t,
+    atas: { ...t.atas, adaMedia: false },
+    latar: {
+      ...t.latar,
+      adaMedia: false,
+      mode: t.latar.mode === 'gambar' ? 'gradasi' : t.latar.mode,
+    },
+    bawah: { ...t.bawah, adaMedia: false },
+  });
+  const namaBersih = String(nama || 'Setup Beranda Hara').trim().slice(0, 48) || 'Setup Beranda Hara';
+  return {
+    format: FORMAT_SETUP_TEMA,
+    versi: VERSI_SETUP_TEMA,
+    nama: namaBersih,
+    dibuat: new Date().toISOString(),
+    tema: temaBersih,
+    presetPribadi: sertakanPresetPribadi ? ambilPresetPribadi() : [],
+  };
+}
+
+export function imporSetupTemaBeranda(sumber) {
+  let obj = sumber;
+  if (typeof sumber === 'string') {
+    try { obj = JSON.parse(sumber); } catch {
+      return { ok: false, galat: 'Berkas JSON tidak valid atau rusak.' };
+    }
+  }
+  if (!obj || typeof obj !== 'object' || obj.format !== FORMAT_SETUP_TEMA || !obj.tema || typeof obj.tema !== 'object') {
+    return { ok: false, galat: 'Format berkas bukan setup tema Beranda Hara (.hara-home.json).' };
+  }
+
+  const temaBaru = normalisasiTemaBeranda(obj.tema);
+  const diterapkan = ubahTemaBeranda(cur => ({
+    ...temaBaru,
+    // Pertahankan status media lokal agar wallpaper/GIF perangkat saat ini tidak rusak
+    atas: { ...temaBaru.atas, adaMedia: !!cur.atas?.adaMedia },
+    latar: {
+      ...temaBaru.latar,
+      adaMedia: !!cur.latar?.adaMedia,
+      mode: (temaBaru.latar.mode === 'gambar' && !cur.latar?.adaMedia) ? 'gradasi' : temaBaru.latar.mode,
+    },
+    bawah: { ...temaBaru.bawah, adaMedia: !!cur.bawah?.adaMedia },
+  }));
+
+  let jumlahPresetDiimpor = 0;
+  if (Array.isArray(obj.presetPribadi) && obj.presetPribadi.length) {
+    const ada = ambilPresetPribadi();
+    const namaSudah = new Set(ada.map(p => p.nama.toLowerCase()));
+    const gabung = [...ada];
+    for (const p of obj.presetPribadi) {
+      if (!p || typeof p.nama !== 'string' || !p.data || typeof p.data !== 'object') continue;
+      const nm = p.nama.trim().slice(0, 28);
+      if (!nm || namaSudah.has(nm.toLowerCase())) continue;
+      if (gabung.length >= 8) break;
+      namaSudah.add(nm.toLowerCase());
+      gabung.push({
+        id: 'imp-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+        nama: nm,
+        warna: cekHex(p.warna, '#A9CFA6'),
+        data: p.data,
+      });
+      jumlahPresetDiimpor++;
+    }
+    if (jumlahPresetDiimpor > 0) tulisPresetPribadi(gabung);
+  }
+
+  return {
+    ok: true,
+    nama: String(obj.nama || 'Setup Beranda Hara').trim().slice(0, 48),
+    tema: diterapkan,
+    jumlahPresetDiimpor,
+  };
 }
 
 export function warnaAksenAktif(tema = ambilTemaBeranda()) {

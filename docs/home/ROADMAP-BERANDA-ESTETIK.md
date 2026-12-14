@@ -56,4 +56,8 @@ Catatan induk untuk 4 paket peningkatan Beranda setelah rampungnya Fondasi Beran
 - [x] **5.4 Ringkasan Harian Adaptif (*Morning Briefing* & *Evening Wrap-Up*)** (`docs/home/beranda-ringkas.js`, `docs/home/beranda-tema.js`, `docs/home/beranda.js`, `docs/styles/beranda.css`):
   - Adaptif waktu otomatis (**Briefing Pagi** `04:00–16:59` dengan cuaca, agenda, fokus & *Intensi Pagi*; **Rekap Malam** `17:00–03:59` dengan progres Top 3 Fokus, tugas selesai, menit Pomodoro, kebiasaan, mood & *Refleksi Malam*) + saklar cepat Pagi ↔ Malam.
   - Tombol **1-ketuk Simpan ke Jurnal** (konversi Markdown → blok asli Catatan Hara bertag `#jurnal` & `#ringkasan`, anti-duplikasi dengan tombol *Buka Jurnal Hari Ini*) + sinergi 1-ketuk ke Asisten Hara, menghormati privasi penuh.
-- [ ] **5.5 Poles Visual & Kustomisasi Lanjut**: Jam Analog & Flip Clock, 3 tema kurasi baru, *Liquid Glass Rim*, & ekspor/impor setup tema `.hara-home.json`.
+- [x] **5.5 Poles Visual & Kustomisasi Lanjut** (`docs/home/beranda-tema.js`, `docs/home/beranda.js`, `docs/home/beranda-standby.js`, `docs/home/beranda-atur.js`, `docs/styles/beranda.css`):
+  - **2 Gaya Jam Hero & Mode StandBy Baru:** **Jam Analog Minimalis (`analog`)** (dial SVG kaca 12-penanda + jarum GPU-rotasi) & **Flip Clock Retro (`flip`)** (kartu split-flap dua-tone + animasi pulse ringan yang hormati `.bh-gerak-hemat` & `prefers-reduced-motion`).
+  - **3 Tema Kurasi 1-Ketuk Baru:** *Nordic Frost*, *Autumn Tea*, & *Obsidian Studio* (total 8 tema kurasi lengkap).
+  - **Efek "Liquid Glass Rim" (`kartu.rim` / `.bh-rim-on`):** kilau tepi kaca specular 1px pada `.bh-kartu` tanpa `backdrop-filter` tambahan (0ms lag, toggle langsung di *Atur Beranda*).
+  - **Ekspor & Impor Setup Tema (`.hara-home.json`):** cadangkan & bagikan seluruh konfigurasi warna, huruf, jam, rim kaca, & susunan widget lintas perangkat dengan validasi ketat (tanpa merusak media lokal).

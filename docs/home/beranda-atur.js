@@ -5,17 +5,19 @@
    3. Bawah (Gambar/GIF, Kartu Estetik vs Menyatu Full-Bleed, ukuran, caption, Pixel Art)
    4. Gaya (Nama panggilan, Transparansi Kartu Kaca, & Warna Aksen Serasi) */
 
-import { t as tr } from '../core/i18n.js?v=20261214150756';
-import { esc } from '../core/dom.js?v=20261214150756';
-import { toast } from '../core/toast.js?v=20261214150756';
-import { namaSekarang, setNama } from './nama.js?v=20261214150756';
+import { t as tr } from '../core/i18n.js?v=20261214152934';
+import { esc } from '../core/dom.js?v=20261214152934';
+import { toast } from '../core/toast.js?v=20261214152934';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261214152934';
+import { namaSekarang, setNama } from './nama.js?v=20261214152934';
 import {
   ambilTemaBeranda, ubahTemaBeranda, pasangMediaKeBeranda, resetSlotBeranda,
   terapkanPresetBeranda, terapkanTemaKurasi, pindahUrutanWidget,
   ambilPresetPribadi, simpanPresetPribadi, terapkanPresetPribadi, hapusPresetPribadi,
+  eksporSetupTemaBeranda, imporSetupTemaBeranda,
   URUTAN_WIDGET_BAWAAN, DAFTAR_WIDGET_BERANDA, PRESET_GAYA_BERANDA, TEMA_KURASI_BERANDA,
   PALET_AKSEN_BERANDA, PALET_LATAR_BERANDA, warnaAksenAktif, BATAS_UKURAN_MEDIA,
-} from './beranda-tema.js?v=20261214150756';
+} from './beranda-tema.js?v=20261214152934';
 
 const ICO = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -28,6 +30,8 @@ const ICO = {
   eye: '<path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
   grip: '<path d="M8 7h8M8 12h8M8 17h8"/>',
   save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
+  download: '<path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+  upload: '<path d="M12 15V3m0 0-4 4m4-4 4 4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
 };
 const svg = k => `<svg class="bh-sh-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k] || ''}</svg>`;
 
@@ -321,6 +325,16 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
         </div>
 
         <div class="bh-sh-grp">
+          <div class="bh-sh-lbl">${tr('Cadangkan & bagikan setup (.hara-home.json)')}</div>
+          <div class="bh-sh-row-acts">
+            <button type="button" class="bh-sh-btn" data-bha="ekspor-setup">${svg('download')}<span>${tr('Ekspor Tema')}</span></button>
+            <button type="button" class="bh-sh-btn" data-bha="impor-setup">${svg('upload')}<span>${tr('Impor Tema')}</span></button>
+          </div>
+          <input type="file" accept=".json,application/json" hidden data-bha-impor-setup>
+          <p class="bh-sh-hint">${tr('Ekspor seluruh warna, huruf, jam, rim kaca, & susunan widget ke satu berkas ringan.')}</p>
+        </div>
+
+        <div class="bh-sh-grp">
           <label class="bh-sh-lbl" for="bha-nama">${tr('Nama panggilan di sapaan')}</label>
           <input id="bha-nama" type="text" class="bh-sh-in" maxlength="30" placeholder="${tr('Contoh: Hara')}" value="${esc(namaSekarang())}" data-bha-nama>
         </div>
@@ -341,8 +355,14 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
 
         <div class="bh-sh-grp">
           <div class="bh-sh-lbl">${tr('Jam live minimalis di Hero')}</div>
-          <div class="bh-sh-seg">
-            ${[['mati', 'Mati'], ['tipis', 'Tipis Modern'], ['mono', 'Mono Retro']].map(([v, l]) =>
+          <div class="bh-sh-seg bh-sh-seg-grid3">
+            ${[
+              ['mati', 'Mati'],
+              ['tipis', 'Tipis Modern'],
+              ['mono', 'Mono Retro'],
+              ['analog', 'Analog'],
+              ['flip', 'Flip Clock'],
+            ].map(([v, l]) =>
               `<button type="button" class="bh-sh-seg-b${h.jam === v ? ' on' : ''}" data-bha-set="hero.jam" data-val="${v}">${tr(l)}</button>`
             ).join('')}
           </div>
@@ -388,6 +408,11 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
             ).join('')}
           </div>
         </div>
+
+        <label class="bh-sh-tog">
+          <span><b>${tr('Kilau Tepi Kaca (Liquid Glass Rim)')}</b><small>${tr('Garis pantulan cahaya halus 1px di tepi atas kartu, ringan tanpa lag.')}</small></span>
+          <input type="checkbox" ${t.kartu.rim !== false ? 'checked' : ''} data-bha-chk="kartu.rim">
+        </label>
 
         <div class="bh-sh-grp">
           <label class="bh-sh-sl"><span>${tr('Kepekatan kartu kaca')}</span><b data-bha-out="kartu.opasitas">${op}%</b>
@@ -565,6 +590,19 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
       }
       return;
     }
+    if (aksi === 'ekspor-setup') {
+      const payload = eksporSetupTemaBeranda({ nama: namaSekarang() ? `Beranda ${namaSekarang()}` : 'Setup Beranda Hara' });
+      const json = JSON.stringify(payload, null, 2);
+      const tgl = new Date().toISOString().slice(0, 10);
+      await simpanBerkasPerangkat(`hara-beranda-${tgl}.hara-home.json`, json, 'application/json');
+      toast(tr('Setup tema diekspor (.hara-home.json)'));
+      return;
+    }
+    if (aksi === 'impor-setup') {
+      const fi = bg.querySelector('[data-bha-impor-setup]');
+      if (fi) { fi.value = ''; fi.click(); }
+      return;
+    }
     if (aksi === 'reset-widget') {
       ubahTemaBeranda(t => {
         t.widget.urutan = [...URUTAN_WIDGET_BAWAAN];
@@ -659,6 +697,25 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
     const chk = e.target.closest('[data-bha-chk]');
     if (chk) {
       terapkanPath(chk.dataset.bhaChk, !!chk.checked);
+      return;
+    }
+    const fiSetup = e.target.closest('[data-bha-impor-setup]');
+    if (fiSetup) {
+      const file = fiSetup.files?.[0];
+      fiSetup.value = '';
+      if (!file) return;
+      try {
+        const teks = await file.text();
+        const res = imporSetupTemaBeranda(teks);
+        if (res.ok) {
+          toast(`${tr('Setup tema diterapkan')}: ${res.nama}`);
+          render();
+        } else {
+          toast(tr(res.galat || 'Gagal mengimpor setup tema'));
+        }
+      } catch {
+        toast(tr('Gagal membaca berkas setup tema'));
+      }
       return;
     }
     const fi = e.target.closest('[data-bha-file]');

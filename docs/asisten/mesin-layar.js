@@ -3,17 +3,17 @@
    - Tab 2: Kontrol Parameter Inferensi (Hybrid Router, Thinking Mode, Temperature, Top-P, Repetition Penalty, Context Window 2K/4K/8K, Auto-Unload).
    - Tab 3: Slot Opsional Ollama Lokal / OpenAI-Compatible + Uji Koneksi. */
 
-import { esc } from '../core/dom.js?v=20261214150756';
-import { t as tr } from '../core/i18n.js?v=20261214150756';
-import { go } from '../core/router.js?v=20261214150756';
-import { toast } from '../core/toast.js?v=20261214150756';
-import { PRESET_KONTEKS } from './konteks.js?v=20261214150756';
+import { esc } from '../core/dom.js?v=20261214152934';
+import { t as tr } from '../core/i18n.js?v=20261214152934';
+import { go } from '../core/router.js?v=20261214152934';
+import { toast } from '../core/toast.js?v=20261214152934';
+import { PRESET_KONTEKS } from './konteks.js?v=20261214152934';
 import {
   PRESET_MODEL_LLM, ambilSetelanLlm, simpanSetelanLlm,
   deteksiPerangkatLlm, daftarModelTerpasang, langgananProgressUnduhan,
   unduhPresetModel, jedaUnduhModel, imporBerkasGguf, hapusModelLokal,
   muatModelLokal, lepasModelLokal, ujiKoneksiEndpoint, statusMesinLlm,
-} from './mesin-llm.js?v=20261214150756';
+} from './mesin-llm.js?v=20261214152934';
 
 const TAB_MESIN = Object.freeze([
   { id: 'model',     label: 'Model Offline' },
