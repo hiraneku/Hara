@@ -2917,6 +2917,144 @@
   white-space:pre-wrap;
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   FASE 7 — VOICE COMPANION, BACA GAMBAR OCR, & RUANG MULTI-KARAKTER
+   ═══════════════════════════════════════════════════════════════════════════ */
+.as-ico-btn.on{
+  color:var(--as-ak, var(--accent));
+  background:color-mix(in srgb, var(--as-ak, var(--accent)) 18%, transparent);
+}
+.as-multi-spk{
+  font-size:11.5px;
+  font-weight:700;
+  letter-spacing:.02em;
+  margin-bottom:4px;
+}
+.as-multi-list{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  margin-top:10px;
+}
+.as-multi-item{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:9px 11px;
+  border-radius:14px;
+  border:1px solid var(--border);
+  background:var(--sunken, rgba(255,255,255,.04));
+  color:var(--text);
+  text-align:left;
+  cursor:pointer;
+}
+.as-multi-item.on{
+  border-color:var(--as-ak, var(--accent));
+  background:color-mix(in srgb, var(--as-ak, var(--accent)) 14%, transparent);
+}
+.as-multi-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.as-multi-meta b{font-size:13.5px}
+.as-multi-meta small{font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.as-multi-chk{
+  width:24px;height:24px;border-radius:999px;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:13px;
+  background:rgba(255,255,255,.08);
+}
+.as-multi-item.on .as-multi-chk{background:var(--as-ak, var(--accent));color:#0b0f18}
+
+/* Bar pratinjau OCR di komposer */
+.as-ocr-pill{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 10px;margin-bottom:8px;border-radius:14px;
+  border:1px solid var(--border);
+  background:var(--surface, rgba(20,24,34,.8));
+}
+.as-ocr-thumb{width:40px;height:40px;object-fit:cover;border-radius:9px;flex:none}
+.as-ocr-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.as-ocr-info b{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.as-ocr-info small{font-size:11px;color:var(--muted)}
+.as-ocr-acts{display:flex;gap:5px;flex:none}
+.as-ocr-qbtn{
+  padding:5px 9px;border-radius:9px;font-size:11.5px;font-weight:600;
+  border:1px solid var(--border);background:color-mix(in srgb, var(--as-ak, var(--accent)) 16%, transparent);
+  color:var(--text);cursor:pointer;
+}
+
+/* Mode Obrolan Suara Layar Penuh (Voice Companion) */
+.as-vc-bg{
+  position:fixed;inset:0;z-index:360;
+  background:radial-gradient(120% 90% at 50% 20%, color-mix(in srgb, var(--as-vc-ak, #89b4fa) 22%, #0a0e18), #070a12 72%);
+  color:#f8fafc;
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:calc(env(safe-area-inset-top, 12px) + 12px) 18px calc(env(safe-area-inset-bottom, 16px) + 16px);
+}
+.as-vc-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.as-vc-id{display:flex;flex-direction:column;gap:2px}
+.as-vc-id b{font-size:17px}
+.as-vc-id small{font-size:11.5px;opacity:.7}
+.as-vc-top-acts{display:flex;align-items:center;gap:10px}
+.as-vc-auto{display:inline-flex;align-items:center;gap:6px;font-size:12px;opacity:.88;cursor:pointer}
+.as-vc-x{
+  width:38px;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.18);
+  background:rgba(255,255,255,.08);color:#fff;font-size:16px;cursor:pointer;
+}
+.as-vc-stage{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;text-align:center;position:relative;
+}
+.as-vc-aura{
+  position:absolute;width:230px;height:230px;border-radius:999px;
+  background:radial-gradient(circle, color-mix(in srgb, var(--as-vc-ak, #89b4fa) 34%, transparent), transparent 68%);
+  pointer-events:none;transition:transform .35s ease, opacity .35s ease;
+}
+.as-vc-bg.st-mendengar .as-vc-aura,.as-vc-bg.st-berbicara .as-vc-aura{transform:scale(1.18);opacity:1}
+.as-vc-avatar{
+  position:relative;z-index:1;width:144px;height:144px;border-radius:36px;overflow:hidden;
+  border:2px solid color-mix(in srgb, var(--as-vc-ak, #89b4fa) 65%, rgba(255,255,255,.35));
+  background:rgba(16,22,36,.82);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 24px 50px -18px rgba(0,0,0,.75);
+}
+.as-vc-av-img{width:100%;height:100%;object-fit:cover;display:block}
+.as-vc-av-txt{font-size:44px;font-weight:800;letter-spacing:.04em}
+.as-vc-av-em{position:absolute;bottom:8px;right:10px;font-style:normal;font-size:18px}
+.as-vc-wave{display:flex;align-items:center;gap:5px;height:24px;opacity:.35}
+.as-vc-wave i{width:4px;height:8px;border-radius:999px;background:var(--as-vc-ak, #89b4fa);transition:transform .2s ease}
+.as-vc-bg.st-mendengar .as-vc-wave,.as-vc-bg.st-berbicara .as-vc-wave{opacity:1}
+@keyframes asVcPulse{0%,100%{transform:scaleY(.5)}50%{transform:scaleY(2.2)}}
+.as-vc-bg.st-mendengar .as-vc-wave i,.as-vc-bg.st-berbicara .as-vc-wave i{animation:asVcPulse .8s ease-in-out infinite}
+.as-vc-wave i:nth-child(2){animation-delay:.12s}
+.as-vc-wave i:nth-child(3){animation-delay:.24s}
+.as-vc-wave i:nth-child(4){animation-delay:.36s}
+.as-vc-wave i:nth-child(5){animation-delay:.48s}
+.as-vc-status{margin:0;font-size:13px;font-weight:600;color:var(--as-vc-ak, #89b4fa)}
+.as-vc-sub{max-width:min(90vw,480px);display:flex;flex-direction:column;gap:8px}
+.as-vc-user{margin:0;font-size:13.5px;opacity:.75;font-style:italic}
+.as-vc-reply{margin:0;font-size:15.5px;line-height:1.5;color:#f8fafc}
+.as-vc-foot{display:flex;flex-direction:column;align-items:center;gap:12px}
+.as-vc-mic{
+  width:68px;height:68px;border-radius:999px;border:none;
+  background:var(--as-vc-ak, #89b4fa);color:#090d16;
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+  box-shadow:0 14px 32px -10px color-mix(in srgb, var(--as-vc-ak, #89b4fa) 75%, #000);
+}
+.as-vc-mic svg{width:28px;height:28px}
+.as-vc-bg.st-mendengar .as-vc-mic{background:#f38ba8;color:#fff}
+.as-vc-quick{display:flex;gap:8px;width:min(92vw,440px)}
+.as-vc-quick input{
+  flex:1;height:40px;padding:0 13px;border-radius:12px;
+  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff;
+}
+.as-vc-btn{
+  height:40px;padding:0 14px;border-radius:12px;
+  border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.09);color:#fff;
+  font-size:12.5px;font-weight:600;cursor:pointer;
+}
+@media (prefers-reduced-motion: reduce){
+  .as-vc-wave i{animation:none !important}
+}
+
 
 
 

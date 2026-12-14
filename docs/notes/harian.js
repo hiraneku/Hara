@@ -4,17 +4,17 @@
    dari catatan aktif; belum ada → dibuat dengan blok kosong siap tulis
    (pola templat bawaan jurnal). */
 
-import { state, save } from '../core/store.js?v=20261214160244';
-import { go } from '../core/router.js?v=20261214160244';
-import { toast } from '../core/toast.js?v=20261214160244';
-import { makeNote, makeBlock } from './note-model.js?v=20261214160244';
-import { openNote, findNote } from './model.js?v=20261214160244';
-import { terkunciAktif } from './kunci.js?v=20261214160244';
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214160244';
-import { flush } from '../core/autosave.js?v=20261214160244';
-import { esc } from '../core/dom.js?v=20261214160244';
-import { judulJurnal, tanggalJurnal, cariJurnal, tanggalDariJudul } from './jurnal-tanggal.js?v=20261214160244';
-import { tampilkanKalenderTanggal } from './views/tugas.js?v=20261214160244';
+import { state, save } from '../core/store.js?v=20261214161051';
+import { go } from '../core/router.js?v=20261214161051';
+import { toast } from '../core/toast.js?v=20261214161051';
+import { makeNote, makeBlock } from './note-model.js?v=20261214161051';
+import { openNote, findNote } from './model.js?v=20261214161051';
+import { terkunciAktif } from './kunci.js?v=20261214161051';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214161051';
+import { flush } from '../core/autosave.js?v=20261214161051';
+import { esc } from '../core/dom.js?v=20261214161051';
+import { judulJurnal, tanggalJurnal, cariJurnal, tanggalDariJudul } from './jurnal-tanggal.js?v=20261214161051';
+import { tampilkanKalenderTanggal } from './views/tugas.js?v=20261214161051';
 
 export function tanggalHariIni() {
   return tanggalJurnal(bahasaSekarang(), new Date());
@@ -110,11 +110,11 @@ export function navigasiJurnal(aksi) {
   flush();                       /* isi yang belum tersimpan ikut tersimpan sebelum pindah */
   if (aksi === 'kalender') return tampilkanKalenderTanggal(t.getTime());
   if (aksi === 'planner') {
-    import('./lazy-loader.js?v=20261214160244').then(l => l.muatTimeBlocking().then(m => m.bukaDailyPlanner()));
+    import('./lazy-loader.js?v=20261214161051').then(l => l.muatTimeBlocking().then(m => m.bukaDailyPlanner()));
     return;
   }
   if (aksi === 'mood') {
-    import('./lazy-loader.js?v=20261214160244').then(l => l.muatJurnalCerdas().then(m => m.bukaJurnalCerdas()));
+    import('./lazy-loader.js?v=20261214161051').then(l => l.muatJurnalCerdas().then(m => m.bukaJurnalCerdas()));
     return;
   }
   const arah = aksi === 'next' ? 1 : -1;

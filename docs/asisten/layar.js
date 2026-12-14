@@ -6,45 +6,51 @@
    - Progressive disclosure: Character Studio Pro (Fase 2) & Lab Latihan/Memori (Fase 3)
      tersedia secara opsional tanpa memenuhi layar chat utama. */
 
-import { esc } from '../core/dom.js?v=20261214160244';
-import { t as tr } from '../core/i18n.js?v=20261214160244';
-import { go } from '../core/router.js?v=20261214160244';
-import { toast } from '../core/toast.js?v=20261214160244';
-import { openNote } from '../notes/model.js?v=20261214160244';
-import * as A from '../musik/aksi.js?v=20261214160244';
+import { esc } from '../core/dom.js?v=20261214161051';
+import { t as tr } from '../core/i18n.js?v=20261214161051';
+import { go } from '../core/router.js?v=20261214161051';
+import { toast } from '../core/toast.js?v=20261214161051';
+import { openNote } from '../notes/model.js?v=20261214161051';
+import * as A from '../musik/aksi.js?v=20261214161051';
 import {
   sesiAktif, daftarSesi, buatSesiBaru, pilihSesi, pilihSesiUntukKarakter, hapusSesi,
   tambahPesan, perbaruiPesan, cariRiwayatSesi,
   tambahVarianPesan, pilihVarianPesan, lanjutkanIsiPesan,
   editPesanDanPotongSetelah, hapusPesan, ubahPengaturanSesi,
   ambilPrefAsisten, ubahPrefAsisten,
-} from './simpan.js?v=20261214160244';
+} from './simpan.js?v=20261214161051';
 import {
   karakterAktif, karakterById, daftarKarakter, pilihKarakter, simpanKarakter,
-} from './karakter.js?v=20261214160244';
-import { htmlAvatarKarakter } from './karakter-layar.js?v=20261214160244';
-import { kumpulkanLivingContext, teksCatatan } from './rag-lokal.js?v=20261214160244';
+} from './karakter.js?v=20261214161051';
+import { htmlAvatarKarakter } from './karakter-layar.js?v=20261214161051';
+import { kumpulkanLivingContext, teksCatatan } from './rag-lokal.js?v=20261214161051';
 import {
   buatSapaanKonteks, saranCepatKontekstual,
-} from './otak-instan.js?v=20261214160244';
-import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261214160244';
-import { statusMesinLlm, bersihkanKvCacheLokal } from './mesin-llm.js?v=20261214160244';
-import { jalankanTool } from './tools.js?v=20261214160244';
-import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261214160244';
+} from './otak-instan.js?v=20261214161051';
+import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261214161051';
+import { statusMesinLlm, bersihkanKvCacheLokal } from './mesin-llm.js?v=20261214161051';
+import { jalankanTool } from './tools.js?v=20261214161051';
+import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261214161051';
 import {
   simpanRingkasanSesi, daftarProfilUser, KATEGORI_MEMORI,
   ekstrakKandidatMemoriDariSesi, terapkanKandidatMemori,
-} from './memori.js?v=20261214160244';
-import { ambilSetelanWeb, simpanSetelanWeb } from './cari-web.js?v=20261214160244';
-import { tentukanEkspresiKarakter, htmlBadgeEkspresi } from './ekspresi.js?v=20261214160244';
+} from './memori.js?v=20261214161051';
+import { ambilSetelanWeb, simpanSetelanWeb } from './cari-web.js?v=20261214161051';
+import { tentukanEkspresiKarakter, htmlBadgeEkspresi } from './ekspresi.js?v=20261214161051';
 import {
   ambilSetelanSuara, simpanSetelanSuara, bacakanTeks, hentikanBicara,
   idPesanDibaca, mulaiDikteSuara, hentikanDikteSuara, sedangDikteSuara,
-} from './suara.js?v=20261214160244';
-import { renderMarkdownAsisten } from './markdown.js?v=20261214160244';
+} from './suara.js?v=20261214161051';
+import { bukaModeSuaraCompanion } from './suara-mode.js?v=20261214161051';
+import { ekstrakTeksGambarOffline, susunPromptDariOcr } from './gambar-ocr.js?v=20261214161051';
+import {
+  ambilStateMultiKarakter, simpanStateMultiKarakter, eksekusiBalasanMultiKarakter,
+  MIN_PESERTA_MULTI, MAKS_PESERTA_MULTI,
+} from './multi-karakter.js?v=20261214161051';
+import { renderMarkdownAsisten } from './markdown.js?v=20261214161051';
 import {
   simpanBalasanKeCatatan, saranJudulDariBalasan, daftarCatatanTujuan,
-} from './simpan-catatan.js?v=20261214160244';
+} from './simpan-catatan.js?v=20261214161051';
 
 /* Kumpulan ikon SVG vektor tajam (1.8px stroke) untuk tampilan chat flagship */
 const ICO = Object.freeze({
@@ -70,11 +76,16 @@ const ICO = Object.freeze({
   ulang:   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>',
   lanjut:  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>',
   catatan: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>',
+  suaraMode: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v1M8 9v7M12 5v14M16 9v7M20 12v1"/></svg>',
+  grup:    '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  gambar:  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M21 15l-4.5-4.5L9 18"/></svg>',
 });
 
 let drawerTerbuka = false;
 let setelanTerbuka = false;
 let pemilihKarTerbuka = false;
+let multiModalTerbuka = false;
+let lampiranOcrAktif = null; /* { namaBerkas, teks, jumlahKata, pratinjauUrl, sedangBaca } */
 let anModalTerbuka = false;
 let autoMemKandidat = null; /* { fakta: [...], episodik: {...} | null } */
 let simpanCatatanMsgId = '';
@@ -235,7 +246,11 @@ function htmlSumberWeb(sumberWeb = []) {
 function htmlPesan(msg, karakter, { isTerakhirAi = false, ekspresi = null } = {}) {
   const isUser = msg.peran === 'user';
   const sedangEdit = isUser && editMsgId === msg.id;
-  const avatar = isUser ? '' : htmlAvatarKarakter(karakter, 'as-av-mini', isTerakhirAi ? ekspresi : null);
+  const karPesan = (!isUser && msg.karakterId && karakterById(msg.karakterId)) || karakter;
+  const avatar = isUser ? '' : htmlAvatarKarakter(karPesan, 'as-av-mini', isTerakhirAi ? ekspresi : null);
+  const labelSpk = !isUser && msg.karakterNama
+    ? `<div class="as-multi-spk" style="color:${esc(karPesan.aksen || '#9ec5ff')}">${esc(msg.karakterNama)}</div>`
+    : '';
   const badge = !isUser && msg.sumber
     ? `<span class="as-badge-src">${esc(labelSumber(msg.sumber))}${msg.tokensPerSec ? ` · ${msg.tokensPerSec} tok/s` : ''}</span>`
     : '';
@@ -272,6 +287,7 @@ function htmlPesan(msg, karakter, { isTerakhirAi = false, ekspresi = null } = {}
   return `<article class="as-row ${isUser ? 'as-row-user' : 'as-row-ai'}" data-msg-id="${esc(msg.id)}">
     ${avatar}
     <div class="as-bubble ${isUser ? 'as-bubble-user' : 'as-bubble-ai'}">
+      ${labelSpk}
       ${blokPikir}
       <div class="as-bubble-body">${renderTeksAman(msg.teks)}</div>
       ${!isUser ? htmlSumberWeb(msg.sumberWeb) : ''}
@@ -736,6 +752,37 @@ function htmlModalSimpanCatatan(sesi, karakter) {
   </div>`;
 }
 
+function htmlModalMultiKarakter(semuaKar, stMulti) {
+  return `<div class="as-overlay" data-as="tutup-overlay">
+    <section class="as-sheet" role="dialog" aria-modal="true" aria-label="${esc(tr('Ruang Multi-Karakter'))}">
+      <header class="as-sheet-head">
+        <h3>${esc(tr('Ruang Multi-Karakter'))}</h3>
+        <button type="button" class="as-ico-btn" data-as="tutup-overlay" aria-label="${esc(tr('Tutup'))}">${ICO.tutup}</button>
+      </header>
+      <div class="as-sheet-body">
+        <p class="as-sheet-desc">${esc(tr('Ajak {min}–{max} karakter sekaligus dalam satu obrolan. Ketik @Nama untuk memanggil karakter tertentu.', { min: MIN_PESERTA_MULTI, max: MAKS_PESERTA_MULTI }))}</p>
+        <label class="as-toggle">
+          <input type="checkbox" data-as="toggle-multi-aktif" ${stMulti.aktif ? 'checked' : ''}>
+          <span><b>${esc(tr('Aktifkan Ruang Multi-Karakter'))}</b></span>
+        </label>
+        <div class="as-multi-list">
+          ${semuaKar.map(k => {
+            const on = stMulti.peserta.includes(k.id);
+            return `<button type="button" class="as-multi-item${on ? ' on' : ''}" data-as="toggle-multi-kar" data-id="${esc(k.id)}" aria-pressed="${on ? 'true' : 'false'}">
+              ${htmlAvatarKarakter(k, 'as-av-mini')}
+              <span class="as-multi-meta"><b>${esc(k.nama)}</b><small>${esc(k.peran || k.sifat || '')}</small></span>
+              <span class="as-multi-chk">${on ? '✓' : '+'}</span>
+            </button>`;
+          }).join('')}
+        </div>
+      </div>
+      <div class="as-sheet-foot">
+        <button type="button" class="as-btn-ok" data-as="tutup-overlay">${esc(tr('Selesai'))}</button>
+      </div>
+    </section>
+  </div>`;
+}
+
 export function renderAsisten() {
   const sesi = sesiAktif();
   const pref = ambilPrefAsisten();
@@ -753,6 +800,11 @@ export function renderAsisten() {
     pesanTerakhir: sesi.pesan[sesi.pesan.length - 1] || null,
   });
   const dikteAktif = sedangDikteSuara();
+  const semuaKar = daftarKarakter();
+  const stMulti = ambilStateMultiKarakter(semuaKar);
+  const namaPesertaMulti = stMulti.aktif
+    ? stMulti.peserta.map(id => karakterById(id)?.nama).filter(Boolean).join(' · ')
+    : '';
 
   return `<div class="as-page" id="as-page" style="--as-ak:${esc(karakter.aksen)}">
     <div class="as-ambient" aria-hidden="true"></div>
@@ -763,12 +815,12 @@ export function renderAsisten() {
           ${htmlBadgeEkspresi(ekspresi)}
         </span>
         <div class="as-id-txt">
-          <div class="as-nama">${esc(karakter.nama)} <span class="as-caret" aria-hidden="true">▾</span></div>
+          <div class="as-nama">${esc(stMulti.aktif ? tr('Grup: {nama}', { nama: namaPesertaMulti }) : karakter.nama)} <span class="as-caret" aria-hidden="true">▾</span></div>
           <div class="as-status">
             <span class="as-dot-live ${stWeb.modeWeb !== 'offline' ? 'as-dot-web' : ''}" aria-hidden="true"></span>
             <span>${esc(sedangProses
               ? tr('Sedang berpikir...')
-              : (stMesin.jenis === 'instan' ? tr('Offline Instan · 0 MB') : stMesin.label))}</span>
+              : (stMulti.aktif ? tr('Ruang Multi-Karakter ({n} aktif)', { n: stMulti.peserta.length }) : (stMesin.jenis === 'instan' ? tr('Offline Instan · 0 MB') : stMesin.label)))}</span>
           </div>
         </div>
       </button>
@@ -791,6 +843,24 @@ export function renderAsisten() {
     </main>
 
     <footer class="as-composer-wrap">
+      ${lampiranOcrAktif ? `
+        <div class="as-ocr-pill" role="region" aria-label="${esc(tr('Lampiran Gambar OCR'))}">
+          ${lampiranOcrAktif.pratinjauUrl ? `<img class="as-ocr-thumb" src="${esc(lampiranOcrAktif.pratinjauUrl)}" alt="">` : ''}
+          <div class="as-ocr-info">
+            <b>${esc(lampiranOcrAktif.namaBerkas)}</b>
+            <small>${esc(lampiranOcrAktif.sedangBaca
+              ? tr('Membaca teks gambar secara offline…')
+              : tr('{n} kata terbaca (OCR lokal)', { n: lampiranOcrAktif.jumlahKata }))}</small>
+          </div>
+          ${!lampiranOcrAktif.sedangBaca ? `
+            <div class="as-ocr-acts">
+              <button type="button" class="as-ocr-qbtn" data-as="kirim-ocr" data-mode="catatan">${esc(tr('Jadi Catatan'))}</button>
+              <button type="button" class="as-ocr-qbtn" data-as="kirim-ocr" data-mode="tugas">${esc(tr('Ekstrak Tugas'))}</button>
+            </div>
+          ` : ''}
+          <button type="button" class="as-ctx-pill-x" data-as="lepas-ocr" aria-label="${esc(tr('Hapus lampiran gambar'))}">×</button>
+        </div>
+      ` : ''}
       ${catatanKonteksAktif ? `
         <div class="as-ctx-pill" role="status">
           <span class="as-ctx-pill-txt">${esc(tr('Membahas catatan: {judul}', { judul: catatanKonteksAktif.judul }))}</span>
@@ -804,7 +874,11 @@ export function renderAsisten() {
       ` : ''}
       <div class="as-composer ${paksaWebAktif ? 'as-composer-web' : ''}">
         <button type="button" class="as-comp-btn ${paksaWebAktif ? 'on' : (stWeb.modeWeb !== 'offline' ? 'siap' : '')}" id="as-btn-web" data-as="toggle-web" title="${esc(paksaWebAktif ? tr('Cari Web aktif untuk pesan ini') : tr('Cari Web (Mode Online Opsional)'))}" aria-label="${esc(tr('Cari Web'))}" aria-pressed="${paksaWebAktif ? 'true' : 'false'}">${ICO.web}</button>
-        <textarea id="as-input" class="as-input" rows="1" placeholder="${esc(paksaWebAktif ? tr('Cari di web…') : tr('Kirim pesan ke {nama}…', { nama: karakter.nama }))}" aria-label="${esc(tr('Tulis pesan untuk Asisten Hara'))}"></textarea>
+        <button type="button" class="as-comp-btn ${lampiranOcrAktif ? 'on' : ''}" id="as-btn-ocr" data-as="pilih-gambar-ocr" title="${esc(tr('Lampirkan gambar & baca teks (OCR offline)'))}" aria-label="${esc(tr('Lampirkan gambar & baca teks'))}">${ICO.gambar}</button>
+        <button type="button" class="as-comp-btn ${stMulti.aktif ? 'on' : ''}" id="as-btn-multi" data-as="buka-multi-kar" title="${esc(tr('Ruang Multi-Karakter'))}" aria-label="${esc(tr('Ruang Multi-Karakter'))}" aria-pressed="${stMulti.aktif ? 'true' : 'false'}">${ICO.grup}</button>
+        <input type="file" accept="image/*" id="as-ocr-file" hidden>
+        <textarea id="as-input" class="as-input" rows="1" placeholder="${esc(paksaWebAktif ? tr('Cari di web…') : (stMulti.aktif ? tr('Kirim ke grup (pakai @Nama untuk memanggil)…') : tr('Kirim pesan ke {nama}…', { nama: karakter.nama })))}" aria-label="${esc(tr('Tulis pesan untuk Asisten Hara'))}"></textarea>
+        <button type="button" class="as-comp-btn" id="as-btn-voice-mode" data-as="buka-mode-suara" title="${esc(tr('Mode Obrolan Suara'))}" aria-label="${esc(tr('Mode Obrolan Suara'))}">${ICO.suaraMode}</button>
         <button type="button" class="as-comp-btn ${dikteAktif ? 'rec' : ''}" id="as-btn-mic" data-as="dikte-suara" title="${esc(dikteAktif ? tr('Hentikan rekaman suara') : tr('Dikte pesan dengan suara'))}" aria-label="${esc(tr('Dikte pesan dengan suara'))}" aria-pressed="${dikteAktif ? 'true' : 'false'}">${ICO.mic}</button>
         ${sedangProses
           ? `<button type="button" class="as-send as-send-stop" id="as-stop" data-as="stop-generasi" title="${esc(tr('Hentikan generasi'))}" aria-label="${esc(tr('Hentikan generasi'))}">${ICO.stop}</button>`
@@ -815,6 +889,7 @@ export function renderAsisten() {
     ${htmlDrawer(sesi, karakter)}
     ${htmlSetelan(pref, karakter)}
     ${htmlPemilihKarakter(karakter)}
+    ${multiModalTerbuka ? htmlModalMultiKarakter(semuaKar, stMulti) : ''}
     ${htmlModalAjari(sesi)}
     ${htmlModalAuthorsNoteSesi(sesi, karakter)}
     ${htmlModalAutoMemory()}
@@ -897,8 +972,14 @@ function perbaruiStreamDom() {
 }
 
 export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false } = {}) {
-  const teks = String(teksMasuk || '').trim();
+  let teks = String(teksMasuk || '').trim();
+  if (!teks && lampiranOcrAktif && !lampiranOcrAktif.sedangBaca) {
+    teks = susunPromptDariOcr(lampiranOcrAktif, { mode: 'diskusi' });
+  } else if (teks && lampiranOcrAktif && !lampiranOcrAktif.sedangBaca) {
+    teks = susunPromptDariOcr(lampiranOcrAktif, { instruksi: teks, mode: 'diskusi' });
+  }
   if (!teks || sedangProses) return;
+  lampiranOcrAktif = null;
   if (sedangDikteSuara()) hentikanDikteSuara();
   const pakaiWeb = Boolean(paksaWeb || paksaWebAktif);
   const ctxCatatan = catatanKonteksAktif ? { ...catatanKonteksAktif } : null;
@@ -914,7 +995,46 @@ export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false } = {}) {
   segarLayarAsisten();
 
   let pesanBaru = null;
+  const semuaKar = daftarKarakter();
+  const stMulti = ambilStateMultiKarakter(semuaKar);
   try {
+    if (stMulti.aktif && stMulti.peserta.length >= MIN_PESERTA_MULTI) {
+      const pesertaKar = stMulti.peserta.map(id => karakterById(id)).filter(Boolean);
+      const idAsli = karakterAktif().id;
+      try {
+        await eksekusiBalasanMultiKarakter(teks, {
+          pesertaKarakter: pesertaKar,
+          riwayat: riwayatSebelum,
+          maksGiliran: stMulti.maksGiliran,
+          jawabSatuKarakter: async (kar, konteksGrup) => {
+            pilihKarakter(kar.id);
+            const h = await prosesPesanHybrid(`${konteksGrup}\n\nPesan pengguna: ${teks}`, {
+              riwayatPesan: sesi.pesan.slice(-8),
+              paksaWeb: pakaiWeb,
+              catatanKonteks: ctxCatatan,
+              authorsNoteSesi: sesi.authorsNoteSesi || null,
+              moodSesi: sesi.moodSesi || '',
+            });
+            if (h.teks) {
+              pesanBaru = tambahPesan(sesi.id, {
+                peran: 'assistant',
+                teks: h.teks,
+                pemikiran: h.pemikiran || '',
+                sumber: h.sumber || 'instan',
+                karakterId: kar.id,
+                karakterNama: kar.nama,
+              });
+              segarLayarAsisten();
+            }
+            return h.teks || '';
+          },
+        });
+      } finally {
+        if (idAsli) pilihKarakter(idAsli);
+      }
+      return pesanBaru?.teks || '';
+    }
+
     const hasil = await prosesPesanHybrid(teks, {
       riwayatPesan: riwayatSebelum,
       paksaWeb: pakaiWeb,
@@ -948,7 +1068,7 @@ export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false } = {}) {
       sedangProses = false;
       drafStream = null;
       go('asisten', { segar: true });
-      return;
+      return hasil.teks || '';
     }
   } finally {
     sedangProses = false;
@@ -969,6 +1089,7 @@ export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false } = {}) {
       segarLayarAsisten();
     }
   }
+  return pesanBaru?.teks || '';
 }
 
 /* Fase 6.2 — Regenerate jawaban AI menjadi varian baru (Swipe ◀ 1/N ▶) */
@@ -1210,6 +1331,26 @@ function pasangEventInput() {
       simpanEditPesanUser(id, val);
     });
   }
+  const ocrInp = document.getElementById('as-ocr-file');
+  if (ocrInp && !ocrInp.dataset.bound) {
+    ocrInp.dataset.bound = '1';
+    ocrInp.addEventListener('change', async () => {
+      const file = ocrInp.files?.[0];
+      ocrInp.value = '';
+      if (!file) return;
+      lampiranOcrAktif = { namaBerkas: file.name || 'gambar.png', teks: '', jumlahKata: 0, pratinjauUrl: '', sedangBaca: true };
+      segarLayarAsisten();
+      const res = await ekstrakTeksGambarOffline(file);
+      if (res.ok) {
+        lampiranOcrAktif = { ...res, sedangBaca: false };
+        toast(tr('{n} kata terbaca (OCR lokal)', { n: res.jumlahKata }));
+      } else {
+        lampiranOcrAktif = null;
+        toast(res.galat || tr('Gagal membaca teks dari gambar'));
+      }
+      segarLayarAsisten();
+    });
+  }
   const form = document.getElementById('as-form-pref');
   if (form && !form.dataset.bound) {
     form.dataset.bound = '1';
@@ -1396,11 +1537,75 @@ export function tanganiKlikAsisten(e) {
     drawerTerbuka = false;
     setelanTerbuka = false;
     pemilihKarTerbuka = false;
+    multiModalTerbuka = false;
     anModalTerbuka = false;
     autoMemKandidat = null;
     simpanCatatanMsgId = '';
     ajariMsgId = '';
     segarLayarAsisten();
+    return true;
+  }
+  if (aksi === 'buka-mode-suara') {
+    bukaModeSuaraCompanion({
+      karakter: karakterAktif(),
+      onKirimPesan: teks => kirimPesanPengguna(teks),
+      onTutup: () => segarLayarAsisten(),
+    });
+    return true;
+  }
+  if (aksi === 'buka-multi-kar') {
+    multiModalTerbuka = true;
+    drawerTerbuka = false;
+    setelanTerbuka = false;
+    pemilihKarTerbuka = false;
+    segarLayarAsisten();
+    return true;
+  }
+  if (aksi === 'toggle-multi-aktif') {
+    const semua = daftarKarakter();
+    const st = ambilStateMultiKarakter(semua);
+    simpanStateMultiKarakter({ aktif: !st.aktif, peserta: st.peserta }, semua);
+    segarLayarAsisten();
+    return true;
+  }
+  if (aksi === 'toggle-multi-kar') {
+    const id = el.dataset.id;
+    const semua = daftarKarakter();
+    const st = ambilStateMultiKarakter(semua);
+    let daftar = [...st.peserta];
+    if (daftar.includes(id)) {
+      if (daftar.length <= MIN_PESERTA_MULTI && st.aktif) {
+        toast(tr('Minimal {n} karakter untuk ruang multi-karakter', { n: MIN_PESERTA_MULTI }));
+        return true;
+      }
+      daftar = daftar.filter(x => x !== id);
+    } else {
+      if (daftar.length >= MAKS_PESERTA_MULTI) {
+        toast(tr('Maksimal {n} karakter sekaligus', { n: MAKS_PESERTA_MULTI }));
+        return true;
+      }
+      daftar.push(id);
+    }
+    simpanStateMultiKarakter({ peserta: daftar, aktif: daftar.length >= MIN_PESERTA_MULTI ? st.aktif : false }, semua);
+    segarLayarAsisten();
+    return true;
+  }
+  if (aksi === 'pilih-gambar-ocr') {
+    const fi = document.getElementById('as-ocr-file');
+    if (fi) { fi.value = ''; fi.click(); }
+    return true;
+  }
+  if (aksi === 'lepas-ocr') {
+    lampiranOcrAktif = null;
+    segarLayarAsisten();
+    return true;
+  }
+  if (aksi === 'kirim-ocr') {
+    if (!lampiranOcrAktif || lampiranOcrAktif.sedangBaca) return true;
+    const mode = el.dataset.mode || 'diskusi';
+    const prompt = susunPromptDariOcr(lampiranOcrAktif, { mode });
+    lampiranOcrAktif = null;
+    kirimPesanPengguna(prompt);
     return true;
   }
   if (aksi === 'buka-simpan-catatan') {
