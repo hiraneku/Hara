@@ -1,6 +1,6 @@
 /* Menu jenis callout. */
-import { CALLOUTS } from '../editor/blocks.js?v=20261214141823';
-import { t as tr } from '../../core/i18n.js?v=20261214141823';
+import { CALLOUTS } from '../editor/blocks.js?v=20261214150756';
+import { t as tr } from '../../core/i18n.js?v=20261214150756';
 
 export const calloutMenu = () =>
   `<div class="pop-h">${tr('Jenis callout')}</div>` +

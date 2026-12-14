@@ -5699,6 +5699,271 @@ button.bh-jam:active { transform: scale(.97); }
   }
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   PAKET 5.4 — WIDGET "RINGKASAN HARIAN ADAPTIF" (MORNING BRIEFING & EVENING WRAP-UP)
+   Prefiks terisolasi .bh-rg-* · GPU-friendly 60fps · Tanpa backdrop berlapis
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.bh-ringkas {
+  --bh-rg-ak: #F0C47D;
+  --bh-rg-rgb: 240, 196, 125;
+  position: relative;
+  overflow: hidden;
+  padding: 14px 15px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  contain: layout style;
+  background-image: radial-gradient(125% 95% at 0% 0%, rgba(var(--bh-rg-rgb), .14), transparent 58%);
+}
+
+.bh-ringkas.mode-malam {
+  --bh-rg-ak: #BEB0F2;
+  --bh-rg-rgb: 190, 176, 242;
+}
+
+.bh-rg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bh-rg-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.bh-rg-badge-ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: rgba(var(--bh-rg-rgb), .18);
+  border: 1px solid rgba(var(--bh-rg-rgb), .32);
+  color: var(--bh-rg-ak);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.bh-rg-tmeta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.bh-rg-tmeta b {
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  color: #F4F5F0;
+}
+
+.bh-rg-tmeta small {
+  font-size: 10.5px;
+  color: rgba(244, 245, 240, .58);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bh-rg-seg {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(0, 0, 0, .24);
+  flex-shrink: 0;
+}
+
+.bh-rg-sbtn {
+  height: 23px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: rgba(244, 245, 240, .64);
+  font-size: 10.8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.bh-rg-sbtn.on {
+  background: rgba(var(--bh-rg-rgb), .24);
+  color: var(--bh-rg-ak);
+}
+
+.bh-rg-ico { width: 15px; height: 15px; flex-shrink: 0; }
+.bh-rg-bico { width: 13px; height: 13px; flex-shrink: 0; }
+
+/* Grid Metrik Ringkas */
+.bh-rg-metrics {
+  display: grid;
+  gap: 7px;
+}
+
+.bh-rg-metrics.is-pagi {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.bh-rg-metrics.is-malam {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.bh-rg-m {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 9px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(255, 255, 255, .045);
+  min-width: 0;
+}
+
+.bh-rg-mico {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: rgba(var(--bh-rg-rgb), .14);
+  color: var(--bh-rg-ak);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.bh-rg-mico .bh-rg-ico { width: 13.5px; height: 13.5px; }
+
+.bh-rg-mtxt {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.bh-rg-mtxt b {
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #F4F5F0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bh-rg-mtxt small {
+  font-size: 10px;
+  color: rgba(244, 245, 240, .58);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 390px) {
+  .bh-rg-metrics.is-pagi {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Input Intensi Pagi / Refleksi Malam */
+.bh-rg-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.bh-rg-lbl {
+  font-size: 10.8px;
+  font-weight: 600;
+  color: rgba(244, 245, 240, .68);
+}
+
+.bh-rg-inp,
+.bh-rg-ta {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(0, 0, 0, .22);
+  color: #F6F8FB;
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.45;
+  padding: 8px 10px;
+  outline: none;
+  resize: none;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.bh-rg-inp:focus,
+.bh-rg-ta:focus {
+  border-color: rgba(var(--bh-rg-rgb), .60);
+  background: rgba(0, 0, 0, .32);
+}
+
+.bh-rg-inp::placeholder,
+.bh-rg-ta::placeholder {
+  color: rgba(255, 255, 255, .42);
+}
+
+/* Footer Aksi Jurnal & Asisten */
+.bh-rg-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.bh-rg-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.bh-rg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(255, 255, 255, .06);
+  color: rgba(244, 245, 240, .90);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 110ms ease, background 140ms ease;
+}
+
+.bh-rg-btn.pri {
+  border-color: transparent;
+  background: var(--bh-rg-ak);
+  color: #0D1118;
+}
+
+.bh-rg-btn:active { transform: scale(.94); }
+
+/* Adaptasi Gaya Kartu & Gerak Hemat */
+.bh-surf-garis .bh-ringkas {
+  background-color: rgba(10, 14, 22, .48);
+  border-color: rgba(var(--bh-rg-rgb), .38);
+}
+.bh-surf-bening .bh-ringkas .bh-rg-m {
+  background: rgba(255, 255, 255, .03);
+}
+.bh-gerak-hemat .bh-rg-sbtn,
+.bh-gerak-hemat .bh-rg-btn {
+  transition: none !important;
+}
+
 
 
 

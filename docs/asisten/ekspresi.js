@@ -7,8 +7,8 @@
    - senang    (saat baru menerima 👍 atau mood Beranda senang)
    - menyapa   (default hangat) */
 
-import { esc } from '../core/dom.js?v=20261214141823';
-import { t as tr } from '../core/i18n.js?v=20261214141823';
+import { esc } from '../core/dom.js?v=20261214150756';
+import { t as tr } from '../core/i18n.js?v=20261214150756';
 
 export const EKSPRESI_META = Object.freeze({
   menyapa:  { id: 'menyapa',  label: 'Menyapa',            ikon: '✦' },

@@ -28,12 +28,13 @@ export const PALET_LATAR_BERANDA = [
 ];
 
 export const URUTAN_WIDGET_BAWAAN = Object.freeze([
-  'spotlight', 'sahabat', 'fokus', 'musik', 'agenda', 'bento', 'lanjut', 'kenangan', 'coretan', 'habit', 'kilas', 'alat',
+  'spotlight', 'sahabat', 'ringkas', 'fokus', 'musik', 'agenda', 'bento', 'lanjut', 'kenangan', 'coretan', 'habit', 'kilas', 'alat',
 ]);
 
 export const DAFTAR_WIDGET_BERANDA = Object.freeze([
   { id: 'spotlight', nama: 'Spotlight & Tangkap Cepat',    ket: 'Cari lintas fitur, kalkulator & tambah cepat', bawaan: true },
   { id: 'sahabat',   nama: 'Sahabat Hara (Karakter AI)',   ket: 'Sapaan karakter aktif, ekspresi & tanya kilat', bawaan: true },
+  { id: 'ringkas',   nama: 'Ringkasan Harian (Briefing)',  ket: 'Briefing pagi, rekap malam & simpan 1-ketuk ke Jurnal', bawaan: true },
   { id: 'fokus',     nama: 'Top 3 Fokus Hari Ini',         ket: '3 prioritas harian, carry-over & sinkron tugas', bawaan: true },
   { id: 'musik',     nama: 'Kartu Musik',                  ket: 'Pemutar lagu terakhir diputar',                bawaan: true },
   { id: 'agenda',    nama: 'Agenda Ringkas',               ket: 'Jadwal & tenggat tugas hari ini',              bawaan: true },
@@ -207,10 +208,11 @@ export const TEMA_AWAL = Object.freeze({
     lanjut: true,      // tampilkan Strip Lanjutkan Terakhir & Studio Kreatif
   },
   widget: {
-    urutan: ['spotlight', 'sahabat', 'fokus', 'musik', 'agenda', 'bento', 'lanjut', 'kenangan', 'coretan', 'habit', 'kilas', 'alat'],
+    urutan: ['spotlight', 'sahabat', 'ringkas', 'fokus', 'musik', 'agenda', 'bento', 'lanjut', 'kenangan', 'coretan', 'habit', 'kilas', 'alat'],
     tampil: {
       spotlight: true,
       sahabat: true,
+      ringkas: true,
       fokus: true,
       musik: true,
       agenda: true,
@@ -275,6 +277,7 @@ export function normalisasiTemaBeranda(raw = {}) {
   const tampil = {
     spotlight: cekTampil('spotlight', c.spotlight, true),
     sahabat:   cekTampil('sahabat', undefined, true),
+    ringkas:   cekTampil('ringkas', undefined, true),
     fokus:     cekTampil('fokus', undefined, true),
     musik:     cekTampil('musik', undefined, true),
     agenda:    cekTampil('agenda', undefined, true),

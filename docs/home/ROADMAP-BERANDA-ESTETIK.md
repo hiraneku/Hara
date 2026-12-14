@@ -53,5 +53,7 @@ Catatan induk untuk 4 paket peningkatan Beranda setelah rampungnya Fondasi Beran
 - [x] **5.3 "Papan Kenangan" (*Photo & Pixel Pinboard*)** (`docs/home/beranda-kenangan.js`, `docs/home/beranda-tema.js`, `docs/home/beranda.js`, `docs/styles/beranda.css`):
   - Galeri **Polaroid** hangat (dengan sudut artistik halus) & **Film Strip 35mm** sinematik (perforasi + nomor frame `01A`), 1-ketuk tukar gaya.
   - Menggabungkan otomatis **Pin Foto Pribadi** (kompresi ringan + IndexedDB offline, edit caption, hapus), **Karya Studio Piksel** (*pixel-perfect* `image-rendering: pixelated`), & **Karya Studio Foto**, lengkap dengan **Mini Glass Lightbox** & tombol 1-ketuk *Buka di Studio*.
-- [ ] **5.4 Ringkasan Harian Adaptif (*Morning Briefing* & *Evening Wrap-Up*)**: briefing pagi & rekap malam 1-ketuk simpan ke Jurnal Catatan.
+- [x] **5.4 Ringkasan Harian Adaptif (*Morning Briefing* & *Evening Wrap-Up*)** (`docs/home/beranda-ringkas.js`, `docs/home/beranda-tema.js`, `docs/home/beranda.js`, `docs/styles/beranda.css`):
+  - Adaptif waktu otomatis (**Briefing Pagi** `04:00–16:59` dengan cuaca, agenda, fokus & *Intensi Pagi*; **Rekap Malam** `17:00–03:59` dengan progres Top 3 Fokus, tugas selesai, menit Pomodoro, kebiasaan, mood & *Refleksi Malam*) + saklar cepat Pagi ↔ Malam.
+  - Tombol **1-ketuk Simpan ke Jurnal** (konversi Markdown → blok asli Catatan Hara bertag `#jurnal` & `#ringkasan`, anti-duplikasi dengan tombol *Buka Jurnal Hari Ini*) + sinergi 1-ketuk ke Asisten Hara, menghormati privasi penuh.
 - [ ] **5.5 Poles Visual & Kustomisasi Lanjut**: Jam Analog & Flip Clock, 3 tema kurasi baru, *Liquid Glass Rim*, & ekspor/impor setup tema `.hara-home.json`.
