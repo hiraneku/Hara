@@ -1060,17 +1060,260 @@
   cursor: not-allowed;
 }
 
-/* ── Dialog / Modal Kompatibel (Tambah Aturan, Preset, ZIP, alat.js) ── */
+/* ── Dialog / Modal Kompatibel (Tambah Aturan, Preset, ZIP, Skrip, Undo, alat.js) ── */
+.rn-modal-box,
 .rn-modal-body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   padding: 16px;
   max-width: 560px;
   width: 100%;
   box-sizing: border-box;
   margin: auto;
 }
+
+/* ── Fase 3: Auto-Organize Subfolder, Pohon Folder, Konflik Pro, Skrip & Undo ── */
+.rn-org-box {
+  padding: 11px 12px 13px;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 45%, var(--surface));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rn-org-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rn-org-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+.rn-org-title .rn-ico { color: var(--accent); }
+.rn-token-chip.active {
+  background: var(--accent-weak);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.rn-folder-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  word-break: break-all;
+}
+.rn-folder-pill .rn-ico { width: 11px; height: 11px; }
+
+.rn-pmode-seg {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  gap: 2px;
+}
+.rn-pmode-btn {
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.rn-pmode-btn .rn-ico { width: 12px; height: 12px; }
+.rn-pmode-btn.active {
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+
+.rn-tree-wrap {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rn-tree-group {
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  overflow: hidden;
+}
+.rn-tree-head {
+  padding: 8px 11px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+}
+.rn-tree-head .rn-ico { color: var(--accent); }
+.rn-tree-path {
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--text);
+  word-break: break-all;
+}
+.rn-tree-cnt {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.rn-tree-items {
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.rn-tree-file {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 3px 0;
+}
+.rn-tree-file.is-err { color: var(--danger); }
+.rn-tree-file.is-skipped { opacity: .45; }
+.rn-tree-branch { color: var(--muted); opacity: .55; user-select: none; }
+.rn-tree-new { color: var(--text); font-weight: 600; word-break: break-all; }
+.rn-tree-old { font-size: 11px; color: var(--muted); text-decoration: line-through; opacity: .75; }
+.rn-tree-more { font-size: 11.5px; color: var(--muted); padding: 4px 0 2px 18px; }
+
+/* Panel Inspeksi Konflik Berdampingan */
+.rn-conflict-panel {
+  margin: 8px 10px 2px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid color-mix(in srgb, var(--danger) 48%, transparent);
+  background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rn-conflict-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--danger);
+}
+.rn-conflict-fixes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.rn-fix-btn {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--danger) 42%, transparent);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rn-fix-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.rn-conflict-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.rn-conflict-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+.rn-conflict-target { color: var(--danger); font-weight: 700; }
+.rn-conflict-src { color: var(--muted); font-size: 11px; }
+.rn-conflict-more { font-size: 11px; color: var(--muted); }
+
+.rn-file-warn {
+  font-size: 11px;
+  color: #E5B96B;
+  margin-top: 1px;
+}
+
+.rn-load-more {
+  margin: 4px auto 2px;
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rn-load-more:hover { border-color: var(--accent); }
+
+/* Dialog Ekspor Skrip & Riwayat Undo Multi-Langkah */
+.rn-script-pre {
+  margin: 0;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.48;
+  max-height: 290px;
+  overflow: auto;
+  white-space: pre;
+}
+.rn-undo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.rn-undo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.rn-undo-title { font-size: 12.5px; font-weight: 700; color: var(--text); }
+.rn-undo-title span { color: var(--accent); font-weight: 600; }
+.rn-undo-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
 .rn-modal-title {
   font-family: var(--serif);
   font-size: 20px;

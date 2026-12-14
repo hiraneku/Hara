@@ -6,7 +6,7 @@
  * memvalidasi integritas sistem berkas OS, dan menyelesaikan tabrakan nama.
  */
 
-import { cocokGrupDanKondisi } from './lanjutan.js?v=20261214002926';
+import { cocokGrupDanKondisi } from './lanjutan.js?v=20261214013826';
 import {
   RULE_TYPES,
   FILE_STATUS,
@@ -14,7 +14,7 @@ import {
   parseFileName,
   sanitizeFileName,
   formatFileSize,
-} from './model.js?v=20261214002926';
+} from './model.js?v=20261214013826';
 import {
   formatAngkaPro,
   hashPendek,
@@ -28,7 +28,8 @@ import {
   terapkanPetaGanti,
   formatDurasiSingkat,
   segmenFolder,
-} from './mesin-pro.js?v=20261214002926';
+} from './mesin-pro.js?v=20261214013826';
+import { sanitasiJalurFolder } from './organisasi.js?v=20261214013826';
 
 /**
  * Daftar nama terlarang yang diproteksi sistem operasi (Windows, DOS, FAT32):
@@ -522,7 +523,8 @@ export function applyRule(state, rule, index, totalCount, meta = {}) {
  * @returns {PipelineResult}
  */
 export function runPipeline(fileItems = [], rules = [], options = {}) {
-  const { collisionStrategy = 'warn', groups = {} } = options;
+  const { collisionStrategy = 'warn', groups = {}, folderPattern = '' } = options;
+  const cleanFolderPattern = String(folderPattern || '').trim();
 
   if (!Array.isArray(fileItems) || fileItems.length === 0) {
     return {
@@ -534,6 +536,8 @@ export function runPipeline(fileItems = [], rules = [], options = {}) {
       changedCount: 0,
       conflictCount: 0,
       invalidCount: 0,
+      pathWarnCount: 0,
+      conflictGroups: [],
       hasErrors: false,
     };
   }
@@ -542,7 +546,28 @@ export function runPipeline(fileItems = [], rules = [], options = {}) {
   const activeRules = rules.filter(r => r && r.enabled);
   const selectedTotal = fileItems.filter(it => it && it.selected !== false).length;
 
-  // 1. Eksekusi transformasi untuk tiap berkas (menghormati selected, manualName override, & resetBy counter)
+  const hitungFolderTujuan = (item, baseName, ext, index) => {
+    if (!cleanFolderPattern) return '';
+    const evaluated = parseTokens(cleanFolderPattern, {
+      name: baseName,
+      ext,
+      index,
+      count: selectedTotal,
+      lastModified: item.lastModified,
+      size: item.size,
+      path: item.path,
+      meta: {
+        exif: item.meta ? item.meta.exif : null,
+        id3: item.meta ? item.meta.id3 : null,
+        duration: item.meta ? item.meta.duration : null,
+      },
+      digits: 2,
+      startNum: 1,
+    });
+    return sanitasiJalurFolder(evaluated);
+  };
+
+  // 1. Eksekusi transformasi untuk tiap berkas (menghormati selected, manualName override, resetBy, & folderPattern)
   let activeIndex = 0;
   const resetCounters = new Map(); // key: `${rule.id}::${groupVal}` -> count
   const evaluatedItems = fileItems.map(item => {
@@ -555,6 +580,9 @@ export function runPipeline(fileItems = [], rules = [], options = {}) {
         calculatedBaseName: item.baseName,
         calculatedExt: item.ext,
         newName: item.originalName,
+        targetFolder: '',
+        fullTargetPath: item.originalName,
+        pathWarning: '',
         status: FILE_STATUS.SKIPPED,
         errorMsg: '',
       };
@@ -564,6 +592,8 @@ export function runPipeline(fileItems = [], rules = [], options = {}) {
     const manual = typeof item.manualName === 'string' ? item.manualName.trim() : '';
     if (manual) {
       const parsed = parseFileName(manual);
+      const targetFolder = hitungFolderTujuan(item, parsed.baseName, parsed.ext, index);
+      const fullTargetPath = targetFolder ? `${targetFolder}/${manual}` : manual;
       return {
         ...item,
         selected: true,
@@ -571,6 +601,9 @@ export function runPipeline(fileItems = [], rules = [], options = {}) {
         calculatedBaseName: parsed.baseName,
         calculatedExt: parsed.ext,
         newName: manual,
+        targetFolder,
+        fullTargetPath,
+        pathWarning: '',
         status: FILE_STATUS.UNCHANGED,
         errorMsg: '',
       };
@@ -613,6 +646,8 @@ export function runPipeline(fileItems = [], rules = [], options = {}) {
     }
 
     const calculatedName = `${state.baseName}${state.ext}`;
+    const targetFolder = hitungFolderTujuan(item, state.baseName, state.ext, index);
+    const fullTargetPath = targetFolder ? `${targetFolder}/${calculatedName}` : calculatedName;
     return {
       ...item,
       selected: true,
@@ -620,6 +655,9 @@ export function runPipeline(fileItems = [], rules = [], options = {}) {
       calculatedBaseName: state.baseName,
       calculatedExt: state.ext,
       newName: calculatedName,
+      targetFolder,
+      fullTargetPath,
+      pathWarning: '',
       status: FILE_STATUS.UNCHANGED,
       errorMsg: '',
     };
@@ -636,18 +674,23 @@ export function runPipeline(fileItems = [], rules = [], options = {}) {
       return;
     }
 
-    // Validasi karakter terlarang OS
+    // Validasi karakter terlarang OS (perbaikan bug: reset lastIndex pada regex /g!)
+    ILLEGAL_CHARS_REGEX.lastIndex = 0;
     if (ILLEGAL_CHARS_REGEX.test(item.newName)) {
       item.status = FILE_STATUS.INVALID;
       item.errorMsg = 'Mengandung karakter terlarang sistem operasi (/ \\ : * ? " < > |)';
       return;
     }
 
-    // Validasi panjang nama berkas (> 255 karakter)
-    if (item.newName.length > MAX_FILENAME_LENGTH) {
+    // Validasi panjang nama berkas & total jalur (> 255 karakter)
+    const cekLen = Math.max(item.newName.length, (item.fullTargetPath || item.newName).length);
+    if (cekLen > MAX_FILENAME_LENGTH) {
       item.status = FILE_STATUS.INVALID;
-      item.errorMsg = `Nama berkas terlalu panjang (${item.newName.length} huruf, batas maksimal 255)`;
+      item.errorMsg = `Nama atau jalur berkas terlalu panjang (${cekLen} huruf, batas maksimal 255)`;
       return;
+    }
+    if (cekLen > 200) {
+      item.pathWarning = `Jalur cukup panjang (${cekLen}/255 karakter) — waspadai batas path Windows`;
     }
 
     // Validasi nama terproteksi sistem (Windows Reserved: CON, NUL, PRN, AUX, dll.)
@@ -670,55 +713,92 @@ export function runPipeline(fileItems = [], rules = [], options = {}) {
     }
   });
 
-  // 3. Deteksi Tabrakan Nama (Name Collision Resolution)
-  const nameOccurrences = new Map();
+  // 3. Deteksi Tabrakan Nama (menggunakan targetFolder jika Auto-Organize aktif)
+  const keyFor = item => {
+    const scope = cleanFolderPattern ? (item.targetFolder || '') : (item.path || '');
+    return `${scope.toLowerCase()}///${item.newName.toLowerCase()}`;
+  };
 
-  evaluatedItems.forEach(item => {
-    if (item.status === FILE_STATUS.INVALID) return;
-
-    const key = `${item.path || ''}///${item.newName.toLowerCase()}`;
-    if (!nameOccurrences.has(key)) {
-      nameOccurrences.set(key, []);
-    }
-    nameOccurrences.get(key).push(item);
-  });
-
-  // Opsi Auto-Resolve Tabrakan Nama (hanya ubah berkas yang aktif, bukan SKIPPED)
-  if (collisionStrategy === 'auto-number-parens' || collisionStrategy === 'auto-number-underscore') {
-    nameOccurrences.forEach((group) => {
-      if (group.length > 1) {
-        let seq = 0;
-        const adaSkipped = group.some(x => x.status === FILE_STATUS.SKIPPED);
-        group.forEach((item, idx) => {
-          if (item.status === FILE_STATUS.SKIPPED) return;
-          if (idx > 0 || adaSkipped) {
-            seq++;
-            const suffix = collisionStrategy === 'auto-number-parens' ? ` (${seq})` : `_${seq}`;
-            item.calculatedBaseName = `${item.calculatedBaseName}${suffix}`;
-            item.newName = `${item.calculatedBaseName}${item.calculatedExt}`;
-          }
-        });
-      }
-    });
-
-    // Validasi ulang setelah auto-numbering
-    nameOccurrences.clear();
+  const rebuildOccurrences = () => {
+    const map = new Map();
     evaluatedItems.forEach(item => {
       if (item.status === FILE_STATUS.INVALID) return;
-      const key = `${item.path || ''}///${item.newName.toLowerCase()}`;
-      if (!nameOccurrences.has(key)) {
-        nameOccurrences.set(key, []);
-      }
-      nameOccurrences.get(key).push(item);
+      const key = keyFor(item);
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(item);
     });
+    return map;
+  };
+
+  let nameOccurrences = rebuildOccurrences();
+
+  // Opsi Auto-Resolve Tabrakan Nama Pro (Fase 3: 5 strategi!)
+  const updateItemName = (item, newBase) => {
+    item.calculatedBaseName = newBase;
+    item.newName = `${item.calculatedBaseName}${item.calculatedExt}`;
+    item.fullTargetPath = item.targetFolder ? `${item.targetFolder}/${item.newName}` : item.newName;
+  };
+
+  if (
+    collisionStrategy === 'auto-number-parens' ||
+    collisionStrategy === 'auto-number-underscore' ||
+    collisionStrategy === 'auto-pad-3' ||
+    collisionStrategy === 'auto-date-suffix'
+  ) {
+    nameOccurrences.forEach(group => {
+      if (group.length <= 1) return;
+      let seq = 0;
+      const adaSkipped = group.some(x => x.status === FILE_STATUS.SKIPPED);
+      group.forEach((item, idx) => {
+        if (item.status === FILE_STATUS.SKIPPED) return;
+        if (idx > 0 || adaSkipped) {
+          seq++;
+          let suffix = '';
+          if (collisionStrategy === 'auto-number-parens') suffix = ` (${seq})`;
+          else if (collisionStrategy === 'auto-number-underscore') suffix = `_${seq}`;
+          else if (collisionStrategy === 'auto-pad-3') suffix = `_${String(seq).padStart(3, '0')}`;
+          else if (collisionStrategy === 'auto-date-suffix') {
+            const dt = new Date(item.lastModified || Date.now());
+            const tag = `${dt.getFullYear()}${String(dt.getMonth() + 1).padStart(2, '0')}${String(dt.getDate()).padStart(2, '0')}`;
+            suffix = seq === 1 ? `_${tag}` : `_${tag}_${seq}`;
+          }
+          updateItemName(item, `${item.calculatedBaseName}${suffix}`);
+        }
+      });
+    });
+
+    nameOccurrences = rebuildOccurrences();
+  } else if (collisionStrategy === 'skip-conflict') {
+    // Strategi aman: berkas pertama tetap jalan, berkas bentrok berikutnya dilewati
+    nameOccurrences.forEach(group => {
+      if (group.length <= 1) return;
+      let keptFirst = group.some(x => x.status === FILE_STATUS.SKIPPED);
+      group.forEach(item => {
+        if (item.status === FILE_STATUS.SKIPPED) return;
+        if (!keptFirst) {
+          keptFirst = true;
+          return;
+        }
+        item.status = FILE_STATUS.SKIPPED;
+        item.newName = item.originalName;
+        item.calculatedBaseName = item.baseName;
+        item.calculatedExt = item.ext;
+        item.targetFolder = '';
+        item.fullTargetPath = item.originalName;
+        item.errorMsg = 'Dilewati otomatis karena nama bentrok';
+      });
+    });
+    nameOccurrences = rebuildOccurrences();
   }
 
-  // 4. Kalkulasi Status & Ringkasan Akhir
+  // 4. Kalkulasi Status, Daftar Grup Konflik, & Ringkasan Akhir
   let changedCount = 0;
   let conflictCount = 0;
   let invalidCount = 0;
   let skippedCount = 0;
   let manualCount = 0;
+  let pathWarnCount = 0;
+  const conflictGroupMap = new Map();
 
   evaluatedItems.forEach(item => {
     if (item.status === FILE_STATUS.SKIPPED) {
@@ -726,20 +806,27 @@ export function runPipeline(fileItems = [], rules = [], options = {}) {
       return;
     }
     if (item.isManual) manualCount++;
+    if (item.pathWarning) pathWarnCount++;
 
     if (item.status === FILE_STATUS.INVALID) {
       invalidCount++;
       return;
     }
 
-    const key = `${item.path || ''}///${item.newName.toLowerCase()}`;
+    const key = keyFor(item);
     const group = nameOccurrences.get(key) || [];
 
     if (group.length > 1) {
       item.status = FILE_STATUS.CONFLICT;
-      item.errorMsg = `Tabrakan nama: ${group.length} berkas menghasilkan nama yang sama (${item.newName})`;
+      item.errorMsg = `Tabrakan nama: ${group.length} berkas menghasilkan nama yang sama (${item.fullTargetPath || item.newName})`;
       conflictCount++;
-    } else if (item.newName !== item.originalName) {
+      if (!conflictGroupMap.has(key)) {
+        conflictGroupMap.set(key, {
+          target: item.fullTargetPath || item.newName,
+          items: group.map(g => ({ id: g.id, originalName: g.originalName })),
+        });
+      }
+    } else if (item.newName !== item.originalName || Boolean(item.targetFolder)) {
       item.status = FILE_STATUS.OK;
       changedCount++;
     } else {
@@ -756,6 +843,8 @@ export function runPipeline(fileItems = [], rules = [], options = {}) {
     changedCount,
     conflictCount,
     invalidCount,
+    pathWarnCount,
+    conflictGroups: [...conflictGroupMap.values()],
     hasErrors: conflictCount > 0 || invalidCount > 0,
   };
 }

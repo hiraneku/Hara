@@ -7,19 +7,23 @@
  * - Kartu aturan Collapsible Accordion + Drag-to-Reorder + Lencana Dampak + Toolbar Alat Cerdas
  */
 
-import { esc } from '../core/dom.js?v=20261214002926';
-import { t as tr } from '../core/i18n.js?v=20261214002926';
+import { esc } from '../core/dom.js?v=20261214013826';
+import { t as tr } from '../core/i18n.js?v=20261214013826';
 import {
   RULE_TYPES,
   RULE_METADATA,
   FILE_STATUS,
   formatFileSize,
-} from './model.js?v=20261214002926';
+} from './model.js?v=20261214013826';
 import {
   renderDiffHtml,
   kategoriBerkas,
   ringkasAturan,
-} from './diff-nama.js?v=20261214002926';
+} from './diff-nama.js?v=20261214013826';
+import {
+  PRESET_SUBFOLDER,
+  bangunPohonFolder,
+} from './organisasi.js?v=20261214013826';
 
 const ICO = {
   grip: '<circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/>',
@@ -34,6 +38,9 @@ const ICO = {
   io: '<path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
   regex: '<circle cx="6.5" cy="16.5" r="2"/><path d="M15 5v10M10.7 7.5l8.6 5M19.3 7.5l-8.6 5"/>',
   layers: '<path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5L12 21l9-4.5"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  term: '<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>',
+  tree: '<path d="M6 3v12"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 9h6a3 3 0 0 0 3-3M6 15a3 3 0 0 0 3 3h6.5"/>',
 };
 
 function svg(name, cls = 'rn-ico') {
@@ -414,6 +421,7 @@ export function renderLiveSampleBanner(pipelineResult) {
   const { lamaHtml, baruHtml } = renderDiffHtml(contoh.originalName, contoh.newName, esc);
   const { changedCount = 0, conflictCount = 0, invalidCount = 0, selectedCount = items.length } = pipelineResult;
   const errCount = conflictCount + invalidCount;
+  const folderTag = contoh.targetFolder ? `<span class="rn-folder-pill">${svg('folder')}${esc(contoh.targetFolder)}/</span>` : '';
 
   return `
     <div class="rn-sample-bar ${errCount > 0 ? 'has-err' : ''}" id="rn-sample-bar">
@@ -425,8 +433,84 @@ export function renderLiveSampleBanner(pipelineResult) {
       <div class="rn-sample-diff">
         <span class="rn-sample-old">${lamaHtml}</span>
         <span class="rn-sample-arr" aria-hidden="true">→</span>
-        <span class="rn-sample-new">${baruHtml}</span>
+        ${folderTag}<span class="rn-sample-new">${baruHtml}</span>
       </div>
+    </div>
+  `;
+}
+
+/**
+ * Panel Inspeksi Konflik Berdampingan + tombol penyelesaian 1-ketuk (R3.2).
+ */
+export function renderConflictPanel(pipelineResult) {
+  const groups = pipelineResult?.conflictGroups || [];
+  if (!groups.length) return '';
+
+  return `
+    <div class="rn-conflict-panel" id="rn-conflict-panel">
+      <div class="rn-conflict-head">
+        <strong>${tr('Tabrakan Nama Terdeteksi ({n} grup)', { n: groups.length })}</strong>
+        <div class="rn-conflict-fixes">
+          <button type="button" class="rn-fix-btn" data-rn-fix-conflict="auto-number-parens">${tr('Auto (1), (2)')}</button>
+          <button type="button" class="rn-fix-btn" data-rn-fix-conflict="auto-pad-3">${tr('Padding _001')}</button>
+          <button type="button" class="rn-fix-btn" data-rn-fix-conflict="auto-date-suffix">${tr('+ Tanggal')}</button>
+          <button type="button" class="rn-fix-btn" data-rn-fix-conflict="skip-conflict">${tr('Lewati Bentrok')}</button>
+        </div>
+      </div>
+      <div class="rn-conflict-list">
+        ${groups.slice(0, 4).map(g => `
+          <div class="rn-conflict-row">
+            <span class="rn-conflict-target">${esc(g.target)}</span>
+            <span class="rn-conflict-src">${g.items.map(x => esc(x.originalName)).join(' · ')}</span>
+          </div>
+        `).join('')}
+        ${groups.length > 4 ? `<div class="rn-conflict-more">+${groups.length - 4} ${tr('grup konflik lainnya')}</div>` : ''}
+      </div>
+    </div>
+  `;
+}
+
+/**
+ * Pratinjau Pohon Folder (Folder Tree Preview — R3.1).
+ */
+export function renderFolderTreeContent(displayItems, filesCount) {
+  if (displayItems.length === 0) {
+    return `
+      <div class="rn-empty-preview">
+        <div class="rn-empty-ico">${svg('folder')}</div>
+        <p>${filesCount === 0 ? tr('Belum ada berkas untuk dipratinjau') : tr('Tidak ada berkas yang sesuai filter')}</p>
+      </div>
+    `;
+  }
+
+  const groups = bangunPohonFolder(displayItems);
+  return `
+    <div class="rn-tree-wrap">
+      ${groups.map(g => `
+        <div class="rn-tree-group">
+          <div class="rn-tree-head">
+            ${svg('folder')}
+            <span class="rn-tree-path">${g.folder ? esc(g.folder + '/') : esc(tr('(Folder Utama / Root)'))}</span>
+            <span class="rn-tree-cnt">${g.items.length} ${tr('berkas')}</span>
+            ${g.errorCount > 0 ? `<span class="rn-pill rn-pill-conflict">${g.errorCount} ${tr('masalah')}</span>` : ''}
+          </div>
+          <div class="rn-tree-items">
+            ${g.items.slice(0, 80).map(item => {
+              const { baruHtml } = renderDiffHtml(item.originalName, item.newName, esc);
+              const isErr = item.status === FILE_STATUS.CONFLICT || item.status === FILE_STATUS.INVALID;
+              const isSkip = item.status === FILE_STATUS.SKIPPED;
+              return `
+                <div class="rn-tree-file ${isErr ? 'is-err' : ''} ${isSkip ? 'is-skipped' : ''}">
+                  <span class="rn-tree-branch" aria-hidden="true">├─</span>
+                  <span class="rn-tree-new">${baruHtml}</span>
+                  ${item.newName !== item.originalName ? `<span class="rn-tree-old">${esc(item.originalName)}</span>` : ''}
+                </div>
+              `;
+            }).join('')}
+            ${g.items.length > 80 ? `<div class="rn-tree-more">+${g.items.length - 80} ${tr('berkas lainnya di folder ini')}</div>` : ''}
+          </div>
+        </div>
+      `).join('')}
     </div>
   `;
 }
@@ -477,7 +561,11 @@ export function renderFilterTabsContent(state, pipelineResult) {
  * Render daftar kartu berkas bergaya Diff (menggantikan tabel 5 kolom sempit).
  */
 export function renderTableContainerContent(displayItems, filesCount, opts = {}) {
-  const { editingId = null, thumbMap = null } = opts;
+  const { editingId = null, thumbMap = null, previewMode = 'list', visibleLimit = 120 } = opts;
+
+  if (previewMode === 'tree') {
+    return renderFolderTreeContent(displayItems, filesCount);
+  }
 
   if (displayItems.length === 0) {
     return `
@@ -488,9 +576,13 @@ export function renderTableContainerContent(displayItems, filesCount, opts = {})
     `;
   }
 
+  const limit = Math.max(20, Number(visibleLimit) || 120);
+  const shown = displayItems.slice(0, limit);
+  const sisa = displayItems.length - shown.length;
+
   return `
     <div class="rn-file-list">
-      ${displayItems.map((item, rowIdx) => {
+      ${shown.map((item, rowIdx) => {
         const isSkipped = item.status === FILE_STATUS.SKIPPED;
         const isChanged = item.status === FILE_STATUS.OK;
         const isConflict = item.status === FILE_STATUS.CONFLICT;
@@ -539,11 +631,13 @@ export function renderTableContainerContent(displayItems, filesCount, opts = {})
               ` : `
                 <div class="rn-name-new-row">
                   <span class="rn-arr-mini" aria-hidden="true">↳</span>
+                  ${item.targetFolder ? `<span class="rn-folder-pill">${svg('folder')}${esc(item.targetFolder)}/</span>` : ''}
                   <div class="rn-name-target ${isChanged ? 'is-changed' : ''}">${baruHtml}</div>
                   ${item.isManual ? `<span class="rn-manual-tag">${tr('Manual')}</span>` : ''}
                 </div>
               `}
               ${item.errorMsg ? `<div class="rn-file-err">${esc(item.errorMsg)}</div>` : ''}
+              ${item.pathWarning ? `<div class="rn-file-warn">${esc(item.pathWarning)}</div>` : ''}
               ${metaChips.length ? `
                 <div class="rn-file-meta">
                   ${metaChips.map(m => `<span>${esc(m)}</span>`).join('')}
@@ -566,6 +660,11 @@ export function renderTableContainerContent(displayItems, filesCount, opts = {})
           </div>
         `;
       }).join('')}
+      ${sisa > 0 ? `
+        <button type="button" class="rn-load-more" data-rn-act="load-more">
+          ${tr('Tampilkan lebih banyak ({n} berkas tersisa)', { n: sisa })}
+        </button>
+      ` : ''}
     </div>
   `;
 }
@@ -594,6 +693,9 @@ export function renderFooterBar(state, pipelineResult) {
         ${invalidCount > 0 ? ` · <span class="rn-footer-error"><b>${invalidCount}</b> ${tr('tidak valid')}</span>` : ''}
       </div>
       <div class="rn-footer-btns">
+        <button type="button" class="btn btn-sec" data-rn-act="export-script" ${hasErrors || changedCount === 0 ? 'disabled' : ''} title="${esc(tr('Ekspor skrip rename (.sh / .ps1 / .bat) atau peta CSV/JSON'))}">
+          ${svg('term')} ${tr('Skrip')}
+        </button>
         <button type="button" class="btn btn-sec rn-zip-name-btn" data-rn-act="config-zip-name" title="${esc(tr('Ubah nama berkas .zip hasil unduhan'))}">
           <svg class="ico"><use href="#i-cog"/></svg> <span>${esc(state.exportZipName || 'Arsip_Terganti_Nama.zip')}</span>
         </button>
@@ -620,7 +722,11 @@ export function renamerView(state, pipelineResult) {
     searchQuery = '',
     sortBy = 'name-asc',
     collisionStrategy = 'warn',
+    folderPattern = '',
+    previewMode = 'list',
+    visibleLimit = 120,
     hasUndo = false,
+    undoCount = 0,
     mobileTab = 'rules',
     collapsedRules = {},
     editingFileId = null,
@@ -653,8 +759,8 @@ export function renamerView(state, pipelineResult) {
         </div>
         <div class="rn-header-actions">
           ${hasUndo ? `
-            <button type="button" class="btn btn-sec" data-rn-act="undo" title="${esc(tr('Kembalikan nama berkas sebelumnya (Undo)'))}">
-              <svg class="ico"><use href="#i-undo"/></svg> ${tr('Undo')}
+            <button type="button" class="btn btn-sec" data-rn-act="undo" title="${esc(tr('Riwayat sesi & Undo multi-langkah'))}">
+              <svg class="ico"><use href="#i-undo"/></svg> ${tr('Undo')}${undoCount > 1 ? ` (${undoCount})` : ''}
             </button>
           ` : ''}
           <button type="button" class="btn btn-sec" data-rn-act="presets" title="${esc(tr('Buka resep & template aturan'))}">
@@ -679,6 +785,9 @@ export function renamerView(state, pipelineResult) {
         </button>
         <button type="button" class="rn-tool-chip" data-rn-act="tool-duplicates" title="${esc(tr('Cari berkas kembar persis (SHA-256) atau foto mirip'))}">
           ${svg('copy')}<span>${tr('Cari Duplikat')}</span>
+        </button>
+        <button type="button" class="rn-tool-chip" data-rn-act="export-script" title="${esc(tr('Ekspor skrip rename (.sh / .ps1 / .bat) & peta CSV/JSON'))}">
+          ${svg('term')}<span>${tr('Skrip & Peta')}</span>
         </button>
         <button type="button" class="rn-tool-chip" data-rn-act="tool-export-recipe" title="${esc(tr('Ekspor resep aturan ke berkas JSON'))}">
           ${svg('io')}<span>${tr('Ekspor JSON')}</span>
@@ -774,6 +883,9 @@ export function renamerView(state, pipelineResult) {
                   <option value="warn" ${collisionStrategy === 'warn' ? 'selected' : ''}>${tr('Konflik: Peringatkan')}</option>
                   <option value="auto-number-parens" ${collisionStrategy === 'auto-number-parens' ? 'selected' : ''}>${tr('Auto (1), (2)')}</option>
                   <option value="auto-number-underscore" ${collisionStrategy === 'auto-number-underscore' ? 'selected' : ''}>${tr('Auto _1, _2')}</option>
+                  <option value="auto-pad-3" ${collisionStrategy === 'auto-pad-3' ? 'selected' : ''}>${tr('Auto _001, _002')}</option>
+                  <option value="auto-date-suffix" ${collisionStrategy === 'auto-date-suffix' ? 'selected' : ''}>${tr('Auto + Tanggal')}</option>
+                  <option value="skip-conflict" ${collisionStrategy === 'skip-conflict' ? 'selected' : ''}>${tr('Lewati Berkas Bentrok')}</option>
                 </select>
                 ${rules.length > 0 ? `
                   <button type="button" class="rn-btn-micro rn-danger" data-rn-act="clear-rules" title="${esc(tr('Hapus semua aturan'))}">${svg('x')}</button>
@@ -835,18 +947,36 @@ export function renamerView(state, pipelineResult) {
                 `;
               }).join('')}
             </div>
+
+            <!-- Panel Auto-Organize Subfolder (R3.1) -->
+            <div class="rn-org-box">
+              <div class="rn-org-head">
+                <span class="rn-org-title">${svg('folder')}<span>${tr('Auto-Organize Subfolder')}</span></span>
+                ${folderPattern ? `<button type="button" class="rn-sel-link" data-rn-folder-preset="">${tr('Matikan')}</button>` : ''}
+              </div>
+              <input type="text" class="rn-input-text rn-mono-in" id="rn-folder-pattern" value="${esc(folderPattern)}" placeholder="${esc(tr('Contoh: {year}/{month} atau {artist}/{album}'))}">
+              <div class="rn-tokens-bar">
+                ${PRESET_SUBFOLDER.map(pr => `
+                  <button type="button" class="rn-token-chip ${folderPattern === pr.pattern ? 'active' : ''}" data-rn-folder-preset="${esc(pr.pattern)}">${esc(tr(pr.label))}</button>
+                `).join('')}
+              </div>
+            </div>
           </div>
         </section>
 
-        <!-- Kolom Kanan: Live Diff Preview -->
+        <!-- Kolom Kanan: Live Diff Preview & Pohon Folder -->
         <section class="rn-pane rn-pane-preview" aria-label="${esc(tr('Live Preview'))}">
           <div class="rn-card">
             <div class="rn-card-head">
               <div class="rn-card-title">
                 <svg class="ico"><use href="#i-search"/></svg>
-                ${tr('Pratinjau Diff')}
+                ${previewMode === 'tree' ? tr('Pohon Folder') : tr('Pratinjau Diff')}
               </div>
               <div class="rn-actions-top">
+                <div class="rn-pmode-seg" role="group" aria-label="${esc(tr('Mode Pratinjau'))}">
+                  <button type="button" class="rn-pmode-btn ${previewMode === 'list' ? 'active' : ''}" data-rn-pmode="list" title="${esc(tr('Tampilan Daftar Diff'))}">${tr('Daftar')}</button>
+                  <button type="button" class="rn-pmode-btn ${previewMode === 'tree' ? 'active' : ''}" data-rn-pmode="tree" title="${esc(tr('Tampilan Pohon Folder'))}">${svg('tree')}<span>${tr('Pohon')}</span></button>
+                </div>
                 <input type="text" class="rn-input-text rn-search-in" id="rn-search-preview" placeholder="${esc(tr('Cari berkas…'))}" value="${esc(searchQuery)}">
               </div>
             </div>
@@ -865,9 +995,10 @@ export function renamerView(state, pipelineResult) {
             </div>
 
             <div class="rn-ext-host">${renderExtChips(files, extFilter)}</div>
+            <div class="rn-conflict-host">${renderConflictPanel(pipelineResult)}</div>
 
             <div class="rn-table-container">
-              ${renderTableContainerContent(displayItems, files.length, { editingId: editingFileId, thumbMap })}
+              ${renderTableContainerContent(displayItems, files.length, { editingId: editingFileId, thumbMap, previewMode, visibleLimit })}
             </div>
           </div>
         </section>

@@ -28,7 +28,7 @@ Dokumen induk pengembangan **Bulk File Renamer V2** di `docs/renamer/` — merom
 
 ---
 
-## Fase 2 — Mesin Transformasi & Aturan Generasi Baru *(Selesai)*
+## Fase 2 — Mesin Transformasi & Aturan Generasi Baru *(Selesai — `46ad3c74`)*
 - **R2.1 Penomoran Pro:** *step/loncatan* (+2, +5, +10), huruf (`A, B, C` / `a, b, c`), angka Romawi (`I, II, III`), reset nomor per folder/ekstensi, dan token acak/hash pendek (`{rand4}`, `{hash6}`).
 - **R2.2 Ekstraktor Tanggal Cerdas (*Smart Date*):** deteksi otomatis tanggal di nama berkas (`IMG_20260412_1530`, `WA-20260412`, `12-04-2026`) atau EXIF/mtime, format ulang bebas (`YYYY-MM-DD`, `DD MMM YYYY`, `YYYY/MM`), dan geser offset jam/zona waktu.
 - **R2.3 Aturan Baru:**
@@ -39,10 +39,10 @@ Dokumen induk pengembangan **Bulk File Renamer V2** di `docs/renamer/` — merom
 
 ---
 
-## Fase 3 — Mesin *Auto-Organize Folder*, Penanganan Konflik & Dry-Run Aman
-- **R3.1 Organisasi ke Subfolder Otomatis:** aturan mendukung jalur folder dinamis (mis. `{year}/{month}/{camera}/{name}` atau `{artist}/{album}/{track}_{title}`) untuk ekspor ZIP / FS API, lengkap dengan **Pratinjau Pohon Folder (*Folder Tree Preview*)**.
-- **R3.2 Penyelesaian Konflik & Sanitasi Pro:** pratinjau nama bentrok berdampingan, strategi tambahan (*lewati bentrok*, *suffix tanggal*, *padding*), serta pengingat batas panjang path 255 karakter.
-- **R3.3 Undo Multi-Langkah & Ekspor Skrip Shell:** ekspor skrip rename siap jalan (`.bat` / `.ps1` / `.sh`) serta peta perubahan (CSV/JSON) untuk berkas lokal berukuran besar tanpa unggah/unduh.
+## Fase 3 — Mesin *Auto-Organize Folder*, Penanganan Konflik, Ekspor Skrip & Performa *(Selesai)*
+- **R3.1 Organisasi ke Subfolder Otomatis (`organisasi.js`):** jalur folder dinamis dengan 6 preset 1-ketuk (`{year}/{month}`, `{ext_upper}`, `{year}/{camera}`, `{artist}/{album}`, `{orientation}`, Datar), sanitasi anti-traversal `..`, dukungan penulisan subfolder penuh pada ZIP & File System Access API, serta **Pratinjau Pohon Folder (*Folder Tree Preview*)** (`Daftar` ↔ `Pohon`).
+- **R3.2 Penyelesaian Konflik & Sanitasi Pro:** panel inspeksi konflik berdampingan dengan perbaikan 1-ketuk, 3 strategi baru (`auto-pad-3`, `auto-date-suffix`, `skip-conflict`), validasi jalur OS (`>200` peringatan, `>255` tidak valid), serta perbaikan bug `ILLEGAL_CHARS_REGEX` `/g` `lastIndex`.
+- **R3.3 Undo Multi-Langkah, Ekspor Skrip Shell & Performa Halus:** dialog riwayat sesi multi-langkah, ekspor skrip rename siap jalan (`.sh` / `.ps1` / `.bat`) & peta perubahan (`.csv` / `.json`), perbaikan style modal `.rn-modal-box`, throttle live preview 45ms (>80 berkas), & *progressive windowing* (`120` baris + Muat Lebih Banyak).
 
 ---
 

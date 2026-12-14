@@ -14,10 +14,10 @@
    "menunggu" didahulukan. */
 
 import { normalizeWarna, hslKeRgb, warnaSekarang, warnaPending, warnaLekat }
-  from '../editor/warna.js?v=20261214002926';
+  from '../editor/warna.js?v=20261214013826';
 import { sorotSekarang, sorotPending, sorotLekat }
-  from '../editor/sorotan.js?v=20261214002926';
-import { t as tr } from '../../core/i18n.js?v=20261214002926';
+  from '../editor/sorotan.js?v=20261214013826';
+import { t as tr } from '../../core/i18n.js?v=20261214013826';
 
 /* Warna umum — HITAM → PUTIH dulu (rambatan abu), baru warna-warna umum.
    Dipakai sebagai satu strip geser. */

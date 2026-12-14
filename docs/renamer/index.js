@@ -7,15 +7,15 @@
  * - integrasi UI, preset, file picker, auto ZIP extractor, audio ID3 metadata parser, EXIF parser, manual reordering, dan ekspor catatan Hara
  */
 
-import { registerViews, onAfterRender, cur, go } from '../core/router.js?v=20261214002926';
-import { toast } from '../core/toast.js?v=20261214002926';
-import { t as tr } from '../core/i18n.js?v=20261214002926';
-import { openPop, closeAll } from '../notes/menus/pop.js?v=20261214002926';
-import { unduh, namaBerkasAman } from '../notes/berkas-unduh.js?v=20261214002926';
-import { muatDataIo, muatRenamerAlat } from '../notes/lazy-loader.js?v=20261214002926';
-import { terlihat } from '../notes/kunci.js?v=20261214002926';
-import { state as haraStoreState } from '../core/store.js?v=20261214002926';
-import { esc } from '../core/dom.js?v=20261214002926';
+import { registerViews, onAfterRender, cur, go } from '../core/router.js?v=20261214013826';
+import { toast } from '../core/toast.js?v=20261214013826';
+import { t as tr } from '../core/i18n.js?v=20261214013826';
+import { openPop, closeAll } from '../notes/menus/pop.js?v=20261214013826';
+import { unduh, namaBerkasAman } from '../notes/berkas-unduh.js?v=20261214013826';
+import { muatDataIo, muatRenamerAlat } from '../notes/lazy-loader.js?v=20261214013826';
+import { terlihat } from '../notes/kunci.js?v=20261214013826';
+import { state as haraStoreState } from '../core/store.js?v=20261214013826';
+import { esc } from '../core/dom.js?v=20261214013826';
 import {
   createRenamerItem,
   createRule,
@@ -27,8 +27,8 @@ import {
   FILE_STATUS,
   formatFileSize,
   sanitizeFileName,
-} from './model.js?v=20261214002926';
-import { runPipeline, sortFiles } from './engine.js?v=20261214002926';
+} from './model.js?v=20261214013826';
+import { runPipeline, sortFiles } from './engine.js?v=20261214013826';
 import {
   renamerView,
   filterAndSearchItems,
@@ -37,18 +37,20 @@ import {
   renderFooterBar,
   renderLiveSampleBanner,
   renderExtChips,
-} from './view.js?v=20261214002926';
+  renderConflictPanel,
+} from './view.js?v=20261214013826';
 import {
   kategoriBerkas,
   ringkasAturan,
   hitungDampakAturan,
-} from './diff-nama.js?v=20261214002926';
-import { createZipBlob } from './zip.js?v=20261214002926';
-import { extractZip, CATEGORY_LABELS } from './unzip.js?v=20261214002926';
-import { parseExif } from './exif.js?v=20261214002926';
-import { parseId3 } from './id3.js?v=20261214002926';
-import { simpanKvSoon, muatKv } from '../core/riwayat-sesi.js?v=20261214002926';
-import { buatCsvLog, MAKS_LOG } from './log.js?v=20261214002926';
+} from './diff-nama.js?v=20261214013826';
+import { buatSkripRename } from './organisasi.js?v=20261214013826';
+import { createZipBlob } from './zip.js?v=20261214013826';
+import { extractZip, CATEGORY_LABELS } from './unzip.js?v=20261214013826';
+import { parseExif } from './exif.js?v=20261214013826';
+import { parseId3 } from './id3.js?v=20261214013826';
+import { simpanKvSoon, muatKv } from '../core/riwayat-sesi.js?v=20261214013826';
+import { buatCsvLog, MAKS_LOG } from './log.js?v=20261214013826';
 
 /* ── K26 · log ganti nama lintas sesi (IndexedDB) ──
    Riwayat UNDO renamer tetap di memori: undo memulihkan objek berkas yang
@@ -102,6 +104,10 @@ export const renamerState = {
   searchQuery: '',
   sortBy: 'name-asc',
   collisionStrategy: 'warn',
+  folderPattern: '',
+  previewMode: 'list',
+  visibleLimit: 120,
+  scriptFormat: 'sh',
   exportZipName: 'Arsip_Terganti_Nama.zip',
   undoStack: [],
   log: [],
@@ -110,6 +116,28 @@ export const renamerState = {
   collapsedRules: {},
   editingFileId: null,
 };
+
+function jalankanPipeline(files = renamerState.files) {
+  return runPipeline(files, renamerState.rules, {
+    collisionStrategy: renamerState.collisionStrategy,
+    groups: renamerState.groups || {},
+    folderPattern: renamerState.folderPattern || '',
+  });
+}
+
+let _liveTimer = null;
+function jadwalkanUpdateLive() {
+  if (renamerState.files.length <= 80) {
+    updateLivePreviewOnly();
+    return;
+  }
+  clearTimeout(_liveTimer);
+  _liveTimer = setTimeout(() => {
+    _liveTimer = null;
+    updateLivePreviewOnly();
+  }, 45);
+  _liveTimer?.unref?.();
+}
 
 // Cache objectURL thumbnail foto (dikelola aman dengan revoke agar 0 memory leak)
 const _thumbMap = new Map();
@@ -153,8 +181,12 @@ function bangunViewState(pipelineRes) {
     searchQuery: renamerState.searchQuery,
     sortBy: renamerState.sortBy,
     collisionStrategy: renamerState.collisionStrategy,
+    folderPattern: renamerState.folderPattern || '',
+    previewMode: renamerState.previewMode || 'list',
+    visibleLimit: renamerState.visibleLimit || 120,
     exportZipName: renamerState.exportZipName,
     hasUndo: renamerState.undoStack.length > 0,
+    undoCount: renamerState.undoStack.length,
     mobileTab: renamerState.mobileTab,
     collapsedRules: renamerState.collapsedRules,
     editingFileId: renamerState.editingFileId,
@@ -248,10 +280,7 @@ export function renderRenamerScreen() {
   const wrap = document.getElementById('wrap');
   if (!wrap) return;
 
-  const pipelineRes = runPipeline(renamerState.files, renamerState.rules, {
-    collisionStrategy: renamerState.collisionStrategy,
-    groups: renamerState.groups || {},
-  });
+  const pipelineRes = jalankanPipeline();
   const scrollY = wrap.scrollTop;
   wrap.innerHTML = renamerView(bangunViewState(pipelineRes), pipelineRes);
   wrap.scrollTop = scrollY;
@@ -269,10 +298,7 @@ export function updateLivePreviewOnly() {
   }
 
   siapkanThumbnail(renamerState.files);
-  const pipelineRes = runPipeline(renamerState.files, renamerState.rules, {
-    collisionStrategy: renamerState.collisionStrategy,
-    groups: renamerState.groups || {},
-  });
+  const pipelineRes = jalankanPipeline();
 
   const displayItems = filterAndSearchItems(
     pipelineRes.items,
@@ -281,16 +307,21 @@ export function updateLivePreviewOnly() {
     renamerState.extFilter
   );
 
-  // 1. Update daftar kartu berkas diff
+  // 1. Update daftar kartu berkas diff atau pohon folder
   tableContainer.innerHTML = renderTableContainerContent(displayItems, renamerState.files.length, {
     editingId: renamerState.editingFileId,
     thumbMap: _thumbMap,
+    previewMode: renamerState.previewMode || 'list',
+    visibleLimit: renamerState.visibleLimit || 120,
   });
 
-  // 2. Update Sticky Live Sample Banner
+  // 2. Update Sticky Live Sample Banner & Panel Inspeksi Konflik
   const sampleEl = document.getElementById('rn-sample-bar');
   const newSampleHtml = renderLiveSampleBanner(pipelineRes);
   if (sampleEl && newSampleHtml) sampleEl.outerHTML = newSampleHtml;
+
+  const conflictHost = document.querySelector('.rn-conflict-host');
+  if (conflictHost) conflictHost.innerHTML = renderConflictPanel(pipelineRes);
 
   // 3. Update tab filter & chip ekstensi
   const filterTabs = document.querySelector('.rn-filter-tabs');
@@ -581,10 +612,7 @@ async function prosesInputFiles(fileList) {
  * Eksekusi ganti nama di browser (Download file ZIP atau Direct FileSystem API)
  */
 async function terapkanGantiNama() {
-  const pipelineRes = runPipeline(renamerState.files, renamerState.rules, {
-    collisionStrategy: renamerState.collisionStrategy,
-    groups: renamerState.groups || {},
-  });
+  const pipelineRes = jalankanPipeline();
 
   if (pipelineRes.hasErrors) {
     toast(tr('Ada konflik nama berkas atau nama tidak valid. Mohon perbaiki aturan terlebih dahulu.'));
@@ -597,19 +625,28 @@ async function terapkanGantiNama() {
     return;
   }
 
-  // Jika kita punya direct Directory Handle (File System API)
+  // Jika kita punya direct Directory Handle (File System API) — mendukung subfolder!
   if (renamerState.directoryHandle && 'move' in FileSystemFileHandle.prototype) {
     try {
       let success = 0;
       for (const item of toRename) {
         if (item.meta && item.meta.handle) {
-          await item.meta.handle.move(item.newName);
+          if (item.targetFolder && typeof renamerState.directoryHandle.getDirectoryHandle === 'function') {
+            let dir = renamerState.directoryHandle;
+            for (const seg of item.targetFolder.split('/')) {
+              dir = await dir.getDirectoryHandle(seg, { create: true });
+            }
+            await item.meta.handle.move(dir, item.newName);
+          } else {
+            await item.meta.handle.move(item.newName);
+          }
           const target = renamerState.files.find(f => f.id === item.id);
           if (target) {
             const parsed = parseFileName(item.newName);
             target.originalName = item.newName;
             target.baseName = parsed.baseName;
             target.ext = parsed.ext;
+            if (item.targetFolder) target.path = item.targetFolder;
             target.manualName = '';
           }
           success++;
@@ -623,7 +660,7 @@ async function terapkanGantiNama() {
     }
   }
 
-  // Fallback: Kemas seluruh file terpilih ke ZIP dengan nama baru
+  // Fallback: Kemas seluruh file terpilih ke ZIP (termasuk struktur Auto-Organize Subfolder!)
   try {
     toast(tr('Sedang mengemas berkas ke dalam ZIP...'));
     const zipEntries = [];
@@ -635,7 +672,7 @@ async function terapkanGantiNama() {
       }
       const buf = await contentBlob.arrayBuffer();
       zipEntries.push({
-        name: item.newName,
+        name: item.fullTargetPath || item.newName,
         data: buf,
         lastModified: item.lastModified,
       });
@@ -647,31 +684,36 @@ async function terapkanGantiNama() {
 
     unduh(finalZipName, zipBlob, 'application/zip');
 
-    // Simpan history untuk Undo
+    // Simpan history untuk Undo multi-langkah (maks 15 sesi)
     renamerState.undoStack.push({
       files: renamerState.files.map(f => ({ ...f })),
       rules: renamerState.rules.map(r => cloneRule(r)),
+      folderPattern: renamerState.folderPattern || '',
+      changedCount: toRename.length,
       timestamp: Date.now(),
     });
+    if (renamerState.undoStack.length > 15) renamerState.undoStack.shift();
 
     // K26: catat setiap berkas yang namanya berubah untuk log CSV
     const waktuLog = new Date().toISOString();
     const jumlahAturan = renamerState.rules.filter(r => r.enabled).length;
     for (const it of activeItems) {
-      if (it.newName !== it.originalName) {
-        renamerState.log.push({ waktu: waktuLog, dari: it.originalName, ke: it.newName, aturan: jumlahAturan });
+      const dest = it.fullTargetPath || it.newName;
+      if (dest !== it.originalName) {
+        renamerState.log.push({ waktu: waktuLog, dari: it.originalName, ke: dest, aturan: jumlahAturan });
       }
     }
     renamerState.log = renamerState.log.slice(-MAKS_LOG);
     simpanLogSoon();
 
-    // Update in-memory state nama berkas (perbaikan: gunakan calculatedBaseName & calculatedExt!)
+    // Update in-memory state nama berkas
     activeItems.forEach(it => {
       const target = renamerState.files.find(f => f.id === it.id);
       if (target) {
         target.originalName = it.newName;
         target.baseName = it.calculatedBaseName;
         target.ext = it.calculatedExt;
+        if (it.targetFolder) target.path = it.targetFolder;
         target.manualName = '';
       }
     });
@@ -685,13 +727,10 @@ async function terapkanGantiNama() {
 }
 
 /**
- * Unduh langsung paket ZIP tanpa mengubah memori aktif
+ * Unduh langsung paket ZIP tanpa mengubah memori aktif (mendukung subfolder)
  */
 async function unduhArsipZip() {
-  const pipelineRes = runPipeline(renamerState.files, renamerState.rules, {
-    collisionStrategy: renamerState.collisionStrategy,
-    groups: renamerState.groups || {},
-  });
+  const pipelineRes = jalankanPipeline();
 
   if (pipelineRes.hasErrors) {
     toast(tr('Ada konflik nama berkas atau nama tidak valid. Mohon selesaikan terlebih dahulu.'));
@@ -709,7 +748,7 @@ async function unduhArsipZip() {
       }
       const buf = await contentBlob.arrayBuffer();
       zipEntries.push({
-        name: item.newName,
+        name: item.fullTargetPath || item.newName,
         data: buf,
         lastModified: item.lastModified,
       });
@@ -857,37 +896,108 @@ function bukaDialogSimpanPreset() {
 }
 
 /**
- * Dialog Konfirmasi Undo
+ * Dialog Ekspor Skrip Shell (.sh / .ps1 / .bat) & Peta Perubahan (CSV / JSON) — R3.3
  */
-function bukaDialogUndo() {
-  if (renamerState.undoStack.length === 0) return;
+export function bukaDialogEksporSkrip(fmt = renamerState.scriptFormat || 'sh') {
+  renamerState.scriptFormat = fmt;
+  const pipelineRes = jalankanPipeline();
+  if (pipelineRes.hasErrors) {
+    toast(tr('Perbaiki konflik atau nama tidak valid sebelum mengekspor skrip.'));
+    return;
+  }
+  const hasil = buatSkripRename(pipelineRes.items, fmt);
+  const tabs = [
+    ['sh', 'Bash (.sh)'],
+    ['ps1', 'PowerShell (.ps1)'],
+    ['bat', 'Windows (.bat)'],
+    ['csv', 'Peta CSV'],
+    ['json', 'Peta JSON'],
+  ];
+
   const html = `
-    <div class="rn-modal-box">
-      <div style="display:flex;align-items:center;justify-content:space-between">
-        <h3 class="rn-modal-title">${tr('Kembalikan Nama Berkas?')}</h3>
+    <div class="rn-modal-box" style="max-width:640px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <h3 class="rn-modal-title">${tr('Ekspor Skrip Shell & Peta Perubahan')}</h3>
         <button class="btn btn-sec" data-pop-close style="height:28px;padding:0 8px;font-size:11px">✕</button>
       </div>
-      <p style="font-size:13px;color:var(--muted);margin:0">
-        ${tr('Apakah Anda yakin ingin membatalkan perubahan nama dan mengembalikannya ke nama sebelum aksi terakhir?')}
+      <p style="font-size:12.5px;color:var(--muted);margin:0">
+        ${tr('Jalankan langsung di folder lokal untuk berkas besar tanpa mengunggah atau mengemas ZIP.')}
       </p>
-      <div class="rn-actions-top" style="justify-content:flex-end;margin-top:12px">
-        <button class="btn btn-sec" data-pop-close>${tr('Tidak')}</button>
-        <button class="btn btn-pri" id="rn-undo-confirm">${tr('Ya, Batalkan')}</button>
+      <div class="rn-filter-tabs">
+        ${tabs.map(([k, lbl]) => `
+          <button type="button" class="rn-filter-btn ${fmt === k ? 'active' : ''}" data-rn-script-fmt="${k}">${lbl}</button>
+        `).join('')}
+      </div>
+      <pre class="rn-script-pre" id="rn-script-preview">${esc(hasil.konten)}</pre>
+      <div class="rn-actions-top" style="justify-content:space-between;width:100%">
+        <span style="font-size:11.5px;color:var(--muted);font-family:var(--mono)">${esc(hasil.namaBerkas)} · ${hasil.jumlahAksi} ${tr('aksi')}</span>
+        <div class="rn-actions-top">
+          <button type="button" class="btn btn-sec" data-rn-act="copy-script">${tr('Salin')}</button>
+          <button type="button" class="btn btn-pri" data-rn-act="download-script">${tr('Unduh Berkas')}</button>
+        </div>
       </div>
     </div>
   `;
   openPop(html);
 }
 
-function batalkanGantiNamaKonfirmasi() {
-  const previous = renamerState.undoStack.pop();
-  if (previous) {
-    renamerState.files = previous.files;
-    renamerState.rules = previous.rules;
+/**
+ * Dialog Riwayat Sesi & Undo Multi-Langkah (R3.3)
+ */
+function bukaDialogUndo() {
+  if (renamerState.undoStack.length === 0) return;
+  const riwayat = renamerState.undoStack
+    .map((snap, idx) => ({ snap, idx }))
+    .reverse();
+
+  const html = `
+    <div class="rn-modal-box" style="max-width:520px">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <h3 class="rn-modal-title">${tr('Riwayat Sesi & Undo')}</h3>
+        <button class="btn btn-sec" data-pop-close style="height:28px;padding:0 8px;font-size:11px">✕</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--muted);margin:0">
+        ${tr('Pilih titik sesi di bawah ini untuk memulihkan nama berkas & aturan sebelumnya.')}
+      </p>
+      <div class="rn-undo-list">
+        ${riwayat.map(({ snap, idx }, pos) => {
+          const jam = new Date(snap.timestamp || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          return `
+            <div class="rn-undo-row">
+              <div>
+                <div class="rn-undo-title">${tr('Sesi')} #${idx + 1}${pos === 0 ? ` · <span>${tr('Terbaru')}</span>` : ''}</div>
+                <div class="rn-undo-meta">${jam} · ${snap.files.length} ${tr('berkas')}${snap.changedCount ? ` · ${snap.changedCount} ${tr('diubah')}` : ''}</div>
+              </div>
+              <button type="button" class="btn btn-sec rn-btn-sm" data-rn-undo-idx="${idx}">${tr('Pulihkan')}</button>
+            </div>
+          `;
+        }).join('')}
+      </div>
+      <div class="rn-actions-top" style="justify-content:flex-end;margin-top:6px">
+        <button class="btn btn-sec" data-pop-close>${tr('Tutup')}</button>
+        <button class="btn btn-pri" id="rn-undo-confirm">${tr('Undo Langkah Terakhir')}</button>
+      </div>
+    </div>
+  `;
+  openPop(html);
+}
+
+function pulihkanUndoKeIndeks(idx) {
+  if (idx < 0 || idx >= renamerState.undoStack.length) return;
+  const target = renamerState.undoStack[idx];
+  renamerState.undoStack = renamerState.undoStack.slice(0, idx);
+  if (target) {
+    renamerState.files = target.files;
+    renamerState.rules = target.rules;
+    if (typeof target.folderPattern === 'string') renamerState.folderPattern = target.folderPattern;
     closeAll();
     toast(tr('Perubahan nama berhasil dibatalkan (Undo)!'));
     renderRenamerScreen();
   }
+}
+
+function batalkanGantiNamaKonfirmasi() {
+  pulihkanUndoKeIndeks(renamerState.undoStack.length - 1);
 }
 
 /**
@@ -903,10 +1013,7 @@ export const renamerModule = {
     });
     registerViews({
       renamer: () => {
-        const pipelineRes = runPipeline(renamerState.files, renamerState.rules, {
-          collisionStrategy: renamerState.collisionStrategy,
-          groups: renamerState.groups || {},
-        });
+        const pipelineRes = jalankanPipeline();
         return renamerView(bangunViewState(pipelineRes), pipelineRes);
       },
     });
@@ -986,6 +1093,26 @@ export const renamerModule = {
         if (act === 'undo') return bukaDialogUndo();
         if (act === 'export-zip') return unduhArsipZip();
         if (act === 'apply-rename') return terapkanGantiNama();
+        if (act === 'export-script') return bukaDialogEksporSkrip(renamerState.scriptFormat || 'sh');
+        if (act === 'copy-script') {
+          const pre = document.getElementById('rn-script-preview');
+          const teks = pre ? pre.textContent : '';
+          if (teks && navigator?.clipboard?.writeText) {
+            navigator.clipboard.writeText(teks).then(() => toast(tr('Skrip disalin ke papan klip'))).catch(() => toast(tr('Gagal menyalin')));
+          }
+          return;
+        }
+        if (act === 'download-script') {
+          const res = buatSkripRename(jalankanPipeline().items, renamerState.scriptFormat || 'sh');
+          unduh(res.namaBerkas, new Blob([res.konten], { type: res.mime }), res.mime);
+          toast(tr('Berkas skrip berhasil diunduh!'));
+          return;
+        }
+        if (act === 'load-more') {
+          renamerState.visibleLimit = (renamerState.visibleLimit || 120) + 120;
+          updateLivePreviewOnly();
+          return;
+        }
         if (act === 'clear-rules') {
           renamerState.rules = [];
           renamerState.collapsedRules = {};
@@ -1206,9 +1333,54 @@ export const renamerModule = {
         return;
       }
 
-      // Konfirmasi Undo
+      // Konfirmasi Undo & Undo Multi-Langkah ke indeks tertentu
       if (e.target && e.target.id === 'rn-undo-confirm') {
         return batalkanGantiNamaKonfirmasi();
+      }
+      const undoIdxBtn = e.target.closest('[data-rn-undo-idx]');
+      if (undoIdxBtn) {
+        const idx = parseInt(undoIdxBtn.dataset.rnUndoIdx, 10);
+        if (!isNaN(idx)) pulihkanUndoKeIndeks(idx);
+        return;
+      }
+
+      // Ganti tab format di Dialog Ekspor Skrip
+      const scriptFmtBtn = e.target.closest('[data-rn-script-fmt]');
+      if (scriptFmtBtn) {
+        bukaDialogEksporSkrip(scriptFmtBtn.dataset.rnScriptFmt || 'sh');
+        return;
+      }
+
+      // Preset Auto-Organize Subfolder 1-ketuk
+      const folderPresetBtn = e.target.closest('[data-rn-folder-preset]');
+      if (folderPresetBtn) {
+        renamerState.folderPattern = folderPresetBtn.dataset.rnFolderPreset || '';
+        const fIn = document.getElementById('rn-folder-pattern');
+        if (fIn) fIn.value = renamerState.folderPattern;
+        if (renamerState.folderPattern && renamerState.previewMode !== 'tree') {
+          // Biarkan mode saat ini, tapi chip folder langsung tampil live
+        }
+        renderRenamerScreen();
+        return;
+      }
+
+      // Ganti Mode Pratinjau (Daftar Diff ↔ Pohon Folder)
+      const pModeBtn = e.target.closest('[data-rn-pmode]');
+      if (pModeBtn) {
+        renamerState.previewMode = pModeBtn.dataset.rnPmode === 'tree' ? 'tree' : 'list';
+        renderRenamerScreen();
+        return;
+      }
+
+      // Perbaikan Konflik 1-Ketuk dari Panel Inspeksi Konflik
+      const fixConflictBtn = e.target.closest('[data-rn-fix-conflict]');
+      if (fixConflictBtn) {
+        renamerState.collisionStrategy = fixConflictBtn.dataset.rnFixConflict || 'auto-number-parens';
+        const sel = document.getElementById('rn-collision-select');
+        if (sel) sel.value = renamerState.collisionStrategy;
+        updateLivePreviewOnly();
+        toast(tr('Strategi penyelesaian konflik diterapkan'));
+        return;
       }
 
       // Konfirmasi Simpan Preset
@@ -1393,15 +1565,23 @@ export const renamerModule = {
           } else {
             rule.params[paramName] = inp.value;
           }
-          updateLivePreviewOnly();
+          jadwalkanUpdateLive();
         }
+        return;
+      }
+
+      // Input pola Auto-Organize Subfolder
+      if (e.target && e.target.id === 'rn-folder-pattern') {
+        renamerState.folderPattern = e.target.value;
+        jadwalkanUpdateLive();
         return;
       }
 
       // Filter pencarian Live Preview
       if (e.target && e.target.id === 'rn-search-preview') {
         renamerState.searchQuery = e.target.value;
-        updateLivePreviewOnly();
+        renamerState.visibleLimit = 120;
+        jadwalkanUpdateLive();
         return;
       }
     });
