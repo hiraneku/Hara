@@ -6252,6 +6252,175 @@ button.bh-jam:active { transform: scale(.97); }
   justify-content: center;
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   FASE A — RUANG FOKUS IMERSIF (TOP 3 FOKUS × STANDBY × POMODORO × AMBIENCE)
+   ═══════════════════════════════════════════════════════════════════════════ */
+.bh-f3-act.play {
+  color: var(--bh-aksen, #9ec5ff);
+  background: rgba(var(--bh-aksen-rgb, 158, 197, 255), .14);
+}
+.bh-f3-act.play:hover {
+  background: rgba(var(--bh-aksen-rgb, 158, 197, 255), .26);
+}
+.bh-sb-bg.bh-sb-focus-mode .bh-sb-hm {
+  font-size: clamp(54px, 14vw, 94px);
+}
+.bh-sb-bg.bh-sb-focus-mode .bh-sb-analog-svg {
+  width: clamp(118px, 28vw, 168px);
+  height: clamp(118px, 28vw, 168px);
+}
+.bh-sb-bg.bh-sb-focus-mode .bh-sb-ftile {
+  min-width: clamp(64px, 17vw, 102px);
+  height: clamp(72px, 18vw, 112px);
+  font-size: clamp(36px, 9.5vw, 62px);
+}
+.bh-sb-ftarget {
+  width: min(92vw, 440px);
+  margin: 14px auto 0;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: rgba(14, 18, 28, .62);
+  border: 1px solid rgba(255, 255, 255, .18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 18px 40px -14px rgba(0, 0, 0, .6);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+.bh-sb-ftarget.is-done {
+  border-color: rgba(114, 212, 166, .48);
+  background: rgba(14, 28, 24, .66);
+}
+.bh-sb-ft-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.bh-sb-ft-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--bh-aksen, #9ec5ff);
+}
+.bh-sb-ft-badge .bh-sb-ico {
+  width: 14px;
+  height: 14px;
+}
+.bh-sb-ft-presets {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.bh-sb-fpbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(255, 255, 255, .07);
+  color: rgba(255, 255, 255, .86);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bh-sb-fpbtn:hover {
+  background: rgba(255, 255, 255, .16);
+}
+.bh-sb-fpbtn .bh-sb-ico {
+  width: 12px;
+  height: 12px;
+}
+.bh-sb-ft-txt {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #f8fafc;
+}
+.bh-sb-ftarget.is-done .bh-sb-ft-txt {
+  text-decoration: line-through;
+  opacity: .72;
+}
+.bh-sb-ft-pbar {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .14);
+  overflow: hidden;
+}
+.bh-sb-ft-pbar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--bh-aksen, #9ec5ff), #ffffff);
+  transition: width .4s ease;
+}
+.bh-sb-ft-acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bh-sb-ft-done,
+.bh-sb-ft-swap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .18);
+}
+.bh-sb-ft-done {
+  flex: 1;
+  background: rgba(var(--bh-aksen-rgb, 158, 197, 255), .22);
+  color: #fff;
+}
+.bh-sb-ft-done.on {
+  background: rgba(88, 196, 146, .34);
+  border-color: rgba(114, 212, 166, .56);
+}
+.bh-sb-ft-swap {
+  background: rgba(255, 255, 255, .08);
+  color: rgba(255, 255, 255, .9);
+}
+.bh-sb-ft-done .bh-sb-ico,
+.bh-sb-ft-swap .bh-sb-ico {
+  width: 15px;
+  height: 15px;
+}
+.bh-sb-amb-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bh-sb-achip {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(255, 255, 255, .05);
+  color: rgba(255, 255, 255, .82);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.bh-sb-achip.on {
+  background: rgba(var(--bh-aksen-rgb, 158, 197, 255), .28);
+  border-color: rgba(var(--bh-aksen-rgb, 158, 197, 255), .62);
+  color: #fff;
+}
+
 
 
 

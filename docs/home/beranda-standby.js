@@ -6,16 +6,18 @@
  * - Mode Redup Malam (AMOLED Dim), auto-hide top bar, Wake Lock API opsional, & Android Back
  */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214152934';
-import { esc } from '../core/dom.js?v=20261214152934';
-import { ambilTemaBeranda, warnaAksenAktif, hexKeRgbTriplet, muatUrlMediaBeranda } from './beranda-tema.js?v=20261214152934';
-import { ambilRingkasanCuaca } from './beranda-cuaca.js?v=20261214152934';
-import { ambilStatusFokus, toggleMulaiFokus } from './beranda-bento.js?v=20261214152934';
-import { ambienceKeadaan, toggleAmbienceJenis } from '../notes/ambience.js?v=20261214152934';
-import * as M from '../musik/mesin.js?v=20261214152934';
-import * as S from '../musik/simpan.js?v=20261214152934';
-import { laguTerakhir } from '../musik/logika.js?v=20261214152934';
-import { togglePutarMusik, prevLaguMusik, nextLaguMusik } from '../musik/index.js?v=20261214152934';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214155602';
+import { esc } from '../core/dom.js?v=20261214155602';
+import { toast } from '../core/toast.js?v=20261214155602';
+import { ambilTemaBeranda, warnaAksenAktif, hexKeRgbTriplet, muatUrlMediaBeranda } from './beranda-tema.js?v=20261214155602';
+import { ambilRingkasanCuaca } from './beranda-cuaca.js?v=20261214155602';
+import { ambilStatusFokus, toggleMulaiFokus, aturPresetFokus, resetFokus, toggleModeFokus } from './beranda-bento.js?v=20261214155602';
+import { ambilSlotFokus, toggleSlotFokus, segarkanFokusDOM } from './beranda-fokus.js?v=20261214155602';
+import { ambienceKeadaan, toggleAmbienceJenis } from '../notes/ambience.js?v=20261214155602';
+import * as M from '../musik/mesin.js?v=20261214155602';
+import * as S from '../musik/simpan.js?v=20261214155602';
+import { laguTerakhir } from '../musik/logika.js?v=20261214155602';
+import { togglePutarMusik, prevLaguMusik, nextLaguMusik } from '../musik/index.js?v=20261214155602';
 
 const KUNCI_STANDBY = 'hara.beranda.standby.v1';
 const WALLPAPER_BAWAAN = 'home/aset/wallpaper-hero.jpg';
@@ -66,7 +68,17 @@ const ICO = {
   flame: '<path d="M12 3c2 3.2 5 5.6 5 9.5a5 5 0 0 1-10 0c0-2 .9-3.8 2-5 .3 1.4 1.3 2.2 2.2 2.2C10.5 7.6 11 5.2 12 3z"/>',
   wave: '<path d="M3 12h2l2-5 3 10 3-8 2 3h6"/>',
   font: '<path d="M4 20h16M7 16l5-12 5 12M9 12h6"/>',
+  check: '<path d="M5 13l4 4L19 7"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+  swap: '<path d="M7 16V4m0 0L3 8m4-4 4 4M17 8v12m0 0 4-4m-4 4-4-4"/>',
 };
+const SUARA_AMBIENCE_CEPAT = Object.freeze([
+  { id: 'hujan', label: 'Hujan' },
+  { id: 'kafe', label: 'Kafe' },
+  { id: 'api', label: 'Api' },
+  { id: 'malam', label: 'Malam' },
+]);
 const svg = k => `<svg class="bh-sb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k] || ''}</svg>`;
 
 function muatPref() {
@@ -152,7 +164,11 @@ export function tutupStandBy() {
   }
 }
 
-export function bukaStandBy({ quoteFallback = '' } = {}) {
+export function bukaRuangFokus(fokusIdx = 0, opsi = {}) {
+  return bukaStandBy({ ...opsi, fokusIdx, autoMulai: opsi.autoMulai !== false });
+}
+
+export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = false, onFokusBerubah = null } = {}) {
   tutupStandBy();
 
   const pref = muatPref();
@@ -164,12 +180,26 @@ export function bukaStandBy({ quoteFallback = '' } = {}) {
   const cuaca = ambilRingkasanCuaca();
   const mantra = String(tema.hero?.quoteKustom || '').trim() || quoteFallback;
 
+  let idxFokusAktif = Number.isInteger(fokusIdx) && fokusIdx >= 0 && fokusIdx <= 2 ? fokusIdx : -1;
+  const ambilItemAktif = () => {
+    if (idxFokusAktif < 0) return null;
+    const slot = ambilSlotFokus();
+    return slot[idxFokusAktif] ? { idx: idxFokusAktif, item: slot[idxFokusAktif], slot } : null;
+  };
+  let infoFokus = ambilItemAktif();
+  if (idxFokusAktif >= 0 && !infoFokus) idxFokusAktif = -1;
+
+  const modeRuangFokus = idxFokusAktif >= 0;
+  if (modeRuangFokus && autoMulai && !ambilStatusFokus().berjalan) {
+    toggleMulaiFokus();
+  }
+
   const bg = document.createElement('div');
   bg.id = 'bh-standby-bg';
-  bg.className = `bh-sb-bg bh-sb-${pref.gaya}${pref.dim ? ' bh-sb-dim' : ''}`;
+  bg.className = `bh-sb-bg bh-sb-${pref.gaya}${pref.dim ? ' bh-sb-dim' : ''}${modeRuangFokus ? ' bh-sb-focus-mode' : ''}`;
   bg.setAttribute('role', 'dialog');
   bg.setAttribute('aria-modal', 'true');
-  bg.setAttribute('aria-label', tr('Mode StandBy'));
+  bg.setAttribute('aria-label', modeRuangFokus ? tr('Ruang Fokus Imersif') : tr('Mode StandBy'));
   bg.setAttribute('style', `--bh-aksen:${aksen};--bh-aksen-rgb:${rgb}`);
   overlayEl = bg;
 
@@ -177,6 +207,43 @@ export function bukaStandBy({ quoteFallback = '' } = {}) {
   const musik = infoMusikSekarang();
   const fokus = ambilStatusFokus();
   const amb = ambienceKeadaan();
+  const persenTimer = Math.max(0, Math.min(100, Math.round((1 - (fokus.sisaMs / Math.max(1000, fokus.totalMs))) * 100)));
+
+  const renderPanelTargetFokus = () => {
+    const info = ambilItemAktif();
+    if (!info) return '';
+    const { idx, item, slot } = info;
+    const jumlahTerisi = slot.filter(Boolean).length;
+    const stF = ambilStatusFokus();
+    const pct = Math.max(0, Math.min(100, Math.round((1 - (stF.sisaMs / Math.max(1000, stF.totalMs))) * 100)));
+    const stAmb = ambienceKeadaan();
+    return `
+      <section class="bh-sb-ftarget${item.selesai ? ' is-done' : ''}" id="bh-sb-ftarget" aria-label="${esc(tr('Target Fokus Aktif'))}">
+        <div class="bh-sb-ft-head">
+          <span class="bh-sb-ft-badge">${svg('target')}<span>${esc(tr('Fokus #{n}').replace('{n}', String(idx + 1)))}</span></span>
+          <div class="bh-sb-ft-presets" role="group" aria-label="${esc(tr('Durasi fokus'))}">
+            ${[15, 25, 45].map(m => `<button type="button" class="bh-sb-fpbtn" data-sb="fok-preset" data-menit="${m}">${m}m</button>`).join('')}
+            <button type="button" class="bh-sb-fpbtn" data-sb="fok-mode" title="${esc(tr('Tukar Fokus / Istirahat'))}">${esc(stF.mode === 'istirahat' ? tr('Istirahat') : tr('Fokus'))}</button>
+            <button type="button" class="bh-sb-fpbtn" data-sb="fok-reset" aria-label="${esc(tr('Ulang timer'))}">${svg('reset')}</button>
+          </div>
+        </div>
+        <h2 class="bh-sb-ft-txt" id="bh-sb-ft-txt">${esc(item.teks)}</h2>
+        <div class="bh-sb-ft-pbar" aria-hidden="true"><i id="bh-sb-ft-prog" style="width:${pct}%"></i></div>
+        <div class="bh-sb-ft-acts">
+          <button type="button" class="bh-sb-ft-done${item.selesai ? ' on' : ''}" data-sb="fok-tuntas" id="bh-sb-ft-done">
+            ${svg('check')}<span>${esc(item.selesai ? tr('Fokus Tuntas!') : tr('Tuntaskan Fokus'))}</span>
+          </button>
+          ${jumlahTerisi > 1 ? `<button type="button" class="bh-sb-ft-swap" data-sb="fok-ganti" title="${esc(tr('Pindah ke fokus lain'))}">${svg('swap')}<span>${esc(tr('Ganti'))}</span></button>` : ''}
+        </div>
+        <div class="bh-sb-amb-row" role="group" aria-label="${esc(tr('Suara latar'))}">
+          ${SUARA_AMBIENCE_CEPAT.map(s => {
+            const on = stAmb.status === 'putar' && stAmb.suara === s.id;
+            return `<button type="button" class="bh-sb-achip${on ? ' on' : ''}" data-sb="amb-pilih" data-suara="${s.id}">${esc(tr(s.label))}</button>`;
+          }).join('')}
+        </div>
+      </section>
+    `;
+  };
 
   bg.innerHTML = `
     <div class="bh-sb-wall" aria-hidden="true">
@@ -185,7 +252,7 @@ export function bukaStandBy({ quoteFallback = '' } = {}) {
     </div>
 
     <header class="bh-sb-top" id="bh-sb-top">
-      <div class="bh-sb-badge">${esc(tr('StandBy'))}</div>
+      <div class="bh-sb-badge">${esc(modeRuangFokus ? tr('Ruang Fokus') : tr('StandBy'))}</div>
       <div class="bh-sb-acts">
         <button type="button" class="bh-sb-btn" data-sb="gaya" title="${esc(tr('Ganti gaya jam'))}" aria-label="${esc(tr('Ganti gaya jam'))}">${svg('font')}<span data-sb-gaya-lbl>${esc(tr(LABEL_GAYA_STANDBY[pref.gaya] || 'Tipis'))}</span></button>
         <button type="button" class="bh-sb-btn${pref.dim ? ' on' : ''}" data-sb="dim" title="${esc(tr('Mode redup malam'))}" aria-label="${esc(tr('Mode redup malam'))}">${svg('moon')}</button>
@@ -206,7 +273,8 @@ export function bukaStandBy({ quoteFallback = '' } = {}) {
         <span class="bh-sb-hm" id="bh-sb-hm">${hm}</span><span class="bh-sb-det" id="bh-sb-det">${det}</span>
       </div>
       <div class="bh-sb-meta" id="bh-sb-meta">${esc(`${cuaca.suhu} · ${cuaca.label} · ${cuaca.namaKota}`)}</div>
-      ${mantra ? `<p class="bh-sb-mantra">${esc(mantra)}</p>` : ''}
+      <div id="bh-sb-ftarget-wadah">${renderPanelTargetFokus()}</div>
+      ${(!modeRuangFokus && mantra) ? `<p class="bh-sb-mantra">${esc(mantra)}</p>` : ''}
     </main>
 
     <footer class="bh-sb-dock">
@@ -235,6 +303,7 @@ export function bukaStandBy({ quoteFallback = '' } = {}) {
       </div>
     </footer>
   `;
+  void persenTimer;
 
   const resetIdle = () => {
     bg.classList.remove('bh-sb-idle');
@@ -273,6 +342,11 @@ export function bukaStandBy({ quoteFallback = '' } = {}) {
     const fm = bg.querySelector('#bh-sb-fok-mode');
     const fmTeks = f.mode === 'istirahat' ? tr('Istirahat') : tr('Fokus');
     if (fm && fm.textContent !== fmTeks) fm.textContent = fmTeks;
+    const ftProg = bg.querySelector('#bh-sb-ft-prog');
+    if (ftProg) {
+      const pct = Math.max(0, Math.min(100, Math.round((1 - (f.sisaMs / Math.max(1000, f.totalMs))) * 100)));
+      ftProg.style.width = `${pct}%`;
+    }
     const fp = bg.querySelector('#bh-sb-fok-play');
     if (fp) {
       const inginIkon = f.berjalan ? 'pause' : 'play';
@@ -285,6 +359,9 @@ export function bukaStandBy({ quoteFallback = '' } = {}) {
     const ambSt = ambienceKeadaan();
     const ambBtn = bg.querySelector('#bh-sb-amb');
     if (ambBtn) ambBtn.classList.toggle('on', ambSt.status === 'putar');
+    for (const chip of bg.querySelectorAll('[data-sb="amb-pilih"]')) {
+      chip.classList.toggle('on', ambSt.status === 'putar' && ambSt.suara === chip.dataset.suara);
+    }
 
     const m = infoMusikSekarang();
     if (m) {
@@ -331,6 +408,61 @@ export function bukaStandBy({ quoteFallback = '' } = {}) {
     if (cmd === 'mus-prev') { prevLaguMusik(); setTimeout(perbaruiInPlace, 80); return; }
     if (cmd === 'mus-next') { nextLaguMusik(); setTimeout(perbaruiInPlace, 80); return; }
     if (cmd === 'fok-play') { toggleMulaiFokus(); perbaruiInPlace(); return; }
+    if (cmd === 'fok-preset') {
+      const m = Number(btn.dataset.menit);
+      if (m) {
+        aturPresetFokus(m);
+        const w = bg.querySelector('#bh-sb-ftarget-wadah');
+        if (w) w.innerHTML = renderPanelTargetFokus();
+        perbaruiInPlace();
+      }
+      return;
+    }
+    if (cmd === 'fok-mode') {
+      toggleModeFokus();
+      const w = bg.querySelector('#bh-sb-ftarget-wadah');
+      if (w) w.innerHTML = renderPanelTargetFokus();
+      perbaruiInPlace();
+      return;
+    }
+    if (cmd === 'fok-reset') {
+      resetFokus();
+      perbaruiInPlace();
+      return;
+    }
+    if (cmd === 'fok-tuntas') {
+      if (idxFokusAktif < 0) return;
+      const res = toggleSlotFokus(idxFokusAktif);
+      if (res) {
+        segarkanFokusDOM(null, { paksa: true });
+        if (res.item.selesai) {
+          toast(res.progres.tuntasSemua ? tr('Semua fokus hari ini tuntas!') : tr('Fokus ditandai selesai!'));
+        }
+        onFokusBerubah?.(res);
+        const w = bg.querySelector('#bh-sb-ftarget-wadah');
+        if (w) w.innerHTML = renderPanelTargetFokus();
+      }
+      return;
+    }
+    if (cmd === 'fok-ganti') {
+      const slot = ambilSlotFokus();
+      const isiIdx = [0, 1, 2].filter(i => !!slot[i]);
+      if (isiIdx.length > 1) {
+        const pos = isiIdx.indexOf(idxFokusAktif);
+        idxFokusAktif = isiIdx[(pos + 1) % isiIdx.length];
+        const w = bg.querySelector('#bh-sb-ftarget-wadah');
+        if (w) w.innerHTML = renderPanelTargetFokus();
+      }
+      return;
+    }
+    if (cmd === 'amb-pilih') {
+      const suara = btn.dataset.suara;
+      if (suara) {
+        await toggleAmbienceJenis(suara);
+        perbaruiInPlace();
+      }
+      return;
+    }
     if (cmd === 'amb-toggle') {
       await toggleAmbienceJenis(ambienceKeadaan().suara);
       perbaruiInPlace();

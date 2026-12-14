@@ -13,16 +13,16 @@
  *  - Prefiks CSS terisolasi `.bh-f3-*` / `data-f3` (bebas bentrok, ringan 60fps).
  */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214152934';
-import { esc } from '../core/dom.js?v=20261214152934';
-import { cur } from '../core/router.js?v=20261214152934';
-import { toast } from '../core/toast.js?v=20261214152934';
-import { state, save } from '../core/store.js?v=20261214152934';
-import { terlihat } from '../notes/kunci.js?v=20261214152934';
-import { plainText } from '../notes/note-model.js?v=20261214152934';
-import { tenggatBlok } from '../notes/pengingat.js?v=20261214152934';
-import { openNote } from '../notes/model.js?v=20261214152934';
-import { bukaAsistenDenganPesan } from '../asisten/layar.js?v=20261214152934';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214155602';
+import { esc } from '../core/dom.js?v=20261214155602';
+import { cur } from '../core/router.js?v=20261214155602';
+import { toast } from '../core/toast.js?v=20261214155602';
+import { state, save } from '../core/store.js?v=20261214155602';
+import { terlihat } from '../notes/kunci.js?v=20261214155602';
+import { plainText } from '../notes/note-model.js?v=20261214155602';
+import { tenggatBlok } from '../notes/pengingat.js?v=20261214155602';
+import { openNote } from '../notes/model.js?v=20261214155602';
+import { bukaAsistenDenganPesan } from '../asisten/layar.js?v=20261214155602';
 
 const KUNCI_TOP3 = 'hara.beranda.top3.v1';
 const MAKS_SLOT = 3;
@@ -39,6 +39,7 @@ const ICO = {
   note: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
   spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
   inbox: '<path d="M4 13V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8"/><path d="M4 13h4l2 3h4l2-3h4v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>',
+  play: '<path d="M7 5v14l12-7z" fill="currentColor" stroke="none"/>',
 };
 const svg = (k, cls = 'bh-f3-ico') =>
   `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k] || ''}</svg>`;
@@ -452,6 +453,7 @@ function renderBarisSlot(i, item) {
       ${tags.length ? `<div class="bh-f3-tags">${tags.join('')}</div>` : ''}
     </div>
     <div class="bh-f3-row-acts">
+      ${!item.selesai ? `<button type="button" class="bh-f3-act play" data-f3="fokus-imersif" data-idx="${i}" title="${esc(tr('Masuk Ruang Fokus Imersif'))}" aria-label="${esc(tr('Masuk Ruang Fokus Imersif'))}">${svg('play')}</button>` : ''}
       <button type="button" class="bh-f3-act" data-f3="edit" data-idx="${i}" aria-label="${esc(tr('Ubah fokus'))}">${svg('edit')}</button>
       <button type="button" class="bh-f3-act" data-f3="hapus" data-idx="${i}" aria-label="${esc(tr('Hapus fokus'))}">${svg('x')}</button>
     </div>
@@ -560,7 +562,7 @@ export function segarkanFokusDOM(tema, opsi = {}) {
 
 let terpasangFokus = false;
 
-export function pasangFokusBeranda({ onBerandaBerubah } = {}) {
+export function pasangFokusBeranda({ onBerandaBerubah, onBukaRuangFokus } = {}) {
   if (terpasangFokus) return;
   terpasangFokus = true;
 
@@ -568,6 +570,20 @@ export function pasangFokusBeranda({ onBerandaBerubah } = {}) {
     const tombol = e.target.closest?.('[data-f3]');
     if (!tombol || cur !== 'home') return;
     const aksi = tombol.dataset.f3;
+
+    if (aksi === 'fokus-imersif') {
+      const idx = Number(tombol.dataset.idx);
+      if (Number.isInteger(idx) && idx >= 0 && idx < MAKS_SLOT) {
+        if (typeof onBukaRuangFokus === 'function') {
+          onBukaRuangFokus(idx);
+        } else {
+          import('./beranda-standby.js?v=20261214155602')
+            .then(m => m.bukaRuangFokus?.(idx, { onFokusBerubah: () => onBerandaBerubah?.() }))
+            .catch(() => {});
+        }
+      }
+      return;
+    }
 
     if (aksi === 'edit') {
       const idx = Number(tombol.dataset.idx);

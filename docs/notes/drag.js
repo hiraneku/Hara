@@ -6,9 +6,9 @@
    seleksi teks. Gelombang 5 menambahkan garis indikator jatuh (.drag-line),
    auto-scroll di tepi layar untuk catatan panjang, dan haptik ringan. */
 
-import { renumber } from './editor/blocks.js?v=20261214152934';
-import { saveSoon } from './editor/cleanup.js?v=20261214152934';
-import { bacaGulir, aturGulir } from '../core/scroll.js?v=20261214152934';
+import { renumber } from './editor/blocks.js?v=20261214155602';
+import { saveSoon } from './editor/cleanup.js?v=20261214155602';
+import { bacaGulir, aturGulir } from '../core/scroll.js?v=20261214155602';
 
 let aktif = null;
 let garisJatuh = null;
