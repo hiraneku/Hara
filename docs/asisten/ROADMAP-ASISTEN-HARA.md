@@ -134,7 +134,10 @@ Dokumen ini menjadi panduan arsitektur dan implementasi modul **Asisten Karakter
 - [x] **Optimasi AI Native v3** (`android/app/src/main/cpp/hara_llama_jni.cpp`, `LocalLlmPlugin.java`, `docs/asisten/mesin-layar.js`, `docs/asisten/layar.js`):
   - Sampler `min_p(0.05f)` + stop-sequence delimiter guard (`<|im_end|>`, `<|im_start|>`, `<|endoftext|>`), exact-prefix `\n` pada seluruh giliran assistant untuk 100% KV-cache reuse arsitektur hybrid Qwen3.5 Gated DeltaNet, batch streaming WebView ~35 ms / 24 karakter (token pertama 0 ms), dan `requestAnimationFrame` DOM throttling.
 
-### Prioritas 3 — Perkakas Tuning & Integrasi Lanjut
-- [ ] **6.9 Inspektor Prompt Penuh & *Consistency Test Bench***: Pratinjau prompt aktual + rincian token + tes cepat gaya bicara, pemicu lore, & batas larangan di Studio Pro.
-- [ ] **6.10 Simpan Balasan AI → Catatan**: Tombol 1-ketuk menyimpan balasan AI ke catatan baru atau menempelkan ke catatan yang sedang dibahas.
+### Prioritas 3 — Perkakas Tuning & Integrasi Lanjut ✅
+- [x] **6.9 Inspektor Prompt Penuh & *Consistency Test Bench*** (`docs/asisten/inspektor.js`, `docs/asisten/karakter-layar.js`, `docs/styles/asisten.css`):
+  - Pratinjau payload prompt aktual persis seperti yang dikirim ke LLM lokal + rincian token per lapisan (Persona, Memori, Lorebook, Author's Note, Riwayat) + daftar Lorebook terpicu.
+  - *Consistency Test Bench* di tab *Anchor & Prompt* Studio Pro: uji otomatis skor 0–100 untuk kelengkapan/efisiensi persona, placeholder `{user}`, pemicu Lorebook multi-turn, kepatuhan larangan (*Never Say*), & fitur karakter hidup.
+- [x] **6.10 Simpan Balasan AI → Catatan** (`docs/asisten/simpan-catatan.js`, `docs/asisten/layar.js`):
+  - Tombol 1-ketuk di setiap balasan AI untuk menyimpan sebagai **Catatan Baru** (tag `#asisten`) atau **Tempel ke Catatan yang Dibahas / Dipilih**, lengkap dengan konversi otomatis Markdown → blok asli Catatan Hara (`heading`, `bullet`, `ordered-list`, `todo`, `quote`, `code`, `divider`, `paragraph`) serta proteksi catatan terkunci & Sampah.
 

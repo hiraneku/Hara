@@ -4,20 +4,20 @@
    Berkasnya sendiri masuk IndexedDB. Ini menjaga catatan tetap ringan dan
    membuat autosave ke localStorage tidak pernah kepenuhan. */
 
-import { docEl, sel, ensureCaret, caretEnd } from './caret.js?v=20261214125223';
-import { refresh } from './cleanup.js?v=20261214125223';
-import { pastikanKolomAkhir } from './blocks.js?v=20261214125223';
+import { docEl, sel, ensureCaret, caretEnd } from './caret.js?v=20261214131035';
+import { refresh } from './cleanup.js?v=20261214131035';
+import { pastikanKolomAkhir } from './blocks.js?v=20261214131035';
 import { simpanBlob, urlUntuk, hapusBlob, semuaId, usiaBlob, prunUsiaBlob }
-  from '../../core/blobs.js?v=20261214125223';
-import { state } from '../../core/store.js?v=20261214125223';
-import { cur } from '../../core/router.js?v=20261214125223';
-import { toast } from '../../core/toast.js?v=20261214125223';
-import { t as tr } from '../../core/i18n.js?v=20261214125223';
-import { rencanaKecil } from '../mutu-gambar.js?v=20261214125223';
-import { idBlobDariGoresan } from './goresan.js?v=20261214125223';
-import { kunciAnotasi } from '../pdf/anotasi.js?v=20261214125223';
-import { kunciSusunan } from '../pdf/susunan.js?v=20261214125223';
-import { kunciOcr } from '../ocr/ocr-teks.js?v=20261214125223';
+  from '../../core/blobs.js?v=20261214131035';
+import { state } from '../../core/store.js?v=20261214131035';
+import { cur } from '../../core/router.js?v=20261214131035';
+import { toast } from '../../core/toast.js?v=20261214131035';
+import { t as tr } from '../../core/i18n.js?v=20261214131035';
+import { rencanaKecil } from '../mutu-gambar.js?v=20261214131035';
+import { idBlobDariGoresan } from './goresan.js?v=20261214131035';
+import { kunciAnotasi } from '../pdf/anotasi.js?v=20261214131035';
+import { kunciSusunan } from '../pdf/susunan.js?v=20261214131035';
+import { kunciOcr } from '../ocr/ocr-teks.js?v=20261214131035';
 
 /* Id blob dengan pola waktu+acak+urut (sama seperti id blok/catatan) —
    id model lama (`Date.now() % 100000` + counter sesi) bisa terbit lagi

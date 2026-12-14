@@ -7,17 +7,17 @@
    menghapus permanen atau lewat 30 hari (disapu otomatis saat aplikasi
    dibuka). Pola ini sesuai DESIGN.md §3.9 & NOTES.md ("tempat sampah
    30 hari") — tanpa dialog konfirmasi untuk aksi yang bisa diurungkan. */
-import { state, save, DEFAULT_NOTES } from '../core/store.js?v=20261214125223';
-import { makeNote, touch, duplicateBlock } from './note-model.js?v=20261214125223';
-import { toast } from '../core/toast.js?v=20261214125223';
-import { go } from '../core/router.js?v=20261214125223';
-import { saveSoon } from './editor/cleanup.js?v=20261214125223';
-import { flush, reset as resetAutosave } from '../core/autosave.js?v=20261214125223';
-import { hapusDrafMilik } from '../core/recovery.js?v=20261214125223';
-import { bersihkanBlobYatim } from './editor/image.js?v=20261214125223';
-import { terkunciAktif, lepasKunci } from './kunci.js?v=20261214125223';
-import { tagUntukTampil } from './tags.js?v=20261214125223';
-import { t as tr } from '../core/i18n.js?v=20261214125223';
+import { state, save, DEFAULT_NOTES } from '../core/store.js?v=20261214131035';
+import { makeNote, touch, duplicateBlock } from './note-model.js?v=20261214131035';
+import { toast } from '../core/toast.js?v=20261214131035';
+import { go } from '../core/router.js?v=20261214131035';
+import { saveSoon } from './editor/cleanup.js?v=20261214131035';
+import { flush, reset as resetAutosave } from '../core/autosave.js?v=20261214131035';
+import { hapusDrafMilik } from '../core/recovery.js?v=20261214131035';
+import { bersihkanBlobYatim } from './editor/image.js?v=20261214131035';
+import { terkunciAktif, lepasKunci } from './kunci.js?v=20261214131035';
+import { tagUntukTampil } from './tags.js?v=20261214131035';
+import { t as tr } from '../core/i18n.js?v=20261214131035';
 
 export const findNote = id => state.notes.find(n => n.id === id);
 export const current  = () => findNote(state.openId);

@@ -6,42 +6,45 @@
    - Progressive disclosure: Character Studio Pro (Fase 2) & Lab Latihan/Memori (Fase 3)
      tersedia secara opsional tanpa memenuhi layar chat utama. */
 
-import { esc } from '../core/dom.js?v=20261214125223';
-import { t as tr } from '../core/i18n.js?v=20261214125223';
-import { go } from '../core/router.js?v=20261214125223';
-import { toast } from '../core/toast.js?v=20261214125223';
-import { openNote } from '../notes/model.js?v=20261214125223';
-import * as A from '../musik/aksi.js?v=20261214125223';
+import { esc } from '../core/dom.js?v=20261214131035';
+import { t as tr } from '../core/i18n.js?v=20261214131035';
+import { go } from '../core/router.js?v=20261214131035';
+import { toast } from '../core/toast.js?v=20261214131035';
+import { openNote } from '../notes/model.js?v=20261214131035';
+import * as A from '../musik/aksi.js?v=20261214131035';
 import {
   sesiAktif, daftarSesi, buatSesiBaru, pilihSesi, pilihSesiUntukKarakter, hapusSesi,
   tambahPesan, perbaruiPesan, cariRiwayatSesi,
   tambahVarianPesan, pilihVarianPesan, lanjutkanIsiPesan,
   editPesanDanPotongSetelah, hapusPesan, ubahPengaturanSesi,
   ambilPrefAsisten, ubahPrefAsisten,
-} from './simpan.js?v=20261214125223';
+} from './simpan.js?v=20261214131035';
 import {
   karakterAktif, karakterById, daftarKarakter, pilihKarakter, simpanKarakter,
-} from './karakter.js?v=20261214125223';
-import { htmlAvatarKarakter } from './karakter-layar.js?v=20261214125223';
-import { kumpulkanLivingContext, teksCatatan } from './rag-lokal.js?v=20261214125223';
+} from './karakter.js?v=20261214131035';
+import { htmlAvatarKarakter } from './karakter-layar.js?v=20261214131035';
+import { kumpulkanLivingContext, teksCatatan } from './rag-lokal.js?v=20261214131035';
 import {
   buatSapaanKonteks, saranCepatKontekstual,
-} from './otak-instan.js?v=20261214125223';
-import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261214125223';
-import { statusMesinLlm, bersihkanKvCacheLokal } from './mesin-llm.js?v=20261214125223';
-import { jalankanTool } from './tools.js?v=20261214125223';
-import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261214125223';
+} from './otak-instan.js?v=20261214131035';
+import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261214131035';
+import { statusMesinLlm, bersihkanKvCacheLokal } from './mesin-llm.js?v=20261214131035';
+import { jalankanTool } from './tools.js?v=20261214131035';
+import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261214131035';
 import {
   simpanRingkasanSesi, daftarProfilUser, KATEGORI_MEMORI,
   ekstrakKandidatMemoriDariSesi, terapkanKandidatMemori,
-} from './memori.js?v=20261214125223';
-import { ambilSetelanWeb, simpanSetelanWeb } from './cari-web.js?v=20261214125223';
-import { tentukanEkspresiKarakter, htmlBadgeEkspresi } from './ekspresi.js?v=20261214125223';
+} from './memori.js?v=20261214131035';
+import { ambilSetelanWeb, simpanSetelanWeb } from './cari-web.js?v=20261214131035';
+import { tentukanEkspresiKarakter, htmlBadgeEkspresi } from './ekspresi.js?v=20261214131035';
 import {
   ambilSetelanSuara, simpanSetelanSuara, bacakanTeks, hentikanBicara,
   idPesanDibaca, mulaiDikteSuara, hentikanDikteSuara, sedangDikteSuara,
-} from './suara.js?v=20261214125223';
-import { renderMarkdownAsisten } from './markdown.js?v=20261214125223';
+} from './suara.js?v=20261214131035';
+import { renderMarkdownAsisten } from './markdown.js?v=20261214131035';
+import {
+  simpanBalasanKeCatatan, saranJudulDariBalasan, daftarCatatanTujuan,
+} from './simpan-catatan.js?v=20261214131035';
 
 /* Kumpulan ikon SVG vektor tajam (1.8px stroke) untuk tampilan chat flagship */
 const ICO = Object.freeze({
@@ -66,6 +69,7 @@ const ICO = Object.freeze({
   tautan:  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
   ulang:   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>',
   lanjut:  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>',
+  catatan: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>',
 });
 
 let drawerTerbuka = false;
@@ -73,6 +77,7 @@ let setelanTerbuka = false;
 let pemilihKarTerbuka = false;
 let anModalTerbuka = false;
 let autoMemKandidat = null; /* { fakta: [...], episodik: {...} | null } */
+let simpanCatatanMsgId = '';
 let ajariMsgId = '';
 let editMsgId = '';
 let filterSesiKar = 'aktif'; /* 'aktif' | 'semua' */
@@ -97,6 +102,11 @@ export function bukaAsistenDenganCatatan(note) {
 }
 
 export function tutupOverlayAsisten() {
+  if (simpanCatatanMsgId) {
+    simpanCatatanMsgId = '';
+    segarLayarAsisten();
+    return true;
+  }
   if (autoMemKandidat) {
     autoMemKandidat = null;
     segarLayarAsisten();
@@ -268,6 +278,7 @@ function htmlPesan(msg, karakter, { isTerakhirAi = false, ekspresi = null } = {}
             <button type="button" class="as-tool-btn ${sedangDibaca ? 'aktif' : ''}" data-as="baca-tts" data-msg="${esc(msg.id)}" title="${esc(sedangDibaca ? tr('Hentikan suara') : tr('Bacakan balasan'))}" aria-label="${esc(sedangDibaca ? tr('Hentikan suara') : tr('Bacakan balasan'))}">${ICO.suara}</button>
             <button type="button" class="as-tool-btn ${sudahSuka ? 'aktif' : ''}" data-as="nilai-bagus" data-msg="${esc(msg.id)}" title="${esc(tr('Tandai jawaban bagus'))}" aria-label="${esc(tr('Tandai jawaban bagus'))}">${ICO.suka}</button>
             <button type="button" class="as-tool-btn ${sudahAjari ? 'aktif' : ''}" data-as="buka-ajari" data-msg="${esc(msg.id)}" title="${esc(tr('Perbaiki & Ajari'))}" aria-label="${esc(tr('Perbaiki & Ajari'))}">${ICO.ajari}<span>${esc(sudahAjari ? tr('Terlatih') : tr('Ajari'))}</span></button>
+            <button type="button" class="as-tool-btn" data-as="buka-simpan-catatan" data-msg="${esc(msg.id)}" title="${esc(tr('Simpan ke Catatan'))}" aria-label="${esc(tr('Simpan ke Catatan'))}">${ICO.catatan}</button>
             <button type="button" class="as-tool-btn" data-as="salin" data-msg="${esc(msg.id)}" title="${esc(tr('Salin balasan'))}" aria-label="${esc(tr('Salin balasan'))}">${ICO.salin}</button>
             <button type="button" class="as-tool-btn" data-as="hapus-pesan" data-msg="${esc(msg.id)}" title="${esc(tr('Hapus pesan'))}" aria-label="${esc(tr('Hapus pesan'))}">${ICO.hapus}</button>
           </div>
@@ -661,6 +672,58 @@ function htmlModalAutoMemory() {
   </div>`;
 }
 
+function htmlModalSimpanCatatan(sesi, karakter) {
+  if (!simpanCatatanMsgId) return '';
+  const msg = sesi.pesan.find(m => m.id === simpanCatatanMsgId);
+  if (!msg) return '';
+  const pertanyaan = cariPertanyaanSebelum(sesi, simpanCatatanMsgId);
+  const judulDefault = saranJudulDariBalasan(msg.teks, { pertanyaan, namaKarakter: karakter.nama });
+  const catatanList = daftarCatatanTujuan(12);
+  const targetDefault = catatanKonteksAktif?.id || (catatanList[0]?.id || '');
+
+  return `<div class="as-overlay" data-as="tutup-overlay">
+    <section class="as-sheet" id="as-save-note-modal" role="dialog" aria-label="${esc(tr('Simpan ke Catatan'))}">
+      <header class="as-drawer-hd">
+        <h3>${esc(tr('Simpan Balasan ke Catatan'))}</h3>
+        <button type="button" class="as-ico-btn" data-as="tutup-overlay" aria-label="${esc(tr('Tutup'))}">${ICO.tutup}</button>
+      </header>
+      <form class="as-form" id="as-form-simpan-catatan">
+        <p class="as-sheet-note">${esc(tr('Struktur judul, daftar, blok kode, dan kutipan otomatis dikonversi menjadi blok Catatan Hara.'))}</p>
+        ${catatanKonteksAktif ? `
+          <button type="button" class="as-opt-card" data-as="tempel-catatan-konteks" data-msg="${esc(msg.id)}">
+            <span class="as-opt-ico">${ICO.catatan}</span>
+            <span class="as-opt-txt">
+              <strong>${esc(tr('Tempel ke Catatan yang Dibahas'))}</strong>
+              <small>${esc(catatanKonteksAktif.judul)}</small>
+            </span>
+            <span class="as-opt-arrow">${ICO.panah}</span>
+          </button>
+        ` : ''}
+        <label class="as-field">
+          <span>${esc(tr('Judul catatan baru'))}</span>
+          <input type="text" name="judul" maxlength="90" value="${esc(judulDefault)}" placeholder="${esc(tr('Judul catatan…'))}">
+        </label>
+        ${catatanList.length ? `
+          <label class="as-field">
+            <span>${esc(tr('Atau tempel ke catatan yang ada'))}</span>
+            <select name="noteId" id="as-simpan-target">
+              ${catatanList.map(n => `<option value="${esc(n.id)}" ${n.id === targetDefault ? 'selected' : ''}>${esc(n.judul)}</option>`).join('')}
+            </select>
+          </label>
+        ` : ''}
+        <label class="as-toggle">
+          <input type="checkbox" name="bukaSetelah" checked>
+          <span>${esc(tr('Buka catatan setelah disimpan'))}</span>
+        </label>
+        <div class="as-sheet-foot">
+          ${catatanList.length ? `<button type="button" class="as-btn-batal" data-as="simpan-tempel-pilih">${esc(tr('Tempel ke Pilihan'))}</button>` : `<button type="button" class="as-btn-batal" data-as="tutup-overlay">${esc(tr('Batal'))}</button>`}
+          <button type="submit" class="as-btn-ok">${esc(tr('Simpan Catatan Baru'))}</button>
+        </div>
+      </form>
+    </section>
+  </div>`;
+}
+
 export function renderAsisten() {
   const sesi = sesiAktif();
   const pref = ambilPrefAsisten();
@@ -743,6 +806,7 @@ export function renderAsisten() {
     ${htmlModalAjari(sesi)}
     ${htmlModalAuthorsNoteSesi(sesi, karakter)}
     ${htmlModalAutoMemory()}
+    ${htmlModalSimpanCatatan(sesi, karakter)}
   </div>`;
 }
 
@@ -1267,6 +1331,37 @@ function pasangEventInput() {
       segarLayarAsisten();
     });
   }
+
+  const formSimpanCatatan = document.getElementById('as-form-simpan-catatan');
+  if (formSimpanCatatan && !formSimpanCatatan.dataset.bound) {
+    formSimpanCatatan.dataset.bound = '1';
+    formSimpanCatatan.addEventListener('submit', e => {
+      e.preventDefault();
+      const sesi = sesiAktif();
+      const msg = sesi.pesan.find(m => m.id === simpanCatatanMsgId);
+      if (!msg) return;
+      const fd = new FormData(formSimpanCatatan);
+      const judul = String(fd.get('judul') || '').trim();
+      const bukaSetelah = !!fd.get('bukaSetelah');
+      const res = simpanBalasanKeCatatan({
+        teks: msg.teks,
+        judul,
+        mode: 'baru',
+        namaKarakter: karakterAktif().nama,
+      });
+      simpanCatatanMsgId = '';
+      if (res.ok) {
+        toast(tr('Disimpan ke catatan baru: "{judul}"', { judul: res.judul }));
+        if (bukaSetelah) {
+          openNote(res.noteId);
+          return;
+        }
+      } else {
+        toast(res.galat || tr('Gagal menyimpan ke catatan'));
+      }
+      segarLayarAsisten();
+    });
+  }
 }
 
 export function pasangAsistenSetelahRender() {
@@ -1286,8 +1381,50 @@ export function tanganiKlikAsisten(e) {
     pemilihKarTerbuka = false;
     anModalTerbuka = false;
     autoMemKandidat = null;
+    simpanCatatanMsgId = '';
     ajariMsgId = '';
     segarLayarAsisten();
+    return true;
+  }
+  if (aksi === 'buka-simpan-catatan') {
+    simpanCatatanMsgId = el.dataset.msg || '';
+    drawerTerbuka = false;
+    setelanTerbuka = false;
+    pemilihKarTerbuka = false;
+    anModalTerbuka = false;
+    autoMemKandidat = null;
+    ajariMsgId = '';
+    segarLayarAsisten();
+    return true;
+  }
+  if (aksi === 'tempel-catatan-konteks' || aksi === 'simpan-tempel-pilih') {
+    const sesi = sesiAktif();
+    const msgId = aksi === 'tempel-catatan-konteks' ? (el.dataset.msg || simpanCatatanMsgId) : simpanCatatanMsgId;
+    const msg = sesi.pesan.find(m => m.id === msgId);
+    const noteId = aksi === 'tempel-catatan-konteks'
+      ? (catatanKonteksAktif?.id || '')
+      : (document.getElementById('as-simpan-target')?.value || '');
+    const formEl = document.getElementById('as-form-simpan-catatan');
+    const bukaSetelah = formEl ? !!new FormData(formEl).get('bukaSetelah') : false;
+    if (msg && noteId) {
+      const res = simpanBalasanKeCatatan({
+        teks: msg.teks,
+        mode: 'tempel',
+        noteId,
+        namaKarakter: karakterAktif().nama,
+      });
+      simpanCatatanMsgId = '';
+      if (res.ok) {
+        toast(tr('Ditempel ke catatan: "{judul}"', { judul: res.judul }));
+        if (bukaSetelah) {
+          openNote(res.noteId);
+          return true;
+        }
+      } else {
+        toast(res.galat || tr('Gagal menempel ke catatan'));
+      }
+      segarLayarAsisten();
+    }
     return true;
   }
   if (aksi === 'buka-an-sesi') {

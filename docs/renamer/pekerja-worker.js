@@ -1,5 +1,5 @@
 /* Web Worker K29 — menjalankan runPipeline di luar thread UI. */
-import { runPipeline } from './engine.js?v=20261214125223';
+import { runPipeline } from './engine.js?v=20261214131035';
 
 self.onmessage = (e) => {
   const { id, items, rules, options } = e.data || {};

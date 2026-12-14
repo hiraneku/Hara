@@ -25,10 +25,10 @@
      diubah supaya komposisi tidak rusak; pembersihan menyusul begitu
      komposisi selesai. */
 
-import { state } from '../core/store.js?v=20261214125223';
-import { tandaUntukCatatan } from './label.js?v=20261214125223';
-import { chipTag } from './label.js?v=20261214125223';
-import { sel } from './editor/caret.js?v=20261214125223';
+import { state } from '../core/store.js?v=20261214131035';
+import { tandaUntukCatatan } from './label.js?v=20261214131035';
+import { chipTag } from './label.js?v=20261214131035';
+import { sel } from './editor/caret.js?v=20261214131035';
 
 /* Nama tag dari satu span.tg — teksnya "#nama" atau "#nama" plus spasi. */
 export function namaDariSpan(span) {

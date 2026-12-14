@@ -7,14 +7,14 @@
    - Secara otomatis menghangatkan/mengunduh model ONNX `semantic-minilm` di latar belakang
      tanpa konfirmasi agar mesin AI semantik selalu siap pakai. */
 
-import { state } from '../core/store.js?v=20261214125223';
-import { esc } from '../core/dom.js?v=20261214125223';
-import { t as tr } from '../core/i18n.js?v=20261214125223';
-import { terlihat } from './kunci.js?v=20261214125223';
-import { plainText } from './note-model.js?v=20261214125223';
-import { vektorSemantikLokal, similaritasKosinus, ekstrakToken } from './ai-semantik.js?v=20261214125223';
-import { parseAngkaPintar, formatHasilCalc } from './editor/blok-calc.js?v=20261214125223';
-import { openPop, closeAll, pop } from './menus/pop.js?v=20261214125223';
+import { state } from '../core/store.js?v=20261214131035';
+import { esc } from '../core/dom.js?v=20261214131035';
+import { t as tr } from '../core/i18n.js?v=20261214131035';
+import { terlihat } from './kunci.js?v=20261214131035';
+import { plainText } from './note-model.js?v=20261214131035';
+import { vektorSemantikLokal, similaritasKosinus, ekstrakToken } from './ai-semantik.js?v=20261214131035';
+import { parseAngkaPintar, formatHasilCalc } from './editor/blok-calc.js?v=20261214131035';
+import { openPop, closeAll, pop } from './menus/pop.js?v=20261214131035';
 
 const stripTags = s => String(s || '')
   .replace(/<br\s*\/?>/gi, ' ')
@@ -220,7 +220,7 @@ let sudahAutoHangat = false;
 function hangatModelSemantikOtomatis(elBadge) {
   if (sudahAutoHangat || typeof window === 'undefined') return;
   sudahAutoHangat = true;
-  import('../foto/ai-manajer.js?v=20261214125223').then(async ({ pastikanModelSiap, ambilBerkasModel }) => {
+  import('../foto/ai-manajer.js?v=20261214131035').then(async ({ pastikanModelSiap, ambilBerkasModel }) => {
     const sudah = await ambilBerkasModel('semantic-minilm').catch(() => null);
     if (sudah && elBadge) {
       elBadge.textContent = tr('Mesin AI Semantik ONNX · Siap Offline');
@@ -309,11 +309,11 @@ export function bukaTanyaVault(pertanyaanAwal = '') {
       const noteId = go.dataset.ragGo;
       const bid = go.dataset.ragBid || '';
       closeAll();
-      import('./model.js?v=20261214125223').then(({ openNote }) => {
+      import('./model.js?v=20261214131035').then(({ openNote }) => {
         openNote(noteId);
         if (bid) {
           setTimeout(() => {
-            import('./lompat-tautan.js?v=20261214125223').then(({ lompatKe }) => lompatKe(noteId, bid)).catch(() => {});
+            import('./lompat-tautan.js?v=20261214131035').then(({ lompatKe }) => lompatKe(noteId, bid)).catch(() => {});
           }, 90);
         }
       });

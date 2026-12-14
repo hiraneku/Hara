@@ -5,31 +5,37 @@
      Bank Contoh Dialog (Few-Shot), dan Persona Anchor + Pratinjau System Prompt.
    - Ekspor & Impor Character Card V2 JSON (kompatibel Hara V2 & standar komunitas). */
 
-import { esc } from '../core/dom.js?v=20261214125223';
-import { t as tr } from '../core/i18n.js?v=20261214125223';
-import { go } from '../core/router.js?v=20261214125223';
-import { toast } from '../core/toast.js?v=20261214125223';
-import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261214125223';
-import { daftarProyek as daftarProyekFoto } from '../foto/simpan.js?v=20261214125223';
+import { esc } from '../core/dom.js?v=20261214131035';
+import { t as tr } from '../core/i18n.js?v=20261214131035';
+import { go } from '../core/router.js?v=20261214131035';
+import { toast } from '../core/toast.js?v=20261214131035';
+import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261214131035';
+import { daftarProyek as daftarProyekFoto } from '../foto/simpan.js?v=20261214131035';
 import {
   daftarKarakter, karakterAktif, pilihKarakter, buatKarakter,
   simpanKarakter, duplikatKarakter, hapusKarakter, resetKarakterBawaan,
   WARNA_AKSEN_PRESET, IKON_AVATAR, DIMENSI_META,
   susunPersonaAnchor, susunSystemPrompt, estimasiTokenTeks,
   eksporCharacterCardV2, svgIkonAvatar,
-} from './karakter.js?v=20261214125223';
+} from './karakter.js?v=20261214131035';
 import {
   EKSPRESI_META, ambilSpriteEkspresi, hitungJumlahSprite,
-} from './ekspresi.js?v=20261214125223';
+} from './ekspresi.js?v=20261214131035';
 import {
   eksporBundelKarakter, imporBundelKarakter,
-} from './bundel-karakter.js?v=20261214125223';
+} from './bundel-karakter.js?v=20261214131035';
+import {
+  inspeksiPromptPenuh, jalankanConsistencyBench,
+} from './inspektor.js?v=20261214131035';
 
 let tabAktif = 'identitas'; /* identitas | kepribadian | gaya | dialog | anchor */
 let modalSumberTerbuka = ''; /* '' | 'piksel' | 'foto' */
 let targetSpriteEkspresi = ''; /* '' untuk avatar utama, atau id ekspresi ('menyapa'..'musik') */
 let cacheProyekPiksel = [];
 let cacheProyekFoto = [];
+let pesanUjiInspektor = '';
+let hasilBenchTerakhir = null;
+let hasilBenchKarId = '';
 
 /* Helper bersama untuk merender avatar karakter di Chat maupun Studio (mendukung Sprite Pack Fase 6.5). */
 export function htmlAvatarKarakter(karakter, kelas = 'as-av', ekspresi = null) {
@@ -367,7 +373,85 @@ function htmlTabAnchor(k) {
       </div>
       <pre class="cs-pre">${esc(promptHasil)}</pre>
     </div>
+
+    ${htmlPanelInspektorDanBench(k)}
   </div>`;
+}
+
+function htmlPanelInspektorDanBench(k) {
+  const kueri = pesanUjiInspektor || (k.contohDialog?.[0]?.user || tr('Halo! Apa kabar hari ini?'));
+  const insp = inspeksiPromptPenuh(k, { pesanUji: kueri });
+  const a = insp.anggaran;
+  const bench = hasilBenchTerakhir && hasilBenchKarId === k.id ? hasilBenchTerakhir : null;
+
+  return `
+    <div class="cs-insp-box" id="cs-inspektor">
+      <div class="cs-insp-hd">
+        <div>
+          <strong>${esc(tr('Inspektor Prompt Penuh'))}</strong>
+          <small>${esc(tr('Payload aktual yang dikirim ke mesin LLM lokal'))}</small>
+        </div>
+        <span class="cs-insp-badge">${esc(a.total)} / ${esc(a.batas)} ${esc(tr('token'))} (${esc(a.persen)}%)</span>
+      </div>
+      <div class="cs-insp-bar" aria-hidden="true">
+        <div class="cs-insp-bar-fill" style="width:${Math.min(100, a.persen)}%"></div>
+      </div>
+      <div class="cs-insp-chips">
+        <span>${esc(tr('Persona'))}: <strong>${a.persona}</strong></span>
+        <span>${esc(tr('Memori'))}: <strong>${a.memori}</strong></span>
+        <span>${esc(tr('Lorebook'))}: <strong>${a.lorebook}</strong></span>
+        <span>${esc(tr("Author's Note"))}: <strong>${a.authorsNote}</strong></span>
+        <span>${esc(tr('Riwayat'))}: <strong>${a.riwayat}</strong></span>
+      </div>
+      <div class="cs-add-row" style="margin-top:8px">
+        <input type="text" id="cs-insp-kueri" value="${esc(pesanUjiInspektor)}" maxlength="240" placeholder="${esc(tr('Ketik pesan uji untuk mengecek pemicu lore & prompt…'))}">
+        <button type="button" class="cs-btn-sec" data-cs="jalankan-inspeksi">${esc(tr('Inspeksi'))}</button>
+      </div>
+      ${insp.dipicu.lorebook.length ? `<div class="cs-insp-lore">
+        <span>${esc(tr('Lorebook terpicu:'))}</span>
+        ${insp.dipicu.lorebook.map(l => `<em class="cs-insp-lore-pill">${esc(l.judul)}${l.selaluAktif ? ' ★' : ''}</em>`).join('')}
+      </div>` : ''}
+      <div class="cs-insp-msgs">
+        ${insp.pesan.map(m => `<details class="cs-insp-msg">
+          <summary>
+            <span class="cs-insp-role cs-role-${esc(m.role)}">${esc(m.role)}</span>
+            <span class="cs-insp-lbl">${esc(m.label)}</span>
+            <small>~${m.token} ${esc(tr('token'))}</small>
+          </summary>
+          <pre class="cs-pre">${esc(m.content)}</pre>
+        </details>`).join('')}
+      </div>
+    </div>
+
+    <div class="cs-insp-box" id="cs-bench">
+      <div class="cs-insp-hd">
+        <div>
+          <strong>${esc(tr('Consistency Test Bench'))}</strong>
+          <small>${esc(tr('Uji cepat identitas, pemicu Lorebook, & kepatuhan larangan'))}</small>
+        </div>
+        <button type="button" class="cs-btn-sec" data-cs="jalankan-bench">${esc(tr('Jalankan Tes'))}</button>
+      </div>
+      ${bench ? `
+        <div class="cs-bench-score">
+          <strong class="cs-bench-num">${bench.skor}/100</strong>
+          <span>${esc(tr('{ok} lolos · {warn} catatan · {fail} gagal', { ok: bench.lolos, warn: bench.peringatan, fail: bench.gagal }))}</span>
+        </div>
+        <div class="cs-bench-list">
+          ${bench.cek.map(c => `<div class="cs-bench-item cs-bench-${esc(c.status)}">
+            <span class="cs-bench-dot" aria-hidden="true">${c.status === 'lolos' ? '✓' : (c.status === 'gagal' ? '✕' : '!')}</span>
+            <div class="cs-bench-txt">
+              <strong>${esc(tr(c.judul))}</strong>
+              <small>${esc(c.detail)}</small>
+            </div>
+          </div>`).join('')}
+        </div>
+        <div class="cs-bench-sample">
+          <span>${esc(tr('Simulasi uji:'))} "${esc(bench.kueriSimulasi)}"</span>
+          <p>${esc(bench.balasanSampel)}</p>
+        </div>
+      ` : `<p class="as-sheet-note" style="margin:6px 0 0">${esc(tr('Ketuk "Jalankan Tes" untuk memverifikasi konsistensi karakter & pemicu Lorebook secara instan.'))}</p>`}
+    </div>
+  `;
 }
 
 function htmlModalSumberGambar() {
@@ -832,6 +916,21 @@ export async function tanganiKlikStudio(e) {
     const idx = Number(el.dataset.idx);
     const list = (k.sapaanAlternatif || []).filter((_, i) => i !== idx);
     simpanKarakter(k.id, { sapaanAlternatif: list });
+    segarStudio();
+    return true;
+  }
+  if (aksi === 'jalankan-inspeksi') {
+    const inp = document.getElementById('cs-insp-kueri');
+    pesanUjiInspektor = inp ? inp.value.trim() : '';
+    segarStudio();
+    return true;
+  }
+  if (aksi === 'jalankan-bench') {
+    const inp = document.getElementById('cs-insp-kueri');
+    pesanUjiInspektor = inp ? inp.value.trim() : pesanUjiInspektor;
+    hasilBenchTerakhir = await jalankanConsistencyBench(k, { pesanKustom: pesanUjiInspektor });
+    hasilBenchKarId = k.id;
+    toast(tr('Tes konsistensi selesai: skor {skor}/100', { skor: hasilBenchTerakhir.skor }));
     segarStudio();
     return true;
   }
