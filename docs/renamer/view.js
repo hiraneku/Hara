@@ -7,19 +7,19 @@
  * - Kartu aturan Collapsible Accordion + Drag-to-Reorder + Lencana Dampak + Toolbar Alat Cerdas
  */
 
-import { esc } from '../core/dom.js?v=20261213235756';
-import { t as tr } from '../core/i18n.js?v=20261213235756';
+import { esc } from '../core/dom.js?v=20261214002926';
+import { t as tr } from '../core/i18n.js?v=20261214002926';
 import {
   RULE_TYPES,
   RULE_METADATA,
   FILE_STATUS,
   formatFileSize,
-} from './model.js?v=20261213235756';
+} from './model.js?v=20261214002926';
 import {
   renderDiffHtml,
   kategoriBerkas,
   ringkasAturan,
-} from './diff-nama.js?v=20261213235756';
+} from './diff-nama.js?v=20261214002926';
 
 const ICO = {
   grip: '<circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/>',
@@ -89,18 +89,42 @@ export function renderRuleInputs(rule) {
       return `
         <div class="rn-form-grid">
           <div class="rn-field">
+            <label>${tr('Gaya Penomoran:')}</label>
+            <select class="rn-select-clean" data-rn-param="style" data-rn-id="${rule.id}">
+              <option value="arabic" ${!p.style || p.style === 'arabic' ? 'selected' : ''}>${tr('Angka (01, 02, 03…)')}</option>
+              <option value="alpha-upper" ${p.style === 'alpha-upper' ? 'selected' : ''}>${tr('Huruf Besar (A, B, C…)')}</option>
+              <option value="alpha-lower" ${p.style === 'alpha-lower' ? 'selected' : ''}>${tr('Huruf Kecil (a, b, c…)')}</option>
+              <option value="roman-upper" ${p.style === 'roman-upper' ? 'selected' : ''}>${tr('Romawi Besar (I, II, III…)')}</option>
+              <option value="roman-lower" ${p.style === 'roman-lower' ? 'selected' : ''}>${tr('Romawi Kecil (i, ii, iii…)')}</option>
+            </select>
+          </div>
+          <div class="rn-field">
+            <label>${tr('Reset Nomor:')}</label>
+            <select class="rn-select-clean" data-rn-param="resetBy" data-rn-id="${rule.id}">
+              <option value="none" ${!p.resetBy || p.resetBy === 'none' ? 'selected' : ''}>${tr('Lanjut terus (Global)')}</option>
+              <option value="folder" ${p.resetBy === 'folder' ? 'selected' : ''}>${tr('Reset tiap Folder')}</option>
+              <option value="ext" ${p.resetBy === 'ext' ? 'selected' : ''}>${tr('Reset tiap Ekstensi')}</option>
+            </select>
+          </div>
+          <div class="rn-field">
             <label>${tr('Mulai dari Nomor:')}</label>
             <input type="number" class="rn-input-text" data-rn-param="start" data-rn-id="${rule.id}" value="${p.start ?? 1}" min="0">
           </div>
           <div class="rn-field">
-            <label>${tr('Format Digit (Padding 0):')}</label>
-            <select class="rn-select-clean" data-rn-param="digits" data-rn-id="${rule.id}">
-              <option value="1" ${p.digits === 1 ? 'selected' : ''}>1 Digit (1, 2, 3…)</option>
-              <option value="2" ${p.digits === 2 ? 'selected' : ''}>2 Digit (01, 02, 03…)</option>
-              <option value="3" ${p.digits === 3 ? 'selected' : ''}>3 Digit (001, 002, 003…)</option>
-              <option value="4" ${p.digits === 4 ? 'selected' : ''}>4 Digit (0001, 0002…)</option>
-            </select>
+            <label>${tr('Loncatan (Step):')}</label>
+            <input type="number" class="rn-input-text" data-rn-param="step" data-rn-id="${rule.id}" value="${p.step ?? 1}" min="1">
           </div>
+          ${!p.style || p.style === 'arabic' ? `
+            <div class="rn-field">
+              <label>${tr('Format Digit (Padding 0):')}</label>
+              <select class="rn-select-clean" data-rn-param="digits" data-rn-id="${rule.id}">
+                <option value="1" ${p.digits === 1 ? 'selected' : ''}>1 Digit (1, 2, 3…)</option>
+                <option value="2" ${p.digits === 2 ? 'selected' : ''}>2 Digit (01, 02, 03…)</option>
+                <option value="3" ${p.digits === 3 ? 'selected' : ''}>3 Digit (001, 002, 003…)</option>
+                <option value="4" ${p.digits === 4 ? 'selected' : ''}>4 Digit (0001, 0002…)</option>
+              </select>
+            </div>
+          ` : ''}
           <div class="rn-field">
             <label>${tr('Posisi Nomor:')}</label>
             <select class="rn-select-clean" data-rn-param="position" data-rn-id="${rule.id}">
@@ -223,10 +247,121 @@ export function renderRuleInputs(rule) {
           </div>
           <div class="rn-tokens-bar rn-span-full">
             <span class="rn-tokens-lbl">${tr('Sisipkan token:')}</span>
-            ${['{name}', '{num}', '{date}', '{time}', '{camera}', '{artist}', '{title}', '{album}', '{track}', '{genre}', '{iso}', '{aperture}', '{shutter}', '{focal}', '{res}', '{size}', '{ext}', '{parent}']
+            ${['{name}', '{num}', '{date}', '{time}', '{camera}', '{orient}', '{megapixel}', '{res}', '{artist}', '{title}', '{album}', '{track}', '{duration}', '{genre}', '{iso}', '{aperture}', '{shutter}', '{focal}', '{size}', '{ext}', '{folder1}', '{folder2}', '{sha6}', '{rand4}']
               .map(tk => `<button type="button" class="rn-token-chip" data-rn-insert-token="${tk}" data-rn-target-rule="${rule.id}">${tk}</button>`)
               .join('')}
           </div>
+        </div>
+      `;
+
+    case RULE_TYPES.SMART_DATE:
+      return `
+        <div class="rn-form-grid">
+          <div class="rn-field">
+            <label>${tr('Sumber Tanggal:')}</label>
+            <select class="rn-select-clean" data-rn-param="source" data-rn-id="${rule.id}">
+              <option value="auto" ${!p.source || p.source === 'auto' ? 'selected' : ''}>${tr('Otomatis (Nama → EXIF → Berkas)')}</option>
+              <option value="filename" ${p.source === 'filename' ? 'selected' : ''}>${tr('Deteksi dari Nama Berkas')}</option>
+              <option value="exif" ${p.source === 'exif' ? 'selected' : ''}>${tr('EXIF Kamera Saja')}</option>
+              <option value="mtime" ${p.source === 'mtime' ? 'selected' : ''}>${tr('Tanggal Modifikasi Berkas')}</option>
+            </select>
+          </div>
+          <div class="rn-field">
+            <label>${tr('Posisi Hasil:')}</label>
+            <select class="rn-select-clean" data-rn-param="position" data-rn-id="${rule.id}">
+              <option value="replace-detected" ${!p.position || p.position === 'replace-detected' ? 'selected' : ''}>${tr('Ganti Tanggal Lama di Nama')}</option>
+              <option value="prefix" ${p.position === 'prefix' ? 'selected' : ''}>${tr('Taruh di Awal Nama')}</option>
+              <option value="suffix" ${p.position === 'suffix' ? 'selected' : ''}>${tr('Taruh di Akhir Nama')}</option>
+              <option value="replace" ${p.position === 'replace' ? 'selected' : ''}>${tr('Ganti Seluruh Nama')}</option>
+            </select>
+          </div>
+          <div class="rn-field">
+            <label>${tr('Format Tanggal:')}</label>
+            <input type="text" class="rn-input-text rn-mono-in" data-rn-param="format" data-rn-id="${rule.id}" value="${esc(p.format || 'YYYY-MM-DD')}" placeholder="YYYY-MM-DD">
+          </div>
+          <div class="rn-field">
+            <label>${tr('Geser Jam / Zona Waktu (jam):')}</label>
+            <input type="number" class="rn-input-text" data-rn-param="offsetHours" data-rn-id="${rule.id}" value="${p.offsetHours ?? 0}" min="-24" max="24" step="1">
+          </div>
+          <div class="rn-tokens-bar rn-span-full">
+            <span class="rn-tokens-lbl">${tr('Preset format:')}</span>
+            ${['YYYY-MM-DD', 'YYYY-MM-DD_HH-mm', 'DD-MM-YYYY', 'DD MMM YYYY', 'YYYYMMDD']
+              .map(fmt => `<button type="button" class="rn-token-chip" data-rn-set-fmt="${fmt}" data-rn-target-rule="${rule.id}">${fmt}</button>`)
+              .join('')}
+          </div>
+        </div>
+      `;
+
+    case RULE_TYPES.LIST_RENAME:
+      return `
+        <div class="rn-form-grid">
+          <div class="rn-field">
+            <label>${tr('Mode Daftar Nama:')}</label>
+            <select class="rn-select-clean" data-rn-param="mode" data-rn-id="${rule.id}">
+              <option value="replace" ${!p.mode || p.mode === 'replace' ? 'selected' : ''}>${tr('Ganti Nama (Urut per Baris)')}</option>
+              <option value="prefix" ${p.mode === 'prefix' ? 'selected' : ''}>${tr('Jadikan Awalan (per Baris)')}</option>
+              <option value="suffix" ${p.mode === 'suffix' ? 'selected' : ''}>${tr('Jadikan Akhiran (per Baris)')}</option>
+              <option value="csv-map" ${p.mode === 'csv-map' ? 'selected' : ''}>${tr('Peta CSV (nama_lama,nama_baru)')}</option>
+            </select>
+          </div>
+          <div class="rn-field">
+            <label>${tr('Muat dari Berkas:')}</label>
+            <button type="button" class="btn btn-sec rn-btn-sm" data-rn-act="import-list-file" data-rn-id="${rule.id}">${tr('Pilih .TXT / .CSV')}</button>
+          </div>
+          <div class="rn-field rn-span-full">
+            <label>${p.mode === 'csv-map' ? tr('Daftar Peta (1 baris = lama,baru):') : tr('Tempel Daftar Nama (1 baris = 1 berkas):')}</label>
+            <textarea class="rn-textarea" rows="4" data-rn-param="listText" data-rn-id="${rule.id}" placeholder="${esc(p.mode === 'csv-map' ? 'IMG_001.jpg,Pantai_Kuta.jpg\nIMG_002.jpg,Sunset_Bali.jpg' : 'Episode 01 - Awal Petualangan\nEpisode 02 - Kota Hujan')}">${esc(p.listText || '')}</textarea>
+          </div>
+        </div>
+      `;
+
+    case RULE_TYPES.SPLIT_REORDER:
+      return `
+        <div class="rn-form-grid">
+          <div class="rn-field">
+            <label>${tr('Pemisah (Delimiter):')}</label>
+            <input type="text" class="rn-input-text rn-mono-in" data-rn-param="delimiter" data-rn-id="${rule.id}" value="${esc(p.delimiter ?? '_')}" placeholder="_ atau -">
+          </div>
+          <div class="rn-field">
+            <label>${tr('Susunan Fragmen Baru:')}</label>
+            <input type="text" class="rn-input-text rn-mono-in" data-rn-param="template" data-rn-id="${rule.id}" value="${esc(p.template || '{2}_{1}')}" placeholder="{2} - {1} - {-1}">
+          </div>
+          <div class="rn-tokens-bar rn-span-full">
+            <span class="rn-tokens-lbl">${tr('Sisip fragmen:')}</span>
+            ${['{1}', '{2}', '{3}', '{4}', '{-1}', '{-2}']
+              .map(fg => `<button type="button" class="rn-token-chip" data-rn-insert-frag="${fg}" data-rn-target-rule="${rule.id}">${fg}</button>`)
+              .join('')}
+          </div>
+        </div>
+      `;
+
+    case RULE_TYPES.TRANSLITERATE:
+      return `
+        <div class="rn-form-grid">
+          <div class="rn-field">
+            <label>${tr('Mode Transformasi:')}</label>
+            <select class="rn-select-clean" data-rn-param="mode" data-rn-id="${rule.id}">
+              <option value="slug" ${!p.mode || p.mode === 'slug' ? 'selected' : ''}>${tr('Slugify Web / SEO (aman URL)')}</option>
+              <option value="ascii" ${p.mode === 'ascii' ? 'selected' : ''}>${tr('ASCII Bersih (hapus aksen & Kana)')}</option>
+              <option value="romaji" ${p.mode === 'romaji' ? 'selected' : ''}>${tr('Transliterasi Kana → Romaji')}</option>
+              <option value="lookup" ${p.mode === 'lookup' ? 'selected' : ''}>${tr('Peta Ganti Massal (Lookup Table)')}</option>
+            </select>
+          </div>
+          ${!p.mode || p.mode === 'slug' ? `
+            <div class="rn-field">
+              <label>${tr('Pemisah Slug:')}</label>
+              <select class="rn-select-clean" data-rn-param="separator" data-rn-id="${rule.id}">
+                <option value="-" ${!p.separator || p.separator === '-' ? 'selected' : ''}>${tr('Strip (-)')}</option>
+                <option value="_" ${p.separator === '_' ? 'selected' : ''}>${tr('Garis Bawah (_)')}</option>
+              </select>
+            </div>
+          ` : ''}
+          ${p.mode === 'lookup' ? `
+            <div class="rn-field rn-span-full">
+              <label>${tr('Peta Ganti (1 baris: cari = ganti):')}</label>
+              <textarea class="rn-textarea" rows="4" data-rn-param="tableText" data-rn-id="${rule.id}" placeholder="JKT = Jakarta&#10;BDG = Bandung&#10;IMG = Foto">${esc(p.tableText || '')}</textarea>
+            </div>
+          ` : ''}
         </div>
       `;
 
@@ -653,11 +788,13 @@ export function renamerView(state, pipelineResult) {
             <div class="rn-quick-bar">
               <span class="rn-quick-lbl">${tr('Cepat:')}</span>
               <button type="button" class="rn-qchip" data-rn-quick="replace">+ ${tr('Ganti Teks')}</button>
-              <button type="button" class="rn-qchip" data-rn-quick="numbering">+ ${tr('Nomor')}</button>
+              <button type="button" class="rn-qchip" data-rn-quick="numbering">+ ${tr('Nomor Pro')}</button>
+              <button type="button" class="rn-qchip" data-rn-quick="smart-date">+ ${tr('Tanggal Cerdas')}</button>
+              <button type="button" class="rn-qchip" data-rn-quick="list-rename">+ ${tr('Daftar Nama')}</button>
+              <button type="button" class="rn-qchip" data-rn-quick="split-reorder">+ ${tr('Potong & Susun')}</button>
+              <button type="button" class="rn-qchip" data-rn-quick="transliterate">+ ${tr('Slugify / Peta')}</button>
               <button type="button" class="rn-qchip" data-rn-quick="insert">+ ${tr('Awalan/Akhiran')}</button>
-              <button type="button" class="rn-qchip" data-rn-quick="case">+ ${tr('Huruf')}</button>
-              <button type="button" class="rn-qchip" data-rn-quick="token">+ ${tr('Pola/Tanggal')}</button>
-              <button type="button" class="rn-qchip" data-rn-quick="clean">+ ${tr('Rapikan')}</button>
+              <button type="button" class="rn-qchip" data-rn-quick="token">+ ${tr('Token')}</button>
             </div>
 
             <div class="rn-rules-list">

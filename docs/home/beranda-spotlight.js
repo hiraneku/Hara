@@ -14,21 +14,21 @@
         • Tugas (checklist dengan tenggat cepat Hari ini / Besok / Jam → otomatis muncul di Agenda)
         • Agenda Kalender (Hari ini / Besok + jam opsional → langsung refresh Agenda Beranda) */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261213235756';
-import { esc } from '../core/dom.js?v=20261213235756';
-import { go, cur } from '../core/router.js?v=20261213235756';
-import { toast } from '../core/toast.js?v=20261213235756';
-import { state, save } from '../core/store.js?v=20261213235756';
-import { ambilGrupFitur } from '../core/menu-fitur.js?v=20261213235756';
-import { openNote, newNote } from '../notes/model.js?v=20261213235756';
-import { terlihat } from '../notes/kunci.js?v=20261213235756';
-import { tangkapCepat } from '../notes/inbox-cerdas.js?v=20261213235756';
-import { normalisasiAcara, timestampDariDinding } from '../notes/kalender-acara-murni.js?v=20261213235756';
-import * as MusikSimpan from '../musik/simpan.js?v=20261213235756';
-import { mainkanLagu } from '../musik/aksi.js?v=20261213235756';
-import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261213235756';
-import { antreBukaProyekPiksel } from '../pixel/layar.js?v=20261213235756';
-import { bukaAturBeranda } from './beranda-atur.js?v=20261213235756';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214002926';
+import { esc } from '../core/dom.js?v=20261214002926';
+import { go, cur } from '../core/router.js?v=20261214002926';
+import { toast } from '../core/toast.js?v=20261214002926';
+import { state, save } from '../core/store.js?v=20261214002926';
+import { ambilGrupFitur } from '../core/menu-fitur.js?v=20261214002926';
+import { openNote, newNote } from '../notes/model.js?v=20261214002926';
+import { terlihat } from '../notes/kunci.js?v=20261214002926';
+import { tangkapCepat } from '../notes/inbox-cerdas.js?v=20261214002926';
+import { normalisasiAcara, timestampDariDinding } from '../notes/kalender-acara-murni.js?v=20261214002926';
+import * as MusikSimpan from '../musik/simpan.js?v=20261214002926';
+import { mainkanLagu } from '../musik/aksi.js?v=20261214002926';
+import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261214002926';
+import { antreBukaProyekPiksel } from '../pixel/layar.js?v=20261214002926';
+import { bukaAturBeranda } from './beranda-atur.js?v=20261214002926';
 
 const KUNCI_RIWAYAT = 'hara.beranda.spotlight.riwayat.v1';
 const MAKS_RIWAYAT = 5;

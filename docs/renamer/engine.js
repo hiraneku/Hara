@@ -6,7 +6,7 @@
  * memvalidasi integritas sistem berkas OS, dan menyelesaikan tabrakan nama.
  */
 
-import { cocokGrupDanKondisi } from './lanjutan.js?v=20261213235756';
+import { cocokGrupDanKondisi } from './lanjutan.js?v=20261214002926';
 import {
   RULE_TYPES,
   FILE_STATUS,
@@ -14,7 +14,21 @@ import {
   parseFileName,
   sanitizeFileName,
   formatFileSize,
-} from './model.js?v=20261213235756';
+} from './model.js?v=20261214002926';
+import {
+  formatAngkaPro,
+  hashPendek,
+  ekstrakTanggalDariNama,
+  formatTanggalPola,
+  pecahDanSusun,
+  uraiDaftarNama,
+  transliterasiRomaji,
+  keAsciiBersih,
+  buatSlugPro,
+  terapkanPetaGanti,
+  formatDurasiSingkat,
+  segmenFolder,
+} from './mesin-pro.js?v=20261214002926';
 
 /**
  * Daftar nama terlarang yang diproteksi sistem operasi (Windows, DOS, FAT32):
@@ -165,6 +179,20 @@ export function parseTokens(pattern, { name, ext, index, count, lastModified, si
   const resStr = ex.width && ex.height ? `${ex.width}x${ex.height}` : 'unknown';
   const genreStr = id3.genre ? String(id3.genre).replace(/\s+/g, '_') : 'unknown';
 
+  /* Fase 2 · Token metadata & hash/acak tambahan */
+  const orientStr = ex.width && ex.height
+    ? (ex.width > ex.height ? 'landscape' : ex.width < ex.height ? 'portrait' : 'square')
+    : 'unknown';
+  const mpStr = ex.width && ex.height
+    ? `${((ex.width * ex.height) / 1e6).toFixed(1)}MP`
+    : 'unknown';
+  const durationStr = formatDurasiSingkat(id3.duration || meta.duration);
+  const folder1Str = segmenFolder(path, 1);
+  const folder2Str = segmenFolder(path, 2);
+  const seedHash = `${name || ''}|${cleanExt}|${size}|${lastModified || 0}|${index}`;
+  const hash6Str = hashPendek(seedHash, 6, 16);
+  const rand4Str = hashPendek(`r:${seedHash}:${count}`, 4, 36);
+
   return pattern
     .replace(/\{iso\}/gi, isoStr)
     .replace(/\{aperture\}/gi, apertureStr)
@@ -173,6 +201,14 @@ export function parseTokens(pattern, { name, ext, index, count, lastModified, si
     .replace(/\{res\}/gi, resStr)
     .replace(/\{width\}/gi, widthStr)
     .replace(/\{height\}/gi, heightStr)
+    .replace(/\{orient\}/gi, orientStr)
+    .replace(/\{megapixel\}/gi, mpStr)
+    .replace(/\{duration\}/gi, durationStr)
+    .replace(/\{folder1\}/gi, folder1Str)
+    .replace(/\{folder2\}/gi, folder2Str)
+    .replace(/\{sha6\}/gi, hash6Str)
+    .replace(/\{hash6\}/gi, hash6Str)
+    .replace(/\{rand4\}/gi, rand4Str)
     .replace(/\{genre\}/gi, genreStr)
     .replace(/\{name\}/gi, name || '')
     .replace(/\{ext\}/gi, cleanExt)
@@ -265,9 +301,19 @@ export function applyRule(state, rule, index, totalCount, meta = {}) {
     }
 
     case RULE_TYPES.NUMBERING: {
-      const { start = 1, step = 1, digits = 2, position = 'suffix', index: posIndex = 0, prefix = '_', suffix = '' } = p;
-      const currentNumber = Number(start) + index * Number(step);
-      const formattedNum = prefix + String(currentNumber).padStart(Number(digits), '0') + suffix;
+      const {
+        start = 1,
+        step = 1,
+        digits = 2,
+        style = 'arabic',
+        position = 'suffix',
+        index: posIndex = 0,
+        prefix = '_',
+        suffix = '',
+      } = p;
+      const effIdx = typeof meta.ruleIndex === 'number' ? meta.ruleIndex : index;
+      const currentNumber = Number(start) + effIdx * (Number(step) || 1);
+      const formattedNum = prefix + formatAngkaPro(currentNumber, { style, digits }) + suffix;
 
       if (position === 'prefix') {
         baseName = formattedNum + baseName;
@@ -380,6 +426,87 @@ export function applyRule(state, rule, index, totalCount, meta = {}) {
       });
       break;
     }
+
+    case RULE_TYPES.SMART_DATE: {
+      const {
+        source = 'auto',
+        format = 'YYYY-MM-DD',
+        offsetHours = 0,
+        position = 'replace-detected',
+        separator = '_',
+      } = p;
+
+      const det = ekstrakTanggalDariNama(baseName);
+      const exifDate = meta?.exif?.date instanceof Date ? meta.exif.date : null;
+      const mtimeDate = meta?.lastModified ? new Date(meta.lastModified) : null;
+
+      let chosen = null;
+      if (source === 'filename') chosen = det ? det.date : null;
+      else if (source === 'exif') chosen = exifDate;
+      else if (source === 'mtime') chosen = mtimeDate;
+      else chosen = (det ? det.date : null) || exifDate || mtimeDate;
+
+      if (!chosen) break;
+      const formatted = formatTanggalPola(chosen, format, offsetHours);
+
+      if (position === 'replace-detected' && det && det.matched) {
+        baseName = baseName.replace(det.matched, formatted);
+      } else if (position === 'prefix' || (position === 'replace-detected' && !det)) {
+        baseName = `${formatted}${separator}${baseName}`;
+      } else if (position === 'suffix') {
+        baseName = `${baseName}${separator}${formatted}`;
+      } else if (position === 'replace') {
+        baseName = formatted;
+      }
+      break;
+    }
+
+    case RULE_TYPES.LIST_RENAME: {
+      const { mode = 'replace', listText = '', separator = ' - ' } = p;
+      if (!String(listText || '').trim()) break;
+      const { lines, map } = uraiDaftarNama(listText, mode);
+      if (mode === 'csv-map' && map) {
+        const keyFull = `${baseName}${ext}`.toLowerCase();
+        const keyBase = baseName.toLowerCase();
+        const mapped = map.get(keyFull) || map.get(keyBase);
+        if (mapped) {
+          const parsed = parseFileName(mapped);
+          if (parsed.ext) {
+            baseName = parsed.baseName;
+            ext = parsed.ext;
+          } else {
+            baseName = mapped;
+          }
+        }
+      } else if (lines[index]) {
+        const entry = lines[index];
+        if (mode === 'prefix') baseName = `${entry}${separator}${baseName}`;
+        else if (mode === 'suffix') baseName = `${baseName}${separator}${entry}`;
+        else baseName = entry;
+      }
+      break;
+    }
+
+    case RULE_TYPES.SPLIT_REORDER: {
+      const { delimiter = '_', template = '{2}_{1}', trimParts = true } = p;
+      baseName = pecahDanSusun(baseName, { delimiter, template, trimParts });
+      break;
+    }
+
+    case RULE_TYPES.TRANSLITERATE: {
+      const { mode = 'slug', separator = '-', tableText = '', matchCase = false } = p;
+      if (mode === 'slug') {
+        const slug = buatSlugPro(baseName, separator);
+        if (slug) baseName = slug;
+      } else if (mode === 'ascii') {
+        baseName = keAsciiBersih(baseName);
+      } else if (mode === 'romaji') {
+        baseName = transliterasiRomaji(baseName);
+      } else if (mode === 'lookup') {
+        baseName = terapkanPetaGanti(baseName, tableText, matchCase);
+      }
+      break;
+    }
   }
 
   return { baseName, ext };
@@ -415,8 +542,9 @@ export function runPipeline(fileItems = [], rules = [], options = {}) {
   const activeRules = rules.filter(r => r && r.enabled);
   const selectedTotal = fileItems.filter(it => it && it.selected !== false).length;
 
-  // 1. Eksekusi transformasi untuk tiap berkas (menghormati selected & manualName override)
+  // 1. Eksekusi transformasi untuk tiap berkas (menghormati selected, manualName override, & resetBy counter)
   let activeIndex = 0;
+  const resetCounters = new Map(); // key: `${rule.id}::${groupVal}` -> count
   const evaluatedItems = fileItems.map(item => {
     const isSelected = item.selected !== false;
     if (!isSelected) {
@@ -459,12 +587,28 @@ export function runPipeline(fileItems = [], rules = [], options = {}) {
     for (const rule of activeRules) {
       // K23: grup aturan dan kondisi per-aturan (lihat lanjutan.js)
       if (!cocokGrupDanKondisi(rule, ctx, groups)) continue;
+
+      let ruleIndex = index;
+      if (rule.type === RULE_TYPES.NUMBERING && rule.params) {
+        const rb = rule.params.resetBy;
+        if (rb === 'folder' || rb === 'ext') {
+          const gVal = rb === 'folder'
+            ? String(item.path || '').toLowerCase()
+            : String(item.ext || '').toLowerCase();
+          const cKey = `${rule.id}::${gVal}`;
+          ruleIndex = resetCounters.get(cKey) || 0;
+          resetCounters.set(cKey, ruleIndex + 1);
+        }
+      }
+
       state = applyRule(state, rule, index, selectedTotal, {
+        ruleIndex,
         lastModified: item.lastModified,
         size: item.size,
         path: item.path,
         exif: item.meta ? item.meta.exif : null,
         id3: item.meta ? item.meta.id3 : null,
+        duration: item.meta ? item.meta.duration : null,
       });
     }
 

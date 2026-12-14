@@ -128,15 +128,19 @@ export function createRenamerItem({
  * Definisi Tipe-Tipe Aturan (Rule Types) yang Didukung Hara Renamer
  */
 export const RULE_TYPES = {
-  REPLACE: 'replace',       // Cari & ganti teks atau regex
-  INSERT: 'insert',         // Sisip teks di awalan, akhiran, atau posisi indeks
-  NUMBERING: 'numbering',   // Penomoran urut otomatis (01, 001, dst.)
-  CASE: 'case',             // Ubah kapitalisasi (lower, UPPER, Title, camel, kebab, snake)
-  TRIM: 'trim',             // Pangkas karakter, spasi ganda, atau N karakter awal/akhir
-  EXTENSION: 'extension',   // Ubah format ekstensi (lowercase, ganti ekstensi)
-  CLEAN: 'clean',           // Pembersihan instan (karakter ilegal, spam web %20, bracket)
-  TOKEN: 'token',           // Pola kustom dengan token pintar ({date}, {name}, {num}, dll.)
-  NORMALIZE: 'normalize',   // Normalisasi Unicode & hapus diakritik (K27)
+  REPLACE: 'replace',           // Cari & ganti teks atau regex
+  INSERT: 'insert',             // Sisip teks di awalan, akhiran, atau posisi indeks
+  NUMBERING: 'numbering',       // Penomoran urut pro (01, A..Z, I..X, step, reset per folder/ext)
+  CASE: 'case',                 // Ubah kapitalisasi (lower, UPPER, Title, camel, kebab, snake)
+  TRIM: 'trim',                 // Pangkas karakter, spasi ganda, atau N karakter awal/akhir
+  EXTENSION: 'extension',       // Ubah format ekstensi (lowercase, ganti ekstensi)
+  CLEAN: 'clean',               // Pembersihan instan (karakter ilegal, spam web %20, bracket)
+  TOKEN: 'token',               // Pola kustom dengan token pintar ({date}, {name}, {num}, dll.)
+  NORMALIZE: 'normalize',       // Normalisasi Unicode & hapus diakritik (K27)
+  SMART_DATE: 'smart-date',     // Ekstraktor Tanggal Cerdas + format ulang + offset jam (Fase 2)
+  LIST_RENAME: 'list-rename',   // Impor Daftar Nama (paste per baris atau CSV lama,baru) (Fase 2)
+  SPLIT_REORDER: 'split-reorder', // Pecah nama pakai delimiter & susun ulang fragmen (Fase 2)
+  TRANSLITERATE: 'transliterate', // Transliterasi Romaji/ASCII, Slugify Web/SEO, & Lookup Table (Fase 2)
 };
 
 /**
@@ -167,13 +171,15 @@ export const RULE_METADATA = {
     },
   },
   [RULE_TYPES.NUMBERING]: {
-    label: 'Penomoran Urut',
-    desc: 'Beri nomor berurutan dengan digit rapi (01, 002)',
+    label: 'Penomoran Pro',
+    desc: 'Nomor berurut (01, A–Z, Romawi I–X), step loncatan, & reset per folder/ekstensi',
     icon: 'i-listol',
     defaultParams: {
       start: 1,
       step: 1,
       digits: 2,         // Jumlah digit (padding 0): 1 -> "1", 2 -> "01", 3 -> "001"
+      style: 'arabic',   // 'arabic' | 'alpha-upper' | 'alpha-lower' | 'roman-upper' | 'roman-lower'
+      resetBy: 'none',   // 'none' | 'folder' | 'ext'
       position: 'suffix', // 'prefix' | 'suffix' | 'index' | 'replace'
       index: 0,
       prefix: '_',
@@ -236,6 +242,49 @@ export const RULE_METADATA = {
     icon: 'i-cog',
     defaultParams: {
       form: 'nfc', // 'nfc' | 'nfkc' | 'strip' (hapus diakritik)
+    },
+  },
+  [RULE_TYPES.SMART_DATE]: {
+    label: 'Tanggal Cerdas',
+    desc: 'Ekstrak tanggal dari nama berkas / EXIF, format ulang, & geser offset jam',
+    icon: 'i-cal',
+    defaultParams: {
+      source: 'auto',              // 'auto' | 'filename' | 'exif' | 'mtime'
+      format: 'YYYY-MM-DD',        // pola tanggal bebas
+      offsetHours: 0,              // geser jam/zona waktu (mis. -7, +1, +9)
+      position: 'replace-detected', // 'replace-detected' | 'prefix' | 'suffix' | 'replace'
+      separator: '_',
+    },
+  },
+  [RULE_TYPES.LIST_RENAME]: {
+    label: 'Daftar Nama (Paste / CSV)',
+    desc: 'Tempel daftar judul per baris (episode, lagu, bab) atau peta CSV lama,baru',
+    icon: 'i-list',
+    defaultParams: {
+      mode: 'replace', // 'replace' | 'prefix' | 'suffix' | 'csv-map'
+      listText: '',
+      separator: ' - ',
+    },
+  },
+  [RULE_TYPES.SPLIT_REORDER]: {
+    label: 'Potong & Susun Ulang',
+    desc: 'Pecah nama berdasarkan pemisah lalu susun ulang fragmen ({1}, {2}, {-1})',
+    icon: 'i-code',
+    defaultParams: {
+      delimiter: '_',
+      template: '{2}_{1}',
+      trimParts: true,
+    },
+  },
+  [RULE_TYPES.TRANSLITERATE]: {
+    label: 'Slugify, Romaji & Peta Ganti',
+    desc: 'Buat slug web/SEO bersih, ubah Kana→Romaji/ASCII, atau tabel ganti massal',
+    icon: 'i-txt',
+    defaultParams: {
+      mode: 'slug',      // 'slug' | 'ascii' | 'romaji' | 'lookup'
+      separator: '-',    // '-' | '_' (untuk mode slug)
+      tableText: '',     // untuk mode lookup: baris "LAMA = BARU"
+      matchCase: false,
     },
   },
 };
@@ -376,6 +425,36 @@ export const DEFAULT_PRESETS = [
       {
         type: RULE_TYPES.TOKEN,
         params: { pattern: 'INV_{date}_{num}', digits: 3, startNum: 1 },
+      },
+      {
+        type: RULE_TYPES.EXTENSION,
+        params: { mode: 'lower' },
+      },
+    ],
+  },
+  {
+    id: 'preset-smart-date-photo',
+    name: 'Tanggal Cerdas Foto (YYYY-MM-DD)',
+    desc: 'Deteksi tanggal di nama/EXIF & rapikan jadi YYYY-MM-DD + nomor urut',
+    rules: [
+      {
+        type: RULE_TYPES.SMART_DATE,
+        params: { source: 'auto', format: 'YYYY-MM-DD', offsetHours: 0, position: 'replace-detected', separator: '_' },
+      },
+      {
+        type: RULE_TYPES.EXTENSION,
+        params: { mode: 'lower' },
+      },
+    ],
+  },
+  {
+    id: 'preset-seo-slug',
+    name: 'Web & SEO Slugify (Romaji/ASCII)',
+    desc: 'Ubah karakter non-ASCII / Kana / aksen menjadi slug URL bersih',
+    rules: [
+      {
+        type: RULE_TYPES.TRANSLITERATE,
+        params: { mode: 'slug', separator: '-' },
       },
       {
         type: RULE_TYPES.EXTENSION,

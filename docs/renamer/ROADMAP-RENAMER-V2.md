@@ -11,7 +11,7 @@ Dokumen induk pengembangan **Bulk File Renamer V2** di `docs/renamer/` — merom
 
 ---
 
-## Fase 1 — Revamp UI/UX Total, Character Diff & Kontrol Berkas Cerdas *(Selesai)*
+## Fase 1 — Revamp UI/UX Total, Character Diff & Kontrol Berkas Cerdas *(Selesai — `6397936c`)*
 - **R1.1 Desain Ulang Workspace Modern (`view.js`, `renamer.css`):**
   - *Split Workspace* 2-kolom di desktop/tablet (`>= 900px`) & navigasi tab cepat (`Aturan` · `Pratinjau`) + **Sticky Live Sample Banner** di HP.
   - Dropzone hero elegan dengan info kemampuan (EXIF, ID3, ZIP, Flash Fill, Duplikat).
@@ -28,7 +28,7 @@ Dokumen induk pengembangan **Bulk File Renamer V2** di `docs/renamer/` — merom
 
 ---
 
-## Fase 2 — Mesin Transformasi & Aturan Generasi Baru
+## Fase 2 — Mesin Transformasi & Aturan Generasi Baru *(Selesai)*
 - **R2.1 Penomoran Pro:** *step/loncatan* (+2, +5, +10), huruf (`A, B, C` / `a, b, c`), angka Romawi (`I, II, III`), reset nomor per folder/ekstensi, dan token acak/hash pendek (`{rand4}`, `{hash6}`).
 - **R2.2 Ekstraktor Tanggal Cerdas (*Smart Date*):** deteksi otomatis tanggal di nama berkas (`IMG_20260412_1530`, `WA-20260412`, `12-04-2026`) atau EXIF/mtime, format ulang bebas (`YYYY-MM-DD`, `DD MMM YYYY`, `YYYY/MM`), dan geser offset jam/zona waktu.
 - **R2.3 Aturan Baru:**

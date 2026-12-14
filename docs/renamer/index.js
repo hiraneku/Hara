@@ -7,15 +7,15 @@
  * - integrasi UI, preset, file picker, auto ZIP extractor, audio ID3 metadata parser, EXIF parser, manual reordering, dan ekspor catatan Hara
  */
 
-import { registerViews, onAfterRender, cur, go } from '../core/router.js?v=20261213235756';
-import { toast } from '../core/toast.js?v=20261213235756';
-import { t as tr } from '../core/i18n.js?v=20261213235756';
-import { openPop, closeAll } from '../notes/menus/pop.js?v=20261213235756';
-import { unduh, namaBerkasAman } from '../notes/berkas-unduh.js?v=20261213235756';
-import { muatDataIo, muatRenamerAlat } from '../notes/lazy-loader.js?v=20261213235756';
-import { terlihat } from '../notes/kunci.js?v=20261213235756';
-import { state as haraStoreState } from '../core/store.js?v=20261213235756';
-import { esc } from '../core/dom.js?v=20261213235756';
+import { registerViews, onAfterRender, cur, go } from '../core/router.js?v=20261214002926';
+import { toast } from '../core/toast.js?v=20261214002926';
+import { t as tr } from '../core/i18n.js?v=20261214002926';
+import { openPop, closeAll } from '../notes/menus/pop.js?v=20261214002926';
+import { unduh, namaBerkasAman } from '../notes/berkas-unduh.js?v=20261214002926';
+import { muatDataIo, muatRenamerAlat } from '../notes/lazy-loader.js?v=20261214002926';
+import { terlihat } from '../notes/kunci.js?v=20261214002926';
+import { state as haraStoreState } from '../core/store.js?v=20261214002926';
+import { esc } from '../core/dom.js?v=20261214002926';
 import {
   createRenamerItem,
   createRule,
@@ -27,8 +27,8 @@ import {
   FILE_STATUS,
   formatFileSize,
   sanitizeFileName,
-} from './model.js?v=20261213235756';
-import { runPipeline, sortFiles } from './engine.js?v=20261213235756';
+} from './model.js?v=20261214002926';
+import { runPipeline, sortFiles } from './engine.js?v=20261214002926';
 import {
   renamerView,
   filterAndSearchItems,
@@ -37,18 +37,18 @@ import {
   renderFooterBar,
   renderLiveSampleBanner,
   renderExtChips,
-} from './view.js?v=20261213235756';
+} from './view.js?v=20261214002926';
 import {
   kategoriBerkas,
   ringkasAturan,
   hitungDampakAturan,
-} from './diff-nama.js?v=20261213235756';
-import { createZipBlob } from './zip.js?v=20261213235756';
-import { extractZip, CATEGORY_LABELS } from './unzip.js?v=20261213235756';
-import { parseExif } from './exif.js?v=20261213235756';
-import { parseId3 } from './id3.js?v=20261213235756';
-import { simpanKvSoon, muatKv } from '../core/riwayat-sesi.js?v=20261213235756';
-import { buatCsvLog, MAKS_LOG } from './log.js?v=20261213235756';
+} from './diff-nama.js?v=20261214002926';
+import { createZipBlob } from './zip.js?v=20261214002926';
+import { extractZip, CATEGORY_LABELS } from './unzip.js?v=20261214002926';
+import { parseExif } from './exif.js?v=20261214002926';
+import { parseId3 } from './id3.js?v=20261214002926';
+import { simpanKvSoon, muatKv } from '../core/riwayat-sesi.js?v=20261214002926';
+import { buatCsvLog, MAKS_LOG } from './log.js?v=20261214002926';
 
 /* ── K26 · log ganti nama lintas sesi (IndexedDB) ──
    Riwayat UNDO renamer tetap di memori: undo memulihkan objek berkas yang
@@ -1021,6 +1021,30 @@ export const renamerModule = {
           return renderRenamerScreen();
         }
 
+        // Impor file .txt / .csv untuk aturan LIST_RENAME
+        if (act === 'import-list-file' && id) {
+          const inp = document.createElement('input');
+          inp.type = 'file';
+          inp.accept = '.txt,.csv,text/plain,text/csv';
+          inp.onchange = async () => {
+            const file = inp.files?.[0];
+            if (!file) return;
+            try {
+              const txt = await file.text();
+              const rule = renamerState.rules.find(r => r.id === id);
+              if (rule) {
+                rule.params.listText = txt;
+                toast(tr('Daftar nama dimuat dari berkas'));
+                renderRenamerScreen();
+              }
+            } catch {
+              toast(tr('Gagal membaca berkas daftar'));
+            }
+          };
+          inp.click();
+          return;
+        }
+
         // Inline Manual Override per berkas
         if (act === 'edit-manual' && id) {
           renamerState.editingFileId = id;
@@ -1319,6 +1343,39 @@ export const renamerModule = {
           }
           updateLivePreviewOnly();
         }
+        return;
+      }
+
+      // Preset format tanggal cepat untuk SMART_DATE
+      const fmtChip = e.target.closest('[data-rn-set-fmt]');
+      if (fmtChip) {
+        const fmt = fmtChip.dataset.rnSetFmt;
+        const ruleId = fmtChip.dataset.rnTargetRule;
+        const rule = renamerState.rules.find(r => r.id === ruleId);
+        const inp = document.querySelector(`[data-rn-param="format"][data-rn-id="${ruleId}"]`);
+        if (rule) rule.params.format = fmt;
+        if (inp) inp.value = fmt;
+        updateLivePreviewOnly();
+        return;
+      }
+
+      // Sisip fragmen {1}, {2}, {-1} untuk SPLIT_REORDER
+      const fragChip = e.target.closest('[data-rn-insert-frag]');
+      if (fragChip) {
+        const frag = fragChip.dataset.rnInsertFrag;
+        const ruleId = fragChip.dataset.rnTargetRule;
+        const inp = document.querySelector(`[data-rn-param="template"][data-rn-id="${ruleId}"]`);
+        const rule = renamerState.rules.find(r => r.id === ruleId);
+        if (inp && rule) {
+          const startPos = inp.selectionStart ?? inp.value.length;
+          const endPos = inp.selectionEnd ?? inp.value.length;
+          inp.value = inp.value.slice(0, startPos) + frag + inp.value.slice(endPos);
+          inp.selectionStart = inp.selectionEnd = startPos + frag.length;
+          inp.focus();
+          rule.params.template = inp.value;
+          updateLivePreviewOnly();
+        }
+        return;
       }
     });
 
@@ -1330,9 +1387,9 @@ export const renamerModule = {
         const paramName = inp.dataset.rnParam;
         const rule = renamerState.rules.find(r => r.id === id);
         if (rule) {
-          if (paramName === 'start' || paramName === 'count' || paramName === 'index') {
+          if (paramName === 'start' || paramName === 'count' || paramName === 'index' || paramName === 'step' || paramName === 'offsetHours') {
             const numVal = parseInt(inp.value, 10);
-            rule.params[paramName] = isNaN(numVal) ? 0 : numVal;
+            rule.params[paramName] = isNaN(numVal) ? (paramName === 'step' ? 1 : 0) : numVal;
           } else {
             rule.params[paramName] = inp.value;
           }
@@ -1374,8 +1431,8 @@ export const renamerModule = {
           } else {
             rule.params[paramName] = selectInp.value;
           }
-          // Jika select mengubah posisi/mode yang memunculkan/menyembunyikan field lain
-          if (paramName === 'position' || paramName === 'mode') {
+          // Jika select mengubah posisi/mode/style yang memunculkan/menyembunyikan field lain
+          if (paramName === 'position' || paramName === 'mode' || paramName === 'style') {
             renderRenamerScreen();
           } else {
             updateLivePreviewOnly();

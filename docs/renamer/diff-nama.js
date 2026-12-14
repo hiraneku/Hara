@@ -4,9 +4,10 @@
  * 100% murni (zero-DOM), ringan, dan deterministik.
  */
 
-import { RULE_TYPES } from './model.js?v=20261213235756';
-import { applyRule } from './engine.js?v=20261213235756';
-import { cocokGrupDanKondisi } from './lanjutan.js?v=20261213235756';
+import { RULE_TYPES } from './model.js?v=20261214002926';
+import { applyRule } from './engine.js?v=20261214002926';
+import { cocokGrupDanKondisi } from './lanjutan.js?v=20261214002926';
+import { formatAngkaPro } from './mesin-pro.js?v=20261214002926';
 
 /**
  * Menghitung diff karakter-per-karakter antara nama lama dan nama baru
@@ -156,9 +157,11 @@ export function ringkasAturan(rule) {
       return `${pos}: "${p.text}"`;
     }
     case RULE_TYPES.NUMBERING: {
-      const ex = String(p.start ?? 1).padStart(Number(p.digits) || 2, '0');
+      const ex = formatAngkaPro(p.start ?? 1, { style: p.style || 'arabic', digits: Number(p.digits) || 2 });
       const pos = p.position === 'prefix' ? 'Awal' : p.position === 'replace' ? 'Ganti' : 'Akhir';
-      return `${p.prefix ?? '_'}${ex}… (${pos})`;
+      const stepTag = Number(p.step) > 1 ? ` +${p.step}` : '';
+      const rstTag = p.resetBy === 'folder' ? ' · /folder' : p.resetBy === 'ext' ? ' · /ext' : '';
+      return `${p.prefix ?? '_'}${ex}… (${pos}${stepTag}${rstTag})`;
     }
     case RULE_TYPES.CASE:
       return `${p.format || 'lower'} · ${p.target || 'base'}`;
@@ -183,6 +186,26 @@ export function ringkasAturan(rule) {
       return (p.form || 'nfc').toUpperCase();
     case RULE_TYPES.TOKEN:
       return p.pattern || '{name}_{num}';
+    case RULE_TYPES.SMART_DATE: {
+      const off = Number(p.offsetHours) || 0;
+      const offStr = off ? ` (${off > 0 ? '+' : ''}${off}j)` : '';
+      return `${p.format || 'YYYY-MM-DD'}${offStr} · ${p.source || 'auto'}`;
+    }
+    case RULE_TYPES.LIST_RENAME: {
+      const jml = String(p.listText || '').split(/\r?\n/).filter(l => l.trim()).length;
+      return jml ? `${jml} baris (${p.mode || 'replace'})` : 'Tempel daftar nama…';
+    }
+    case RULE_TYPES.SPLIT_REORDER:
+      return `"${p.delimiter || '_'}" → ${p.template || '{2}_{1}'}`;
+    case RULE_TYPES.TRANSLITERATE: {
+      if (p.mode === 'lookup') {
+        const n = String(p.tableText || '').split(/\r?\n/).filter(l => l.includes('=')).length;
+        return `Peta ganti (${n} entri)`;
+      }
+      if (p.mode === 'romaji') return 'Kana → Romaji';
+      if (p.mode === 'ascii') return 'ASCII Bersih';
+      return `Slug (${p.separator || '-'})`;
+    }
     default:
       return '';
   }
@@ -200,6 +223,7 @@ export function hitungDampakAturan(fileItems = [], rules = [], options = {}) {
   const { groups = {} } = options;
   const terpilih = fileItems.filter(it => it && it.selected !== false);
   const totalCount = terpilih.length;
+  const resetCounters = new Map();
 
   terpilih.forEach((item, index) => {
     let st = { baseName: item.baseName, ext: item.ext };
@@ -212,13 +236,27 @@ export function hitungDampakAturan(fileItems = [], rules = [], options = {}) {
     for (const rule of rules) {
       if (!rule || !rule.enabled) continue;
       if (!cocokGrupDanKondisi(rule, ctx, groups)) continue;
+      let ruleIndex = index;
+      if (rule.type === RULE_TYPES.NUMBERING && rule.params) {
+        const rb = rule.params.resetBy;
+        if (rb === 'folder' || rb === 'ext') {
+          const gVal = rb === 'folder'
+            ? String(item.path || '').toLowerCase()
+            : String(item.ext || '').toLowerCase();
+          const cKey = `${rule.id}::${gVal}`;
+          ruleIndex = resetCounters.get(cKey) || 0;
+          resetCounters.set(cKey, ruleIndex + 1);
+        }
+      }
       const sebelum = `${st.baseName}${st.ext}`;
       st = applyRule(st, rule, index, totalCount, {
+        ruleIndex,
         lastModified: item.lastModified,
         size: item.size,
         path: item.path,
         exif: item.meta ? item.meta.exif : null,
         id3: item.meta ? item.meta.id3 : null,
+        duration: item.meta ? item.meta.duration : null,
       });
       if (`${st.baseName}${st.ext}` !== sebelum) {
         dampak[rule.id] = (dampak[rule.id] || 0) + 1;

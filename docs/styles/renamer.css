@@ -597,8 +597,26 @@
   transition: border-color .14s ease;
 }
 .rn-input-text:focus,
-.rn-select-clean:focus {
+.rn-select-clean:focus,
+.rn-textarea:focus {
   border-color: var(--accent);
+}
+.rn-textarea {
+  width: 100%;
+  min-height: 82px;
+  max-height: 220px;
+  resize: vertical;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.48;
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color .14s ease;
 }
 .rn-mono-in { font-family: var(--mono); }
 .rn-search-in {
