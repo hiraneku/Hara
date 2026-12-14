@@ -14,22 +14,24 @@
         • Tugas (checklist dengan tenggat cepat Hari ini / Besok / Jam → otomatis muncul di Agenda)
         • Agenda Kalender (Hari ini / Besok + jam opsional → langsung refresh Agenda Beranda) */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214232309';
-import { esc } from '../core/dom.js?v=20261214232309';
-import { go, cur } from '../core/router.js?v=20261214232309';
-import { toast } from '../core/toast.js?v=20261214232309';
-import { state, save } from '../core/store.js?v=20261214232309';
-import { ambilGrupFitur } from '../core/menu-fitur.js?v=20261214232309';
-import { openNote, newNote } from '../notes/model.js?v=20261214232309';
-import { terlihat } from '../notes/kunci.js?v=20261214232309';
-import { tangkapCepat } from '../notes/inbox-cerdas.js?v=20261214232309';
-import { normalisasiAcara, timestampDariDinding } from '../notes/kalender-acara-murni.js?v=20261214232309';
-import * as MusikSimpan from '../musik/simpan.js?v=20261214232309';
-import { mainkanLagu } from '../musik/aksi.js?v=20261214232309';
-import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261214232309';
-import { antreBukaProyekPiksel } from '../pixel/layar.js?v=20261214232309';
-import { bukaAturBeranda } from './beranda-atur.js?v=20261214232309';
-import { karakterAktif } from '../asisten/karakter.js?v=20261214232309';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214232718';
+import { esc } from '../core/dom.js?v=20261214232718';
+import { go, cur } from '../core/router.js?v=20261214232718';
+import { toast } from '../core/toast.js?v=20261214232718';
+import { state, save } from '../core/store.js?v=20261214232718';
+import { ambilGrupFitur } from '../core/menu-fitur.js?v=20261214232718';
+import { openNote, newNote } from '../notes/model.js?v=20261214232718';
+import { terlihat } from '../notes/kunci.js?v=20261214232718';
+import { tangkapCepat } from '../notes/inbox-cerdas.js?v=20261214232718';
+import { normalisasiAcara, timestampDariDinding } from '../notes/kalender-acara-murni.js?v=20261214232718';
+import * as MusikSimpan from '../musik/simpan.js?v=20261214232718';
+import { mainkanLagu } from '../musik/aksi.js?v=20261214232718';
+import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261214232718';
+import { antreBukaProyekPiksel } from '../pixel/layar.js?v=20261214232718';
+import { bukaAturBeranda } from './beranda-atur.js?v=20261214232718';
+import { karakterAktif } from '../asisten/karakter.js?v=20261214232718';
+import { bukaAsistenDenganPesan } from '../asisten/layar.js?v=20261214232718';
+import { perluSkemaToolLlm } from '../asisten/router-otak.js?v=20261214232718';
 
 const KUNCI_RIWAYAT = 'hara.beranda.spotlight.riwayat.v1';
 const MAKS_RIWAYAT = 5;
@@ -297,6 +299,23 @@ function skorCocok(q, utama, tambahan = '') {
 }
 
 /**
+ * Kenali perintah alami atau prefix AI (`ai ...`, `/ai ...`, `? ...`, `tanya ...`) untuk Spotlight Ambient AI.
+ */
+export function deteksiPerintahAiSpotlight(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+  const mPref = s.match(/^(?:\/?ai|tanya|\?)\s+(.+)$/i);
+  if (mPref && mPref[1].trim()) {
+    return { perintah: mPref[1].trim(), eksplisit: true };
+  }
+  const kata = s.split(/\s+/).filter(Boolean);
+  if (kata.length >= 3 && perluSkemaToolLlm(s)) {
+    return { perintah: s, eksplisit: false };
+  }
+  return null;
+}
+
+/**
  * Pencarian lintas seluruh data lokal Hara (pure, mudah diuji unit).
  */
 export function cariLintasHara(query, sumber = {}) {
@@ -305,6 +324,7 @@ export function cariLintasHara(query, sumber = {}) {
   const hasil = {
     kalkulator: evaluasiEkspresi(qRaw),
     perintah: uraiPerintahCepat(qRaw),
+    perintahAi: deteksiPerintahAiSpotlight(qRaw),
     catatan: [],
     agenda: [],
     musik: [],
@@ -705,6 +725,30 @@ function renderHasilCari() {
           <small>${esc(subParts.join(' · '))}</small>
         </span>
         <span class="bh-sp-pill-go">Enter</span>
+      </button>
+    </div>`;
+  }
+
+  // 2b. Perintah Alami Agen AI (Ambient AI Spotlight)
+  if (hasil.perintahAi) {
+    const pAi = hasil.perintahAi.perintah;
+    const namaAi = karakterAktif()?.nama || 'Hara';
+    const idx = daftarAksiDom.length;
+    daftarAksiDom.push({
+      jalan: () => {
+        simpanRiwayat(q);
+        tutupSpotlight();
+        bukaAsistenDenganPesan(pAi);
+      },
+    });
+    html += `<div class="bh-sp-sec">
+      <button type="button" class="bh-sp-cmd${idx === fokusIdx ? ' on' : ''}" data-sp-idx="${idx}">
+        <span class="bh-sp-ricon acc">${ico('spark')}</span>
+        <span class="bh-sp-rtxt">
+          <b>${esc(tr('Jalankan lewat Agen AI ({nama})', { nama: namaAi }))}</b>
+          <small>"${esc(pAi)}"</small>
+        </span>
+        <span class="bh-sp-pill-go">AI</span>
       </button>
     </div>`;
   }

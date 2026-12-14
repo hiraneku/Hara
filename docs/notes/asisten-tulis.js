@@ -7,17 +7,20 @@
    5. Saran Judul & #Tag Otomatis (memakai KLASTER_KONSEP semantik)
    6. Buat Flashcard / Kuis Hafalan otomatis dari definisi & sub-judul */
 
-import { state, save } from '../core/store.js?v=20261214232309';
-import { esc } from '../core/dom.js?v=20261214232309';
-import { toast } from '../core/toast.js?v=20261214232309';
-import { t as tr } from '../core/i18n.js?v=20261214232309';
-import { plainText, makeBlock, blockToHtml, touch } from './note-model.js?v=20261214232309';
-import { KLASTER_KONSEP, ekstrakToken } from './ai-semantik.js?v=20261214232309';
-import { openPop, closeAll, pop } from './menus/pop.js?v=20261214232309';
-import { docEl } from './editor/caret.js?v=20261214232309';
-import { snap } from './editor/history.js?v=20261214232309';
-import { refresh } from './editor/cleanup.js?v=20261214232309';
-import { pastikanKolomAkhir } from './editor/blocks.js?v=20261214232309';
+import { state, save } from '../core/store.js?v=20261214232718';
+import { esc } from '../core/dom.js?v=20261214232718';
+import { toast } from '../core/toast.js?v=20261214232718';
+import { t as tr } from '../core/i18n.js?v=20261214232718';
+import { plainText, makeBlock, blockToHtml, touch } from './note-model.js?v=20261214232718';
+import { KLASTER_KONSEP, ekstrakToken } from './ai-semantik.js?v=20261214232718';
+import { openPop, closeAll, pop } from './menus/pop.js?v=20261214232718';
+import { docEl } from './editor/caret.js?v=20261214232718';
+import { snap } from './editor/history.js?v=20261214232718';
+import { refresh } from './editor/cleanup.js?v=20261214232718';
+import { pastikanKolomAkhir } from './editor/blocks.js?v=20261214232718';
+import { statusMesinLlm, jalankanInferensiLlm, pisahThinking } from '../asisten/mesin-llm.js?v=20261214232718';
+import { markdownKeBlokCatatan } from '../asisten/simpan-catatan.js?v=20261214232718';
+import { karakterAktif } from '../asisten/karakter.js?v=20261214232718';
 
 const stripHtml = s => String(s || '')
   .replace(/<br\s*\/?>/gi, '\n')
@@ -231,11 +234,60 @@ function sisipBanyakBlok(blocks, diAwal = false) {
 }
 
 /** Buka bottom-sheet Asisten Penulisan Kontekstual Offline. */
+const INSTRUKSI_LLM_TULIS = {
+  ringkas: 'Ringkas catatan berikut menjadi 3–5 poin inti yang tajam dalam Markdown. Tanpa basa-basi.',
+  rapikan: 'Rapikan ejaan, struktur kalimat, dan kejelasan catatan berikut tanpa mengubah maknanya. Balas dalam Markdown rapi.',
+  kembangkan: 'Kembangkan ide pada catatan berikut menjadi uraian lebih kaya, terstruktur dengan sub-judul dan contoh konkret dalam Markdown.',
+  outline: 'Susun kerangka (outline) terstruktur dengan heading (##) dan sub-poin (-) dari catatan berikut.',
+  tugas: 'Ekstrak seluruh tindakan konkret dari catatan berikut menjadi daftar checklist Markdown (- [ ] ...).',
+  terjemah: 'Terjemahkan catatan berikut secara alami ke Bahasa Inggris (atau ke Bahasa Indonesia jika teks aslinya berbahasa Inggris). Pertahankan format Markdown.',
+};
+
+/* Inline AI LLM untuk Editor Catatan (Tahap 3 Ambient AI):
+   Menggunakan mesin AI aktif (Cloud API / Offline GGUF) dan mengembalikan blok asli Hara. */
+export async function jalankanAksiTulisLlm(note, mode = 'ringkas') {
+  const st = statusMesinLlm();
+  if (!st.siapLlm) {
+    return { ok: false, fallback: true, pesan: tr('Mesin AI LLM belum aktif. Aktifkan Cloud API atau GGUF di Mesin AI & API.') };
+  }
+  const isi = plainText(note).trim();
+  if (!isi) {
+    return { ok: false, pesan: tr('Catatan masih kosong untuk diolah AI.') };
+  }
+  const instruksi = INSTRUKSI_LLM_TULIS[mode] || INSTRUKSI_LLM_TULIS.ringkas;
+  const kar = karakterAktif();
+  const res = await jalankanInferensiLlm({
+    pesan: [
+      { role: 'system', content: `Kamu adalah ${kar.nama}, asisten editor catatan profesional di Hara. ${instruksi}` },
+      { role: 'user', content: `Judul: ${note.title || 'Tanpa judul'}\n\n${isi.slice(0, 4200)}` },
+    ],
+  });
+  if (!res.ok || !res.teks?.trim()) {
+    return { ok: false, pesan: res.pesan || tr('Gagal memproses catatan dengan AI.') };
+  }
+  const { jawaban } = pisahThinking(res.teks);
+  const hasil = jawaban.trim();
+  return {
+    ok: true,
+    teks: hasil,
+    blok: markdownKeBlokCatatan(hasil),
+    mesin: res.mesin || st.label,
+  };
+}
+
 export function bukaAsistenTulis() {
   const n = (state.notes || []).find(x => x.id === state.openId);
   if (!n) { toast(tr('Buka sebuah catatan terlebih dahulu')); return; }
 
+  const stLlm = statusMesinLlm();
   const ic = id => `<svg class="ico-sm" aria-hidden="true"><use href="#${id}"/></svg>`;
+  const aksiLlmList = stLlm.siapLlm ? [
+    { id: 'llm-ringkas', ikon: ic('i-sparkle'), nama: tr('Ringkas AI'), ket: tr('Ringkasan cerdas lewat {mesin}', { mesin: stLlm.label }) },
+    { id: 'llm-rapikan', ikon: ic('i-pen'), nama: tr('Poles Bahasa AI'), ket: tr('Perbaiki alur & gaya penulisan alami') },
+    { id: 'llm-kembangkan', ikon: ic('i-list'), nama: tr('Kembangkan Ide AI'), ket: tr('Elaborasi argumen & sub-poin terstruktur') },
+    { id: 'llm-outline', ikon: ic('i-hash'), nama: tr('Buat Outline AI'), ket: tr('Susun kerangka bab & poin utama') },
+    { id: 'llm-terjemah', ikon: ic('i-brain'), nama: tr('Terjemahkan AI (ID↔EN)'), ket: tr('Terjemahan alami mempertahankan format') },
+  ] : [];
   const aksiList = [
     { id: 'tldr', ikon: ic('i-sparkle'), nama: tr('Ringkas (TL;DR)'), ket: tr('Sisipkan kotak ringkasan inti di awal catatan') },
     { id: 'notulen', ikon: ic('i-list'), nama: tr('Ubah jadi Poin & Notulen'), ket: tr('Pisahkan poin utama, keputusan, & tindak lanjut') },
@@ -247,9 +299,13 @@ export function bukaAsistenTulis() {
 
   const html = `<div class="aiw-wrap">
     <div class="aiw-hd">
-      <div class="aiw-t">${ic('i-sparkle')} ${esc(tr('Asisten Penulisan Offline'))}</div>
+      <div class="aiw-t">${ic('i-sparkle')} ${esc(stLlm.siapLlm ? tr('Asisten Penulisan AI') : tr('Asisten Penulisan Offline'))}</div>
       <div class="aiw-sub">${esc(tr('Semua perubahan bisa dibatalkan lewat Undo.'))}</div>
     </div>
+    ${aksiLlmList.length ? `<div class="aiw-grid">${aksiLlmList.map(a => `<button type="button" class="aiw-btn" data-aiw="${a.id}">
+      <span class="aiw-ico">${a.ikon}</span>
+      <span class="aiw-b"><b>${esc(a.nama)}</b><small>${esc(a.ket)}</small></span>
+    </button>`).join('')}</div>` : ''}
     <div class="aiw-grid">${aksiList.map(a => `<button type="button" class="aiw-btn" data-aiw="${a.id}">
       <span class="aiw-ico">${a.ikon}</span>
       <span class="aiw-b"><b>${esc(a.nama)}</b><small>${esc(a.ket)}</small></span>
@@ -285,6 +341,30 @@ export function bukaAsistenTulis() {
     const btn = e.target.closest?.('[data-aiw]');
     if (!btn) return;
     const id = btn.dataset.aiw;
+
+    if (id.startsWith('llm-')) {
+      const modeLlm = id.slice(4);
+      prev.hidden = false;
+      prev.innerHTML = `<div class="aiw-prev-h">${esc(tr('Menyusun dengan AI…'))}</div><div class="aiw-prev-b"><p>${esc(tr('Mohon tunggu sebentar…'))}</p></div>`;
+      jalankanAksiTulisLlm(n, modeLlm).then(res => {
+        if (!res.ok) {
+          prev.hidden = true;
+          toast(res.pesan || tr('Gagal memproses catatan dengan AI.'));
+          return;
+        }
+        tampilkanPreview(
+          `${tr('Pratinjau AI')} (${res.mesin})`,
+          `<pre style="white-space:pre-wrap;font-family:inherit;margin:0">${esc(res.teks.slice(0, 1200))}</pre>`,
+          () => {
+            if (res.blok?.length) {
+              sisipBanyakBlok(res.blok, modeLlm === 'ringkas');
+              toast(tr('Hasil AI disisipkan ke catatan'));
+            }
+          }
+        );
+      });
+      return;
+    }
 
     if (id === 'tldr') {
       const k = ringkasCatatanTldr(n);

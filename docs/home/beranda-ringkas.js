@@ -14,23 +14,25 @@
  *  - Prefiks CSS terisolasi `.bh-rg-*` / `data-rg` (ringan 60fps).
  */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214232309';
-import { esc } from '../core/dom.js?v=20261214232309';
-import { cur } from '../core/router.js?v=20261214232309';
-import { toast } from '../core/toast.js?v=20261214232309';
-import { state, save } from '../core/store.js?v=20261214232309';
-import { terlihat } from '../notes/kunci.js?v=20261214232309';
-import { makeNote } from '../notes/note-model.js?v=20261214232309';
-import { openNote, findNote } from '../notes/model.js?v=20261214232309';
-import { markdownKeBlokCatatan } from '../asisten/simpan-catatan.js?v=20261214232309';
-import { bukaAsistenDenganPesan } from '../asisten/layar.js?v=20261214232309';
-import { ambilRingkasanCuaca } from './beranda-cuaca.js?v=20261214232309';
-import { dataRingkasanKalender } from './kalender-ringkas.js?v=20261214232309';
-import { hitungProgresTugas, DAFTAR_MOOD } from './beranda-bento.js?v=20261214232309';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214232718';
+import { esc } from '../core/dom.js?v=20261214232718';
+import { cur } from '../core/router.js?v=20261214232718';
+import { toast } from '../core/toast.js?v=20261214232718';
+import { state, save } from '../core/store.js?v=20261214232718';
+import { terlihat } from '../notes/kunci.js?v=20261214232718';
+import { makeNote } from '../notes/note-model.js?v=20261214232718';
+import { openNote, findNote } from '../notes/model.js?v=20261214232718';
+import { markdownKeBlokCatatan } from '../asisten/simpan-catatan.js?v=20261214232718';
+import { bukaAsistenDenganPesan } from '../asisten/layar.js?v=20261214232718';
+import { statusMesinLlm, jalankanInferensiLlm, pisahThinking } from '../asisten/mesin-llm.js?v=20261214232718';
+import { karakterAktif } from '../asisten/karakter.js?v=20261214232718';
+import { ambilRingkasanCuaca } from './beranda-cuaca.js?v=20261214232718';
+import { dataRingkasanKalender } from './kalender-ringkas.js?v=20261214232718';
+import { hitungProgresTugas, DAFTAR_MOOD } from './beranda-bento.js?v=20261214232718';
 import {
   isoHariFokus, ambilSlotFokus, ringkasProgresFokus, cariCarryOverFokus,
-} from './beranda-fokus.js?v=20261214232309';
-import { ambilDaftarHabit } from './beranda-widget-ekstra.js?v=20261214232309';
+} from './beranda-fokus.js?v=20261214232718';
+import { ambilDaftarHabit } from './beranda-widget-ekstra.js?v=20261214232718';
 
 const KUNCI_RINGKAS = 'hara.beranda.ringkas.v1';
 const KUNCI_BENTO_FOKUS = 'hara.beranda.bento.fokus.v1';
@@ -281,6 +283,49 @@ export function aturModeRingkasan(mode) {
   return modeOverride;
 }
 
+let cacheBriefingAi = { kunci: '', teks: '', sedangMuat: false };
+
+/**
+ * Susun Briefing Pagi / Rekap Malam AI 1-ketuk langsung di kartu Beranda (Tahap 3 Ambient AI).
+ */
+export async function buatBriefingAiInline(mode = modeAktif(), sekarang = new Date()) {
+  const data = kumpulkanDataRingkasanHarian(sekarang);
+  const md = susunMarkdownJurnalHarian(data, mode);
+  const kar = karakterAktif();
+  const st = statusMesinLlm();
+  const kunci = `${data.hariIso}:${mode}`;
+
+  if (!st.siapLlm) {
+    const jmlAgenda = data.agendaHariIni?.length || 0;
+    const jmlFokus = data.fokus?.terisi || 0;
+    const selesaiFokus = data.fokus?.selesai || 0;
+    const teksFallback = mode === 'pagi'
+      ? tr('{nama}: Selamat pagi! Hari ini ada {a} agenda dan {f} prioritas fokus. Mulai dari langkah paling ringan dulu agar ritmemu tetap tenang.', {
+          nama: kar.nama, a: jmlAgenda, f: jmlFokus,
+        })
+      : tr('{nama}: Terima kasih sudah berjuang hari ini! Kamu menuntaskan {s}/{f} prioritas fokus. Istirahat yang cukup ya untuk esok hari.', {
+          nama: kar.nama, s: selesaiFokus, f: jmlFokus,
+        });
+    cacheBriefingAi = { kunci, teks: teksFallback, sedangMuat: false };
+    return { ok: true, teks: teksFallback, sumber: 'instan' };
+  }
+
+  cacheBriefingAi = { kunci, teks: '', sedangMuat: true };
+  const instruksi = mode === 'pagi'
+    ? 'Berikan Morning Briefing hangat & tajam dalam 3–4 kalimat (tanpa markdown panjang): soroti 1 prioritas utama hari ini dan 1 tips ritme tenang.'
+    : 'Berikan Evening Wrap-Up hangat dalam 3–4 kalimat: apresiasi progres hari ini dan 1 saran ringan sebelum tidur.';
+  const res = await jalankanInferensiLlm({
+    pesan: [
+      { role: 'system', content: `Kamu adalah ${kar.nama}, sahabat produktivitas di Hara. ${instruksi}` },
+      { role: 'user', content: md.slice(0, 2200) },
+    ],
+  });
+  const { jawaban } = pisahThinking(res.teks || '');
+  const teks = jawaban.trim() || tr('Briefing AI siap dilanjutkan di layar Asisten.');
+  cacheBriefingAi = { kunci, teks, sedangMuat: false };
+  return { ok: true, teks, sumber: 'llm', mesin: res.mesin || st.label };
+}
+
 export function ringkasWidgetHtml(_tema, sekarang = new Date()) {
   const data = kumpulkanDataRingkasanHarian(sekarang);
   const mode = modeAktif(sekarang);
@@ -383,11 +428,23 @@ export function ringkasWidgetHtml(_tema, sekarang = new Date()) {
       </div>
     </div>
     ${isiUtama}
+    ${(() => {
+      const k = `${data.hariIso}:${mode}`;
+      if (cacheBriefingAi.kunci !== k || (!cacheBriefingAi.sedangMuat && !cacheBriefingAi.teks)) return '';
+      return `<div class="bh-rg-ai-box" style="margin-top:8px;padding:9px 11px;border-radius:12px;background:color-mix(in srgb,var(--accent,#3F6F5B) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent,#3F6F5B) 26%,transparent);font-size:12.5px;line-height:1.45">
+        ${cacheBriefingAi.sedangMuat ? esc(tr('Menyusun briefing AI…')) : esc(cacheBriefingAi.teks)}
+      </div>`;
+    })()}
     <div class="bh-rg-foot">
       <div class="bh-rg-acts">${tombolJurnal}</div>
-      <button type="button" class="bh-rg-btn" data-rg="bantu-ai" title="${esc(adalahPagi ? tr('Briefing bersama Asisten Hara') : tr('Refleksi bersama Asisten Hara'))}">
-        ${svg('spark', 'bh-rg-bico')}<span>${esc(tr('Asisten'))}</span>
-      </button>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button type="button" class="bh-rg-btn" data-rg="briefing-ai-inline" title="${esc(tr('Briefing AI 1-Ketuk'))}">
+          ${svg('spark', 'bh-rg-bico')}<span>${esc(tr('Briefing AI'))}</span>
+        </button>
+        <button type="button" class="bh-rg-btn" data-rg="bantu-ai" title="${esc(adalahPagi ? tr('Briefing bersama Asisten Hara') : tr('Refleksi bersama Asisten Hara'))}">
+          <span>${esc(tr('Asisten'))}</span>
+        </button>
+      </div>
     </div>
   </section>`;
 }
@@ -446,6 +503,20 @@ export function pasangRingkasBeranda({ onBerandaBerubah } = {}) {
         simpanCatatanRefleksiHari(isoHariFokus(), { jurnalNoteId: '' });
         segarkanRingkasDOM(null, { paksa: true });
       }
+      return;
+    }
+
+    if (aksi === 'briefing-ai-inline') {
+      const mode = modeAktif();
+      const hariIso = isoHariFokus();
+      cacheBriefingAi = { kunci: `${hariIso}:${mode}`, teks: '', sedangMuat: true };
+      segarkanRingkasDOM(null, { paksa: true });
+      buatBriefingAiInline(mode).then(() => {
+        segarkanRingkasDOM(null, { paksa: true });
+      }).catch(() => {
+        cacheBriefingAi.sedangMuat = false;
+        segarkanRingkasDOM(null, { paksa: true });
+      });
       return;
     }
 
