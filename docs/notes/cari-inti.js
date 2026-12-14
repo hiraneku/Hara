@@ -15,7 +15,7 @@
 
    Urutan: skor relevansi turun, lalu terbaru dulu. */
 
-import { cariSemantikCatatan } from './ai-semantik.js?v=20261214013826';
+import { cariSemantikCatatan } from './ai-semantik.js?v=20261214015608';
 
 const norm = s => String(s == null ? '' : s).toLowerCase();
 const MAKS_HASIL = 200;

@@ -12,11 +12,11 @@
 
    Murni: hanya membaca state. Tidak menulis apa pun. */
 
-import { state } from '../core/store.js?v=20261214013826';
-import { esc } from '../core/dom.js?v=20261214013826';
-import { t as tr } from '../core/i18n.js?v=20261214013826';
-import { terlihat } from './kunci.js?v=20261214013826';
-import { pisahTautan } from './wikilink.js?v=20261214013826';
+import { state } from '../core/store.js?v=20261214015608';
+import { esc } from '../core/dom.js?v=20261214015608';
+import { t as tr } from '../core/i18n.js?v=20261214015608';
+import { terlihat } from './kunci.js?v=20261214015608';
+import { pisahTautan } from './wikilink.js?v=20261214015608';
 
 /* Teks polos satu blok (tanpa markup), dipangkas. */
 export const teksPolos = b => {

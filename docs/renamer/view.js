@@ -7,23 +7,23 @@
  * - Kartu aturan Collapsible Accordion + Drag-to-Reorder + Lencana Dampak + Toolbar Alat Cerdas
  */
 
-import { esc } from '../core/dom.js?v=20261214013826';
-import { t as tr } from '../core/i18n.js?v=20261214013826';
+import { esc } from '../core/dom.js?v=20261214015608';
+import { t as tr } from '../core/i18n.js?v=20261214015608';
 import {
   RULE_TYPES,
   RULE_METADATA,
   FILE_STATUS,
   formatFileSize,
-} from './model.js?v=20261214013826';
+} from './model.js?v=20261214015608';
 import {
   renderDiffHtml,
   kategoriBerkas,
   ringkasAturan,
-} from './diff-nama.js?v=20261214013826';
+} from './diff-nama.js?v=20261214015608';
 import {
   PRESET_SUBFOLDER,
   bangunPohonFolder,
-} from './organisasi.js?v=20261214013826';
+} from './organisasi.js?v=20261214015608';
 
 const ICO = {
   grip: '<circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/>',
@@ -558,10 +558,87 @@ export function renderFilterTabsContent(state, pipelineResult) {
 }
 
 /**
+ * Fase 4 (R4.3): Bar Saran Resep Cerdas otomatis berdasarkan jenis berkas yang dimuat.
+ */
+export function renderSmartSuggestionsBar(suggestions = []) {
+  if (!Array.isArray(suggestions) || suggestions.length === 0) return '';
+  return `
+    <div class="rn-suggest-bar" role="region" aria-label="${esc(tr('Saran Resep Cerdas'))}">
+      <span class="rn-suggest-lbl">${svg('spark')}<span>${tr('Saran Cerdas:')}</span></span>
+      <div class="rn-suggest-chips">
+        ${suggestions.map((s, idx) => `
+          <button type="button" class="rn-suggest-chip" data-rn-apply-sug="${idx}" title="${esc(s.alasan)}">
+            <b>${esc(tr(s.label))}</b>
+            <span>${esc(s.alasan)}</span>
+          </button>
+        `).join('')}
+      </div>
+      <button type="button" class="rn-btn-micro" data-rn-act="dismiss-sug" title="${esc(tr('Tutup saran'))}">${svg('x')}</button>
+    </div>
+  `;
+}
+
+/**
+ * Fase 4 (R4.1): Banner Flash Fill Inline langsung di atas pratinjau setelah 1–2 edit manual.
+ */
+export function renderFlashFillBanner(flashFill = null) {
+  if (!flashFill || !Array.isArray(flashFill.kandidat) || flashFill.kandidat.length === 0) return '';
+  const utama = flashFill.kandidat[0];
+  return `
+    <div class="rn-ff-banner" role="region" aria-label="${esc(tr('Saran Flash Fill Otomatis'))}">
+      <div class="rn-ff-head">
+        <span class="rn-ff-title">${svg('spark')}<b>${tr('Flash Fill Terdeteksi')}</b> · <span>${tr('dari {n} contoh edit manual', { n: flashFill.contohCount })}</span></span>
+        <button type="button" class="rn-btn-micro" data-rn-act="dismiss-ff" title="${esc(tr('Abaikan'))}">${svg('x')}</button>
+      </div>
+      <div class="rn-ff-body">
+        <div class="rn-ff-preview">
+          <span class="rn-ff-rule">${esc(utama.label)}</span>
+          <span class="rn-ff-ex"><code>${esc(utama.previewDari)}</code> → <b>${esc(utama.previewKe)}</b></span>
+        </div>
+        <div class="rn-ff-acts">
+          ${flashFill.kandidat.map((k, idx) => `
+            <button type="button" class="rn-ff-apply ${idx === 0 ? 'pri' : ''}" data-rn-apply-ff="${idx}">
+              ${idx === 0 ? tr('Terapkan ke Semua') : esc(k.label)}
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/**
+ * Fase 4 (R4.2): Banner Detektor Duplikat Visual & Pembersih Antrean 1-Ketuk.
+ */
+export function renderDuplicateBanner(dupInfo = null, isScanning = false) {
+  if (isScanning) {
+    return `
+      <div class="rn-dup-banner">
+        <div class="rn-dup-head">${svg('copy')}<span>${tr('Memindai duplikat SHA-256 & kemiripan foto…')}</span></div>
+      </div>
+    `;
+  }
+  if (!dupInfo || !Array.isArray(dupInfo.groups) || dupInfo.groups.length === 0) return '';
+  return `
+    <div class="rn-dup-banner" role="region" aria-label="${esc(tr('Detektor Duplikat Antrean'))}">
+      <div class="rn-dup-head">
+        <span>${svg('copy')}<b>${tr('{n} grup duplikat ({m} berkas ekstra)', { n: dupInfo.groups.length, m: dupInfo.duplicateExtraCount })}</b></span>
+        <div class="rn-dup-acts">
+          <button type="button" class="rn-fix-btn" data-rn-dup-act="keep-best" title="${esc(tr('Simpan kualitas tertinggi dan lewati salinan duplikat'))}">${tr('Simpan Terbaik')}</button>
+          <button type="button" class="rn-fix-btn" data-rn-dup-act="tag-dup" title="${esc(tr('Beri awalan [DUP] pada salinan duplikat'))}">${tr('Tandai [DUP]')}</button>
+          <button type="button" class="rn-fix-btn rn-danger" data-rn-dup-act="remove-dup" title="${esc(tr('Keluarkan salinan duplikat dari antrean'))}">${tr('Keluarkan')}</button>
+          <button type="button" class="rn-fix-btn" data-rn-act="scan-dup-deep" title="${esc(tr('Pindai konten SHA-256 & kemiripan visual foto (dHash)'))}">${tr('Pindai Visual')}</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/**
  * Render daftar kartu berkas bergaya Diff (menggantikan tabel 5 kolom sempit).
  */
 export function renderTableContainerContent(displayItems, filesCount, opts = {}) {
-  const { editingId = null, thumbMap = null, previewMode = 'list', visibleLimit = 120 } = opts;
+  const { editingId = null, thumbMap = null, previewMode = 'list', visibleLimit = 120, dupByFileId = null } = opts;
 
   if (previewMode === 'tree') {
     return renderFolderTreeContent(displayItems, filesCount);
@@ -606,6 +683,7 @@ export function renderTableContainerContent(displayItems, filesCount, opts = {})
         if (item.size > 0) metaChips.push(formatFileSize(item.size));
         if (item.meta?.exif?.model) metaChips.push(item.meta.exif.model);
         if (item.meta?.id3?.artist) metaChips.push(item.meta.id3.artist);
+        const dupTag = dupByFileId ? dupByFileId[item.id] : null;
 
         return `
           <div class="rn-file-card ${isSkipped ? 'is-skipped' : ''} ${isConflict || isInvalid ? 'is-err' : ''} ${isChanged ? 'is-ok' : ''}"
@@ -634,6 +712,7 @@ export function renderTableContainerContent(displayItems, filesCount, opts = {})
                   ${item.targetFolder ? `<span class="rn-folder-pill">${svg('folder')}${esc(item.targetFolder)}/</span>` : ''}
                   <div class="rn-name-target ${isChanged ? 'is-changed' : ''}">${baruHtml}</div>
                   ${item.isManual ? `<span class="rn-manual-tag">${tr('Manual')}</span>` : ''}
+                  ${dupTag ? `<span class="rn-dup-pill ${dupTag.isBest ? 'best' : 'extra'}" title="${esc(dupTag.isBest ? tr('Kualitas terbaik di grup duplikat') : tr('Salinan duplikat'))}">${dupTag.isBest ? `★ ${dupTag.groupId}` : `DUP ${dupTag.groupId}`}</span>` : ''}
                 </div>
               `}
               ${item.errorMsg ? `<div class="rn-file-err">${esc(item.errorMsg)}</div>` : ''}
@@ -732,6 +811,10 @@ export function renamerView(state, pipelineResult) {
     editingFileId = null,
     ruleImpacts = {},
     thumbMap = null,
+    smartSuggestions = [],
+    flashFill = null,
+    dupInfo = null,
+    isScanningDup = false,
   } = state;
 
   const {
@@ -813,8 +896,8 @@ export function renamerView(state, pipelineResult) {
             <button type="button" class="btn btn-sec" data-rn-act="pick-folder">
               <svg class="ico"><use href="#i-arch"/></svg> ${tr('Pilih Folder')}
             </button>
-            <button type="button" class="btn btn-sec" data-rn-act="import-hara-notes">
-              <svg class="ico"><use href="#i-pen"/></svg> ${tr('Catatan Hara')}
+            <button type="button" class="btn btn-sec" data-rn-act="import-ecosystem">
+              <svg class="ico"><use href="#i-pen"/></svg> ${tr('Ekosistem Hara')}
             </button>
             <button type="button" class="btn btn-sec" data-rn-act="demo">
               <svg class="ico"><use href="#i-bulb"/></svg> ${tr('Muat Contoh')}
@@ -846,12 +929,15 @@ export function renamerView(state, pipelineResult) {
             </select>
             <button type="button" class="btn btn-sec rn-btn-sm" data-rn-act="pick-files"><svg class="ico"><use href="#i-plus"/></svg> ${tr('Tambah')}</button>
             <button type="button" class="btn btn-sec rn-btn-sm" data-rn-act="pick-folder"><svg class="ico"><use href="#i-arch"/></svg> ${tr('Folder')}</button>
-            <button type="button" class="btn btn-sec rn-btn-sm" data-rn-act="import-hara-notes"><svg class="ico"><use href="#i-pen"/></svg> ${tr('+ Catatan')}</button>
+            <button type="button" class="btn btn-sec rn-btn-sm" data-rn-act="import-ecosystem"><svg class="ico"><use href="#i-pen"/></svg> ${tr('+ Ekosistem')}</button>
             <button type="button" class="btn btn-sec rn-btn-sm rn-danger-btn" data-rn-act="clear-files"><svg class="ico"><use href="#i-trash"/></svg> ${tr('Kosongkan')}</button>
           </div>
           <input type="file" id="rn-file-input" multiple style="display:none">
           <input type="file" id="rn-folder-input" webkitdirectory multiple style="display:none">
         </div>
+
+        <!-- Saran Resep Cerdas Otomatis (Fase 4 R4.3) -->
+        <div class="rn-suggest-host">${renderSmartSuggestionsBar(smartSuggestions)}</div>
 
         <!-- Sticky Live Sample Banner (selalu terlihat saat edit aturan) -->
         ${renderLiveSampleBanner(pipelineResult)}
@@ -995,10 +1081,12 @@ export function renamerView(state, pipelineResult) {
             </div>
 
             <div class="rn-ext-host">${renderExtChips(files, extFilter)}</div>
+            <div class="rn-ff-host">${renderFlashFillBanner(flashFill)}</div>
+            <div class="rn-dup-host">${renderDuplicateBanner(dupInfo, isScanningDup)}</div>
             <div class="rn-conflict-host">${renderConflictPanel(pipelineResult)}</div>
 
             <div class="rn-table-container">
-              ${renderTableContainerContent(displayItems, files.length, { editingId: editingFileId, thumbMap, previewMode, visibleLimit })}
+              ${renderTableContainerContent(displayItems, files.length, { editingId: editingFileId, thumbMap, previewMode, visibleLimit, dupByFileId: dupInfo ? dupInfo.byFileId : null })}
             </div>
           </div>
         </section>

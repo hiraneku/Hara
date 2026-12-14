@@ -1418,5 +1418,191 @@
   }
   .rn-zip-name-btn { display: none; }
   .rn-type-grid,
-  .rn-preset-grid { grid-template-columns: 1fr; }
+  .rn-preset-grid,
+  .rn-eco-grid { grid-template-columns: 1fr; }
 }
+
+/* ── Fase 4: Smart Suggestions, Flash Fill Inline, Duplikat Visual & Ekosistem Hara ── */
+.rn-suggest-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
+.rn-suggest-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.rn-suggest-lbl .rn-ico { width: 13px; height: 13px; }
+.rn-suggest-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+}
+.rn-suggest-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: border-color .15s, transform .12s;
+}
+.rn-suggest-chip:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+.rn-suggest-chip b { color: var(--text); font-weight: 700; }
+.rn-suggest-chip span { color: var(--muted); font-size: 10.5px; }
+
+.rn-ff-banner {
+  margin: 8px 10px 2px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.rn-ff-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rn-ff-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--accent);
+}
+.rn-ff-title span { color: var(--muted); font-weight: 500; }
+.rn-ff-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rn-ff-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11.5px;
+}
+.rn-ff-rule { font-weight: 700; color: var(--text); }
+.rn-ff-ex {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.rn-ff-ex b { color: var(--accent); }
+.rn-ff-acts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rn-ff-apply {
+  height: 27px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rn-ff-apply.pri {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #111;
+}
+
+.rn-dup-banner {
+  margin: 8px 10px 2px;
+  padding: 9px 12px;
+  border-radius: 13px;
+  border: 1px solid color-mix(in srgb, #E5B96B 48%, transparent);
+  background: color-mix(in srgb, #E5B96B 9%, var(--surface));
+}
+.rn-dup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: #E5B96B;
+}
+.rn-dup-head > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.rn-dup-acts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.rn-dup-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.rn-dup-pill.best {
+  background: rgba(140, 200, 150, .18);
+  color: #8EC996;
+  border: 1px solid rgba(140, 200, 150, .38);
+}
+.rn-dup-pill.extra {
+  background: rgba(229, 185, 107, .16);
+  color: #E5B96B;
+  border: 1px solid rgba(229, 185, 107, .38);
+}
+
+.rn-eco-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.rn-eco-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  padding: 12px 13px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.rn-eco-card:hover {
+  border-color: var(--accent);
+  background: var(--accent-weak);
+}
+.rn-eco-card b { font-size: 13px; color: var(--text); }
+.rn-eco-card span { font-size: 11.5px; color: var(--muted); line-height: 1.4; }

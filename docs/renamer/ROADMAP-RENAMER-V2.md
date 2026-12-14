@@ -39,14 +39,14 @@ Dokumen induk pengembangan **Bulk File Renamer V2** di `docs/renamer/` — merom
 
 ---
 
-## Fase 3 — Mesin *Auto-Organize Folder*, Penanganan Konflik, Ekspor Skrip & Performa *(Selesai)*
+## Fase 3 — Mesin *Auto-Organize Folder*, Penanganan Konflik, Ekspor Skrip & Performa *(Selesai — `e8c96abb`)*
 - **R3.1 Organisasi ke Subfolder Otomatis (`organisasi.js`):** jalur folder dinamis dengan 6 preset 1-ketuk (`{year}/{month}`, `{ext_upper}`, `{year}/{camera}`, `{artist}/{album}`, `{orientation}`, Datar), sanitasi anti-traversal `..`, dukungan penulisan subfolder penuh pada ZIP & File System Access API, serta **Pratinjau Pohon Folder (*Folder Tree Preview*)** (`Daftar` ↔ `Pohon`).
 - **R3.2 Penyelesaian Konflik & Sanitasi Pro:** panel inspeksi konflik berdampingan dengan perbaikan 1-ketuk, 3 strategi baru (`auto-pad-3`, `auto-date-suffix`, `skip-conflict`), validasi jalur OS (`>200` peringatan, `>255` tidak valid), serta perbaikan bug `ILLEGAL_CHARS_REGEX` `/g` `lastIndex`.
 - **R3.3 Undo Multi-Langkah, Ekspor Skrip Shell & Performa Halus:** dialog riwayat sesi multi-langkah, ekspor skrip rename siap jalan (`.sh` / `.ps1` / `.bat`) & peta perubahan (`.csv` / `.json`), perbaikan style modal `.rn-modal-box`, throttle live preview 45ms (>80 berkas), & *progressive windowing* (`120` baris + Muat Lebih Banyak).
 
 ---
 
-## Fase 4 — Mesin Cerdas (*Smart Assist*) & Ekosistem Hara
-- **R4.1 Flash Fill Inline Langsung di Daftar:** ubah 1–2 contoh nama langsung di baris pratinjau → otomatis menebak pola & menawarkan penerapan 1-ketuk ke seluruh berkas.
-- **R4.2 Detektor Duplikat Visual Terintegrasi:** tandai berkas duplikat persis (SHA-256) dan foto nyaris kembar (dHash) langsung di antrean dengan aksi 1-ketuk (*Simpan Kualitas Tertinggi*, *Tandai `[DUP]`*, *Keluarkan*).
-- **R4.3 Saran Resep Cerdas & Integrasi Ekosistem:** saran resep otomatis sesuai jenis berkas yang dimuat (foto kamera, MP3, manga, dokumen) dan impor langsung dari Pustaka Musik / Studio Hara.
+## Fase 4 — Mesin Cerdas (*Smart Assist*) & Ekosistem Hara *(Selesai)*
+- **R4.1 Flash Fill Inline Langsung di Daftar (`asisten.js`):** ubah 1–2 contoh nama langsung di baris pratinjau → otomatis menebak pola aturan (`belajarDariContoh` + heuristik ekstensi & slugify) dan menampilkan banner **Flash Fill Terdeteksi** dengan tombol 1-ketuk **Terapkan ke Semua**.
+- **R4.2 Detektor Duplikat Visual & Pembersih Antrean Terintegrasi:** deteksi instan + pemindaian mendalam SHA-256 & dHash visual langsung di antrean, menandai kualitas tertinggi (`★ G1`) vs salinan (`DUP G1`) dengan 3 aksi 1-ketuk (*Simpan Terbaik*, *Tandai `[DUP]`*, *Keluarkan*).
+- **R4.3 Saran Resep Cerdas & Integrasi Ekosistem Hara:** bar **Saran Cerdas** kontekstual berdasarkan komposisi berkas yang dimuat (Audio ID3, Foto Kamera/Tanggal, Komik, Unduhan Web, Dokumen) serta dialog **Impor dari Ekosistem Hara** (Catatan, Pustaka Musik, Studio Foto, Studio Piksel) dengan dukungan ganti nama langsung di modul Hara terkait.
