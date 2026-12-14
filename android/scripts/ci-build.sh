@@ -91,6 +91,12 @@ else
 fi
 ./gradlew --no-daemon --stacktrace "$TASK" 2>&1 | tee -a "$LOG"
 RC=${PIPESTATUS[0]}
+if [ "$RC" -ne 0 ] && grep -qE "Could not get resource|Connection reset|Read timed out|UnknownHostException" "$LOG"; then
+  echo "Terdeteksi gangguan jaringan Maven sementara — mencoba ulang Gradle 1×..." | tee -a "$LOG"
+  sleep 5
+  ./gradlew --no-daemon --stacktrace "$TASK" 2>&1 | tee -a "$LOG"
+  RC=${PIPESTATUS[0]}
+fi
 if [ "$RC" -ne 0 ]; then
   echo "Gradle gagal (exit $RC). Lihat build-log.txt di artifact." | tee -a "$LOG"
   # Kirim inti error sebagai anotasi supaya bisa dibaca lewat API GitHub.
