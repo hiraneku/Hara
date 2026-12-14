@@ -28,14 +28,14 @@
    reference, undo per-blok, dan sinkronisasi nanti bisa diandalkan. */
 
 /* ── jenis blok yang dikenal ── */
-import { t as tr } from '../core/i18n.js?v=20261214025909';
-import { ukuranTerbaca } from '../core/blobs.js?v=20261214025909';
-import { hitungTabel, lolosSaring, ambilKeadaanTabel, adalahRumus, ringkasanKolomTabel } from './tabel-rumus.js?v=20261214025909';
-import { adalahPdf } from './pdf/logika.js?v=20261214025909';
-import { tautanAman } from './url-aman.js?v=20261214025909';
-import { bersihKutipan, escHtml } from './tautan-murni.js?v=20261214025909';
-import { bersihkanHtmlBlok, PERLU_SARING } from './html-aman.js?v=20261214025909';
-import { plainTextBlokV3, blockV3ToHtml, bacaMetaBlokV3 } from './editor/blok-v3-model.js?v=20261214025909';
+import { t as tr } from '../core/i18n.js?v=20261214041621';
+import { ukuranTerbaca } from '../core/blobs.js?v=20261214041621';
+import { hitungTabel, lolosSaring, ambilKeadaanTabel, adalahRumus, ringkasanKolomTabel } from './tabel-rumus.js?v=20261214041621';
+import { adalahPdf } from './pdf/logika.js?v=20261214041621';
+import { tautanAman } from './url-aman.js?v=20261214041621';
+import { bersihKutipan, escHtml } from './tautan-murni.js?v=20261214041621';
+import { bersihkanHtmlBlok, PERLU_SARING } from './html-aman.js?v=20261214041621';
+import { plainTextBlokV3, blockV3ToHtml, bacaMetaBlokV3 } from './editor/blok-v3-model.js?v=20261214041621';
 
 export const BLOCK_TYPES = [
   'paragraph', 'heading', 'bullet', 'ordered-list', 'todo', 'quote', 'code',

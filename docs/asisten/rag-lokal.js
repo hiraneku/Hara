@@ -1,0 +1,411 @@
+/* RAG Lokal & Living Context untuk Asisten Karakter Hara (100% offline, 0 MB).
+   - Membaca Catatan (menghormati privasi: catatan terkunci & di sampah TIDAK PERNAH ikut),
+     Kalender (`state.acaraKalender`), Tugas (`todo`), Pustaka Musik, dan Mood Beranda.
+   - Menggunakan tokenisasi multilingual (ID/EN/JA) + pembobotan TF + bonus judul/tag/frasa. */
+
+import { state } from '../core/store.js?v=20261214041621';
+import { terlihat } from '../notes/kunci.js?v=20261214041621';
+import { plainText } from '../notes/note-model.js?v=20261214041621';
+import {
+  kejadianAcaraPadaTanggal, labelWaktuAcara,
+} from '../notes/kalender-acara-murni.js?v=20261214041621';
+
+export function isoDariDate(d = new Date()) {
+  const th = d.getFullYear();
+  const bl = String(d.getMonth() + 1).padStart(2, '0');
+  const tg = String(d.getDate()).padStart(2, '0');
+  return `${th}-${bl}-${tg}`;
+}
+
+export function zonaLokal() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  } catch {
+    return 'UTC';
+  }
+}
+import { tenggatBlok } from '../notes/pengingat.js?v=20261214041621';
+import * as M from '../musik/mesin.js?v=20261214041621';
+import * as S from '../musik/simpan.js?v=20261214041621';
+import * as D from '../musik/daftar.js?v=20261214041621';
+
+const STOPWORDS = new Set([
+  /* Indonesia */
+  'yang', 'dan', 'di', 'ke', 'dari', 'pada', 'untuk', 'dengan', 'ini', 'itu',
+  'ada', 'atau', 'juga', 'sudah', 'akan', 'bisa', 'dapat', 'dalam', 'adalah',
+  'saya', 'aku', 'kamu', 'kita', 'mereka', 'apa', 'siapa', 'mana', 'kapan',
+  'bagaimana', 'kenapa', 'mengapa', 'berapa', 'tolong', 'coba', 'cari', 'carikan',
+  'lihat', 'tampilkan', 'buka', 'tentang', 'soal', 'ya', 'tidak', 'nggak', 'gak',
+  'dong', 'deh', 'nih', 'sih', 'nya', 'ku', 'mu', 'punya', 'mau', 'lagi',
+  /* Inggris */
+  'the', 'and', 'for', 'with', 'from', 'that', 'this', 'what', 'where', 'when',
+  'who', 'how', 'why', 'can', 'you', 'please', 'find', 'search', 'show', 'open',
+  'about', 'my', 'your', 'are', 'was', 'were', 'have', 'has', 'had', 'not',
+]);
+
+/* Pecah teks jadi token normalisasi; mendukung Latin dan karakter Jepang (CJK/Kana). */
+export function tokenisasi(teks) {
+  const s = String(teks || '').toLowerCase();
+  const hasil = [];
+  const latin = s.match(/[a-z0-9\u00c0-\u024f]+/g) || [];
+  for (const w of latin) {
+    if (w.length < 2 || STOPWORDS.has(w)) continue;
+    hasil.push(w);
+  }
+  const cjk = s.match(/[\u3040-\u30ff\u3400-\u9fff]{2,}/g) || [];
+  for (const w of cjk) {
+    hasil.push(w);
+    if (w.length >= 3) {
+      for (let i = 0; i <= w.length - 2 && i < 12; i++) hasil.push(w.slice(i, i + 2));
+    }
+  }
+  return hasil;
+}
+
+export function teksCatatan(n) {
+  if (!n) return '';
+  try {
+    const polos = plainText(n);
+    if (polos) return polos;
+  } catch { /* fallback */ }
+  return String(n.body || n.html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+export function catatanTerlihat(n) {
+  if (!n || n.deletedAt || n.locked) return false;
+  try {
+    return !!terlihat(n);
+  } catch {
+    return true;
+  }
+}
+
+/* Skor kecocokan kueri terhadap judul + tag + isi (BM25-ringan + bonus frasa). */
+export function skorCocokTeks(kueri, { judul = '', tag = '', isi = '' }) {
+  const q = String(kueri || '').trim().toLowerCase();
+  if (!q) return 0;
+  const tokQ = tokenisasi(q);
+  const j = String(judul || '').toLowerCase();
+  const tg = String(tag || '').toLowerCase();
+  const b = String(isi || '').toLowerCase();
+  if (!tokQ.length) {
+    if (j.includes(q)) return 40;
+    if (tg.includes(q)) return 25;
+    if (b.includes(q)) return 15;
+    return 0;
+  }
+
+  let skor = 0;
+  let cocokUnik = 0;
+  if (q.length >= 3) {
+    if (j === q) skor += 80;
+    else if (j.includes(q)) skor += 42;
+    if (tg.includes(q)) skor += 24;
+    if (b.includes(q)) skor += 20;
+  }
+
+  const dilihat = new Set();
+  for (const t of tokQ) {
+    if (dilihat.has(t)) continue;
+    dilihat.add(t);
+    let kena = false;
+    if (j.includes(t)) { skor += 22; kena = true; }
+    if (tg.includes(t)) { skor += 14; kena = true; }
+    if (b.includes(t)) {
+      const frekuensi = Math.min(4, b.split(t).length - 1);
+      skor += 6 + frekuensi * 2.5;
+      kena = true;
+    }
+    if (kena) cocokUnik++;
+  }
+
+  if (cocokUnik === 0) return 0;
+  const cakupan = cocokUnik / dilihat.size;
+  return Math.round(skor * (0.65 + 0.55 * cakupan));
+}
+
+/* Ambil cuplikan relevan di sekitar kecocokan pertama. */
+export function cuplikanRelevan(isi, kueri, maksPanjang = 160) {
+  const bersih = String(isi || '').replace(/\s+/g, ' ').trim();
+  if (!bersih) return '';
+  if (bersih.length <= maksPanjang) return bersih;
+  const rendah = bersih.toLowerCase();
+  const toks = tokenisasi(kueri);
+  let idx = -1;
+  for (const t of toks) {
+    const p = rendah.indexOf(t);
+    if (p >= 0 && (idx < 0 || p < idx)) idx = p;
+  }
+  if (idx < 0) return bersih.slice(0, maksPanjang).trim() + '…';
+  const awal = Math.max(0, idx - 45);
+  const akhir = Math.min(bersih.length, awal + maksPanjang);
+  const potong = bersih.slice(awal, akhir).trim();
+  return `${awal > 0 ? '…' : ''}${potong}${akhir < bersih.length ? '…' : ''}`;
+}
+
+/* Ringkasan ekstraktif lokal (0 MB) yang memilih kalimat paling padat informasi. */
+export function ringkasTeksCatatan(note, maksKalimat = 3) {
+  const isi = teksCatatan(note);
+  if (!isi) return '';
+  const semuaBaris = isi
+    .split(/(?<=[.!?。\n])\s+|\n+/)
+    .map(x => x.replace(/^[-*•\d.)\s]+/, '').trim())
+    .filter(Boolean);
+  const kalimatPanjang = semuaBaris.filter(x => x.length >= 8);
+  const kalimat = kalimatPanjang.length ? kalimatPanjang : semuaBaris;
+
+  if (kalimat.length <= maksKalimat) return kalimat.join(' · ');
+
+  const frek = new Map();
+  for (const t of tokenisasi(`${note?.title || ''} ${isi}`)) {
+    frek.set(t, (frek.get(t) || 0) + 1);
+  }
+
+  const nilai = kalimat.map((k, idx) => {
+    const tok = tokenisasi(k);
+    const total = tok.reduce((acc, w) => acc + Math.min(5, frek.get(w) || 1), 0);
+    const bonusAwal = idx === 0 ? 1.28 : (idx === 1 ? 1.1 : 1);
+    const norm = tok.length ? total / Math.sqrt(tok.length) : 0;
+    return { idx, teks: k, skor: norm * bonusAwal };
+  });
+
+  return nilai
+    .sort((a, b) => b.skor - a.skor)
+    .slice(0, maksKalimat)
+    .sort((a, b) => a.idx - b.idx)
+    .map(x => x.teks)
+    .join(' ');
+}
+
+/* Kumpulkan semua tugas (`todo`) dari catatan yang terlihat (bukan terkunci/sampah). */
+export function daftarTugasTerbuka({ termasukSelesai = false } = {}) {
+  const hasil = [];
+  for (const n of (state.notes || [])) {
+    if (!catatanTerlihat(n) || n.archived) continue;
+    for (const b of (n.blocks || [])) {
+      if (b.type !== 'todo') continue;
+      const selesai = !!b.meta?.checked;
+      if (selesai && !termasukSelesai) continue;
+      const teks = String(b.content || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!teks) continue;
+      let tenggat = null;
+      try { tenggat = tenggatBlok(b); } catch { tenggat = null; }
+      hasil.push({
+        noteId: n.id,
+        noteJudul: n.title || 'Tanpa judul',
+        blockId: b.id,
+        teks,
+        selesai,
+        tenggat,
+      });
+    }
+  }
+  return hasil;
+}
+
+/* Kumpulkan agenda kalender pada satu tanggal ISO (YYYY-MM-DD). */
+export function agendaPadaTanggal(isoTanggal) {
+  const acara = Array.isArray(state.acaraKalender) ? state.acaraKalender : [];
+  const hasil = [];
+  for (const a of acara) {
+    try {
+      const daftarKj = kejadianAcaraPadaTanggal(a, isoTanggal);
+      if (!Array.isArray(daftarKj) || !daftarKj.length) continue;
+      const kj = daftarKj[0];
+      hasil.push({
+        id: a.id,
+        judul: a.judul || 'Tanpa judul',
+        waktuLabel: labelWaktuAcara(a),
+        sepanjangHari: !!a.sepanjangHari,
+        mulai: kj.mulai || a.mulai || 0,
+        kategori: a.kategori || 'personal',
+        lokasi: a.lokasi || '',
+      });
+    } catch { /* abaikan acara tak valid */ }
+  }
+  return hasil.sort((x, y) => {
+    if (x.sepanjangHari !== y.sepanjangHari) return x.sepanjangHari ? -1 : 1;
+    return (x.mulai || 0) - (y.mulai || 0);
+  });
+}
+
+/* Cari lintas seluruh ekosistem lokal Hara: Catatan, Agenda, Tugas, & Musik. */
+export function cariVaultLokal(kueri, {
+  batasCatatan = 4, batasAgenda = 4, batasTugas = 5, batasLagu = 4,
+} = {}) {
+  const q = String(kueri || '').trim();
+  if (!q) return { catatan: [], agenda: [], tugas: [], lagu: [], playlist: [] };
+
+  const catatan = [];
+  for (const n of (state.notes || [])) {
+    if (!catatanTerlihat(n)) continue;
+    const isi = teksCatatan(n);
+    const skor = skorCocokTeks(q, {
+      judul: n.title || '',
+      tag: (n.tags || []).join(' '),
+      isi,
+    });
+    if (skor > 0) {
+      catatan.push({
+        id: n.id,
+        judul: n.title || 'Tanpa judul',
+        tags: n.tags || [],
+        archived: !!n.archived,
+        pinned: !!n.pinned,
+        updatedAt: n.updated || n.created || 0,
+        cuplikan: cuplikanRelevan(isi, q, 150),
+        skor,
+      });
+    }
+  }
+  catatan.sort((a, b) => b.skor - a.skor || b.updatedAt - a.updatedAt);
+
+  const agenda = [];
+  for (const a of (state.acaraKalender || [])) {
+    const skor = skorCocokTeks(q, {
+      judul: a.judul || '',
+      tag: `${a.kategori || ''} ${a.lokasi || ''}`,
+      isi: a.catatan || '',
+    });
+    if (skor > 0) {
+      agenda.push({
+        id: a.id,
+        judul: a.judul || 'Tanpa judul',
+        tanggal: a.tanggalMulai || (a.mulai ? isoDariDate(new Date(a.mulai)) : ''),
+        waktuLabel: labelWaktuAcara(a),
+        lokasi: a.lokasi || '',
+        skor,
+      });
+    }
+  }
+  agenda.sort((a, b) => b.skor - a.skor);
+
+  const tugas = [];
+  for (const t of daftarTugasTerbuka({ termasukSelesai: true })) {
+    const skor = skorCocokTeks(q, { judul: t.teks, isi: t.noteJudul });
+    if (skor > 0) tugas.push({ ...t, skor });
+  }
+  tugas.sort((a, b) => Number(a.selesai) - Number(b.selesai) || b.skor - a.skor);
+
+  const lagu = [];
+  try {
+    for (const l of (S.daftarLagu() || [])) {
+      const skor = skorCocokTeks(q, {
+        judul: l.nama || '',
+        tag: `${l.artis || ''} ${l.album || ''}`,
+        isi: l.lokasi || '',
+      });
+      if (skor > 0) lagu.push({ ...l, skor });
+    }
+    lagu.sort((a, b) => b.skor - a.skor);
+  } catch { /* pustaka musik belum siap */ }
+
+  const playlist = [];
+  try {
+    for (const p of (D.semuaDaftar() || [])) {
+      const skor = skorCocokTeks(q, { judul: p.nama || '' });
+      if (skor > 0) playlist.push({ ...p, skor });
+    }
+    playlist.sort((a, b) => b.skor - a.skor);
+  } catch { /* abaikan */ }
+
+  return {
+    catatan: catatan.slice(0, batasCatatan),
+    agenda: agenda.slice(0, batasAgenda),
+    tugas: tugas.slice(0, batasTugas),
+    lagu: lagu.slice(0, batasLagu),
+    playlist: playlist.slice(0, 3),
+  };
+}
+
+function bacaMoodHariIni(isoHariIni) {
+  try {
+    if (typeof localStorage === 'undefined') return '';
+    const raw = JSON.parse(localStorage.getItem('hara.beranda.bento.mood.v1') || 'null');
+    if (!raw || typeof raw !== 'object') return '';
+    if (raw[isoHariIni]) return String(raw[isoHariIni]);
+    if (raw.hari === isoHariIni && raw.mood) return String(raw.mood);
+    return '';
+  } catch {
+    return '';
+  }
+}
+
+function bacaNamaBeranda() {
+  try {
+    if (typeof localStorage === 'undefined') return '';
+    return String(localStorage.getItem('hara.beranda.nama') || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+export function faseWaktuDariJam(jam) {
+  if (jam >= 4 && jam < 11) return 'pagi';
+  if (jam >= 11 && jam < 15) return 'siang';
+  if (jam >= 15 && jam < 18) return 'sore';
+  if (jam >= 18 && jam < 23) return 'malam';
+  return 'larut';
+}
+
+/* Kumpulkan "Living Context" Hara yang menghormati preferensi privasi pengguna. */
+export function kumpulkanLivingContext(sekarang = new Date(), pref = {}) {
+  const jam = sekarang.getHours();
+  const menit = sekarang.getMinutes();
+  const isoHariIni = isoDariDate(sekarang);
+  const besok = new Date(sekarang.getFullYear(), sekarang.getMonth(), sekarang.getDate() + 1);
+  const isoBesok = isoDariDate(besok);
+
+  const izin = pref.izinKonteksHidup !== false;
+  const namaUser = pref.panggilanUser || bacaNamaBeranda();
+
+  let musikAktif = null;
+  if (izin && pref.izinMusik !== false) {
+    try {
+      const k = M.keadaan();
+      if (k && k.id) {
+        const l = S.laguById(k.id);
+        musikAktif = {
+          id: k.id,
+          judul: l?.nama || k.judul || 'Lagu aktif',
+          artis: l?.artis || '',
+          bermain: !!k.bermain,
+          tempo: k.tempo || 1,
+          pitch: k.pitch || 0,
+        };
+      }
+    } catch { /* abaikan */ }
+  }
+
+  const agendaHariIni = (izin && pref.izinKalender !== false) ? agendaPadaTanggal(isoHariIni) : [];
+  const agendaBesok = (izin && pref.izinKalender !== false) ? agendaPadaTanggal(isoBesok) : [];
+  const tugasAktif = izin ? daftarTugasTerbuka({ termasukSelesai: false }) : [];
+
+  const catatanAktif = (state.notes || []).filter(n => catatanTerlihat(n) && !n.archived);
+  let totalLagu = 0;
+  try { totalLagu = (S.daftarLagu() || []).length; } catch { totalLagu = 0; }
+
+  const moodHariIni = (izin && pref.izinMood !== false) ? bacaMoodHariIni(isoHariIni) : '';
+
+  return {
+    waktuIso: isoHariIni,
+    besokIso: isoBesok,
+    zona: zonaLokal(),
+    jam,
+    menit,
+    jamLabel: `${String(jam).padStart(2, '0')}:${String(menit).padStart(2, '0')}`,
+    faseWaktu: faseWaktuDariJam(jam),
+    namaUser,
+    musikAktif,
+    agendaHariIni,
+    agendaBesok,
+    tugasAktif,
+    moodHariIni,
+    statistik: {
+      catatan: catatanAktif.length,
+      tugasTerbuka: tugasAktif.length,
+      agendaTotal: (state.acaraKalender || []).length,
+      lagu: totalLagu,
+    },
+  };
+}

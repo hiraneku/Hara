@@ -1,0 +1,592 @@
+/* Otak Instan Offline Asisten Karakter Hara (0 MB, < 10 ms, 100% lokal).
+   - Parser tanggal & jam alami multilingual (ID / EN / JA).
+   - Intent router berlapis yang terhubung ke Tool Registry Hara.
+   - Fallback RAG lokal (mencari di Catatan, Agenda, Tugas, & Musik tanpa membocorkan catatan terkunci).
+   - Gaya karakter personal + sapaan Living Context. */
+
+import { t as tr } from '../core/i18n.js?v=20261214041621';
+import { ambilPrefAsisten } from './simpan.js?v=20261214041621';
+import { cariVaultLokal, kumpulkanLivingContext, isoDariDate } from './rag-lokal.js?v=20261214041621';
+import { jalankanTool, hitungEkspresiAman } from './tools.js?v=20261214041621';
+
+const NAMA_HARI_MAP = Object.freeze({
+  minggu: 0, ahad: 0, sunday: 0, sun: 0, 日曜: 0,
+  senin: 1, monday: 1, mon: 1, 月曜: 1,
+  selasa: 2, tuesday: 2, tue: 2, 火曜: 2,
+  rabu: 3, wednesday: 3, wed: 3, 水曜: 3,
+  kamis: 4, thursday: 4, thu: 4, 木曜: 4,
+  jumat: 5, "jum'at": 5, friday: 5, fri: 5, 金曜: 5,
+  sabtu: 6, saturday: 6, sat: 6, 土曜: 6,
+});
+
+const BULAN_MAP = Object.freeze({
+  januari: 1, jan: 1, january: 1,
+  februari: 2, feb: 2, february: 2,
+  maret: 3, mar: 3, march: 3,
+  april: 4, apr: 4,
+  mei: 5, may: 5,
+  juni: 6, jun: 6, june: 6,
+  juli: 7, jul: 7, july: 7,
+  agustus: 8, agu: 8, aug: 8, august: 8,
+  september: 9, sep: 9, sept: 9,
+  oktober: 10, okt: 10, oct: 10, october: 10,
+  november: 11, nov: 11,
+  desember: 12, des: 12, dec: 12, december: 12,
+});
+
+function geserHari(dasar, n) {
+  const d = new Date(dasar.getFullYear(), dasar.getMonth(), dasar.getDate() + n);
+  return isoDariDate(d);
+}
+
+/* Parse tanggal & jam alami ID / EN / JA, sekaligus mengembalikan sisa teks bersih. */
+export function uraiTanggalJamAlami(teks, dasar = new Date()) {
+  let sisa = String(teks || '');
+  let tanggalIso = '';
+  let jam = '';
+
+  /* 1. Tanggal ISO eksplisit YYYY-MM-DD */
+  const mIso = sisa.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+  if (mIso) {
+    tanggalIso = mIso[1];
+    sisa = sisa.replace(mIso[0], ' ');
+  }
+
+  /* 2. Tanggal kata relatif (ID/EN/JA) */
+  if (!tanggalIso) {
+    const polaRelatif = [
+      { re: /\b(?:hari\s+ini|today)\b|今日/i, offset: 0 },
+      { re: /\b(?:lusa|day\s+after\s+tomorrow)\b|明後日/i, offset: 2 },
+      { re: /\b(?:besok|tomorrow)\b|明日/i, offset: 1 },
+      { re: /\b(?:kemarin|yesterday)\b|昨日/i, offset: -1 },
+      { re: /\b(?:minggu\s+depan|pekan\s+depan|next\s+week)\b|来週/i, offset: 7 },
+    ];
+    for (const p of polaRelatif) {
+      const m = sisa.match(p.re);
+      if (m) {
+        tanggalIso = geserHari(dasar, p.offset);
+        sisa = sisa.replace(m[0], ' ');
+        break;
+      }
+    }
+  }
+
+  /* 3. Format "15 Desember" / "15 Des" / "15 Dec" */
+  if (!tanggalIso) {
+    const mBln = sisa.match(/\b(\d{1,2})\s+(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember|jan|feb|mar|apr|may|jun|jul|agu|aug|sep|sept|okt|oct|nov|des|dec|january|february|march|june|july|august|october|december)(?:\s+(\d{4}))?\b/i);
+    if (mBln) {
+      const tgl = Math.min(31, Math.max(1, Number(mBln[1])));
+      const bln = BULAN_MAP[mBln[2].toLowerCase()];
+      const thn = mBln[3] ? Number(mBln[3]) : dasar.getFullYear();
+      if (bln) {
+        tanggalIso = `${thn}-${String(bln).padStart(2, '0')}-${String(tgl).padStart(2, '0')}`;
+        sisa = sisa.replace(mBln[0], ' ');
+      }
+    }
+  }
+
+  /* 4. Nama hari (Senin..Minggu / Monday..Sunday) */
+  if (!tanggalIso) {
+    const mHari = sisa.match(/\b(?:hari\s+)?(senin|selasa|rabu|kamis|jumat|jum'at|sabtu|minggu|ahad|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i);
+    if (mHari) {
+      const target = NAMA_HARI_MAP[mHari[1].toLowerCase()];
+      if (typeof target === 'number') {
+        const kini = dasar.getDay();
+        let selisih = (target - kini + 7) % 7;
+        if (selisih === 0) selisih = 7;
+        tanggalIso = geserHari(dasar, selisih);
+        sisa = sisa.replace(mHari[0], ' ');
+      }
+    }
+  }
+
+  /* 5. Jam alami: "jam 14.30", "pukul 9 malam", "at 2:30 pm", "14時30分", "08:00" */
+  const mJamJa = sisa.match(/(\d{1,2})時(?:(\d{1,2})分?)?/);
+  if (mJamJa) {
+    const h = Math.min(23, Number(mJamJa[1]));
+    const mn = Math.min(59, Number(mJamJa[2] || 0));
+    jam = `${String(h).padStart(2, '0')}:${String(mn).padStart(2, '0')}`;
+    sisa = sisa.replace(mJamJa[0], ' ');
+  }
+
+  if (!jam) {
+    const mJam = sisa.match(/\b(?:(?:jam|pukul|pkl|at)\s*)?(\d{1,2})(?:[:.](\d{2}))?\s*(pagi|siang|sore|malam|am|pm)\b/i)
+      || sisa.match(/\b(?:jam|pukul|pkl|at)\s*(\d{1,2})(?:[:.](\d{2}))?\b/i)
+      || sisa.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+    if (mJam) {
+      let h = Number(mJam[1]);
+      const mn = Math.min(59, Number(mJam[2] || 0));
+      const ket = (mJam[3] || '').toLowerCase();
+      if (ket === 'pm' || ket === 'sore' || ket === 'malam') {
+        if (h >= 1 && h < 12) h += 12;
+      } else if (ket === 'siang' && h >= 1 && h <= 4) {
+        h += 12;
+      } else if (ket === 'am' && h === 12) {
+        h = 0;
+      }
+      if (h >= 0 && h <= 23) {
+        jam = `${String(h).padStart(2, '0')}:${String(mn).padStart(2, '0')}`;
+        sisa = sisa.replace(mJam[0], ' ');
+      }
+    }
+  }
+
+  sisa = sisa
+    .replace(/\b(?:pada|di|untuk|on|for|at)\s*$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return { tanggalIso, jam, sisa };
+}
+
+/* Sapaan awal karakter yang adaptif terhadap Living Context. */
+export function buatSapaanKonteks(lc, pref = ambilPrefAsisten()) {
+  const nama = lc?.namaUser ? `, ${lc.namaUser}` : '';
+  const faseMap = {
+    pagi:  tr('Selamat pagi{nama}!', { nama }),
+    siang: tr('Selamat siang{nama}!', { nama }),
+    sore:  tr('Selamat sore{nama}!', { nama }),
+    malam: tr('Selamat malam{nama}!', { nama }),
+    larut: tr('Masih terjaga{nama}?', { nama }),
+  };
+  const pembuka = faseMap[lc?.faseWaktu] || tr('Halo{nama}!', { nama });
+  const detail = [];
+  if (lc?.agendaHariIni?.length) {
+    detail.push(tr('{jumlah} agenda hari ini', { jumlah: lc.agendaHariIni.length }));
+  }
+  if (lc?.tugasAktif?.length) {
+    detail.push(tr('{jumlah} tugas terbuka', { jumlah: lc.tugasAktif.length }));
+  }
+  if (lc?.musikAktif?.bermain) {
+    detail.push(`▶ ${lc.musikAktif.judul}`);
+  }
+  const ringkas = detail.length
+    ? detail.join(' · ')
+    : tr('Semua siap — tanyakan catatanmu atau beri perintah langsung.');
+
+  return {
+    judul: pembuka,
+    sub: ringkas,
+    namaKarakter: pref.namaKarakter || 'Hara',
+  };
+}
+
+/* Saran chip cepat kontekstual sesuai keadaan Hara saat ini. */
+export function saranCepatKontekstual(lc) {
+  const saran = [
+    { label: tr('Ringkas hariku'), teks: tr('Ringkasan hari ini') },
+    { label: tr('Jadwal hari ini'), teks: tr('Apa jadwalku hari ini?') },
+  ];
+  if (lc?.musikAktif?.bermain) {
+    saran.push({ label: tr('Jeda musik'), teks: tr('Jeda musik') });
+    saran.push({ label: tr('Sleep timer 20 mnt'), teks: tr('Pasang sleep timer 20 menit') });
+  } else {
+    saran.push({ label: tr('Putar musik'), teks: tr('Putar musik') });
+  }
+  saran.push(
+    { label: tr('Catatan baru'), teks: tr('Buat catatan Ide Hari Ini: ') , isiSaja: true },
+    { label: tr('Tambah agenda'), teks: tr('Jadwalkan rapat besok jam 10.00'), isiSaja: true },
+    { label: tr('Ganti tema'), teks: tr('Ganti tema') },
+  );
+  return saran;
+}
+
+/* Bungkus balasan agar membawa sentuhan gaya karakter (hangat/santai/ringkas/profesional). */
+export function hiasBalasanKarakter(teks, pref = ambilPrefAsisten(), { sapa = false } = {}) {
+  const isi = String(teks || '').trim();
+  if (!isi) return '';
+  if (pref.gaya === 'ringkas') return isi;
+  if (!sapa) return isi;
+  const p = pref.panggilanUser ? ` ${pref.panggilanUser}` : '';
+  if (pref.gaya === 'santai') return `${tr('Siap{p}!', { p })} ${isi}`;
+  if (pref.gaya === 'profesional') return `${tr('Baik{p}.', { p })} ${isi}`;
+  return isi;
+}
+
+/* Analisis teks pengguna → rencana intent terstruktur (0 MB, deterministik, cepat). */
+export function analisisIntent(masukan, dasar = new Date()) {
+  const asli = String(masukan || '').trim();
+  const rendah = asli.toLowerCase();
+  if (!asli) return { jenis: 'kosong' };
+
+  /* 1. KALKULATOR — persen ("berapa 15% dari 200000") atau ekspresi matematika murni */
+  const mPersen = rendah.match(/(?:berapa|hitung|what\s+is)?\s*(\d+(?:[.,]\d+)?)\s*%\s*(?:dari|of)\s*(\d+(?:[.,]\d+)?)/i);
+  if (mPersen) {
+    const ekspresi = `(${mPersen[1].replace(',', '.')}/100)*${mPersen[2].replace(',', '.')}`;
+    return { jenis: 'tool', tool: 'kalkulator', args: { ekspresi } };
+  }
+  const mHitung = asli.match(/^(?:hitung|kalkulator|berapa|calc|calculate)\s+([0-9+\-*/().,×÷^%\s]+)[?]?$/i);
+  if (mHitung && /\d/.test(mHitung[1]) && /[+\-*/×÷^%]/.test(mHitung[1])) {
+    return { jenis: 'tool', tool: 'kalkulator', args: { ekspresi: mHitung[1].trim() } };
+  }
+  if (/^[0-9+\-*/().,×÷^%\s]+$/.test(asli) && /\d/.test(asli) && /[+\-*/×÷^%]/.test(asli)) {
+    if (hitungEkspresiAman(asli) !== null) {
+      return { jenis: 'tool', tool: 'kalkulator', args: { ekspresi: asli } };
+    }
+  }
+
+  /* 2. SLEEP TIMER MUSIK */
+  if (/(?:sleep\s*timer|pengatur\s*tidur|timer\s*tidur|matikan\s*musik|hentikan\s*musik|stop\s*music\s*in)/i.test(rendah)) {
+    if (/(?:batal|matikan\s*timer|hapus|cancel|off)/i.test(rendah)) {
+      return { jenis: 'tool', tool: 'musik_sleep_timer', args: { batal: true } };
+    }
+    if (/(?:akhir\s*lagu|selesai\s*lagu|end\s*of\s*track)/i.test(rendah)) {
+      return { jenis: 'tool', tool: 'musik_sleep_timer', args: { akhirLagu: true } };
+    }
+    const mMnt = rendah.match(/(\d{1,3})\s*(?:menit|mnt|min|minute|minutes|分)/i) || rendah.match(/(\d{1,3})/);
+    const mJam = rendah.match(/(\d{1,2})\s*(?:jam|hour|hours|時間)/i);
+    const menit = mJam ? Number(mJam[1]) * 60 : (mMnt ? Number(mMnt[1]) : 30);
+    return { jenis: 'tool', tool: 'musik_sleep_timer', args: { menit } };
+  }
+
+  /* 3. EKUALISER MUSIK */
+  const mEq = rendah.match(/(?:eq|ekualiser|equalizer).*\b(datar|flat|bass|vokal|vocal|terang|bright|rock|pop|klub|club|akustik|acoustic)\b/i)
+    || rendah.match(/\b(datar|bass|vokal|terang|rock|pop|klub|akustik)\b.*(?:eq|ekualiser|equalizer)/i);
+  if (mEq) {
+    const peta = { flat: 'datar', vocal: 'vokal', bright: 'terang', club: 'klub', acoustic: 'akustik' };
+    const k = peta[mEq[1].toLowerCase()] || mEq[1].toLowerCase();
+    return { jenis: 'tool', tool: 'musik_eq_preset', args: { preset: k } };
+  }
+
+  /* 4. TEMPO & PITCH / NADA MUSIK */
+  if (/(?:tempo|kecepatan|speed|pitch|nada)/i.test(rendah)) {
+    if (/(?:reset|normal|kembalikan|standar|default|100%)/i.test(rendah) && !/(?:[+-]\d|(\d{2,3})\s*%)/.test(rendah.replace('100%', ''))) {
+      return { jenis: 'tool', tool: 'musik_atur_audio', args: { reset: true } };
+    }
+    const mTempo = rendah.match(/(?:tempo|kecepatan|speed)[^\d]*(\d{2,3})\s*%?/i)
+      || rendah.match(/(\d{2,3})\s*%\s*(?:tempo|kecepatan|speed)?/i);
+    const mPitch = rendah.match(/(?:pitch|nada)[^\d+-]*([+-]?\d{1,2})/i);
+    let tempoPersen = mTempo ? Number(mTempo[1]) : null;
+    let pitch = mPitch ? Number(mPitch[1]) : null;
+    if (pitch === null && /naik(?:kan)?\s*(?:nada|pitch)/i.test(rendah)) pitch = 1;
+    if (pitch === null && /turun(?:kan)?\s*(?:nada|pitch)/i.test(rendah)) pitch = -1;
+    if (tempoPersen !== null || pitch !== null) {
+      return { jenis: 'tool', tool: 'musik_atur_audio', args: { tempoPersen, pitch } };
+    }
+  }
+
+  /* 5. ANTREAN MUSIK */
+  const mAntre = asli.match(/^(?:antrekan|tambahkan\s+ke\s+antrean|putar\s+berikutnya|queue)\s+(.+)$/i);
+  if (mAntre) {
+    return { jenis: 'tool', tool: 'musik_antre', args: { kueri: mAntre[1].trim() } };
+  }
+
+  /* 6. KONTROL MUSIK DASAR & CARI/PUTAR LAGU */
+  if (/^(?:jeda|pause|hentikan|stop)\s*(?:musik|lagu|music|audio)?[.!]?$/i.test(rendah) || /^音楽を?(?:一時停止|止め|ストップ)/.test(asli)) {
+    return { jenis: 'tool', tool: 'musik_kontrol', args: { aksi: 'jeda' } };
+  }
+  if (/^(?:lagu\s*)?(?:berikutnya|selanjutnya|next|skip)(?:\s*(?:lagu|track|song))?[.!]?$/i.test(rendah) || /^次の曲/.test(asli)) {
+    return { jenis: 'tool', tool: 'musik_kontrol', args: { aksi: 'berikutnya' } };
+  }
+  if (/^(?:lagu\s*)?(?:sebelumnya|previous|prev|back\s+track)(?:\s*(?:lagu|track|song))?[.!]?$/i.test(rendah) || /^前の曲/.test(asli)) {
+    return { jenis: 'tool', tool: 'musik_kontrol', args: { aksi: 'sebelumnya' } };
+  }
+  if (/^(?:ulang|ulangi|replay|restart)\s*(?:lagu|musik|song|track)?[.!]?$/i.test(rendah)) {
+    return { jenis: 'tool', tool: 'musik_kontrol', args: { aksi: 'ulang' } };
+  }
+  if (/^(?:putar|lanjutkan|play|resume)\s*(?:musik|lagu|music)?[.!]?$/i.test(rendah) || /^音楽を?再生/.test(asli)) {
+    return { jenis: 'tool', tool: 'musik_kontrol', args: { aksi: 'putar' } };
+  }
+  if (/(?:putar|play|mainkan)\s+(?:lagu\s+)?(?:favorit|favorite|kesukaan)/i.test(rendah)) {
+    return { jenis: 'tool', tool: 'musik_cari_putar', args: { favorit: true } };
+  }
+  const mPutar = asli.match(/^(?:putar|mainkan|play)\s+(?:lagu|playlist|daftar\s+putar|musik)?\s*(.+)$/i);
+  if (mPutar && mPutar[1].trim().length >= 2) {
+    return { jenis: 'tool', tool: 'musik_cari_putar', args: { kueri: mPutar[1].trim() } };
+  }
+
+  /* 7. TEMA & BAHASA */
+  if (/(?:mode\s*gelap|tema\s*gelap|dark\s*mode|dark\s*theme|ダークモード)/i.test(rendah)) {
+    return { jenis: 'tool', tool: 'sistem_tema', args: { mode: 'dark' } };
+  }
+  if (/(?:mode\s*terang|tema\s*terang|light\s*mode|light\s*theme|ライトモード)/i.test(rendah)) {
+    return { jenis: 'tool', tool: 'sistem_tema', args: { mode: 'light' } };
+  }
+  if (/^(?:ganti|ubah|tukar|toggle|switch)\s*(?:tema|mode|theme)[.!]?$/i.test(rendah)) {
+    return { jenis: 'tool', tool: 'sistem_tema', args: { mode: 'toggle' } };
+  }
+  const mBhs = rendah.match(/(?:ganti|ubah|set|switch|change)\s*(?:bahasa|language).*\b(indonesia|indo|id|inggris|english|en|jepang|japanese|ja|日本語)\b/i);
+  if (mBhs) {
+    const raw = mBhs[1].toLowerCase();
+    const bahasa = /^(inggris|english|en)$/.test(raw) ? 'en' : (/^(jepang|japanese|ja|日本語)$/.test(raw) ? 'ja' : 'id');
+    return { jenis: 'tool', tool: 'sistem_bahasa', args: { bahasa } };
+  }
+
+  /* 8. KALENDER — LIHAT JADWAL & TAMBAH AGENDA */
+  if (/(?:apa\s+)?(?:jadwal|agenda|kegiatan|schedule|events?|予定)/i.test(rendah) &&
+      !/(?:buat|tambah|jadwalkan|catat|add|create|schedule\s+a)/i.test(rendah)) {
+    if (/(?:minggu\s*ini|pekan\s*ini|7\s*hari|this\s*week|今週)/i.test(rendah)) {
+      return { jenis: 'tool', tool: 'kalender_lihat_jadwal', args: { rentang: 'minggu' } };
+    }
+    if (/(?:besok|tomorrow|明日)/i.test(rendah)) {
+      return { jenis: 'tool', tool: 'kalender_lihat_jadwal', args: { rentang: 'besok' } };
+    }
+    return { jenis: 'tool', tool: 'kalender_lihat_jadwal', args: { rentang: 'hari_ini' } };
+  }
+
+  const mAgenda = asli.match(/^(?:jadwalkan|tambah(?:kan)?\s+(?:agenda|jadwal|acara|event)|buat\s+(?:agenda|jadwal|acara)|ingatkan\s+(?:aku|saya)?|schedule|add\s+event|remind\s+me\s+(?:to)?)\s+(.+)$/i);
+  if (mAgenda) {
+    const { tanggalIso, jam, sisa } = uraiTanggalJamAlami(mAgenda[1], dasar);
+    const judul = sisa.replace(/^(?:untuk|tentang|soal|to)\s+/i, '').trim() || mAgenda[1].trim();
+    return {
+      jenis: 'tool',
+      tool: 'kalender_tambah_agenda',
+      args: { judul, tanggalIso, jam },
+    };
+  }
+
+  /* 9. TUGAS (TO-DO) */
+  const mTugasSelesai = asli.match(/^(?:selesaikan|tandai\s+selesai|centang|complete|finish|check\s+off)\s+(?:tugas|todo|to-do|task)?\s*(.+)$/i);
+  if (mTugasSelesai) {
+    return { jenis: 'tool', tool: 'tugas_selesai', args: { kueri: mTugasSelesai[1].trim() } };
+  }
+  const mTugas = asli.match(/^(?:tambah(?:kan)?\s+(?:tugas|todo|to-do|task)|buat\s+(?:tugas|todo|task)|add\s+(?:task|todo))\s*:?\s*(.+)$/i);
+  if (mTugas) {
+    const { tanggalIso, jam, sisa } = uraiTanggalJamAlami(mTugas[1], dasar);
+    return {
+      jenis: 'tool',
+      tool: 'tugas_tambah',
+      args: { teks: sisa || mTugas[1].trim(), tanggalIso, jam },
+    };
+  }
+
+  /* 10. CATATAN — HAPUS (DESTRUKTIF -> KONFIRMASI), TAMBAH ISI, BUAT, RINGKAS, CARI */
+  const mHapusCat = asli.match(/^(?:hapus|buang|delete|remove)\s+(?:catatan|note)\s+["']?(.+?)["']?$/i);
+  if (mHapusCat) {
+    return { jenis: 'tool', tool: 'catatan_hapus', args: { kueri: mHapusCat[1].trim() } };
+  }
+
+  const mTambahKe = asli.match(/^(?:tambahkan|tambah|sisipkan|append|add)\s+["']?(.+?)["']?\s+(?:ke|di|to|into)\s+(?:catatan|note)\s+["']?(.+?)["']?$/i);
+  if (mTambahKe) {
+    return {
+      jenis: 'tool',
+      tool: 'catatan_tambah_isi',
+      args: { isi: mTambahKe[1].trim(), targetJudul: mTambahKe[2].trim() },
+    };
+  }
+
+  const mBuatCat = asli.match(/^(?:buat(?:kan)?|tulis|catat|create\s+note|new\s+note)\s+(?:catatan\s+)?(?:berjudul\s+)?(.+)$/i);
+  if (mBuatCat && /^(?:buat|tulis|catat|create\s+note|new\s+note)/i.test(asli)) {
+    const bahan = mBuatCat[1].trim();
+    const pisah = bahan.match(/^([^:\n]+?)\s*(?::|—|-\s+|isi(?:nya)?\s+)\s*(.+)$/i);
+    if (pisah) {
+      return {
+        jenis: 'tool',
+        tool: 'catatan_buat',
+        args: { judul: pisah[1].trim(), isi: pisah[2].trim() },
+      };
+    }
+    return {
+      jenis: 'tool',
+      tool: 'catatan_buat',
+      args: { judul: bahan.slice(0, 64), isi: bahan.length > 64 ? bahan : '' },
+    };
+  }
+
+  const mRingkas = asli.match(/^(?:ringkas(?:kan)?|rangkum(?:kan)?|summarize|summary\s+of)\s*(?:catatan|note)?\s*(.*)$/i);
+  if (mRingkas && !/(?:hari\s*ini|hariku|today|my\s*day)/i.test(mRingkas[1])) {
+    return { jenis: 'tool', tool: 'catatan_ringkas', args: { kueri: mRingkas[1].trim() } };
+  }
+
+  const mCariCat = asli.match(/^(?:cari(?:kan)?|temukan|search|find)\s+(?:catatan|note|notes)\s+(?:tentang|soal|about)?\s*(.+)$/i);
+  if (mCariCat) {
+    return { jenis: 'tool', tool: 'catatan_cari', args: { kueri: mCariCat[1].trim() } };
+  }
+
+  /* 11. RINGKASAN HARIAN & LIVING CONTEXT */
+  if (/(?:ringkas(?:an)?\s*(?:hari\s*ini|hariku|hara)|statistik|my\s*day|daily\s*summary|apa\s+kabar\s+hari\s+ini|今日のまとめ)/i.test(rendah)) {
+    return { jenis: 'tool', tool: 'hara_ringkasan', args: {} };
+  }
+  if (/(?:lagu\s+apa|musik\s+apa|sedang\s+(?:diputar|memutar)|what.*playing|now\s+playing|再生中の曲)/i.test(rendah)) {
+    return { jenis: 'info_musik' };
+  }
+  if (/(?:jam\s+berapa|pukul\s+berapa|tanggal\s+berapa|what\s+time|what\s+date|今何時)/i.test(rendah)) {
+    return { jenis: 'info_waktu' };
+  }
+
+  /* 12. NAVIGASI LAYAR HARA */
+  const mBuka = rendah.match(/^(?:buka|pergi\s+ke|lihat|open|go\s+to)\s+(.+?)[.!]?$/i);
+  if (mBuka) {
+    const t = mBuka[1].trim();
+    const petaLayar = [
+      { re: /^(?:beranda|home|awal)$/, layar: 'home' },
+      { re: /^(?:catatan|notes?)$/, layar: 'notes' },
+      { re: /^(?:kalender|tugas|calendar|tasks?|todo)$/, layar: 'task' },
+      { re: /^(?:pengingat|reminders?)$/, layar: 'rem' },
+      { re: /^(?:ekualiser|equalizer|eq(?:\s+musik)?)$/, layar: 'musik-eq' },
+      { re: /^(?:daftar\s+putar|playlists?)$/, layar: 'musik-daftar' },
+      { re: /^(?:antrean(?:\s+musik)?|queue)$/, layar: 'musik-antrean' },
+      { re: /^(?:musik|music|pemutar\s+musik)$/, layar: 'musik' },
+      { re: /^(?:studio\s+foto|foto|photo(?:\s+studio)?)$/, layar: 'foto' },
+      { re: /^(?:studio\s+piksel|piksel|pixel(?:\s+studio)?)$/, layar: 'pixel' },
+      { re: /^(?:renamer|ganti\s+nama(?:\s+massal)?)$/, layar: 'renamer' },
+      { re: /^(?:ujian|persiapan\s+ujian|exam)$/, layar: 'ujian' },
+      { re: /^(?:arsip|archive)$/, layar: 'arsip' },
+      { re: /^(?:sampah|trash)$/, layar: 'trash' },
+      { re: /^(?:tag|tags)$/, layar: 'tags' },
+      { re: /^(?:pengaturan|setelan|settings?)$/, layar: 'set' },
+    ];
+    for (const p of petaLayar) {
+      if (p.re.test(t)) return { jenis: 'tool', tool: 'navigasi_buka', args: { layar: p.layar } };
+    }
+  }
+
+  /* 13. SAPAAN, IDENTITAS KARAKTER, & BANTUAN */
+  if (/^(?:halo|hai|hi|hello|hey|pagi|siang|sore|malam|selamat\s+(?:pagi|siang|sore|malam)|yo|oy|こんにちは|おはよう|こんばんは)[!.\s]*$/i.test(asli)) {
+    return { jenis: 'sapa' };
+  }
+  if (/(?:terima\s*kasih|makasih|thanks|thank\s*you|ありがとう)/i.test(rendah) && asli.length < 40) {
+    return { jenis: 'terima_kasih' };
+  }
+  if (/(?:siapa\s+kamu|kamu\s+siapa|bisa\s+apa|kemampuan|bantuan|help|what\s+can\s+you\s+do|who\s+are\s+you|何ができる)/i.test(rendah)) {
+    return { jenis: 'bantuan' };
+  }
+
+  /* 14. FALLBACK: RAG PENCARIAN LINTAS VAULT HARA */
+  return { jenis: 'rag', kueri: asli };
+}
+
+/* Proses satu pesan pengguna dan kembalikan objek respons asisten yang siap dirender. */
+export async function prosesPesanInstan(masukan, { sekarang = new Date(), pref: prefOpsi = null } = {}) {
+  const pref = prefOpsi || ambilPrefAsisten();
+  const lc = kumpulkanLivingContext(sekarang, pref);
+  const intent = analisisIntent(masukan, sekarang);
+
+  if (intent.jenis === 'kosong') {
+    return { teks: '', sumber: 'instan', aksi: [] };
+  }
+
+  if (intent.jenis === 'tool') {
+    const res = await jalankanTool(intent.tool, intent.args, {
+      konfirmasiDestruktif: pref.konfirmasiDestruktif !== false,
+      ctx: { livingContext: lc, pref, sekarang },
+    });
+    return {
+      teks: hiasBalasanKarakter(res.teks, pref, { sapa: !res.butuhKonfirmasi && res.ok }),
+      sumber: 'aksi',
+      toolDipakai: intent.tool,
+      aksi: res.aksi || [],
+      konfirmasi: res.butuhKonfirmasi ? res.konfirmasi : null,
+      segarLayar: !!res.segarLayar,
+    };
+  }
+
+  if (intent.jenis === 'info_musik') {
+    if (!lc.musikAktif) {
+      return {
+        teks: tr('Saat ini belum ada lagu yang sedang diputar di Hara.'),
+        sumber: 'konteks',
+        aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
+      };
+    }
+    const status = lc.musikAktif.bermain ? tr('Sedang diputar') : tr('Terjeda');
+    const detail = lc.musikAktif.artis ? ` — ${lc.musikAktif.artis}` : '';
+    return {
+      teks: `${status}: **${lc.musikAktif.judul}**${detail} (tempo ${Math.round((lc.musikAktif.tempo || 1) * 100)}%, nada ${lc.musikAktif.pitch >= 0 ? `+${lc.musikAktif.pitch}` : lc.musikAktif.pitch}).`,
+      sumber: 'konteks',
+      aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
+    };
+  }
+
+  if (intent.jenis === 'info_waktu') {
+    return {
+      teks: tr('Sekarang pukul **{jam}** ({tanggal}, {zona}).', {
+        jam: lc.jamLabel, tanggal: lc.waktuIso, zona: lc.zona,
+      }),
+      sumber: 'konteks',
+      aksi: [],
+    };
+  }
+
+  if (intent.jenis === 'sapa') {
+    const s = buatSapaanKonteks(lc, pref);
+    return {
+      teks: `${s.judul} ${s.sub}`,
+      sumber: 'konteks',
+      aksi: [],
+    };
+  }
+
+  if (intent.jenis === 'terima_kasih') {
+    const p = pref.panggilanUser ? `, ${pref.panggilanUser}` : '';
+    return {
+      teks: tr('Sama-sama{p}! Kalau ada yang mau dicatat, dijadwalkan, atau diputar lagi, tinggal bilang ya.', { p }),
+      sumber: 'instan',
+      aksi: [],
+    };
+  }
+
+  if (intent.jenis === 'bantuan') {
+    const nama = pref.namaKarakter || 'Hara';
+    return {
+      teks: [
+        tr('Halo! Aku **{nama}**, asisten karakter lokal di Hara yang berjalan **100% offline** (Otak Instan 0 MB).', { nama }),
+        '',
+        `**${tr('Yang bisa langsung aku lakukan:')}**`,
+        `• **${tr('Musik')}:** ${tr('"Putar musik", "Jeda", "Putar [judul lagu]", "Tempo 115%", "EQ Bass", "Sleep timer 20 menit"')}`,
+        `• **${tr('Catatan')}:** ${tr('"Buat catatan Belanja: susu, kopi", "Tambahkan roti ke catatan Belanja", "Ringkas catatan Proyek", "Cari catatan..."')}`,
+        `• **${tr('Kalender & Tugas')}:** ${tr('"Jadwalkan rapat besok jam 14.30", "Tambah tugas kirim laporan", "Apa jadwalku hari ini?"')}`,
+        `• **${tr('Alat & Sistem')}:** ${tr('"Buka Studio Foto / Piksel / Renamer", "Mode gelap", "Ganti bahasa Inggris", "Hitung 25000 * 3"')}`,
+        `• **${tr('Tanya Vault Lokal')}:** ${tr('Ketik kata kunci apa saja untuk mencari di catatan, agenda, tugas, & musikmu secara aman.')}`,
+      ].join('\n'),
+      sumber: 'instan',
+      aksi: [],
+    };
+  }
+
+  /* Fallback RAG lintas ekosistem lokal Hara */
+  const rag = cariVaultLokal(intent.kueri, { batasCatatan: 3, batasAgenda: 3, batasTugas: 3, batasLagu: 3 });
+  const total = rag.catatan.length + rag.agenda.length + rag.tugas.length + rag.lagu.length + rag.playlist.length;
+
+  if (total > 0) {
+    const baris = [tr('Ini yang kutemukan di data lokal Hara untuk "{kueri}":', { kueri: intent.kueri })];
+    const aksi = [];
+
+    if (rag.catatan.length) {
+      baris.push(`\n**${tr('Catatan')}:**`);
+      for (const c of rag.catatan) {
+        baris.push(`• **${c.judul}**${c.cuplikan ? ` — ${c.cuplikan}` : ''}`);
+        aksi.push({ jenis: 'buka-catatan', target: c.id, label: c.judul });
+      }
+    }
+    if (rag.agenda.length) {
+      baris.push(`\n**${tr('Agenda Kalender')}:**`);
+      for (const a of rag.agenda) {
+        baris.push(`• **${a.judul}** (${a.tanggal} · ${a.waktuLabel})`);
+      }
+      aksi.push({ jenis: 'buka-layar', target: 'task', label: tr('Buka Kalender') });
+    }
+    if (rag.tugas.length) {
+      baris.push(`\n**${tr('Tugas')}:**`);
+      for (const t of rag.tugas) {
+        baris.push(`• ${t.selesai ? '[x]' : '[ ]'} ${t.teks} _(${t.noteJudul})_`);
+      }
+    }
+    if (rag.lagu.length) {
+      baris.push(`\n**${tr('Musik')}:**`);
+      for (const l of rag.lagu) {
+        baris.push(`• ${l.nama}${l.artis ? ` — ${l.artis}` : ''}`);
+        aksi.push({ jenis: 'putar-lagu', target: l.id, label: `▶ ${l.nama}` });
+      }
+    }
+
+    return {
+      teks: baris.join('\n'),
+      sumber: 'rag',
+      aksi: aksi.slice(0, 6),
+    };
+  }
+
+  return {
+    teks: [
+      tr('Aku belum menemukan data lokal yang cocok dengan "{kueri}", dan perintahnya belum termasuk aksi instan.', { kueri: intent.kueri }),
+      '',
+      tr('Saat ini aku berjalan dengan **Otak Instan Offline (0 MB)** yang fokus pada kontrol Hara & pencarian Vault. Kamu bisa ketik **"bisa apa"** untuk melihat contoh perintah, atau langsung buat catatan baru dari kalimat tadi.'),
+    ].join('\n'),
+    sumber: 'instan',
+    aksi: [
+      { jenis: 'kirim-teks', target: `${tr('Buat catatan')}: ${intent.kueri}`, label: tr('Simpan jadi Catatan') },
+      { jenis: 'kirim-teks', target: tr('Bisa apa saja?'), label: tr('Lihat Kemampuan') },
+    ],
+  };
+}

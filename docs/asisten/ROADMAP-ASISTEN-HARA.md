@@ -1,0 +1,104 @@
+# Roadmap Asisten Karakter Hara (Offline-First Hybrid + Character Studio Pro + Training Lab)
+
+Dokumen ini menjadi panduan arsitektur dan implementasi modul **Asisten Karakter Hara** (`docs/asisten/`) beserta integrasi native Android (`android/app/src/main/java/id/hara/app/`).
+
+## Prinsip Inti Arsitektur
+1. **Kombo Offline 100% (Otak Instan 0 MB + `Qwen3.5 2B` On-Demand):**
+   - **Otak Instan (0 MB, bawaan APK):** Selalu aktif tanpa unduhan apa pun, menyelesaikan perintah fitur Hara & pencarian data pribadi dalam `< 10 ms`.
+   - **Otak LLM Lokal (`Qwen3.5 2B Q4_K_M`, ~1,3 GB unduhan on-demand):** Menangani obrolan bebas, tanya-jawab mendalam, penulisan/ringkasan, karakter yang terasa hidup, serta perintah multi-langkah 100% offline di perangkat (optimal untuk HP RAM 8 GB seperti Infinix Note 40 Pro).
+2. **Satu Tool Registry Terpadu:** Seluruh aksi lintas fitur Hara (Musik, Catatan, Kalender/Tugas, Renamer, Studio Foto, Studio Piksel, Sistem) melalui kontrak tool tunggal dengan konfirmasi wajib untuk aksi destruktif & perlindungan privasi catatan terkunci.
+3. **Character Studio Pro & Training Lab Lokal:** Kustomisasi kepribadian, memori bertingkat, Lorebook dinamis, kurikulum belajar dari catatan/dokumen, serta pelatihan berbasis koreksi langsung (*Correct & Teach / Dynamic Few-Shot*).
+4. **Privasi & Kendali Penuh (Mode Online Opsional):** Default 100% offline; mode pencarian web (*Online Search Tool*) opsional dengan saklar eksplisit.
+
+---
+
+## Fase 1 — Fondasi Asisten, Tool Registry Seluruh Fitur Hara, & Otak Instan 0 MB
+*Target: Langsung aktif tanpa unduhan (0 MB, < 10 ms) dan mampu mengontrol seluruh fitur Hara.*
+
+- [ ] **1.1 UI Asisten Hara & Multi-Sesi Chat** (`docs/asisten/index.js`, `docs/asisten/layar.js`, `docs/styles/asisten.css`):
+  - Layar `asisten` + akses cepat dari Beranda & navigasi.
+  - Multi-sesi riwayat obrolan tersimpan lokal, pencarian riwayat, *quick action chips*, dan kartu hasil aksi interaktif (tombol buka catatan/lagu/agenda langsung dari chat).
+- [ ] **1.2 Tool Registry Terpadu Seluruh Fitur Hara** (`docs/asisten/tools.js`):
+  - **Musik:** putar/jeda/next/prev, cari & putar lagu/daftar putar, atur tempo/nada/EQ/efek, sleep timer, tambah antrean.
+  - **Catatan:** buat catatan baru, tambah paragraf/ceklis ke catatan, cari & baca ringkasan catatan (menghormati catatan terkunci/sampah).
+  - **Kalender & Tugas:** tambah agenda/pengingat/todo (parser tanggal/jam alami ID/EN/JA: *"besok jam 9"*, *"Jumat depan"*), cek jadwal hari ini/minggu ini, tandai selesai.
+  - **Modul Kreatif & Sistem:** buka Studio Foto, Studio Piksel, Renamer (+ preset cepat), ubah tema/bahasa, kalkulator presisi, ringkasan statistik Hara.
+  - **Pengaman Aksi:** konfirmasi 1-ketuk wajib sebelum aksi destruktif (hapus/timpa data).
+- [ ] **1.3 Otak Instan Offline (0 MB)** (`docs/asisten/otak-instan.js`, `docs/asisten/rag-lokal.js`):
+  - Pengurai niat + ekstraksi parameter multibahasa (ID / EN / JA).
+  - RAG semantik lokal atas Catatan, Kalender/Tugas, & Musik.
+  - **Living Context:** membaca jam/waktu, lagu yang sedang diputar, agenda terdekat, progres tugas, dan mood Beranda.
+  - Balasan diformat menyesuaikan gaya karakter aktif.
+
+---
+
+## Fase 2 — Character Studio Pro (Kustomisasi Persona & Psikologi Mendalam)
+*Target: Pengaturan karakter yang sangat mendalam, kaya, dan konsisten menjaga persona.*
+
+- [ ] **2.1 Multi-Karakter & Preset Siap Pakai** (`docs/asisten/karakter.js`, `docs/asisten/karakter-layar.js`):
+  - Karakter bawaan **Hara** + preset (*Teman Santai*, *Mentor Produktif*, *Coach Belajar*, *Rekan Kreatif*) + buat, duplikat, & hapus karakter kustom tanpa batas.
+- [ ] **2.2 Editor Identitas & 6 Dimensi Kepribadian:**
+  - Nama, panggilan ke user, peran, *backstory*, avatar (ekspresi bawaan / unggah gambar / ambil dari Studio Foto & Studio Piksel), serta warna aksen tema obrolan.
+  - **6 Slider Kepribadian:** Hangat ↔ Dingin · Santai ↔ Formal · Humoris ↔ Serius · Ringkas ↔ Mendalam · Empatik ↔ Analitis · Proaktif ↔ Tenang.
+  - **Gaya Bicara & Aturan:** kebiasaan kata/partikel (*quirks*), pola kalimat, aturan wajib (*always do*), larangan (*never say*), sapaan per waktu (pagi/siang/sore/malam).
+- [ ] **2.3 Bank Contoh Dialog (*Few-Shot*) & Persona Anchor:**
+  - Editor pasangan contoh dialog untuk mengunci gaya bicara model kecil secara presisi.
+  - **Persona Anchor** otomatis disisipkan menjelang pesan terakhir agar sifat karakter tidak pernah luntur pada obrolan panjang.
+- [ ] **2.4 Ekspor & Impor Character Card JSON:**
+  - Cadangan & berbagi karakter penuh (kompatibel struktur field Character Card V2 + ekstensi Hara).
+
+---
+
+## Fase 3 — Training Lab & Memori Bertingkat ("Melatih Karakter Makin Pintar")
+*Target: Pelatihan mendalam berbasis in-context learning lokal yang instan, transparan, dan 100% bisa diedit.*
+
+- [ ] **3.1 Latih dari Koreksi Langsung (*Correct & Teach / Exemplar Bank*)** (`docs/asisten/latihan.js`):
+  - Tombol 👍 / 👎 + **"Perbaiki & Ajari"** langsung di gelembung chat.
+  - Menyimpan pasangan `[situasi -> jawaban ideal / aturan]` dan memanggilnya otomatis secara semantik pada topik serupa.
+- [ ] **3.2 Lorebook / World Info Dinamis:**
+  - Entri pengetahuan berbasis kata kunci pemicu, prioritas, dan kategori (*Orang, Tempat, Istilah, Aturan, Proyek*).
+  - Hanya disuntikkan ke konteks saat kata kunci relevan muncul agar hemat RAM.
+- [ ] **3.3 Kurikulum & Bahan Belajar (*Knowledge Binding*):**
+  - Mengaitkan catatan/tag Hara tertentu atau dokumen teks materi sebagai bahan belajar khusus per karakter + mode uji tanya-jawab.
+- [ ] **3.4 Skill Playbooks:**
+  - Resep prosedur/format khusus per keahlian (mis. *Ringkas Cornell*, *Coach Bahasa Jepang*, *Pecah Target ke Kalender*) yang bisa dinyalakan per karakter.
+- [ ] **3.5 Memori Bertingkat 3-Lapis** (`docs/asisten/memori.js`):
+  - **Profil User** (fakta inti tentang pengguna) + **Memori Episodik** (ringkasan obrolan lintas sesi) + panel transparan untuk melihat, mengedit, mengunci, atau menghapus setiap memori.
+- [ ] **3.6 Context Budget Manager** (`docs/asisten/konteks.js`):
+  - Pengalokasi jatah token otomatis agar Persona + Anchor + Memori + Lorebook + Contoh Latihan + RAG + Riwayat Chat selalu muat optimal dalam batas konteks perangkat.
+
+---
+
+## Fase 4 — Mesin Offline Native `Qwen3.5 2B` (Android `llama.cpp`) & Hybrid Router
+*Target: Inferensi LLM 100% offline mulus di Android (optimal untuk RAM 8 GB seperti Infinix Note 40 Pro).*
+
+- [ ] **4.1 Plugin Native Android `LocalLlmPlugin` (`llama.cpp` ARM64 NEON):**
+  - Streaming token per kata ke WebView, pembatalan generasi (*Stop*), proteksi batas RAM, dan *auto-unload* saat idle agar HP tetap adem & aplikasi lain stabil.
+- [ ] **4.2 Manajer Model Offline & Impor `.gguf`:**
+  - Deteksi RAM perangkat otomatis + rekomendasi aman.
+  - Unduhan on-demand dengan *progress bar*, jeda/lanjut (*resume*), verifikasi integritas, dan opsi **Impor berkas `.gguf` lokal**.
+  - Preset model: **Ringan (`Gemma 3 1B`, ~0,7 GB)** · **Direkomendasikan (`Qwen3.5 2B Q4_K_M`, ~1,3 GB)** · **Maksimal (`Qwen3.5 4B Q4_K_M`, ~2,7 GB)**.
+- [ ] **4.3 Kontrol Parameter Inferensi:**
+  - Toggle *Thinking Mode* (Mati / Otomatis / Aktif), *Temperature*, *Top-P*, *Repetition Penalty*, panjang respons maksimal, dan jendela konteks (2K / 4K / 8K).
+- [ ] **4.4 Hybrid Router & Tool Calling JSON** (`docs/asisten/router-otak.js`):
+  - Perintah cepat jelas → **Otak Instan 0 MB** (< 10 ms) + gaya bicara karakter.
+  - Chat bebas, tanya-jawab, ringkasan, & perintah berantai → **`Qwen3.5 2B`** + Character Studio + Training Lab + Tool Calling ke seluruh fitur Hara.
+  - Slot opsional **Ollama lokal / OpenAI-compatible** di Pengaturan Lanjutan (berguna juga untuk pemakaian di Browser/PC).
+
+---
+
+## Fase 5 — Mode Online Opsional (Web Search), Pengalaman Karakter Hidup, Suara, & Poles
+*Target: Karakter terasa organik, bisa mencari info terbaru saat pengguna mengizinkan koneksi, dan menyatu dengan seluruh Hara.*
+
+- [ ] **5.1 Mode Online Opsional — Web Search Tool untuk Qwen Lokal:**
+  - Saklar eksplisit **Offline Murni (default)** vs **Online Search (Saat Diminta / Otomatis)** + tombol cepat 🌐 *"Cari Web"* di kolom chat.
+  - `Qwen3.5 2B` tetap berjalan lokal di HP; hanya kata kunci pencarian publik yang dikirim melalui tool `web_search` / `baca_halaman` (via jembatan native Android agar bebas CORS) — catatan pribadi pengguna tidak pernah dikirim ke server luar.
+  - Menampilkan kutipan/tautan sumber yang dapat diklik pada setiap jawaban hasil pencarian web.
+- [ ] **5.2 Living Context & Sapaan Adaptif:**
+  - Sapaan kontekstual berdasarkan waktu, lagu aktif, jadwal terdekat, dan mood Beranda (dengan saklar izin privasi per sumber).
+- [ ] **5.3 Avatar Ekspresif & Mode Suara Lokal:**
+  - Ekspresi avatar dinamis (menyapa, berpikir, senang, fokus, larut malam, mendengarkan musik).
+  - Input suara (*push-to-talk* / dikte) + *Text-to-Speech* lokal Android (kecepatan & nada dapat diatur per karakter).
+- [ ] **5.4 Integrasi Lintas Modul, i18n, & Uji Menyeluruh:**
+  - Tombol cepat *"Tanya [Nama Karakter]"* di Editor Catatan & Beranda.
+  - Paritas penuh kamus ID / EN / JA + suite uji otomatis menyeluruh di `tools/uji/`.
