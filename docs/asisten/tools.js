@@ -4,28 +4,28 @@
    - Siap dipakai oleh Otak Instan 0 MB (Fase 1) maupun JSON Tool Calling `Qwen3.5 2B` (Fase 4).
    - Aksi destruktif (`destruktif: true`) WAJIB melewati konfirmasi 1-ketuk sebelum dijalankan. */
 
-import { state, save } from '../core/store.js?v=20261214230810';
-import { go } from '../core/router.js?v=20261214230810';
-import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261214230810';
-import { modeSekarang, toggle as toggleTema, terapkan as terapkanTema } from '../core/theme.js?v=20261214230810';
-import { esc } from '../core/dom.js?v=20261214230810';
-import { makeNote, makeBlock } from '../notes/note-model.js?v=20261214230810';
-import { openNote, findNote, hapusNoteDariList } from '../notes/model.js?v=20261214230810';
+import { state, save } from '../core/store.js?v=20261214231653';
+import { go } from '../core/router.js?v=20261214231653';
+import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261214231653';
+import { modeSekarang, toggle as toggleTema, terapkan as terapkanTema } from '../core/theme.js?v=20261214231653';
+import { esc } from '../core/dom.js?v=20261214231653';
+import { makeNote, makeBlock } from '../notes/note-model.js?v=20261214231653';
+import { openNote, findNote, hapusNoteDariList } from '../notes/model.js?v=20261214231653';
 import {
   normalisasiAcara, timestampDariDinding,
-} from '../notes/kalender-acara-murni.js?v=20261214230810';
-import { jadwalkan as jadwalkanPengingatKalender } from '../notes/kalender-pengingat.js?v=20261214230810';
-import * as M from '../musik/mesin.js?v=20261214230810';
-import * as S from '../musik/simpan.js?v=20261214230810';
-import * as A from '../musik/aksi.js?v=20261214230810';
-import * as T from '../musik/tidur.js?v=20261214230810';
-import * as EQ from '../musik/eq.js?v=20261214230810';
-import { PRESET_EQ, NAMA_PRESET_EQ } from '../musik/logika.js?v=20261214230810';
+} from '../notes/kalender-acara-murni.js?v=20261214231653';
+import { jadwalkan as jadwalkanPengingatKalender } from '../notes/kalender-pengingat.js?v=20261214231653';
+import * as M from '../musik/mesin.js?v=20261214231653';
+import * as S from '../musik/simpan.js?v=20261214231653';
+import * as A from '../musik/aksi.js?v=20261214231653';
+import * as T from '../musik/tidur.js?v=20261214231653';
+import * as EQ from '../musik/eq.js?v=20261214231653';
+import { PRESET_EQ, NAMA_PRESET_EQ } from '../musik/logika.js?v=20261214231653';
 import {
   cariVaultLokal, catatanTerlihat, ringkasTeksCatatan, agendaPadaTanggal,
   daftarTugasTerbuka, kumpulkanLivingContext, isoDariDate, zonaLokal,
-} from './rag-lokal.js?v=20261214230810';
-import { cariWebPublik, bacaHalamanWeb } from './cari-web.js?v=20261214230810';
+} from './rag-lokal.js?v=20261214231653';
+import { cariWebPublik, bacaHalamanWeb } from './cari-web.js?v=20261214231653';
 
 /* Evaluasi ekspresi aritmetika aman (recursive descent parser — 0% eval/Function). */
 export function hitungEkspresiAman(ekspresi) {
@@ -908,6 +908,27 @@ daftar({
 
 /* ── API PUBLIK TOOL REGISTRY ───────────────────────────────────────────── */
 
+/* Tool bertipe observasi/baca: hasil teksnya dikembalikan ke Agentic Loop agar AI dapat
+   membaca data asli Hara lalu memutuskan langkah berikutnya atau menyusun jawaban final. */
+const TOOL_OBSERVASI = new Set([
+  'catatan_cari',
+  'catatan_ringkas',
+  'catatan_baca',
+  'kalender_lihat',
+  'kalender_cari_slot',
+  'ringkasan_hari',
+  'web_search',
+  'baca_halaman',
+  'kalkulator',
+  'sistem_kesehatan_penyimpanan',
+  'musik_wrapped',
+  'renamer_pratinjau',
+]);
+
+export function adalahToolObservasi(id) {
+  return TOOL_OBSERVASI.has(String(id || ''));
+}
+
 export function daftarSkemaTools() {
   return [...REGISTRY.values()].map(t => ({
     id: t.id,
@@ -915,8 +936,56 @@ export function daftarSkemaTools() {
     kategori: t.kategori,
     deskripsi: t.deskripsi,
     destruktif: !!t.destruktif,
+    observasi: TOOL_OBSERVASI.has(t.id),
     params: t.params,
   }));
+}
+
+/* Konversi parameter ringkas Hara ('string', 'number?', 'gelap|terang') ke JSON Schema OpenAI Function Calling. */
+function konversiParamKeJsonSchema(rawSpec = '') {
+  const spec = String(rawSpec || 'string').trim();
+  const opsional = spec.endsWith('?') || /opsional/i.test(spec);
+  const bersih = spec.replace(/\?$/, '').trim();
+  if (/^number$/i.test(bersih) || /^menit/i.test(bersih) || /^durasi/i.test(bersih)) {
+    return { schema: { type: 'number', description: bersih }, opsional };
+  }
+  if (/^boolean$/i.test(bersih)) {
+    return { schema: { type: 'boolean', description: bersih }, opsional };
+  }
+  if (bersih.includes('|') && !bersih.includes(' ')) {
+    const enumList = bersih.split('|').map(x => x.trim()).filter(Boolean);
+    return { schema: { type: 'string', enum: enumList }, opsional };
+  }
+  return { schema: { type: 'string', description: bersih || 'string' }, opsional };
+}
+
+/* Daftar tool dalam format Native OpenAI Function Calling (`tools` payload). */
+export function daftarToolsOpenAi({ izinkanWeb = false } = {}) {
+  const out = [];
+  for (const t of REGISTRY.values()) {
+    if (!izinkanWeb && t.kategori === 'web') continue;
+    const properties = {};
+    const required = [];
+    const params = t.params && typeof t.params === 'object' ? t.params : {};
+    for (const [k, v] of Object.entries(params)) {
+      const { schema, opsional } = konversiParamKeJsonSchema(v);
+      properties[k] = schema;
+      if (!opsional) required.push(k);
+    }
+    out.push({
+      type: 'function',
+      function: {
+        name: t.id,
+        description: `${t.deskripsi}${t.destruktif ? ' (Destruktif: butuh konfirmasi 1-ketuk pengguna)' : ''}`,
+        parameters: {
+          type: 'object',
+          properties,
+          ...(required.length ? { required } : {}),
+        },
+      },
+    });
+  }
+  return out;
 }
 
 export function ambilTool(id) {

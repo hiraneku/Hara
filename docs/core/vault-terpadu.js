@@ -11,17 +11,17 @@
  *  2. Enkripsi opsional AES-GCM-256 melalui docs/core/enkripsi.js.
  *  3. Analisis pemakaian penyimpanan lokal per modul + pembersih cache aman 1-ketuk.
  */
-import { state, save } from './store.js?v=20261214230810';
-import { esc } from './dom.js?v=20261214230810';
-import { t as tr } from './i18n.js?v=20261214230810';
-import { toast } from './toast.js?v=20261214230810';
-import { simpanBerkasPerangkat } from './unduh-berkas.js?v=20261214230810';
+import { state, save } from './store.js?v=20261214231653';
+import { esc } from './dom.js?v=20261214231653';
+import { t as tr } from './i18n.js?v=20261214231653';
+import { toast } from './toast.js?v=20261214231653';
+import { simpanBerkasPerangkat } from './unduh-berkas.js?v=20261214231653';
 import {
   buatCadanganTerenkripsi,
   adalahCadanganTerenkripsi,
   bukaCadanganTerenkripsi,
   MIN_FRASA,
-} from './enkripsi.js?v=20261214230810';
+} from './enkripsi.js?v=20261214231653';
 
 export const FORMAT_VAULT_TERPADU = 'hara-vault-terpadu-v1';
 

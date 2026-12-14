@@ -6,21 +6,23 @@
      Fase 2 (Persona & Anchor) & Fase 3 (Memori 3-Lapis, Lorebook, Exemplar, Playbooks, RAG)
      + JSON Tool Calling ke seluruh Tool Registry Hara dengan guard destruktif 1-ketuk. */
 
-import { t as tr } from '../core/i18n.js?v=20261214230810';
-import { ambilPrefAsisten } from './simpan.js?v=20261214230810';
-import { karakterAktif } from './karakter.js?v=20261214230810';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261214230810';
-import { rakitKonteksOptimal } from './konteks.js?v=20261214230810';
-import { daftarSkemaTools, jalankanTool } from './tools.js?v=20261214230810';
+import { t as tr } from '../core/i18n.js?v=20261214231653';
+import { ambilPrefAsisten } from './simpan.js?v=20261214231653';
+import { karakterAktif } from './karakter.js?v=20261214231653';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261214231653';
+import { rakitKonteksOptimal } from './konteks.js?v=20261214231653';
+import {
+  daftarSkemaTools, daftarToolsOpenAi, adalahToolObservasi, jalankanTool,
+} from './tools.js?v=20261214231653';
 import {
   analisisIntent, prosesPesanInstan, hiasBalasanKarakter,
-} from './otak-instan.js?v=20261214230810';
+} from './otak-instan.js?v=20261214231653';
 import {
   ambilSetelanLlm, statusMesinLlm, jalankanInferensiLlm, hentikanInferensiLlm, pisahThinking,
-} from './mesin-llm.js?v=20261214230810';
+} from './mesin-llm.js?v=20261214231653';
 import {
   ambilSetelanWeb, deteksiKueriWeb, cariWebPublik, formatKonteksWebUntukLlm,
-} from './cari-web.js?v=20261214230810';
+} from './cari-web.js?v=20261214231653';
 
 /* Deteksi apakah pesan berpotensi meminta aksi pada alat aplikasi Hara (Catatan, Kalender,
    Tugas, Musik, Tema, Navigasi, Memori, Kalkulator, atau Cari Web).
@@ -31,7 +33,7 @@ export function perluSkemaToolLlm(masukan = '', { catatanKonteks = null } = {}) 
   if (!s) return false;
   if (catatanKonteks) return true;
   if (/\b(?:lalu|kemudian|setelah\s+itu|habis\s+itu|and\s+then)\b|それから|そして/i.test(s)) return true;
-  return /\b(?:catatan|catat|tulis(?:kan)?|ringkas(?:kan)?|cari\s+(?:catatan|file|web|berita|info)|hapus|arsip|agenda|jadwal|kalender|acara|meeting|rapat|ingatkan|pengingat|tugas|todo|to-do|checklist|centang|selesai(?:kan)?|musik|lagu|putar|play|pause|jeda|skip|eq|equalizer|bass|sleep\s*timer|timer\s*tidur|tema|gelap|terang|dark|light|buka\s+(?:layar|halaman|beranda|catatan|musik|kalender|studio|renamer|pengaturan)|pindah\s+ke|hitung|kalkulator|ingat\s+bahwa|memori|rangkuman\s+hari|ringkasan\s+harian|note|notes|calendar|schedule|task|music|theme|open\s+|navigate|delete|create|add\s+(?:note|task|event)|summarize)\b|メモ|ノート|予定|カレンダー|タスク|音楽|再生|テーマ|開いて|削除|作成|覚えて|計算/i.test(s);
+  return /\b(?:catatan|catat|tulis(?:kan)?|ringkas(?:kan)?|baca(?:kan)?\s+(?:catatan|isi|halaman)|cari\s+(?:catatan|file|web|berita|info|slot)|hapus|arsip|agenda|jadwal|kalender|acara|meeting|rapat|slot\s+kosong|kosong|ingatkan|pengingat|tugas|todo|to-do|checklist|centang|selesai(?:kan)?|musik|lagu|putar|play|pause|jeda|skip|eq|equalizer|bass|sleep\s*timer|timer\s*tidur|wrapped|dj|mood|fokus|top\s*3|prioritas|pomodoro|ambience|hujan|kafe|jurnal|diary|tema|gelap|terang|dark|light|jam\s+beranda|buka\s+(?:layar|halaman|beranda|catatan|musik|kalender|studio|renamer|pengaturan|vault|piksel|foto)|pindah\s+ke|hitung|kalkulator|ingat\s+bahwa|memori|rangkuman\s+hari|ringkasan\s+harian|briefing|penyimpanan|storage|cache|vault|cadangkan|backup|renamer|rename|piksel|pixel|palet|sprite|studio\s+foto|preset|filter|note|notes|calendar|schedule|task|music|theme|open\s+|navigate|delete|create|add\s+(?:note|task|event)|summarize|focus|journal)\b|メモ|ノート|予定|カレンダー|タスク|音楽|再生|テーマ|開いて|削除|作成|覚えて|計算|集中|日記/i.test(s);
 }
 
 /* Susun panduan singkat JSON Tool Calling agar Qwen3.5 2B dapat memanggil alat Hara secara hemat token. */
@@ -310,8 +312,9 @@ export async function prosesPesanHybrid(masukan, {
   });
 
   /* Tambahkan skema Tool Calling HANYA bila pesan mengindikasikan aksi pada aplikasi Hara */
+  const butuhTools = perluSkemaToolLlm(masukan, { catatanKonteks });
   const tambahanSys = [];
-  if (perluSkemaToolLlm(masukan, { catatanKonteks })) {
+  if (butuhTools) {
     tambahanSys.push(susunInstruksiToolCalling());
   }
   if (catatanKonteks && catatanKonteks.judul) {
@@ -320,7 +323,7 @@ export async function prosesPesanHybrid(masukan, {
   if (teksKonteksWeb) {
     tambahanSys.push(teksKonteksWeb);
   }
-  const pesanLlm = tambahanSys.length
+  const pesanLlmAwal = tambahanSys.length
     ? konteks.pesan.map((m, idx) => (
       idx === 0 && m.role === 'system'
         ? { role: 'system', content: `${m.content}\n\n${tambahanSys.join('\n\n')}` }
@@ -331,98 +334,174 @@ export async function prosesPesanHybrid(masukan, {
   const stEfektif = mode === 'regenerate'
     ? { ...st, temperature: Math.min(1.15, Math.max(0.5, Number(st.temperature || 0.7) + 0.12)) }
     : st;
-  let akumulasi = '';
-  const hasilLlm = await jalankanInferensiLlm({
-    pesan: pesanLlm,
-    setelan: stEfektif,
-    onStatus,
-    onToken: chunk => {
-      akumulasi += chunk;
-      if (typeof onStream === 'function') {
-        const { pemikiran, jawaban, sedangBerpikir } = pisahThinking(akumulasi);
-        /* Sembunyikan tag <tool_call> mentah saat streaming agar tampilan tetap bersih */
-        const tampil = jawaban.replace(/<tool_call>[\s\S]*?(?:<\/tool_call>|$)/gi, '').trim();
-        onStream({ teks: tampil, pemikiran, sedangBerpikir });
-      }
-    },
-  });
+  const nativeTools = (statusAktif.jenis === 'endpoint' && butuhTools)
+    ? daftarToolsOpenAi({ izinkanWeb: stWeb.modeWeb !== 'offline' })
+    : null;
+  const maksLangkah = (st.modeAgen === 'cepat' || !butuhTools) ? 1 : 4;
+  const skemaIds = new Set(daftarSkemaTools().map(s => s.id));
 
-  if (hasilLlm.dibatalkan) {
-    const { pemikiran, jawaban } = pisahThinking(akumulasi);
-    const teksAkhir = jawaban.replace(/<tool_call>[\s\S]*?(?:<\/tool_call>|$)/gi, '').trim()
-      || tr('Generasi dihentikan.');
-    return {
-      teks: teksAkhir,
-      pemikiran,
-      sumber: 'llm',
-      sumberWeb: sumberWebKonteks,
-      aksi: [],
-      dibatalkan: true,
-    };
-  }
-
-  /* Fallback mulus ke Otak Instan 0 MB jika mesin LLM gagal / timeout agar chat tetap berfungsi */
-  if (!hasilLlm.ok || !hasilLlm.teks?.trim()) {
-    const fb = await prosesPesanInstan(masukan, { sekarang, pref, karakter });
-    return {
-      ...fb,
-      sumberWeb: sumberWebKonteks,
-      catatanFallback: hasilLlm.pesan || '',
-    };
-  }
-
-  /* Pisahkan blok <think>...</think> (Qwen3.5) dan ekstrak JSON Tool Calls */
-  const { pemikiran, jawaban } = pisahThinking(hasilLlm.teks);
-  const { calls, teksBersih } = uraiToolCallsLlm(jawaban);
-
+  let pesanLoop = pesanLlmAwal.map(m => ({ ...m }));
   const aksiGabung = [];
-  const hasilToolTeks = [];
   const sumberWebGabung = [...sumberWebKonteks];
+  const jejakLangkah = [];
   let konfirmasiDestruktif = null;
   let segarLayar = false;
   let toolTerakhir = '';
+  let pemikiranAkhir = '';
+  let teksFinalLoop = '';
+  let hasilLlmTerakhir = null;
+  let adaToolDipanggil = false;
 
-  if (calls.length) {
-    const skemaIds = new Set(daftarSkemaTools().map(s => s.id));
-    for (const c of calls) {
+  for (let langkah = 0; langkah < maksLangkah; langkah++) {
+    let akumulasi = '';
+    const hasilLlm = await jalankanInferensiLlm({
+      pesan: pesanLoop,
+      setelan: stEfektif,
+      tools: nativeTools,
+      onStatus,
+      onToken: chunk => {
+        akumulasi += chunk;
+        if (typeof onStream === 'function') {
+          const { pemikiran, jawaban, sedangBerpikir } = pisahThinking(akumulasi);
+          /* Sembunyikan tag <tool_call> mentah saat streaming agar tampilan tetap bersih */
+          const tampil = jawaban.replace(/<tool_call>[\s\S]*?(?:<\/tool_call>|$)/gi, '').trim();
+          onStream({ teks: tampil, pemikiran, sedangBerpikir });
+        }
+      },
+    });
+    hasilLlmTerakhir = hasilLlm;
+
+    if (hasilLlm.dibatalkan) {
+      const { pemikiran, jawaban } = pisahThinking(akumulasi);
+      const teksAkhir = jawaban.replace(/<tool_call>[\s\S]*?(?:<\/tool_call>|$)/gi, '').trim()
+        || tr('Generasi dihentikan.');
+      return {
+        teks: teksAkhir,
+        pemikiran,
+        sumber: 'llm',
+        sumberWeb: sumberWebGabung.slice(0, 6),
+        aksi: aksiGabung.slice(0, 6),
+        dibatalkan: true,
+      };
+    }
+
+    const adaNativeCalls = Array.isArray(hasilLlm.toolCalls) && hasilLlm.toolCalls.length > 0;
+    /* Fallback mulus ke Otak Instan 0 MB jika langkah pertama LLM gagal / kosong */
+    if (!hasilLlm.ok || (!hasilLlm.teks?.trim() && !adaNativeCalls)) {
+      if (langkah === 0) {
+        const fb = await prosesPesanInstan(masukan, { sekarang, pref, karakter });
+        return {
+          ...fb,
+          sumberWeb: sumberWebKonteks,
+          catatanFallback: hasilLlm.pesan || '',
+        };
+      }
+      break;
+    }
+
+    const { pemikiran, jawaban } = pisahThinking(hasilLlm.teks || '');
+    if (pemikiran) pemikiranAkhir = pemikiranAkhir ? `${pemikiranAkhir}\n\n${pemikiran}` : pemikiran;
+    const { calls: tagCalls, teksBersih } = uraiToolCallsLlm(jawaban);
+
+    /* Gabungkan Native OpenAI tool_calls + fallback <tool_call> JSON tanpa duplikat */
+    const calls = [];
+    if (adaNativeCalls) {
+      for (const nc of hasilLlm.toolCalls) calls.push({ tool: nc.tool, args: nc.args || {} });
+    }
+    for (const tc of tagCalls) {
+      if (!calls.some(x => x.tool === tc.tool && JSON.stringify(x.args) === JSON.stringify(tc.args))) {
+        calls.push(tc);
+      }
+    }
+
+    if (!calls.length) {
+      teksFinalLoop = teksBersih || jawaban;
+      break;
+    }
+
+    adaToolDipanggil = true;
+    const hasilToolTeks = [];
+    const observasiPutaran = [];
+    let adaObservasi = false;
+
+    for (const c of calls.slice(0, 4)) {
       if (!skemaIds.has(c.tool)) continue;
       toolTerakhir = c.tool;
+      if (typeof onStatus === 'function') onStatus('agen', { langkah: langkah + 1, tool: c.tool });
       const res = await jalankanTool(c.tool, c.args, {
         konfirmasiDestruktif: pref.konfirmasiDestruktif !== false,
         ctx: { livingContext: lc, pref, karakter, sekarang },
       });
+      jejakLangkah.push({ langkah: langkah + 1, tool: c.tool, ok: !!res.ok });
       if (res.butuhKonfirmasi) {
         konfirmasiDestruktif = res.konfirmasi;
         hasilToolTeks.push(res.teks);
         break; /* Hentikan rantai saat menunggu persetujuan 1-ketuk aksi destruktif */
       }
-      if (res.teks) hasilToolTeks.push(res.teks);
+      if (res.teks) {
+        hasilToolTeks.push(res.teks);
+        observasiPutaran.push(`[Hasil ${c.tool}]: ${res.teks}`);
+      }
+      if (adalahToolObservasi(c.tool)) adaObservasi = true;
       if (Array.isArray(res.aksi)) aksiGabung.push(...res.aksi);
       if (Array.isArray(res.sumberWeb)) sumberWebGabung.push(...res.sumberWeb);
       if (res.segarLayar) segarLayar = true;
     }
+
+    /* Jika menunggu konfirmasi destruktif, langsung berhenti dan kembalikan kartu konfirmasi */
+    if (konfirmasiDestruktif) {
+      const bagian = [];
+      if (teksBersih) bagian.push(teksBersih);
+      if (hasilToolTeks.length) bagian.push(hasilToolTeks.join('\n'));
+      teksFinalLoop = bagian.join('\n\n').trim() || jawaban;
+      break;
+    }
+
+    /* Putuskan apakah Agentic Loop perlu putaran Observe -> Think berikutnya:
+       - Hanya jika modeAgen !== 'cepat' dan masih punya jatah langkah,
+       - DAN ada tool observasi (baca data) ATAU model memanggil native tool_calls tanpa teks penutup */
+    const perluPutaranLanjut = langkah < maksLangkah - 1
+      && observasiPutaran.length > 0
+      && (adaObservasi || (adaNativeCalls && !teksBersih));
+
+    if (perluPutaranLanjut) {
+      pesanLoop.push({
+        role: 'assistant',
+        content: teksBersih || `Menjalankan alat: ${calls.map(c => c.tool).join(', ')}`,
+      });
+      pesanLoop.push({
+        role: 'user',
+        content: `[OBSERVASI ALAT HARA]\n${observasiPutaran.join('\n')}\n\nGunakan data hasil alat di atas untuk melanjutkan langkah berikutnya bila perlu, atau berikan jawaban akhir yang ringkas, alami, dan akurat kepada pengguna.`,
+      });
+      teksFinalLoop = hasilToolTeks.join('\n');
+      continue;
+    }
+
+    /* Tidak perlu putaran lanjut (mis. aksi langsung 1-langkah + teks jawaban sudah lengkap) */
+    const bagian = [];
+    if (teksBersih) bagian.push(teksBersih);
+    if (hasilToolTeks.length) bagian.push(hasilToolTeks.join('\n'));
+    teksFinalLoop = bagian.join('\n\n').trim() || jawaban;
+    break;
   }
 
-  const bagianTeks = [];
-  if (teksBersih) bagianTeks.push(teksBersih);
-  if (hasilToolTeks.length) bagianTeks.push(hasilToolTeks.join('\n'));
-
-  const teksFinal = hiasBalasanKarakter(bagianTeks.join('\n\n').trim() || jawaban, pref, {
+  const teksFinal = hiasBalasanKarakter(teksFinalLoop || tr('Selesai dijalankan.'), pref, {
     sapa: false,
     karakter,
   });
 
   return {
     teks: teksFinal,
-    pemikiran,
-    sumber: sumberWebGabung.length ? 'web' : (calls.length ? 'aksi' : 'llm'),
+    pemikiran: pemikiranAkhir,
+    sumber: sumberWebGabung.length ? 'web' : (adaToolDipanggil ? 'aksi' : 'llm'),
     sumberWeb: sumberWebGabung.slice(0, 6),
     toolDipakai: toolTerakhir,
+    jejakLangkah,
     aksi: aksiGabung.slice(0, 6),
     konfirmasi: konfirmasiDestruktif,
     segarLayar,
-    tokensPerSec: hasilLlm.tokensPerSec || 0,
-    cacheReusedTokens: hasilLlm.cacheReusedTokens || 0,
-    mesin: hasilLlm.mesin || '',
+    tokensPerSec: hasilLlmTerakhir?.tokensPerSec || 0,
+    cacheReusedTokens: hasilLlmTerakhir?.cacheReusedTokens || 0,
+    mesin: hasilLlmTerakhir?.mesin || '',
   };
 }

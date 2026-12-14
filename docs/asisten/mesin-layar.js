@@ -3,11 +3,11 @@
    - Tab 2: Kontrol Parameter Inferensi (Hybrid Router, Thinking Mode, Temperature, Top-P, Repetition Penalty, Context Window 2K/4K/8K, Auto-Unload).
    - Tab 3: Slot Opsional Ollama Lokal / OpenAI-Compatible + Uji Koneksi. */
 
-import { esc } from '../core/dom.js?v=20261214230810';
-import { t as tr } from '../core/i18n.js?v=20261214230810';
-import { go } from '../core/router.js?v=20261214230810';
-import { toast } from '../core/toast.js?v=20261214230810';
-import { PRESET_KONTEKS } from './konteks.js?v=20261214230810';
+import { esc } from '../core/dom.js?v=20261214231653';
+import { t as tr } from '../core/i18n.js?v=20261214231653';
+import { go } from '../core/router.js?v=20261214231653';
+import { toast } from '../core/toast.js?v=20261214231653';
+import { PRESET_KONTEKS } from './konteks.js?v=20261214231653';
 import {
   PRESET_MODEL_LLM, PRESET_PROVIDER_API, ambilSetelanLlm, simpanSetelanLlm,
   deteksiPerangkatLlm, daftarModelTerpasang, langgananProgressUnduhan,
@@ -15,7 +15,7 @@ import {
   muatModelLokal, lepasModelLokal, ujiKoneksiEndpoint, ambilDaftarModelEndpoint,
   normalisasiUrlEndpoint, statusMesinLlm,
   daftarProfilKoneksi, simpanProfilKoneksi, muatProfilKoneksi, hapusProfilKoneksi,
-} from './mesin-llm.js?v=20261214230810';
+} from './mesin-llm.js?v=20261214231653';
 
 const TAB_MESIN = Object.freeze([
   { id: 'model',     label: 'Model Offline' },
@@ -241,6 +241,19 @@ function htmlTabParameter() {
           { id: 'llm',      label: 'Utamakan LLM' },
         ].map(opt => `
           <button type="button" class="as-lab-preset-btn ${st.modeRouter === opt.id ? 'aktif' : ''}" data-llm-mode="${opt.id}">${esc(tr(opt.label))}</button>
+        `).join('')}
+      </div>
+    </section>
+
+    <section class="as-st-kartu">
+      <div class="as-st-label">${esc(tr('Mode Agen AI'))}</div>
+      <p class="as-st-bantuan">${esc(tr('Mode Agen Penuh mengizinkan AI membaca data Hara lalu melanjutkan beberapa langkah otomatis (Think → Act → Observe).'))}</p>
+      <div class="as-llm-seg" role="radiogroup">
+        ${[
+          { id: 'agen',  label: 'Mode Agen Penuh' },
+          { id: 'cepat', label: 'Chat Cepat' },
+        ].map(opt => `
+          <button type="button" class="as-lab-preset-btn ${st.modeAgen === opt.id ? 'aktif' : ''}" data-llm-agen="${opt.id}">${esc(tr(opt.label))}</button>
         `).join('')}
       </div>
     </section>
@@ -558,6 +571,13 @@ export function pasangEventMesinLlm() {
     const modeBtn = e.target.closest('[data-llm-mode]');
     if (modeBtn) {
       simpanSetelanLlm({ modeRouter: modeBtn.dataset.llmMode });
+      segarkanMesin();
+      return;
+    }
+
+    const agenBtn = e.target.closest('[data-llm-agen]');
+    if (agenBtn) {
+      simpanSetelanLlm({ modeAgen: agenBtn.dataset.llmAgen });
       segarkanMesin();
       return;
     }

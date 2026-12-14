@@ -6,56 +6,56 @@
    - Progressive disclosure: Character Studio Pro (Fase 2) & Lab Latihan/Memori (Fase 3)
      tersedia secara opsional tanpa memenuhi layar chat utama. */
 
-import { esc } from '../core/dom.js?v=20261214230810';
-import { t as tr } from '../core/i18n.js?v=20261214230810';
-import { go } from '../core/router.js?v=20261214230810';
-import { toast } from '../core/toast.js?v=20261214230810';
-import { openNote } from '../notes/model.js?v=20261214230810';
-import * as A from '../musik/aksi.js?v=20261214230810';
+import { esc } from '../core/dom.js?v=20261214231653';
+import { t as tr } from '../core/i18n.js?v=20261214231653';
+import { go } from '../core/router.js?v=20261214231653';
+import { toast } from '../core/toast.js?v=20261214231653';
+import { openNote } from '../notes/model.js?v=20261214231653';
+import * as A from '../musik/aksi.js?v=20261214231653';
 import {
   sesiAktif, daftarSesi, buatSesiBaru, pilihSesi, pilihSesiUntukKarakter, hapusSesi,
   tambahPesan, perbaruiPesan, cariRiwayatSesi,
   tambahVarianPesan, pilihVarianPesan, lanjutkanIsiPesan,
   editPesanDanPotongSetelah, hapusPesan, ubahPengaturanSesi,
   ambilPrefAsisten, ubahPrefAsisten,
-} from './simpan.js?v=20261214230810';
+} from './simpan.js?v=20261214231653';
 import {
   karakterAktif, karakterById, daftarKarakter, pilihKarakter, simpanKarakter,
-} from './karakter.js?v=20261214230810';
-import { htmlAvatarKarakter, hidrasiAvatarMediaDom } from './karakter-layar.js?v=20261214230810';
+} from './karakter.js?v=20261214231653';
+import { htmlAvatarKarakter, hidrasiAvatarMediaDom } from './karakter-layar.js?v=20261214231653';
 import {
   PRESET_BG_CHAT, ambilSetelanBgChat, simpanSetelanBgChat,
   simpanMediaBgChat, muatUrlBgChat, hapusMediaBgChat,
   simpanAvatarMediaKarakter, hapusAvatarMediaKarakter,
-} from './media-chat.js?v=20261214230810';
-import { kumpulkanLivingContext, teksCatatan } from './rag-lokal.js?v=20261214230810';
+} from './media-chat.js?v=20261214231653';
+import { kumpulkanLivingContext, teksCatatan } from './rag-lokal.js?v=20261214231653';
 import {
   buatSapaanKonteks, saranCepatKontekstual,
-} from './otak-instan.js?v=20261214230810';
-import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261214230810';
-import { statusMesinLlm, bersihkanKvCacheLokal } from './mesin-llm.js?v=20261214230810';
-import { jalankanTool } from './tools.js?v=20261214230810';
-import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261214230810';
+} from './otak-instan.js?v=20261214231653';
+import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261214231653';
+import { statusMesinLlm, bersihkanKvCacheLokal } from './mesin-llm.js?v=20261214231653';
+import { jalankanTool } from './tools.js?v=20261214231653';
+import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261214231653';
 import {
   simpanRingkasanSesi, daftarProfilUser, KATEGORI_MEMORI,
   ekstrakKandidatMemoriDariSesi, terapkanKandidatMemori,
-} from './memori.js?v=20261214230810';
-import { ambilSetelanWeb, simpanSetelanWeb } from './cari-web.js?v=20261214230810';
-import { tentukanEkspresiKarakter, htmlBadgeEkspresi } from './ekspresi.js?v=20261214230810';
+} from './memori.js?v=20261214231653';
+import { ambilSetelanWeb, simpanSetelanWeb } from './cari-web.js?v=20261214231653';
+import { tentukanEkspresiKarakter, htmlBadgeEkspresi } from './ekspresi.js?v=20261214231653';
 import {
   ambilSetelanSuara, simpanSetelanSuara, bacakanTeks, hentikanBicara,
   idPesanDibaca, mulaiDikteSuara, hentikanDikteSuara, sedangDikteSuara,
-} from './suara.js?v=20261214230810';
-import { bukaModeSuaraCompanion } from './suara-mode.js?v=20261214230810';
-import { ekstrakTeksGambarOffline, susunPromptDariOcr } from './gambar-ocr.js?v=20261214230810';
+} from './suara.js?v=20261214231653';
+import { bukaModeSuaraCompanion } from './suara-mode.js?v=20261214231653';
+import { ekstrakTeksGambarOffline, susunPromptDariOcr } from './gambar-ocr.js?v=20261214231653';
 import {
   ambilStateMultiKarakter, simpanStateMultiKarakter, eksekusiBalasanMultiKarakter,
   MIN_PESERTA_MULTI, MAKS_PESERTA_MULTI,
-} from './multi-karakter.js?v=20261214230810';
-import { renderMarkdownAsisten } from './markdown.js?v=20261214230810';
+} from './multi-karakter.js?v=20261214231653';
+import { renderMarkdownAsisten } from './markdown.js?v=20261214231653';
 import {
   simpanBalasanKeCatatan, saranJudulDariBalasan, daftarCatatanTujuan,
-} from './simpan-catatan.js?v=20261214230810';
+} from './simpan-catatan.js?v=20261214231653';
 
 /* Kumpulan ikon SVG vektor tajam (1.8px stroke) untuk tampilan chat flagship */
 const ICO = Object.freeze({
@@ -1035,7 +1035,7 @@ function perbaruiStreamDom() {
     const fase = drafStream.fase || '';
     const labelFase = fase === 'memuat'
       ? tr('Memuat model...')
-      : (fase === 'memproses' ? tr('Membaca konteks...') : '');
+      : (fase === 'memproses' ? tr('Membaca konteks...') : fase);
     const placeholder = labelFase
       ? `<span class="as-stream-fase"><span class="as-typing-dots"><i></i><i></i><i></i></span> <span>${esc(labelFase)}</span></span>`
       : `<span class="as-typing-dots"><i></i><i></i><i></i></span>`;
@@ -1115,9 +1115,12 @@ export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false } = {}) {
       catatanKonteks: ctxCatatan,
       authorsNoteSesi: sesi.authorsNoteSesi || null,
       moodSesi: sesi.moodSesi || '',
-      onStatus: fase => {
-        if (!drafStream) drafStream = { teks: '', pemikiran: '', sedangBerpikir: false, fase };
-        else drafStream.fase = fase;
+      onStatus: (fase, info) => {
+        const labelFase = fase === 'agen' && info?.tool
+          ? tr('Langkah {n} · Menjalankan {tool}…', { n: info.langkah || 1, tool: info.tool })
+          : fase;
+        if (!drafStream) drafStream = { teks: '', pemikiran: '', sedangBerpikir: false, fase: labelFase };
+        else drafStream.fase = labelFase;
         jadwalkanPerbaruiStreamDom();
       },
       onStream: ev => {

@@ -5743,4 +5743,10 @@ export const JA = {
   "Profil API dimuat": "APIプロファイルを読み込みました",
   "Profil API dihapus": "APIプロファイルを削除しました",
   "Konfigurasi & profil koneksi API disimpan": "API設定とプロファイルを保存しました",
+  "Mode Agen AI": "AI エージェントモード",
+  "Mode Agen Penuh mengizinkan AI membaca data Hara lalu melanjutkan beberapa langkah otomatis (Think → Act → Observe).": "フルエージェントモードでは、AIがHaraのデータを読み取り、複数ステップを自律的に連鎖実行します（Think → Act → Observe）。",
+  "Mode Agen Penuh": "フルエージェント",
+  "Chat Cepat": "クイックチャット",
+  "Langkah {n} · Menjalankan {tool}…": "ステップ {n} · {tool} を実行中…",
+  "Selesai dijalankan.": "実行が完了しました。",
 };

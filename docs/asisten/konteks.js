@@ -6,14 +6,14 @@
 
 import {
   susunSystemPrompt, susunPersonaAnchor, estimasiTokenTeks, karakterAktif,
-} from './karakter.js?v=20261214230810';
+} from './karakter.js?v=20261214231653';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261214230810';
+} from './latihan.js?v=20261214231653';
 import {
   cariProfilRelevan, cariEpisodikRelevan,
-} from './memori.js?v=20261214230810';
-import { cariVaultLokal } from './rag-lokal.js?v=20261214230810';
+} from './memori.js?v=20261214231653';
+import { cariVaultLokal } from './rag-lokal.js?v=20261214231653';
 
 export const PRESET_KONTEKS = Object.freeze([2048, 4096, 8192]);
 const KUNCI_BUDGET = 'hara.v3.asisten.konteksBatas';
@@ -156,6 +156,21 @@ export function rakitKonteksOptimal({
     ? cariVaultLokal(kueri, { batasCatatan: 2, batasAgenda: 2, batasTugas: 2, batasLagu: 0 })
     : { catatan: [], agenda: [], tugas: [] };
   const bagianKnow = [];
+  if (penuh && livingContext) {
+    const barisLive = [];
+    if (Array.isArray(livingContext.top3Fokus) && livingContext.top3Fokus.length) {
+      barisLive.push('Top 3 Fokus Hari Ini: ' + livingContext.top3Fokus.map(f => `${f.slot}. [${f.selesai ? 'x' : ' '}] ${f.teks}`).join(' | '));
+    }
+    if (livingContext.catatanTerbuka?.judul) {
+      barisLive.push(`Catatan aktif terakhir dibuka: "${livingContext.catatanTerbuka.judul}"`);
+    }
+    if (Array.isArray(livingContext.catatanTerbaru) && livingContext.catatanTerbaru.length) {
+      barisLive.push('Catatan terbaru: ' + livingContext.catatanTerbaru.map(c => `"${c.judul}"`).join(', '));
+    }
+    if (barisLive.length) {
+      bagianKnow.push('Kesadaran Aplikasi Hara (Live):\n' + barisLive.map(b => `- ${b}`).join('\n'));
+    }
+  }
   if (materiKur.length) {
     bagianKnow.push('Bahan Belajar Karakter:\n' + materiKur.map(m => `- ${m.judul}: ${m.cuplikan}`).join('\n'));
   }

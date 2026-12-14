@@ -6,8 +6,8 @@
    - Klien Universal OpenAI-Compatible API (xAI Grok, Cerebras, NaraRouter, OpenRouter, Groq, OpenAI,
      Google Gemini, DeepSeek, Ollama, LM Studio, & endpoint OpenAI-compatible kustom apa pun). */
 
-import { t as tr } from '../core/i18n.js?v=20261214230810';
-import { aturBatasKonteks, PRESET_KONTEKS } from './konteks.js?v=20261214230810';
+import { t as tr } from '../core/i18n.js?v=20261214231653';
+import { aturBatasKonteks, PRESET_KONTEKS } from './konteks.js?v=20261214231653';
 
 const KUNCI_LLM = 'hara.v4.asisten.llm';
 const KUNCI_PROFIL_API = 'hara.v4.asisten.apiProfil';
@@ -163,6 +163,8 @@ export const DEFAULT_SETELAN_LLM = Object.freeze({
   nCtx: 4096,
   nThreads: 0, /* 0 = Otomatis (4 core kencang di HP Android big.LITTLE) */
   autoUnloadMenit: 5,
+  /* Mode Agen: 'agen' = Multi-step Agentic Loop + Native Function Calling; 'cepat' = 1-putaran cepat */
+  modeAgen: 'agen',
   /* Slot Universal OpenAI-Compatible API (Grok, Cerebras, NaraRouter, OpenRouter, Ollama, dll.) */
   endpointAktif: false,
   endpointProvider: 'ollama',
@@ -408,12 +410,14 @@ export function normalisasiSetelanLlm(raw = {}) {
   const modeRouter = ['otomatis', 'instan', 'llm'].includes(s.modeRouter) ? s.modeRouter : DEFAULT_SETELAN_LLM.modeRouter;
   const sumberLlm = ['otomatis', 'native', 'endpoint'].includes(s.sumberLlm) ? s.sumberLlm : DEFAULT_SETELAN_LLM.sumberLlm;
   const thinkingMode = ['mati', 'otomatis', 'aktif'].includes(s.thinkingMode) ? s.thinkingMode : DEFAULT_SETELAN_LLM.thinkingMode;
+  const modeAgen = ['agen', 'cepat'].includes(s.modeAgen) ? s.modeAgen : DEFAULT_SETELAN_LLM.modeAgen;
   const nCtx = PRESET_KONTEKS.includes(Number(s.nCtx)) ? Number(s.nCtx) : DEFAULT_SETELAN_LLM.nCtx;
   const validProviders = new Set(PRESET_PROVIDER_API.map(p => p.id));
   const endpointProvider = validProviders.has(s.endpointProvider) ? s.endpointProvider : 'kustom';
   return {
     modeRouter,
     sumberLlm,
+    modeAgen,
     modelAktifFile: String(s.modelAktifFile || '').trim().slice(0, 180),
     thinkingMode,
     temperature: Math.round(clampNum(s.temperature, 0.0, 1.5, DEFAULT_SETELAN_LLM.temperature) * 100) / 100,
@@ -779,12 +783,39 @@ export function pisahThinking(teks = '') {
   return { pemikiran: '', jawaban: s.trim(), sedangBerpikir: false };
 }
 
+/* Parse array tool_calls OpenAI (JSON penuh maupun hasil rakitan delta SSE). */
+function normalisasiToolCallsApi(rawList = []) {
+  if (!Array.isArray(rawList) || !rawList.length) return [];
+  const out = [];
+  for (const tc of rawList) {
+    const nama = String(tc?.function?.name || tc?.name || '').trim();
+    if (!nama) continue;
+    let args = {};
+    const rawArgs = tc?.function?.arguments ?? tc?.arguments ?? '{}';
+    if (typeof rawArgs === 'string') {
+      try {
+        const parsed = JSON.parse(rawArgs || '{}');
+        if (parsed && typeof parsed === 'object') args = parsed;
+      } catch { /* biarkan {} bila JSON terpotong */ }
+    } else if (rawArgs && typeof rawArgs === 'object') {
+      args = rawArgs;
+    }
+    out.push({
+      id: String(tc?.id || `tc_${out.length + 1}`),
+      tool: nama,
+      args,
+    });
+  }
+  return out;
+}
+
 /* Jalankan inferensi LLM streaming melalui Native Android (llama.cpp) atau Ollama/OpenAI-Compatible. */
 export async function jalankanInferensiLlm({
   pesan = [],
   onToken = null,
   onStatus = null,
   setelan: opsiSetelan = null,
+  tools = null,
 } = {}) {
   const st = opsiSetelan ? normalisasiSetelanLlm(opsiSetelan) : ambilSetelanLlm();
   const status = statusMesinLlm();
@@ -918,6 +949,12 @@ export async function jalankanInferensiLlm({
     if (cobaNonThink) {
       payloadObj.enable_thinking = false;
     }
+    /* Native OpenAI Function Calling saat skema tools diberikan */
+    const kirimTools = Array.isArray(tools) && tools.length > 0;
+    if (kirimTools) {
+      payloadObj.tools = tools;
+      payloadObj.tool_choice = 'auto';
+    }
 
     let resp = await fetch(urlTarget, {
       method: 'POST',
@@ -926,8 +963,19 @@ export async function jalankanInferensiLlm({
       signal: ctrl.signal,
     });
     /* Auto-retry bersih tanpa enable_thinking jika provider tertentu menolak field tambahan (HTTP 400/422) */
-    if (!resp.ok && cobaNonThink && (resp.status === 400 || resp.status === 422)) {
+    if (!resp.ok && payloadObj.enable_thinking !== undefined && (resp.status === 400 || resp.status === 422)) {
       delete payloadObj.enable_thinking;
+      resp = await fetch(urlTarget, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payloadObj),
+        signal: ctrl.signal,
+      });
+    }
+    /* Auto-retry bersih tanpa native tools jika provider/model tidak mendukung function calling (fallback ke <tool_call>) */
+    if (!resp.ok && payloadObj.tools && (resp.status === 400 || resp.status === 422)) {
+      delete payloadObj.tools;
+      delete payloadObj.tool_choice;
       resp = await fetch(urlTarget, {
         method: 'POST',
         headers,
@@ -946,23 +994,24 @@ export async function jalankanInferensiLlm({
       const msg = json?.choices?.[0]?.message || json?.message || {};
       const reason = msg?.reasoning_content || msg?.reasoning || '';
       const kont = msg?.content || '';
+      const toolCalls = normalisasiToolCallsApi(msg?.tool_calls || []);
       let teks = kont;
       if (!saringPaksaThinking && reason && !kont.includes('<think>')) {
         teks = `<think>${reason}</think>\n${kont}`;
       } else if (saringPaksaThinking) {
         /* Hormati Thinking Mode = Mati: buang blok <think> dari model yang tetap memancarkannya */
         const tanpaThink = String(kont).replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
-        teks = tanpaThink || kont || reason;
+        teks = tanpaThink || kont || (toolCalls.length ? '' : reason);
       }
       if (teks && typeof onToken === 'function') onToken(teks);
-      return { ok: true, dibatalkan, teks, mesin: status.label };
+      return { ok: true, dibatalkan, teks, toolCalls, mesin: status.label };
     }
 
     const reader = resp.body?.getReader?.();
     if (!reader) {
       const mentah = await resp.text();
       if (mentah && typeof onToken === 'function') onToken(mentah);
-      return { ok: true, dibatalkan, teks: mentah, mesin: status.label };
+      return { ok: true, dibatalkan, teks: mentah, toolCalls: [], mesin: status.label };
     }
 
     const dec = new TextDecoder('utf-8');
@@ -970,6 +1019,7 @@ export async function jalankanInferensiLlm({
     let cadanganReason = '';
     let sisaBaris = '';
     let dalamReasoning = false;
+    const rakitTools = new Map();
 
     while (true) {
       const { value, done } = await reader.read();
@@ -990,6 +1040,18 @@ export async function jalankanInferensiLlm({
             ?? choice?.text
             ?? obj?.message?.content
             ?? '';
+          const deltaToolCalls = choice?.delta?.tool_calls;
+
+          if (Array.isArray(deltaToolCalls)) {
+            for (const dtc of deltaToolCalls) {
+              const idx = Number.isInteger(dtc?.index) ? dtc.index : rakitTools.size;
+              const cur = rakitTools.get(idx) || { id: '', function: { name: '', arguments: '' } };
+              if (dtc?.id) cur.id = dtc.id;
+              if (dtc?.function?.name) cur.function.name += dtc.function.name;
+              if (dtc?.function?.arguments) cur.function.arguments += dtc.function.arguments;
+              rakitTools.set(idx, cur);
+            }
+          }
 
           if (deltaReason) {
             if (saringPaksaThinking) {
@@ -1015,12 +1077,13 @@ export async function jalankanInferensiLlm({
       penuh += '</think>';
       if (typeof onToken === 'function') onToken('</think>');
     }
+    const toolCalls = normalisasiToolCallsApi([...rakitTools.entries()].sort((a, b) => a[0] - b[0]).map(e => e[1]));
     if (saringPaksaThinking) {
       const bersih = penuh.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
-      penuh = bersih || penuh.trim() || cadanganReason.trim();
+      penuh = bersih || penuh.trim() || (toolCalls.length ? '' : cadanganReason.trim());
     }
 
-    return { ok: true, dibatalkan, teks: penuh, mesin: status.label };
+    return { ok: true, dibatalkan, teks: penuh, toolCalls, mesin: status.label };
   } catch (e) {
     if (dibatalkan || e?.name === 'AbortError') {
       return { ok: false, dibatalkan: true, teks: '', pesan: 'Generasi dihentikan.' };

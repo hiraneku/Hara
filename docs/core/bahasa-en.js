@@ -5776,4 +5776,10 @@ export const EN = {
   "Profil API dimuat": "API profile loaded",
   "Profil API dihapus": "API profile deleted",
   "Konfigurasi & profil koneksi API disimpan": "API configuration & profile saved",
+  "Mode Agen AI": "AI Agent Mode",
+  "Mode Agen Penuh mengizinkan AI membaca data Hara lalu melanjutkan beberapa langkah otomatis (Think → Act → Observe).": "Full Agent Mode lets AI inspect Hara data and chain multiple steps automatically (Think → Act → Observe).",
+  "Mode Agen Penuh": "Full Agent Mode",
+  "Chat Cepat": "Quick Chat",
+  "Langkah {n} · Menjalankan {tool}…": "Step {n} · Running {tool}…",
+  "Selesai dijalankan.": "Done.",
 };

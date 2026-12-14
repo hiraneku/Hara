@@ -3,12 +3,12 @@
      Kalender (`state.acaraKalender`), Tugas (`todo`), Pustaka Musik, dan Mood Beranda.
    - Menggunakan tokenisasi multilingual (ID/EN/JA) + pembobotan TF + bonus judul/tag/frasa. */
 
-import { state } from '../core/store.js?v=20261214230810';
-import { terlihat } from '../notes/kunci.js?v=20261214230810';
-import { plainText } from '../notes/note-model.js?v=20261214230810';
+import { state } from '../core/store.js?v=20261214231653';
+import { terlihat } from '../notes/kunci.js?v=20261214231653';
+import { plainText } from '../notes/note-model.js?v=20261214231653';
 import {
   kejadianAcaraPadaTanggal, labelWaktuAcara,
-} from '../notes/kalender-acara-murni.js?v=20261214230810';
+} from '../notes/kalender-acara-murni.js?v=20261214231653';
 
 export function isoDariDate(d = new Date()) {
   const th = d.getFullYear();
@@ -24,10 +24,10 @@ export function zonaLokal() {
     return 'UTC';
   }
 }
-import { tenggatBlok } from '../notes/pengingat.js?v=20261214230810';
-import * as M from '../musik/mesin.js?v=20261214230810';
-import * as S from '../musik/simpan.js?v=20261214230810';
-import * as D from '../musik/daftar.js?v=20261214230810';
+import { tenggatBlok } from '../notes/pengingat.js?v=20261214231653';
+import * as M from '../musik/mesin.js?v=20261214231653';
+import * as S from '../musik/simpan.js?v=20261214231653';
+import * as D from '../musik/daftar.js?v=20261214231653';
 
 const STOPWORDS = new Set([
   /* Indonesia */
@@ -340,6 +340,21 @@ function bacaNamaBeranda() {
   }
 }
 
+function bacaTop3FokusHariIni(isoHariIni) {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const raw = JSON.parse(localStorage.getItem('hara.beranda.top3.v1') || 'null');
+    const entri = raw?.hari?.[isoHariIni];
+    const items = Array.isArray(entri?.item) ? entri.item : [];
+    return items
+      .filter(it => it && String(it.teks || '').trim())
+      .slice(0, 3)
+      .map((it, idx) => ({ slot: idx + 1, teks: String(it.teks).trim(), selesai: !!it.selesai }));
+  } catch {
+    return [];
+  }
+}
+
 export function faseWaktuDariJam(jam) {
   if (jam >= 4 && jam < 11) return 'pagi';
   if (jam >= 11 && jam < 15) return 'siang';
@@ -386,6 +401,27 @@ export function kumpulkanLivingContext(sekarang = new Date(), pref = {}) {
   try { totalLagu = (S.daftarLagu() || []).length; } catch { totalLagu = 0; }
 
   const moodHariIni = (izin && pref.izinMood !== false) ? bacaMoodHariIni(isoHariIni) : '';
+  const top3Fokus = (izin && pref.izinMood !== false) ? bacaTop3FokusHariIni(isoHariIni) : [];
+
+  /* Catatan aktif yang terakhir dibuka (hormati privasi catatan terkunci/sampah) */
+  let catatanTerbuka = null;
+  if (izin && state.openId) {
+    const nAktif = (state.notes || []).find(n => n.id === state.openId);
+    if (nAktif && catatanTerlihat(nAktif)) {
+      catatanTerbuka = {
+        id: nAktif.id,
+        judul: nAktif.title || 'Tanpa judul',
+        cuplikan: teksCatatan(nAktif).slice(0, 180),
+      };
+    }
+  }
+  const catatanTerbaru = izin
+    ? catatanAktif
+        .slice()
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+        .slice(0, 4)
+        .map(n => ({ id: n.id, judul: n.title || 'Tanpa judul' }))
+    : [];
 
   return {
     waktuIso: isoHariIni,
@@ -401,6 +437,9 @@ export function kumpulkanLivingContext(sekarang = new Date(), pref = {}) {
     agendaBesok,
     tugasAktif,
     moodHariIni,
+    top3Fokus,
+    catatanTerbuka,
+    catatanTerbaru,
     statistik: {
       catatan: catatanAktif.length,
       tugasTerbuka: tugasAktif.length,
