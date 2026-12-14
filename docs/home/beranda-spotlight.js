@@ -14,22 +14,22 @@
         • Tugas (checklist dengan tenggat cepat Hari ini / Besok / Jam → otomatis muncul di Agenda)
         • Agenda Kalender (Hari ini / Besok + jam opsional → langsung refresh Agenda Beranda) */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214162420';
-import { esc } from '../core/dom.js?v=20261214162420';
-import { go, cur } from '../core/router.js?v=20261214162420';
-import { toast } from '../core/toast.js?v=20261214162420';
-import { state, save } from '../core/store.js?v=20261214162420';
-import { ambilGrupFitur } from '../core/menu-fitur.js?v=20261214162420';
-import { openNote, newNote } from '../notes/model.js?v=20261214162420';
-import { terlihat } from '../notes/kunci.js?v=20261214162420';
-import { tangkapCepat } from '../notes/inbox-cerdas.js?v=20261214162420';
-import { normalisasiAcara, timestampDariDinding } from '../notes/kalender-acara-murni.js?v=20261214162420';
-import * as MusikSimpan from '../musik/simpan.js?v=20261214162420';
-import { mainkanLagu } from '../musik/aksi.js?v=20261214162420';
-import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261214162420';
-import { antreBukaProyekPiksel } from '../pixel/layar.js?v=20261214162420';
-import { bukaAturBeranda } from './beranda-atur.js?v=20261214162420';
-import { karakterAktif } from '../asisten/karakter.js?v=20261214162420';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214220854';
+import { esc } from '../core/dom.js?v=20261214220854';
+import { go, cur } from '../core/router.js?v=20261214220854';
+import { toast } from '../core/toast.js?v=20261214220854';
+import { state, save } from '../core/store.js?v=20261214220854';
+import { ambilGrupFitur } from '../core/menu-fitur.js?v=20261214220854';
+import { openNote, newNote } from '../notes/model.js?v=20261214220854';
+import { terlihat } from '../notes/kunci.js?v=20261214220854';
+import { tangkapCepat } from '../notes/inbox-cerdas.js?v=20261214220854';
+import { normalisasiAcara, timestampDariDinding } from '../notes/kalender-acara-murni.js?v=20261214220854';
+import * as MusikSimpan from '../musik/simpan.js?v=20261214220854';
+import { mainkanLagu } from '../musik/aksi.js?v=20261214220854';
+import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261214220854';
+import { antreBukaProyekPiksel } from '../pixel/layar.js?v=20261214220854';
+import { bukaAturBeranda } from './beranda-atur.js?v=20261214220854';
+import { karakterAktif } from '../asisten/karakter.js?v=20261214220854';
 
 const KUNCI_RIWAYAT = 'hara.beranda.spotlight.riwayat.v1';
 const MAKS_RIWAYAT = 5;

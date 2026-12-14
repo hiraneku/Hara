@@ -1,14 +1,108 @@
-/* Manajer Model Offline & Klien Inferensi LLM (Fase 4):
-   - Preset model resmi: Ringan (Gemma 3 1B), Direkomendasikan (Qwen3.5 2B Q4_K_M), Maksimal (Qwen3.5 4B).
+/* Manajer Model Offline & Klien Inferensi LLM Universal (Fase 4 + API Universal):
+   - Preset model offline resmi: Ringan (Gemma 3 1B), Direkomendasikan (Qwen3.5 2B Q4_K_M), Maksimal (Qwen3.5 4B).
    - Deteksi RAM perangkat & rekomendasi aman otomatis.
    - Jembatan Capacitor ke LocalLlmPlugin (Android llama.cpp ARM64 NEON) + unduh/resume/impor .gguf.
    - Kontrol parameter inferensi (Thinking Mode, Temperature, Top-P, Repetition Penalty, Max Tokens, Context Window 2K/4K/8K).
-   - Slot opsional Ollama lokal / OpenAI-compatible dengan SSE streaming (nyaman di Browser/PC maupun LAN). */
+   - Klien Universal OpenAI-Compatible API (xAI Grok, Cerebras, NaraRouter, OpenRouter, Groq, OpenAI,
+     Google Gemini, DeepSeek, Ollama, LM Studio, & endpoint OpenAI-compatible kustom apa pun). */
 
-import { t as tr } from '../core/i18n.js?v=20261214162420';
-import { aturBatasKonteks, PRESET_KONTEKS } from './konteks.js?v=20261214162420';
+import { t as tr } from '../core/i18n.js?v=20261214220854';
+import { aturBatasKonteks, PRESET_KONTEKS } from './konteks.js?v=20261214220854';
 
 const KUNCI_LLM = 'hara.v4.asisten.llm';
+
+export const PRESET_PROVIDER_API = Object.freeze([
+  {
+    id: 'grok',
+    nama: 'xAI Grok',
+    url: 'https://api.x.ai/v1/chat/completions',
+    model: 'grok-3-mini',
+    contohModel: ['grok-3-mini', 'grok-3', 'grok-2-latest'],
+    placeholderKey: 'xai-...',
+    lokal: false,
+  },
+  {
+    id: 'cerebras',
+    nama: 'Cerebras',
+    url: 'https://api.cerebras.ai/v1/chat/completions',
+    model: 'llama-3.3-70b',
+    contohModel: ['llama-3.3-70b', 'qwen-3-32b', 'llama3.1-8b'],
+    placeholderKey: 'csk-...',
+    lokal: false,
+  },
+  {
+    id: 'nararouter',
+    nama: 'NaraRouter',
+    url: 'https://api.nararouter.com/v1/chat/completions',
+    model: 'auto',
+    contohModel: ['auto'],
+    placeholderKey: 'nr-... / sk-...',
+    lokal: false,
+  },
+  {
+    id: 'openrouter',
+    nama: 'OpenRouter',
+    url: 'https://openrouter.ai/api/v1/chat/completions',
+    model: 'openai/gpt-4o-mini',
+    contohModel: ['openai/gpt-4o-mini', 'x-ai/grok-3-mini', 'anthropic/claude-3.5-sonnet'],
+    placeholderKey: 'sk-or-...',
+    lokal: false,
+  },
+  {
+    id: 'groq',
+    nama: 'Groq',
+    url: 'https://api.groq.com/openai/v1/chat/completions',
+    model: 'llama-3.3-70b-versatile',
+    contohModel: ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'],
+    placeholderKey: 'gsk_...',
+    lokal: false,
+  },
+  {
+    id: 'openai',
+    nama: 'OpenAI',
+    url: 'https://api.openai.com/v1/chat/completions',
+    model: 'gpt-4o-mini',
+    contohModel: ['gpt-4o-mini', 'gpt-4.1-mini', 'gpt-4o'],
+    placeholderKey: 'sk-...',
+    lokal: false,
+  },
+  {
+    id: 'gemini',
+    nama: 'Gemini',
+    url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+    model: 'gemini-2.5-flash',
+    contohModel: ['gemini-2.5-flash', 'gemini-2.0-flash'],
+    placeholderKey: 'AIza...',
+    lokal: false,
+  },
+  {
+    id: 'deepseek',
+    nama: 'DeepSeek',
+    url: 'https://api.deepseek.com/v1/chat/completions',
+    model: 'deepseek-chat',
+    contohModel: ['deepseek-chat', 'deepseek-reasoner'],
+    placeholderKey: 'sk-...',
+    lokal: false,
+  },
+  {
+    id: 'ollama',
+    nama: 'Ollama Lokal',
+    url: 'http://127.0.0.1:11434/v1/chat/completions',
+    model: 'qwen3.5:2b',
+    contohModel: ['qwen3.5:2b', 'gemma3:4b', 'llama3.2:3b'],
+    placeholderKey: 'Kosongkan untuk Ollama lokal',
+    lokal: true,
+  },
+  {
+    id: 'kustom',
+    nama: 'Kustom API',
+    url: '',
+    model: '',
+    contohModel: [],
+    placeholderKey: 'API Key (opsional)',
+    lokal: false,
+  },
+]);
 
 export const PRESET_MODEL_LLM = Object.freeze([
   {
@@ -57,6 +151,7 @@ export const PRESET_MODEL_LLM = Object.freeze([
 
 export const DEFAULT_SETELAN_LLM = Object.freeze({
   modeRouter: 'otomatis', /* 'otomatis' | 'instan' | 'llm' */
+  sumberLlm: 'otomatis',  /* 'otomatis' | 'native' | 'endpoint' */
   modelAktifFile: '',
   thinkingMode: 'otomatis', /* 'mati' | 'otomatis' | 'aktif' */
   temperature: 0.7,
@@ -66,11 +161,13 @@ export const DEFAULT_SETELAN_LLM = Object.freeze({
   nCtx: 4096,
   nThreads: 0, /* 0 = Otomatis (4 core kencang di HP Android big.LITTLE) */
   autoUnloadMenit: 5,
-  /* Slot opsional Ollama lokal / OpenAI-compatible */
+  /* Slot Universal OpenAI-Compatible API (Grok, Cerebras, NaraRouter, OpenRouter, Ollama, dll.) */
   endpointAktif: false,
+  endpointProvider: 'ollama',
   endpointUrl: 'http://127.0.0.1:11434/v1/chat/completions',
   endpointModel: 'qwen3.5:2b',
   endpointApiKey: '',
+  endpointHeaders: '',
 });
 
 let cacheSetelan = null;
@@ -85,26 +182,170 @@ function clampNum(v, min, max, def) {
   return Math.max(min, Math.min(max, n));
 }
 
+/** Normalisasi URL endpoint agar user bisa menempelkan Base URL (/v1) maupun full URL (/chat/completions). */
+export function normalisasiUrlEndpoint(rawUrl = '') {
+  const s = String(rawUrl || '').trim();
+  if (!s) return '';
+  /* Jika user lupa protokol pada host lokal/domain */
+  const denganSkema = /^https?:\/\//i.test(s) ? s : `https://${s}`;
+  const tanpaSlashAkhir = denganSkema.replace(/\/+$/, '');
+  if (/\/chat\/completions(?:\?.*)?$/i.test(tanpaSlashAkhir)) return tanpaSlashAkhir;
+  if (/\/completions(?:\?.*)?$/i.test(tanpaSlashAkhir)) return tanpaSlashAkhir;
+  if (/\/v\d+(?:beta\d*)?(?:\/openai)?$/i.test(tanpaSlashAkhir)) {
+    return `${tanpaSlashAkhir}/chat/completions`;
+  }
+  try {
+    const u = new URL(tanpaSlashAkhir);
+    if (!u.pathname || u.pathname === '/') {
+      return `${tanpaSlashAkhir}/v1/chat/completions`;
+    }
+    if (/\/api\/v\d+$/i.test(u.pathname) || /\/openai$/i.test(u.pathname)) {
+      return `${tanpaSlashAkhir}/chat/completions`;
+    }
+  } catch { /* biarkan URL apa adanya */ }
+  return tanpaSlashAkhir;
+}
+
+/** Turunkan URL /models dari endpoint chat completions atau base URL. */
+export function urlModelsDariEndpoint(rawUrl = '') {
+  const norm = normalisasiUrlEndpoint(rawUrl);
+  if (!norm) return '';
+  if (/\/chat\/completions(\?.*)?$/i.test(norm)) {
+    return norm.replace(/\/chat\/completions(\?.*)?$/i, '/models');
+  }
+  return `${norm.replace(/\/+$/, '')}/models`;
+}
+
+/** Deteksi apakah URL menunjuk ke mesin lokal (Ollama / llama.cpp / LM Studio di LAN). */
+export function adalahEndpointLokal(rawUrl = '') {
+  const s = String(rawUrl || '').trim().toLowerCase();
+  if (!s) return false;
+  return /^https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+)(?::\d+)?(?:\/|$)/i.test(s)
+    || /:(?:11434|1234|8080)\b/.test(s);
+}
+
+/** Hanya model Qwen3 / Qwen3.5 yang mengenali direktif inline `/no_think` & `/think`. */
+export function modelDukungTagQwenThink(namaModel = '') {
+  return /\bqwen[-_.]?3(?:\.\d+)?\b/i.test(String(namaModel || ''));
+}
+
+/** Parse JSON header kustom opsional secara aman (untuk proxy/router khusus). */
+export function uraiHeadersKustom(raw = '') {
+  const s = String(raw || '').trim();
+  if (!s) return {};
+  try {
+    const obj = JSON.parse(s);
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return {};
+    const hasil = {};
+    for (const [k, v] of Object.entries(obj)) {
+      const key = String(k || '').trim();
+      if (!key || !/^[A-Za-z0-9-]+$/.test(key)) continue;
+      if (/^(?:host|content-length|origin|cookie)$/i.test(key)) continue;
+      hasil[key] = String(v ?? '').slice(0, 400);
+    }
+    return hasil;
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Normalisasi array `messages` agar 100% kompatibel dengan semua API OpenAI-compatible
+ * (Grok xAI, Cerebras, NaraRouter, OpenRouter, Gemini, DeepSeek, Groq, Anthropic proxy, dll.):
+ * - Menggabungkan seluruh pesan `role: 'system'` (termasuk Persona Anchor & Author's Note
+ *   yang disisipkan di tengah riwayat) ke satu blok `system` utama di indeks 0 agar provider
+ *   yang melarang `system` di tengah tidak mengembalikan HTTP 400.
+ * - Tetap mempertahankan instruksi Author's Note / Persona Anchor secara eksplisit!
+ */
+export function siapkanPesanKompatibelApi(pesan = []) {
+  const sysBagian = [];
+  const dialog = [];
+  for (const m of (pesan || [])) {
+    if (!m || !m.role) continue;
+    const isi = String(m.content || '').trim();
+    if (!isi) continue;
+    if (m.role === 'system') {
+      sysBagian.push(isi);
+    } else {
+      const role = m.role === 'assistant' ? 'assistant' : 'user';
+      dialog.push({ role, content: isi });
+    }
+  }
+  const hasil = [];
+  if (sysBagian.length) {
+    hasil.push({ role: 'system', content: sysBagian.join('\n\n') });
+  }
+  for (const d of dialog) hasil.push(d);
+  return hasil;
+}
+
+/** Deteksi nama provider rapi untuk badge status topbar Chat AI. */
+export function deteksiLabelProvider(url = '', providerId = '') {
+  const u = String(url || '').toLowerCase();
+  if (u.includes('api.x.ai')) return 'xAI Grok';
+  if (u.includes('cerebras.ai')) return 'Cerebras';
+  if (u.includes('nararouter')) return 'NaraRouter';
+  if (u.includes('openrouter.ai')) return 'OpenRouter';
+  if (u.includes('api.groq.com')) return 'Groq';
+  if (u.includes('api.openai.com')) return 'OpenAI';
+  if (u.includes('generativelanguage.googleapis.com')) return 'Gemini';
+  if (u.includes('api.deepseek.com')) return 'DeepSeek';
+  if (adalahEndpointLokal(u)) return tr('API Lokal');
+  const preset = PRESET_PROVIDER_API.find(p => p.id === providerId && p.id !== 'kustom');
+  if (preset && preset.url && u.includes(new URL(preset.url).hostname)) return preset.nama;
+  try {
+    const host = new URL(normalisasiUrlEndpoint(u)).hostname.replace(/^api\./, '');
+    return host || 'API';
+  } catch {
+    return 'API';
+  }
+}
+
+/** Ekstrak pesan galat jelas dari respon HTTP error JSON/teks. */
+export async function ekstrakPesanGalatHttp(resp) {
+  const kode = resp?.status || 0;
+  try {
+    const txt = await resp.text();
+    if (txt) {
+      try {
+        const j = JSON.parse(txt);
+        const detail = j?.error?.message || j?.message || j?.detail || (typeof j?.error === 'string' ? j.error : '');
+        if (detail) return `HTTP ${kode}: ${String(detail).slice(0, 220)}`;
+      } catch {
+        const bersih = txt.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        if (bersih) return `HTTP ${kode}: ${bersih.slice(0, 180)}`;
+      }
+    }
+  } catch { /* abaikan */ }
+  return `HTTP ${kode}`;
+}
+
 export function normalisasiSetelanLlm(raw = {}) {
   const s = raw && typeof raw === 'object' ? raw : {};
   const modeRouter = ['otomatis', 'instan', 'llm'].includes(s.modeRouter) ? s.modeRouter : DEFAULT_SETELAN_LLM.modeRouter;
+  const sumberLlm = ['otomatis', 'native', 'endpoint'].includes(s.sumberLlm) ? s.sumberLlm : DEFAULT_SETELAN_LLM.sumberLlm;
   const thinkingMode = ['mati', 'otomatis', 'aktif'].includes(s.thinkingMode) ? s.thinkingMode : DEFAULT_SETELAN_LLM.thinkingMode;
   const nCtx = PRESET_KONTEKS.includes(Number(s.nCtx)) ? Number(s.nCtx) : DEFAULT_SETELAN_LLM.nCtx;
+  const validProviders = new Set(PRESET_PROVIDER_API.map(p => p.id));
+  const endpointProvider = validProviders.has(s.endpointProvider) ? s.endpointProvider : 'kustom';
   return {
     modeRouter,
+    sumberLlm,
     modelAktifFile: String(s.modelAktifFile || '').trim().slice(0, 180),
     thinkingMode,
     temperature: Math.round(clampNum(s.temperature, 0.0, 1.5, DEFAULT_SETELAN_LLM.temperature) * 100) / 100,
     topP: Math.round(clampNum(s.topP, 0.1, 1.0, DEFAULT_SETELAN_LLM.topP) * 100) / 100,
     repeatPenalty: Math.round(clampNum(s.repeatPenalty, 1.0, 1.6, DEFAULT_SETELAN_LLM.repeatPenalty) * 100) / 100,
-    maxTokens: Math.round(clampNum(s.maxTokens, 64, 2048, DEFAULT_SETELAN_LLM.maxTokens)),
+    maxTokens: Math.round(clampNum(s.maxTokens, 64, 4096, DEFAULT_SETELAN_LLM.maxTokens)),
     nCtx,
     nThreads: [0, 2, 4, 6].includes(Number(s.nThreads)) ? Number(s.nThreads) : 0,
     autoUnloadMenit: Math.round(clampNum(s.autoUnloadMenit, 0, 60, DEFAULT_SETELAN_LLM.autoUnloadMenit)),
     endpointAktif: !!s.endpointAktif,
-    endpointUrl: String(s.endpointUrl || DEFAULT_SETELAN_LLM.endpointUrl).trim().slice(0, 300),
-    endpointModel: String(s.endpointModel || DEFAULT_SETELAN_LLM.endpointModel).trim().slice(0, 120),
-    endpointApiKey: String(s.endpointApiKey || '').trim().slice(0, 200),
+    endpointProvider,
+    endpointUrl: String(s.endpointUrl ?? DEFAULT_SETELAN_LLM.endpointUrl).trim().slice(0, 360),
+    endpointModel: String(s.endpointModel ?? DEFAULT_SETELAN_LLM.endpointModel).trim().slice(0, 160),
+    endpointApiKey: String(s.endpointApiKey || '').trim().slice(0, 320),
+    endpointHeaders: String(s.endpointHeaders || '').trim().slice(0, 800),
   };
 }
 
@@ -327,14 +568,19 @@ export async function lepasModelLokal() {
   }
 }
 
-/* Cek ringkas status mesin aktif untuk label topbar Chat AI & Hybrid Router. */
+/* Cek ringkas status mesin aktif untuk label topbar Chat AI & Hybrid Router.
+   Menghormati pilihan sumberLlm ('otomatis' | 'native' | 'endpoint') agar API Key (Grok,
+   Cerebras, NaraRouter, dll.) tidak pernah tertimpa model GGUF lokal secara paksa. */
 export function statusMesinLlm() {
   const st = ambilSetelanLlm();
   if (st.modeRouter === 'instan') {
     return { siapLlm: false, jenis: 'instan', label: tr('Offline Instan · 0 MB') };
   }
   const native = pluginNativeLlm();
-  if (native && (modelTermuatRuntime || st.modelAktifFile)) {
+  const punyaNative = Boolean(native && (modelTermuatRuntime || st.modelAktifFile));
+  const punyaEndpoint = Boolean(st.endpointAktif && normalisasiUrlEndpoint(st.endpointUrl) && st.endpointModel);
+
+  const infoNative = () => {
     const namaFile = modelTermuatRuntime || st.modelAktifFile;
     const preset = PRESET_MODEL_LLM.find(p => p.fileName === namaFile);
     return {
@@ -344,13 +590,38 @@ export function statusMesinLlm() {
       fileName: namaFile,
       label: `${preset ? preset.nama : namaFile.replace(/\.gguf$/i, '')} · ${tr('Lokal')}`,
     };
-  }
-  if (st.endpointAktif && st.endpointUrl && st.endpointModel) {
+  };
+
+  const infoEndpoint = () => {
+    const prov = deteksiLabelProvider(st.endpointUrl, st.endpointProvider);
     return {
       siapLlm: true,
       jenis: 'endpoint',
-      label: `${st.endpointModel} · ${tr('API Lokal')}`,
+      lokal: adalahEndpointLokal(st.endpointUrl),
+      provider: prov,
+      label: `${st.endpointModel} · ${prov}`,
     };
+  };
+
+  if (st.sumberLlm === 'endpoint') {
+    if (punyaEndpoint) return infoEndpoint();
+    return { siapLlm: false, jenis: 'instan', label: tr('Offline Instan · 0 MB') };
+  }
+  if (st.sumberLlm === 'native') {
+    if (punyaNative) return infoNative();
+    return { siapLlm: false, jenis: 'instan', label: tr('Offline Instan · 0 MB') };
+  }
+
+  /* Mode 'otomatis': jika endpoint API aktif dan GGUF tidak sedang termuat di RAM, utamakan endpoint;
+     jika GGUF termuat di RAM dan sumberLlm 'otomatis', pakai native kecuali endpoint secara eksplisit dipilih. */
+  if (punyaNative && (modelTermuatRuntime || !punyaEndpoint)) {
+    return infoNative();
+  }
+  if (punyaEndpoint) {
+    return infoEndpoint();
+  }
+  if (punyaNative) {
+    return infoNative();
   }
   return { siapLlm: false, jenis: 'instan', label: tr('Offline Instan · 0 MB') };
 }
@@ -440,7 +711,13 @@ export async function jalankanInferensiLlm({
 
   const disableThinking = tentukanDisableThinking(pesan, st.thinkingMode);
   const pesanBersih = pesan.map(m => ({ role: m.role, content: String(m.content || '') }));
-  const pesanSiapEndpoint = siapkanPesanDenganThinking(pesanBersih, st.thinkingMode);
+  /* Untuk API OpenAI-Compatible: gabungkan system prompt di indeks 0 agar 100% diterima Grok,
+     Cerebras, NaraRouter, OpenRouter, Gemini, DeepSeek, Groq, OpenAI, dll.
+     Hanya sisipkan tag /no_think atau /think bila model adalah Qwen3/Qwen3.5! */
+  const pesanApiKompat = siapkanPesanKompatibelApi(pesanBersih);
+  const pesanSiapEndpoint = modelDukungTagQwenThink(st.endpointModel)
+    ? siapkanPesanDenganThinking(pesanApiKompat, st.thinkingMode)
+    : pesanApiKompat;
 
   /* Jalur 1: Native Android llama.cpp
      Kirim pesan bersih (tanpa menodai pesan user dengan /no_think) agar KV-Cache Prefix Reuse
@@ -515,7 +792,8 @@ export async function jalankanInferensiLlm({
     }
   }
 
-  /* Jalur 2: Ollama lokal / OpenAI-Compatible (mendukung SSE Streaming & JSON non-stream) */
+  /* Jalur 2: Universal OpenAI-Compatible API (xAI Grok, Cerebras, NaraRouter, OpenRouter,
+     Groq, OpenAI, Gemini, DeepSeek, Ollama, LM Studio, & endpoint kustom apa pun) */
   const ctrl = new AbortController();
   let dibatalkan = false;
   abortAktif = {
@@ -526,32 +804,52 @@ export async function jalankanInferensiLlm({
   };
 
   try {
-    const headers = { 'Content-Type': 'application/json' };
+    const urlTarget = normalisasiUrlEndpoint(st.endpointUrl);
+    const lokal = adalahEndpointLokal(urlTarget);
+    const headers = {
+      'Content-Type': 'application/json',
+      ...uraiHeadersKustom(st.endpointHeaders),
+    };
     if (st.endpointApiKey) headers.Authorization = `Bearer ${st.endpointApiKey}`;
-    const body = JSON.stringify({
+    /* OpenRouter merekomendasikan X-Title opsional untuk identifikasi aplikasi */
+    if (urlTarget.includes('openrouter.ai') && !headers['X-Title']) {
+      headers['X-Title'] = 'Hara';
+    }
+
+    const payloadObj = {
       model: st.endpointModel,
       messages: pesanSiapEndpoint,
       temperature: st.temperature,
       top_p: st.topP,
       max_tokens: st.maxTokens,
-      repeat_penalty: st.repeatPenalty,
       stream: true,
-    });
+    };
+    /* Hanya kirim repeat_penalty ke Ollama/llama.cpp lokal — cloud API standar (Grok,
+       Cerebras, OpenAI, Gemini, NaraRouter) bisa menolak HTTP 400 jika ada field non-standar */
+    if (lokal) {
+      payloadObj.repeat_penalty = st.repeatPenalty;
+    }
 
-    const resp = await fetch(st.endpointUrl, {
+    const resp = await fetch(urlTarget, {
       method: 'POST',
       headers,
-      body,
+      body: JSON.stringify(payloadObj),
       signal: ctrl.signal,
     });
     if (!resp.ok) {
-      return { ok: false, dibatalkan, pesan: `Endpoint LLM menolak permintaan (HTTP ${resp.status}).` };
+      const detail = await ekstrakPesanGalatHttp(resp);
+      return { ok: false, dibatalkan, pesan: `Endpoint LLM menolak permintaan (${detail}).` };
     }
 
     const ct = (resp.headers?.get?.('content-type') || '').toLowerCase();
     if (ct.includes('application/json') && !ct.includes('text/event-stream')) {
       const json = await resp.json();
-      const teks = json?.choices?.[0]?.message?.content || json?.message?.content || '';
+      const msg = json?.choices?.[0]?.message || json?.message || {};
+      const reason = msg?.reasoning_content || msg?.reasoning || '';
+      const kont = msg?.content || '';
+      const teks = reason && !kont.includes('<think>')
+        ? `<think>${reason}</think>\n${kont}`
+        : kont;
       if (teks && typeof onToken === 'function') onToken(teks);
       return { ok: true, dibatalkan, teks, mesin: status.label };
     }
@@ -566,6 +864,7 @@ export async function jalankanInferensiLlm({
     const dec = new TextDecoder('utf-8');
     let penuh = '';
     let sisaBaris = '';
+    let dalamReasoning = false;
 
     while (true) {
       const { value, done } = await reader.read();
@@ -574,22 +873,37 @@ export async function jalankanInferensiLlm({
       const barisList = sisaBaris.split(/\r?\n/);
       sisaBaris = barisList.pop() || '';
       for (const baris of barisList) {
-        const tr = baris.trim();
-        if (!tr || !tr.startsWith('data:')) continue;
-        const payload = tr.slice(5).trim();
+        const line = baris.trim();
+        if (!line || !line.startsWith('data:')) continue;
+        const payload = line.slice(5).trim();
         if (payload === '[DONE]') continue;
         try {
           const obj = JSON.parse(payload);
-          const delta = obj?.choices?.[0]?.delta?.content
-            ?? obj?.choices?.[0]?.text
+          const choice = obj?.choices?.[0];
+          const deltaReason = choice?.delta?.reasoning_content ?? choice?.delta?.reasoning ?? '';
+          const delta = choice?.delta?.content
+            ?? choice?.text
             ?? obj?.message?.content
             ?? '';
+
+          if (deltaReason) {
+            const chunk = dalamReasoning ? deltaReason : `<think>${deltaReason}`;
+            dalamReasoning = true;
+            penuh += chunk;
+            if (typeof onToken === 'function') onToken(chunk);
+          }
           if (delta) {
-            penuh += delta;
-            if (typeof onToken === 'function') onToken(delta);
+            const chunk = dalamReasoning ? `</think>\n${delta}` : delta;
+            dalamReasoning = false;
+            penuh += chunk;
+            if (typeof onToken === 'function') onToken(chunk);
           }
         } catch { /* abaikan baris SSE non-JSON */ }
       }
+    }
+    if (dalamReasoning) {
+      penuh += '</think>';
+      if (typeof onToken === 'function') onToken('</think>');
     }
 
     return { ok: true, dibatalkan, teks: penuh, mesin: status.label };
@@ -627,30 +941,71 @@ export function bersihkanKvCacheLokal() {
 
 export async function ujiKoneksiEndpoint(opsi = null) {
   const st = opsi ? normalisasiSetelanLlm({ ...ambilSetelanLlm(), ...opsi }) : ambilSetelanLlm();
-  if (!st.endpointUrl) return { ok: false, pesan: 'URL endpoint belum diisi.' };
+  const urlTarget = normalisasiUrlEndpoint(st.endpointUrl);
+  if (!urlTarget) return { ok: false, pesan: 'URL endpoint belum diisi.' };
+  if (!st.endpointModel) return { ok: false, pesan: 'Nama model belum diisi.' };
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 8000);
+  const timer = setTimeout(() => ctrl.abort(), 12000);
   try {
-    const headers = { 'Content-Type': 'application/json' };
+    const headers = {
+      'Content-Type': 'application/json',
+      ...uraiHeadersKustom(st.endpointHeaders),
+    };
     if (st.endpointApiKey) headers.Authorization = `Bearer ${st.endpointApiKey}`;
-    const resp = await fetch(st.endpointUrl, {
+    if (urlTarget.includes('openrouter.ai') && !headers['X-Title']) headers['X-Title'] = 'Hara';
+    const resp = await fetch(urlTarget, {
       method: 'POST',
       headers,
       signal: ctrl.signal,
       body: JSON.stringify({
         model: st.endpointModel,
         messages: [{ role: 'user', content: 'Balas dengan satu kata: OK' }],
-        max_tokens: 12,
+        max_tokens: 16,
         temperature: 0,
         stream: false,
       }),
     });
-    if (!resp.ok) return { ok: false, pesan: `HTTP ${resp.status}` };
+    if (!resp.ok) {
+      return { ok: false, pesan: await ekstrakPesanGalatHttp(resp) };
+    }
     const data = await resp.json().catch(() => null);
     const balasan = data?.choices?.[0]?.message?.content || data?.message?.content || 'OK';
-    return { ok: true, balasan: String(balasan).trim().slice(0, 60) };
+    return { ok: true, balasan: String(balasan).trim().slice(0, 80), url: urlTarget };
   } catch (e) {
     return { ok: false, pesan: e?.name === 'AbortError' ? 'Koneksi melewati batas waktu (timeout).' : String(e?.message || e) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Ambil daftar model langsung dari GET .../v1/models (berfungsi untuk Grok, Cerebras, NaraRouter, OpenRouter, Groq, OpenAI, Ollama, dll.). */
+export async function ambilDaftarModelEndpoint(opsi = null) {
+  const st = opsi ? normalisasiSetelanLlm({ ...ambilSetelanLlm(), ...opsi }) : ambilSetelanLlm();
+  const urlModels = urlModelsDariEndpoint(st.endpointUrl);
+  if (!urlModels) return { ok: false, models: [], pesan: 'URL endpoint belum diisi.' };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 10000);
+  try {
+    const headers = { ...uraiHeadersKustom(st.endpointHeaders) };
+    if (st.endpointApiKey) headers.Authorization = `Bearer ${st.endpointApiKey}`;
+    const resp = await fetch(urlModels, { method: 'GET', headers, signal: ctrl.signal });
+    if (!resp.ok) {
+      return { ok: false, models: [], pesan: await ekstrakPesanGalatHttp(resp) };
+    }
+    const data = await resp.json().catch(() => null);
+    const mentah = Array.isArray(data?.data) ? data.data : (Array.isArray(data?.models) ? data.models : []);
+    const models = mentah
+      .map(m => (typeof m === 'string' ? m : (m?.id || m?.name || '')))
+      .map(s => String(s || '').trim())
+      .filter(Boolean)
+      .slice(0, 80);
+    return { ok: true, models, pesan: models.length ? '' : 'Daftar model kosong.' };
+  } catch (e) {
+    return {
+      ok: false,
+      models: [],
+      pesan: e?.name === 'AbortError' ? 'Waktu tunggu habis saat mengambil model.' : String(e?.message || e),
+    };
   } finally {
     clearTimeout(timer);
   }

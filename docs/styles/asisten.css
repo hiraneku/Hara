@@ -3055,6 +3055,24 @@
   .as-vc-wave i{animation:none !important}
 }
 
+/* API Key Universal (Grok, Cerebras, NaraRouter, OpenRouter, Ollama, Kustom) */
+.as-api-presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.as-api-model-row{display:flex;gap:8px;align-items:center}
+.as-api-model-row .as-st-input{flex:1;min-width:0}
+.as-api-model-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.as-api-chip{
+  padding:4px 10px;border-radius:999px;font-size:11.5px;line-height:1.3;
+  border:1px solid var(--border);background:var(--sunken);color:var(--text);cursor:pointer;
+}
+.as-api-chip.aktif{
+  border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent);font-weight:600;
+}
+.as-api-adv{
+  margin-top:4px;padding:8px 10px;border-radius:10px;border:1px dashed var(--border);
+  font-size:12.5px;color:var(--muted);
+}
+.as-api-adv summary{cursor:pointer;font-weight:600;color:var(--text)}
+
 
 
 

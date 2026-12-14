@@ -3,22 +3,23 @@
    - Tab 2: Kontrol Parameter Inferensi (Hybrid Router, Thinking Mode, Temperature, Top-P, Repetition Penalty, Context Window 2K/4K/8K, Auto-Unload).
    - Tab 3: Slot Opsional Ollama Lokal / OpenAI-Compatible + Uji Koneksi. */
 
-import { esc } from '../core/dom.js?v=20261214162420';
-import { t as tr } from '../core/i18n.js?v=20261214162420';
-import { go } from '../core/router.js?v=20261214162420';
-import { toast } from '../core/toast.js?v=20261214162420';
-import { PRESET_KONTEKS } from './konteks.js?v=20261214162420';
+import { esc } from '../core/dom.js?v=20261214220854';
+import { t as tr } from '../core/i18n.js?v=20261214220854';
+import { go } from '../core/router.js?v=20261214220854';
+import { toast } from '../core/toast.js?v=20261214220854';
+import { PRESET_KONTEKS } from './konteks.js?v=20261214220854';
 import {
-  PRESET_MODEL_LLM, ambilSetelanLlm, simpanSetelanLlm,
+  PRESET_MODEL_LLM, PRESET_PROVIDER_API, ambilSetelanLlm, simpanSetelanLlm,
   deteksiPerangkatLlm, daftarModelTerpasang, langgananProgressUnduhan,
   unduhPresetModel, jedaUnduhModel, imporBerkasGguf, hapusModelLokal,
-  muatModelLokal, lepasModelLokal, ujiKoneksiEndpoint, statusMesinLlm,
-} from './mesin-llm.js?v=20261214162420';
+  muatModelLokal, lepasModelLokal, ujiKoneksiEndpoint, ambilDaftarModelEndpoint,
+  normalisasiUrlEndpoint, statusMesinLlm,
+} from './mesin-llm.js?v=20261214220854';
 
 const TAB_MESIN = Object.freeze([
   { id: 'model',     label: 'Model Offline' },
   { id: 'parameter', label: 'Parameter' },
-  { id: 'koneksi',   label: 'Ollama / API' },
+  { id: 'koneksi',   label: 'API Key / Endpoint' },
 ]);
 
 let tabAktif = 'model';
@@ -27,6 +28,9 @@ let modelTerpasang = [];
 let statusUnduhan = {}; /* { [fileName]: { status, percent, downloadedBytes, totalBytes } } */
 let hasilUjiKoneksi = null;
 let sedangUji = false;
+let sedangAmbilModel = false;
+let daftarModelRemote = [];
+let pesanModelRemote = '';
 let sedangMuat = '';
 let terikatDom = false;
 let lepasListenerProgress = null;
@@ -209,7 +213,7 @@ function htmlTabParameter() {
   return `
     <section class="as-st-kartu">
       <div class="as-st-label">${esc(tr('Mode Hybrid Router'))}</div>
-      <p class="as-st-bantuan">${esc(tr('Atur bagaimana Hara memilih antara Otak Instan 0 MB (<10 ms) dan mesin LLM offline.'))}</p>
+      <p class="as-st-bantuan">${esc(tr('Atur bagaimana Hara memilih antara Otak Instan 0 MB (<10 ms) dan mesin LLM (Offline / API).'))}</p>
       <div class="as-llm-seg" role="radiogroup">
         ${[
           { id: 'otomatis', label: 'Hybrid Otomatis' },
@@ -217,6 +221,20 @@ function htmlTabParameter() {
           { id: 'llm',      label: 'Utamakan LLM' },
         ].map(opt => `
           <button type="button" class="as-lab-preset-btn ${st.modeRouter === opt.id ? 'aktif' : ''}" data-llm-mode="${opt.id}">${esc(tr(opt.label))}</button>
+        `).join('')}
+      </div>
+    </section>
+
+    <section class="as-st-kartu">
+      <div class="as-st-label">${esc(tr('Sumber Otak LLM'))}</div>
+      <p class="as-st-bantuan">${esc(tr('Pilih langsung apakah percakapan memakai Model Offline GGUF atau API Key (Grok, Cerebras, NaraRouter, dll.).'))}</p>
+      <div class="as-llm-seg" role="radiogroup">
+        ${[
+          { id: 'otomatis', label: 'Otomatis' },
+          { id: 'native',   label: 'Offline GGUF' },
+          { id: 'endpoint', label: 'API Key / Endpoint' },
+        ].map(opt => `
+          <button type="button" class="as-lab-preset-btn ${st.sumberLlm === opt.id ? 'aktif' : ''}" data-llm-sumber="${opt.id}">${esc(tr(opt.label))}</button>
         `).join('')}
       </div>
     </section>
@@ -289,27 +307,70 @@ function htmlTabParameter() {
 
 function htmlTabKoneksi() {
   const st = ambilSetelanLlm();
+  const presetAktif = PRESET_PROVIDER_API.find(p => p.id === st.endpointProvider) || PRESET_PROVIDER_API[PRESET_PROVIDER_API.length - 1];
+  const saranModel = daftarModelRemote.length ? daftarModelRemote : (presetAktif.contohModel || []);
   return `
     <section class="as-st-kartu">
-      <div class="as-st-label">${esc(tr('Slot Ollama Lokal / OpenAI-Compatible'))}</div>
-      <p class="as-st-bantuan">${esc(tr('Opsional — berguna saat memakai Hara di Browser/PC atau menghubungkan ke Ollama / llama-server di jaringan lokalmu.'))}</p>
-      <form class="as-lab-form" id="as-llm-endpoint-form">
+      <div class="as-st-label">${esc(tr('Sumber Otak LLM Aktif'))}</div>
+      <p class="as-st-bantuan">${esc(tr('Saat memilih API Key, seluruh persona karakter, memori, lorebook, & Author\'s Note otomatis dikirim penuh ke provider pilihanmu.'))}</p>
+      <div class="as-llm-seg" role="radiogroup">
+        ${[
+          { id: 'otomatis', label: 'Otomatis' },
+          { id: 'native',   label: 'Offline GGUF' },
+          { id: 'endpoint', label: 'API Key / Endpoint' },
+        ].map(opt => `
+          <button type="button" class="as-lab-preset-btn ${st.sumberLlm === opt.id ? 'aktif' : ''}" data-llm-sumber="${opt.id}">${esc(tr(opt.label))}</button>
+        `).join('')}
+      </div>
+    </section>
+
+    <section class="as-st-kartu">
+      <div class="as-st-label">${esc(tr('API Key Universal (OpenAI-Compatible)'))}</div>
+      <p class="as-st-bantuan">${esc(tr('Mendukung xAI Grok, Cerebras, NaraRouter, OpenRouter, Groq, OpenAI, Gemini, DeepSeek, Ollama, atau router API kustom apa pun.'))}</p>
+
+      <div class="as-api-presets" role="group" aria-label="${esc(tr('Pilih preset provider API'))}">
+        ${PRESET_PROVIDER_API.map(p => `
+          <button type="button" class="as-lab-preset-btn ${st.endpointProvider === p.id ? 'aktif' : ''}" data-llm-provider="${esc(p.id)}">${esc(p.nama)}</button>
+        `).join('')}
+      </div>
+
+      <form class="as-lab-form" id="as-llm-endpoint-form" style="margin-top:12px">
         <label class="as-pb-toggle">
           <input type="checkbox" name="endpointAktif" ${st.endpointAktif ? 'checked' : ''} />
-          <strong>${esc(tr('Aktifkan Endpoint Ollama / OpenAI-Compatible'))}</strong>
+          <strong>${esc(tr('Aktifkan API Key / Endpoint'))}</strong>
         </label>
         <label class="as-field">
-          <span>${esc(tr('URL Endpoint Chat Completions'))}</span>
-          <input type="url" class="as-st-input" name="endpointUrl" value="${esc(st.endpointUrl)}" placeholder="http://127.0.0.1:11434/v1/chat/completions" />
+          <span>${esc(tr('URL Endpoint (Base URL /v1 atau full /chat/completions)'))}</span>
+          <input type="text" inputmode="url" class="as-st-input" name="endpointUrl" value="${esc(st.endpointUrl)}" placeholder="https://api.x.ai/v1/chat/completions" />
         </label>
         <label class="as-field">
           <span>${esc(tr('Nama Model'))}</span>
-          <input type="text" class="as-st-input" name="endpointModel" value="${esc(st.endpointModel)}" placeholder="qwen3.5:2b" />
+          <div class="as-api-model-row">
+            <input type="text" class="as-st-input" name="endpointModel" value="${esc(st.endpointModel)}" placeholder="${esc(presetAktif.model || 'grok-3-mini')}" />
+            <button type="button" class="as-btn-sekunder as-btn-mini" id="as-llm-ambil-model" ${sedangAmbilModel ? 'disabled' : ''}>
+              ${esc(sedangAmbilModel ? tr('Memuat...') : tr('Ambil Model'))}
+            </button>
+          </div>
         </label>
+        ${saranModel.length ? `
+          <div class="as-api-model-chips">
+            ${saranModel.slice(0, 18).map(m => `
+              <button type="button" class="as-api-chip ${st.endpointModel === m ? 'aktif' : ''}" data-llm-pilih-model="${esc(m)}">${esc(m)}</button>
+            `).join('')}
+          </div>
+        ` : ''}
+        ${pesanModelRemote ? `<p class="as-st-bantuan">${esc(pesanModelRemote)}</p>` : ''}
         <label class="as-field">
-          <span>${esc(tr('API Key (opsional)'))}</span>
-          <input type="password" class="as-st-input" name="endpointApiKey" value="${esc(st.endpointApiKey)}" placeholder="${esc(tr('Kosongkan untuk Ollama lokal'))}" autocomplete="off" />
+          <span>${esc(tr('API Key'))}</span>
+          <input type="password" class="as-st-input" name="endpointApiKey" value="${esc(st.endpointApiKey)}" placeholder="${esc(presetAktif.placeholderKey || tr('Tempel API Key di sini'))}" autocomplete="off" />
         </label>
+        <details class="as-api-adv"${st.endpointHeaders ? ' open' : ''}>
+          <summary>${esc(tr('Opsi Lanjutan: Header Tambahan (JSON)'))}</summary>
+          <label class="as-field" style="margin-top:8px">
+            <span>${esc(tr('Header Kustom (opsional, untuk proxy/router tertentu)'))}</span>
+            <textarea class="as-st-input" name="endpointHeaders" rows="2" placeholder='{"X-Title":"Hara"}'>${esc(st.endpointHeaders)}</textarea>
+          </label>
+        </details>
         <div class="as-lab-kuis-aksi">
           <button type="submit" class="as-btn-utama">${esc(tr('Simpan Koneksi'))}</button>
           <button type="button" class="as-btn-sekunder" id="as-llm-uji" ${sedangUji ? 'disabled' : ''}>${esc(sedangUji ? tr('Menguji...') : tr('Uji Koneksi'))}</button>
@@ -449,6 +510,67 @@ export function pasangEventMesinLlm() {
       return;
     }
 
+    const sumberBtn = e.target.closest('[data-llm-sumber]');
+    if (sumberBtn) {
+      const s = sumberBtn.dataset.llmSumber;
+      simpanSetelanLlm({
+        sumberLlm: s,
+        ...(s === 'endpoint' ? { endpointAktif: true } : {}),
+      });
+      segarkanMesin();
+      return;
+    }
+
+    const provBtn = e.target.closest('[data-llm-provider]');
+    if (provBtn) {
+      const id = provBtn.dataset.llmProvider;
+      const preset = PRESET_PROVIDER_API.find(p => p.id === id);
+      if (preset) {
+        daftarModelRemote = [];
+        pesanModelRemote = '';
+        hasilUjiKoneksi = null;
+        const patch = { endpointProvider: preset.id };
+        if (preset.url) patch.endpointUrl = preset.url;
+        if (preset.model) patch.endpointModel = preset.model;
+        simpanSetelanLlm(patch);
+        segarkanMesin();
+      }
+      return;
+    }
+
+    const chipModel = e.target.closest('[data-llm-pilih-model]');
+    if (chipModel) {
+      const nama = chipModel.dataset.llmPilihModel || '';
+      const inp = document.querySelector('#as-llm-endpoint-form [name="endpointModel"]');
+      if (inp) inp.value = nama;
+      simpanSetelanLlm({ endpointModel: nama });
+      segarkanMesin();
+      return;
+    }
+
+    if (e.target.closest('#as-llm-ambil-model')) {
+      const form = document.getElementById('as-llm-endpoint-form');
+      const opsi = form ? {
+        endpointUrl: form.querySelector('[name="endpointUrl"]')?.value || '',
+        endpointApiKey: form.querySelector('[name="endpointApiKey"]')?.value || '',
+        endpointHeaders: form.querySelector('[name="endpointHeaders"]')?.value || '',
+      } : null;
+      sedangAmbilModel = true;
+      pesanModelRemote = '';
+      segarkanMesin();
+      const res = await ambilDaftarModelEndpoint(opsi);
+      sedangAmbilModel = false;
+      if (res.ok && res.models.length) {
+        daftarModelRemote = res.models;
+        pesanModelRemote = tr('Ditemukan {n} model — ketuk chip di atas untuk memilih.', { n: res.models.length });
+      } else {
+        daftarModelRemote = [];
+        pesanModelRemote = res.pesan || tr('Gagal mengambil daftar model.');
+      }
+      segarkanMesin();
+      return;
+    }
+
     const thinkBtn = e.target.closest('[data-llm-think]');
     if (thinkBtn) {
       simpanSetelanLlm({ thinkingMode: thinkBtn.dataset.llmThink });
@@ -478,6 +600,7 @@ export function pasangEventMesinLlm() {
         endpointUrl: form.querySelector('[name="endpointUrl"]')?.value || '',
         endpointModel: form.querySelector('[name="endpointModel"]')?.value || '',
         endpointApiKey: form.querySelector('[name="endpointApiKey"]')?.value || '',
+        endpointHeaders: form.querySelector('[name="endpointHeaders"]')?.value || '',
       } : null;
       sedangUji = true;
       hasilUjiKoneksi = null;
@@ -515,11 +638,19 @@ export function pasangEventMesinLlm() {
     const form = e.target.closest('#as-llm-endpoint-form');
     if (!form) return;
     e.preventDefault();
+    const aktif = !!form.querySelector('[name="endpointAktif"]')?.checked;
+    const rawUrl = form.querySelector('[name="endpointUrl"]')?.value || '';
+    const normUrl = normalisasiUrlEndpoint(rawUrl);
+    const cur = ambilSetelanLlm();
     simpanSetelanLlm({
-      endpointAktif: !!form.querySelector('[name="endpointAktif"]')?.checked,
-      endpointUrl: form.querySelector('[name="endpointUrl"]')?.value || '',
+      endpointAktif: aktif,
+      endpointUrl: normUrl || rawUrl,
       endpointModel: form.querySelector('[name="endpointModel"]')?.value || '',
       endpointApiKey: form.querySelector('[name="endpointApiKey"]')?.value || '',
+      endpointHeaders: form.querySelector('[name="endpointHeaders"]')?.value || '',
+      /* Jika pengguna baru saja menyalakan API Key, pastikan sumber LLM ikut berpindah ke endpoint
+         agar langsung terpakai tanpa bentrok dengan model GGUF offline */
+      sumberLlm: aktif ? 'endpoint' : (cur.sumberLlm === 'endpoint' ? 'otomatis' : cur.sumberLlm),
     });
     toast(tr('Konfigurasi koneksi LLM disimpan'));
     segarkanMesin();

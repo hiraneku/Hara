@@ -6,21 +6,21 @@
      Fase 2 (Persona & Anchor) & Fase 3 (Memori 3-Lapis, Lorebook, Exemplar, Playbooks, RAG)
      + JSON Tool Calling ke seluruh Tool Registry Hara dengan guard destruktif 1-ketuk. */
 
-import { t as tr } from '../core/i18n.js?v=20261214162420';
-import { ambilPrefAsisten } from './simpan.js?v=20261214162420';
-import { karakterAktif } from './karakter.js?v=20261214162420';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261214162420';
-import { rakitKonteksOptimal } from './konteks.js?v=20261214162420';
-import { daftarSkemaTools, jalankanTool } from './tools.js?v=20261214162420';
+import { t as tr } from '../core/i18n.js?v=20261214220854';
+import { ambilPrefAsisten } from './simpan.js?v=20261214220854';
+import { karakterAktif } from './karakter.js?v=20261214220854';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261214220854';
+import { rakitKonteksOptimal } from './konteks.js?v=20261214220854';
+import { daftarSkemaTools, jalankanTool } from './tools.js?v=20261214220854';
 import {
   analisisIntent, prosesPesanInstan, hiasBalasanKarakter,
-} from './otak-instan.js?v=20261214162420';
+} from './otak-instan.js?v=20261214220854';
 import {
   ambilSetelanLlm, statusMesinLlm, jalankanInferensiLlm, hentikanInferensiLlm, pisahThinking,
-} from './mesin-llm.js?v=20261214162420';
+} from './mesin-llm.js?v=20261214220854';
 import {
   ambilSetelanWeb, deteksiKueriWeb, cariWebPublik, formatKonteksWebUntukLlm,
-} from './cari-web.js?v=20261214162420';
+} from './cari-web.js?v=20261214220854';
 
 /* Deteksi apakah pesan berpotensi meminta aksi pada alat aplikasi Hara (Catatan, Kalender,
    Tugas, Musik, Tema, Navigasi, Memori, Kalkulator, atau Cari Web).
@@ -155,10 +155,14 @@ export async function prosesPesanHybrid(masukan, {
   const st = ambilSetelanLlm();
   const stWeb = ambilSetelanWeb();
 
+  const statusAktif = statusMesinLlm();
+  const modePromptAktif = statusAktif.jenis === 'endpoint' ? 'penuh' : 'padat';
+  const batasKonteksEfektif = statusAktif.jenis === 'endpoint' ? Math.max(st.nCtx, 8192) : st.nCtx;
+
   /* Mode Continue (Lanjutkan jawaban terakhir tanpa mengulang dari awal) */
   if (mode === 'continue') {
     const ekor = String(teksSebelum || '').trim();
-    if (!statusMesinLlm().siapLlm) {
+    if (!statusAktif.siapLlm) {
       const lanjutan = ekor
         ? tr('Kalau mau kita dalami lagi dari poin terakhir, sebutkan bagian mana yang ingin diuraikan lebih rinci atau aktifkan mesin LLM offline untuk kelanjutan panjang.')
         : tr('Silakan tuliskan arah topik yang ingin dilanjutkan.');
@@ -177,11 +181,12 @@ export async function prosesPesanHybrid(masukan, {
       riwayatPesan,
       pesanTerbaru: masukan || 'Lanjutkan jawaban sebelumnya.',
       livingContext: lc,
-      batasToken: st.nCtx,
+      batasToken: batasKonteksEfektif,
       cadanganJawaban: st.maxTokens,
       sertakanRag: false,
       authorsNoteSesi,
       moodSesi,
+      modePrompt: modePromptAktif,
     });
     const pesanLanjut = [
       ...konteks.pesan,
@@ -296,11 +301,12 @@ export async function prosesPesanHybrid(masukan, {
     riwayatPesan,
     pesanTerbaru: masukan,
     livingContext: lc,
-    batasToken: st.nCtx,
+    batasToken: batasKonteksEfektif,
     cadanganJawaban: st.maxTokens,
     sertakanRag: true,
     authorsNoteSesi,
     moodSesi,
+    modePrompt: modePromptAktif,
   });
 
   /* Tambahkan skema Tool Calling HANYA bila pesan mengindikasikan aksi pada aplikasi Hara */

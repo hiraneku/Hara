@@ -6,14 +6,14 @@
 
 import {
   susunSystemPrompt, susunPersonaAnchor, estimasiTokenTeks, karakterAktif,
-} from './karakter.js?v=20261214162420';
+} from './karakter.js?v=20261214220854';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261214162420';
+} from './latihan.js?v=20261214220854';
 import {
   cariProfilRelevan, cariEpisodikRelevan,
-} from './memori.js?v=20261214162420';
-import { cariVaultLokal } from './rag-lokal.js?v=20261214162420';
+} from './memori.js?v=20261214220854';
+import { cariVaultLokal } from './rag-lokal.js?v=20261214220854';
 
 export const PRESET_KONTEKS = Object.freeze([2048, 4096, 8192]);
 const KUNCI_BUDGET = 'hara.v3.asisten.konteksBatas';
@@ -65,9 +65,11 @@ export function rakitKonteksOptimal({
   sertakanRag = true,
   authorsNoteSesi = null,
   moodSesi = '',
+  modePrompt = 'padat', /* 'padat' (GGUF 1B-4B lokal) | 'penuh' (Cloud/API seperti Grok, Cerebras, NaraRouter) */
 } = {}) {
   const k = karakter || karakterAktif();
-  const batas = Math.max(1024, Number(batasToken) || 4096);
+  const penuh = modePrompt === 'penuh';
+  const batas = Math.max(penuh ? 8192 : 1024, Number(batasToken) || 4096);
   const ruangInput = Math.max(512, batas - Math.min(cadanganJawaban, Math.floor(batas * 0.25)));
   const kueri = String(pesanTerbaru || '').trim();
 
@@ -86,8 +88,11 @@ export function rakitKonteksOptimal({
     : '';
   const tokAuthorsNote = estimasiTokenTeks(authorsNoteGabung);
 
-  /* 1. Persona System Prompt (wajib — mode padat agar prefill Qwen3.5 2B/Gemma 3 1B cepat & fokus) */
-  const personaTeks = potongKeToken(susunSystemPrompt(k, { livingContext, padat: true }), Math.floor(ruangInput * 0.34));
+  /* 1. Persona System Prompt:
+        - 'padat': hemat token untuk GGUF 1B–4B lokal Android
+        - 'penuh': persona lengkap + contoh dialog few-shot untuk API Key (Grok, Cerebras, NaraRouter, dll.) */
+  const rasioPersona = penuh ? 0.42 : 0.34;
+  const personaTeks = potongKeToken(susunSystemPrompt(k, { livingContext, padat: !penuh }), Math.floor(ruangInput * rasioPersona));
   const tokPersona = estimasiTokenTeks(personaTeks);
 
   /* 2. Persona Anchor (wajib — disisipkan menjelang pesan terakhir) */

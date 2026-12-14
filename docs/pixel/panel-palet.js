@@ -4,12 +4,12 @@
    - 6 Palet Kurasi Industri + Palet Kustom Proyek + Warna Terakhir (Recent)
    - Impor & Ekspor palet standar .hex / .gpl */
 
-import { esc } from '../core/dom.js?v=20261214162420';
-import { t as tr } from '../core/i18n.js?v=20261214162420';
+import { esc } from '../core/dom.js?v=20261214220854';
+import { t as tr } from '../core/i18n.js?v=20261214220854';
 import {
   PALET_KURASI, cariPalet, u32KeRgba, rgbaKeU32, u32KeHex, hexKeU32,
   rgbKeHsv, hsvKeRgb, buatRampHueShift,
-} from './warna.js?v=20261214162420';
+} from './warna.js?v=20261214220854';
 
 export function renderIsiPalet({ proyek, warnaPrimer, warnaSekunder, riwayatWarna }) {
   const { r, g, b, a } = u32KeRgba(warnaPrimer);

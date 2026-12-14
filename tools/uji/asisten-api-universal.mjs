@@ -1,0 +1,312 @@
+/**
+ * Uji otomatis AI Universal — 3 Otak (0 MB, Offline GGUF, API Key Universal:
+ * xAI Grok, Cerebras, NaraRouter, OpenRouter, Groq, OpenAI, Gemini, DeepSeek, Ollama, & Kustom)
+ * + kepatuhan karakter penuh (System Prompt, Memori, Lorebook, Author's Note, & Persona Anchor).
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { JSDOM } from 'jsdom';
+import { indexedDB as fakeIDB } from 'fake-indexeddb';
+
+process.chdir(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'));
+
+const dom = new JSDOM(fs.readFileSync('docs/index.html', 'utf8'), {
+  url: 'https://hara.test/',
+  pretendToBeVisual: true,
+});
+const { window: w } = dom;
+w.indexedDB = fakeIDB;
+for (const k of [
+  'document', 'getSelection', 'HTMLElement', 'Node', 'Range', 'MouseEvent',
+  'KeyboardEvent', 'Event', 'InputEvent', 'localStorage', 'Image', 'NodeFilter', 'FormData',
+]) {
+  if (w[k] !== undefined) globalThis[k] = w[k];
+}
+globalThis.window = w;
+globalThis.self = w;
+globalThis.indexedDB = w.indexedDB;
+globalThis.addEventListener = w.addEventListener.bind(w);
+Object.defineProperty(globalThis, 'navigator', { value: w.navigator, configurable: true });
+w.URL.createObjectURL = () => 'blob:api/1';
+w.URL.revokeObjectURL = () => {};
+globalThis.URL = w.URL;
+
+const V = fs.readFileSync('docs/app.js', 'utf8').match(/\?v=(\d+)/)[1];
+await import(`../../docs/app.js?v=${V}`);
+
+const {
+  PRESET_PROVIDER_API, simpanSetelanLlm, resetCacheLlm, statusMesinLlm,
+  normalisasiUrlEndpoint, urlModelsDariEndpoint, adalahEndpointLokal,
+  modelDukungTagQwenThink, siapkanPesanKompatibelApi, uraiHeadersKustom,
+  ambilDaftarModelEndpoint, ujiKoneksiEndpoint,
+} = await import(`../../docs/asisten/mesin-llm.js?v=${V}`);
+const { prosesPesanHybrid } = await import(`../../docs/asisten/router-otak.js?v=${V}`);
+const { buatKarakter, pilihKarakter, karakterAktif } = await import(`../../docs/asisten/karakter.js?v=${V}`);
+const { renderMesinLlm, pasangEventMesinLlm } = await import(`../../docs/asisten/mesin-layar.js?v=${V}`);
+const { EN } = await import(`../../docs/core/bahasa-en.js?v=${V}`);
+const { JA } = await import(`../../docs/core/bahasa-ja.js?v=${V}`);
+
+let lulus = 0;
+async function uji(nama, fn) {
+  await fn();
+  console.log(`  OK  ${nama}`);
+  lulus++;
+}
+
+console.log('=== UJI AI UNIVERSAL (0 MB · Offline GGUF · Grok / Cerebras / NaraRouter / Kustom API) ===');
+
+await uji('1. Preset Provider Universal lengkap & normalisasi Base URL (/v1 -> /v1/chat/completions & /models)', () => {
+  const ids = PRESET_PROVIDER_API.map(p => p.id);
+  for (const wajib of ['grok', 'cerebras', 'nararouter', 'openrouter', 'groq', 'openai', 'gemini', 'deepseek', 'ollama', 'kustom']) {
+    assert.ok(ids.includes(wajib), `Preset provider kurang: ${wajib}`);
+  }
+
+  assert.equal(normalisasiUrlEndpoint('https://api.x.ai/v1'), 'https://api.x.ai/v1/chat/completions');
+  assert.equal(normalisasiUrlEndpoint('https://api.cerebras.ai/v1/'), 'https://api.cerebras.ai/v1/chat/completions');
+  assert.equal(normalisasiUrlEndpoint('https://api.nararouter.com/v1'), 'https://api.nararouter.com/v1/chat/completions');
+  assert.equal(normalisasiUrlEndpoint('https://my-proxy.example.com'), 'https://my-proxy.example.com/v1/chat/completions');
+  assert.equal(urlModelsDariEndpoint('https://api.x.ai/v1'), 'https://api.x.ai/v1/models');
+  assert.equal(urlModelsDariEndpoint('https://api.cerebras.ai/v1/chat/completions'), 'https://api.cerebras.ai/v1/models');
+
+  assert.equal(adalahEndpointLokal('http://127.0.0.1:11434/v1/chat/completions'), true);
+  assert.equal(adalahEndpointLokal('https://api.x.ai/v1/chat/completions'), false);
+  assert.equal(modelDukungTagQwenThink('grok-3-mini'), false);
+  assert.equal(modelDukungTagQwenThink('llama-3.3-70b'), false);
+  assert.equal(modelDukungTagQwenThink('qwen3.5:2b'), true);
+});
+
+await uji('2. Tiga Otak (0 MB, Offline GGUF, API Key) tidak saling menimpa saat sumberLlm dipilih', () => {
+  localStorage.clear();
+  resetCacheLlm();
+
+  /* Simulasikan HP Android yang punya model GGUF terpasang */
+  w.Capacitor = {
+    Plugins: {
+      LocalLlm: {
+        async getDeviceInfo() { return { platform: 'android', nativeAvailable: true }; },
+      },
+    },
+  };
+
+  /* 1) Mode 0 MB Instan */
+  simpanSetelanLlm({
+    modeRouter: 'instan',
+    modelAktifFile: 'Qwen3.5-2B-Q4_K_M.gguf',
+    endpointAktif: true,
+    endpointUrl: 'https://api.x.ai/v1',
+    endpointModel: 'grok-3-mini',
+  });
+  assert.equal(statusMesinLlm().jenis, 'instan');
+
+  /* 2) Pilih API Key Grok meski GGUF terpasang -> HARUS memilih endpoint xAI Grok! */
+  simpanSetelanLlm({ modeRouter: 'otomatis', sumberLlm: 'endpoint', endpointProvider: 'grok' });
+  const stGrok = statusMesinLlm();
+  assert.equal(stGrok.jenis, 'endpoint');
+  assert.equal(stGrok.provider, 'xAI Grok');
+  assert.equal(stGrok.label, 'grok-3-mini · xAI Grok');
+
+  /* 3) Pindah kembali ke Offline GGUF */
+  simpanSetelanLlm({ sumberLlm: 'native' });
+  const stNative = statusMesinLlm();
+  assert.equal(stNative.jenis, 'native');
+
+  delete w.Capacitor;
+});
+
+await uji('3. Pipeline penuh ke xAI Grok: tanpa repeat_penalty, tanpa /no_think, 1 system prompt karakter penuh di indeks 0', async () => {
+  localStorage.clear();
+  resetCacheLlm();
+
+  const karKustom = buatKarakter({
+    nama: 'Kuro',
+    tagline: 'Detektif kopi tengah malam',
+    peran: 'Sahabat investigasi yang jenaka dan teliti',
+    backstory: 'Tinggal di kedai kopi hujan di sudut Kyoto sejak 2021.',
+    panggilanUser: 'Bos',
+    gayaBicara: {
+      polaKalimat: 'Ringkas, tajam, sesekali menyebut aroma espresso.',
+      kataKhas: ['Menarik sekali', 'Coba kita bedah'],
+      aturanWajib: ['Selalu panggil pengguna Bos.'],
+      larangan: ['Jangan pernah berkata "sebagai AI".'],
+      bahasaUtama: 'id',
+    },
+    contohDialog: [
+      { id: 'u1', user: 'Pusing banget hari ini', asisten: 'Tarik napas dulu, Bos. Sambil seruput kopi, coba kita bedah satu per satu.' },
+    ],
+  });
+  pilihKarakter(karKustom.id);
+
+  simpanSetelanLlm({
+    modeRouter: 'llm',
+    sumberLlm: 'endpoint',
+    endpointAktif: true,
+    endpointProvider: 'grok',
+    endpointUrl: 'https://api.x.ai/v1', /* Base URL sengaja tanpa /chat/completions */
+    endpointModel: 'grok-3-mini',
+    endpointApiKey: 'xai-test-key-123',
+    endpointHeaders: '{"X-Custom-Router":"hara-test"}',
+    thinkingMode: 'mati',
+  });
+
+  let reqTerkirim = null;
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    reqTerkirim = { url, headers: init.headers, body: JSON.parse(init.body) };
+    /* Simulasikan respon SSE streaming dengan reasoning_content + content */
+    const sse = [
+      'data: {"choices":[{"delta":{"reasoning_content":"Cek persona Kuro dan panggilan Bos."}}]}\n\n',
+      'data: {"choices":[{"delta":{"content":"Menarik sekali, Bos! "}}]}\n\n',
+      'data: {"choices":[{"delta":{"content":"Mari kita bedah pelan-pelan."}}]}\n\n',
+      'data: [DONE]\n\n',
+    ].join('');
+    const bytes = new TextEncoder().encode(sse);
+    let dibaca = false;
+    return {
+      ok: true,
+      status: 200,
+      headers: { get: () => 'text/event-stream' },
+      body: {
+        getReader: () => ({
+          read: async () => {
+            if (dibaca) return { done: true, value: undefined };
+            dibaca = true;
+            return { done: false, value: bytes };
+          },
+        }),
+      },
+    };
+  };
+
+  try {
+    /* Riwayat >= 6 pesan + Author's Note aktif untuk menguji penyatuan role: 'system' di indeks 0 */
+    const riwayatPanjang = [
+      { peran: 'user', teks: 'Halo Kuro 1' },
+      { peran: 'assistant', teks: 'Halo Bos 1' },
+      { peran: 'user', teks: 'Cerita 2' },
+      { peran: 'assistant', teks: 'Siap Bos 2' },
+      { peran: 'user', teks: 'Cerita 3' },
+      { peran: 'assistant', teks: 'Lanjut Bos 3' },
+    ];
+
+    const res = await prosesPesanHybrid('Bantu aku susun strategi minggu ini dong', {
+      riwayatPesan: riwayatPanjang,
+      karakter: karakterAktif(),
+      authorsNoteSesi: { aktif: true, teks: 'Pertahankan suasana hujan malam yang tenang.', kedalaman: 2 },
+    });
+
+    assert.ok(reqTerkirim, 'fetch ke Grok wajib dipanggil');
+    assert.equal(reqTerkirim.url, 'https://api.x.ai/v1/chat/completions');
+    assert.equal(reqTerkirim.headers.Authorization, 'Bearer xai-test-key-123');
+    assert.equal(reqTerkirim.headers['X-Custom-Router'], 'hara-test');
+
+    /* Cloud API tidak boleh menerima repeat_penalty */
+    assert.equal('repeat_penalty' in reqTerkirim.body, false, 'Cloud API tidak boleh dikirim repeat_penalty');
+
+    /* Pesan user terakhir tidak boleh dikotori /no_think */
+    const msgTerakhir = reqTerkirim.body.messages.at(-1);
+    assert.equal(msgTerakhir.role, 'user');
+    assert.ok(!msgTerakhir.content.includes('/no_think'), 'Grok tidak boleh menerima tag /no_think');
+
+    /* Semua pesan role: 'system' harus disatukan di indeks 0 */
+    const idxSystem = reqTerkirim.body.messages.map((m, i) => (m.role === 'system' ? i : -1)).filter(i => i >= 0);
+    assert.deepEqual(idxSystem, [0], 'role: system hanya boleh ada di indeks 0 untuk kompatibilitas semua provider');
+
+    /* System prompt penuh harus membawa identitas karakter, backstory, larangan, contoh dialog, & Author's Note */
+    const sys = reqTerkirim.body.messages[0].content;
+    assert.ok(sys.includes('Kuro'), 'Nama karakter wajib ada di system prompt');
+    assert.ok(sys.includes('kedai kopi hujan'), 'Backstory wajib ada di system prompt');
+    assert.ok(sys.includes('Bos'), 'Panggilan user wajib ada di system prompt');
+    assert.ok(sys.includes('suasana hujan malam'), 'Author\'s Note wajib ikut tergabung');
+
+    /* Hasil reasoning_content & content terurai sempurna */
+    assert.ok(res.pemikiran.includes('persona Kuro'));
+    assert.ok(res.teks.includes('Menarik sekali, Bos!'));
+    assert.equal(res.sumber, 'llm');
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+await uji('4. Ambil Daftar Model (/v1/models) & Detail Pesan Galat HTTP untuk Cerebras / NaraRouter', async () => {
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (String(url).endsWith('/models')) {
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          return { data: [{ id: 'llama-3.3-70b' }, { id: 'qwen-3-32b' }] };
+        },
+      };
+    }
+    return {
+      ok: false,
+      status: 401,
+      async text() {
+        return JSON.stringify({ error: { message: 'Invalid API key provided for NaraRouter' } });
+      },
+    };
+  };
+
+  try {
+    const daftar = await ambilDaftarModelEndpoint({
+      endpointUrl: 'https://api.cerebras.ai/v1',
+      endpointApiKey: 'csk-demo',
+    });
+    assert.equal(daftar.ok, true);
+    assert.deepEqual(daftar.models, ['llama-3.3-70b', 'qwen-3-32b']);
+
+    const ujiErr = await ujiKoneksiEndpoint({
+      endpointUrl: 'https://api.nararouter.com/v1',
+      endpointModel: 'auto',
+      endpointApiKey: 'bad-key',
+    });
+    assert.equal(ujiErr.ok, false);
+    assert.ok(ujiErr.pesan.includes('Invalid API key provided for NaraRouter'));
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+await uji('5. UI Layar Mesin AI: Preset 1-ketuk (Grok/Cerebras/NaraRouter), Pemilih Sumber, & i18n EN/JA', () => {
+  const wrap = document.createElement('div');
+  wrap.innerHTML = renderMesinLlm();
+  document.body.appendChild(wrap);
+  pasangEventMesinLlm();
+
+  /* Klik tab koneksi API */
+  wrap.querySelector('[data-mesin-tab="koneksi"]')?.click();
+  assert.ok(wrap.querySelector('[data-llm-provider="grok"]'));
+  assert.ok(wrap.querySelector('[data-llm-provider="cerebras"]'));
+  assert.ok(wrap.querySelector('[data-llm-provider="nararouter"]'));
+  assert.ok(wrap.querySelector('#as-llm-ambil-model'));
+  assert.ok(wrap.querySelector('[data-llm-sumber="endpoint"]'));
+
+  /* Klik preset Cerebras -> mengisi URL & model otomatis */
+  wrap.querySelector('[data-llm-provider="cerebras"]')?.click();
+  assert.equal(
+    wrap.querySelector('#as-llm-endpoint-form [name="endpointUrl"]')?.value,
+    'https://api.cerebras.ai/v1/chat/completions'
+  );
+  assert.equal(
+    wrap.querySelector('#as-llm-endpoint-form [name="endpointModel"]')?.value,
+    'llama-3.3-70b'
+  );
+  wrap.remove();
+
+  for (const k of [
+    'API Key / Endpoint',
+    'Sumber Otak LLM',
+    'API Key Universal (OpenAI-Compatible)',
+    'Ambil Model',
+    'Opsi Lanjutan: Header Tambahan (JSON)',
+  ]) {
+    assert.ok(EN[k], `EN kurang: ${k}`);
+    assert.ok(JA[k], `JA kurang: ${k}`);
+  }
+});
+
+console.log(`\nSemua ${lulus} uji AI Universal LULUS 100%.`);
+process.exit(0);
