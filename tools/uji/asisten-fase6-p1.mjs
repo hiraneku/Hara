@@ -426,9 +426,22 @@ await uji('7. Optimasi Performa Qwen3.5 2B (ARM64 dotprod+fp16, FlashAttn, Smart
   assert.equal(tentukanDisableThinking([{ role: 'user', content: 'Halo' }], 'aktif'), false);
   assert.equal(tentukanDisableThinking([{ role: 'user', content: 'Analisis detail' }], 'mati'), true);
 
-  /* Verifikasi stabilitas prefix KV-Cache pada percakapan pendek (tidak ada Anchor berpindah sebelum <6 pesan) */
+  /* Verifikasi stabilitas prefix KV-Cache pada percakapan pendek & perbaikan layout UI Chat */
+  pilihKarakter('hara');
   const ctxPendek = rakitKonteksOptimal({ karakter: karakterAktif(), riwayatPesan: [], pesanTerbaru: 'Halo' });
+  const ctxGiliran2 = rakitKonteksOptimal({
+    karakter: karakterAktif(),
+    riwayatPesan: [{ peran: 'user', teks: 'Halo' }, { peran: 'assistant', teks: 'Halo juga!' }],
+    pesanTerbaru: 'Lagi apa',
+  });
   assert.equal(ctxPendek.pesan.length, 2, 'Percakapan pendek hanya [system, user] agar KV-Cache prefix Qwen3.5 100% stabil');
+  assert.equal(ctxPendek.pesan[0].content, ctxGiliran2.pesan[0].content, 'System prompt giliran 1 & 2 wajib identik byte-for-byte untuk KV-Cache Reuse');
+  assert.ok(ctxPendek.pesan[0].content.length < 1100, 'System prompt padat untuk model 2B wajib ringkas (<1100 karakter)');
+  assert.ok(java.includes('nativeEngineVersion') && java.includes('firstTokenMs'), 'LocalLlmPlugin wajib melaporkan nativeEngineVersion & decode tok/s terpisah dari prefill');
+
+  const css = fs.readFileSync('docs/styles/asisten.css', 'utf8');
+  assert.ok(css.includes('calc(100dvh - 56px - env(safe-area-inset-top, 0px))'), '.as-page wajib memperhitungkan safe-area-inset-top agar topbar tidak terpotong');
+  assert.ok(css.includes('.as-meta-info') && css.includes('white-space:nowrap'), 'Footer gelembung AI wajib 2 baris rapi & anti-patah 1 huruf per baris');
 });
 
 console.log(`\nRingkasan Uji Fase 6 Prioritas 1: ${lolos} lolos, ${gagal} gagal`);

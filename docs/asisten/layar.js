@@ -6,38 +6,38 @@
    - Progressive disclosure: Character Studio Pro (Fase 2) & Lab Latihan/Memori (Fase 3)
      tersedia secara opsional tanpa memenuhi layar chat utama. */
 
-import { esc } from '../core/dom.js?v=20261214100405';
-import { t as tr } from '../core/i18n.js?v=20261214100405';
-import { go } from '../core/router.js?v=20261214100405';
-import { toast } from '../core/toast.js?v=20261214100405';
-import { openNote } from '../notes/model.js?v=20261214100405';
-import * as A from '../musik/aksi.js?v=20261214100405';
+import { esc } from '../core/dom.js?v=20261214102416';
+import { t as tr } from '../core/i18n.js?v=20261214102416';
+import { go } from '../core/router.js?v=20261214102416';
+import { toast } from '../core/toast.js?v=20261214102416';
+import { openNote } from '../notes/model.js?v=20261214102416';
+import * as A from '../musik/aksi.js?v=20261214102416';
 import {
   sesiAktif, daftarSesi, buatSesiBaru, pilihSesi, pilihSesiUntukKarakter, hapusSesi,
   tambahPesan, perbaruiPesan, cariRiwayatSesi,
   tambahVarianPesan, pilihVarianPesan, lanjutkanIsiPesan,
   editPesanDanPotongSetelah, hapusPesan,
   ambilPrefAsisten, ubahPrefAsisten,
-} from './simpan.js?v=20261214100405';
+} from './simpan.js?v=20261214102416';
 import {
   karakterAktif, karakterById, daftarKarakter, pilihKarakter, simpanKarakter,
-} from './karakter.js?v=20261214100405';
-import { htmlAvatarKarakter } from './karakter-layar.js?v=20261214100405';
-import { kumpulkanLivingContext, teksCatatan } from './rag-lokal.js?v=20261214100405';
+} from './karakter.js?v=20261214102416';
+import { htmlAvatarKarakter } from './karakter-layar.js?v=20261214102416';
+import { kumpulkanLivingContext, teksCatatan } from './rag-lokal.js?v=20261214102416';
 import {
   buatSapaanKonteks, saranCepatKontekstual,
-} from './otak-instan.js?v=20261214100405';
-import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261214100405';
-import { statusMesinLlm, bersihkanKvCacheLokal } from './mesin-llm.js?v=20261214100405';
-import { jalankanTool } from './tools.js?v=20261214100405';
-import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261214100405';
-import { simpanRingkasanSesi, daftarProfilUser } from './memori.js?v=20261214100405';
-import { ambilSetelanWeb, simpanSetelanWeb } from './cari-web.js?v=20261214100405';
-import { tentukanEkspresiKarakter, htmlBadgeEkspresi } from './ekspresi.js?v=20261214100405';
+} from './otak-instan.js?v=20261214102416';
+import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261214102416';
+import { statusMesinLlm, bersihkanKvCacheLokal } from './mesin-llm.js?v=20261214102416';
+import { jalankanTool } from './tools.js?v=20261214102416';
+import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261214102416';
+import { simpanRingkasanSesi, daftarProfilUser } from './memori.js?v=20261214102416';
+import { ambilSetelanWeb, simpanSetelanWeb } from './cari-web.js?v=20261214102416';
+import { tentukanEkspresiKarakter, htmlBadgeEkspresi } from './ekspresi.js?v=20261214102416';
 import {
   ambilSetelanSuara, simpanSetelanSuara, bacakanTeks, hentikanBicara,
   idPesanDibaca, mulaiDikteSuara, hentikanDikteSuara, sedangDikteSuara,
-} from './suara.js?v=20261214100405';
+} from './suara.js?v=20261214102416';
 
 /* Kumpulan ikon SVG vektor tajam (1.8px stroke) untuk tampilan chat flagship */
 const ICO = Object.freeze({
@@ -242,12 +242,13 @@ function htmlPesan(msg, karakter, { isTerakhirAi = false } = {}) {
       ${!isUser ? htmlSumberWeb(msg.sumberWeb) : ''}
       ${!isUser ? htmlKonfirmasi(msg) : ''}
       ${!isUser ? htmlAksi(msg.aksi) : ''}
-      <footer class="as-bubble-meta">
-        ${badge}
-        ${!isUser && Number(msg.tokensPerSec) > 0 ? `<span class="as-tps">${Number(msg.tokensPerSec).toFixed(1)} tok/s</span>` : ''}
-        ${swipeHtml}
-        <time class="as-jam">${esc(formatJamPesan(msg.waktu))}</time>
+      <footer class="as-bubble-meta ${isUser ? 'as-bubble-meta-user' : 'as-bubble-meta-ai'}">
         ${!isUser ? `
+          <div class="as-meta-info">
+            ${badge}
+            ${swipeHtml}
+            <time class="as-jam">${esc(formatJamPesan(msg.waktu))}</time>
+          </div>
           <div class="as-msg-tools">
             <button type="button" class="as-tool-btn" data-as="regen-pesan" data-msg="${esc(msg.id)}" title="${esc(tr('Buat ulang jawaban'))}" aria-label="${esc(tr('Buat ulang jawaban'))}">${ICO.ulang}</button>
             ${isTerakhirAi ? `<button type="button" class="as-tool-btn" data-as="lanjut-pesan" data-msg="${esc(msg.id)}" title="${esc(tr('Lanjutkan jawaban'))}" aria-label="${esc(tr('Lanjutkan jawaban'))}">${ICO.lanjut}</button>` : ''}
@@ -258,6 +259,7 @@ function htmlPesan(msg, karakter, { isTerakhirAi = false } = {}) {
             <button type="button" class="as-tool-btn" data-as="hapus-pesan" data-msg="${esc(msg.id)}" title="${esc(tr('Hapus pesan'))}" aria-label="${esc(tr('Hapus pesan'))}">${ICO.hapus}</button>
           </div>
         ` : `
+          <time class="as-jam">${esc(formatJamPesan(msg.waktu))}</time>
           <div class="as-msg-tools as-msg-tools-user">
             <button type="button" class="as-tool-btn" data-as="edit-user" data-msg="${esc(msg.id)}" title="${esc(tr('Edit & cabang ulang'))}" aria-label="${esc(tr('Edit & cabang ulang'))}">${ICO.ajari}</button>
             <button type="button" class="as-tool-btn" data-as="hapus-pesan" data-msg="${esc(msg.id)}" title="${esc(tr('Hapus pesan'))}" aria-label="${esc(tr('Hapus pesan'))}">${ICO.hapus}</button>
@@ -605,7 +607,7 @@ export function renderAsisten() {
       ` : ''}
       <div class="as-composer ${paksaWebAktif ? 'as-composer-web' : ''}">
         <button type="button" class="as-comp-btn ${paksaWebAktif ? 'on' : (stWeb.modeWeb !== 'offline' ? 'siap' : '')}" id="as-btn-web" data-as="toggle-web" title="${esc(paksaWebAktif ? tr('Cari Web aktif untuk pesan ini') : tr('Cari Web (Mode Online Opsional)'))}" aria-label="${esc(tr('Cari Web'))}" aria-pressed="${paksaWebAktif ? 'true' : 'false'}">${ICO.web}</button>
-        <textarea id="as-input" class="as-input" rows="1" placeholder="${esc(paksaWebAktif ? tr('Tanyakan sesuatu untuk dicari di web…') : tr('Tanya catatan, jadwalkan, atau kontrol Hara…'))}" aria-label="${esc(tr('Tulis pesan untuk Asisten Hara'))}"></textarea>
+        <textarea id="as-input" class="as-input" rows="1" placeholder="${esc(paksaWebAktif ? tr('Cari di web…') : tr('Kirim pesan ke {nama}…', { nama: karakter.nama }))}" aria-label="${esc(tr('Tulis pesan untuk Asisten Hara'))}"></textarea>
         <button type="button" class="as-comp-btn ${dikteAktif ? 'rec' : ''}" id="as-btn-mic" data-as="dikte-suara" title="${esc(dikteAktif ? tr('Hentikan rekaman suara') : tr('Dikte pesan dengan suara'))}" aria-label="${esc(tr('Dikte pesan dengan suara'))}" aria-pressed="${dikteAktif ? 'true' : 'false'}">${ICO.mic}</button>
         ${sedangProses
           ? `<button type="button" class="as-send as-send-stop" id="as-stop" data-as="stop-generasi" title="${esc(tr('Hentikan generasi'))}" aria-label="${esc(tr('Hentikan generasi'))}">${ICO.stop}</button>`

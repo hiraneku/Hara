@@ -6,14 +6,14 @@
 
 import {
   susunSystemPrompt, susunPersonaAnchor, estimasiTokenTeks, karakterAktif,
-} from './karakter.js?v=20261214100405';
+} from './karakter.js?v=20261214102416';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261214100405';
+} from './latihan.js?v=20261214102416';
 import {
   cariProfilRelevan, cariEpisodikRelevan,
-} from './memori.js?v=20261214100405';
-import { cariVaultLokal } from './rag-lokal.js?v=20261214100405';
+} from './memori.js?v=20261214102416';
+import { cariVaultLokal } from './rag-lokal.js?v=20261214102416';
 
 export const PRESET_KONTEKS = Object.freeze([2048, 4096, 8192]);
 const KUNCI_BUDGET = 'hara.v3.asisten.konteksBatas';
@@ -45,6 +45,15 @@ function potongKeToken(teks, maksToken) {
   return s.slice(0, Math.max(0, maksKarakter - 1)).trim() + '…';
 }
 
+function perluRagUntukKueri(kueri = '') {
+  const s = String(kueri || '').trim();
+  if (s.length < 12) return false;
+  if (/^(?:halo+|hai+|hei+|hello|hi|pagi|siang|sore|malam|apa\s+kabar|lagi\s+apa|gimana\s+kabar|oke+|ok|siap|makasih|terima\s+kasih|thanks|thank\s+you|おはよう|こんにちは|こんばんは|元気|ありがとう)[\s!?.😊🙏]*$/i.test(s)) {
+    return false;
+  }
+  return true;
+}
+
 /* Rakit seluruh lapisan konteks dalam satu paket pesan siap-inferensi + laporan meteran token. */
 export function rakitKonteksOptimal({
   karakter = null,
@@ -60,8 +69,8 @@ export function rakitKonteksOptimal({
   const ruangInput = Math.max(512, batas - Math.min(cadanganJawaban, Math.floor(batas * 0.25)));
   const kueri = String(pesanTerbaru || '').trim();
 
-  /* 1. Persona System Prompt (wajib) */
-  const personaTeks = potongKeToken(susunSystemPrompt(k, { livingContext }), Math.floor(ruangInput * 0.34));
+  /* 1. Persona System Prompt (wajib — mode padat agar prefill Qwen3.5 2B/Gemma 3 1B cepat & fokus) */
+  const personaTeks = potongKeToken(susunSystemPrompt(k, { livingContext, padat: true }), Math.floor(ruangInput * 0.34));
   const tokPersona = estimasiTokenTeks(personaTeks);
 
   /* 2. Persona Anchor (wajib — disisipkan menjelang pesan terakhir) */
@@ -121,7 +130,7 @@ export function rakitKonteksOptimal({
   /* 7. Kurikulum (Knowledge Binding) & RAG Vault Lokal */
   const jatahPengetahuan = Math.min(sisa, Math.floor(ruangInput * 0.14));
   const materiKur = cariMateriKurikulum(k.id, kueri, 3);
-  const ragVault = (sertakanRag && kueri)
+  const ragVault = (sertakanRag && perluRagUntukKueri(kueri))
     ? cariVaultLokal(kueri, { batasCatatan: 2, batasAgenda: 2, batasTugas: 2, batasLagu: 0 })
     : { catatan: [], agenda: [], tugas: [] };
   const bagianKnow = [];

@@ -5276,4 +5276,9 @@ export const JA = {
   "Thread CPU Inferensi": "推論CPUスレッド数",
   "Otomatis memakai 4 core kencang (paling cepat untuk HP Android big.LITTLE).": "高性能コア4つを自動使用します（Androidのbig.LITTLE端末で最速）。",
   "Thread CPU diperbarui (berlaku saat muat model)": "CPUスレッド数を更新しました（次回モデル読込時に反映）",
+  "Cari di web…": "ウェブを検索…",
+  "Kirim pesan ke {nama}…": "{nama}にメッセージ…",
+  "Mesin Native v2 (ARM64 dotprod+fp16 + KV-Cache) aktif. Model disimpan 100% lokal dan otomatis dilepas saat idle.": "ネイティブエンジン v2（ARM64 dotprod+fp16 + KVキャッシュ）有効。モデルは100%端末内に保存され、待機時に自動解放されます。",
+  "APK memakai mesin native lama (v1). Pasang APK rilis terbaru agar akselerasi ARM64 dotprod+fp16 & KV-Cache bekerja penuh.": "古いネイティブエンジン（v1）のAPKです。最新のAPKをインストールするとARM64 dotprod+fp16とKVキャッシュが有効になります。",
+  "API Lokal": "ローカルAPI",
 };

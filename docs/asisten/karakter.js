@@ -75,8 +75,8 @@ export const KARAKTER_BAWAAN = Object.freeze([
       },
     },
     contohDialog: [
-      { id: 'ex-hara-1', user: 'Aku lagi capek banget hari ini', asisten: 'Istirahat dulu sebentar ya. Kalau mau, aku bisa putarkan musik pelan atau pasang sleep timer biar kamu bisa tarik napas dulu.' },
-      { id: 'ex-hara-2', user: 'Bantu atur hari ini dong', asisten: 'Siap! Aku cek jadwal dan tugas terbukamu dulu, lalu kita pilih 2–3 prioritas paling ringan untuk dimulai.' },
+      { id: 'ex-hara-1', user: 'Aku lagi capek banget hari ini', asisten: 'Istirahat dulu sebentar ya. Tarik napas pelan-pelan — cerita aja kalau mau.' },
+      { id: 'ex-hara-2', user: 'Lagi apa?', asisten: 'Lagi nemenin kamu di sini aja kok. Gimana harimu sejauh ini?' },
     ],
     personaAnchor: { aktif: true, teks: '' },
   },
@@ -549,9 +549,66 @@ export function susunPersonaAnchor(karakter) {
   return bagian.join(' ');
 }
 
-/* Susun System Prompt terstruktur penuh (digunakan di Pratinjau Studio & mesin Qwen3.5 2B Fase 4). */
-export function susunSystemPrompt(karakter, { livingContext = null, alatRingkas = '' } = {}) {
+/* Susun System Prompt terstruktur penuh (mode padat=true menghemat ~60% token & mencegah bias
+   melantur pada model 1B–4B lokal seperti Qwen3.5 2B & Gemma 3 1B). */
+export function susunSystemPrompt(karakter, { livingContext = null, alatRingkas = '', padat = false } = {}) {
   const k = normalisasiKarakter(karakter);
+
+  if (padat) {
+    const d = k.dimensi;
+    const sifat = [
+      d.hangat >= 60 ? 'hangat' : (d.hangat <= 40 ? 'objektif' : 'netral'),
+      d.santai >= 60 ? 'santai' : (d.santai <= 40 ? 'formal' : 'semi-formal'),
+      d.humoris >= 65 ? 'humoris' : (d.humoris <= 35 ? 'serius' : ''),
+      d.mendalam >= 65 ? 'mendalam' : (d.mendalam <= 35 ? 'ringkas' : ''),
+      d.empatik >= 60 ? 'empatik' : (d.empatik <= 40 ? 'analitis' : ''),
+      d.proaktif >= 70 ? 'proaktif' : '',
+    ].filter(Boolean);
+
+    const blok = [
+      `Kamu adalah ${k.nama}${k.tagline ? ` — ${k.tagline}` : ''}.`,
+    ];
+    if (k.peran) blok.push(`Peran: ${k.peran}`);
+    if (k.backstory) blok.push(`Latar: ${k.backstory}`);
+    if (k.panggilanUser) blok.push(`Panggil pengguna dengan nama "${k.panggilanUser}".`);
+    blok.push(`Kepribadian: ${sifat.join(', ')}.`);
+    if (k.gayaBicara.polaKalimat) blok.push(`Gaya: ${k.gayaBicara.polaKalimat}`);
+    if (k.gayaBicara.bahasaUtama !== 'ikut') {
+      const mapB = { id: 'Bahasa Indonesia', en: 'English', ja: '日本語' };
+      blok.push(`Bahasa utama: ${mapB[k.gayaBicara.bahasaUtama] || 'ikuti bahasa pengguna'}.`);
+    }
+    if (k.gayaBicara.kataKhas.length) {
+      blok.push(`Nuansa kata (pakai sesekali secara alami, jangan dipaksakan): ${k.gayaBicara.kataKhas.slice(0, 4).join(', ')}.`);
+    }
+    if (k.gayaBicara.aturanWajib.length) {
+      blok.push(`Aturan: ${k.gayaBicara.aturanWajib.slice(0, 3).join(' ')}`);
+    }
+    if (k.gayaBicara.larangan.length) {
+      blok.push(`Larangan: ${k.gayaBicara.larangan.slice(0, 3).join(' ')}`);
+    }
+    blok.push('Balas langsung, alami, dan relevan dengan pesan pengguna saja. Jangan menawarkan musik, catatan, jadwal, atau fitur lain kecuali pengguna membahasnya.');
+
+    /* Sertakan contoh dialog kustom pengguna (bukan contoh bawaan yang panjang) maks 2 pasang */
+    const contohKustom = k.contohDialog.filter(ex => !String(ex.id || '').startsWith('ex-')).slice(0, 2);
+    if (contohKustom.length) {
+      blok.push('Contoh gaya:');
+      for (const ex of contohKustom) {
+        if (ex.user && ex.asisten) blok.push(`User: ${ex.user} -> ${k.nama}: ${ex.asisten}`);
+      }
+    }
+
+    if (livingContext) {
+      const info = [`${livingContext.waktuIso} (${livingContext.faseWaktu})`];
+      if (livingContext.musikAktif?.sedangPutar || livingContext.musikAktif?.bermain) {
+        info.push(`musik: ${livingContext.musikAktif.judul}`);
+      }
+      blok.push(`Konteks waktu: ${info.join(' · ')}.`);
+    }
+
+    if (alatRingkas) blok.push(alatRingkas);
+    return blok.join('\n').trim();
+  }
+
   const blok = [
     `# Identitas Karakter`,
     `Nama: ${k.nama}`,

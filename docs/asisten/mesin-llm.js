@@ -5,7 +5,8 @@
    - Kontrol parameter inferensi (Thinking Mode, Temperature, Top-P, Repetition Penalty, Max Tokens, Context Window 2K/4K/8K).
    - Slot opsional Ollama lokal / OpenAI-compatible dengan SSE streaming (nyaman di Browser/PC maupun LAN). */
 
-import { aturBatasKonteks, PRESET_KONTEKS } from './konteks.js?v=20261214100405';
+import { t as tr } from '../core/i18n.js?v=20261214102416';
+import { aturBatasKonteks, PRESET_KONTEKS } from './konteks.js?v=20261214102416';
 
 const KUNCI_LLM = 'hara.v4.asisten.llm';
 
@@ -172,6 +173,8 @@ export async function deteksiPerangkatLlm() {
       return {
         platform: 'android',
         nativeTersedia: !!info.nativeAvailable,
+        nativeEngineVersion: Number(info.nativeEngineVersion) || 1,
+        nativeArchFlags: String(info.nativeArchFlags || ''),
         abi: info.abi || 'arm64-v8a',
         cpuCores: Number(info.cpuCores) || 4,
         totalRamGb: Number(info.totalRamGb) || 0,
@@ -328,7 +331,7 @@ export async function lepasModelLokal() {
 export function statusMesinLlm() {
   const st = ambilSetelanLlm();
   if (st.modeRouter === 'instan') {
-    return { siapLlm: false, jenis: 'instan', label: 'Offline Instan · 0 MB' };
+    return { siapLlm: false, jenis: 'instan', label: tr('Offline Instan · 0 MB') };
   }
   const native = pluginNativeLlm();
   if (native && (modelTermuatRuntime || st.modelAktifFile)) {
@@ -339,17 +342,17 @@ export function statusMesinLlm() {
       jenis: 'native',
       termuat: !!modelTermuatRuntime,
       fileName: namaFile,
-      label: `${preset ? preset.nama : namaFile.replace(/\.gguf$/i, '')} · Lokal`,
+      label: `${preset ? preset.nama : namaFile.replace(/\.gguf$/i, '')} · ${tr('Lokal')}`,
     };
   }
   if (st.endpointAktif && st.endpointUrl && st.endpointModel) {
     return {
       siapLlm: true,
       jenis: 'endpoint',
-      label: `${st.endpointModel} · API Lokal`,
+      label: `${st.endpointModel} · ${tr('API Lokal')}`,
     };
   }
-  return { siapLlm: false, jenis: 'instan', label: 'Offline Instan · 0 MB' };
+  return { siapLlm: false, jenis: 'instan', label: tr('Offline Instan · 0 MB') };
 }
 
 /* Deteksi apakah pesan pengguna benar-benar butuh penalaran panjang (<think>) saat mode 'otomatis'.
@@ -436,9 +439,12 @@ export async function jalankanInferensiLlm({
   }
 
   const disableThinking = tentukanDisableThinking(pesan, st.thinkingMode);
-  const pesanSiap = siapkanPesanDenganThinking(pesan, st.thinkingMode);
+  const pesanBersih = pesan.map(m => ({ role: m.role, content: String(m.content || '') }));
+  const pesanSiapEndpoint = siapkanPesanDenganThinking(pesanBersih, st.thinkingMode);
 
-  /* Jalur 1: Native Android llama.cpp */
+  /* Jalur 1: Native Android llama.cpp
+     Kirim pesan bersih (tanpa menodai pesan user dengan /no_think) agar KV-Cache Prefix Reuse
+     tetap 100% utuh antar giliran; LocalLlmPlugin mengontrol thinking langsung via <think>\n\n</think>\n. */
   if (status.jenis === 'native') {
     const native = pluginNativeLlm();
     if (!native) return { ok: false, pesan: 'Plugin native tidak tersedia.' };
@@ -458,7 +464,7 @@ export async function jalankanInferensiLlm({
     };
     const panggilNative = () => native.generate({
       requestId,
-      messages: pesanSiap,
+      messages: pesanBersih,
       maxTokens: st.maxTokens,
       temperature: st.temperature,
       topP: st.topP,
@@ -524,7 +530,7 @@ export async function jalankanInferensiLlm({
     if (st.endpointApiKey) headers.Authorization = `Bearer ${st.endpointApiKey}`;
     const body = JSON.stringify({
       model: st.endpointModel,
-      messages: pesanSiap,
+      messages: pesanSiapEndpoint,
       temperature: st.temperature,
       top_p: st.topP,
       max_tokens: st.maxTokens,

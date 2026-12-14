@@ -5309,4 +5309,9 @@ export const EN = {
   "Thread CPU Inferensi": "Inference CPU Threads",
   "Otomatis memakai 4 core kencang (paling cepat untuk HP Android big.LITTLE).": "Automatically uses 4 performance cores (fastest for Android big.LITTLE phones).",
   "Thread CPU diperbarui (berlaku saat muat model)": "CPU threads updated (applies on next model load)",
+  "Cari di web…": "Search the web…",
+  "Kirim pesan ke {nama}…": "Message {nama}…",
+  "Mesin Native v2 (ARM64 dotprod+fp16 + KV-Cache) aktif. Model disimpan 100% lokal dan otomatis dilepas saat idle.": "Native Engine v2 (ARM64 dotprod+fp16 + KV-Cache) active. Models stay 100% local and auto-unload when idle.",
+  "APK memakai mesin native lama (v1). Pasang APK rilis terbaru agar akselerasi ARM64 dotprod+fp16 & KV-Cache bekerja penuh.": "APK uses legacy native engine (v1). Install the latest release APK for full ARM64 dotprod+fp16 & KV-Cache acceleration.",
+  "API Lokal": "Local API",
 };

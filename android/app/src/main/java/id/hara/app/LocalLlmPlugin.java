@@ -250,6 +250,8 @@ public final class LocalLlmPlugin extends Plugin {
         JSObject out = new JSObject();
         out.put("platform", "android");
         out.put("nativeAvailable", nativeLibAvailable);
+        out.put("nativeEngineVersion", 2);
+        out.put("nativeArchFlags", "arm64-v8a+dotprod+fp16");
         out.put("abi", abi);
         out.put("cpuCores", Runtime.getRuntime().availableProcessors());
         out.put("totalRamBytes", totalRam);
@@ -666,18 +668,26 @@ public final class LocalLlmPlugin extends Plugin {
             }
             generating.set(true);
             final long startMs = System.currentTimeMillis();
+            final long[] firstTokenMs = new long[]{0L};
             final StringBuilder fullText = new StringBuilder();
             try {
                 String prompt = nativeApplyChatTemplate(roles, contents, true);
                 /* Paksa Qwen3/Qwen3.5 langsung menjawab tanpa berpikir panjang saat disableThinking aktif */
                 if (disableThinking && prompt != null) {
-                    if (prompt.endsWith("<|im_start|>assistant\n")) {
+                    if (prompt.endsWith("<think>\n")) {
+                        prompt = prompt + "\n</think>\n";
+                    } else if (prompt.endsWith("<think>")) {
+                        prompt = prompt + "\n\n</think>\n";
+                    } else if (prompt.endsWith("<|im_start|>assistant\n")) {
                         prompt = prompt + "<think>\n\n</think>\n";
                     } else if (prompt.endsWith("<|im_start|>assistant")) {
                         prompt = prompt + "\n<think>\n\n</think>\n";
                     }
                 }
                 int nGenerated = nativeGenerate(prompt, maxTokens, temperature, topP, repeatPenalty, bytes -> {
+                    if (firstTokenMs[0] == 0L) {
+                        firstTokenMs[0] = System.currentTimeMillis();
+                    }
                     String piece = new String(bytes, StandardCharsets.UTF_8);
                     fullText.append(piece);
                     JSObject ev = new JSObject();
@@ -687,8 +697,13 @@ public final class LocalLlmPlugin extends Plugin {
                     notifyListeners("llmToken", ev);
                 });
 
-                long elapsed = Math.max(1L, System.currentTimeMillis() - startMs);
-                double tokPerSec = nGenerated > 0 ? (nGenerated * 1000.0) / elapsed : 0.0;
+                long endMs = System.currentTimeMillis();
+                long elapsed = Math.max(1L, endMs - startMs);
+                long prefillMs = firstTokenMs[0] > 0L ? Math.max(0L, firstTokenMs[0] - startMs) : elapsed;
+                long decodeMs = firstTokenMs[0] > 0L ? Math.max(1L, endMs - firstTokenMs[0]) : elapsed;
+                double tokPerSec = nGenerated > 1
+                    ? ((nGenerated - 1) * 1000.0) / decodeMs
+                    : (nGenerated > 0 ? (nGenerated * 1000.0) / elapsed : 0.0);
                 int reusedTokens = Math.max(0, nativeGetLastCacheReused());
 
                 JSObject doneEv = new JSObject();
@@ -697,6 +712,8 @@ public final class LocalLlmPlugin extends Plugin {
                 doneEv.put("done", true);
                 doneEv.put("tokensGenerated", Math.max(0, nGenerated));
                 doneEv.put("tokensPerSec", Math.round(tokPerSec * 10.0) / 10.0);
+                doneEv.put("prefillMs", prefillMs);
+                doneEv.put("decodeMs", decodeMs);
                 doneEv.put("cacheReusedTokens", reusedTokens);
                 notifyListeners("llmToken", doneEv);
 
@@ -706,6 +723,8 @@ public final class LocalLlmPlugin extends Plugin {
                 out.put("text", fullText.toString());
                 out.put("tokensGenerated", Math.max(0, nGenerated));
                 out.put("tokensPerSec", Math.round(tokPerSec * 10.0) / 10.0);
+                out.put("prefillMs", prefillMs);
+                out.put("decodeMs", decodeMs);
                 out.put("cacheReusedTokens", reusedTokens);
                 out.put("elapsedMs", elapsed);
                 call.resolve(out);
