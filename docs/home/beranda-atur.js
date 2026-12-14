@@ -5,17 +5,17 @@
    3. Bawah (Gambar/GIF, Kartu Estetik vs Menyatu Full-Bleed, ukuran, caption, Pixel Art)
    4. Gaya (Nama panggilan, Transparansi Kartu Kaca, & Warna Aksen Serasi) */
 
-import { t as tr } from '../core/i18n.js?v=20261214135155';
-import { esc } from '../core/dom.js?v=20261214135155';
-import { toast } from '../core/toast.js?v=20261214135155';
-import { namaSekarang, setNama } from './nama.js?v=20261214135155';
+import { t as tr } from '../core/i18n.js?v=20261214140758';
+import { esc } from '../core/dom.js?v=20261214140758';
+import { toast } from '../core/toast.js?v=20261214140758';
+import { namaSekarang, setNama } from './nama.js?v=20261214140758';
 import {
   ambilTemaBeranda, ubahTemaBeranda, pasangMediaKeBeranda, resetSlotBeranda,
   terapkanPresetBeranda, terapkanTemaKurasi, pindahUrutanWidget,
   ambilPresetPribadi, simpanPresetPribadi, terapkanPresetPribadi, hapusPresetPribadi,
   URUTAN_WIDGET_BAWAAN, DAFTAR_WIDGET_BERANDA, PRESET_GAYA_BERANDA, TEMA_KURASI_BERANDA,
   PALET_AKSEN_BERANDA, PALET_LATAR_BERANDA, warnaAksenAktif, BATAS_UKURAN_MEDIA,
-} from './beranda-tema.js?v=20261214135155';
+} from './beranda-tema.js?v=20261214140758';
 
 const ICO = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -568,10 +568,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
     if (aksi === 'reset-widget') {
       ubahTemaBeranda(t => {
         t.widget.urutan = [...URUTAN_WIDGET_BAWAAN];
-        t.widget.tampil = {
-          spotlight: true, musik: true, agenda: true, bento: true, lanjut: true,
-          coretan: false, habit: false, kilas: false, alat: true,
-        };
+        t.widget.tampil = Object.fromEntries(DAFTAR_WIDGET_BERANDA.map(w => [w.id, !!w.bawaan]));
         t.kartu.spotlight = true; t.kartu.bento = true; t.kartu.lanjut = true;
         return t;
       });

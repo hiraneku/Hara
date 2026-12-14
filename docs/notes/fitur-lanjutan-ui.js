@@ -8,29 +8,29 @@
  * - Pindah Ruang / Folder & Riwayat Versi Lokal Catatan
  */
 
-import { state, save } from '../core/store.js?v=20261214135155';
-import { go, cur } from '../core/router.js?v=20261214135155';
-import { flush } from '../core/autosave.js?v=20261214135155';
-import { toast } from '../core/toast.js?v=20261214135155';
-import { stamp } from '../core/dom.js?v=20261214135155';
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214135155';
-import { bacaKeras, hentikanBaca, mulaiDikte, tersediaDikte } from '../core/suara.js?v=20261214135155';
+import { state, save } from '../core/store.js?v=20261214140758';
+import { go, cur } from '../core/router.js?v=20261214140758';
+import { flush } from '../core/autosave.js?v=20261214140758';
+import { toast } from '../core/toast.js?v=20261214140758';
+import { stamp } from '../core/dom.js?v=20261214140758';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261214140758';
+import { bacaKeras, hentikanBaca, mulaiDikte, tersediaDikte } from '../core/suara.js?v=20261214140758';
 export { hentikanBaca };
-import { buatCadanganTerenkripsi, bukaCadanganTerenkripsi, adalahCadanganTerenkripsi, MIN_FRASA } from '../core/enkripsi.js?v=20261214135155';
-import { makeNote, makeBlock, plainText, touch } from './note-model.js?v=20261214135155';
-import { openNote } from './model.js?v=20261214135155';
-import { waktuTenggat } from './pengingat.js?v=20261214135155';
-import { terlihat } from './kunci.js?v=20261214135155';
-import { hitungRollupCatatan } from './relasi-rollup.js?v=20261214135155';
-import { cadanganJson, siapImporJson, terapkanImporJson, unduh, namaHariIni } from './data-io.js?v=20261214135155';
-import { openPop, closeAll } from './menus/pop.js?v=20261214135155';
+import { buatCadanganTerenkripsi, bukaCadanganTerenkripsi, adalahCadanganTerenkripsi, MIN_FRASA } from '../core/enkripsi.js?v=20261214140758';
+import { makeNote, makeBlock, plainText, touch } from './note-model.js?v=20261214140758';
+import { openNote } from './model.js?v=20261214140758';
+import { waktuTenggat } from './pengingat.js?v=20261214140758';
+import { terlihat } from './kunci.js?v=20261214140758';
+import { hitungRollupCatatan } from './relasi-rollup.js?v=20261214140758';
+import { cadanganJson, siapImporJson, terapkanImporJson, unduh, namaHariIni } from './data-io.js?v=20261214140758';
+import { openPop, closeAll } from './menus/pop.js?v=20261214140758';
 import { htmlKanban, htmlKalender, pindahKeKolom, ubahPropCatatanInline, buatCatatanDiKolom,
-         geserKalender, pilihHariKalender, setKelompok, setKalenderKunci } from './papan.js?v=20261214135155';
-import { inputSheet } from './sheet.js?v=20261214135155';
+         geserKalender, pilihHariKalender, setKelompok, setKalenderKunci } from './papan.js?v=20261214140758';
+import { inputSheet } from './sheet.js?v=20261214140758';
 import {
   daftarRuang, jalurRuang, tambahRuang, pindahkanCatatanKeRuang,
   ambilVersiCatatan, pulihkanVersiCatatan, bandingVersiDenganSekarang,
-} from './ruang.js?v=20261214135155';
+} from './ruang.js?v=20261214140758';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KODE_BAHASA = { id: 'id-ID', en: 'en-US', ja: 'ja-JP' };
@@ -516,7 +516,7 @@ export async function bukaPanelVersiCatatan(anchor) {
     if (!popEl) return;
     popEl.onclick = async e => {
       if (e.target.closest('[data-versi-tt]')) {
-        import('./riwayat-diff.js?v=20261214135155').then(m => m.bukaTimeTravelVersi());
+        import('./riwayat-diff.js?v=20261214140758').then(m => m.bukaTimeTravelVersi());
         return;
       }
       if (e.target.closest('[data-versi-kembali]')) { tampilDaftar(); return; }
@@ -545,4 +545,4 @@ export async function bukaPanelVersiCatatan(anchor) {
 /* ───────── K30 · sumber pencarian lintas modul (dipakai palette) ───────── */
 
 /* sumberTugasTerbuka di-re-export dari tugas-sumber.js (ringan untuk palette) */
-export { sumberTugasTerbuka } from './tugas-sumber.js?v=20261214135155';
+export { sumberTugasTerbuka } from './tugas-sumber.js?v=20261214140758';
