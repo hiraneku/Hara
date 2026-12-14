@@ -67,6 +67,7 @@ public final class MusicPlaybackService extends Service {
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? ACTION_START : intent.getAction();
         if (ACTION_STOP.equals(action)) {
+            currentPlaying = false;
             if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE);
             else stopForeground(true);
             stopSelf(startId);
@@ -137,6 +138,11 @@ public final class MusicPlaybackService extends Service {
             startForeground(NOTIFICATION_ID, notification);
         }
         return START_NOT_STICKY;
+    }
+
+    @Override public void onDestroy() {
+        currentPlaying = false;
+        super.onDestroy();
     }
 
     private void createChannel() {

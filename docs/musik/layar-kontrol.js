@@ -1,15 +1,15 @@
 /* Sub-modul Transport, Mode Pemutar, Tempo/Nada, Speed Trainer, & Pustaka Ringkas (C13). */
 
-import { esc } from '../core/dom.js?v=20261214015608';
-import { t as tr } from '../core/i18n.js?v=20261214015608';
-import * as M from './mesin.js?v=20261214015608';
-import * as L from './logika.js?v=20261214015608';
-import * as A from './aksi.js?v=20261214015608';
-import * as T from './tidur.js?v=20261214015608';
-import { ikon } from './ikon.js?v=20261214015608';
-import { ambilSet } from './set.js?v=20261214015608';
-import { gelHtml } from './layar-gelombang.js?v=20261214015608';
-import { alatSekunderHtml } from './layar-lirik.js?v=20261214015608';
+import { esc } from '../core/dom.js?v=20261214025909';
+import { t as tr } from '../core/i18n.js?v=20261214025909';
+import * as M from './mesin.js?v=20261214025909';
+import * as L from './logika.js?v=20261214025909';
+import * as A from './aksi.js?v=20261214025909';
+import * as T from './tidur.js?v=20261214025909';
+import { ikon } from './ikon.js?v=20261214025909';
+import { ambilSet } from './set.js?v=20261214025909';
+import { gelHtml } from './layar-gelombang.js?v=20261214025909';
+import { alatSekunderHtml } from './layar-lirik.js?v=20261214025909';
 
 export const LABEL_ACAK = {
   mati: 'Shuffle: mati', acak: 'Shuffle', random: 'Random play',
@@ -75,12 +75,14 @@ export function pemutarHtml(v, { tabAktif, editLirikAktif, panelTidurTerbuka }) 
   const putar = v.status === 'putar';
   const pa = v.loop.a !== null && v.loop.a !== undefined;
   const pb = v.loop.b !== null && v.loop.b !== undefined;
+  const ubahTempoNada = Math.abs(v.tempo - 1) >= 0.005 || Math.abs(v.pitch) >= 0.005;
   return `<article class="mus-pemutar${putar ? ' mus-main' : ''} mus-ambient-aktif" data-ambient-id="${esc(v.sel.id)}" style="--mus-ambient-hue:${L.hueDariId(v.sel.id)}">
     <div class="mus-sampul-besar" data-sampul-id="${esc(v.sel.id)}" aria-hidden="true"></div>
     <div class="mus-judul-blok">
       <h2 class="mus-judul" data-mus-out="judul">${esc(v.sel.nama)}</h2>
       ${v.sel.artis || v.sel.album ? `<p class="mus-artis-baris" data-mus-out="artis">${esc([v.sel.artis, v.sel.album].filter(Boolean).join(' · '))}</p>` : ''}
       <p class="mus-sub" data-mus-out="sub">${subLagu(v)}</p>
+      <button type="button" class="mus-chip mus-chip-kecil mus-reset-cepat" data-mus="reset-tempo-nada" data-mus-out="resetTempoNada"${ubahTempoNada ? '' : ' hidden'}>${ikon('reset')}<span>${tr('Kembalikan Tempo & Nada normal')}</span></button>
       <div class="mus-status-audio">
         <span class="mus-limiter" role="status" aria-live="polite" data-mus-out="limiter">${v.limiterDb < -1 ? `${tr('Pembatas puncak bekerja')} · ${Math.abs(v.limiterDb).toFixed(1)} dB` : tr('Pembatas puncak siaga')}</span>
         <span class="mus-status-sep" aria-hidden="true">·</span>
@@ -181,6 +183,106 @@ export function kontrolHtml(v) {
     </div>
     <button type="button" class="mus-chip mus-chip-hantu mus-chip-lebar" data-mus="pitch-reset"${disPitch}>${ikon('reset')}<span>${tr('Atur ulang')}</span></button>
   </section>`;
+}
+
+/* Pelindung sentuhan scroll vertikal pada slider Tempo & Nada:
+   jika pengguna sedang menggulir halaman Musik naik/turun dengan jari dan
+   tidak sengaja menyentuh slider range, pulihkan nilai semula agar lagu tidak
+   tiba-tiba berubah menjadi high-pitch/low-pitch dan tersimpan permanen. */
+let jagaRange = null;
+
+export function rangeSedangDibatalkan(el) {
+  if (!jagaRange || jagaRange.el !== el || !jagaRange.batal) return false;
+  if (el.dataset.musRange === 'tempo') el.value = String(Math.round(L.klampTempo(jagaRange.tempoAwal) * 100));
+  else el.value = L.angkaPitch(jagaRange.pitchAwal);
+  return true;
+}
+
+export function pasangPelindungSlider({ ambilTampilan, aktif, setTeks }) {
+  document.addEventListener('pointerdown', e => {
+    if (!aktif() || e.pointerType !== 'touch') return;
+    const r = e.target?.closest?.('[data-mus-range]');
+    if (!r || r.disabled) return;
+    const v = ambilTampilan();
+    jagaRange = {
+      id: e.pointerId, el: r, jenis: r.dataset.musRange,
+      x0: Number(e.clientX) || 0, y0: Number(e.clientY) || 0,
+      tempoAwal: v.tempo, pitchAwal: v.pitch, batal: false,
+    };
+  }, { passive: true });
+  document.addEventListener('pointermove', e => {
+    if (!jagaRange || jagaRange.batal) return;
+    if (jagaRange.id !== undefined && e.pointerId !== undefined && e.pointerId !== jagaRange.id) return;
+    const dx = Math.abs((Number(e.clientX) || 0) - jagaRange.x0);
+    const dy = Math.abs((Number(e.clientY) || 0) - jagaRange.y0);
+    if (dy <= 10 || dy <= dx * 1.2) return;
+    jagaRange.batal = true;
+    const { el, jenis, tempoAwal, pitchAwal } = jagaRange;
+    if (jenis === 'tempo') {
+      const tp = Math.round(L.klampTempo(tempoAwal) * 100);
+      el.value = String(tp);
+      el.style.setProperty('--p', pRange(50, 200, tp));
+      setTeks('[data-mus-out="tempoNilai"]', `${tp}%`);
+      if (M.keadaan().durasi) M.setTempo(tempoAwal);
+    } else {
+      el.value = L.angkaPitch(pitchAwal);
+      el.style.setProperty('--p', pRange(L.PITCH_MIN, L.PITCH_MAX, pitchAwal));
+      setTeks('[data-mus-out="pitchNilai"]', L.labelPitch(pitchAwal));
+      const angka = document.querySelector('[data-mus-num="pitch"]');
+      if (angka) angka.value = L.angkaPitch(pitchAwal);
+      if (M.keadaan().durasi) M.setPitch(pitchAwal);
+    }
+  }, { passive: true });
+  const selesai = e => {
+    if (!jagaRange) return;
+    if (jagaRange.id !== undefined && e.pointerId !== undefined && e.pointerId !== jagaRange.id) return;
+    jagaRange = null;
+  };
+  document.addEventListener('pointerup', selesai, { passive: true });
+  document.addEventListener('pointercancel', selesai, { passive: true });
+}
+
+/* C2: Gestur swipe kiri/kanan pada sampul album untuk ganti lagu cepat. */
+let swipeSampul = null;
+function resetSwipeSampul() {
+  if (!swipeSampul) return;
+  swipeSampul.el.classList.remove('mus-sampul-seret');
+  swipeSampul.el.style.transform = '';
+  swipeSampul = null;
+}
+
+export function pasangSwipeSampul(aktif) {
+  document.addEventListener('pointerdown', e => {
+    if (!aktif()) return;
+    if (typeof e.button === 'number' && e.button !== 0) return;
+    const art = e.target.closest?.('.mus-sampul-besar:not(.mus-sampul-kosong)');
+    if (!art) return;
+    swipeSampul = { id: e.pointerId, el: art, x0: Number(e.clientX) || 0, y0: Number(e.clientY) || 0, dx: 0, dy: 0, gerak: false };
+  });
+  document.addEventListener('pointermove', e => {
+    if (!swipeSampul) return;
+    if (swipeSampul.id !== undefined && e.pointerId !== undefined && e.pointerId !== swipeSampul.id) return;
+    const dx = (Number(e.clientX) || 0) - swipeSampul.x0;
+    const dy = (Number(e.clientY) || 0) - swipeSampul.y0;
+    swipeSampul.dx = dx; swipeSampul.dy = dy;
+    if (!swipeSampul.gerak) {
+      if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { resetSwipeSampul(); return; }
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+        swipeSampul.gerak = true;
+        swipeSampul.el.classList.add('mus-sampul-seret');
+      }
+    }
+    if (!swipeSampul.gerak) return;
+    swipeSampul.el.style.transform = `translateX(${Math.max(-76, Math.min(76, Math.round(dx * 0.65)))}px)`;
+  });
+  document.addEventListener('pointerup', e => {
+    if (!swipeSampul) return;
+    if (swipeSampul.id !== undefined && e.pointerId !== undefined && e.pointerId !== swipeSampul.id) return;
+    const { dx, dy, gerak } = swipeSampul;
+    resetSwipeSampul();
+    if (gerak && Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy)) A.gantiLagu(dx < 0 ? 1 : -1);
+  });
+  document.addEventListener('pointercancel', resetSwipeSampul);
 }
 
 export function pustakaHtml(v) {

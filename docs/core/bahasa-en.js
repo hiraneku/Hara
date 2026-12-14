@@ -4725,4 +4725,6 @@ export const EN = {
   "Dokumen & Invoice": "Documents & Invoices",
   "Folder per Ekstensi": "Folders by Extension",
   "Web & SEO Slugify": "Web & SEO Slugify",
+  "Kembalikan Tempo & Nada normal": "Reset Tempo & Pitch to normal",
+  "Tempo & Nada dikembalikan normal": "Tempo & Pitch reset to normal",
 };

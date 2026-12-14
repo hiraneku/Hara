@@ -3,9 +3,9 @@
    Hasil ditulis sebagai blob JSON dengan kunci `ocr-<blobId>`. Blob PDF asli dengan id
    `blobId` TIDAK disentuh. Pembersih blob yatim dan cadangan sudah tahu kunci ini. */
 
-import { ambilBlob, simpanBlob } from '../../core/blobs.js?v=20261214015608';
-import { bacaOcrPdf, tulisOcrPdf, kunciOcr } from './ocr-teks.js?v=20261214015608';
-import { simpanIndeksOcr } from './ocr-indeks.js?v=20261214015608';
+import { ambilBlob, simpanBlob } from '../../core/blobs.js?v=20261214025909';
+import { bacaOcrPdf, tulisOcrPdf, kunciOcr } from './ocr-teks.js?v=20261214025909';
+import { simpanIndeksOcr } from './ocr-indeks.js?v=20261214025909';
 
 export async function muatOcrPdf(blobId) {
   if (!blobId) return {};

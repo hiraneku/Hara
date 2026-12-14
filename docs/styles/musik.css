@@ -445,6 +445,14 @@
 .mus-bahaya { color:#c0392b; border-color:rgba(192,57,43,.35); }
 .mus-bahaya.on { background:#c0392b; color:#fff; border-color:#c0392b; }
 .mus-stream-pill { color:var(--mus-aksen); font-weight:600; }
+.mus-reset-cepat {
+  margin:6px auto 2px;
+  display:inline-flex; align-items:center; gap:5px;
+  color:var(--mus-aksen); border-color:color-mix(in srgb, var(--mus-aksen) 38%, transparent);
+  background:var(--mus-aksen-lemah);
+}
+.mus-reset-cepat[hidden] { display:none!important; }
+.mus-kartu { touch-action:pan-y; }
 
 /* Optimasi 60 FPS untuk pustaka lagu panjang di HP Android */
 .mus-baris, .mus-kartu-lagu {

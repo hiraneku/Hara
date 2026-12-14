@@ -3,32 +3,33 @@
    (lirik interaktif, penanda, segmen A–B, & tab alat), serta layar-kontrol.js
    (transport, mode, sleep timer cepat, tempo/Speed Trainer, nada, & pustaka ringkas). */
 
-import { cur, go, onAfterRender } from '../core/router.js?v=20261214015608';
-import { esc } from '../core/dom.js?v=20261214015608';
-import { t as tr } from '../core/i18n.js?v=20261214015608';
-import { toast } from '../core/toast.js?v=20261214015608';
-import * as M from './mesin.js?v=20261214015608';
-import * as S from './simpan.js?v=20261214015608';
-import * as L from './logika.js?v=20261214015608';
-import * as A from './aksi.js?v=20261214015608';
-import * as T from './tidur.js?v=20261214015608';
-import { ikon } from './ikon.js?v=20261214015608';
-import { bukaDaftarSemua } from './daftar-layar.js?v=20261214015608';
-import { segarSampul, terapkanAtmosfer, lupakanWarnaAtmosfer } from './sampul-dom.js?v=20261214015608';
-import { ambilSet } from './set.js?v=20261214015608';
-import { parseLrc } from './lirik.js?v=20261214015608';
-import { bukaLirikPenuh } from './lirik-penuh.js?v=20261214015608';
+import { cur, go, onAfterRender } from '../core/router.js?v=20261214025909';
+import { esc } from '../core/dom.js?v=20261214025909';
+import { t as tr } from '../core/i18n.js?v=20261214025909';
+import { toast } from '../core/toast.js?v=20261214025909';
+import * as M from './mesin.js?v=20261214025909';
+import * as S from './simpan.js?v=20261214025909';
+import * as L from './logika.js?v=20261214025909';
+import * as A from './aksi.js?v=20261214025909';
+import * as T from './tidur.js?v=20261214025909';
+import { ikon } from './ikon.js?v=20261214025909';
+import { bukaDaftarSemua } from './daftar-layar.js?v=20261214025909';
+import { segarSampul, terapkanAtmosfer, lupakanWarnaAtmosfer } from './sampul-dom.js?v=20261214025909';
+import { ambilSet } from './set.js?v=20261214025909';
+import { parseLrc } from './lirik.js?v=20261214025909';
+import { bukaLirikPenuh } from './lirik-penuh.js?v=20261214025909';
 import {
   warnaGelombang, gambarGel, sedangSeretGel, posisiSeretGel,
   pasangObserverGel, pasangInteraksiGel,
-} from './layar-gelombang.js?v=20261214015608';
+} from './layar-gelombang.js?v=20261214025909';
 import {
   ambilBarisLrc, resetSorotLirik, perbaruiSorotLirik,
-} from './layar-lirik.js?v=20261214015608';
+} from './layar-lirik.js?v=20261214025909';
 import {
   LABEL_ACAK, LABEL_ULANG, pRange, persenTeks, subLagu,
   labelTidurCepat, pemutarHtml, kontrolHtml, pustakaHtml,
-} from './layar-kontrol.js?v=20261214015608';
+  pasangPelindungSlider, rangeSedangDibatalkan, pasangSwipeSampul,
+} from './layar-kontrol.js?v=20261214025909';
 
 export { warnaGelombang, ambilBarisLrc };
 
@@ -39,7 +40,6 @@ let tabAktif = 'lirik';        /* Tab alat sekunder (B2): 'lirik' | 'penanda' | 
 let editLirikAktif = false;    /* Editor lirik langsung (B3) */
 let panelTidurTerbuka = false; /* C3: Panel akses cepat sleep timer di pemutar utama */
 let tidurTickTimer = null;
-let swipeSampul = null;        /* C2: Gestur swipe kiri/kanan pada sampul album */
 
 /* Lagu yang ditampilkan + nilai kontrolnya. Kalau lagu belum dimuat di mesin,
    nilai diambil dari pengaturan tersimpan. */
@@ -131,6 +131,8 @@ export function segarkanLayar(jenis) {
 
   set('[data-mus-out="judul"]', v.sel.nama);
   set('[data-mus-out="sub"]', subLagu(v));
+  const btnResetTN = document.querySelector('[data-mus-out="resetTempoNada"]');
+  if (btnResetTN) btnResetTN.hidden = !(Math.abs(v.tempo - 1) >= 0.005 || Math.abs(v.pitch) >= 0.005);
   set('[data-mus-out="normalisasi"]', ambilSet().normalisasiKenyaringan ? `${tr('Normalisasi')} ${v.levelNormalisasiDb > 0 ? '+' : ''}${v.levelNormalisasiDb.toFixed(1)} dB` : tr('Normalisasi mati'));
   set('[data-mus-out="tempoNilai"]', persenTeks(v.tempo));
   set('[data-mus-out="pitchNilai"]', L.labelPitch(v.pitch));
@@ -210,8 +212,9 @@ async function siapkanLalu(fn) {
   const k = M.keadaan();
   if (k.id === v.sel.id && k.status === 'memuat') { A.antrikan(v.sel.id, fn); return; }
   if (!v.terpasang) {
+    A.antrikan(v.sel.id, fn);
     await A.mainkanLagu(v.sel.id, { putar: false });
-    if (M.keadaan().id !== v.sel.id) return;
+    return;
   }
   if (!M.keadaan().durasi) return;
   fn();
@@ -220,6 +223,7 @@ async function siapkanLalu(fn) {
 async function putarSel() {
   const v = tampilan();
   if (!v.sel) { toast(tr('Belum ada lagu')); return; }
+  if (typeof M.hangatkanAudio === 'function') M.hangatkanAudio();
   if (!v.terpasang) { await A.mainkanLagu(v.sel.id); return; }
   await A.togglePutarUtama();
 }
@@ -259,60 +263,13 @@ function aturTickTidur() {
   if (typeof tidurTickTimer.unref === 'function') tidurTickTimer.unref();
 }
 
-/* C2: Gestur swipe kiri/kanan pada sampul album untuk ganti lagu cepat. */
-function resetSwipeSampul() {
-  if (!swipeSampul) return;
-  swipeSampul.el.classList.remove('mus-sampul-seret');
-  swipeSampul.el.style.transform = '';
-  swipeSampul = null;
-}
-
-function onSampulDown(e) {
-  if (cur !== 'musik') return;
-  if (typeof e.button === 'number' && e.button !== 0) return;
-  const art = e.target.closest?.('.mus-sampul-besar:not(.mus-sampul-kosong)');
-  if (!art) return;
-  swipeSampul = { id: e.pointerId, el: art, x0: Number(e.clientX) || 0, y0: Number(e.clientY) || 0, dx: 0, dy: 0, gerak: false };
-}
-
-function onSampulMove(e) {
-  if (!swipeSampul) return;
-  if (swipeSampul.id !== undefined && e.pointerId !== undefined && e.pointerId !== swipeSampul.id) return;
-  const dx = (Number(e.clientX) || 0) - swipeSampul.x0;
-  const dy = (Number(e.clientY) || 0) - swipeSampul.y0;
-  swipeSampul.dx = dx;
-  swipeSampul.dy = dy;
-  if (!swipeSampul.gerak) {
-    if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { resetSwipeSampul(); return; }
-    if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
-      swipeSampul.gerak = true;
-      swipeSampul.el.classList.add('mus-sampul-seret');
-    }
-  }
-  if (!swipeSampul.gerak) return;
-  const geser = Math.max(-76, Math.min(76, Math.round(dx * 0.65)));
-  swipeSampul.el.style.transform = `translateX(${geser}px)`;
-}
-
-function onSampulUp(e) {
-  if (!swipeSampul) return;
-  if (swipeSampul.id !== undefined && e.pointerId !== undefined && e.pointerId !== swipeSampul.id) return;
-  const { dx, dy, gerak } = swipeSampul;
-  resetSwipeSampul();
-  if (gerak && Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy)) {
-    A.gantiLagu(dx < 0 ? 1 : -1);
-  }
-}
-
 export function pasangLayar() {
   document.addEventListener('click', onClick);
   document.addEventListener('change', onChange);
   document.addEventListener('input', onInput);
   pasangInteraksiGel({ ambilTampilan: tampilan, seekDenganMuat, setTeks: set });
-  document.addEventListener('pointerdown', onSampulDown);
-  document.addEventListener('pointermove', onSampulMove);
-  document.addEventListener('pointerup', onSampulUp);
-  document.addEventListener('pointercancel', resetSwipeSampul);
+  pasangPelindungSlider({ ambilTampilan: tampilan, aktif: () => cur === 'musik', setTeks: set });
+  pasangSwipeSampul(() => cur === 'musik');
   document.addEventListener('keydown', onKey);
   T.dengarTidur(() => {
     if (cur === 'musik') { render(); aturTickTidur(); }
@@ -431,7 +388,7 @@ function onClick(e) {
     }
     case 'catat-momen': {
       const v = tampilan(); if (!v.sel) return;
-      import('./momen-catatan.js?v=20261214015608')
+      import('./momen-catatan.js?v=20261214025909')
         .then(mod => mod.catatMomenLagu(v.sel, v.posisi))
         .catch(() => toast(tr('Gagal mencatat momen lagu')));
       return;
@@ -478,6 +435,20 @@ function onClick(e) {
     case 'tempo-preset': siapkanLalu(() => M.setTempo(Number(b.dataset.nilai))); return;
     case 'tempo-reset': siapkanLalu(() => M.setTempo(L.TEMPO_RESET)); return;
     case 'pitch-reset': aturNada(0); return;
+    case 'reset-tempo-nada': {
+      const v = tampilan();
+      if (!v.sel) return;
+      if (v.terpasang) {
+        M.setTempo(L.TEMPO_RESET);
+        M.setPitch(0);
+      } else {
+        const a = S.aturLagu(v.sel.id);
+        S.simpanAtur(v.sel.id, { ...a, tempo: L.TEMPO_RESET, pitch: 0 });
+        render();
+      }
+      toast(tr('Tempo & Nada dikembalikan normal'));
+      return;
+    }
     case 'pitch-step': aturNada(L.klampPitch(tampilan().pitch + Number(b.dataset.nilai))); return;
     case 'loop-a': siapkanLalu(() => M.tandai('a')); return;
     case 'loop-b': siapkanLalu(() => M.tandai('b')); return;
@@ -565,6 +536,7 @@ function onChange(e) {
 function onInput(e) {
   const t = e.target;
   if (!t || !t.matches || !t.matches('[data-mus-range]')) return;
+  if (rangeSedangDibatalkan(t)) return;
   const nilai = Number(t.value);
   if (t.dataset.musRange === 'tempo') {
     t.style.setProperty('--p', pRange(50, 200, nilai));

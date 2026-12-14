@@ -4692,4 +4692,6 @@ export const JA = {
   "Dokumen & Invoice": "書類・請求書フォーマット",
   "Folder per Ekstensi": "拡張子別フォルダ",
   "Web & SEO Slugify": "Web / SEO スラッグ化",
+  "Kembalikan Tempo & Nada normal": "テンポとピッチを標準に戻す",
+  "Tempo & Nada dikembalikan normal": "テンポとピッチを標準に戻しました",
 };

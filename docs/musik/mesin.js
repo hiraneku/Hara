@@ -9,15 +9,15 @@
 
    Modul ini tidak menyentuh penyimpanan. Perubahan diumumkan lewat dengar(). */
 
-import { PitchShifter } from '../vendor/soundtouch/soundtouch.js?v=20261214015608';
-import { buatRantaiEfek } from './efek-dsp.js?v=20261214015608';
+import { PitchShifter } from '../vendor/soundtouch/soundtouch.js?v=20261214025909';
+import { buatRantaiEfek } from './efek-dsp.js?v=20261214025909';
 import {
   klampTempo, klampPitch, klampPosisi, loopBerikutnya, tandaiLoop, geserLoop,
   sahkanLoop, puncakGelombang, LOOP_KOSONG, LOMPAT_DETIK,
   EQ_FREKUENSI, EQ_AWAL, normalisasiEq, gainNormalisasi, kurvaCrossfade,
   SPEED_TRAINER_AWAL, normalisasiSpeedTrainer, langkahSpeedTrainer,
   harusPakaiStreaming,
-} from './logika.js?v=20261214015608';
+} from './logika.js?v=20261214025909';
 
 const pendengar = new Set();
 /* Umumkan perubahan dari luar mesin (mis. sampul baru tersedia). */
@@ -43,6 +43,7 @@ let sumberStream = null;
 let idAktif = null;
 let judulAktif = '';
 let status = 'kosong';           /* kosong | memuat | jeda | putar | selesai */
+let sedangAkanPutar = false;     /* true saat muatLagu akan langsung diikuti putar() */
 let durasi = 0;
 let tempo = 1;
 let pitch = 0;
@@ -76,6 +77,7 @@ export function keadaan() {
     levelNormalisasiDb: deckAktif ? 20 * Math.log10(Math.max(0.001, deckAktif.levelNormal || 1)) : 0,
     limiterDb: kompres ? Math.min(0, Number(kompres.reduction) || 0) : 0,
     modeStreaming: modePutar === 'stream',
+    akanPutar: sedangAkanPutar,
     tempo,
     pitch,
     loop: { ...loop },
@@ -166,7 +168,7 @@ function bangunKeluaran(c) {
   eqNodes[eqNodes.length - 1].connect(efekMasuk);
   efekKeluar.connect(kompres);
   efekRantai = buatRantaiEfek(c, efekMasuk, efekKeluar);
-  if (efekKeadaan) efekRantai.atur(efekKeadaan);
+  efekRantai.atur(efekKeadaan || {});
   terapkanEq();
   volumeGain = c.createGain();
   balancePanner = typeof c.createStereoPanner === 'function' ? c.createStereoPanner() : null;
@@ -180,9 +182,16 @@ function bangunKeluaran(c) {
     volumeGain.connect(duckGain);
   }
   terapkanKeluaranAudio();
-  /* Lewat MediaStream ke elemen <audio> supaya dianggap pemutaran media (layar kunci).
-     Bila tidak didukung, keluar langsung ke speaker seperti sebelumnya. */
-  if (c.createMediaStreamDestination && typeof Audio !== 'undefined') {
+  /* Di Android native (Capacitor), MusicControlsPlugin + MusicPlaybackService sudah
+     mengelola MediaSession, ForegroundService, & AudioFocus secara native.
+     Mengalirkan Web Audio lewat MediaStreamDestination -> <audio> di Android WebView
+     justru membuat Chromium WebView meminta AudioFocus kedua yang mencabut AudioFocus
+     MusicControlsPlugin (menyebabkan lagu langsung ter-pause sendiri setelah Play!)
+     sekaligus memicu resampling WebRTC / drift sample rate (pitch berubah).
+     Jadi di Android native keluarkan audio langsung ke speaker (c.destination). */
+  langsungDipasang = false;
+  elemenSistem = null;
+  if (!androidPunyaMediaSessionNative() && c.createMediaStreamDestination && typeof Audio !== 'undefined') {
     const tujuan = c.createMediaStreamDestination();
     duckGain.connect(tujuan);
     elemenSistem = new Audio();
@@ -282,19 +291,46 @@ function hentikanElemenSistem() {
   if (elemenSistem) { try { elemenSistem.pause(); } catch (e) { /* abaikan */ } }
 }
 
-function pastikanCtx() {
-  if (!ctx) {
-    const AC = self.AudioContext || self.webkitAudioContext;
-    try {
-      /* Mode 'playback' memberi buffer hardware audio lebih lega di Android/HP
-         sehingga lagu tetap mulus dan tidak glitch/berulang saat UI sibuk. */
-      ctx = new AC({ latencyHint: 'playback' });
-    } catch {
-      ctx = new AC();
-    }
-    bangunKeluaran(ctx);
+function buatKonteksBaru() {
+  const AC = self.AudioContext || self.webkitAudioContext;
+  if (!AC) return null;
+  if (efekRantai) { try { efekRantai.lepas(); } catch {} efekRantai = null; }
+  analyser = null;
+  elemenSistem = null;
+  langsungDipasang = false;
+  let c;
+  try {
+    /* Mode 'playback' memberi buffer hardware audio lebih lega di Android/HP
+       sehingga lagu tetap mulus dan tidak glitch/berulang saat UI sibuk. */
+    c = new AC({ latencyHint: 'playback' });
+  } catch {
+    c = new AC();
   }
-  if (ctx.state === 'suspended') return ctx.resume().then(() => ctx);
+  ctx = c;
+  bangunKeluaran(c);
+  return c;
+}
+
+/* Bangunkan / buat AudioContext secara SINKRON di dalam event klik/sentuhan user,
+   sebelum operasi async (ambil berkas/fetch content://) membuat user gesture hangus. */
+export function hangatkanAudio() {
+  if (!didukung()) return false;
+  try {
+    if (!ctx || ctx.state === 'closed') buatKonteksBaru();
+    if (ctx && ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+      ctx.resume().catch(() => {});
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function pastikanCtx() {
+  if (!ctx || ctx.state === 'closed') {
+    buatKonteksBaru();
+  }
+  if (ctx && ctx.state === 'suspended') return ctx.resume().then(() => ctx);
   return Promise.resolve(ctx);
 }
 
@@ -386,13 +422,15 @@ function buatPemutarHibrida(c, buf, onEnd) {
     if (nativeSrc && bermain) {
       return Math.min(buf.duration, Math.max(0, nativeOffset + Math.max(0, c.currentTime - nativeMulaiCtx)));
     }
-    if (st) return Math.min(buf.duration, Math.max(0, Number(st.timePlayed) || 0));
+    if (bermain && !nativeSrc && st) {
+      return Math.min(buf.duration, Math.max(0, Number(st.timePlayed) || 0));
+    }
     return Math.min(buf.duration, Math.max(0, posDetik));
   };
 
-  const hentikanNative = () => {
+  const hentikanNative = (simpanPosisi = true) => {
     if (!nativeSrc) return;
-    posDetik = posisiSekarang();
+    if (simpanPosisi) posDetik = posisiSekarang();
     const s = nativeSrc;
     nativeSrc = null;
     try { s.onended = null; } catch {}
@@ -400,27 +438,44 @@ function buatPemutarHibrida(c, buf, onEnd) {
     try { s.disconnect(); } catch {}
   };
 
-  const hentikanSt = () => {
+  const hentikanSt = (simpanPosisi = true) => {
     if (!st) return;
-    posDetik = Math.min(buf.duration, Math.max(0, Number(st.timePlayed) || posDetik));
+    if (simpanPosisi && bermain && !nativeSrc) {
+      posDetik = Math.min(buf.duration, Math.max(0, Number(st.timePlayed) || posDetik));
+    }
     try { st.disconnect(); } catch {}
+    try { st._soundtouch?.clear?.(); } catch {}
   };
+
+  /* Kompensasi sample rate: SoundTouch WebAudioBufferSource membaca sampel mentah
+     buffer (buf.sampleRate) ke ScriptProcessorNode milik context (c.sampleRate).
+     Bila keduanya berbeda (mis. 44.1 kHz vs 48 kHz Android / Bluetooth), tanpa
+     kompensasi `st.rate = bufSr / ctxSr` dan penyelarasan `stretch.setParameters`,
+     audio akan terdengar high-pitch atau low-pitch dan durasi meleset! */
+  const bufSr = Number(buf.sampleRate) > 0 ? Number(buf.sampleRate) : (Number(c.sampleRate) || 44100);
+  const ctxSr = Number(c.sampleRate) > 0 ? Number(c.sampleRate) : bufSr;
+  const srRatio = bufSr / ctxSr;
 
   const pastikanSt = () => {
     if (!st) {
       st = new PitchShifter(c, buf, SOUNDTOUCH_BUFFER, () => { if (bermain && !nativeSrc) onEnd(); });
+      st.sampleRate = bufSr;
+      try { st._soundtouch?.stretch?.setParameters?.(bufSr, 0, 0, 0); } catch {}
       if (playHandler) st.on('play', playHandler);
     }
+    st.rate = srRatio;
     st.tempo = curTempo;
     st.pitchSemitones = curPitch;
     return st;
   };
 
-  const mulaiNative = dest => {
-    hentikanSt();
-    hentikanNative();
+  const mulaiNative = (dest, { dariSeek = false } = {}) => {
+    hentikanSt(!dariSeek);
+    hentikanNative(!dariSeek);
     const s = c.createBufferSource();
     s.buffer = buf;
+    if (s.playbackRate) s.playbackRate.value = 1;
+    if (s.detune) s.detune.value = 0;
     s.connect(dest);
     nativeOffset = Math.min(Math.max(0, posDetik), Math.max(0, buf.duration - 0.01));
     nativeMulaiCtx = c.currentTime;
@@ -477,7 +532,7 @@ function buatPemutarHibrida(c, buf, onEnd) {
       const p = Math.max(0, Math.min(1, Number(pct) || 0));
       posDetik = p * buf.duration;
       if (st) st.percentagePlayed = p;
-      if (bermain && targetNode && nativeSrc) mulaiNative(targetNode);
+      if (bermain && targetNode && nativeSrc) mulaiNative(targetNode, { dariSeek: true });
     },
     get tempo() { return curTempo; },
     set tempo(v) {
@@ -651,6 +706,20 @@ function selesaiAlami() {
   aturPosisiSistem();
 }
 
+function terapkanRateStream(el, t) {
+  if (!el) return;
+  try {
+    if ('defaultPlaybackRate' in el) el.defaultPlaybackRate = 1;
+    if ('preservesPitch' in el) el.preservesPitch = true;
+    if ('webkitPreservesPitch' in el) el.webkitPreservesPitch = true;
+    if ('mozPreservesPitch' in el) el.mozPreservesPitch = true;
+    el.playbackRate = t;
+    if ('preservesPitch' in el) el.preservesPitch = true;
+    if ('webkitPreservesPitch' in el) el.webkitPreservesPitch = true;
+    if ('mozPreservesPitch' in el) el.mozPreservesPitch = true;
+  } catch {}
+}
+
 function muatElemenStream(berkas, durasiHint = 0) {
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(berkas);
@@ -658,9 +727,11 @@ function muatElemenStream(berkas, durasiHint = 0) {
     a.preload = 'metadata';
     a.setAttribute?.('playsinline', '');
     let selesai = false;
+    const timeoutId = setTimeout(() => tutup(false, new Error('waktu muat stream habis')), 15000);
     const tutup = (ok, err) => {
       if (selesai) return;
       selesai = true;
+      clearTimeout(timeoutId);
       a.onloadedmetadata = null;
       a.onerror = null;
       if (!ok) {
@@ -686,6 +757,8 @@ export async function muatLagu(id, berkas, atur, judul, opsi = {}) {
   lepasShifter();
   idAktif = id;
   judulAktif = judul || '';
+  sedangAkanPutar = !!opsi.akanPutar;
+  speedTrainer = { ...speedTrainer, putaran: 0 };
   status = 'memuat';
   kirim('status');
 
@@ -710,10 +783,7 @@ export async function muatLagu(id, berkas, atur, judul, opsi = {}) {
       tempo = klampTempo(atur?.tempo);
       pitch = 0; /* jalur hemat RAM menjaga nada asli tanpa SoundTouch PCM */
       loop = sahkanLoop(atur?.loop, durasi);
-      elemenStream.playbackRate = tempo;
-      if ('preservesPitch' in elemenStream) elemenStream.preservesPitch = true;
-      if ('webkitPreservesPitch' in elemenStream) elemenStream.webkitPreservesPitch = true;
-      if ('mozPreservesPitch' in elemenStream) elemenStream.mozPreservesPitch = true;
+      terapkanRateStream(elemenStream, tempo);
       if (didukung()) {
         try {
           const c = await pastikanCtx();
@@ -747,7 +817,7 @@ export async function muatLagu(id, berkas, atur, judul, opsi = {}) {
       lepasStream();
       /* Fallback bersih ke full-decode bila berkas masih sanggup didecode oleh Web Audio. */
       if (opsi.streaming === true || !didukung()) {
-        idAktif = null; judulAktif = ''; status = 'kosong';
+        idAktif = null; judulAktif = ''; sedangAkanPutar = false; status = 'kosong';
         kirim('status');
         throw errStream;
       }
@@ -761,7 +831,7 @@ export async function muatLagu(id, berkas, atur, judul, opsi = {}) {
     buf = await c.decodeAudioData(data);
   } catch (e) {
     if (giliran === token) {                /* gagal decode: jangan tinggal di 'memuat' */
-      idAktif = null; judulAktif = ''; status = 'kosong';
+      idAktif = null; judulAktif = ''; sedangAkanPutar = false; status = 'kosong';
       kirim('status');
     }
     throw e;
@@ -792,34 +862,51 @@ export async function muatLagu(id, berkas, atur, judul, opsi = {}) {
 }
 
 export async function putar() {
+  const giliran = token;
   if (modePutar === 'stream') {
-    if (!elemenStream) return false;
-    if (status === 'putar') return true;
-    if (status === 'selesai') elemenStream.currentTime = 0;
+    const el = elemenStream;
+    if (!el) { sedangAkanPutar = false; return false; }
+    if (status === 'putar') { sedangAkanPutar = false; return true; }
+    if (status === 'selesai') el.currentTime = 0;
+    terapkanRateStream(el, tempo);
     if (ctx && ctx.state === 'suspended') { try { await ctx.resume(); } catch {} }
-    if (!elemenStream) return false;
+    if (giliran !== token || elemenStream !== el) return false;
     tokenPudar++;
     tidurPudar = null;
     if (pudarAktif && ctx) {
       pudarAktif.gain.cancelScheduledValues(ctx.currentTime);
       pudarAktif.gain.setValueAtTime(1, ctx.currentTime);
     }
-    try { await elemenStream.play(); } catch { return false; }
+    try { await el.play(); } catch {
+      if (giliran === token) { sedangAkanPutar = false; kirim('status'); }
+      return false;
+    }
+    if (giliran !== token || elemenStream !== el) {
+      try { el.pause(); } catch {}
+      return false;
+    }
+    sedangAkanPutar = false;
     status = 'putar';
     mulaiTimer();
     kirim('status');
     aturMediaSession();
     return true;
   }
-  if (!shifter) return false;
+  const sh = shifter;
+  if (!sh) { sedangAkanPutar = false; return false; }
   const c = await pastikanCtx();
   /* Selama menunggu konteks, lagu bisa sudah diganti atau dilepas. */
-  if (!shifter) return false;
-  if (status === 'putar') return true;
+  if (giliran !== token || shifter !== sh || !shifter) return false;
+  if (status === 'putar') { sedangAkanPutar = false; return true; }
   if (status === 'selesai') shifter.percentagePlayed = 0;
   /* Konteks bisa tertidur saat aplikasi di latar; bangunkan lagi. */
-  if (c.state === 'suspended') await c.resume();
-  if (!shifter) return false;              /* bisa lepas saat menunggu resume */
+  if (c.state === 'suspended') {
+    try { await c.resume(); } catch {
+      if (giliran === token) { sedangAkanPutar = false; kirim('status'); }
+      return false;
+    }
+  }
+  if (giliran !== token || shifter !== sh || !shifter) return false;  /* bisa lepas saat menunggu resume */
   tokenPudar++;                            /* batalkan pemudaran sleep timer yang tertunda */
   tidurPudar = null;
   if (pudarAktif) {
@@ -828,6 +915,7 @@ export async function putar() {
   }
   shifter.connect(pudarAktif);
   mulaiElemenSistem();
+  sedangAkanPutar = false;
   status = 'putar';
   mulaiTimer();
   kirim('status');
@@ -836,6 +924,7 @@ export async function putar() {
 }
 
 export function jeda() {
+  sedangAkanPutar = false;
   if (status !== 'putar') return;
   if (modePutar === 'stream') {
     if (!elemenStream) return;
@@ -891,7 +980,7 @@ export function lompat(selisih) {
 export function setTempo(t) {
   tempo = klampTempo(t);
   if (modePutar === 'stream' && elemenStream) {
-    elemenStream.playbackRate = tempo;
+    terapkanRateStream(elemenStream, tempo);
   } else if (shifter) {
     shifter.tempo = tempo;
   }
@@ -1040,14 +1129,23 @@ function bacaDurasiMedia(berkas) {
     const url = URL.createObjectURL(berkas);
     const a = new Audio();
     a.preload = 'metadata';
-    const bersih = () => { a.removeAttribute('src'); a.load(); URL.revokeObjectURL(url); };
+    let selesai = false;
+    const timeoutId = setTimeout(() => {
+      if (selesai) return;
+      selesai = true;
+      bersih();
+      rej(new Error('waktu baca durasi habis'));
+    }, 15000);
+    const bersih = () => { clearTimeout(timeoutId); a.onloadedmetadata = null; a.onerror = null; a.removeAttribute('src'); a.load(); URL.revokeObjectURL(url); };
     a.onloadedmetadata = () => {
+      if (selesai) return;
+      selesai = true;
       const d = a.duration;
       bersih();
       if (Number.isFinite(d) && d > 0) res(d);
       else rej(new Error('durasi tidak terbaca'));
     };
-    a.onerror = () => { bersih(); rej(new Error('format tidak didukung')); };
+    a.onerror = () => { if (selesai) return; selesai = true; bersih(); rej(new Error('format tidak didukung')); };
     a.src = url;
   });
 }
@@ -1065,10 +1163,13 @@ export function puncakAktif(jumlah = 240) {
 /* Lepas lagu aktif (mis. setelah dihapus dari pustaka). */
 export function lepas() {
   token++;
+  sedangAkanPutar = false;
   lepasShifter();
   idAktif = null;
   judulAktif = '';
   durasi = 0;
+  tempo = 1;
+  pitch = 0;
   loop = { ...LOOP_KOSONG };
   status = 'kosong';
   kirim('status');

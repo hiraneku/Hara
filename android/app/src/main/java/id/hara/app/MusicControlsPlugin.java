@@ -38,6 +38,7 @@ public final class MusicControlsPlugin extends Plugin {
     private AudioManager audioManager;
     private AudioFocusRequest audioFocusRequest;
     private volatile boolean keepFocusDuringTransient = false;
+    private volatile boolean hasAudioFocus = false;
 
     private final AudioManager.OnAudioFocusChangeListener focusListener = change -> {
         String state = change == AudioManager.AUDIOFOCUS_GAIN ? "gain"
@@ -45,6 +46,8 @@ public final class MusicControlsPlugin extends Plugin {
             : change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ? "transient"
             : change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK ? "duck" : "unknown";
         keepFocusDuringTransient = "transient".equals(state) || "duck".equals(state);
+        if ("gain".equals(state)) hasAudioFocus = true;
+        else if ("loss".equals(state) || "transient".equals(state)) hasAudioFocus = false;
         notifyListeners("audioFocus", new JSObject().put("state", state));
     };
 
@@ -76,13 +79,18 @@ public final class MusicControlsPlugin extends Plugin {
                     .setWillPauseWhenDucked(false)
                     .build();
             }
-            return audioManager.requestAudioFocus(audioFocusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+            boolean granted = audioManager.requestAudioFocus(audioFocusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+            if (granted) hasAudioFocus = true;
+            return granted;
         }
-        return audioManager.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
+        boolean granted = audioManager.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
             == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+        if (granted) hasAudioFocus = true;
+        return granted;
     }
 
     private void abandonFocusInternal() {
+        hasAudioFocus = false;
         if (audioManager == null) return;
         if (Build.VERSION.SDK_INT >= 26 && audioFocusRequest != null) audioManager.abandonAudioFocusRequest(audioFocusRequest);
         else audioManager.abandonAudioFocus(focusListener);
@@ -199,6 +207,7 @@ public final class MusicControlsPlugin extends Plugin {
             long durationMs = Math.max(0, data.optLong("durationMs", 0L));
             long positionMs = Math.max(0, data.optLong("positionMs", 0L));
             float playbackRate = (float) Math.max(0.1, Math.min(4.0, data.optDouble("playbackRate", 1.0)));
+            boolean usesMediaElement = data.optBoolean("usesMediaElement", false);
 
             boolean artworkChanged = false;
             if (data.has("artwork")) {
@@ -237,6 +246,7 @@ public final class MusicControlsPlugin extends Plugin {
             MusicPlaybackService.setMediaContext(media.getSessionToken(), lastArtworkBitmap);
 
             if ("playing".equals(state)) {
+                keepFocusDuringTransient = false;
                 listenForNoisyAudio();
                 if (!playbackServiceRunning || !servicePlaying || artworkChanged
                     || !title.equals(serviceTitle) || !artist.equals(serviceArtist)) {
@@ -246,7 +256,19 @@ public final class MusicControlsPlugin extends Plugin {
                     serviceTitle = title;
                     serviceArtist = artist;
                 }
-                if (!requestFocusInternal()) notifyListeners("audioFocus", new JSObject().put("state", "denied"));
+                /* Mode streaming (<audio> WebView) mengelola audio focus lewat Chromium WebView;
+                   jangan meminta focus ganda dari MusicControlsPlugin karena bentrok dengan WebView
+                   dan memicu AUDIOFOCUS_LOSS yang otomatis mem-pause lagu. */
+                if (usesMediaElement) {
+                    if (hasAudioFocus) abandonFocusInternal();
+                } else if (!hasAudioFocus) {
+                    if (!requestFocusInternal()) notifyListeners("audioFocus", new JSObject().put("state", "denied"));
+                }
+            } else if ("buffering".equals(state)) {
+                /* Transisi muat/ganti lagu: pertahankan AudioFocus & ForegroundService agar
+                   tidak jatuh-bangun dan tidak memutus pemutaran yang segera dimulai. */
+                serviceTitle = title;
+                serviceArtist = artist;
             } else {
                 if (!keepFocusDuringTransient) {
                     abandonFocusInternal();

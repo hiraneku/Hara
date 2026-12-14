@@ -2,17 +2,17 @@
    pengaturan, dan kontrol sistem (layar kunci). Menjaga urutan: simpan posisi
    lagu lama sebelum berpindah, lalu muat lagu baru. */
 
-import { toast } from '../core/toast.js?v=20261214015608';
-import { t as tr } from '../core/i18n.js?v=20261214015608';
-import * as M from './mesin.js?v=20261214015608';
-import * as S from './simpan.js?v=20261214015608';
-import { namaDariBerkas, kemungkinanAudio } from './logika.js?v=20261214015608';
-import { ambilSampul, pembacaBlob } from './sampul.js?v=20261214015608';
-import * as D from './daftar.js?v=20261214015608';
-import * as T from './tidur.js?v=20261214015608';
-import { ambilSet, ubahSet } from './set.js?v=20261214015608';
-import { pindaiAudioPerangkat, pustakaPerangkatTersedia, statusPustakaPerangkat } from './perangkat.js?v=20261214015608';
-import { pilihBerikut, urutkanAcak } from './mode.js?v=20261214015608';
+import { toast } from '../core/toast.js?v=20261214025909';
+import { t as tr } from '../core/i18n.js?v=20261214025909';
+import * as M from './mesin.js?v=20261214025909';
+import * as S from './simpan.js?v=20261214025909';
+import { namaDariBerkas, kemungkinanAudio } from './logika.js?v=20261214025909';
+import { ambilSampul, pembacaBlob } from './sampul.js?v=20261214025909';
+import * as D from './daftar.js?v=20261214025909';
+import * as T from './tidur.js?v=20261214025909';
+import { ambilSet, ubahSet } from './set.js?v=20261214025909';
+import { pindaiAudioPerangkat, pustakaPerangkatTersedia, statusPustakaPerangkat } from './perangkat.js?v=20261214025909';
+import { pilihBerikut, urutkanAcak } from './mode.js?v=20261214025909';
 
 let pindaiPerangkatAktif = null;
 export const bisaPindaiPustakaPerangkat = () => pustakaPerangkatTersedia();
@@ -226,9 +226,21 @@ export async function ekstrakSampul(berkas, id) {
   return ada;
 }
 
+let tokenAmbil = 0;
+let sedangAmbil = null;   /* { token, id, putar } saat menunggu ambilBerkas async */
+
 export async function mainkanLagu(id, { putar = true } = {}) {
   const x = S.laguById(id);
   if (!x) return;
+  /* Bangunkan AudioContext secara SINKRON saat klik user, sebelum await ambilBerkas()
+     menghanguskan user gesture activation (penyebab utama harus klik Play 2x!). */
+  if (putar && typeof M.hangatkanAudio === 'function') M.hangatkanAudio();
+  /* Bila berkas lagu yang sama sedang diambil secara async, hindari double-load;
+     cukup pastikan flag putar naik jika pemanggil ingin langsung memutarnya. */
+  if (sedangAmbil && sedangAmbil.id === id) {
+    if (putar) sedangAmbil.putar = true;
+    return;
+  }
   const k = M.keadaan();
   if (k.id === id && k.status === 'memuat') {
     if (putar) antrikan(id, () => M.putar());
@@ -240,29 +252,57 @@ export async function mainkanLagu(id, { putar = true } = {}) {
   }
   rencana = null;
   simpanPosisiSekarang();
+  const tok = ++tokenAmbil;
+  sedangAmbil = { token: tok, id, putar: !!putar };
   try {
     const berkas = await S.ambilBerkas(id);
+    if (tok !== tokenAmbil) return;   /* pengguna sudah pindah lagu saat ambilBerkas */
     if (!berkas) { toast(tr('Berkas lagu tidak ditemukan')); return; }
+    const harusPutar = !!(sedangAmbil && sedangAmbil.token === tok ? sedangAmbil.putar : putar);
     const ok = await M.muatLagu(id, berkas, S.aturLagu(id), x.nama, {
       durasi: x.durasi,
       hematRam: ambilSet().hematRam,
+      akanPutar: harusPutar,
     });
-    if (!ok) return;                  /* sudah diganti lagu lain */
+    if (!ok || tok !== tokenAmbil) return;                  /* sudah diganti lagu lain */
     S.tandaiTerakhir(id);
-    if (putar) await M.putar();
+    const putarAkhir = !!(sedangAmbil && sedangAmbil.token === tok ? sedangAmbil.putar : harusPutar);
+    if (putarAkhir) await M.putar();
     if (!x.sampulDiperiksa) {
       ekstrakSampul(berkas, id).then(ada => { if (ada) M.beritahu('sampul'); });
     }
   } catch (e) {
-    M.lepas();
-    toast(tr('Lagu ini tidak bisa diputar'));
+    if (tok === tokenAmbil) {
+      M.lepas();
+      toast(tr('Lagu ini tidak bisa diputar'));
+    }
+  } finally {
+    if (sedangAmbil && sedangAmbil.token === tok) sedangAmbil = null;
   }
+}
+
+/* Dipakai oleh tombol Play dari notifikasi/headset/audioFocus gain: lanjutkan bila
+   terjeda/kosong, tanpa pernah mem-pause bila lagu sudah sedang berputar. */
+export async function lanjutkanAtauMulai() {
+  const k = M.keadaan();
+  if (k.status === 'putar') return true;
+  if (typeof M.hangatkanAudio === 'function') M.hangatkanAudio();
+  if (sedangAmbil) { sedangAmbil.putar = true; return true; }
+  if (k.status === 'memuat') { antrikan(k.id, () => M.putar()); return true; }
+  if (k.status === 'kosong') {
+    const id = S.terakhirId() || S.daftarLagu()[0]?.id;
+    if (id) { await mainkanLagu(id, { putar: true }); return true; }
+    return false;
+  }
+  return await M.putar();
 }
 
 /* Tombol putar utama: lanjut lagu yang ada, atau mulai lagu terakhir. */
 export async function togglePutarUtama() {
   const k = M.keadaan();
   if (k.status === 'putar') { M.jeda(); return; }
+  if (typeof M.hangatkanAudio === 'function') M.hangatkanAudio();
+  if (sedangAmbil) { sedangAmbil.putar = true; return; }
   if (k.status === 'memuat') { antrikan(k.id, () => M.putar()); return; }
   if (k.status === 'kosong') {
     const id = S.terakhirId() || S.daftarLagu()[0]?.id;

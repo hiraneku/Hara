@@ -7,23 +7,23 @@
  * - Kartu aturan Collapsible Accordion + Drag-to-Reorder + Lencana Dampak + Toolbar Alat Cerdas
  */
 
-import { esc } from '../core/dom.js?v=20261214015608';
-import { t as tr } from '../core/i18n.js?v=20261214015608';
+import { esc } from '../core/dom.js?v=20261214025909';
+import { t as tr } from '../core/i18n.js?v=20261214025909';
 import {
   RULE_TYPES,
   RULE_METADATA,
   FILE_STATUS,
   formatFileSize,
-} from './model.js?v=20261214015608';
+} from './model.js?v=20261214025909';
 import {
   renderDiffHtml,
   kategoriBerkas,
   ringkasAturan,
-} from './diff-nama.js?v=20261214015608';
+} from './diff-nama.js?v=20261214025909';
 import {
   PRESET_SUBFOLDER,
   bangunPohonFolder,
-} from './organisasi.js?v=20261214015608';
+} from './organisasi.js?v=20261214025909';
 
 const ICO = {
   grip: '<circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/>',

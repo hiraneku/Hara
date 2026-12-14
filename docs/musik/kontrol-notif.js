@@ -55,7 +55,9 @@ export function pasangKontrolNotifikasi(callbacks = {}) {
       registrasi?.catch?.(() => { pendengarTerpasang = false; });
       const fokus = p.addListener('audioFocus', event => {
         const keadaan = event?.state;
+        const aktifMain = typeof aksi.sedangPutar === 'function' ? !!aksi.sedangPutar() : true;
         if (keadaan === 'duck') {
+          if (!aktifMain) return;
           if (typeof aksi.duck === 'function') {
             sedangDuck = true;
             try { aksi.duck(true); } catch {}
@@ -64,8 +66,10 @@ export function pasangKontrolNotifikasi(callbacks = {}) {
             try { const hasil = aksi.pause?.(); hasil?.catch?.(() => {}); } catch {}
           }
         } else if (keadaan === 'transient') {
-          terjedaFokus = true;
-          try { const hasil = aksi.pause?.(); hasil?.catch?.(() => {}); } catch {}
+          if (aktifMain) {
+            terjedaFokus = true;
+            try { const hasil = aksi.pause?.(); hasil?.catch?.(() => {}); } catch {}
+          }
         } else if (keadaan === 'gain') {
           if (sedangDuck) {
             sedangDuck = false;
@@ -81,7 +85,9 @@ export function pasangKontrolNotifikasi(callbacks = {}) {
             sedangDuck = false;
             try { aksi.duck?.(false); } catch {}
           }
-          try { const hasil = aksi.pause?.(); hasil?.catch?.(() => {}); } catch {}
+          if (aktifMain) {
+            try { const hasil = aksi.pause?.(); hasil?.catch?.(() => {}); } catch {}
+          }
         }
       });
       fokus?.catch?.(() => {});
@@ -99,6 +105,11 @@ export function sinkronkanKontrolNotifikasi(lagu, keadaan, opsi = {}) {
     lastArtworkKey = '';
     return panggil('clear');
   }
+  const state = keadaan.status === 'putar'
+    ? 'playing'
+    : (keadaan.status === 'memuat' || (keadaan.status === 'jeda' && keadaan.akanPutar))
+      ? 'buffering'
+      : 'paused';
   const payload = {
     title: lagu.nama || keadaan.judul || 'Musik',
     artist: lagu.artis || 'Hara',
@@ -106,7 +117,8 @@ export function sinkronkanKontrolNotifikasi(lagu, keadaan, opsi = {}) {
     durationMs: Math.round(Math.max(0, Number(keadaan.durasi || lagu.durasi) || 0) * 1000),
     positionMs: Math.round(Math.max(0, Number(keadaan.posisi) || 0) * 1000),
     playbackRate: Number(keadaan.tempo) || 1,
-    state: keadaan.status === 'putar' ? 'playing' : keadaan.status === 'memuat' ? 'buffering' : 'paused',
+    usesMediaElement: !!keadaan.modeStreaming,
+    state,
   };
   if (typeof opsi.artwork === 'string') {
     const key = `${lagu.id}:${opsi.artwork.length}`;
