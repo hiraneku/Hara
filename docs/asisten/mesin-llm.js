@@ -6,8 +6,8 @@
    - Klien Universal OpenAI-Compatible API (xAI Grok, Cerebras, NaraRouter, OpenRouter, Groq, OpenAI,
      Google Gemini, DeepSeek, Ollama, LM Studio, & endpoint OpenAI-compatible kustom apa pun). */
 
-import { t as tr } from '../core/i18n.js?v=20261214220854';
-import { aturBatasKonteks, PRESET_KONTEKS } from './konteks.js?v=20261214220854';
+import { t as tr } from '../core/i18n.js?v=20261214223922';
+import { aturBatasKonteks, PRESET_KONTEKS } from './konteks.js?v=20261214223922';
 
 const KUNCI_LLM = 'hara.v4.asisten.llm';
 
@@ -33,10 +33,10 @@ export const PRESET_PROVIDER_API = Object.freeze([
   {
     id: 'nararouter',
     nama: 'NaraRouter',
-    url: 'https://api.nararouter.com/v1/chat/completions',
-    model: 'auto',
-    contohModel: ['auto'],
-    placeholderKey: 'nr-... / sk-...',
+    url: 'https://router.bynara.id/v1/chat/completions',
+    model: 'auto/bynara',
+    contohModel: ['auto/bynara', 'glm-5.3-flash', 'deepseek-v4.1-flash'],
+    placeholderKey: 'sk-nry-...',
     lokal: false,
   },
   {
@@ -284,7 +284,7 @@ export function deteksiLabelProvider(url = '', providerId = '') {
   const u = String(url || '').toLowerCase();
   if (u.includes('api.x.ai')) return 'xAI Grok';
   if (u.includes('cerebras.ai')) return 'Cerebras';
-  if (u.includes('nararouter')) return 'NaraRouter';
+  if (u.includes('router.bynara.') || u.includes('nararouter')) return 'NaraRouter';
   if (u.includes('openrouter.ai')) return 'OpenRouter';
   if (u.includes('api.groq.com')) return 'Groq';
   if (u.includes('api.openai.com')) return 'OpenAI';
@@ -998,7 +998,7 @@ export async function ambilDaftarModelEndpoint(opsi = null) {
       .map(m => (typeof m === 'string' ? m : (m?.id || m?.name || '')))
       .map(s => String(s || '').trim())
       .filter(Boolean)
-      .slice(0, 80);
+      .slice(0, 200);
     return { ok: true, models, pesan: models.length ? '' : 'Daftar model kosong.' };
   } catch (e) {
     return {

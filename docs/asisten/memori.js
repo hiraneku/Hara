@@ -4,7 +4,7 @@
    - Lapis 3: Konteks Sesi Aktif (dikelola otomatis oleh Context Budget Manager di konteks.js).
    Pengguna bisa melihat, mengedit, mengunci (pin), atau menghapus setiap butir memori. */
 
-import { skorCocokTeks, tokenisasi } from './rag-lokal.js?v=20261214220854';
+import { skorCocokTeks, tokenisasi } from './rag-lokal.js?v=20261214223922';
 
 const KUNCI_PROFIL = 'hara.v3.asisten.memori.profil';
 const KUNCI_EPISODIK = 'hara.v3.asisten.memori.episodik';

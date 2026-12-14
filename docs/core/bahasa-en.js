@@ -5743,5 +5743,7 @@ export const EN = {
   "Header Kustom (opsional, untuk proxy/router tertentu)": "Custom Headers (optional, for specific proxies/routers)",
   "Ditemukan {n} model — ketuk chip di atas untuk memilih.": "Found {n} models — tap a chip above to select.",
   "Gagal mengambil daftar model.": "Failed to fetch model list.",
+  "Cari dari {n} model…": "Search among {n} models…",
+  "Tidak ada model yang cocok.": "No matching models.",
   "LLM beralih ke 0 MB": "LLM fell back to 0 MB",
 };

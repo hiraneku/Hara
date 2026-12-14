@@ -1,7 +1,7 @@
 /* Jenis blok: paragraf, heading, kutipan, kode, daftar, to-do, callout. */
-import { docEl, sel, curBlock, caretEnd, ensureCaret, nearestEditable } from './caret.js?v=20261214220854';
-import { refresh } from './cleanup.js?v=20261214220854';
-import { LOKALE } from '../../core/i18n.js?v=20261214220854';
+import { docEl, sel, curBlock, caretEnd, ensureCaret, nearestEditable } from './caret.js?v=20261214223922';
+import { refresh } from './cleanup.js?v=20261214223922';
+import { LOKALE } from '../../core/i18n.js?v=20261214223922';
 
 export const BLOCKCLS = ['b-p','b-h1','b-h2','b-h3','b-quote','b-code','b-li','b-ol','b-todo','b-cal'];
 

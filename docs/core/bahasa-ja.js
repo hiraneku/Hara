@@ -5710,5 +5710,7 @@ export const JA = {
   "Header Kustom (opsional, untuk proxy/router tertentu)": "カスタムヘッダー（任意・特定プロキシ/ルーター用）",
   "Ditemukan {n} model — ketuk chip di atas untuk memilih.": "{n}件のモデルを取得しました — 上のチップから選択できます。",
   "Gagal mengambil daftar model.": "モデル一覧の取得に失敗しました。",
+  "Cari dari {n} model…": "{n}件のモデルから検索…",
+  "Tidak ada model yang cocok.": "一致するモデルがありません。",
   "LLM beralih ke 0 MB": "LLM が 0 MB モードに切替",
 };

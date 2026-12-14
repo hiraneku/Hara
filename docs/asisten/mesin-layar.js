@@ -3,18 +3,18 @@
    - Tab 2: Kontrol Parameter Inferensi (Hybrid Router, Thinking Mode, Temperature, Top-P, Repetition Penalty, Context Window 2K/4K/8K, Auto-Unload).
    - Tab 3: Slot Opsional Ollama Lokal / OpenAI-Compatible + Uji Koneksi. */
 
-import { esc } from '../core/dom.js?v=20261214220854';
-import { t as tr } from '../core/i18n.js?v=20261214220854';
-import { go } from '../core/router.js?v=20261214220854';
-import { toast } from '../core/toast.js?v=20261214220854';
-import { PRESET_KONTEKS } from './konteks.js?v=20261214220854';
+import { esc } from '../core/dom.js?v=20261214223922';
+import { t as tr } from '../core/i18n.js?v=20261214223922';
+import { go } from '../core/router.js?v=20261214223922';
+import { toast } from '../core/toast.js?v=20261214223922';
+import { PRESET_KONTEKS } from './konteks.js?v=20261214223922';
 import {
   PRESET_MODEL_LLM, PRESET_PROVIDER_API, ambilSetelanLlm, simpanSetelanLlm,
   deteksiPerangkatLlm, daftarModelTerpasang, langgananProgressUnduhan,
   unduhPresetModel, jedaUnduhModel, imporBerkasGguf, hapusModelLokal,
   muatModelLokal, lepasModelLokal, ujiKoneksiEndpoint, ambilDaftarModelEndpoint,
   normalisasiUrlEndpoint, statusMesinLlm,
-} from './mesin-llm.js?v=20261214220854';
+} from './mesin-llm.js?v=20261214223922';
 
 const TAB_MESIN = Object.freeze([
   { id: 'model',     label: 'Model Offline' },
@@ -30,10 +30,29 @@ let hasilUjiKoneksi = null;
 let sedangUji = false;
 let sedangAmbilModel = false;
 let daftarModelRemote = [];
+let filterModelRemote = '';
 let pesanModelRemote = '';
 let sedangMuat = '';
 let terikatDom = false;
 let lepasListenerProgress = null;
+
+/** Simpan isi input form endpoint yang sedang diketik user agar tidak pernah ter-reset saat re-render. */
+function sinkronDrafFormEndpoint(override = {}) {
+  const form = document.getElementById('as-llm-endpoint-form');
+  if (!form) {
+    if (Object.keys(override).length) simpanSetelanLlm(override);
+    return ambilSetelanLlm();
+  }
+  const patch = {
+    endpointAktif: !!form.querySelector('[name="endpointAktif"]')?.checked,
+    endpointUrl: form.querySelector('[name="endpointUrl"]')?.value ?? '',
+    endpointModel: form.querySelector('[name="endpointModel"]')?.value ?? '',
+    endpointApiKey: form.querySelector('[name="endpointApiKey"]')?.value ?? '',
+    endpointHeaders: form.querySelector('[name="endpointHeaders"]')?.value ?? '',
+    ...override,
+  };
+  return simpanSetelanLlm(patch);
+}
 
 function formatUkuran(bytes) {
   const n = Number(bytes) || 0;
@@ -308,7 +327,9 @@ function htmlTabParameter() {
 function htmlTabKoneksi() {
   const st = ambilSetelanLlm();
   const presetAktif = PRESET_PROVIDER_API.find(p => p.id === st.endpointProvider) || PRESET_PROVIDER_API[PRESET_PROVIDER_API.length - 1];
-  const saranModel = daftarModelRemote.length ? daftarModelRemote : (presetAktif.contohModel || []);
+  const sumberChip = daftarModelRemote.length ? daftarModelRemote : (presetAktif.contohModel || []);
+  const qModel = filterModelRemote.trim().toLowerCase();
+  const saranModel = qModel ? sumberChip.filter(m => m.toLowerCase().includes(qModel)) : sumberChip;
   return `
     <section class="as-st-kartu">
       <div class="as-st-label">${esc(tr('Sumber Otak LLM Aktif'))}</div>
@@ -352,13 +373,16 @@ function htmlTabKoneksi() {
             </button>
           </div>
         </label>
+        ${sumberChip.length > 12 ? `
+          <input type="search" class="as-st-input as-api-model-filter" id="as-llm-filter-model" value="${esc(filterModelRemote)}" placeholder="${esc(tr('Cari dari {n} model…', { n: sumberChip.length }))}" />
+        ` : ''}
         ${saranModel.length ? `
           <div class="as-api-model-chips">
-            ${saranModel.slice(0, 18).map(m => `
+            ${saranModel.map(m => `
               <button type="button" class="as-api-chip ${st.endpointModel === m ? 'aktif' : ''}" data-llm-pilih-model="${esc(m)}">${esc(m)}</button>
             `).join('')}
           </div>
-        ` : ''}
+        ` : (qModel ? `<p class="as-st-bantuan">${esc(tr('Tidak ada model yang cocok.'))}</p>` : '')}
         ${pesanModelRemote ? `<p class="as-st-bantuan">${esc(pesanModelRemote)}</p>` : ''}
         <label class="as-field">
           <span>${esc(tr('API Key'))}</span>
@@ -513,7 +537,7 @@ export function pasangEventMesinLlm() {
     const sumberBtn = e.target.closest('[data-llm-sumber]');
     if (sumberBtn) {
       const s = sumberBtn.dataset.llmSumber;
-      simpanSetelanLlm({
+      sinkronDrafFormEndpoint({
         sumberLlm: s,
         ...(s === 'endpoint' ? { endpointAktif: true } : {}),
       });
@@ -527,6 +551,7 @@ export function pasangEventMesinLlm() {
       const preset = PRESET_PROVIDER_API.find(p => p.id === id);
       if (preset) {
         daftarModelRemote = [];
+        filterModelRemote = '';
         pesanModelRemote = '';
         hasilUjiKoneksi = null;
         const patch = { endpointProvider: preset.id };
@@ -541,24 +566,20 @@ export function pasangEventMesinLlm() {
     const chipModel = e.target.closest('[data-llm-pilih-model]');
     if (chipModel) {
       const nama = chipModel.dataset.llmPilihModel || '';
-      const inp = document.querySelector('#as-llm-endpoint-form [name="endpointModel"]');
-      if (inp) inp.value = nama;
-      simpanSetelanLlm({ endpointModel: nama });
+      /* Selamatkan URL & API Key yang sedang diketik user agar tidak pernah ke-reset! */
+      sinkronDrafFormEndpoint({ endpointModel: nama });
       segarkanMesin();
       return;
     }
 
     if (e.target.closest('#as-llm-ambil-model')) {
-      const form = document.getElementById('as-llm-endpoint-form');
-      const opsi = form ? {
-        endpointUrl: form.querySelector('[name="endpointUrl"]')?.value || '',
-        endpointApiKey: form.querySelector('[name="endpointApiKey"]')?.value || '',
-        endpointHeaders: form.querySelector('[name="endpointHeaders"]')?.value || '',
-      } : null;
+      /* Simpan draf form sebelum re-render agar URL & API Key baru tetap utuh */
+      const draf = sinkronDrafFormEndpoint();
       sedangAmbilModel = true;
+      filterModelRemote = '';
       pesanModelRemote = '';
       segarkanMesin();
-      const res = await ambilDaftarModelEndpoint(opsi);
+      const res = await ambilDaftarModelEndpoint(draf);
       sedangAmbilModel = false;
       if (res.ok && res.models.length) {
         daftarModelRemote = res.models;
@@ -595,17 +616,11 @@ export function pasangEventMesinLlm() {
     }
 
     if (e.target.closest('#as-llm-uji')) {
-      const form = document.getElementById('as-llm-endpoint-form');
-      const opsi = form ? {
-        endpointUrl: form.querySelector('[name="endpointUrl"]')?.value || '',
-        endpointModel: form.querySelector('[name="endpointModel"]')?.value || '',
-        endpointApiKey: form.querySelector('[name="endpointApiKey"]')?.value || '',
-        endpointHeaders: form.querySelector('[name="endpointHeaders"]')?.value || '',
-      } : null;
+      const draf = sinkronDrafFormEndpoint();
       sedangUji = true;
       hasilUjiKoneksi = null;
       segarkanMesin();
-      hasilUjiKoneksi = await ujiKoneksiEndpoint(opsi);
+      hasilUjiKoneksi = await ujiKoneksiEndpoint(draf);
       sedangUji = false;
       segarkanMesin();
     }
@@ -614,6 +629,20 @@ export function pasangEventMesinLlm() {
   document.addEventListener('input', e => {
     const root = document.getElementById('as-mesin-root');
     if (!root || !root.contains(e.target)) return;
+    if (e.target.id === 'as-llm-filter-model') {
+      filterModelRemote = e.target.value || '';
+      /* Perbarui hanya daftar chip agar fokus ketikan tidak terputus */
+      const st = ambilSetelanLlm();
+      const chipsWrap = root.querySelector('.as-api-model-chips');
+      const q = filterModelRemote.trim().toLowerCase();
+      const cocok = q ? daftarModelRemote.filter(m => m.toLowerCase().includes(q)) : daftarModelRemote;
+      if (chipsWrap) {
+        chipsWrap.innerHTML = cocok.length
+          ? cocok.map(m => `<button type="button" class="as-api-chip ${st.endpointModel === m ? 'aktif' : ''}" data-llm-pilih-model="${esc(m)}">${esc(m)}</button>`).join('')
+          : `<span class="as-st-bantuan">${esc(tr('Tidak ada model yang cocok.'))}</span>`;
+      }
+      return;
+    }
     const rng = e.target.closest('[data-llm-range]');
     if (!rng) return;
     const key = rng.dataset.llmRange;

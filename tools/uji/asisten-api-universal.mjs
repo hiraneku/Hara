@@ -65,8 +65,10 @@ await uji('1. Preset Provider Universal lengkap & normalisasi Base URL (/v1 -> /
 
   assert.equal(normalisasiUrlEndpoint('https://api.x.ai/v1'), 'https://api.x.ai/v1/chat/completions');
   assert.equal(normalisasiUrlEndpoint('https://api.cerebras.ai/v1/'), 'https://api.cerebras.ai/v1/chat/completions');
-  assert.equal(normalisasiUrlEndpoint('https://api.nararouter.com/v1'), 'https://api.nararouter.com/v1/chat/completions');
+  assert.equal(normalisasiUrlEndpoint('https://router.bynara.id/v1'), 'https://router.bynara.id/v1/chat/completions');
   assert.equal(normalisasiUrlEndpoint('https://my-proxy.example.com'), 'https://my-proxy.example.com/v1/chat/completions');
+  const presetNara = PRESET_PROVIDER_API.find(p => p.id === 'nararouter');
+  assert.equal(presetNara?.url, 'https://router.bynara.id/v1/chat/completions');
   assert.equal(urlModelsDariEndpoint('https://api.x.ai/v1'), 'https://api.x.ai/v1/models');
   assert.equal(urlModelsDariEndpoint('https://api.cerebras.ai/v1/chat/completions'), 'https://api.cerebras.ai/v1/models');
 
@@ -270,7 +272,7 @@ await uji('4. Ambil Daftar Model (/v1/models) & Detail Pesan Galat HTTP untuk Ce
   }
 });
 
-await uji('5. UI Layar Mesin AI: Preset 1-ketuk (Grok/Cerebras/NaraRouter), Pemilih Sumber, & i18n EN/JA', () => {
+await uji('5. UI Layar Mesin AI: Preset 1-ketuk, anti-reset URL saat Fetch/Pilih Chip/Test, & i18n EN/JA', async () => {
   const wrap = document.createElement('div');
   wrap.innerHTML = renderMesinLlm();
   document.body.appendChild(wrap);
@@ -284,16 +286,48 @@ await uji('5. UI Layar Mesin AI: Preset 1-ketuk (Grok/Cerebras/NaraRouter), Pemi
   assert.ok(wrap.querySelector('#as-llm-ambil-model'));
   assert.ok(wrap.querySelector('[data-llm-sumber="endpoint"]'));
 
-  /* Klik preset Cerebras -> mengisi URL & model otomatis */
-  wrap.querySelector('[data-llm-provider="cerebras"]')?.click();
+  /* Klik preset NaraRouter -> URL resmi router.bynara.id */
+  wrap.querySelector('[data-llm-provider="nararouter"]')?.click();
   assert.equal(
     wrap.querySelector('#as-llm-endpoint-form [name="endpointUrl"]')?.value,
-    'https://api.cerebras.ai/v1/chat/completions'
+    'https://router.bynara.id/v1/chat/completions'
   );
-  assert.equal(
-    wrap.querySelector('#as-llm-endpoint-form [name="endpointModel"]')?.value,
-    'llama-3.3-70b'
-  );
+
+  /* Regresi screenshot: ketik URL kustom + API Key tanpa klik Save -> Fetch Model -> pilih chip -> Test Connection */
+  const urlInp = wrap.querySelector('#as-llm-endpoint-form [name="endpointUrl"]');
+  const keyInp = wrap.querySelector('#as-llm-endpoint-form [name="endpointApiKey"]');
+  urlInp.value = 'https://custom-gateway.bynara.id/v1';
+  keyInp.value = 'sk-nry-rahasia-999';
+
+  const origFetch = globalThis.fetch;
+  let urlTestTerkirim = '';
+  globalThis.fetch = async (u) => {
+    if (String(u).endsWith('/models')) {
+      return { ok: true, status: 200, async json() { return { data: [{ id: 'glm-5.3-flash' }, { id: 'claude-sonnet-5' }] }; } };
+    }
+    urlTestTerkirim = String(u);
+    return { ok: true, status: 200, async json() { return { choices: [{ message: { content: 'OK' } }] }; } };
+  };
+  try {
+    wrap.querySelector('#as-llm-ambil-model')?.click();
+    await new Promise(r => setTimeout(r, 20));
+    /* URL & API key yang diketik user TIDAK boleh ke-reset setelah Fetch Models */
+    assert.equal(wrap.querySelector('#as-llm-endpoint-form [name="endpointUrl"]')?.value, 'https://custom-gateway.bynara.id/v1');
+    assert.equal(wrap.querySelector('#as-llm-endpoint-form [name="endpointApiKey"]')?.value, 'sk-nry-rahasia-999');
+
+    /* Klik chip model -> URL & API key tetap utuh */
+    wrap.querySelector('[data-llm-pilih-model="glm-5.3-flash"]')?.click();
+    assert.equal(wrap.querySelector('#as-llm-endpoint-form [name="endpointModel"]')?.value, 'glm-5.3-flash');
+    assert.equal(wrap.querySelector('#as-llm-endpoint-form [name="endpointUrl"]')?.value, 'https://custom-gateway.bynara.id/v1');
+
+    /* Klik Test Connection -> mengirim ke URL yang diketik user */
+    wrap.querySelector('#as-llm-uji')?.click();
+    await new Promise(r => setTimeout(r, 20));
+    assert.equal(urlTestTerkirim, 'https://custom-gateway.bynara.id/v1/chat/completions');
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+
   wrap.remove();
 
   for (const k of [
@@ -302,6 +336,8 @@ await uji('5. UI Layar Mesin AI: Preset 1-ketuk (Grok/Cerebras/NaraRouter), Pemi
     'API Key Universal (OpenAI-Compatible)',
     'Ambil Model',
     'Opsi Lanjutan: Header Tambahan (JSON)',
+    'Cari dari {n} model…',
+    'Tidak ada model yang cocok.',
   ]) {
     assert.ok(EN[k], `EN kurang: ${k}`);
     assert.ok(JA[k], `JA kurang: ${k}`);
