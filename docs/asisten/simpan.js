@@ -160,6 +160,12 @@ function normalisasiPesan(m) {
   }
   const sw = normalisasiSumberWeb(m.sumberWeb);
   if (sw.length) out.sumberWeb = sw;
+  if (Array.isArray(m.jejakLangkah) && m.jejakLangkah.length) {
+    out.jejakLangkah = m.jejakLangkah
+      .filter(j => j && typeof j.tool === 'string')
+      .slice(0, 8)
+      .map(j => ({ langkah: Number(j.langkah) || 1, tool: String(j.tool).slice(0, 64), ok: !!j.ok }));
+  }
   if (Array.isArray(m.varians) && m.varians.length) {
     const vars = m.varians.map(normalisasiVarian).filter(Boolean).slice(0, 10);
     if (vars.length) {

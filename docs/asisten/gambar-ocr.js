@@ -5,8 +5,8 @@
  * `docs/notes/ocr/praolah-pro.js` agar 100% offline, privat, & tanpa server luar.
  */
 
-import { t as tr } from '../core/i18n.js?v=20261214232718';
-import { rapikanHasilOcrPro } from '../notes/ocr/praolah-pro.js?v=20261214232718';
+import { t as tr } from '../core/i18n.js?v=20261214233112';
+import { rapikanHasilOcrPro } from '../notes/ocr/praolah-pro.js?v=20261214233112';
 
 export const MAKS_UKURAN_GAMBAR_OCR = 15 * 1024 * 1024; // 15 MB
 const MAKS_KARAKTER_PROMPT_OCR = 3200;
@@ -58,7 +58,7 @@ export async function ekstrakTeksGambarOffline(berkas, { onProgres = null, mesin
     if (typeof mesinOcr === 'function') {
       teksMentah = String(await mesinOcr(berkas, onProgres) || '');
     } else {
-      const { kenali, kanvasOcr } = await import('../notes/ocr/mesin.js?v=20261214232718');
+      const { kenali, kanvasOcr } = await import('../notes/ocr/mesin.js?v=20261214233112');
       if (!pratinjauUrl) throw new Error(tr('Pratinjau gambar tidak tersedia'));
       const img = await muatGambar(pratinjauUrl);
       const kanvas = kanvasOcr(img, img.naturalWidth || img.width || 800, img.naturalHeight || img.height || 600);

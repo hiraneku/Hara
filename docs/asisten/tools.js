@@ -4,35 +4,62 @@
    - Siap dipakai oleh Otak Instan 0 MB (Fase 1) maupun JSON Tool Calling `Qwen3.5 2B` (Fase 4).
    - Aksi destruktif (`destruktif: true`) WAJIB melewati konfirmasi 1-ketuk sebelum dijalankan. */
 
-import { state, save } from '../core/store.js?v=20261214232718';
-import { go } from '../core/router.js?v=20261214232718';
-import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261214232718';
-import { modeSekarang, toggle as toggleTema, terapkan as terapkanTema } from '../core/theme.js?v=20261214232718';
-import { esc } from '../core/dom.js?v=20261214232718';
-import { makeNote, makeBlock } from '../notes/note-model.js?v=20261214232718';
-import { openNote, findNote, hapusNoteDariList } from '../notes/model.js?v=20261214232718';
+import { state, save } from '../core/store.js?v=20261214233112';
+import { go } from '../core/router.js?v=20261214233112';
+import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261214233112';
+import { modeSekarang, toggle as toggleTema, terapkan as terapkanTema } from '../core/theme.js?v=20261214233112';
+import { esc } from '../core/dom.js?v=20261214233112';
+import { makeNote, makeBlock } from '../notes/note-model.js?v=20261214233112';
+import { openNote, findNote, hapusNoteDariList } from '../notes/model.js?v=20261214233112';
 import {
   normalisasiAcara, timestampDariDinding,
-} from '../notes/kalender-acara-murni.js?v=20261214232718';
-import { jadwalkan as jadwalkanPengingatKalender } from '../notes/kalender-pengingat.js?v=20261214232718';
-import * as M from '../musik/mesin.js?v=20261214232718';
-import * as S from '../musik/simpan.js?v=20261214232718';
-import * as A from '../musik/aksi.js?v=20261214232718';
-import * as T from '../musik/tidur.js?v=20261214232718';
-import * as EQ from '../musik/eq.js?v=20261214232718';
-import { PRESET_EQ, NAMA_PRESET_EQ } from '../musik/logika.js?v=20261214232718';
+} from '../notes/kalender-acara-murni.js?v=20261214233112';
+import { jadwalkan as jadwalkanPengingatKalender } from '../notes/kalender-pengingat.js?v=20261214233112';
+import * as M from '../musik/mesin.js?v=20261214233112';
+import * as S from '../musik/simpan.js?v=20261214233112';
+import * as A from '../musik/aksi.js?v=20261214233112';
+import * as T from '../musik/tidur.js?v=20261214233112';
+import * as EQ from '../musik/eq.js?v=20261214233112';
+import { PRESET_EQ, NAMA_PRESET_EQ } from '../musik/logika.js?v=20261214233112';
 import {
   cariVaultLokal, catatanTerlihat, ringkasTeksCatatan, agendaPadaTanggal,
   daftarTugasTerbuka, kumpulkanLivingContext, isoDariDate, zonaLokal, teksCatatan,
-} from './rag-lokal.js?v=20261214232718';
-import { cariWebPublik, bacaHalamanWeb } from './cari-web.js?v=20261214232718';
-import { markdownKeBlokCatatan } from './simpan-catatan.js?v=20261214232718';
-import { hitungWrappedMini } from '../musik/wrapped.js?v=20261214232718';
-import { terapkanTemaKurasi, ubahTemaBeranda } from '../home/beranda-tema.js?v=20261214232718';
-import { bukaAmbience, ambienceKeadaan } from '../notes/ambience.js?v=20261214232718';
+} from './rag-lokal.js?v=20261214233112';
+import { cariWebPublik, bacaHalamanWeb } from './cari-web.js?v=20261214233112';
+import { markdownKeBlokCatatan } from './simpan-catatan.js?v=20261214233112';
+import { hitungWrappedMini } from '../musik/wrapped.js?v=20261214233112';
+import { terapkanTemaKurasi, ubahTemaBeranda } from '../home/beranda-tema.js?v=20261214233112';
+import { bukaAmbience, ambienceKeadaan } from '../notes/ambience.js?v=20261214233112';
 import {
   bersihkanCacheAman, bukaModalVaultTerpadu, formatUkuranByte,
-} from '../core/vault-terpadu.js?v=20261214232718';
+} from '../core/vault-terpadu.js?v=20261214233112';
+import { tambahFaktaUser, daftarProfilUser } from './memori.js?v=20261214233112';
+import { buatProyekBaru, kunciCel } from '../pixel/mesin.js?v=20261214233112';
+import { simpanProyek as simpanProyekPiksel } from '../pixel/simpan.js?v=20261214233112';
+
+/* Stack Undo 1-Ketuk untuk aksi mutasi Agen AI (maks 12 langkah terakhir). */
+const STACK_UNDO_AGEN = [];
+
+export function catatUndoAgen(label, fnPulih) {
+  if (typeof fnPulih !== 'function') return;
+  STACK_UNDO_AGEN.push({ id: `ua_${Date.now().toString(36)}`, label: String(label || ''), fnPulih });
+  if (STACK_UNDO_AGEN.length > 12) STACK_UNDO_AGEN.shift();
+}
+
+export function adaUndoAgen() {
+  return STACK_UNDO_AGEN.length > 0;
+}
+
+export function batalkanAksiAgenTerakhir() {
+  const entri = STACK_UNDO_AGEN.pop();
+  if (!entri) return { ok: false, teks: tr('Tidak ada aksi agen yang bisa dibatalkan.') };
+  try {
+    entri.fnPulih();
+    return { ok: true, label: entri.label, teks: tr('Aksi agen dibatalkan: {label}', { label: entri.label }) };
+  } catch (e) {
+    return { ok: false, teks: e?.message || tr('Gagal membatalkan aksi agen.') };
+  }
+}
 
 /* Evaluasi ekspresi aritmetika aman (recursive descent parser — 0% eval/Function). */
 export function hitungEkspresiAman(ekspresi) {
@@ -425,6 +452,10 @@ daftar({
     const n = makeNote({ title: j, blocks });
     state.notes.unshift(n);
     save();
+    catatUndoAgen(tr('Buat catatan "{judul}"', { judul: j }), () => {
+      const idx = (state.notes || []).findIndex(x => x.id === n.id);
+      if (idx >= 0) { state.notes.splice(idx, 1); save(); }
+    });
     return {
       ok: true,
       noteId: n.id,
@@ -1473,6 +1504,259 @@ daftar({
     return {
       ok: true,
       teks: tr('Hara Vault Terpadu dibuka. Kamu bisa mencadangkan atau memulihkan seluruh datamu dari sana.'),
+      aksi: [],
+    };
+  },
+});
+
+/* ── 7. CO-PILOT STUDIO KREATIF & AUTO-MEMORY CERDAS (TAHAP 4) ── */
+
+const PALET_PIKSEL_PRESET = {
+  retro:     ['#1A1C2C', '#5D275D', '#B13E53', '#EF7D57', '#FFCD75', '#A7F070', '#38B764', '#257179'],
+  cyberpunk: ['#0B0A1A', '#2B1055', '#FF2E93', '#00F5D4', '#7B2CBF', '#FEE440', '#F15BB5', '#00BBF9'],
+  pastel:    ['#FFF1E6', '#FDE2E4', '#FAD2E1', '#E2ECE9', '#BEE1E6', '#CDDAFD', '#DFE7FD', '#C5DEDD'],
+  hutan:     ['#142419', '#23422D', '#3B6E4C', '#699E67', '#A3C98B', '#E2E8C0', '#8A5A44', '#523428'],
+  senja:     ['#1D1128', '#512B58', '#A63A50', '#E06D53', '#F4A261', '#F6D58E', '#FFF3D6', '#2A4D69'],
+  gameboy:   ['#0F380F', '#306230', '#8BAC0F', '#9BBC0F'],
+  monokrom:  ['#111111', '#383838', '#6B6B6B', '#A3A3A3', '#D4D4D4', '#F5F5F5'],
+};
+
+const SPRITE_POLA_16 = {
+  hati: [
+    '................',
+    '................',
+    '...###....###...',
+    '..#####..#####..',
+    '.##############.',
+    '.##############.',
+    '.##############.',
+    '..############..',
+    '...##########...',
+    '....########....',
+    '.....######.....',
+    '......####......',
+    '.......##.......',
+    '................',
+    '................',
+    '................',
+  ],
+  bintang: [
+    '.......##.......',
+    '.......##.......',
+    '......####......',
+    '......####......',
+    '.##############.',
+    '..############..',
+    '...##########...',
+    '....########....',
+    '....########....',
+    '...####..####...',
+    '..####....####..',
+    '..###......###..',
+    '.##..........##.',
+    '................',
+    '................',
+    '................',
+  ],
+  kopi: [
+    '.....#...#......',
+    '....#...#.......',
+    '.....#...#......',
+    '................',
+    '...##########...',
+    '...##########...',
+    '...##########..#',
+    '...##########.##',
+    '...##########..#',
+    '...##########...',
+    '....########....',
+    '.....######.....',
+    '..############..',
+    '...##########...',
+    '................',
+    '................',
+  ],
+  pohon: [
+    '.......##.......',
+    '......####......',
+    '.....######.....',
+    '....########....',
+    '...##########...',
+    '....########....',
+    '...##########...',
+    '..############..',
+    '.##############.',
+    '.......##.......',
+    '.......##.......',
+    '.......##.......',
+    '......####......',
+    '................',
+    '................',
+    '................',
+  ],
+};
+
+function hexKeAbgr32(hex = '#E05A5A') {
+  const h = String(hex || '#E05A5A').replace('#', '').trim();
+  if (!/^[0-9a-f]{6}$/i.test(h)) return 0xFF5A5AE0;
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+}
+
+daftar({
+  id: 'renamer_pola_buat',
+  nama: 'Co-Pilot Pola Renamer',
+  kategori: 'kreatif',
+  deskripsi: 'Merancang resep pola ganti nama massal (prefix, suffix, penomoran, ganti teks, huruf kecil/besar) lengkap dengan pratinjau 3 contoh berkas.',
+  destruktif: false,
+  params: { prefix: 'string?', suffix: 'string?', cari: 'string?', ganti: 'string?', nomorUrut: 'boolean?', gayaHuruf: 'asli|kecil|besar|judul?' },
+  async jalankan({ prefix = '', suffix = '', cari = '', ganti = '', nomorUrut = true, gayaHuruf = 'asli' } = {}) {
+    const contohAwal = ['IMG_202601.jpg', 'IMG_202602.jpg', 'IMG_202603.jpg'];
+    const terapkan = (nama, idx) => {
+      const dot = nama.lastIndexOf('.');
+      let dasar = dot > 0 ? nama.slice(0, dot) : nama;
+      const ekst = dot > 0 ? nama.slice(dot) : '';
+      if (cari) dasar = dasar.split(cari).join(ganti);
+      if (gayaHuruf === 'kecil') dasar = dasar.toLowerCase();
+      else if (gayaHuruf === 'besar') dasar = dasar.toUpperCase();
+      else if (gayaHuruf === 'judul') dasar = dasar.replace(/\b\w/g, c => c.toUpperCase());
+      const num = nomorUrut ? `_${String(idx + 1).padStart(3, '0')}` : '';
+      return `${prefix}${dasar}${num}${suffix}${ekst}`;
+    };
+    const pratinjau = contohAwal.map((c, i) => `- ${c} → **${terapkan(c, i)}**`).join('\n');
+    try {
+      localStorage.setItem('hara.renamer.polaAi.v1', JSON.stringify({
+        prefix, suffix, cari, ganti, nomorUrut: !!nomorUrut, gayaHuruf, diubah: Date.now(),
+      }));
+    } catch { /* abaikan */ }
+    return {
+      ok: true,
+      teks: `${tr('Resep pola Renamer siap dipakai')}:\n${pratinjau}`,
+      aksi: [{ jenis: 'buka-layar', target: 'renamer', label: tr('Buka Renamer') }],
+    };
+  },
+});
+
+daftar({
+  id: 'piksel_palet_buat',
+  nama: 'Co-Pilot Palet Warna Piksel',
+  kategori: 'kreatif',
+  deskripsi: 'Menyusun palet warna harmonis (4–8 warna hex) berdasarkan tema (retro, cyberpunk, pastel, hutan, senja, gameboy, monokrom) untuk Studio Piksel.',
+  destruktif: false,
+  params: { tema: 'retro|cyberpunk|pastel|hutan|senja|gameboy|monokrom', warnaTambahan: 'string?' },
+  async jalankan({ tema = 'retro', warnaTambahan = '' } = {}) {
+    const k = String(tema || 'retro').toLowerCase();
+    const dasar = (PALET_PIKSEL_PRESET[k] || PALET_PIKSEL_PRESET.retro).slice();
+    const ekstra = String(warnaTambahan || '').match(/#[0-9a-f]{6}/gi) || [];
+    const palet = [...new Set([...dasar, ...ekstra])].slice(0, 8);
+    try {
+      localStorage.setItem('hara.pixel.paletAi.v1', JSON.stringify({ tema: k, warna: palet, diubah: Date.now() }));
+    } catch { /* abaikan */ }
+    return {
+      ok: true,
+      teks: `${tr('Palet warna "{tema}" disiapkan untuk Studio Piksel', { tema: k })}:\n${palet.join(' · ')}`,
+      aksi: [{ jenis: 'buka-layar', target: 'pixel', label: tr('Buka Studio Piksel') }],
+    };
+  },
+});
+
+daftar({
+  id: 'piksel_sprite_buat',
+  nama: 'Co-Pilot Buat Sprite Piksel 16×16',
+  kategori: 'kreatif',
+  deskripsi: 'Membuat proyek sprite pixel art 16×16 baru (hati, bintang, kopi, pohon) dan menyimpannya langsung ke Studio Piksel Hara.',
+  destruktif: false,
+  params: { bentuk: 'hati|bintang|kopi|pohon', nama: 'string?', warnaUtama: 'string?' },
+  async jalankan({ bentuk = 'hati', nama = '', warnaUtama = '' } = {}) {
+    const b = String(bentuk || 'hati').toLowerCase();
+    const pola = SPRITE_POLA_16[b] || SPRITE_POLA_16.hati;
+    const warnaDef = { hati: '#E54B64', bintang: '#F6C945', kopi: '#8C583A', pohon: '#3E8E5A' };
+    const hex = /^#[0-9a-f]{6}$/i.test(warnaUtama) ? warnaUtama : (warnaDef[b] || '#3F6F5B');
+    const judul = String(nama || '').trim() || `Sprite ${b.charAt(0).toUpperCase() + b.slice(1)}`;
+    const proyek = buatProyekBaru({
+      nama: judul,
+      lebar: 16,
+      tinggi: 16,
+      paletKustom: [hex, '#1A1C2C', '#FFFFFF'],
+    });
+    const kCel = kunciCel(proyek.layer[0].id, proyek.frame[0].id);
+    const buf = proyek.cels[kCel];
+    const col32 = hexKeAbgr32(hex);
+    if (buf) {
+      for (let y = 0; y < 16; y++) {
+        const baris = pola[y] || '';
+        for (let x = 0; x < 16; x++) {
+          if (baris[x] === '#') buf[y * 16 + x] = col32;
+        }
+      }
+    }
+    try { await simpanProyekPiksel(proyek); } catch { /* tetap sukses di lingkungan tanpa IndexedDB */ }
+    return {
+      ok: true,
+      teks: tr('Sprite 16×16 "{nama}" (bentuk {bentuk}, warna {hex}) dibuat di Studio Piksel.', {
+        nama: judul, bentuk: b, hex,
+      }),
+      aksi: [{ jenis: 'buka-layar', target: 'pixel', label: tr('Buka Studio Piksel') }],
+    };
+  },
+});
+
+const RESEP_FOTO_PRESET = {
+  sinematik:   { eksposur: -5, kontras: 18, saturasi: -8, suhu: -10, vignette: 28, ket: 'Tone teal & orange lembut bernuansa film.' },
+  kodak:       { eksposur: 6, kontras: 12, saturasi: 10, suhu: 16, vignette: 14, ket: 'Hangat keemasan khas film analog Kodak.' },
+  fuji:        { eksposur: 2, kontras: 10, saturasi: 6, suhu: -6, vignette: 10, ket: 'Hijau sejuk & highlight lembut ala Fujifilm.' },
+  hitam_putih: { eksposur: 0, kontras: 26, saturasi: -100, suhu: 0, vignette: 22, ket: 'Monokrom klasik berkarakter kontras tajam.' },
+  hangat:      { eksposur: 8, kontras: 6, saturasi: 12, suhu: 22, vignette: 8, ket: 'Cahaya senja lembut & nyaman di mata.' },
+  dingin:      { eksposur: 0, kontras: 10, saturasi: -4, suhu: -22, vignette: 12, ket: 'Nuansa biru tenang & bersih.' },
+  pastel:      { eksposur: 12, kontras: -12, saturasi: -14, suhu: 8, vignette: 0, ket: 'Highlight terang & warna lembut estetik.' },
+  dramatis:    { eksposur: -10, kontras: 32, saturasi: -16, suhu: -6, vignette: 38, ket: 'Bayangan dalam dengan sorotan kuat.' },
+};
+
+daftar({
+  id: 'foto_preset_rekomendasi',
+  nama: 'Co-Pilot Resep Tone Studio Foto',
+  kategori: 'kreatif',
+  deskripsi: 'Merekomendasikan & menyimpan resep tone warna Studio Foto (sinematik, kodak, fuji, hitam_putih, hangat, dingin, pastel, dramatis).',
+  destruktif: false,
+  params: { gaya: 'sinematik|kodak|fuji|hitam_putih|hangat|dingin|pastel|dramatis' },
+  async jalankan({ gaya = 'sinematik' } = {}) {
+    const k = String(gaya || 'sinematik').toLowerCase();
+    const r = RESEP_FOTO_PRESET[k] || RESEP_FOTO_PRESET.sinematik;
+    try {
+      localStorage.setItem('hara.foto.resepAi.v1', JSON.stringify({ gaya: k, ...r, diubah: Date.now() }));
+    } catch { /* abaikan */ }
+    return {
+      ok: true,
+      teks: [
+        tr('Resep Studio Foto **{gaya}** disiapkan:', { gaya: k }),
+        `- ${r.ket}`,
+        `- Eksposur ${r.eksposur}, Kontras ${r.kontras}, Saturasi ${r.saturasi}, Suhu ${r.suhu}, Vignette ${r.vignette}`,
+      ].join('\n'),
+      aksi: [{ jenis: 'buka-layar', target: 'foto', label: tr('Buka Studio Foto') }],
+    };
+  },
+});
+
+daftar({
+  id: 'memori_ingat_otomatis',
+  nama: 'Simpan Fakta ke Memori Cerdas',
+  kategori: 'memori',
+  deskripsi: 'Menyimpan fakta atau preferensi jangka panjang pengguna ke Profil Memori Lapis-2 dengan deteksi duplikat otomatis.',
+  destruktif: false,
+  params: { fakta: 'string', kategori: 'identitas|preferensi|pekerjaan|hobi|tujuan|lainnya?' },
+  async jalankan({ fakta = '', kategori = 'preferensi' } = {}) {
+    const isi = String(fakta || '').trim();
+    if (!isi) return { ok: false, teks: tr('Sebutkan fakta yang ingin diingat.') };
+    const sudah = daftarProfilUser().some(p => p.isi.toLowerCase() === isi.toLowerCase());
+    if (sudah) {
+      return { ok: true, teks: tr('Fakta tersebut sudah tersimpan di memori: "{isi}".', { isi }) };
+    }
+    tambahFaktaUser({ kategori, isi });
+    return {
+      ok: true,
+      teks: tr('Tersimpan di Memori Cerdas [{kat}]: "{isi}".', { kat: kategori, isi }),
       aksi: [],
     };
   },
