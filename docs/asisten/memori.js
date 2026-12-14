@@ -4,7 +4,7 @@
    - Lapis 3: Konteks Sesi Aktif (dikelola otomatis oleh Context Budget Manager di konteks.js).
    Pengguna bisa melihat, mengedit, mengunci (pin), atau menghapus setiap butir memori. */
 
-import { skorCocokTeks, tokenisasi } from './rag-lokal.js?v=20261214102416';
+import { skorCocokTeks, tokenisasi } from './rag-lokal.js?v=20261214125223';
 
 const KUNCI_PROFIL = 'hara.v3.asisten.memori.profil';
 const KUNCI_EPISODIK = 'hara.v3.asisten.memori.episodik';
@@ -289,3 +289,137 @@ export function cariProfilRelevan(kueri = '', batas = 8) {
   })).sort((a, b) => b.skor - a.skor || b.diubah - a.diubah);
   return [...terkunci, ...lain].slice(0, batas);
 }
+
+/* ── FASE 6.8: EKSTRAKSI MEMORI OTOMATIS 1-KETUK (AUTO-MEMORY) ───────────
+   Memindai sesi percakapan secara lokal (100% offline & instan) untuk
+   mengusulkan kandidat fakta Profil User + Ringkasan Episodik.
+   Pengguna selalu meninjau, mengedit, dan menyetujui sebelum disimpan. */
+
+const POLA_FAKTA_AUTO = [
+  /* Identitas */
+  { kategori: 'identitas', re: /(?:nama\s+(?:ku|aku|saya)|panggil\s+(?:aku|saya)|call\s+me|my\s+name\s+is)\s+(?:adalah\s+|itu\s+)?([a-zA-Z0-9\u3040-\u30ff\u4e00-\u9faf' -]{2,36})/i, fmt: m => `Nama / panggilan pengguna: ${m[1].trim()}` },
+  { kategori: 'identitas', re: /(?:aku|saya|gue|gw)\s+(?:tinggal|berasal|domisili)\s+(?:di|dari)\s+([^.!?\n,;]{2,60})/i, fmt: m => `Domisili: ${m[1].trim()}` },
+  { kategori: 'identitas', re: /(?:i\s+live\s+in|i'm\s+from|i\s+am\s+from)\s+([^.!?\n,;]{2,60})/i, fmt: m => `Domisili: ${m[1].trim()}` },
+  { kategori: 'identitas', re: /(?:aku|saya)\s+(?:kerja|bekerja|kuliah|sekolah|berprofesi)\s+(?:sebagai|di|jurusan)\s+([^.!?\n;]{3,80})/i, fmt: m => `Pekerjaan/studi: ${m[1].trim()}` },
+  { kategori: 'identitas', re: /(?:i\s+work\s+as|i'm\s+a|i\s+am\s+a)\s+([^.!?\n;]{3,70})/i, fmt: m => `Profesi: ${m[1].trim()}` },
+  /* Minat & Hobi */
+  { kategori: 'minat', re: /(?:hobi\s*(?:ku|aku|saya)\s+(?:itu\s+|adalah\s+)?|aku\s+(?:suka|gemar|senang|hobi)\s+(?:banget\s+)?)([^.!?\n;]{3,90})/i, fmt: m => `Menyukai / hobi: ${m[1].trim()}` },
+  { kategori: 'minat', re: /(?:aku|saya)\s+(?:lagi|sedang)\s+belajar\s+([^.!?\n;]{3,90})/i, fmt: m => `Sedang belajar: ${m[1].trim()}` },
+  { kategori: 'minat', re: /(?:my\s+hobby\s+is|i\s+(?:really\s+)?(?:like|love|enjoy))\s+([^.!?\n;]{3,90})/i, fmt: m => `Minat: ${m[1].trim()}` },
+  /* Tujuan */
+  { kategori: 'tujuan', re: /(?:target\s*(?:ku|aku|saya)|tujuan\s*(?:ku|aku|saya)|rencana\s*(?:ku|aku|saya))\s+(?:adalah\s+|itu\s+|mau\s+|ingin\s+)?([^.!?\n;]{4,110})/i, fmt: m => `Target: ${m[1].trim()}` },
+  { kategori: 'tujuan', re: /(?:aku|saya)\s+(?:ingin|mau|berencana)\s+(?:bikin|buat|membangun|menyelesaikan|mencapai|lulus|rilis)\s+([^.!?\n;]{4,110})/i, fmt: m => `Rencana: ${m[0].trim()}` },
+  { kategori: 'tujuan', re: /(?:my\s+goal\s+is\s+(?:to\s+)?|i\s+want\s+to\s+(?:build|finish|learn|achieve))\s+([^.!?\n;]{4,110})/i, fmt: m => `Goal: ${m[1].trim()}` },
+  /* Preferensi */
+  { kategori: 'preferensi', re: /(?:aku|saya)\s+lebih\s+suka\s+([^.!?\n;]{3,100})/i, fmt: m => `Preferensi: lebih suka ${m[1].trim()}` },
+  { kategori: 'preferensi', re: /(?:tolong\s+selalu|jangan\s+terlalu|aku\s+(?:nggak|gak|tidak)\s+suka)\s+([^.!?\n;]{3,100})/i, fmt: m => `Preferensi komunikasi: ${m[0].trim()}` },
+  { kategori: 'preferensi', re: /(?:i\s+prefer|please\s+always)\s+([^.!?\n;]{3,100})/i, fmt: m => `Preferensi: ${m[1].trim()}` },
+];
+
+export function ekstrakKandidatMemoriDariSesi(sesi, { karakterId = '' } = {}) {
+  if (!sesi || !Array.isArray(sesi.pesan) || !sesi.pesan.length) {
+    return { fakta: [], episodik: null };
+  }
+  const kid = String(karakterId || sesi.karakterId || 'hara');
+  const profilLama = daftarProfilUser().map(p => p.isi.toLowerCase());
+  const dilihat = new Set();
+  const fakta = [];
+
+  const pesanUser = sesi.pesan.filter(p => p.peran === 'user' && String(p.teks || '').trim());
+
+  for (const msg of pesanUser) {
+    const kalimat = String(msg.teks).split(/(?<=[.!?\n])\s+/);
+    for (const k of kalimat) {
+      const s = k.trim();
+      if (s.length < 6) continue;
+      for (const aturan of POLA_FAKTA_AUTO) {
+        const m = s.match(aturan.re);
+        if (!m) continue;
+        const isi = aturan.fmt(m).replace(/\s+/g, ' ').replace(/[.,;:]+$/, '').trim().slice(0, 220);
+        if (isi.length < 8) continue;
+        const kunci = isi.toLowerCase();
+        if (dilihat.has(kunci)) continue;
+        dilihat.add(kunci);
+        const sudahAda = profilLama.some(lama => lama === kunci || lama.includes(kunci) || kunci.includes(lama));
+        fakta.push({
+          id: idUnik('cand'),
+          kategori: aturan.kategori,
+          isi,
+          sudahAda,
+          dipilih: !sudahAda,
+        });
+        if (fakta.length >= 10) break;
+      }
+      if (fakta.length >= 10) break;
+    }
+    if (fakta.length >= 10) break;
+  }
+
+  /* Susun kandidat Ringkasan Episodik dari sesi */
+  let episodik = null;
+  if (pesanUser.length >= 1) {
+    const judul = String(sesi.judul || pesanUser[0].teks).replace(/\s+/g, ' ').trim().slice(0, 72);
+    const cuplikanUser = pesanUser
+      .slice(-5)
+      .map(p => p.teks.replace(/\s+/g, ' ').trim().slice(0, 85))
+      .filter(Boolean);
+    const ringkasan = `Obrolan "${judul}": ${cuplikanUser.join(' · ')}`.slice(0, 420);
+    episodik = {
+      sesiId: sesi.id,
+      karakterId: kid,
+      judul,
+      ringkasan,
+      dipilih: pesanUser.length >= 2,
+    };
+  }
+
+  return { fakta, episodik };
+}
+
+export function terapkanKandidatMemori({ fakta = [], episodik = null, karakterId = 'hara', sesiId = '' } = {}) {
+  let tersimpanProfil = 0;
+  let tersimpanEpisodik = 0;
+
+  if (Array.isArray(fakta)) {
+    for (const item of fakta) {
+      if (!item || item.dipilih === false) continue;
+      const res = tambahFaktaUser({
+        kategori: item.kategori || 'preferensi',
+        isi: item.isi || '',
+        terkunci: !!item.terkunci,
+      });
+      if (res) tersimpanProfil++;
+    }
+  }
+
+  if (episodik && episodik.dipilih !== false && String(episodik.ringkasan || '').trim()) {
+    const j = String(episodik.judul || '').trim().slice(0, 72);
+    const r = String(episodik.ringkasan || '').trim().slice(0, 420);
+    const kid = String(episodik.karakterId || karakterId || 'hara');
+    const sid = String(episodik.sesiId || sesiId || '');
+    if (sid) {
+      const arr = muatEpisodik();
+      const idx = arr.findIndex(x => x.sesiId === sid);
+      const item = {
+        id: idx >= 0 ? arr[idx].id : idUnik('epi'),
+        sesiId: sid,
+        karakterId: kid,
+        judul: j || r.slice(0, 48),
+        ringkasan: r,
+        kataKunci: [...new Set(tokenisasi(`${j} ${r}`))].slice(0, 8),
+        terkunci: idx >= 0 ? !!arr[idx].terkunci : false,
+        waktu: Date.now(),
+      };
+      if (idx >= 0) arr[idx] = item;
+      else arr.unshift(item);
+      simpanEpisodik();
+      tersimpanEpisodik = 1;
+    } else {
+      const res = tambahEpisodikManual({ judul: j, ringkasan: r, karakterId: kid });
+      if (res) tersimpanEpisodik = 1;
+    }
+  }
+
+  return { tersimpanProfil, tersimpanEpisodik };
+}
+

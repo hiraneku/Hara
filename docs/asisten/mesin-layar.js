@@ -3,17 +3,17 @@
    - Tab 2: Kontrol Parameter Inferensi (Hybrid Router, Thinking Mode, Temperature, Top-P, Repetition Penalty, Context Window 2K/4K/8K, Auto-Unload).
    - Tab 3: Slot Opsional Ollama Lokal / OpenAI-Compatible + Uji Koneksi. */
 
-import { esc } from '../core/dom.js?v=20261214102416';
-import { t as tr } from '../core/i18n.js?v=20261214102416';
-import { go } from '../core/router.js?v=20261214102416';
-import { toast } from '../core/toast.js?v=20261214102416';
-import { PRESET_KONTEKS } from './konteks.js?v=20261214102416';
+import { esc } from '../core/dom.js?v=20261214125223';
+import { t as tr } from '../core/i18n.js?v=20261214125223';
+import { go } from '../core/router.js?v=20261214125223';
+import { toast } from '../core/toast.js?v=20261214125223';
+import { PRESET_KONTEKS } from './konteks.js?v=20261214125223';
 import {
   PRESET_MODEL_LLM, ambilSetelanLlm, simpanSetelanLlm,
   deteksiPerangkatLlm, daftarModelTerpasang, langgananProgressUnduhan,
   unduhPresetModel, jedaUnduhModel, imporBerkasGguf, hapusModelLokal,
   muatModelLokal, lepasModelLokal, ujiKoneksiEndpoint, statusMesinLlm,
-} from './mesin-llm.js?v=20261214102416';
+} from './mesin-llm.js?v=20261214125223';
 
 const TAB_MESIN = Object.freeze([
   { id: 'model',     label: 'Model Offline' },
@@ -107,8 +107,10 @@ function htmlTabModel() {
       </div>
       ${!dev.nativeTersedia ? `
         <p class="as-st-bantuan">${esc(tr('Inferensi GGUF langsung berjalan di APK Android (ARM64 NEON). Di browser/PC, kamu tetap bisa menghubungkan Ollama lokal atau server OpenAI-Compatible di tab Ollama / API.'))}</p>
-      ` : (Number(dev.nativeEngineVersion) >= 2 ? `
-        <p class="as-st-bantuan">${esc(tr('Mesin Native v2 (ARM64 dotprod+fp16 + KV-Cache) aktif. Model disimpan 100% lokal dan otomatis dilepas saat idle.'))}</p>
+      ` : (Number(dev.nativeEngineVersion) >= 3 ? `
+        <p class="as-st-bantuan">${esc(tr('Mesin Native v3 (ARM64 dotprod+fp16 · min-p · Exact KV-Cache · Batch Stream) aktif. Model 100% lokal dan otomatis dilepas saat idle.'))}</p>
+      ` : Number(dev.nativeEngineVersion) >= 2 ? `
+        <p class="as-st-bantuan">${esc(tr('Mesin Native v2 (ARM64 dotprod+fp16 + KV-Cache) aktif. Pasang APK v3 terbaru untuk Exact KV-Cache & sampler min-p.'))}</p>
       ` : `
         <p class="as-st-bantuan">${esc(tr('APK memakai mesin native lama (v1). Pasang APK rilis terbaru agar akselerasi ARM64 dotprod+fp16 & KV-Cache bekerja penuh.'))}</p>
       `)}

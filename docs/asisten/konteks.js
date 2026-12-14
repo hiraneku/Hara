@@ -6,14 +6,14 @@
 
 import {
   susunSystemPrompt, susunPersonaAnchor, estimasiTokenTeks, karakterAktif,
-} from './karakter.js?v=20261214102416';
+} from './karakter.js?v=20261214125223';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261214102416';
+} from './latihan.js?v=20261214125223';
 import {
   cariProfilRelevan, cariEpisodikRelevan,
-} from './memori.js?v=20261214102416';
-import { cariVaultLokal } from './rag-lokal.js?v=20261214102416';
+} from './memori.js?v=20261214125223';
+import { cariVaultLokal } from './rag-lokal.js?v=20261214125223';
 
 export const PRESET_KONTEKS = Object.freeze([2048, 4096, 8192]);
 const KUNCI_BUDGET = 'hara.v3.asisten.konteksBatas';
@@ -63,11 +63,28 @@ export function rakitKonteksOptimal({
   batasToken = batasKonteksAktif(),
   cadanganJawaban = 512,
   sertakanRag = true,
+  authorsNoteSesi = null,
+  moodSesi = '',
 } = {}) {
   const k = karakter || karakterAktif();
   const batas = Math.max(1024, Number(batasToken) || 4096);
   const ruangInput = Math.max(512, batas - Math.min(cadanganJawaban, Math.floor(batas * 0.25)));
   const kueri = String(pesanTerbaru || '').trim();
+
+  /* 0. Author's Note Dinamis (Fase 6.6) — override per-sesi > bawaan karakter */
+  const anSumber = authorsNoteSesi && typeof authorsNoteSesi === 'object'
+    ? authorsNoteSesi
+    : (k.authorsNote || null);
+  const anAktif = !!(anSumber && anSumber.aktif && String(anSumber.teks || '').trim());
+  const anKedalaman = Math.max(1, Math.min(6, Math.round(Number(anSumber?.kedalaman) || 2)));
+  const moodAktif = String(moodSesi || '').trim();
+  const bagianNote = [];
+  if (anAktif) bagianNote.push(String(anSumber.teks).trim());
+  if (moodAktif) bagianNote.push(`Suasana/Mood saat ini: ${moodAktif}.`);
+  const authorsNoteGabung = bagianNote.length
+    ? potongKeToken(`[Author's Note] ${bagianNote.join(' ')}`, Math.floor(ruangInput * 0.10))
+    : '';
+  const tokAuthorsNote = estimasiTokenTeks(authorsNoteGabung);
 
   /* 1. Persona System Prompt (wajib — mode padat agar prefill Qwen3.5 2B/Gemma 3 1B cepat & fokus) */
   const personaTeks = potongKeToken(susunSystemPrompt(k, { livingContext, padat: true }), Math.floor(ruangInput * 0.34));
@@ -80,7 +97,7 @@ export function rakitKonteksOptimal({
   /* 3. Pesan terbaru pengguna (wajib) */
   const tokTerbaru = estimasiTokenTeks(kueri);
 
-  let sisa = Math.max(0, ruangInput - tokPersona - tokAnchor - tokTerbaru);
+  let sisa = Math.max(0, ruangInput - tokPersona - tokAnchor - tokAuthorsNote - tokTerbaru);
 
   /* 4. Memori Bertingkat (Profil User + Memori Episodik) */
   const jatahMemori = Math.min(sisa, Math.floor(ruangInput * 0.14));
@@ -174,7 +191,14 @@ export function rakitKonteksOptimal({
   if (pakaiAnchorAkhir) pesan.push({ role: 'system', content: anchorTeks });
   if (kueri) pesan.push({ role: 'user', content: kueri });
 
-  const totalTerpakai = tokPersona + (pakaiAnchorAkhir ? tokAnchor : 0) + tokMemori + tokLore + tokLatihan + tokPengetahuan + tokRiwayat + tokTerbaru;
+  /* Sisipkan Author's Note tepat pada kedalaman `anKedalaman` dari ujung akhir percakapan
+     (kedalaman 1 = tepat sebelum pesan user terbaru; 2 = sebelum pesan sebelumnya, dst.) */
+  if (authorsNoteGabung) {
+    const idxSisip = Math.max(1, pesan.length - anKedalaman);
+    pesan.splice(idxSisip, 0, { role: 'system', content: authorsNoteGabung });
+  }
+
+  const totalTerpakai = tokPersona + (pakaiAnchorAkhir ? tokAnchor : 0) + tokAuthorsNote + tokMemori + tokLore + tokLatihan + tokPengetahuan + tokRiwayat + tokTerbaru;
 
   return {
     pesan,
@@ -185,6 +209,8 @@ export function rakitKonteksOptimal({
       exemplar: exemplars,
       playbook: playbooks,
       kurikulum: materiKur,
+      authorsNote: Boolean(authorsNoteGabung),
+      authorsNoteKedalaman: authorsNoteGabung ? anKedalaman : 0,
     },
     anggaran: {
       batas,
@@ -192,6 +218,7 @@ export function rakitKonteksOptimal({
       cadanganJawaban,
       persona: tokPersona,
       anchor: tokAnchor,
+      authorsNote: tokAuthorsNote,
       memori: tokMemori,
       lorebook: tokLore,
       latihan: tokLatihan,

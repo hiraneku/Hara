@@ -5,41 +5,50 @@
      Bank Contoh Dialog (Few-Shot), dan Persona Anchor + Pratinjau System Prompt.
    - Ekspor & Impor Character Card V2 JSON (kompatibel Hara V2 & standar komunitas). */
 
-import { esc } from '../core/dom.js?v=20261214102416';
-import { t as tr } from '../core/i18n.js?v=20261214102416';
-import { go } from '../core/router.js?v=20261214102416';
-import { toast } from '../core/toast.js?v=20261214102416';
-import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261214102416';
+import { esc } from '../core/dom.js?v=20261214125223';
+import { t as tr } from '../core/i18n.js?v=20261214125223';
+import { go } from '../core/router.js?v=20261214125223';
+import { toast } from '../core/toast.js?v=20261214125223';
+import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261214125223';
+import { daftarProyek as daftarProyekFoto } from '../foto/simpan.js?v=20261214125223';
 import {
   daftarKarakter, karakterAktif, pilihKarakter, buatKarakter,
   simpanKarakter, duplikatKarakter, hapusKarakter, resetKarakterBawaan,
   WARNA_AKSEN_PRESET, IKON_AVATAR, DIMENSI_META,
   susunPersonaAnchor, susunSystemPrompt, estimasiTokenTeks,
   eksporCharacterCardV2, svgIkonAvatar,
-} from './karakter.js?v=20261214102416';
+} from './karakter.js?v=20261214125223';
+import {
+  EKSPRESI_META, ambilSpriteEkspresi, hitungJumlahSprite,
+} from './ekspresi.js?v=20261214125223';
 import {
   eksporBundelKarakter, imporBundelKarakter,
-} from './bundel-karakter.js?v=20261214102416';
+} from './bundel-karakter.js?v=20261214125223';
 
 let tabAktif = 'identitas'; /* identitas | kepribadian | gaya | dialog | anchor */
-let modalPikselTerbuka = false;
+let modalSumberTerbuka = ''; /* '' | 'piksel' | 'foto' */
+let targetSpriteEkspresi = ''; /* '' untuk avatar utama, atau id ekspresi ('menyapa'..'musik') */
 let cacheProyekPiksel = [];
+let cacheProyekFoto = [];
 
-/* Helper bersama untuk merender avatar karakter di Chat maupun Studio. */
-export function htmlAvatarKarakter(karakter, kelas = 'as-av') {
+/* Helper bersama untuk merender avatar karakter di Chat maupun Studio (mendukung Sprite Pack Fase 6.5). */
+export function htmlAvatarKarakter(karakter, kelas = 'as-av', ekspresi = null) {
   const k = karakter || karakterAktif();
   const aksen = k?.aksen || '#3F6F5B';
   const av = k?.avatar || { jenis: 'ikon', ikon: 'hara', dataUrl: '' };
-  if ((av.jenis === 'gambar' || av.jenis === 'piksel') && av.dataUrl) {
-    const crisp = av.jenis === 'piksel' ? ' as-av-crisp' : '';
-    return `<div class="${kelas} as-av-imgwrap" style="--as-ak:${esc(aksen)}" aria-hidden="true"><img src="${esc(av.dataUrl)}" alt="" class="as-av-img${crisp}"></div>`;
+  const spriteUrl = ekspresi ? ambilSpriteEkspresi(k, ekspresi) : '';
+  const urlPakai = spriteUrl || ((av.jenis === 'gambar' || av.jenis === 'piksel') ? av.dataUrl : '');
+  if (urlPakai) {
+    const crisp = (av.jenis === 'piksel' && !spriteUrl) ? ' as-av-crisp' : '';
+    return `<div class="${kelas} as-av-imgwrap" style="--as-ak:${esc(aksen)}" aria-hidden="true"><img src="${esc(urlPakai)}" alt="" class="as-av-img${crisp}"></div>`;
   }
   return `<div class="${kelas}" style="--as-ak:${esc(aksen)}" aria-hidden="true">${svgIkonAvatar(av.ikon)}</div>`;
 }
 
 export function tutupOverlayStudio() {
-  if (modalPikselTerbuka) {
-    modalPikselTerbuka = false;
+  if (modalSumberTerbuka) {
+    modalSumberTerbuka = '';
+    targetSpriteEkspresi = '';
     segarStudio();
     return true;
   }
@@ -81,12 +90,38 @@ function htmlTabIdentitas(k) {
         <div class="cs-av-acts">
           <button type="button" class="cs-btn-sec" data-cs="unggah-foto">${esc(tr('Unggah Foto'))}</button>
           <button type="button" class="cs-btn-sec" data-cs="ambil-piksel">${esc(tr('Dari Studio Piksel'))}</button>
+          <button type="button" class="cs-btn-sec" data-cs="ambil-foto">${esc(tr('Dari Studio Foto'))}</button>
           <input type="file" id="cs-file-avatar" accept="image/*" hidden>
         </div>
       </div>
       <div class="cs-ikon-grid">
         ${IKON_AVATAR.map(ik => `<button type="button" class="cs-ikon-btn ${k.avatar.jenis === 'ikon' && k.avatar.ikon === ik.id ? 'on' : ''}" data-cs="pilih-ikon" data-ikon="${ik.id}" title="${esc(tr(ik.label))}" aria-label="${esc(tr(ik.label))}">${svgIkonAvatar(ik.id)}</button>`).join('')}
       </div>
+    </div>
+
+    <div class="as-field">
+      <span>${esc(tr('Sprite Pack Ekspresi ({n}/6 terpasang)', { n: hitungJumlahSprite(k) }))}</span>
+      <p class="as-sheet-note" style="margin:0 0 8px">${esc(tr('Pasang gambar terpisah untuk tiap kondisi suasana agar avatar berubah hidup saat mengobrol.'))}</p>
+      <div class="cs-sprite-grid">
+        ${Object.values(EKSPRESI_META).map(em => {
+          const url = k.avatar?.ekspresiSprites?.[em.id] || '';
+          return `<div class="cs-sprite-card">
+            <div class="cs-sprite-thumb" style="--as-ak:${esc(k.aksen)}">
+              ${url ? `<img src="${esc(url)}" alt="${esc(tr(em.label))}" class="as-av-img">` : `<span class="cs-sprite-ico">${esc(em.ikon)}</span>`}
+            </div>
+            <div class="cs-sprite-info">
+              <strong>${esc(tr(em.label))}</strong>
+              <div class="cs-sprite-acts">
+                <button type="button" class="cs-mini-btn" data-cs="sprite-unggah" data-expr="${em.id}">${esc(tr('Foto'))}</button>
+                <button type="button" class="cs-mini-btn" data-cs="sprite-piksel" data-expr="${em.id}">${esc(tr('Piksel'))}</button>
+                <button type="button" class="cs-mini-btn" data-cs="sprite-foto" data-expr="${em.id}">${esc(tr('Studio'))}</button>
+                ${url ? `<button type="button" class="cs-mini-btn cs-mini-del" data-cs="sprite-hapus" data-expr="${em.id}" aria-label="${esc(tr('Hapus'))}">✕</button>` : ''}
+              </div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+      <input type="file" id="cs-file-sprite" accept="image/*" hidden>
     </div>
 
     <div class="as-field">
@@ -197,6 +232,50 @@ function htmlTabGaya(k) {
         </label>`).join('')}
       </div>
     </div>
+
+    <div class="as-field">
+      <span>${esc(tr('Relasi & Mood Bawaan Karakter'))}</span>
+      <div class="cs-grid-2">
+        <label class="as-field">
+          <span>${esc(tr('Status relasi'))}</span>
+          <input type="text" data-cs-rel="status" maxlength="60" value="${esc(k.relasi?.status || '')}" placeholder="${esc(tr('Mis. Sahabat dekat, Mentor, Rekan kerja'))}">
+        </label>
+        <label class="as-field">
+          <span>${esc(tr('Mood bawaan'))}</span>
+          <input type="text" data-cs-rel="moodDefault" maxlength="60" value="${esc(k.relasi?.moodDefault || '')}" placeholder="${esc(tr('Mis. Tenang & suportif, Ceria'))}">
+        </label>
+      </div>
+      <div class="cs-slider-card" style="margin-top:8px">
+        <div class="cs-slider-hd">
+          <span class="cs-slider-kiri">${esc(tr('Baru kenal'))}</span>
+          <strong class="cs-slider-val" id="cs-val-akrab">${esc(k.relasi?.tingkatAkrab ?? 65)}</strong>
+          <span class="cs-slider-kanan">${esc(tr('Sangat akrab'))}</span>
+        </div>
+        <input type="range" class="cs-range" min="0" max="100" step="1" value="${esc(k.relasi?.tingkatAkrab ?? 65)}" id="cs-rel-akrab" aria-label="${esc(tr('Tingkat keakraban'))}">
+      </div>
+    </div>
+
+    <div class="as-field">
+      <span>${esc(tr('Skenario Pembuka (Alternate Greetings)'))}</span>
+      <p class="as-sheet-note" style="margin:0 0 8px">${esc(tr('Tambahkan beberapa sapaan/skenario pembuka untuk dipilih 1-ketuk saat memulai obrolan baru.'))}</p>
+      <div class="cs-dialog-list">
+        ${(k.sapaanAlternatif || []).length ? (k.sapaanAlternatif || []).map((al, idx) => `<div class="cs-dialog-card">
+          <div class="cs-dialog-hd">
+            <span>${esc(tr('Skenario #{n}', { n: idx + 1 }))}</span>
+            <button type="button" class="cs-tag-del" data-cs="hapus-alt" data-idx="${idx}" aria-label="${esc(tr('Hapus'))}">🗑</button>
+          </div>
+          <label class="as-field">
+            <span>${esc(tr('Judul skenario'))}</span>
+            <input type="text" data-cs-alt-j="${idx}" maxlength="50" value="${esc(al.judul)}" placeholder="${esc(tr('Mis. Kafe Hujan, Sesi Belajar'))}">
+          </label>
+          <label class="as-field">
+            <span>${esc(tr('Teks pembuka karakter'))}</span>
+            <textarea rows="2" data-cs-alt-t="${idx}" maxlength="600" placeholder="${esc(tr('*Menyodorkan secangkir kopi hangat.* "Mau mulai dari mana hari ini?"'))}">${esc(al.teks)}</textarea>
+          </label>
+        </div>`).join('') : `<span class="cs-empty-hint">${esc(tr('Belum ada skenario pembuka alternatif.'))}</span>`}
+      </div>
+      <button type="button" class="cs-btn-sec" style="margin-top:8px" data-cs="tambah-alt">+ ${esc(tr('Tambah Skenario Pembuka'))}</button>
+    </div>
   </div>`;
 }
 
@@ -254,6 +333,25 @@ function htmlTabAnchor(k) {
       <textarea rows="3" data-cs-input="anchorTeks" maxlength="600" placeholder="${esc(tr('Kosongkan untuk menggunakan Persona Anchor otomatis…'))}">${esc(k.personaAnchor.teks)}</textarea>
     </label>
 
+    <div class="cs-an-box">
+      <label class="as-toggle">
+        <input type="checkbox" id="cs-an-aktif" ${k.authorsNote?.aktif ? 'checked' : ''}>
+        <span>${esc(tr("Aktifkan Author's Note Dinamis (sisipan instruksi arah/suasana di tengah riwayat)"))}</span>
+      </label>
+      <div class="cs-slider-card" style="margin:8px 0">
+        <div class="cs-slider-hd">
+          <span class="cs-slider-kiri">${esc(tr('Kedalaman sisipan'))}</span>
+          <strong class="cs-slider-val" id="cs-val-an-ked">${esc(k.authorsNote?.kedalaman ?? 2)}</strong>
+          <span class="cs-slider-kanan">${esc(tr('pesan sebelum akhir'))}</span>
+        </div>
+        <input type="range" class="cs-range" min="1" max="6" step="1" value="${esc(k.authorsNote?.kedalaman ?? 2)}" id="cs-an-ked" aria-label="${esc(tr('Kedalaman Author Note'))}">
+      </div>
+      <label class="as-field">
+        <span>${esc(tr("Isi Author's Note (bawaan karakter, bisa di-override per sesi di chat)"))}</span>
+        <textarea rows="3" data-cs-input="anTeks" maxlength="500" placeholder="${esc(tr('Mis. Gunakan gaya narasi *miring* untuk aksi & kalimat dialog yang hangat.'))}">${esc(k.authorsNote?.teks || '')}</textarea>
+      </label>
+    </div>
+
     <div class="cs-code-box">
       <div class="cs-code-hd">
         <span>${esc(tr('Persona Anchor aktif'))}</span>
@@ -272,19 +370,28 @@ function htmlTabAnchor(k) {
   </div>`;
 }
 
-function htmlModalPiksel() {
-  if (!modalPikselTerbuka) return '';
-  return `<div class="as-overlay" data-cs="tutup-modal-piksel">
-    <section class="as-sheet" role="dialog" aria-label="${esc(tr('Ambil Avatar dari Studio Piksel'))}">
+function htmlModalSumberGambar() {
+  if (!modalSumberTerbuka) return '';
+  const isFoto = modalSumberTerbuka === 'foto';
+  const daftar = isFoto ? cacheProyekFoto : cacheProyekPiksel;
+  const judul = isFoto ? tr('Ambil dari Studio Foto') : tr('Ambil dari Studio Piksel');
+  const kosong = isFoto
+    ? tr('Belum ada proyek Studio Foto tersimpan. Buat dulu di Studio Foto!')
+    : tr('Belum ada karya pixel art tersimpan. Buat dulu di Studio Piksel!');
+  const exprLabel = targetSpriteEkspresi && EKSPRESI_META[targetSpriteEkspresi]
+    ? ` · ${tr(EKSPRESI_META[targetSpriteEkspresi].label)}`
+    : '';
+  return `<div class="as-overlay" data-cs="tutup-modal-sumber">
+    <section class="as-sheet" role="dialog" aria-label="${esc(judul)}">
       <header class="as-drawer-hd">
-        <h3>${esc(tr('Ambil dari Studio Piksel'))}</h3>
-        <button type="button" class="as-ico-btn" data-cs="tutup-modal-piksel" aria-label="${esc(tr('Tutup'))}">✕</button>
+        <h3>${esc(judul + exprLabel)}</h3>
+        <button type="button" class="as-ico-btn" data-cs="tutup-modal-sumber" aria-label="${esc(tr('Tutup'))}">✕</button>
       </header>
       <div class="cs-piksel-grid">
-        ${cacheProyekPiksel.length ? cacheProyekPiksel.map(p => `<button type="button" class="cs-piksel-item" data-cs="pakai-piksel" data-thumb="${esc(p.thumb)}">
-          <img src="${esc(p.thumb)}" alt="${esc(p.nama || 'Piksel')}" class="as-av-crisp">
+        ${daftar.length ? daftar.map(p => `<button type="button" class="cs-piksel-item" data-cs="pakai-sumber" data-sumber="${esc(modalSumberTerbuka)}" data-thumb="${esc(p.thumb)}">
+          <img src="${esc(p.thumb)}" alt="${esc(p.nama || 'Gambar')}" class="${isFoto ? '' : 'as-av-crisp'}">
           <span>${esc(p.nama || tr('Tanpa judul'))}</span>
-        </button>`).join('') : `<p class="as-drawer-kosong">${esc(tr('Belum ada karya pixel art tersimpan. Buat dulu di Studio Piksel!'))}</p>`}
+        </button>`).join('') : `<p class="as-drawer-kosong">${esc(kosong)}</p>`}
       </div>
     </section>
   </div>`;
@@ -338,7 +445,7 @@ export function renderCharacterStudio() {
       ${kontenTab}
     </main>
 
-    ${htmlModalPiksel()}
+    ${htmlModalSumberGambar()}
   </div>`;
 }
 
@@ -448,7 +555,42 @@ export function pasangEventStudio() {
       } else if (f === 'anchorTeks') {
         simpanKarakter(k.id, { personaAnchor: { teks: t.value } });
         segarStudio();
+      } else if (f === 'anTeks') {
+        simpanKarakter(k.id, { authorsNote: { teks: t.value } });
       }
+      return;
+    }
+
+    if (t.matches('[data-cs-rel]')) {
+      simpanKarakter(k.id, { relasi: { [t.dataset.csRel]: t.value } });
+      return;
+    }
+
+    if (t.matches('[data-cs-alt-j], [data-cs-alt-t]')) {
+      const list = (k.sapaanAlternatif || []).map(x => ({ ...x }));
+      const idx = Number(t.dataset.csAltJ ?? t.dataset.csAltT);
+      if (list[idx]) {
+        if (t.dataset.csAltJ !== undefined) list[idx].judul = t.value;
+        else list[idx].teks = t.value;
+        simpanKarakter(k.id, { sapaanAlternatif: list });
+      }
+      return;
+    }
+
+    if (t.id === 'cs-an-aktif') {
+      simpanKarakter(k.id, { authorsNote: { aktif: !!t.checked } });
+      return;
+    }
+
+    if (t.id === 'cs-file-sprite' && t.files?.[0] && targetSpriteEkspresi) {
+      const exprId = targetSpriteEkspresi;
+      kompresGambarAvatar(t.files[0]).then(dataUrl => {
+        simpanKarakter(k.id, { avatar: { ekspresiSprites: { [exprId]: dataUrl } } });
+        targetSpriteEkspresi = '';
+        toast(tr('Sprite ekspresi diperbarui'));
+        segarStudio();
+      }).catch(() => toast(tr('Gagal memuat gambar')));
+      t.value = '';
       return;
     }
 
@@ -516,16 +658,31 @@ export function pasangEventStudio() {
     }
   });
 
-  /* Slider 6 Dimensi real-time */
+  /* Slider 6 Dimensi + Keakraban + Kedalaman Author's Note real-time */
   root.addEventListener('input', e => {
     const t = e.target;
-    if (!t.matches('[data-cs-dim]')) return;
-    const dimId = t.dataset.csDim;
-    const val = Number(t.value);
-    const lbl = document.getElementById(`cs-val-${dimId}`);
-    if (lbl) lbl.textContent = String(val);
     const k = karakterAktif();
-    simpanKarakter(k.id, { dimensi: { [dimId]: val } });
+    if (t.matches('[data-cs-dim]')) {
+      const dimId = t.dataset.csDim;
+      const val = Number(t.value);
+      const lbl = document.getElementById(`cs-val-${dimId}`);
+      if (lbl) lbl.textContent = String(val);
+      simpanKarakter(k.id, { dimensi: { [dimId]: val } });
+      return;
+    }
+    if (t.id === 'cs-rel-akrab') {
+      const val = Number(t.value);
+      const lbl = document.getElementById('cs-val-akrab');
+      if (lbl) lbl.textContent = String(val);
+      simpanKarakter(k.id, { relasi: { tingkatAkrab: val } });
+      return;
+    }
+    if (t.id === 'cs-an-ked') {
+      const val = Number(t.value);
+      const lbl = document.getElementById('cs-val-an-ked');
+      if (lbl) lbl.textContent = String(val);
+      simpanKarakter(k.id, { authorsNote: { kedalaman: val } });
+    }
   });
 }
 
@@ -535,9 +692,10 @@ export async function tanganiKlikStudio(e) {
   const aksi = el.dataset.cs;
   const k = karakterAktif();
 
-  if (aksi === 'tutup-modal-piksel') {
+  if (aksi === 'tutup-modal-sumber') {
     if (el.classList.contains('as-overlay') && e.target !== el) return false;
-    modalPikselTerbuka = false;
+    modalSumberTerbuka = '';
+    targetSpriteEkspresi = '';
     segarStudio();
     return true;
   }
@@ -608,21 +766,72 @@ export async function tanganiKlikStudio(e) {
     document.getElementById('cs-file-avatar')?.click();
     return true;
   }
-  if (aksi === 'ambil-piksel') {
+  if (aksi === 'ambil-piksel' || aksi === 'sprite-piksel') {
+    targetSpriteEkspresi = aksi === 'sprite-piksel' ? (el.dataset.expr || '') : '';
     try {
       const proyek = await daftarProyekPiksel();
       cacheProyekPiksel = (proyek || []).filter(p => p && p.thumb);
     } catch {
       cacheProyekPiksel = [];
     }
-    modalPikselTerbuka = true;
+    modalSumberTerbuka = 'piksel';
     segarStudio();
     return true;
   }
-  if (aksi === 'pakai-piksel') {
-    simpanKarakter(k.id, { avatar: { jenis: 'piksel', dataUrl: el.dataset.thumb || '' } });
-    modalPikselTerbuka = false;
-    toast(tr('Avatar pixel art diterapkan'));
+  if (aksi === 'ambil-foto' || aksi === 'sprite-foto') {
+    targetSpriteEkspresi = aksi === 'sprite-foto' ? (el.dataset.expr || '') : '';
+    try {
+      const proyek = await daftarProyekFoto();
+      cacheProyekFoto = (proyek || []).filter(p => p && p.thumb);
+    } catch {
+      cacheProyekFoto = [];
+    }
+    modalSumberTerbuka = 'foto';
+    segarStudio();
+    return true;
+  }
+  if (aksi === 'sprite-unggah') {
+    targetSpriteEkspresi = el.dataset.expr || '';
+    document.getElementById('cs-file-sprite')?.click();
+    return true;
+  }
+  if (aksi === 'sprite-hapus') {
+    const exprId = el.dataset.expr || '';
+    if (exprId) {
+      simpanKarakter(k.id, { avatar: { ekspresiSprites: { [exprId]: '' } } });
+      toast(tr('Sprite ekspresi dihapus'));
+      segarStudio();
+    }
+    return true;
+  }
+  if (aksi === 'pakai-sumber') {
+    const thumb = el.dataset.thumb || '';
+    const sumber = el.dataset.sumber || 'piksel';
+    if (targetSpriteEkspresi) {
+      simpanKarakter(k.id, { avatar: { ekspresiSprites: { [targetSpriteEkspresi]: thumb } } });
+      toast(tr('Sprite ekspresi diterapkan'));
+    } else {
+      simpanKarakter(k.id, { avatar: { jenis: sumber === 'piksel' ? 'piksel' : 'gambar', dataUrl: thumb } });
+      toast(sumber === 'piksel' ? tr('Avatar pixel art diterapkan') : tr('Avatar Studio Foto diterapkan'));
+    }
+    modalSumberTerbuka = '';
+    targetSpriteEkspresi = '';
+    segarStudio();
+    return true;
+  }
+  if (aksi === 'tambah-alt') {
+    const list = [...(k.sapaanAlternatif || []), {
+      judul: tr('Skenario #{n}', { n: (k.sapaanAlternatif || []).length + 1 }),
+      teks: `*${tr('Menyapa dengan hangat.')}* "${tr('Mau mulai cerita dari mana?')}"`,
+    }];
+    simpanKarakter(k.id, { sapaanAlternatif: list });
+    segarStudio();
+    return true;
+  }
+  if (aksi === 'hapus-alt') {
+    const idx = Number(el.dataset.idx);
+    const list = (k.sapaanAlternatif || []).filter((_, i) => i !== idx);
+    simpanKarakter(k.id, { sapaanAlternatif: list });
     segarStudio();
     return true;
   }

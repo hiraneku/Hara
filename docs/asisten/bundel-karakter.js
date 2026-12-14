@@ -8,16 +8,17 @@
 import {
   karakterById, karakterAktif, eksporCharacterCardV2, imporCharacterCardV2,
   simpanKarakter, hapusKarakter,
-} from './karakter.js?v=20261214102416';
+} from './karakter.js?v=20261214125223';
 import {
   eksporDataLatihanKarakter, imporDataLatihanKarakter,
-} from './latihan.js?v=20261214102416';
+} from './latihan.js?v=20261214125223';
 import {
   daftarEpisodik, tambahEpisodikManual, daftarProfilUser, tambahFaktaUser,
-} from './memori.js?v=20261214102416';
+} from './memori.js?v=20261214125223';
 import {
   ambilSetelanSuara, simpanSetelanSuara,
-} from './suara.js?v=20261214102416';
+} from './suara.js?v=20261214125223';
+import { hitungJumlahSprite } from './ekspresi.js?v=20261214125223';
 
 export const BUNDEL_SPEC = 'hara_character_bundle_v1';
 
@@ -62,6 +63,8 @@ export function eksporBundelKarakter(karakterId = '', {
         playbook: latihan.playbookKustom.length,
         episodik: episodik.length,
         profilUser: profilUser.length,
+        sprite: hitungJumlahSprite(k),
+        sapaanAlternatif: (k.sapaanAlternatif || []).length,
       },
     },
   };
@@ -94,13 +97,15 @@ export function imporBundelKarakter(input, {
       peran: tmp.peran,
       backstory: tmp.backstory,
       aksen: tmp.aksen,
-      ikon: tmp.ikon,
-      avatarData: tmp.avatarData,
+      avatar: tmp.avatar,
       dimensi: tmp.dimensi,
       panggilanUser: tmp.panggilanUser,
       gayaBicara: tmp.gayaBicara,
       contohDialog: tmp.contohDialog,
       personaAnchor: tmp.personaAnchor,
+      authorsNote: tmp.authorsNote,
+      relasi: tmp.relasi,
+      sapaanAlternatif: tmp.sapaanAlternatif,
     });
     if (hasilTimpa) {
       hapusKarakter(tmp.id);

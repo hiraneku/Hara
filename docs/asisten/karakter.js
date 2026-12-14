@@ -285,6 +285,53 @@ function normalisasiDialog(arr) {
     }));
 }
 
+const KUNCI_EKSPRESI = ['menyapa', 'berpikir', 'senang', 'fokus', 'larut', 'musik'];
+
+function normalisasiEkspresiSprites(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const out = {};
+  for (const k of KUNCI_EKSPRESI) {
+    const v = src[k];
+    if (typeof v === 'string' && v.startsWith('data:image/')) {
+      out[k] = v.slice(0, 140000);
+    } else {
+      out[k] = '';
+    }
+  }
+  return out;
+}
+
+function normalisasiSapaanAlternatif(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr
+    .filter(x => x && typeof x === 'object' && String(x.teks || '').trim())
+    .slice(0, 8)
+    .map((x, i) => ({
+      id: String(x.id || idUnik('alt')),
+      judul: String(x.judul || `Skenario ${i + 1}`).trim().slice(0, 50),
+      teks: String(x.teks || '').trim().slice(0, 600),
+    }));
+}
+
+function normalisasiAuthorsNote(raw) {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const ked = Number(r.kedalaman);
+  return {
+    aktif: !!r.aktif,
+    teks: String(r.teks || '').trim().slice(0, 500),
+    kedalaman: Number.isFinite(ked) ? Math.max(1, Math.min(6, Math.round(ked))) : 2,
+  };
+}
+
+function normalisasiRelasi(raw) {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  return {
+    status: String(r.status || '').trim().slice(0, 60),
+    tingkatAkrab: klamp100(r.tingkatAkrab, 65),
+    moodDefault: String(r.moodDefault || '').trim().slice(0, 60),
+  };
+}
+
 function normalisasiAvatar(av) {
   const r = av && typeof av === 'object' ? av : {};
   const jenis = ['ikon', 'gambar', 'piksel'].includes(r.jenis) ? r.jenis : 'ikon';
@@ -296,6 +343,7 @@ function normalisasiAvatar(av) {
     jenis: (jenis !== 'ikon' && !dataUrl) ? 'ikon' : jenis,
     ikon: ikonSah,
     dataUrl,
+    ekspresiSprites: normalisasiEkspresiSprites(r.ekspresiSprites),
   };
 }
 
@@ -346,6 +394,9 @@ export function normalisasiKarakter(raw, dasar = KARAKTER_BAWAAN[0]) {
       aktif: typeof an.aktif === 'boolean' ? an.aktif : true,
       teks: String(an.teks ?? '').trim().slice(0, 600),
     },
+    authorsNote: normalisasiAuthorsNote(r.authorsNote ?? dasar.authorsNote),
+    relasi: normalisasiRelasi(r.relasi ?? dasar.relasi),
+    sapaanAlternatif: normalisasiSapaanAlternatif(r.sapaanAlternatif ?? dasar.sapaanAlternatif),
     diubah: Number(r.diubah) || Date.now(),
   };
 }
@@ -447,7 +498,13 @@ export function simpanKarakter(id, patch = {}) {
     ...patch,
     id: lama.id,
     bawaan: lama.bawaan,
-    avatar: patch.avatar ? { ...lama.avatar, ...patch.avatar } : lama.avatar,
+    avatar: patch.avatar ? {
+      ...lama.avatar,
+      ...patch.avatar,
+      ekspresiSprites: patch.avatar.ekspresiSprites
+        ? { ...(lama.avatar?.ekspresiSprites || {}), ...patch.avatar.ekspresiSprites }
+        : lama.avatar?.ekspresiSprites,
+    } : lama.avatar,
     dimensi: patch.dimensi ? { ...lama.dimensi, ...patch.dimensi } : lama.dimensi,
     gayaBicara: patch.gayaBicara ? {
       ...lama.gayaBicara,
@@ -459,6 +516,15 @@ export function simpanKarakter(id, patch = {}) {
     personaAnchor: patch.personaAnchor
       ? { ...lama.personaAnchor, ...patch.personaAnchor }
       : lama.personaAnchor,
+    authorsNote: patch.authorsNote
+      ? { ...(lama.authorsNote || {}), ...patch.authorsNote }
+      : lama.authorsNote,
+    relasi: patch.relasi
+      ? { ...(lama.relasi || {}), ...patch.relasi }
+      : lama.relasi,
+    sapaanAlternatif: patch.sapaanAlternatif !== undefined
+      ? patch.sapaanAlternatif
+      : lama.sapaanAlternatif,
     diubah: Date.now(),
   };
   arr[idx] = normalisasiKarakter(gabung, lama);
@@ -585,6 +651,12 @@ export function susunSystemPrompt(karakter, { livingContext = null, alatRingkas 
     }
     if (k.gayaBicara.larangan.length) {
       blok.push(`Larangan: ${k.gayaBicara.larangan.slice(0, 3).join(' ')}`);
+    }
+    if (k.relasi?.status || k.relasi?.moodDefault) {
+      const relPart = [];
+      if (k.relasi.status) relPart.push(`Relasi: ${k.relasi.status} (keakraban ${k.relasi.tingkatAkrab}/100)`);
+      if (k.relasi.moodDefault) relPart.push(`Mood: ${k.relasi.moodDefault}`);
+      blok.push(relPart.join(' · ') + '.');
     }
     blok.push('Balas langsung, alami, dan relevan dengan pesan pengguna saja. Jangan menawarkan musik, catatan, jadwal, atau fitur lain kecuali pengguna membahasnya.');
 
@@ -742,6 +814,7 @@ export function eksporCharacterCardV2(karakter) {
       system_prompt: susunSystemPrompt(k),
       post_history_instructions: susunPersonaAnchor(k),
       alternate_greetings: [
+        ...k.sapaanAlternatif.map(x => x.teks),
         k.gayaBicara.sapaan.siang,
         k.gayaBicara.sapaan.sore,
         k.gayaBicara.sapaan.malam,
@@ -812,6 +885,9 @@ export function imporCharacterCardV2(input) {
       aktif: true,
       teks: String(data.post_history_instructions || '').slice(0, 600),
     },
+    sapaanAlternatif: alt
+      .map((t, i) => ({ id: idUnik('alt'), judul: `Skenario ${i + 1}`, teks: String(t || '').trim().slice(0, 600) }))
+      .filter(x => x.teks),
   });
   if (!dibuat) return { ok: false, galat: 'Batas maksimal karakter tercapai.' };
   return { ok: true, karakter: dibuat };

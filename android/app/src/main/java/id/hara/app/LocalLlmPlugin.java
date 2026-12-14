@@ -250,8 +250,8 @@ public final class LocalLlmPlugin extends Plugin {
         JSObject out = new JSObject();
         out.put("platform", "android");
         out.put("nativeAvailable", nativeLibAvailable);
-        out.put("nativeEngineVersion", 2);
-        out.put("nativeArchFlags", "arm64-v8a+dotprod+fp16");
+        out.put("nativeEngineVersion", 3);
+        out.put("nativeArchFlags", "arm64-v8a+dotprod+fp16+minp+kvexact");
         out.put("abi", abi);
         out.put("cpuCores", Runtime.getRuntime().availableProcessors());
         out.put("totalRamBytes", totalRam);
@@ -669,33 +669,57 @@ public final class LocalLlmPlugin extends Plugin {
             generating.set(true);
             final long startMs = System.currentTimeMillis();
             final long[] firstTokenMs = new long[]{0L};
+            final long[] lastEmitMs = new long[]{0L};
+            final StringBuilder pendingChunk = new StringBuilder();
             final StringBuilder fullText = new StringBuilder();
             try {
                 String prompt = nativeApplyChatTemplate(roles, contents, true);
-                /* Paksa Qwen3/Qwen3.5 langsung menjawab tanpa berpikir panjang saat disableThinking aktif */
+                /* Paksa Qwen3/Qwen3.5 langsung menjawab tanpa berpikir panjang saat disableThinking aktif,
+                   sekaligus jaga konsistensi prefix <think>\n\n</think>\n pada balasan assistant terdahulu
+                   agar KV-Cache / recurrent state Gated DeltaNet 100% exact-prefix antar giliran! */
                 if (disableThinking && prompt != null) {
-                    if (prompt.endsWith("<think>\n")) {
+                    if (prompt.contains("<|im_start|>assistant\n")) {
+                        prompt = prompt.replaceAll(
+                            "<\\|im_start\\|>assistant\\n(?!<think>)",
+                            "<|im_start|>assistant\n<think>\n\n</think>\n"
+                        );
+                    } else if (prompt.endsWith("<think>\n")) {
                         prompt = prompt + "\n</think>\n";
                     } else if (prompt.endsWith("<think>")) {
                         prompt = prompt + "\n\n</think>\n";
-                    } else if (prompt.endsWith("<|im_start|>assistant\n")) {
-                        prompt = prompt + "<think>\n\n</think>\n";
                     } else if (prompt.endsWith("<|im_start|>assistant")) {
                         prompt = prompt + "\n<think>\n\n</think>\n";
                     }
                 }
                 int nGenerated = nativeGenerate(prompt, maxTokens, temperature, topP, repeatPenalty, bytes -> {
-                    if (firstTokenMs[0] == 0L) {
-                        firstTokenMs[0] = System.currentTimeMillis();
+                    long now = System.currentTimeMillis();
+                    boolean isFirst = (firstTokenMs[0] == 0L);
+                    if (isFirst) {
+                        firstTokenMs[0] = now;
                     }
                     String piece = new String(bytes, StandardCharsets.UTF_8);
                     fullText.append(piece);
+                    pendingChunk.append(piece);
+                    /* Kirim instan pada token pertama (TTFT 0ms), lalu batch ~35ms / 24 char untuk hemat CPU WebView */
+                    if (isFirst || pendingChunk.length() >= 24 || (now - lastEmitMs[0]) >= 35L) {
+                        String chunkOut = pendingChunk.toString();
+                        pendingChunk.setLength(0);
+                        lastEmitMs[0] = now;
+                        JSObject ev = new JSObject();
+                        ev.put("requestId", requestId);
+                        ev.put("token", chunkOut);
+                        ev.put("done", false);
+                        notifyListeners("llmToken", ev);
+                    }
+                });
+                if (pendingChunk.length() > 0) {
                     JSObject ev = new JSObject();
                     ev.put("requestId", requestId);
-                    ev.put("token", piece);
+                    ev.put("token", pendingChunk.toString());
                     ev.put("done", false);
                     notifyListeners("llmToken", ev);
-                });
+                    pendingChunk.setLength(0);
+                }
 
                 long endMs = System.currentTimeMillis();
                 long elapsed = Math.max(1L, endMs - startMs);

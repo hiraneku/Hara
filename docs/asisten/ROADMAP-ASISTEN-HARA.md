@@ -122,11 +122,17 @@ Dokumen ini menjadi panduan arsitektur dan implementasi modul **Asisten Karakter
 - [x] **6.4 Ekspor & Impor Bundel Utuh Karakter (`.hara-char.json`)** (`docs/asisten/bundel-karakter.js`, `docs/asisten/karakter-layar.js`):
   - Satu berkas bundel `hara_character_bundle_v1` (tetap menyertakan `chara_card_v2`) berisi Karakter + Lorebook + Exemplar Bank + Kurikulum + Playbook + Setelan Suara TTS + Memori Episodik (opsional Profil User).
 
-### Prioritas 2 — Karakter Kompleks Terasa Hidup
-- [ ] **6.5 Avatar Ekspresi Kustom (*Sprite Pack*)**: Gambar terpisah per emosi (Menyapa, Berpikir, Senang, Fokus, Larut Malam, Musik), terintegrasi dengan Studio Piksel & Studio Foto.
-- [ ] **6.6 Author's Note Dinamis, Mood/Relasi, & *Alternate Greetings***: Sisipan *Author's Note* pada kedalaman tertentu & beberapa skenario pembuka siap pakai dalam 1 karakter.
-- [ ] **6.7 Render Markdown Kaya & Gaya Dialog vs Narasi**: Blok kode dengan tombol Salin, daftar terstruktur, blockquote, dan pewarnaan halus aksi/narasi (`*...*`).
-- [ ] **6.8 Ekstraksi Memori Otomatis 1-Ketuk (*Auto-Memory*)**: Ekstraksi fakta profil & momen penting dari sesi panjang untuk disetujui user.
+### Prioritas 2 — Karakter Kompleks Terasa Hidup ✅
+- [x] **6.5 Avatar Ekspresi Kustom (*Sprite Pack*)** (`docs/asisten/karakter.js`, `docs/asisten/ekspresi.js`, `docs/asisten/karakter-layar.js`, `docs/asisten/layar.js`, `docs/asisten/bundel-karakter.js`):
+  - Gambar terpisah untuk 6 ekspresi (Menyapa, Berpikir, Senang, Fokus, Larut Malam, Musik), terintegrasi dengan Unggah Foto, Studio Piksel, & Studio Foto, serta ikut dikemas dalam bundel `.hara-char.json`.
+- [x] **6.6 Author's Note Dinamis, Mood/Relasi, & *Alternate Greetings*** (`docs/asisten/karakter.js`, `docs/asisten/simpan.js`, `docs/asisten/konteks.js`, `docs/asisten/router-otak.js`, `docs/asisten/karakter-layar.js`, `docs/asisten/layar.js`):
+  - Sisipan *Author's Note* pada kedalaman riwayat yang dapat diatur (1–6 pesan sebelum akhir, lengkap dengan override per sesi & mood sesi), konteks Relasi/Keakraban/Mood karakter, serta beberapa skenario pembuka siap pakai 1-ketuk (*Alternate Greetings* kompatibel Character Card V2).
+- [x] **6.7 Render Markdown Kaya & Gaya Dialog vs Narasi** (`docs/asisten/markdown.js`, `docs/asisten/layar.js`, `docs/styles/asisten.css`):
+  - Blok kode berpagar dengan tombol Salin 1-ketuk, heading, daftar terstruktur, blockquote, garis pemisah, kode inline, serta pembedaan halus narasi/aksi (`*...*`) dan dialog (`"..."`), 100% anti-XSS.
+- [x] **6.8 Ekstraksi Memori Otomatis 1-Ketuk (*Auto-Memory*)** (`docs/asisten/memori.js`, `docs/asisten/layar.js`):
+  - Ekstraksi kandidat fakta Profil User (dengan deteksi duplikat) & Ringkasan Episodik secara lokal dari sesi untuk ditinjau, diedit, dan disetujui pengguna sebelum disimpan.
+- [x] **Optimasi AI Native v3** (`android/app/src/main/cpp/hara_llama_jni.cpp`, `LocalLlmPlugin.java`, `docs/asisten/mesin-layar.js`, `docs/asisten/layar.js`):
+  - Sampler `min_p(0.05f)` + stop-sequence delimiter guard (`<|im_end|>`, `<|im_start|>`, `<|endoftext|>`), exact-prefix `\n` pada seluruh giliran assistant untuk 100% KV-cache reuse arsitektur hybrid Qwen3.5 Gated DeltaNet, batch streaming WebView ~35 ms / 24 karakter (token pertama 0 ms), dan `requestAnimationFrame` DOM throttling.
 
 ### Prioritas 3 — Perkakas Tuning & Integrasi Lanjut
 - [ ] **6.9 Inspektor Prompt Penuh & *Consistency Test Bench***: Pratinjau prompt aktual + rincian token + tes cepat gaya bicara, pemicu lore, & batas larangan di Studio Pro.

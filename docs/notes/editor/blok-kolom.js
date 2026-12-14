@@ -3,8 +3,8 @@
    - Tiap kolom dapat disunting langsung (contenteditable) & tersimpan utuh di blocks[].meta.
    - Di layar HP sempit (< 600px), kolom otomatis menumpuk vertikal dengan rapi. */
 
-import { esc } from '../../core/dom.js?v=20261214102416';
-import { t as tr } from '../../core/i18n.js?v=20261214102416';
+import { esc } from '../../core/dom.js?v=20261214125223';
+import { t as tr } from '../../core/i18n.js?v=20261214125223';
 
 export const RASIO_KOLOM = Object.freeze({
   '50-50': { label: '50 / 50', n: 2, tpl: '1fr 1fr' },

@@ -171,12 +171,23 @@ function normalisasiPesan(m) {
   return out;
 }
 
+function normalisasiAuthorsNoteSesi(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const teks = String(raw.teks || '').trim().slice(0, 500);
+  const ked = Number(raw.kedalaman);
+  return {
+    aktif: typeof raw.aktif === 'boolean' ? raw.aktif : !!teks,
+    teks,
+    kedalaman: Number.isFinite(ked) ? Math.max(1, Math.min(6, Math.round(ked))) : 2,
+  };
+}
+
 function normalisasiSesi(s) {
   if (!s || typeof s !== 'object' || !s.id) return null;
   const pesan = Array.isArray(s.pesan)
     ? s.pesan.map(normalisasiPesan).filter(Boolean).slice(-MAKS_PESAN_SESI)
     : [];
-  return {
+  const out = {
     id: String(s.id),
     karakterId: String(s.karakterId || 'hara').trim() || 'hara',
     judul: String(s.judul || '').trim().slice(0, 72) || 'Obrolan baru',
@@ -184,6 +195,34 @@ function normalisasiSesi(s) {
     diubah: Number(s.diubah) || Number(s.dibuat) || Date.now(),
     pesan,
   };
+  const anSesi = normalisasiAuthorsNoteSesi(s.authorsNoteSesi);
+  if (anSesi) out.authorsNoteSesi = anSesi;
+  if (typeof s.moodSesi === 'string' && s.moodSesi.trim()) {
+    out.moodSesi = s.moodSesi.trim().slice(0, 60);
+  }
+  return out;
+}
+
+export function ubahPengaturanSesi(idSesi, patch = {}) {
+  const s = sesiById(idSesi);
+  if (!s) return null;
+  if (patch.authorsNoteSesi !== undefined) {
+    if (patch.authorsNoteSesi === null) {
+      delete s.authorsNoteSesi;
+    } else {
+      const norm = normalisasiAuthorsNoteSesi(patch.authorsNoteSesi);
+      if (norm) s.authorsNoteSesi = norm;
+      else delete s.authorsNoteSesi;
+    }
+  }
+  if (patch.moodSesi !== undefined) {
+    const m = String(patch.moodSesi || '').trim().slice(0, 60);
+    if (m) s.moodSesi = m;
+    else delete s.moodSesi;
+  }
+  s.diubah = Date.now();
+  simpanSesi();
+  return s;
 }
 
 function muatSesi() {

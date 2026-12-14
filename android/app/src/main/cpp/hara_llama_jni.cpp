@@ -421,6 +421,8 @@ Java_id_hara_app_LocalLlmPlugin_nativeGenerate(
             );
         }
         const float safe_top_p = (top_p > 0.05f && top_p <= 1.0f) ? top_p : 0.9f;
+        /* min_p (0.05) memangkas kandidat token probabilitas rendah penyebab halusinasi pada model 1B-4B */
+        llama_sampler_chain_add(smpl, llama_sampler_init_min_p(0.05f, 1));
         llama_sampler_chain_add(smpl, llama_sampler_init_top_p(safe_top_p, 1));
         llama_sampler_chain_add(smpl, llama_sampler_init_temp(temperature));
         llama_sampler_chain_add(smpl, llama_sampler_init_dist(LLAMA_DEFAULT_SEED));
@@ -428,6 +430,7 @@ Java_id_hara_app_LocalLlmPlugin_nativeGenerate(
 
     int32_t generated = 0;
     std::string pending_utf8;
+    std::string tail_guard;
     char piece_buf[256];
     llama_batch gen_batch = llama_batch_init(1, 0, 1);
 
@@ -443,7 +446,18 @@ Java_id_hara_app_LocalLlmPlugin_nativeGenerate(
 
         int32_t n_piece = llama_token_to_piece(vocab, tok, piece_buf, sizeof(piece_buf), 0, false);
         if (n_piece > 0) {
-            pending_utf8.append(piece_buf, static_cast<size_t>(n_piece));
+            std::string piece(piece_buf, static_cast<size_t>(n_piece));
+            tail_guard += piece;
+            if (tail_guard.size() > 32) {
+                tail_guard.erase(0, tail_guard.size() - 32);
+            }
+            /* Hentikan segera jika model mulai membocorkan delimiter percakapan mentah */
+            if (tail_guard.find("<|im_end|>") != std::string::npos
+                || tail_guard.find("<|im_start|>") != std::string::npos
+                || tail_guard.find("<|endoftext|>") != std::string::npos) {
+                break;
+            }
+            pending_utf8 += piece;
             const size_t valid_len = utf8_complete_prefix_len(pending_utf8);
             if (valid_len > 0) {
                 emit_utf8_chunk(env, callback, on_bytes_mid, pending_utf8.substr(0, valid_len));

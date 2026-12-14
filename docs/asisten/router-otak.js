@@ -6,21 +6,21 @@
      Fase 2 (Persona & Anchor) & Fase 3 (Memori 3-Lapis, Lorebook, Exemplar, Playbooks, RAG)
      + JSON Tool Calling ke seluruh Tool Registry Hara dengan guard destruktif 1-ketuk. */
 
-import { t as tr } from '../core/i18n.js?v=20261214102416';
-import { ambilPrefAsisten } from './simpan.js?v=20261214102416';
-import { karakterAktif } from './karakter.js?v=20261214102416';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261214102416';
-import { rakitKonteksOptimal } from './konteks.js?v=20261214102416';
-import { daftarSkemaTools, jalankanTool } from './tools.js?v=20261214102416';
+import { t as tr } from '../core/i18n.js?v=20261214125223';
+import { ambilPrefAsisten } from './simpan.js?v=20261214125223';
+import { karakterAktif } from './karakter.js?v=20261214125223';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261214125223';
+import { rakitKonteksOptimal } from './konteks.js?v=20261214125223';
+import { daftarSkemaTools, jalankanTool } from './tools.js?v=20261214125223';
 import {
   analisisIntent, prosesPesanInstan, hiasBalasanKarakter,
-} from './otak-instan.js?v=20261214102416';
+} from './otak-instan.js?v=20261214125223';
 import {
   ambilSetelanLlm, statusMesinLlm, jalankanInferensiLlm, hentikanInferensiLlm, pisahThinking,
-} from './mesin-llm.js?v=20261214102416';
+} from './mesin-llm.js?v=20261214125223';
 import {
   ambilSetelanWeb, deteksiKueriWeb, cariWebPublik, formatKonteksWebUntukLlm,
-} from './cari-web.js?v=20261214102416';
+} from './cari-web.js?v=20261214125223';
 
 /* Deteksi apakah pesan berpotensi meminta aksi pada alat aplikasi Hara (Catatan, Kalender,
    Tugas, Musik, Tema, Navigasi, Memori, Kalkulator, atau Cari Web).
@@ -147,6 +147,8 @@ export async function prosesPesanHybrid(masukan, {
   mode = 'normal',          /* 'normal' | 'regenerate' | 'continue' */
   teksSebelum = '',
   variasiKe = 0,
+  authorsNoteSesi = null,
+  moodSesi = '',
 } = {}) {
   const pref = prefOpsi || ambilPrefAsisten();
   const karakter = karOpsi || karakterAktif();
@@ -178,6 +180,8 @@ export async function prosesPesanHybrid(masukan, {
       batasToken: st.nCtx,
       cadanganJawaban: st.maxTokens,
       sertakanRag: false,
+      authorsNoteSesi,
+      moodSesi,
     });
     const pesanLanjut = [
       ...konteks.pesan,
@@ -295,6 +299,8 @@ export async function prosesPesanHybrid(masukan, {
     batasToken: st.nCtx,
     cadanganJawaban: st.maxTokens,
     sertakanRag: true,
+    authorsNoteSesi,
+    moodSesi,
   });
 
   /* Tambahkan skema Tool Calling HANYA bila pesan mengindikasikan aksi pada aplikasi Hara */

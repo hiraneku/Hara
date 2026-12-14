@@ -7,8 +7,8 @@
    - senang    (saat baru menerima 👍 atau mood Beranda senang)
    - menyapa   (default hangat) */
 
-import { esc } from '../core/dom.js?v=20261214102416';
-import { t as tr } from '../core/i18n.js?v=20261214102416';
+import { esc } from '../core/dom.js?v=20261214125223';
+import { t as tr } from '../core/i18n.js?v=20261214125223';
 
 export const EKSPRESI_META = Object.freeze({
   menyapa:  { id: 'menyapa',  label: 'Menyapa',            ikon: '✦' },
@@ -63,3 +63,26 @@ export function htmlBadgeEkspresi(ekspresi) {
   const meta = EKSPRESI_META[ekspresi?.id || ekspresi] || EKSPRESI_META.menyapa;
   return `<span class="as-expr-badge as-expr-${esc(meta.id)}" title="${esc(tr(meta.label))}" aria-label="${esc(tr(meta.label))}">${esc(meta.ikon)}</span>`;
 }
+
+/* Fase 6.5 — Avatar Ekspresi Kustom (Sprite Pack):
+   Mengembalikan dataUrl sprite untuk ekspresi tertentu bila karakter memilikinya,
+   dengan fallback otomatis ke avatar utama karakter (dataUrl). */
+export function ambilSpriteEkspresi(karakter, ekspresi) {
+  const id = typeof ekspresi === 'string' ? ekspresi : (ekspresi?.id || 'menyapa');
+  const sprites = karakter?.avatar?.ekspresiSprites;
+  if (sprites && typeof sprites === 'object') {
+    const kustom = sprites[id];
+    if (typeof kustom === 'string' && kustom.startsWith('data:image/')) {
+      return kustom;
+    }
+  }
+  const utama = karakter?.avatar?.dataUrl;
+  return (typeof utama === 'string' && utama.startsWith('data:image/')) ? utama : '';
+}
+
+export function hitungJumlahSprite(karakter) {
+  const sprites = karakter?.avatar?.ekspresiSprites;
+  if (!sprites || typeof sprites !== 'object') return 0;
+  return Object.keys(EKSPRESI_META).filter(k => typeof sprites[k] === 'string' && sprites[k].startsWith('data:image/')).length;
+}
+
