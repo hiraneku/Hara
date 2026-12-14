@@ -247,6 +247,15 @@ public class MainActivity extends BridgeActivity {
                 return "";
             }
         }
+
+        /**
+         * Fase D: Sinkronisasi snapshot data Beranda (Top 3 Fokus, Agenda, Sahabat Hara)
+         * ke Android Home Screen Widgets secara lokal tanpa internet.
+         */
+        @JavascriptInterface
+        public boolean syncHomeWidgets(String json) {
+            return HaraWidgetStore.saveAndRefresh(getApplicationContext(), json);
+        }
     }
 
     /* Di editor catatan (mode tulis), tangani ActionMode dengan SilentActionMode

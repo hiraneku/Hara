@@ -7,13 +7,13 @@
    2. Ekspor PDF Native via Android PrintManager (window.HaraNative.printNotePdf)
       dengan fallback window.print() yang menerapkan judul & kelas cetak bersih. */
 
-import { state, save } from './store.js?v=20261214161051';
-import { go } from './router.js?v=20261214161051';
-import { toast } from './toast.js?v=20261214161051';
-import { esc } from './dom.js?v=20261214161051';
-import { t as tr } from './i18n.js?v=20261214161051';
-import { makeNote } from '../notes/note-model.js?v=20261214161051';
-export { dukungSimpanBerkasAndroid, simpanBerkasPerangkat } from './unduh-berkas.js?v=20261214161051';
+import { state, save } from './store.js?v=20261214161624';
+import { go } from './router.js?v=20261214161624';
+import { toast } from './toast.js?v=20261214161624';
+import { esc } from './dom.js?v=20261214161624';
+import { t as tr } from './i18n.js?v=20261214161624';
+import { makeNote } from '../notes/note-model.js?v=20261214161624';
+export { dukungSimpanBerkasAndroid, simpanBerkasPerangkat } from './unduh-berkas.js?v=20261214161624';
 
 let _terpasang = false;
 
@@ -74,6 +74,33 @@ export function buatCatatanDariShare(raw) {
 /** Cek apakah runtime menyediakan bridge cetak PDF native Android. */
 export function dukungPdfNativeAndroid() {
   return !!(typeof window !== 'undefined' && window.HaraNative && typeof window.HaraNative.printNotePdf === 'function');
+}
+
+/**
+ * Fase D: Sinkronisasi ringkas data Beranda ke Android Home Screen Widgets.
+ * Mengembalikan payload yang dikirim (aman dipanggil juga di web/headless).
+ */
+export function sinkronWidgetAndroid(snapshot = {}) {
+  const payload = {
+    fokusBadge: String(snapshot.fokusBadge || '0/3').slice(0, 16),
+    fokus: Array.isArray(snapshot.fokus)
+      ? snapshot.fokus.slice(0, 3).map(it => it ? ({
+          teks: String(it.teks || '').trim().slice(0, 72),
+          selesai: !!it.selesai,
+        }) : null)
+      : [],
+    agendaTeks: String(snapshot.agendaTeks || '').trim().slice(0, 96) || tr('Jadwal lengang hari ini'),
+    sahabatNama: String(snapshot.sahabatNama || 'Hara').trim().slice(0, 32),
+    ringkasFase: String(snapshot.ringkasFase || tr('Ringkasan')).trim().slice(0, 28),
+    sahabatSapa: String(snapshot.sahabatSapa || '').trim().slice(0, 140),
+    updatedAt: Date.now(),
+  };
+  try {
+    if (typeof window !== 'undefined' && window.HaraNative && typeof window.HaraNative.syncHomeWidgets === 'function') {
+      window.HaraNative.syncHomeWidgets(JSON.stringify(payload));
+    }
+  } catch {}
+  return payload;
 }
 
 /** Ekspor / cetak catatan saat ini ke PDF (Android PrintManager native atau browser window.print). */

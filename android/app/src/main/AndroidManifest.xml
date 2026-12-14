@@ -40,6 +40,32 @@
                 android:resource="@xml/widget_quick_capture_info" />
         </receiver>
 
+        <!-- Fase D: Android Home Screen Widget Top 3 Fokus & Agenda -->
+        <receiver
+            android:name=".FocusAgendaWidgetProvider"
+            android:label="Hara Top 3 Fokus &amp; Agenda"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_focus_agenda_info" />
+        </receiver>
+
+        <!-- Fase D: Android Home Screen Widget Sahabat Hara & Ringkasan -->
+        <receiver
+            android:name=".CompanionBriefWidgetProvider"
+            android:label="Hara Sahabat &amp; Ringkasan"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_companion_brief_info" />
+        </receiver>
+
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"

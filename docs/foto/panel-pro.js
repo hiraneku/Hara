@@ -5,17 +5,17 @@
    - F2.5: Coretan, Bentuk, & Sensor Privasi (Kuas, Panah, Kotak, Lingkaran, Mosaic, Blur)
    - F2.6: Bingkai Estetik (Polos, Polaroid + Caption, Feed 1:1/4:5/16:9/9:16, Latar Buram) */
 
-import { esc } from '../core/dom.js?v=20261214161051';
-import { t as tr } from '../core/i18n.js?v=20261214161051';
+import { esc } from '../core/dom.js?v=20261214161624';
+import { t as tr } from '../core/i18n.js?v=20261214161624';
 import {
   HSL_SALURAN, FONT_TEKS, BINGKAI_JENIS, GRADIEN_BINGKAI, KURVA_PRESET,
   GRADIEN_TEKS, TEMPLAT_TEKS, KALIBRASI_PRESET, BW_TONING_OPSI,
   bangunLutKurva, warnaDariHue, kurvaAdalahIdentitas,
-} from './logika.js?v=20261214161051';
+} from './logika.js?v=20261214161624';
 import {
   MESH_BINGKAI, OUTPAINT_MODE, adalahJenisMockup, muatDaftarFontKustom,
-} from './desain-pro.js?v=20261214161051';
-import { ikon } from './ikon.js?v=20261214161051';
+} from './desain-pro.js?v=20261214161624';
+import { ikon } from './ikon.js?v=20261214161624';
 
 const RATA_6_TEKS = [
   { id: 'kiri',     label: 'Kiri' },

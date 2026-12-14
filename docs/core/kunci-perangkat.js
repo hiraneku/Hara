@@ -15,7 +15,7 @@
  *    tiruan yang diinjeksi.
  */
 
-import { kunciDariBytes } from './kunci-data.js?v=20261214161051';
+import { kunciDariBytes } from './kunci-data.js?v=20261214161624';
 
 const RP = { name: 'Hara' };
 

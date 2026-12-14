@@ -1,33 +1,33 @@
 /* Titik masuk Hara. Daftarkan modul di sini. */
-import { load, state } from './core/store.js?v=20261214161051';
+import { load, state } from './core/store.js?v=20261214161624';
 import {
   go, onAfterRender, kembali, cur, adaInduk,
   daftarkanPenanganKembali, tanganiTombolKembaliPerangkat,
-} from './core/router.js?v=20261214161051';
-import { toast } from './core/toast.js?v=20261214161051';
-import { mulaiPengingatKalender } from './notes/kalender-pengingat.js?v=20261214161051';
-import { mulaiPembaruan, tutupDialogPembaruan } from './core/pembaruan.js?v=20261214161051';
-import { mulaiBeranda } from './home/beranda.js?v=20261214161051';
-import { terapkan as terapkanTema, toggle as toggleTema } from './core/theme.js?v=20261214161051';
-import { initPalette, daftarkanSumber, bukaPalette, tutupPalette } from './core/palette.js?v=20261214161051';
-import { daftarkanGrupFitur } from './core/menu-fitur.js?v=20261214161051';
-import { buatRingkasan, buatTinjauan, itemPintar } from './notes/pintar-aksi.js?v=20261214161051';
-import { notesModule } from './notes/index.js?v=20261214161051';
-import { renamerModule, unduhLogRenamerCsv, renamerAlatCtx } from './renamer/index.js?v=20261214161051';
-import { musikModule } from './musik/index.js?v=20261214161051';
-import { fotoModule } from './foto/index.js?v=20261214161051';
-import { tanganiKembaliStudioFoto } from './foto/layar.js?v=20261214161051';
-import { pixelModule, tanganiKembaliStudioPiksel } from './pixel/index.js?v=20261214161051';
-import { asistenModule, tanganiKembaliAsisten, bukaAsistenDenganCatatan } from './asisten/index.js?v=20261214161051';
-import { sumberTugasTerbuka } from './notes/tugas-sumber.js?v=20261214161051';
+} from './core/router.js?v=20261214161624';
+import { toast } from './core/toast.js?v=20261214161624';
+import { mulaiPengingatKalender } from './notes/kalender-pengingat.js?v=20261214161624';
+import { mulaiPembaruan, tutupDialogPembaruan } from './core/pembaruan.js?v=20261214161624';
+import { mulaiBeranda } from './home/beranda.js?v=20261214161624';
+import { terapkan as terapkanTema, toggle as toggleTema } from './core/theme.js?v=20261214161624';
+import { initPalette, daftarkanSumber, bukaPalette, tutupPalette } from './core/palette.js?v=20261214161624';
+import { daftarkanGrupFitur } from './core/menu-fitur.js?v=20261214161624';
+import { buatRingkasan, buatTinjauan, itemPintar } from './notes/pintar-aksi.js?v=20261214161624';
+import { notesModule } from './notes/index.js?v=20261214161624';
+import { renamerModule, unduhLogRenamerCsv, renamerAlatCtx } from './renamer/index.js?v=20261214161624';
+import { musikModule } from './musik/index.js?v=20261214161624';
+import { fotoModule } from './foto/index.js?v=20261214161624';
+import { tanganiKembaliStudioFoto } from './foto/layar.js?v=20261214161624';
+import { pixelModule, tanganiKembaliStudioPiksel } from './pixel/index.js?v=20261214161624';
+import { asistenModule, tanganiKembaliAsisten, bukaAsistenDenganCatatan } from './asisten/index.js?v=20261214161624';
+import { sumberTugasTerbuka } from './notes/tugas-sumber.js?v=20261214161624';
 import { newNote, delNote, openNote, pinNote, arsipNote, duplikatNote }
-  from './notes/model.js?v=20261214161051';
-import { bukaJurnalHari } from './notes/harian.js?v=20261214161051';
-import { menuCatatan } from './notes/menus/note-menu.js?v=20261214161051';
-import { openPop, closeAll, penambatAdalah } from './notes/menus/pop.js?v=20261214161051';
-import { toggleBelajar, jalankanBelajarPalet } from './notes/belajar-jembatan.js?v=20261214161051';
-import { bukaDialogSampulCatatan, bukaGrafInteraktif } from './notes/navigasi-fokus.js?v=20261214161051';
-import { panelKunciCatatan, terlihat, kunciUlangSekarang, punyaKunci } from './notes/kunci.js?v=20261214161051';
+  from './notes/model.js?v=20261214161624';
+import { bukaJurnalHari } from './notes/harian.js?v=20261214161624';
+import { menuCatatan } from './notes/menus/note-menu.js?v=20261214161624';
+import { openPop, closeAll, penambatAdalah } from './notes/menus/pop.js?v=20261214161624';
+import { toggleBelajar, jalankanBelajarPalet } from './notes/belajar-jembatan.js?v=20261214161624';
+import { bukaDialogSampulCatatan, bukaGrafInteraktif } from './notes/navigasi-fokus.js?v=20261214161624';
+import { panelKunciCatatan, terlihat, kunciUlangSekarang, punyaKunci } from './notes/kunci.js?v=20261214161624';
 import {
   muatStatistik, muatFokus, muatAmbience, muatFiturLanjutan, muatAlatCerdas,
   muatShare, muatTemplat, muatKertas, muatCariGanti, muatInfoCatatan, muatRenamerAlat,
@@ -35,8 +35,8 @@ import {
   muatSplitView, muatPresentasi, muatTextExpander, muatWritingCoach, muatRiwayatDiff,
   muatTimeBlocking, muatTugasLanjutan, muatPomodoroCatatan, muatJurnalCerdas, muatBelajarCloze,
   muatPemindaiDokumen, muatAudioBab, muatEksporPro, muatImporVault, muatSoundtrackCatatan,
-} from './notes/lazy-loader.js?v=20261214161051';
-import { t as tr, setBahasa, bahasaSekarang } from './core/i18n.js?v=20261214161051';
+} from './notes/lazy-loader.js?v=20261214161624';
+import { t as tr, setBahasa, bahasaSekarang } from './core/i18n.js?v=20261214161624';
 
 const MODULES = [notesModule, renamerModule, musikModule, fotoModule, pixelModule, asistenModule];
 
@@ -118,7 +118,7 @@ daftarkanSumber(() => [
   { id: 'soundtrack', label: tr('Soundtrack Catatan (Musik Hara)'), hint: tr('Musik'), cari: 'soundtrack musik playlist lagu fokus editor', jalan: () => muatSoundtrackCatatan().then(m => m.bukaPilihSoundtrack()) },
   { id: 'log-csv', label: tr('Unduh log ganti nama (CSV)'), hint: tr('Alat'), cari: 'riwayat rename export excel', jalan: () => unduhLogRenamerCsv() },
   { id: 'stat', label: tr('Statistik & heatmap'), hint: tr('Alat'), cari: 'heatmap jurnal tugas grafik', jalan: () => muatStatistik().then(m => m.bukaStatistik()) },
-  { id: 'pintasan', label: tr('Pintasan keyboard'), hint: tr('Bantuan'), cari: 'shortcut keyboard tombol hotkey panduan', jalan: () => import('./notes/pintasan.js?v=20261214161051').then(m => m.bukaPanduanPintasan()) },
+  { id: 'pintasan', label: tr('Pintasan keyboard'), hint: tr('Bantuan'), cari: 'shortcut keyboard tombol hotkey panduan', jalan: () => import('./notes/pintasan.js?v=20261214161624').then(m => m.bukaPanduanPintasan()) },
   { id: 'theme', label: tr('Ganti tema terang / gelap'), hint: tr('Aksi'), cari: 'dark light mode', jalan: () => toggleTema() },
 ]);
 daftarkanSumber(() => state.notes
@@ -264,7 +264,7 @@ document.addEventListener('click', e => {
       const n = state.notes.find(x => x.id === state.openId);
       const judul = (n && n.title && String(n.title).trim()) || tr('Catatan Hara');
       setTimeout(() => {
-        import('./core/android-bridge.js?v=20261214161051')
+        import('./core/android-bridge.js?v=20261214161624')
           .then(m => m.eksporPdfNative(judul))
           .catch(() => { try { window.print(); } catch {} });
       }, 60);
@@ -315,7 +315,7 @@ document.addEventListener('click', e => {
       return;
     }
     else if (a === 'aturan') {
-      import('./notes/aturan.js?v=20261214161051').then(m => m.bukaPanelAturan && m.bukaPanelAturan());
+      import('./notes/aturan.js?v=20261214161624').then(m => m.bukaPanelAturan && m.bukaPanelAturan());
       return;
     }
     else if (a === 'tenggat-tugas') { jalankanLanjutan('jadikanBarisTenggatTugas'); return; }
@@ -454,10 +454,17 @@ onAfterRender(layar => {
   else if (lama) lama.remove();
 });
 
-/* C3.36: Tangani Widget & Quick-Tile Android (hara:aksi-cepat) + deep-link PWA (?tangkap=1 / ?aksi=baru) */
+/* C3.36 & Fase D: Tangani Widget & Quick-Tile Android (hara:aksi-cepat) + deep-link PWA */
 function jalankanAksiCepat(aksi) {
   if (aksi === 'tangkap') jalankanLanjutan('bukaTangkapCepat', 'note', true);
   else if (aksi === 'baru') newNote();
+  else if (aksi === 'asisten') go('asisten');
+  else if (aksi === 'kalender') go('task');
+  else if (aksi === 'jurnal') bukaJurnalHari();
+  else if (aksi === 'fokus') {
+    go('home');
+    setTimeout(() => document.getElementById('bh-fokus-card')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }), 80);
+  }
 }
 addEventListener('hara:aksi-cepat', e => jalankanAksiCepat(e?.detail?.aksi));
 if (typeof window !== 'undefined') {

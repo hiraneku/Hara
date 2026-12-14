@@ -1,23 +1,23 @@
 /* Layar pendukung modul catatan: cari, tag, sampah, arsip, pengaturan.
    Reminder & Tugas masih menunggu modulnya sendiri (tools/reminder,
    tools/tasks) — tombolnya bilang jujur, tidak pura-pura bekerja. */
-import { state } from '../../core/store.js?v=20261214161051';
-import { logAktif } from '../log-ketik.js?v=20261214161051';
-import { esc, stamp } from '../../core/dom.js?v=20261214161051';
-import { rowFor } from './row.js?v=20261214161051';
-import { semuaTag, tagUntukTampil, pohonTag } from '../tags.js?v=20261214161051';
-import { AK, akSekarang } from '../../core/theme.js?v=20261214161051';
-import { t as tr, bahasaSekarang, DAFTAR_BAHASA } from '../../core/i18n.js?v=20261214161051';
-import { tandaTag, WARNA_TAG } from '../label.js?v=20261214161051';
-import { terlihat, pengaturanAutoLock } from '../kunci.js?v=20261214161051';
-import { pecahKueri, kataSorot, riwayatCari, cariPeringkat, labelOperator, cariBlokCocok } from '../cari.js?v=20261214161051';
-import { petaNamaRuang } from '../ruang.js?v=20261214161051';
-import { PILIHAN, mutuSekarang } from '../mutu-gambar.js?v=20261214161051';
-import { pengaturanPasangan } from '../editor/pasangan.js?v=20261214161051';
-import { modeTempel } from '../editor/tempel-mode.js?v=20261214161051';
-import { saranTugasAktif } from '../editor/auto-tugas.js?v=20261214161051';
-import { namaSekarang } from '../../home/nama.js?v=20261214161051';
-import { renderSimpanSaringanHtml } from '../saringan.js?v=20261214161051';
+import { state } from '../../core/store.js?v=20261214161624';
+import { logAktif } from '../log-ketik.js?v=20261214161624';
+import { esc, stamp } from '../../core/dom.js?v=20261214161624';
+import { rowFor } from './row.js?v=20261214161624';
+import { semuaTag, tagUntukTampil, pohonTag } from '../tags.js?v=20261214161624';
+import { AK, akSekarang } from '../../core/theme.js?v=20261214161624';
+import { t as tr, bahasaSekarang, DAFTAR_BAHASA } from '../../core/i18n.js?v=20261214161624';
+import { tandaTag, WARNA_TAG } from '../label.js?v=20261214161624';
+import { terlihat, pengaturanAutoLock } from '../kunci.js?v=20261214161624';
+import { pecahKueri, kataSorot, riwayatCari, cariPeringkat, labelOperator, cariBlokCocok } from '../cari.js?v=20261214161624';
+import { petaNamaRuang } from '../ruang.js?v=20261214161624';
+import { PILIHAN, mutuSekarang } from '../mutu-gambar.js?v=20261214161624';
+import { pengaturanPasangan } from '../editor/pasangan.js?v=20261214161624';
+import { modeTempel } from '../editor/tempel-mode.js?v=20261214161624';
+import { saranTugasAktif } from '../editor/auto-tugas.js?v=20261214161624';
+import { namaSekarang } from '../../home/nama.js?v=20261214161624';
+import { renderSimpanSaringanHtml } from '../saringan.js?v=20261214161624';
 
 /* Kueri pencarian terakhir — dibawa lintas render ulang layar, supaya
    pindah layar (atau aksi dari hasil cari) tidak menghapus ketikan. */
