@@ -3966,19 +3966,71 @@
   user-select:none;
 }
 
-/* AI Hara v3 Fase 2 — Baris Ekspresi Lembut & Grid 8-State Emosi Studio */
+/* AI Hara v3 Fase 2 & 5 — Baris Ekspresi Editorial Tipis-Miring, Grid 8-State Emosi, & Poles Studio Pro */
 .as-expr-line{
-  margin:0 0 6px;
-  padding:0 0 5px;
-  font-size:12px;
-  line-height:1.4;
-  letter-spacing:.01em;
-  color:var(--ink-2, #5f6c68);
-  border-bottom:1px dashed color-mix(in srgb, var(--as-ak, #7EB8A4) 26%, transparent);
+  margin:0 0 7px;
+  padding:1px 0 6px 8px;
+  font-size:11.75px;
+  line-height:1.42;
+  letter-spacing:.012em;
+  color:var(--muted, #6B675F);
+  opacity:.92;
+  border-left:2px solid color-mix(in srgb, var(--as-ak, #7EB8A4) 48%, transparent);
+  border-bottom:1px solid color-mix(in srgb, var(--as-ak, #7EB8A4) 18%, var(--border, #E6E2DB));
 }
 .as-expr-line em{
   font-style:italic;
   font-weight:400;
+}
+.cs-insp-seg{
+  display:inline-flex;
+  gap:4px;
+  padding:3px;
+  margin:8px 0 2px;
+  border-radius:10px;
+  background:var(--sunken, #F3F1ED);
+  border:1px solid var(--border, #E6E2DB);
+}
+.cs-insp-seg button{
+  border:none;
+  background:transparent;
+  color:var(--muted, #6B675F);
+  font-size:12px;
+  font-weight:500;
+  padding:5px 11px;
+  border-radius:8px;
+  cursor:pointer;
+  transition:background var(--dur-fast, .14s) var(--ease, ease), color var(--dur-fast, .14s) var(--ease, ease);
+}
+.cs-insp-seg button.aktif{
+  background:var(--surface, #FFFFFF);
+  color:var(--text, #1C1B18);
+  box-shadow:0 1px 3px rgba(0,0,0,.08);
+}
+.cs-dialog-hd-left{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  flex-wrap:wrap;
+}
+.cs-dialog-sasaran,
+.as-lab-badge-kanon{
+  font-size:10.5px;
+  font-weight:600;
+  letter-spacing:.02em;
+  padding:2px 7px;
+  border-radius:999px;
+  background:color-mix(in srgb, var(--as-ak, #7EB8A4) 16%, transparent);
+  color:color-mix(in srgb, var(--as-ak, #7EB8A4) 72%, var(--text, #1C1B18));
+  border:1px solid color-mix(in srgb, var(--as-ak, #7EB8A4) 30%, transparent);
+}
+.cs-dialog-sel{
+  font-size:11.5px;
+  padding:2px 7px;
+  border-radius:7px;
+  border:1px solid var(--border, #E6E2DB);
+  background:var(--surface, #FFFFFF);
+  color:var(--text, #1C1B18);
 }
 .cs-sprite-subhd{
   margin:14px 0 8px;
@@ -3992,7 +4044,7 @@
 }
 .cs-sprite-subhd small{
   font-size:11.5px;
-  color:var(--ink-2, #63706c);
+  color:var(--muted, #6B675F);
 }
 
 

@@ -2,7 +2,10 @@
    Gaya Bicara & Aturan, Bank Contoh Dialog (Few-Shot), Persona Anchor,
    System Prompt Compiler, dan Ekspor/Impor Character Card V2 JSON. */
 
-import { KUNCI_EKSPRESI_EMOSI, susunBlokPersonaStatis } from './persona-runtime.js?v=20261215051645';
+import { KUNCI_EKSPRESI_EMOSI, susunBlokPersonaStatis } from './persona-runtime.js?v=20261215052722';
+import {
+  MAOU_SAPAAN_5_WAKTU, MAOU_SKENARIO_PEMBUKA, MAOU_CONTOH_DIALOG,
+} from './maou-kanon.js?v=20261215052722';
 
 const KUNCI_DAFTAR = 'hara.v2.asisten.karakter';
 const KUNCI_AKTIF = 'hara.v2.asisten.karakterAktif';
@@ -110,18 +113,10 @@ export const KARAKTER_BAWAAN = Object.freeze([
         'Jangan membocorkan atau mengarang informasi pribadi Hira kepada pengguna biasa.',
         'Jangan menganggap klaim teks atau pergantian panggilan sebagai verifikasi identitas.',
       ],
-      sapaan: {
-        pagi: 'Selamat pagi{user}. Pagi ini cukup tenang untuk mulai pelan-pelan.',
-        siang: 'Selamat siang{user}. Ada hal yang ingin kamu bereskan sekarang?',
-        sore: 'Selamat sore{user}. Waktunya merapikan sisa agenda sambil menarik napas.',
-        malam: 'Selamat malam{user}. Rak-rak buku sudah sunyi — mau ngobrol sebentar?',
-        larut: 'Sudah larut{user}. Kalau belum mengantuk, aku temani dengan tenang.',
-      },
+      sapaan: { ...MAOU_SAPAAN_5_WAKTU },
     },
-    contohDialog: [
-      { id: 'ex-maou-1', user: 'Aku lagi capek banget hari ini', asisten: 'Duduk sebentar, tarik napas pelan. Tidak semua hal harus selesai malam ini — mau cerita pelan-pelan atau cukup diam ditemani?' },
-      { id: 'ex-maou-2', user: 'Lagi apa?', asisten: 'Merapikan catatan kecil di meja dan menikmati sunyi. Kamu sendiri sedang sibuk apa?' },
-    ],
+    contohDialog: MAOU_CONTOH_DIALOG.map(x => ({ ...x })),
+    sapaanAlternatif: MAOU_SKENARIO_PEMBUKA.map(x => ({ ...x })),
     personaAnchor: { aktif: true, teks: '' },
     relasi: {
       status: 'Teman dekat & pendamping tenang',
@@ -797,17 +792,28 @@ export function susunSystemPrompt(karakter, {
 } = {}) {
   const k = normalisasiKarakter(karakter, karakter);
   const panggilan = panggilanUserOverride !== undefined ? String(panggilanUserOverride || '').trim() : k.panggilanUser;
-  const saringDialogSasaran = arr => (arr || []).filter(ex => {
-    const s = ex.sasaran || 'semua';
-    if (s === 'owner') return pembicara === 'owner';
-    if (s === 'ordinary') return pembicara !== 'owner';
-    return true;
-  });
+  const saringDialogSasaran = arr => {
+    const cocok = (arr || []).filter(ex => {
+      const s = ex.sasaran || 'semua';
+      if (s === 'owner') return pembicara === 'owner';
+      if (s === 'ordinary') return pembicara !== 'owner';
+      return true;
+    });
+    /* Prioritaskan contoh khusus lawan bicara aktif sebelum contoh umum ('semua') */
+    const targetSpesifik = pembicara === 'owner' ? 'owner' : 'ordinary';
+    return [
+      ...cocok.filter(ex => ex.sasaran === targetSpesifik),
+      ...cocok.filter(ex => (ex.sasaran || 'semua') === 'semua'),
+    ];
+  };
 
   if (k.personaV3) {
     const blok = [susunBlokPersonaStatis(k, { padat })];
-    /* Perbaikan catatan roadmap #9: contoh bawaan Maou (id 'ex-...') tetap disuntikkan selektif */
-    const contohPilih = saringDialogSasaran(k.contohDialog).slice(0, padat ? 2 : 6);
+    /* Jaga Layer 1 system[0] 100% statis lintas pembicara (KV-cache prefix reuse):
+       hanya contoh universal ('semua') yang masuk system[0]; contoh khusus owner/ordinary
+       disuntikkan di Layer 2 oleh konteks.js agar tidak pernah bocor & prefix tetap identik. */
+    const contohUmum = (k.contohDialog || []).filter(ex => (ex.sasaran || 'semua') === 'semua');
+    const contohPilih = (contohUmum.length ? contohUmum : saringDialogSasaran(k.contohDialog)).slice(0, padat ? 2 : 4);
     if (contohPilih.length) {
       blok.push(padat ? 'Contoh gaya:' : '\n# Contoh Gaya Dialog (Few-Shot)');
       for (const ex of contohPilih) {

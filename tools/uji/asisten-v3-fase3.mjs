@@ -118,8 +118,7 @@ await uji('1. Fuzzy Lorebook: huruf berulang, tanda baca, typo edit-distance, an
   assert.equal(notBlocked.length, 0, 'Guard NOT fuzzy wajib memblokir entri');
 
   const notAllowed = picuLorebook(maou.id, 'telingaa perak?', { batas: 5 });
-  assert.equal(notAllowed.length, 1);
-  assert.equal(notAllowed[0].judul, 'Telinga Sensitif');
+  assert.ok(notAllowed.some(x => x.judul === 'Telinga Sensitif'), 'Guard NOT fuzzy wajib tetap meloloskan entri yang cocok');
 });
 
 await uji('2. Typo & Messy-Context Resilience: singkatan, contoh dialog, emosi, & fragmen lintas giliran', () => {

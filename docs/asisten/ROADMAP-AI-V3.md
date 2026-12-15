@@ -94,12 +94,12 @@ Referensi kanon karakter utama: [`Catatan-Karakter-Maou-Sylvaine.md`](../../Cata
 - [x] *Self-Verification & Honest Epistemics* (cek aritmetika deterministik, koreksi klaim aksi tool palsu saat `adaTool === false`, & pengingat jujur info terkini tanpa data web).
 - [x] *Socratic & Adaptive Teaching* (panduan belajar bertahap lewat intuisi & 1 pertanyaan pemandu tanpa langsung menyuapi jawaban akhir).
 
-### Fase 5 — *Paket Kanon Utuh Maou Sylvaine & Poles UI Estetik* *(Berikutnya)*
-- [ ] **9 Kartu Lorebook Terpartisi** (Clan Sylvaine, Keluarga, *The Ghost of Sylvaine*, Kota Manusia, Pertemuan Perpustakaan Kampus, Penampilan Fisik & Telinga, Kesukaan/Ketidaksukaan/Ketakutan *Abandonment*, Relasi Hira & Status Kanon *Belum Berpacaran*, serta Batas *Ordinary User*).
-- [ ] **Bank Contoh Dialog Ganda** dengan field `sasaran: 'ordinary' | 'owner' | 'semua'` (kompatibel `chara_card_v2` & perbaiki filter `ex-` di mode `padat`).
-- [ ] Sapaan 5 waktu lengkap & 3 skenario pembuka kanon.
-- [ ] Render estetik `.as-expr-line` tipis-miring lembut di atas gelembung dialog (`markdown.js`, `asisten.css`).
-- [ ] Inspektor Prompt (*Mode Hira* vs *Mode Tamu*) & skenario uji khusus Maou di *Consistency Test Bench* + paritas i18n ID/EN/JA.
+### Fase 5 — *Paket Kanon Utuh Maou Sylvaine & Poles UI Estetik* *(Selesai)*
+- [x] **9 Kartu Lorebook Terpartisi** (`docs/asisten/maou-kanon.js` & `docs/asisten/latihan.js`): Clan Sylvaine, Keluarga & Masa Kecil, *The Ghost of Sylvaine*, Kota Manusia & Kehidupan Sederhana, Pertemuan Perpustakaan Kampus, Penampilan Fisik & Telinga, Kesukaan/Ketidaksukaan/Ketakutan *Abandonment*, Relasi Hira & Status Kanon *Belum Berpacaran*, serta Batas *Ordinary User* (`sasaran: 'ordinary'`, read-only & anti-duplikasi).
+- [x] **Bank Contoh Dialog Ganda** (14 contoh kanon dengan `sasaran: 'ordinary' | 'owner' | 'semua'`, kompatibel `chara_card_v2`, prioritas sasaran aktif & filter `ex-` di mode `padat`, serta pilihan/lencana `Sasaran` di Studio Pro).
+- [x] Sapaan 5 waktu lengkap & 3 skenario pembuka kanon (format baris ekspresi bersih `*...*`, netral untuk pengguna biasa).
+- [x] Render estetik `.as-expr-line` tipis-miring lembut memakai variabel tema light/dark (`--muted`, `--as-ak`, `--border`) di atas gelembung dialog (`markdown.js`, `asisten.css`).
+- [x] Inspektor Prompt (*Mode Hira* vs *Mode Tamu*) & skenario uji khusus Maou di *Consistency Test Bench* + paritas i18n ID/EN/JA.
 
 ### Fase 6 — *Verifikasi Menyeluruh, Uji Otomatis, & Sinkronisasi Repo* *(Berjalan Bertahap per Fase)*
 - [x] `Catatan-Karakter-Maou-Sylvaine.md` sudah terkonfirmasi ada di root workspace.
@@ -107,8 +107,8 @@ Referensi kanon karakter utama: [`Catatan-Karakter-Maou-Sylvaine.md`](../../Cata
 - [x] Suite uji Fase 2: `tools/uji/asisten-v3-fase2.mjs` (14 komponen `personaV3`, Dynamic Compiler KV-cache, filter `ex-` & `sasaran`, Auto-Mode Switcher 4 mode, 8-State Emotion + 8 sprite fallback 6 lama, Anti-Repetition Memory terisolasi, Expression Line Parser/Stripper/TTS/XSS, Natural Conversation Policy & kejujuran AI, Studio Pro 8 slot + UI chat netral).
 - [x] Suite uji Fase 3: `tools/uji/asisten-v3-fase3.mjs` (Fuzzy Lorebook Damerau-Levenshtein + AND/NOT, Typo/Singkatan/Fragmen lintas giliran, Auto-Mirror ID/EN/JA/mixed/8 dialek Nusantara, cermin baris ekspresi EN/JA, guard aman GGUF, KV-cache `system[0]` identik, Inspektor + UI chat netral).
 - [x] Suite uji Fase 4: `tools/uji/asisten-v3-fase4.mjs` (7 pilar *Quiet Brilliance*: depth, subtext, 5 domain, anti-noise + secret filter + fuzzy recall 2-kompartemen, multi-step tool planner, self-verification aritmetika & klaim tool palsu, Socratic mode, KV-cache `system[0]` identik, Inspektor & UI chat netral).
-- [ ] Suite uji Fase 5 (Kanon Maou Utuh & Poles UI).
-- [ ] Selalu jalankan `node tools/version.mjs` sebelum commit/push agar seluruh cap `?v=` sinkron.
+- [x] Suite uji Fase 5: `tools/uji/asisten-v3-fase5.mjs` (9 kartu Lorebook kanon terpartisi & read-only, bank contoh dialog ganda `ordinary`/`owner`/`semua` + `chara_card_v2`, 5 sapaan & 3 skenario pembuka bersih, render estetik `.as-expr-line` XSS-safe & CSS tema light/dark, Inspektor *Mode Hira* vs *Mode Tamu*, *Consistency Test Bench* Maou, UI netral, & paritas i18n EN/JA).
+- [x] Selalu jalankan `node tools/version.mjs` sebelum commit/push agar seluruh cap `?v=` sinkron.
 
 ---
 

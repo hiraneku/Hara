@@ -4,15 +4,15 @@
    - Generator PDF Multi-Halaman offline murni (`buatPdfMultiHalaman`, valid %PDF-1.4 /DCTDecode).
    - Ekstraktor Struk Otomatis (`ekstrakStrukOtomatis`) + OCR ke catatan dengan tabel biaya! */
 
-import { state, save } from '../core/store.js?v=20261215051645';
-import { esc } from '../core/dom.js?v=20261215051645';
-import { toast } from '../core/toast.js?v=20261215051645';
-import { t as tr } from '../core/i18n.js?v=20261215051645';
-import { praolahKanvasOcrPro, rapikanHasilOcrPro } from './ocr/praolah-pro.js?v=20261215051645';
-import { makeNote, makeBlock, touch } from './note-model.js?v=20261215051645';
-import { openNote } from './model.js?v=20261215051645';
-import { unduh } from './data-io.js?v=20261215051645';
-import { openPop, closeAll } from './menus/pop.js?v=20261215051645';
+import { state, save } from '../core/store.js?v=20261215052722';
+import { esc } from '../core/dom.js?v=20261215052722';
+import { toast } from '../core/toast.js?v=20261215052722';
+import { t as tr } from '../core/i18n.js?v=20261215052722';
+import { praolahKanvasOcrPro, rapikanHasilOcrPro } from './ocr/praolah-pro.js?v=20261215052722';
+import { makeNote, makeBlock, touch } from './note-model.js?v=20261215052722';
+import { openNote } from './model.js?v=20261215052722';
+import { unduh } from './data-io.js?v=20261215052722';
+import { openPop, closeAll } from './menus/pop.js?v=20261215052722';
 
 const enc = new TextEncoder();
 
@@ -251,7 +251,7 @@ export function bukaPemindaiDokumen() {
         sedangOcr = true;
         render();
         try {
-          const { jalankanOcrKanvas } = await import('./ocr/mesin.js?v=20261215051645');
+          const { jalankanOcrKanvas } = await import('./ocr/mesin.js?v=20261215052722');
           const hasil = [];
           for (const p of halaman) {
             const t = await jalankanOcrKanvas(p.kanvas);

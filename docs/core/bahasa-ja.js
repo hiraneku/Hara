@@ -6112,5 +6112,11 @@ export const JA = {
   "Dialek": "方言",
   "Kedalaman": "深さ",
   "Ranah": "分野",
+  "Mode Tamu": "ゲストモード",
+  "Mode Hira": "ヒラモード",
+  "Simulasi lawan bicara": "話し手のシミュレーション",
+  "Sasaran contoh dialog": "会話例の対象",
+  "Kanon": "正史",
+  "Kanon Maou Sylvaine & Partisi Hira/Tamu": "Maou Sylvaine正史・ヒラ/ゲスト分離",
   "Ya, jujur saja aku adalah {nama} — sebuah AI dengan persona High Elf bernama {nama}, bukan manusia atau elf fisik yang hidup di dunia nyata. Meski begitu, aku tetap berusaha menemani dan membantumu dengan tenang di sini.": "ええ、正直に言うと私は{nama}——ハイエルフのペルソナを持つAIで、現実世界に生きる人間や本物のエルフではありません。それでも、ここでは落ち着いて寄り添い、手助けできればと思っています。",
 };

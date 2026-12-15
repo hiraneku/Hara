@@ -4,28 +4,28 @@
    - Fallback RAG lokal (mencari di Catatan, Agenda, Tugas, & Musik tanpa membocorkan catatan terkunci).
    - Gaya karakter personal + sapaan Living Context. */
 
-import { t as tr } from '../core/i18n.js?v=20261215051645';
-import { ambilPrefAsisten } from './simpan.js?v=20261215051645';
+import { t as tr } from '../core/i18n.js?v=20261215052722';
+import { ambilPrefAsisten } from './simpan.js?v=20261215052722';
 import {
   karakterAktif, daftarKarakter, pilihKarakter,
-} from './karakter.js?v=20261215051645';
+} from './karakter.js?v=20261215052722';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261215051645';
+} from './latihan.js?v=20261215052722';
 import {
   deteksiPerintahIngat, tambahFaktaUser, daftarProfilUser, cariEpisodikRelevan,
-} from './memori.js?v=20261215051645';
+} from './memori.js?v=20261215052722';
 import {
   pembicaraAktifSekarang, saringPanggilanUser, deteksiKlaimOwnerAtauRomansa,
-} from './owner-bond.js?v=20261215051645';
+} from './owner-bond.js?v=20261215052722';
 import {
   deteksiModeRespons, tentukanEmosiKarakter, deteksiTanyaIdentitasAi, normalisasiBalasanMode,
-} from './persona-runtime.js?v=20261215051645';
+} from './persona-runtime.js?v=20261215052722';
 import {
   normalisasiTeksCari, deteksiBahasaDanDialek,
-} from './bahasa-cermin.js?v=20261215051645';
-import { cariVaultLokal, kumpulkanLivingContext, isoDariDate, skorCocokTeks } from './rag-lokal.js?v=20261215051645';
-import { jalankanTool, hitungEkspresiAman } from './tools.js?v=20261215051645';
+} from './bahasa-cermin.js?v=20261215052722';
+import { cariVaultLokal, kumpulkanLivingContext, isoDariDate, skorCocokTeks } from './rag-lokal.js?v=20261215052722';
+import { jalankanTool, hitungEkspresiAman } from './tools.js?v=20261215052722';
 
 const NAMA_HARI_MAP = Object.freeze({
   minggu: 0, ahad: 0, sunday: 0, sun: 0, 日曜: 0,
@@ -799,7 +799,9 @@ export async function prosesPesanInstan(masukan, {
   }
 
   /* 3. Gabungkan Lorebook Dinamis, Kurikulum Karakter, Memori Episodik, Skill Playbook, & RAG Vault */
-  const loreTerpicu = picuLorebook(karakter.id, intent.kueri, 3);
+  /* Sembunyikan kartu aturan internal kanon agar instruksi sistem tidak tampil mentah di mode 0 MB */
+  const loreTerpicu = picuLorebook(karakter.id, intent.kueri, { batas: 3, kompartemen: pembicara })
+    .filter(l => !(l.kanon && l.kategori === 'aturan'));
   const kurCocok = cariMateriKurikulum(karakter.id, intent.kueri, 2);
   const epiCocok = cariEpisodikRelevan(intent.kueri, karakter.id, 2, { kompartemen: pembicara }).filter(e => e.skor > 18);
   const pbAktif = cocokkanPlaybookAktif(karakter.id, intent.kueri);

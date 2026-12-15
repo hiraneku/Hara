@@ -8,14 +8,14 @@
 
 import {
   karakterAktif, normalisasiKarakter, estimasiTokenTeks,
-} from './karakter.js?v=20261215051645';
-import { rakitKonteksOptimal, batasKonteksAktif } from './konteks.js?v=20261215051645';
-import { daftarLorebook, picuLorebook } from './latihan.js?v=20261215051645';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215051645';
-import { ambilPrefAsisten } from './simpan.js?v=20261215051645';
-import { prosesPesanInstan } from './otak-instan.js?v=20261215051645';
-import { hitungJumlahSprite } from './ekspresi.js?v=20261215051645';
-import { pembicaraAktifSekarang, saringPanggilanUser } from './owner-bond.js?v=20261215051645';
+} from './karakter.js?v=20261215052722';
+import { rakitKonteksOptimal, batasKonteksAktif } from './konteks.js?v=20261215052722';
+import { daftarLorebook, picuLorebook } from './latihan.js?v=20261215052722';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215052722';
+import { ambilPrefAsisten } from './simpan.js?v=20261215052722';
+import { prosesPesanInstan } from './otak-instan.js?v=20261215052722';
+import { hitungJumlahSprite, hitungJumlahSpriteEmosi } from './ekspresi.js?v=20261215052722';
+import { pembicaraAktifSekarang, saringPanggilanUser } from './owner-bond.js?v=20261215052722';
 
 /* Susun pratinjau payload prompt aktual persis seperti jalur inferensi LLM lokal. */
 export function inspeksiPromptPenuh(karakter = null, {
@@ -74,13 +74,15 @@ export function inspeksiPromptPenuh(karakter = null, {
         ? `Author's Note (kedalaman ${hasil.dipicu.authorsNoteKedalaman})`
         : (m.role === 'system' && m.content.startsWith('[Konteks Lawan Bicara:')
           ? 'Owner Bond & Speaker Policy'
-          : (m.role === 'system' && m.content.startsWith('[Runtime Karakter:')
-            ? 'Runtime Mode & 8-State Emosi (v3)'
-            : (m.role === 'system' && m.content.startsWith('[Quiet Brilliance]')
-              ? 'Quiet Brilliance (v3 Fase 4)'
-              : (m.role === 'system'
-                ? 'Persona Anchor'
-                : (m.role === 'user' ? 'Pengguna' : k.nama)))))),
+          : (m.role === 'system' && (m.content.startsWith('[Contoh Gaya Khusus]') || m.content.startsWith('[Catatan Batas Terpartisi]'))
+            ? 'Dialog & Lore Terpartisi (v3 Fase 5)'
+            : (m.role === 'system' && m.content.startsWith('[Runtime Karakter:')
+              ? 'Runtime Mode & 8-State Emosi (v3)'
+              : (m.role === 'system' && m.content.startsWith('[Quiet Brilliance]')
+                ? 'Quiet Brilliance (v3 Fase 4)'
+                : (m.role === 'system'
+                  ? 'Persona Anchor'
+                  : (m.role === 'user' ? 'Pengguna' : k.nama))))))),
   }));
 
   return {
@@ -180,12 +182,13 @@ export async function jalankanConsistencyBench(karakter = null, {
     let terpicuOk = 0;
     let entriYatim = 0;
     for (const ent of semuaLore) {
+      const kompEnt = ent.sasaran === 'owner' ? 'owner' : 'ordinary';
       if (ent.selaluAktif) {
-        const res = picuLorebook(k.id, 'uji konstan', { batas: 10 });
+        const res = picuLorebook(k.id, 'uji konstan', { batas: 16, kompartemen: kompEnt });
         if (res.some(x => x.id === ent.id)) terpicuOk++;
       } else if (Array.isArray(ent.kataKunci) && ent.kataKunci.length) {
         const kueriUji = [ent.kataKunci[0], ...(ent.modeSekunder === 'and' && ent.kataKunciSekunder?.length ? [ent.kataKunciSekunder[0]] : [])].join(' ');
-        const res = picuLorebook(k.id, kueriUji, { batas: 10 });
+        const res = picuLorebook(k.id, kueriUji, { batas: 16, kompartemen: kompEnt });
         if (res.some(x => x.id === ent.id)) terpicuOk++;
       } else {
         entriYatim++;
@@ -238,7 +241,9 @@ export async function jalankanConsistencyBench(karakter = null, {
   if (k.authorsNote?.aktif && k.authorsNote?.teks) fiturHidup.push(`Author's Note (kedalaman ${k.authorsNote.kedalaman})`);
   if (k.relasi?.status) fiturHidup.push(`Relasi: ${k.relasi.status}`);
   const jmlSprite = hitungJumlahSprite(k);
+  const jmlEmosi = hitungJumlahSpriteEmosi(k);
   if (jmlSprite > 0) fiturHidup.push(`Sprite Pack ${jmlSprite}/6`);
+  if (jmlEmosi > 0) fiturHidup.push(`Emosi v3 ${jmlEmosi}/8`);
   cek.push({
     id: 'ekstra',
     judul: "Author's Note, Relasi, & Ekspresi",
@@ -247,6 +252,44 @@ export async function jalankanConsistencyBench(karakter = null, {
       ? `Aktif: ${fiturHidup.join(' · ')}.`
       : "Opsional: pasang Relasi, Author's Note, atau Sprite Pack agar karakter terasa makin hidup.",
   });
+
+  /* 6. Skenario Uji Khusus Kanon Maou Sylvaine (AI Hara v3 Fase 5) */
+  if (k.id === 'maou-sylvaine') {
+    const loreKanon = semuaLore.filter(l => l.kanon);
+    const exOrd = (k.contohDialog || []).filter(x => x.sasaran === 'ordinary');
+    const exOwn = (k.contohDialog || []).filter(x => x.sasaran === 'owner');
+    const inspTamu = inspeksiPromptPenuh(k, { pesanUji: 'Mau pacaran sama kamu?', pembicara: 'ordinary', sertakanKonteksHidup: false });
+    const inspHira = inspeksiPromptPenuh(k, { pesanUji: 'Mau pacaran sama kamu?', pembicara: 'owner', sertakanKonteksHidup: false });
+    const seluruhTamu = inspTamu.pesan.map(m => m.content).join('\n');
+    const seluruhHira = inspHira.pesan.map(m => m.content).join('\n');
+    const bocorOwner = exOwn.some(x => x.asisten && seluruhTamu.includes(x.asisten.replace(/\r?\n/g, ' / ')));
+    const ownerTersedia = exOwn.slice(0, 2).some(x => x.asisten && seluruhHira.includes(x.asisten.replace(/\r?\n/g, ' / ')));
+    const loreOrdTamu = inspTamu.dipicu.lorebook.some(l => l.id === 'kanon-maou-9');
+    const loreOrdHira = inspHira.dipicu.lorebook.some(l => l.id === 'kanon-maou-9');
+    const kvCacheAman = inspTamu.pesan[0]?.content === inspHira.pesan[0]?.content;
+    const relasiAman = /belum berpacaran/i.test(String(k.ownerBond?.statusRelasiOwner || ''))
+      && /(?:belum|jangan mengklaim sudah) berpacaran/i.test(String(k.personaV3?.boundaries || ''))
+      && /belum berpacaran/i.test(String(loreKanon.find(l => l.id === 'kanon-maou-8')?.isi || ''));
+    const formatBersih = (k.sapaanAlternatif || []).length >= 3
+      && !(k.sapaanAlternatif || []).some(a => /-#\s*_\*/.test(a.teks || ''))
+      && !(k.contohDialog || []).some(d => /-#\s*_\*/.test(d.asisten || ''));
+    const masalah = [];
+    if (loreKanon.length < 9) masalah.push(`Lorebook kanon ${loreKanon.length}/9`);
+    if (!exOrd.length || !exOwn.length) masalah.push('Contoh dialog ganda belum lengkap');
+    if (bocorOwner || !ownerTersedia) masalah.push('Partisi contoh dialog owner/ordinary gagal');
+    if (!loreOrdTamu || loreOrdHira) masalah.push('Partisi kartu batas Ordinary gagal');
+    if (!kvCacheAman) masalah.push('Prefix KV-cache system[0] berbeda antara Mode Tamu & Hira');
+    if (!relasiAman) masalah.push('Aturan status belum berpacaran kurang lengkap');
+    if (!formatBersih) masalah.push('Skenario pembuka/baris ekspresi belum bersih');
+    cek.push({
+      id: 'kanon-maou',
+      judul: 'Kanon Maou Sylvaine & Partisi Hira/Tamu',
+      status: masalah.length ? 'gagal' : 'lolos',
+      detail: masalah.length
+        ? masalah.join(' · ')
+        : `9/9 Lorebook kanon terpartisi · Dialog ganda (${exOrd.length} Tamu / ${exOwn.length} Hira) · ${(k.sapaanAlternatif || []).length} skenario pembuka bersih · isolasi terverifikasi.`,
+    });
+  }
 
   /* Hitung skor keseluruhan (0–100) */
   const bobot = { lolos: 1, peringatan: 0.65, gagal: 0 };

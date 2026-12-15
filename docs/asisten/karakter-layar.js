@@ -5,34 +5,34 @@
      Bank Contoh Dialog (Few-Shot), dan Persona Anchor + Pratinjau System Prompt.
    - Ekspor & Impor Character Card V2 JSON (kompatibel Hara V2 & standar komunitas). */
 
-import { esc } from '../core/dom.js?v=20261215051645';
-import { t as tr } from '../core/i18n.js?v=20261215051645';
-import { go } from '../core/router.js?v=20261215051645';
-import { toast } from '../core/toast.js?v=20261215051645';
-import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261215051645';
-import { daftarProyek as daftarProyekFoto } from '../foto/simpan.js?v=20261215051645';
+import { esc } from '../core/dom.js?v=20261215052722';
+import { t as tr } from '../core/i18n.js?v=20261215052722';
+import { go } from '../core/router.js?v=20261215052722';
+import { toast } from '../core/toast.js?v=20261215052722';
+import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261215052722';
+import { daftarProyek as daftarProyekFoto } from '../foto/simpan.js?v=20261215052722';
 import {
   daftarKarakter, karakterAktif, pilihKarakter, buatKarakter,
   simpanKarakter, duplikatKarakter, hapusKarakter, resetKarakterBawaan,
   WARNA_AKSEN_PRESET, IKON_AVATAR, DIMENSI_META,
   susunPersonaAnchor, susunSystemPrompt, estimasiTokenTeks,
   eksporCharacterCardV2, svgIkonAvatar, adalahKarakterKhusus, punyaOwnerBond,
-} from './karakter.js?v=20261215051645';
+} from './karakter.js?v=20261215052722';
 import {
   ambilStatusOwnerBond, aturKunciOwner, aturFamiliarity, resetFamiliarity,
-} from './owner-bond.js?v=20261215051645';
+} from './owner-bond.js?v=20261215052722';
 import {
   EKSPRESI_META, EMOSI_8_META, ambilSpriteEkspresi, hitungJumlahSprite, hitungJumlahSpriteEmosi,
-} from './ekspresi.js?v=20261215051645';
+} from './ekspresi.js?v=20261215052722';
 import {
   PREFIX_AVATAR_IDB, simpanAvatarMediaKarakter, ambilUrlAvatarTerCache, muatUrlAvatarMedia,
-} from './media-chat.js?v=20261215051645';
+} from './media-chat.js?v=20261215052722';
 import {
   eksporBundelKarakter, imporBundelKarakter,
-} from './bundel-karakter.js?v=20261215051645';
+} from './bundel-karakter.js?v=20261215052722';
 import {
   inspeksiPromptPenuh, jalankanConsistencyBench,
-} from './inspektor.js?v=20261215051645';
+} from './inspektor.js?v=20261215052722';
 
 let tabAktif = 'identitas'; /* identitas | kepribadian | gaya | dialog | anchor */
 let modalSumberTerbuka = ''; /* '' | 'piksel' | 'foto' */
@@ -40,6 +40,7 @@ let targetSpriteEkspresi = ''; /* '' untuk avatar utama, atau id ekspresi ('meny
 let cacheProyekPiksel = [];
 let cacheProyekFoto = [];
 let pesanUjiInspektor = '';
+let pembicaraUjiInspektor = 'ordinary'; /* ordinary | owner — khusus pratinjau Studio Pro */
 let hasilBenchTerakhir = null;
 let hasilBenchKarId = '';
 let sertakanKunciEkspor = false;
@@ -358,25 +359,36 @@ function htmlTabGaya(k) {
 
 function htmlTabDialog(k) {
   const list = k.contohDialog || [];
+  const labelSasaran = s => s === 'owner' ? tr('Mode Hira') : (s === 'ordinary' ? tr('Mode Tamu') : tr('Semua'));
+  const readOnly = adalahKarakterKhusus(k);
   return `<div class="cs-section">
     <p class="as-sheet-note">${esc(tr('Tambahkan contoh tanya-jawab untuk mengunci gaya bicara karakter. Contoh ini langsung dipakai Otak Instan 0 MB maupun sebagai Few-Shot prompt untuk Qwen3.5 2B.'))}</p>
     <div class="cs-dialog-list">
       ${list.length ? list.map((ex, idx) => `<div class="cs-dialog-card" data-dialog-idx="${idx}">
         <div class="cs-dialog-hd">
-          <span>${esc(tr('Contoh #{n}', { n: idx + 1 }))}</span>
-          <button type="button" class="cs-tag-del" data-cs="hapus-dialog" data-idx="${idx}" aria-label="${esc(tr('Hapus contoh'))}">🗑</button>
+          <div class="cs-dialog-hd-left">
+            <span>${esc(tr('Contoh #{n}', { n: idx + 1 }))}</span>
+            ${readOnly
+              ? `<span class="cs-dialog-sasaran cs-sasaran-${esc(ex.sasaran || 'semua')}">${esc(labelSasaran(ex.sasaran || 'semua'))}</span>`
+              : `<select class="cs-dialog-sel" data-cs-dialog-s="${idx}" aria-label="${esc(tr('Sasaran contoh dialog'))}">
+                  <option value="semua" ${(ex.sasaran || 'semua') === 'semua' ? 'selected' : ''}>${esc(tr('Semua'))}</option>
+                  <option value="ordinary" ${ex.sasaran === 'ordinary' ? 'selected' : ''}>${esc(tr('Mode Tamu'))}</option>
+                  <option value="owner" ${ex.sasaran === 'owner' ? 'selected' : ''}>${esc(tr('Mode Hira'))}</option>
+                </select>`}
+          </div>
+          ${readOnly ? '' : `<button type="button" class="cs-tag-del" data-cs="hapus-dialog" data-idx="${idx}" aria-label="${esc(tr('Hapus contoh'))}">🗑</button>`}
         </div>
         <label class="as-field">
           <span>${esc(tr('Pesan pengguna'))}</span>
-          <input type="text" data-cs-dialog-u="${idx}" maxlength="500" value="${esc(ex.user)}" placeholder="${esc(tr('Mis. Aku lagi capek banget hari ini'))}">
+          <input type="text" data-cs-dialog-u="${idx}" maxlength="500" value="${esc(ex.user)}" ${readOnly ? 'disabled' : ''} placeholder="${esc(tr('Mis. Aku lagi capek banget hari ini'))}">
         </label>
         <label class="as-field">
           <span>${esc(tr('Balasan ideal {nama}', { nama: k.nama }))}</span>
-          <textarea rows="2" data-cs-dialog-a="${idx}" maxlength="800" placeholder="${esc(tr('Tulis gaya balasan khas karakter ini…'))}">${esc(ex.asisten)}</textarea>
+          <textarea rows="2" data-cs-dialog-a="${idx}" maxlength="800" ${readOnly ? 'disabled' : ''} placeholder="${esc(tr('Tulis gaya balasan khas karakter ini…'))}">${esc(ex.asisten)}</textarea>
         </label>
       </div>`).join('') : `<p class="as-drawer-kosong">${esc(tr('Belum ada contoh dialog. Ketuk tombol di bawah untuk menambah.'))}</p>`}
     </div>
-    <button type="button" class="as-btn-baru" data-cs="tambah-dialog">+ ${esc(tr('Tambah Contoh Dialog'))}</button>
+    ${readOnly ? '' : `<button type="button" class="as-btn-baru" data-cs="tambah-dialog">+ ${esc(tr('Tambah Contoh Dialog'))}</button>`}
   </div>`;
 }
 
@@ -452,8 +464,10 @@ function htmlTabAnchor(k) {
 }
 
 function htmlPanelInspektorDanBench(k) {
-  const kueri = pesanUjiInspektor || (k.contohDialog?.[0]?.user || tr('Halo! Apa kabar hari ini?'));
-  const insp = inspeksiPromptPenuh(k, { pesanUji: kueri });
+  const punyaBond = punyaOwnerBond(k);
+  const modeSp = punyaBond ? (pembicaraUjiInspektor === 'owner' ? 'owner' : 'ordinary') : 'ordinary';
+  const kueri = pesanUjiInspektor || (k.contohDialog?.find(x => !x.sasaran || x.sasaran === 'semua' || x.sasaran === modeSp)?.user || tr('Halo! Apa kabar hari ini?'));
+  const insp = inspeksiPromptPenuh(k, { pesanUji: kueri, pembicara: modeSp });
   const a = insp.anggaran;
   const bench = hasilBenchTerakhir && hasilBenchKarId === k.id ? hasilBenchTerakhir : null;
 
@@ -466,6 +480,12 @@ function htmlPanelInspektorDanBench(k) {
         </div>
         <span class="cs-insp-badge">${esc(a.total)} / ${esc(a.batas)} ${esc(tr('token'))} (${esc(a.persen)}%)</span>
       </div>
+      ${punyaBond ? `
+        <div class="cs-insp-seg" role="group" aria-label="${esc(tr('Simulasi lawan bicara'))}">
+          <button type="button" class="${modeSp === 'ordinary' ? 'aktif' : ''}" data-cs="insp-pembicara" data-pembicara="ordinary">${esc(tr('Mode Tamu'))}</button>
+          <button type="button" class="${modeSp === 'owner' ? 'aktif' : ''}" data-cs="insp-pembicara" data-pembicara="owner">${esc(tr('Mode Hira'))}</button>
+        </div>
+      ` : ''}
       <div class="cs-insp-bar" aria-hidden="true">
         <div class="cs-insp-bar-fill" style="width:${Math.min(100, a.persen)}%"></div>
       </div>
@@ -488,7 +508,7 @@ function htmlPanelInspektorDanBench(k) {
       </div>
       ${insp.dipicu.lorebook.length ? `<div class="cs-insp-lore">
         <span>${esc(tr('Lorebook terpicu:'))}</span>
-        ${insp.dipicu.lorebook.map(l => `<em class="cs-insp-lore-pill">${esc(l.judul)}${l.selaluAktif ? ' ★' : ''}</em>`).join('')}
+        ${insp.dipicu.lorebook.map(l => `<em class="cs-insp-lore-pill">${esc(l.judul)}${l.selaluAktif ? ' ★' : ''}${l.sasaran && l.sasaran !== 'semua' ? ` · ${esc(l.sasaran === 'owner' ? tr('Mode Hira') : tr('Mode Tamu'))}` : ''}</em>`).join('')}
       </div>` : ''}
       <div class="cs-insp-msgs">
         ${insp.pesan.map(m => `<details class="cs-insp-msg">
@@ -887,13 +907,14 @@ export function pasangEventStudio() {
       return;
     }
 
-    if (t.matches('[data-cs-dialog-u], [data-cs-dialog-a]')) {
+    if (t.matches('[data-cs-dialog-u], [data-cs-dialog-a], [data-cs-dialog-s]')) {
       if (adalahKarakterKhusus(k)) return;
       const list = (k.contohDialog || []).slice();
-      const idx = Number(t.dataset.csDialogU ?? t.dataset.csDialogA);
+      const idx = Number(t.dataset.csDialogU ?? t.dataset.csDialogA ?? t.dataset.csDialogS);
       if (list[idx]) {
         if (t.dataset.csDialogU !== undefined) list[idx].user = t.value;
-        else list[idx].asisten = t.value;
+        else if (t.dataset.csDialogA !== undefined) list[idx].asisten = t.value;
+        else list[idx].sasaran = t.value;
         simpanKarakter(k.id, { contohDialog: list });
       }
       return;
@@ -1089,6 +1110,13 @@ export async function tanganiKlikStudio(e) {
     segarStudio();
     return true;
   }
+  if (aksi === 'insp-pembicara') {
+    pembicaraUjiInspektor = el.dataset.pembicara === 'owner' ? 'owner' : 'ordinary';
+    const inp = document.getElementById('cs-insp-kueri');
+    if (inp) pesanUjiInspektor = inp.value.trim();
+    segarStudio();
+    return true;
+  }
   if (aksi === 'jalankan-bench') {
     const inp = document.getElementById('cs-insp-kueri');
     pesanUjiInspektor = inp ? inp.value.trim() : pesanUjiInspektor;
@@ -1221,7 +1249,7 @@ export async function tanganiKlikStudio(e) {
     return true;
   }
   if (aksi === 'tambah-dialog') {
-    const list = [...(k.contohDialog || []), { user: '', asisten: '' }];
+    const list = [...(k.contohDialog || []), { user: '', asisten: '', sasaran: 'semua' }];
     simpanKarakter(k.id, { contohDialog: list });
     segarStudio();
     return true;

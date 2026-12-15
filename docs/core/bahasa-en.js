@@ -6145,5 +6145,11 @@ export const EN = {
   "Dialek": "Dialect",
   "Kedalaman": "Depth",
   "Ranah": "Domain",
+  "Mode Tamu": "Guest Mode",
+  "Mode Hira": "Hira Mode",
+  "Simulasi lawan bicara": "Speaker simulation",
+  "Sasaran contoh dialog": "Dialog example audience",
+  "Kanon": "Canon",
+  "Kanon Maou Sylvaine & Partisi Hira/Tamu": "Maou Sylvaine Canon & Hira/Guest Partition",
   "Ya, jujur saja aku adalah {nama} — sebuah AI dengan persona High Elf bernama {nama}, bukan manusia atau elf fisik yang hidup di dunia nyata. Meski begitu, aku tetap berusaha menemani dan membantumu dengan tenang di sini.": "Yes, to be honest I am {nama} — an AI with the High Elf persona {nama}, not a real human or physical elf living in the real world. Even so, I still do my best to accompany and help you calmly here.",
 };

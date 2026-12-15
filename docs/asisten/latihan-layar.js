@@ -6,33 +6,33 @@
    4. Skill Playbooks (preset & kustom)
    5. Memori 3-Lapis (Profil User + Memori Episodik) & Meteran Context Budget */
 
-import { esc } from '../core/dom.js?v=20261215051645';
-import { t } from '../core/i18n.js?v=20261215051645';
-import { go } from '../core/router.js?v=20261215051645';
-import { toast } from '../core/toast.js?v=20261215051645';
-import { state } from '../core/store.js?v=20261215051645';
-import { catatanTerlihat } from './rag-lokal.js?v=20261215051645';
+import { esc } from '../core/dom.js?v=20261215052722';
+import { t } from '../core/i18n.js?v=20261215052722';
+import { go } from '../core/router.js?v=20261215052722';
+import { toast } from '../core/toast.js?v=20261215052722';
+import { state } from '../core/store.js?v=20261215052722';
+import { catatanTerlihat } from './rag-lokal.js?v=20261215052722';
 
 const $ = sel => document.querySelector(sel);
-import { karakterAktif } from './karakter.js?v=20261215051645';
-import { htmlAvatarKarakter } from './karakter-layar.js?v=20261215051645';
-import { sesiAktif } from './simpan.js?v=20261215051645';
+import { karakterAktif } from './karakter.js?v=20261215052722';
+import { htmlAvatarKarakter } from './karakter-layar.js?v=20261215052722';
+import { sesiAktif } from './simpan.js?v=20261215052722';
 import {
   daftarExemplar, tambahExemplar, hapusExemplar,
   daftarLorebook, tambahLorebook, hapusLorebook, picuLorebook, KATEGORI_LORE,
   ambilKurikulum, toggleCatatanKurikulum, tambahTagKurikulum, hapusTagKurikulum,
   tambahDokumenKurikulum, hapusDokumenKurikulum, buatKuisKurikulum,
   daftarPlaybook, togglePlaybook, tambahPlaybookKustom, hapusPlaybookKustom,
-} from './latihan.js?v=20261215051645';
+} from './latihan.js?v=20261215052722';
 import {
   daftarProfilUser, tambahFaktaUser, ubahFaktaUser, hapusFaktaUser,
   daftarEpisodik, tambahEpisodikManual, ubahEpisodik, hapusEpisodik,
   simpanRingkasanSesi, KATEGORI_MEMORI,
-} from './memori.js?v=20261215051645';
+} from './memori.js?v=20261215052722';
 import {
   rakitKonteksOptimal, PRESET_KONTEKS, batasKonteksAktif, aturBatasKonteks,
-} from './konteks.js?v=20261215051645';
-import { pembicaraAktifSekarang } from './owner-bond.js?v=20261215051645';
+} from './konteks.js?v=20261215052722';
+import { pembicaraAktifSekarang } from './owner-bond.js?v=20261215052722';
 
 const TAB_LAB = Object.freeze([
   { id: 'exemplar',  label: 'Ajari' },
@@ -198,10 +198,12 @@ function htmlTabLorebook(k) {
                 <div class="as-lab-item-judul">
                   <strong>${esc(l.judul)}</strong>
                   <span class="as-lab-badge">${esc(t(KATEGORI_LORE.find(c => c.id === l.kategori)?.label || 'Fakta'))}</span>
+                  ${l.kanon ? `<span class="as-lab-badge as-lab-badge-kanon">${esc(t('Kanon'))}</span>` : ''}
+                  ${l.sasaran && l.sasaran !== 'semua' ? `<span class="as-lab-badge">${esc(l.sasaran === 'owner' ? t('Mode Hira') : t('Mode Tamu'))}</span>` : ''}
                   ${l.selaluAktif ? `<span class="as-lab-badge as-lab-badge-const">${esc(t('Selalu aktif'))}</span>` : ''}
                   <span class="as-lab-badge">P${esc(String(l.prioritas ?? 50))} · ${esc(String(l.kedalamanPindai ?? 4))}p</span>
                 </div>
-                <button type="button" class="as-st-hapus-kecil" data-hapus-lore="${esc(l.id)}" aria-label="${esc(t('Hapus'))}">✕</button>
+                ${l.kanon ? '' : `<button type="button" class="as-st-hapus-kecil" data-hapus-lore="${esc(l.id)}" aria-label="${esc(t('Hapus'))}">✕</button>`}
               </div>
               <div class="as-lab-kunci-wrap">
                 ${(l.kataKunci || []).map(w => `<span class="as-lab-kunci">${esc(w)}</span>`).join('')}

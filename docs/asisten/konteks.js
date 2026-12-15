@@ -6,24 +6,24 @@
 
 import {
   susunSystemPrompt, susunPersonaAnchor, estimasiTokenTeks, karakterAktif,
-} from './karakter.js?v=20261215051645';
+} from './karakter.js?v=20261215052722';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261215051645';
+} from './latihan.js?v=20261215052722';
 import {
   cariProfilRelevan, cariEpisodikRelevan,
-} from './memori.js?v=20261215051645';
+} from './memori.js?v=20261215052722';
 import {
   pembicaraAktifSekarang, ambilFamiliarity, saringPanggilanUser, susunInstruksiOwnerBond,
-} from './owner-bond.js?v=20261215051645';
+} from './owner-bond.js?v=20261215052722';
 import {
   deteksiModeRespons, tentukanEmosiKarakter, susunBlokRuntimeDinamis, ambilRiwayatEkspresi,
-} from './persona-runtime.js?v=20261215051645';
+} from './persona-runtime.js?v=20261215052722';
 import {
   deteksiBahasaDanDialek, perkayaKueriLintasGiliran,
-} from './bahasa-cermin.js?v=20261215051645';
-import { susunBlokBrillianceDinamis } from './brilliance.js?v=20261215051645';
-import { cariVaultLokal } from './rag-lokal.js?v=20261215051645';
+} from './bahasa-cermin.js?v=20261215052722';
+import { susunBlokBrillianceDinamis } from './brilliance.js?v=20261215052722';
+import { cariVaultLokal } from './rag-lokal.js?v=20261215052722';
 
 export const PRESET_KONTEKS = Object.freeze([2048, 4096, 8192]);
 const KUNCI_BUDGET = 'hara.v3.asisten.konteksBatas';
@@ -197,14 +197,38 @@ export function rakitKonteksOptimal({
   const tokMemori = estimasiTokenTeks(memoriTeks);
   sisa = Math.max(0, sisa - tokMemori);
 
-  /* 5. Lorebook Dinamis Multi-Turn (Constant + Fuzzy + Scan Depth + Prioritas + AND/NOT) */
+  /* 5. Lorebook Dinamis Multi-Turn (Constant + Fuzzy + Scan Depth + Prioritas + AND/NOT + Partisi Sasaran) */
   const jatahLore = Math.min(sisa, Math.floor(ruangInput * 0.16));
-  const loreTerpicu = picuLorebook(k.id, kueriCari, { batas: 6, riwayatPesan });
-  const loreTeks = loreTerpicu.length
-    ? potongKeToken('Lorebook / World Info Relevan:\n' + loreTerpicu.map(l => `- [${l.kategori}] ${l.judul}: ${l.isi}`).join('\n'), jatahLore)
+  const loreTerpicu = picuLorebook(k.id, kueriCari, { batas: 6, riwayatPesan, kompartemen: speaker });
+  const loreUmum = k.personaV3
+    ? loreTerpicu.filter(l => !l.sasaran || l.sasaran === 'semua')
+    : loreTerpicu;
+  const lorePartisi = k.personaV3
+    ? loreTerpicu.filter(l => l.sasaran && l.sasaran !== 'semua')
+    : [];
+  const loreTeks = loreUmum.length
+    ? potongKeToken('Lorebook / World Info Relevan:\n' + loreUmum.map(l => `- [${l.kategori}] ${l.judul}: ${l.isi}`).join('\n'), jatahLore)
     : '';
   const tokLore = estimasiTokenTeks(loreTeks);
   sisa = Math.max(0, sisa - tokLore);
+
+  /* 5b. Contoh Dialog & Lorebook Terpartisi (ordinary vs owner) di Layer 2 agar system[0] tetap KV-cache identik */
+  const bagianPartisi = [];
+  if (k.personaV3) {
+    const sasaranAktif = speaker === 'owner' ? 'owner' : 'ordinary';
+    const exKhusus = (k.contohDialog || []).filter(ex => ex.sasaran === sasaranAktif && ex.user && ex.asisten).slice(0, penuh ? 3 : 2);
+    if (exKhusus.length) {
+      bagianPartisi.push(`[Contoh Gaya Khusus]\n${exKhusus.map(ex => `User: ${ex.user} -> ${k.nama}: ${ex.asisten.replace(/\r?\n/g, ' / ')}`).join('\n')}`);
+    }
+    if (lorePartisi.length) {
+      bagianPartisi.push(`[Catatan Batas Terpartisi]\n${lorePartisi.map(l => `- [${l.kategori}] ${l.judul}: ${l.isi}`).join('\n')}`);
+    }
+  }
+  const partisiTeks = bagianPartisi.length
+    ? potongKeToken(bagianPartisi.join('\n'), Math.min(sisa, Math.floor(ruangInput * 0.14)))
+    : '';
+  const tokPartisi = estimasiTokenTeks(partisiTeks);
+  sisa = Math.max(0, sisa - tokPartisi);
 
   /* 6. Exemplar Bank (Correct & Teach) + Skill Playbooks */
   const jatahLatihan = Math.min(sisa, Math.floor(ruangInput * 0.14));
@@ -307,6 +331,7 @@ export function rakitKonteksOptimal({
   const pakaiAnchorAkhir = Boolean(anchorTeks && riwayatTerpilih.length >= 6);
   if (pakaiAnchorAkhir) pesan.push({ role: 'system', content: anchorTeks });
   if (bondTeks) pesan.push({ role: 'system', content: bondTeks });
+  if (partisiTeks) pesan.push({ role: 'system', content: partisiTeks });
   if (runtimeTeks) pesan.push({ role: 'system', content: runtimeTeks });
   if (brillianceTeks) pesan.push({ role: 'system', content: brillianceTeks });
   if (kueri) pesan.push({ role: 'user', content: kueri });
@@ -318,7 +343,7 @@ export function rakitKonteksOptimal({
     pesan.splice(idxSisip, 0, { role: 'system', content: authorsNoteGabung });
   }
 
-  const totalTerpakai = tokPersona + (pakaiAnchorAkhir ? tokAnchor : 0) + tokBond + tokRuntime + tokBrilliance + tokAuthorsNote + tokMemori + tokLore + tokLatihan + tokPengetahuan + tokRiwayat + tokTerbaru;
+  const totalTerpakai = tokPersona + (pakaiAnchorAkhir ? tokAnchor : 0) + tokBond + tokPartisi + tokRuntime + tokBrilliance + tokAuthorsNote + tokMemori + tokLore + tokLatihan + tokPengetahuan + tokRiwayat + tokTerbaru;
 
   return {
     pesan,
