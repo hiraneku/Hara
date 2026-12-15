@@ -4,8 +4,8 @@
    Command Palette Registry (Ctrl+K), Custom Bitmap Font Designer (BMFont JSON),
    & Pemetaan 8-State Sprite Pack Asisten Hara. */
 
-import { buatSnapshotStruktur } from './mesin.js?v=20261215075758';
-import { u32KeHex } from './warna.js?v=20261215075758';
+import { buatSnapshotStruktur } from './mesin.js?v=20261215081345';
+import { u32KeHex } from './warna.js?v=20261215081345';
 
 const getR = u => u & 255;
 const getG = u => (u >>> 8) & 255;
@@ -75,11 +75,58 @@ export function buatHeatmapWarna(buf, w, h) {
   return out;
 }
 
-/* ── P9.4c: Macro Recorder & Replay ── */
-export function buatMacroRecorder() {
+/* ── P9.4c: Macro Recorder & Replay (+ Persistensi localStorage Fase 10) ── */
+const KEY_MACROS = 'hara.pixel.macros.v1';
+const KEY_FONTS = 'hara.pixel.fonts.v1';
+const KEY_SNAP_PREFIX = 'hara.pixel.snaps.v1.';
+
+function bacaJsonLokal(key, fallback) {
+  try {
+    if (typeof localStorage === 'undefined') return fallback;
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch { return fallback; }
+}
+
+function tulisJsonLokal(key, val) {
+  try {
+    if (typeof localStorage === 'undefined') return false;
+    localStorage.setItem(key, JSON.stringify(val));
+    return true;
+  } catch { return false; }
+}
+
+function u32KeB64(u32) {
+  const bytes = new Uint8Array(u32.buffer, u32.byteOffset, u32.byteLength);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return typeof btoa === 'function' ? btoa(bin) : Buffer.from(bytes).toString('base64');
+}
+
+function b64KeU32(b64) {
+  if (typeof b64 !== 'string') return null;
+  let bytes;
+  if (typeof atob === 'function') {
+    const bin = atob(b64);
+    bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  } else {
+    const buf = Buffer.from(b64, 'base64');
+    bytes = new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength).slice();
+  }
+  if (bytes.byteLength % 4 !== 0) return null;
+  return new Uint32Array(bytes.buffer.slice(0));
+}
+
+export function buatMacroRecorder({ persisten = true } = {}) {
   let merekam = false;
   let langkah = [];
-  const tersimpan = [];
+  const tersimpan = persisten
+    ? (Array.isArray(bacaJsonLokal(KEY_MACROS, [])) ? bacaJsonLokal(KEY_MACROS, []) : [])
+    : [];
+  const simpanLokal = () => { if (persisten) tulisJsonLokal(KEY_MACROS, tersimpan.slice(0, 30)); };
   return {
     status: () => ({ merekam, jumlahLangkah: langkah.length, jumlahMacro: tersimpan.length }),
     mulai() { merekam = true; langkah = []; },
@@ -91,6 +138,7 @@ export function buatMacroRecorder() {
           nama: nama || `Macro ${tersimpan.length + 1}`,
           langkah: langkah.map(l => ({ ...l })),
         });
+        simpanLokal();
       }
       return tersimpan[tersimpan.length - 1] || null;
     },
@@ -101,7 +149,7 @@ export function buatMacroRecorder() {
     daftar: () => tersimpan.map(m => ({ ...m, langkah: m.langkah.map(l => ({ ...l })) })),
     hapus(id) {
       const i = tersimpan.findIndex(m => m.id === id);
-      if (i >= 0) tersimpan.splice(i, 1);
+      if (i >= 0) { tersimpan.splice(i, 1); simpanLokal(); }
     },
     eksporJson: () => JSON.stringify(tersimpan, null, 2),
     imporJson(teks) {
@@ -110,16 +158,42 @@ export function buatMacroRecorder() {
       let n = 0;
       for (const m of arr) {
         if (m && Array.isArray(m.langkah)) {
-          tersimpan.push({ id: m.id || `MAC${n}`, nama: String(m.nama || 'Macro Impor'), langkah: m.langkah });
+          tersimpan.push({ id: m.id || `MAC${Date.now().toString(36)}${n}`, nama: String(m.nama || 'Macro Impor'), langkah: m.langkah });
           n++;
         }
       }
+      if (n > 0) simpanLokal();
       return n;
     },
   };
 }
 
-/* ── P9.4d: Version Snapshots (Deep-Clone aman di memori) ── */
+/* ── P9.4d: Version Snapshots (Deep-Clone + Persistensi Lintas Sesi Fase 10) ── */
+export function simpanSnapshotsKeLokal(proyekId, list = []) {
+  if (!proyekId) return false;
+  const serialized = list.slice(0, 6).map(rec => {
+    const celsB64 = {};
+    for (const [k, v] of Object.entries(rec.cels || {})) {
+      if (v instanceof Uint32Array) celsB64[k] = u32KeB64(v);
+    }
+    return { id: rec.id, label: rec.label, dibuat: rec.dibuat, snap: rec.snap, celsB64 };
+  });
+  return tulisJsonLokal(KEY_SNAP_PREFIX + proyekId, serialized);
+}
+
+export function muatSnapshotsDariLokal(proyekId) {
+  if (!proyekId) return [];
+  const raw = bacaJsonLokal(KEY_SNAP_PREFIX + proyekId, []);
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(r => r && r.snap).map(r => {
+    const cels = {};
+    for (const [k, b64] of Object.entries(r.celsB64 || {})) {
+      const arr = b64KeU32(b64);
+      if (arr) cels[k] = arr;
+    }
+    return { id: r.id, label: r.label, dibuat: r.dibuat, snap: r.snap, cels };
+  });
+}
 export function buatSnapshotProyek(proyek, label = '') {
   const snap = buatSnapshotStruktur(proyek);
   const cels = {};
@@ -195,8 +269,20 @@ export function cariPerintah(query = '') {
   ).slice(0, 14);
 }
 
-/* ── P9.5a: Custom Bitmap Font Designer & BMFont JSON ── */
+/* ── P9.5a: Custom Bitmap Font Designer & BMFont JSON (+ Persistensi Fase 10) ── */
 const FONT_KUSTOM_MAP = new Map();
+
+function muatFontKustomLokal() {
+  const arr = bacaJsonLokal(KEY_FONTS, []);
+  if (!Array.isArray(arr)) return;
+  for (const f of arr) {
+    if (f?.id) FONT_KUSTOM_MAP.set(f.id, f);
+  }
+}
+function simpanFontKustomLokal() {
+  tulisJsonLokal(KEY_FONTS, [...FONT_KUSTOM_MAP.values()]);
+}
+muatFontKustomLokal();
 
 export function buatTemplateFontKustom(nama = 'Pixel Kustom', gw = 5, gh = 7) {
   return {
@@ -219,6 +305,7 @@ export function simpanFontKustom(fontObj) {
     gh: Math.max(5, Math.min(8, Math.round(fontObj.gh) || 7)),
     glifs: { ...(fontObj.glifs || {}) },
   });
+  simpanFontKustomLokal();
   return true;
 }
 
@@ -231,7 +318,9 @@ export function daftarFontKustom() {
 }
 
 export function hapusFontKustom(id) {
-  return FONT_KUSTOM_MAP.delete(id);
+  const ok = FONT_KUSTOM_MAP.delete(id);
+  if (ok) simpanFontKustomLokal();
+  return ok;
 }
 
 export function eksporBmFontJson(fontObj) {

@@ -4,10 +4,10 @@
    Ekspor Tileset .tsx, Aseprite .ase (Encoder/Parser ringkas),
    dan Template Godot (.tres), Unity (.meta), Phaser JSON, CSS Sprite, SVG Pixel. */
 
-import { komposisiFrame } from './mesin.js?v=20261215075758';
-import { hitungCrc32 } from './ekspor-industri.js?v=20261215075758';
-import { normalisasiMetaProyek } from './pro-animasi.js?v=20261215075758';
-import { hexKeU32, u32KeHex } from './warna.js?v=20261215075758';
+import { buatProyekBaru, komposisiFrame, kunciCel } from './mesin.js?v=20261215081345';
+import { hitungCrc32 } from './ekspor-industri.js?v=20261215081345';
+import { normalisasiMetaProyek } from './pro-animasi.js?v=20261215081345';
+import { hexKeU32, u32KeHex } from './warna.js?v=20261215081345';
 
 const getR = u => u & 255;
 const getG = u => (u >>> 8) & 255;
@@ -596,6 +596,141 @@ export function parseAsepriteRingkas(bytes) {
   const height = u8[10] | (u8[11] << 8);
   const depth = u8[12] | (u8[13] << 8);
   return { valid: true, frames, width, height, depth };
+}
+
+function readU16LE(u8, off) { return u8[off] | (u8[off + 1] << 8); }
+function readI16LE(u8, off) { const v = readU16LE(u8, off); return v >= 0x8000 ? v - 0x10000 : v; }
+function readU32LE(u8, off) { return (u8[off] | (u8[off + 1] << 8) | (u8[off + 2] << 16) | (u8[off + 3] << 24)) >>> 0; }
+
+function zlibInflateStored(z) {
+  // Fast pure-JS decoder for zlib stored blocks (used by encodeAsepriteFile)
+  if (z.length < 6) throw new Error('Data zlib korup');
+  let p = 2; // skip CMF, FLG
+  const parts = [];
+  while (p < z.length - 4) {
+    const bHdr = z[p++];
+    const bType = (bHdr >>> 1) & 3;
+    if (bType !== 0) return null; // compressed block — delegate to DecompressionStream
+    if (p + 4 > z.length) throw new Error('Blok zlib terpotong');
+    const len = readU16LE(z, p);
+    p += 4; // skip len + nlen
+    if (p + len > z.length) throw new Error('Panjang blok zlib tidak valid');
+    parts.push(z.subarray(p, p + len));
+    p += len;
+    if (bHdr & 1) break;
+  }
+  return concatU8(parts);
+}
+
+async function zlibInflateAsync(zBytes) {
+  const stored = zlibInflateStored(zBytes);
+  if (stored) return stored;
+  if (typeof DecompressionStream !== 'undefined') {
+    const ds = new DecompressionStream('deflate');
+    const writer = ds.writable.getWriter();
+    await writer.write(zBytes);
+    await writer.close();
+    const out = await new Response(ds.readable).arrayBuffer();
+    return new Uint8Array(out);
+  }
+  throw new Error('Kompresi zlib deflate tidak didukung di lingkungan ini');
+}
+
+/** Fase 10: Impor penuh Aseprite `.ase` (RGBA 32-bit raw & compressed) menjadi proyek Studio Piksel siap edit. */
+export async function parseAsepritePenuh(bytes, namaDefault = 'Impor Aseprite') {
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const info = parseAsepriteRingkas(u8);
+  if (info.depth !== 32) {
+    throw new Error(`Baru mendukung warna RGBA 32-bit (ditemukan ${info.depth}-bit)`);
+  }
+  const proyek = buatProyekBaru({
+    nama: String(namaDefault || 'Impor Aseprite').replace(/\.(ase|aseprite)$/i, '').slice(0, 48) || 'Impor Aseprite',
+    lebar: info.width,
+    tinggi: info.height,
+  });
+  const layers = [];
+  const frames = [];
+  const cels = {};
+  const td = new TextDecoder();
+
+  let pos = 128;
+  for (let fi = 0; fi < info.frames && pos + 16 <= u8.length; fi++) {
+    const fSize = readU32LE(u8, pos);
+    const fMagic = readU16LE(u8, pos + 4);
+    if (fMagic !== 0xF1FA || fSize < 16) break;
+    const oldChunks = readU16LE(u8, pos + 6);
+    const fDur = readU16LE(u8, pos + 8) || 120;
+    const newChunks = readU32LE(u8, pos + 12);
+    const nChunks = newChunks || oldChunks;
+    const fId = `F${fi + 1}`;
+    frames.push({ id: fId, durasi: Math.max(20, Math.min(5000, fDur)) });
+
+    let cp = pos + 16;
+    const fEnd = Math.min(u8.length, pos + fSize);
+    for (let ci = 0; ci < nChunks && cp + 6 <= fEnd; ci++) {
+      const cSize = readU32LE(u8, cp);
+      const cType = readU16LE(u8, cp + 4);
+      if (cSize < 6 || cp + cSize > fEnd) break;
+      const body = u8.subarray(cp + 6, cp + cSize);
+
+      if (cType === 0x2004 && body.length >= 18) {
+        const flags = readU16LE(body, 0);
+        const opacityByte = body[12];
+        const nameLen = readU16LE(body, 16);
+        const nama = td.decode(body.subarray(18, Math.min(body.length, 18 + nameLen))) || `Layer ${layers.length + 1}`;
+        layers.push({
+          id: `L${layers.length + 1}`,
+          nama,
+          tampil: !!(flags & 1),
+          kunci: false,
+          opacity: Math.max(0, Math.min(1, (opacityByte || 255) / 255)),
+          blend: 'normal',
+          alphaLock: false,
+          clipping: false,
+          jenis: 'pixel',
+        });
+      } else if (cType === 0x2005 && body.length >= 20) {
+        const layerIdx = readU16LE(body, 0);
+        const ox = readI16LE(body, 2);
+        const oy = readI16LE(body, 4);
+        const celOp = (body[6] ?? 255) / 255;
+        const celType = readU16LE(body, 7);
+        const cw = readU16LE(body, 16);
+        const ch = readU16LE(body, 18);
+        let raw = null;
+        if (celType === 0) raw = body.subarray(20, 20 + cw * ch * 4);
+        else if (celType === 2) raw = await zlibInflateAsync(body.subarray(20));
+
+        if (raw && raw.length >= cw * ch * 4) {
+          const lId = layers[layerIdx]?.id || `L${layerIdx + 1}`;
+          const buf = new Uint32Array(info.width * info.height);
+          for (let y = 0; y < ch; y++) {
+            const dy = oy + y;
+            if (dy < 0 || dy >= info.height) continue;
+            for (let x = 0; x < cw; x++) {
+              const dx = ox + x;
+              if (dx < 0 || dx >= info.width) continue;
+              const si = (y * cw + x) * 4;
+              const a = Math.round(raw[si + 3] * celOp);
+              if (a > 0) buf[dy * info.width + dx] = rgba(raw[si], raw[si + 1], raw[si + 2], a);
+            }
+          }
+          cels[kunciCel(lId, fId)] = buf;
+        }
+      }
+      cp += cSize;
+    }
+    pos += fSize;
+  }
+
+  if (layers.length) proyek.layer = layers;
+  if (frames.length) proyek.frame = frames;
+  proyek.cels = cels;
+  const k0 = kunciCel(proyek.layer[0].id, proyek.frame[0].id);
+  if (!proyek.cels[k0]) proyek.cels[k0] = new Uint32Array(info.width * info.height);
+  proyek.layerAktif = 0;
+  proyek.frameAktif = 0;
+  return proyek;
 }
 
 /* ── P9.3f: Template Engine (Godot .tres, Unity .meta, Phaser JSON, CSS, SVG) ── */

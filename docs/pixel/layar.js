@@ -7,62 +7,62 @@
      Shading Brush (Lighten/Darken + Hue-Shift), Custom Stamp Brush, Efek 1-Ketuk (Auto-Outline, Drop Shadow,
      Color Swap, HSB, Invert, Desaturate), Tiled Mode 3×3 Seamless, Isometric Grid 2:1, & Reference Image Overlay */
 
-import { esc } from '../core/dom.js?v=20261215075758';
-import { toast } from '../core/toast.js?v=20261215075758';
-import { t as tr } from '../core/i18n.js?v=20261215075758';
-import { go } from '../core/router.js?v=20261215075758';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215075758';
-import { state as appState, save as saveApp } from '../core/store.js?v=20261215075758';
-import { makeNote, makeBlock, touch } from '../notes/note-model.js?v=20261215075758';
-import { openNote } from '../notes/model.js?v=20261215075758';
+import { esc } from '../core/dom.js?v=20261215081345';
+import { toast } from '../core/toast.js?v=20261215081345';
+import { t as tr } from '../core/i18n.js?v=20261215081345';
+import { go } from '../core/router.js?v=20261215081345';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215081345';
+import { state as appState, save as saveApp } from '../core/store.js?v=20261215081345';
+import { makeNote, makeBlock, touch } from '../notes/note-model.js?v=20261215081345';
+import { openNote } from '../notes/model.js?v=20261215081345';
 import {
   PRESET_KANVAS, buatProyekBaru, buatRiwayat, buatSnapshotStruktur, renderKeKanvas,
   ambilCelAktif, komposisiFrame,
   tambahLayer, tambahGroupLayer, tambahAdjustmentLayer,
   hapusLayer, duplikatLayer, gabungKeBawah, geserUrutanLayer, kunciCel,
-} from './mesin.js?v=20261215075758';
+} from './mesin.js?v=20261215081345';
 import {
   ubahUkuranKanvas, pangkasKanvas, hitungBboxKonten,
-} from './seleksi-transform.js?v=20261215075758';
+} from './seleksi-transform.js?v=20261215081345';
 import {
   MODE_SIMETRI, POLA_DITHER,
-} from './artistik.js?v=20261215075758';
+} from './artistik.js?v=20261215081345';
 import {
   WARNA_TAG, tambahFrame, duplikatFrame, hapusFrame,
   aturDurasiFrame, aturFpsSemuaFrame, tautkanCel, lepasTautanCel,
   tambahTag, hapusTag, buatPemutarAnimasi,
-} from './animasi.js?v=20261215075758';
+} from './animasi.js?v=20261215081345';
 import {
   encodeGifAnimasi, buatSpriteSheet, spriteSheetKeKanvas,
   eksporZipPerFrame, serialisasiHarapx, deserialisasiHarapx,
-} from './ekspor-industri.js?v=20261215075758';
-import { pixelateRgbaKeBuffer, gambarKeRgba } from './pixelate.js?v=20261215075758';
+} from './ekspor-industri.js?v=20261215081345';
+import { pixelateRgbaKeBuffer, gambarKeRgba } from './pixelate.js?v=20261215081345';
 import {
   PALET_KURASI, cariPalet, hexKeU32, u32KeHex, u32KeRgba, rgbaKeU32, rgbKeHsv, hsvKeRgb,
   buatRampHueShift, uraiBerkasPalet, buatTeksGpl,
-} from './warna.js?v=20261215075758';
+} from './warna.js?v=20261215081345';
 import {
   daftarProyek, muatProyek, simpanProyek, hapusProyek, duplikatProyek,
-} from './simpan.js?v=20261215075758';
-import { buatKontrolKanvas } from './kanvas-view.js?v=20261215075758';
-import { renderIsiPalet, pasangSeretSv } from './panel-palet.js?v=20261215075758';
-import { renderIsiLayer } from './panel-layer.js?v=20261215075758';
-import { renderIsiTimeline } from './panel-timeline.js?v=20261215075758';
-import { renderTeksDariHex } from './teks-piksel.js?v=20261215075758';
+} from './simpan.js?v=20261215081345';
+import { buatKontrolKanvas } from './kanvas-view.js?v=20261215081345';
+import { renderIsiPalet, pasangSeretSv } from './panel-palet.js?v=20261215081345';
+import { renderIsiLayer } from './panel-layer.js?v=20261215081345';
+import { renderIsiTimeline } from './panel-timeline.js?v=20261215081345';
+import { renderTeksDariHex } from './teks-piksel.js?v=20261215081345';
 import {
   ekstrakTilesetDariProyek, buatKanvasTileset, buatTilemapTiledJson,
-} from './tilemap.js?v=20261215075758';
+} from './tilemap.js?v=20261215081345';
 import {
   PRESET_SUASANA_PALET, ekstrakPaletDariProyek, terapkanPaletteSwap,
   remapKePalet, kuantisasiWarnaProyek,
-} from './palet-remap.js?v=20261215075758';
+} from './palet-remap.js?v=20261215081345';
 import {
   buatFrameTween, terapkanMotionTrail, eksporWebpStiker, eksporWebmAnimasi,
-} from './animasi-lanjut.js?v=20261215075758';
+} from './animasi-lanjut.js?v=20261215081345';
 import {
   renderModalTeks, renderModalTilemap, renderModalRemap,
   renderModalTween, renderMenuCepatJempol,
-} from './panel-fase6.js?v=20261215075758';
+} from './panel-fase6.js?v=20261215081345';
 import {
   kunciBufferKePalet, efekAutoAA, efekSelOut, efekRimLight, efekDoubleOutline,
   efekInlineHighlight, efekBevelEmboss, efekInnerGlowShadow,
@@ -70,37 +70,38 @@ import {
   hitungHistogram, efekLevels, PRESET_CURVES, efekCurves, efekColorBalance,
   PRESET_GRADIENT_MAP, efekGradientMap, efekPosterize, efekThreshold,
   efekChromaticAberration, efekPixelBloom, efekVignette, efekSharpen,
-} from './finishing.js?v=20261215075758';
+} from './finishing.js?v=20261215081345';
 import {
   renderModalFinishing, renderHistogramSvg, renderKurvaSvg,
-} from './panel-fase7.js?v=20261215075758';
+} from './panel-fase7.js?v=20261215081345';
 import {
   efekAutoShading, hasilkanNormalMap, hasilkanHeightMap, hasilkanEmissionMap,
   hasilkanSpecularMap, pratinjauCahayaNormal, NORMAL_8_ARAH,
   offsetSeamless, blendingTepiSeamless, hasilkanAutotile16, hasilkanAutotile47,
   hapusLatarOtomatis,
-} from './gamedev.js?v=20261215075758';
-import { POLA_FILL } from './alat-lanjut.js?v=20261215075758';
-import { renderModalGameDev } from './panel-fase8.js?v=20261215075758';
+} from './gamedev.js?v=20261215081345';
+import { POLA_FILL } from './alat-lanjut.js?v=20261215081345';
+import { renderModalGameDev } from './panel-fase8.js?v=20261215081345';
 import {
   hasilkanSecondaryMotion, hasilkanIdleBounce, hasilkanSquashStretch,
   hasilkanSmearFrame, sisipkanImpactFlash, geserLintasFrame,
   normalisasiMetaProyek, eksporCollisionJson, sinkronTimelineKeBpm,
   ambilInfoAudioAktif,
-} from './pro-animasi.js?v=20261215075758';
+} from './pro-animasi.js?v=20261215081345';
 import {
   encodeApngAnimasi, upscaleBuffer, terapkanEfekCrt, buatSpriteSheetMaxRects,
-  buatTilesetTsx, encodeAsepriteFile, parseAsepriteRingkas,
+  buatTilesetTsx, encodeAsepriteFile, parseAsepriteRingkas, parseAsepritePenuh,
   buatTemplateGodotTres, buatTemplateUnityMeta, buatTemplatePhaserJson,
   buatTemplateCssSprite, buatTemplateSvgPixel,
-} from './pro-ekspor.js?v=20261215075758';
+} from './pro-ekspor.js?v=20261215081345';
 import {
   auditFrekuensiWarna, buatHeatmapWarna, buatMacroRecorder,
   buatSnapshotProyek, pulihkanSnapshotProyek,
+  simpanSnapshotsKeLokal, muatSnapshotsDariLokal,
   buatTemplateFontKustom, simpanFontKustom, eksporBmFontJson,
   SLOT_EKSPRESI_8,
-} from './pro-pipeline.js?v=20261215075758';
-import { renderModalPro, renderCommandPalettePx } from './panel-fase9.js?v=20261215075758';
+} from './pro-pipeline.js?v=20261215081345';
+import { renderModalPro, renderCommandPalettePx } from './panel-fase9.js?v=20261215081345';
 
 const pxIco = id => `<svg class="px-ico-sm" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -268,6 +269,7 @@ const stF9 = {
   slotEkspresi: 'bahagia',
   karSkala: 8,
   cmdQuery: '',
+  snapProyekId: '',
   karListCache: [],
   musikInfoCache: { tersedia: false, judul: '', bpmSaran: 120 },
 };
@@ -688,25 +690,29 @@ function renderWorkspaceHtml() {
   const gamedevOn = opsi.liveLightAktif || opsi.guideThirds || opsi.guideGolden || opsi.guideAnatomi || opsi.guideSafe || opsi.guidePersp > 0;
   const proOn = opsi.shakeAmp > 0 || opsi.tampilPivotHitbox || (opsi.butaWarna && opsi.butaWarna !== 'off');
   return `<div class="px-ws${panelPaletMobileBuka ? ' pal-open' : ''}">
-    <!-- Top Bar Studio (urutan prioritas ergonomis di HP & Desktop) -->
+    <!-- Top Bar Studio (dikelompokkan rapi ala studio pro: File · History · Suites · View · CTA) -->
     <div class="px-top">
       <button type="button" class="px-ib" data-px-ke-galeri title="${esc(tr('Daftar proyek'))}">${pxIco('i-back')}</button>
       <input type="text" class="px-nama-in" id="px-nama" value="${esc(p.nama)}" maxlength="48" aria-label="${esc(tr('Nama proyek'))}">
       <button type="button" class="px-dim-badge" id="px-dim-badge" data-px-modal="kanvas" title="${esc(tr('Ubah ukuran atau pangkas kanvas'))}">${p.lebar}×${p.tinggi}</button>
-      <div class="px-sp"></div>
+      <span class="px-top-sep" aria-hidden="true"></span>
       <button type="button" class="px-ib" data-px-undo id="px-undo" ${riwayat.bisaUndo() ? '' : 'disabled'} title="${esc(tr('Urungkan'))} (Ctrl+Z)">${pxIco('i-undo')}</button>
       <button type="button" class="px-ib" data-px-redo id="px-redo" ${riwayat.bisaRedo() ? '' : 'disabled'} title="${esc(tr('Ulangi'))} (Ctrl+Y)">${pxIco('i-redo')}</button>
       <button type="button" class="px-ib${opsi.timelineBuka ? ' on' : ''}" data-px-toggle-tl title="${esc(tr('Timeline Animasi & Onion Skinning'))}">
         ${pxIco('i-play')}<span class="px-tl-cnt" id="px-tl-btn-cnt">${p.frame.length > 1 ? `${(p.frameAktif || 0) + 1}/${p.frame.length}` : ''}</span>
       </button>
-      <button type="button" class="px-ib${tampilanOn ? ' on' : ''}" data-px-modal="tampilan" title="${esc(tr('Simetri, Tiled 3×3, Grid Isometrik, & Referensi'))}">${pxIco('i-grid-canvas')}</button>
-      <button type="button" class="px-ib" data-px-modal="remap" title="${esc(tr('Palette Remap, Indexed Color & Quantize'))}">${pxIco('i-palette')}</button>
-      <button type="button" class="px-ib${finishOn ? ' on' : ''}" data-px-modal="finishing" title="${esc(tr('Finishing & Color Mastering'))}">${pxIco('i-sun')}</button>
-      <button type="button" class="px-ib${gamedevOn ? ' on' : ''}" data-px-modal="gamedev" title="${esc(tr('Game-Dev & Smart Assistive'))}">${pxIco('i-bulb')}</button>
-      <button type="button" class="px-ib${proOn ? ' on' : ''}" data-px-modal="pro" title="${esc(tr('Pro Pipeline & Ekosistem Hara'))}">${pxIco('i-bolt')}</button>
-      <button type="button" class="px-ib" data-px-modal="efek" title="${esc(tr('Efek 1-Ketuk: Auto-Outline, Drop Shadow, HSB, Invert'))}">${pxIco('i-sparkle')}</button>
-      <button type="button" class="px-ib" data-px-modal="transform" title="${esc(tr('Transformasi: Balik, Putar 90°, RotSprite, Skala'))}">${pxIco('i-flip')}</button>
-      <button type="button" class="px-ib" data-px-modal="pixelate" title="${esc(tr('Impor & Pixelate Foto menjadi Pixel Art'))}">${pxIco('i-img')}</button>
+      <div class="px-sp"></div>
+      <div class="px-top-suite" aria-label="${esc(tr('Suite Alat Pro'))}">
+        <button type="button" class="px-ib${tampilanOn ? ' on' : ''}" data-px-modal="tampilan" title="${esc(tr('Simetri, Tiled 3×3, Grid Isometrik, & Referensi'))}">${pxIco('i-grid-canvas')}</button>
+        <button type="button" class="px-ib" data-px-modal="remap" title="${esc(tr('Palette Remap, Indexed Color & Quantize'))}">${pxIco('i-palette')}</button>
+        <button type="button" class="px-ib${finishOn ? ' on' : ''}" data-px-modal="finishing" title="${esc(tr('Finishing & Color Mastering'))}">${pxIco('i-sun')}</button>
+        <button type="button" class="px-ib${gamedevOn ? ' on' : ''}" data-px-modal="gamedev" title="${esc(tr('Game-Dev & Smart Assistive'))}">${pxIco('i-bulb')}</button>
+        <button type="button" class="px-ib${proOn ? ' on' : ''}" data-px-modal="pro" title="${esc(tr('Pro Pipeline & Ekosistem Hara'))}">${pxIco('i-bolt')}</button>
+        <button type="button" class="px-ib" data-px-modal="efek" title="${esc(tr('Efek 1-Ketuk: Auto-Outline, Drop Shadow, HSB, Invert'))}">${pxIco('i-sparkle')}</button>
+        <button type="button" class="px-ib" data-px-modal="transform" title="${esc(tr('Transformasi: Balik, Putar 90°, RotSprite, Skala'))}">${pxIco('i-flip')}</button>
+        <button type="button" class="px-ib" data-px-modal="pixelate" title="${esc(tr('Impor & Pixelate Foto menjadi Pixel Art'))}">${pxIco('i-img')}</button>
+      </div>
+      <span class="px-top-sep" aria-hidden="true"></span>
       <button type="button" class="px-ib" data-px-soundtrack title="${esc(tr('Putar / Jeda Soundtrack Musik Hara'))}">${pxIco('i-music')}</button>
       <button type="button" class="px-ib${opsi.modePresisi ? ' on' : ''}" data-px-toggle="modePresisi" title="${esc(tr('Mode Kursor Presisi + Loupe (HP)'))}">${pxIco('i-target')}</button>
       <button type="button" class="px-ib${opsi.tampilGrid ? ' on' : ''}" data-px-toggle="tampilGrid" title="${esc(tr('Grid piksel'))}">${pxIco('i-hash')}</button>
@@ -1309,6 +1315,11 @@ function renderModalHtml() {
     return renderModalGameDev(proyekAktif, opsi, stF8);
   }
   if (modalAktif === 'pro' && proyekAktif) {
+    if (stF9.snapProyekId !== proyekAktif.id) {
+      stF9.snapProyekId = proyekAktif.id;
+      snapshotsF9.length = 0;
+      snapshotsF9.push(...muatSnapshotsDariLokal(proyekAktif.id));
+    }
     const komp = komposisiFrame(proyekAktif, proyekAktif.frameAktif);
     return renderModalPro(proyekAktif, opsi, stF9, {
       audit: auditFrekuensiWarna(komp, proyekAktif.lebar, proyekAktif.tinggi),
@@ -1642,13 +1653,13 @@ function segarkanModalDom() {
 
 async function muatCachePro() {
   try {
-    const K = await import('../asisten/karakter.js?v=20261215075758');
+    const K = await import('../asisten/karakter.js?v=20261215081345');
     const semua = K.daftarKarakter().filter(k => !K.adalahKarakterKhusus(k));
     stF9.karListCache = semua.map(k => ({ id: k.id, nama: k.nama }));
     if (!stF9.karId && stF9.karListCache.length) stF9.karId = stF9.karListCache[0].id;
   } catch { stF9.karListCache = []; }
   try {
-    const M = await import('../musik/mesin.js?v=20261215075758');
+    const M = await import('../musik/mesin.js?v=20261215081345');
     const st = M.keadaan?.() || null;
     stF9.musikInfoCache = ambilInfoAudioAktif(st);
     if (stF9.musikInfoCache.bpmSaran) stF9.bpm = stF9.musikInfoCache.bpmSaran;
@@ -1707,7 +1718,8 @@ function jalankanPerintahF9(aksi) {
   if (aksi === 'snap-save') {
     const rec = buatSnapshotProyek(proyekAktif);
     snapshotsF9.unshift(rec);
-    if (snapshotsF9.length > 10) snapshotsF9.pop();
+    if (snapshotsF9.length > 6) snapshotsF9.pop();
+    simpanSnapshotsKeLokal(proyekAktif.id, snapshotsF9);
     toast(tr('Snapshot disimpan: {l}', { l: rec.label }));
     return true;
   }
@@ -1859,6 +1871,7 @@ function resetStateProyek() {
   opsi.shakeAmp = 0;
   opsi.tampilPivotHitbox = false;
   opsi.butaWarna = 'off';
+  stF9.snapProyekId = '';
   stF7.tampilAsli = false;
   stF7.diagCache = null;
   riwayat.kosongkan();
@@ -2354,6 +2367,34 @@ export function pasangEventPiksel() {
       }
       return;
     }
+    const f9SnapDel = e.target.closest('[data-px-f9-snap-del]');
+    if (f9SnapDel && proyekAktif) {
+      const idx = snapshotsF9.findIndex(s => s.id === f9SnapDel.dataset.pxF9SnapDel);
+      if (idx >= 0) {
+        snapshotsF9.splice(idx, 1);
+        simpanSnapshotsKeLokal(proyekAktif.id, snapshotsF9);
+        segarkanModalDom();
+      }
+      return;
+    }
+    const f9MacroDel = e.target.closest('[data-px-f9-macro-del]');
+    if (f9MacroDel) {
+      macroRec.hapus(f9MacroDel.dataset.pxF9MacroDel);
+      segarkanModalDom();
+      return;
+    }
+    const f9HbDel = e.target.closest('[data-px-f9-hb-del]');
+    if (f9HbDel && proyekAktif) {
+      normalisasiMetaProyek(proyekAktif);
+      const i = Number(f9HbDel.dataset.pxF9HbDel);
+      if (i >= 0 && i < proyekAktif.hitboxes.length) {
+        proyekAktif.hitboxes.splice(i, 1);
+        kontrolKanvas?.segarkan();
+        jadwalSimpan();
+        segarkanModalDom();
+      }
+      return;
+    }
     const f9Bit = e.target.closest('[data-px-f9-fbit]');
     if (f9Bit) {
       const [x, y] = f9Bit.dataset.pxF9Fbit.split(',').map(Number);
@@ -2375,6 +2416,26 @@ export function pasangEventPiksel() {
         if (st.merekam) { macroRec.henti(); toast(tr('Macro disimpan')); }
         else { macroRec.mulai(); toast(tr('Merekam macro — jalankan aksi animasi')); }
         segarkanModalDom();
+        return;
+      }
+      if (act === 'macro-exp') {
+        await unduhTeks('hara-pixel-macros.json', macroRec.eksporJson(), 'application/json');
+        return;
+      }
+      if (act === 'macro-imp') {
+        const inp = document.createElement('input');
+        inp.type = 'file';
+        inp.accept = '.json,application/json';
+        inp.onchange = async () => {
+          const f = inp.files?.[0];
+          if (!f) return;
+          try {
+            const n = macroRec.imporJson(await f.text());
+            toast(tr('{n} macro diimpor', { n }));
+            segarkanModalDom();
+          } catch { toast(tr('Berkas macro JSON tidak valid')); }
+        };
+        inp.click();
         return;
       }
       if (act === 'add-hitbox') {
@@ -2427,16 +2488,25 @@ export function pasangEventPiksel() {
           const f = inp.files?.[0];
           if (!f) return;
           try {
-            const info = parseAsepriteRingkas(new Uint8Array(await f.arrayBuffer()));
-            toast(tr('Berkas .ase valid: {w}×{h}, {n} frame ({d}-bit)', { w: info.width, h: info.height, n: info.frames, d: info.depth }));
-          } catch (err) { toast(err.message || tr('Berkas .ase tidak valid')); }
+            const u8 = new Uint8Array(await f.arrayBuffer());
+            const baru = await parseAsepritePenuh(u8, f.name);
+            await simpanProyek(baru);
+            tutupModalAktif();
+            await bukaProyek(baru.id);
+            toast(tr('Proyek .ase diimpor: {w}×{h}, {n} frame', { w: baru.lebar, h: baru.tinggi, n: baru.frame.length }));
+          } catch (err) {
+            try {
+              const info = parseAsepriteRingkas(new Uint8Array(await f.arrayBuffer()));
+              toast(tr('Berkas .ase valid: {w}×{h}, {n} frame ({d}-bit)', { w: info.width, h: info.height, n: info.frames, d: info.depth }));
+            } catch { toast(err.message || tr('Berkas .ase tidak valid')); }
+          }
         };
         inp.click();
         return;
       }
       if (act === 'new-kar') {
         try {
-          const K = await import('../asisten/karakter.js?v=20261215075758');
+          const K = await import('../asisten/karakter.js?v=20261215081345');
           const baru = K.buatKarakter({ nama: proyekAktif.nama || 'Sprite Karakter' });
           stF9.karId = baru.id;
           await muatCachePro();
@@ -2448,7 +2518,7 @@ export function pasangEventPiksel() {
       if (act === 'send-slot' || act === 'send-pack') {
         if (!stF9.karId) { toast(tr('Buat atau pilih karakter kustom dulu')); return; }
         try {
-          const K = await import('../asisten/karakter.js?v=20261215075758');
+          const K = await import('../asisten/karakter.js?v=20261215081345');
           const patchSprites = {};
           const sc = stF9.karSkala || 8;
           const buatDataUrlFrame = fi => {
@@ -2831,7 +2901,7 @@ export function pasangEventPiksel() {
       await simpanProyek(proyekAktif);
       modalAktif = null;
       sinkronKelasBody(false);
-      const { bukaBlobKeStudio } = await import('../foto/layar.js?v=20261215075758');
+      const { bukaBlobKeStudio } = await import('../foto/layar.js?v=20261215081345');
       go('foto');
       await bukaBlobKeStudio(blob, { nama: namaBerkas });
       toast(tr('Dibuka di Studio Foto Hara'));
@@ -2842,7 +2912,7 @@ export function pasangEventPiksel() {
     const stBtn = e.target.closest('[data-px-soundtrack]');
     if (stBtn) {
       try {
-        const M = await import('../musik/mesin.js?v=20261215075758');
+        const M = await import('../musik/mesin.js?v=20261215081345');
         const st = typeof M.keadaan === 'function' ? M.keadaan() : null;
         if (st && st.id && typeof M.togglePutar === 'function') {
           const sedangMain = st.status === 'putar';
@@ -2923,7 +2993,7 @@ export function pasangEventPiksel() {
           blob = await new Promise(res => cv.toBlob(b => res(b), 'image/png'));
         }
         if (blob) {
-          const { pasangMediaKeBeranda } = await import('../home/beranda-tema.js?v=20261215075758');
+          const { pasangMediaKeBeranda } = await import('../home/beranda-tema.js?v=20261215081345');
           await pasangMediaKeBeranda(slot, blob, { pixelArt: true });
           tutupModalAktif();
           toast(slot === 'atas'
@@ -3509,6 +3579,16 @@ export function pasangEventPiksel() {
       });
       return;
     }
+    if (e.target.closest('[data-px-l-fx-arah]') && proyekAktif) {
+      const idx = proyekAktif.layerAktif;
+      jalankanAksiStruktur(p => {
+        const l = p.layer[idx];
+        if (!l?.fx?.outline) return false;
+        l.fx = { ...l.fx, outline: { ...l.fx.outline, arah: l.fx.outline.arah === 8 ? 4 : 8 } };
+        return true;
+      });
+      return;
+    }
 
     /* Event Palet Warna */
     if (e.target.closest('[data-px-tukar]')) {
@@ -3707,6 +3787,55 @@ export function pasangEventPiksel() {
       else { l.adjust.nilai = val; if (lbl) lbl.textContent = String(Math.round(val)); }
       kontrolKanvas?.segarkan();
       jadwalSimpan();
+      return;
+    }
+    /* Fase 10: Kontrol warna/offset/radius FX layer live + edit Hitbox */
+    if (e.target.matches('[data-px-l-fx-col]') && proyekAktif) {
+      const kind = e.target.dataset.pxLFxCol;
+      const l = proyekAktif.layer[proyekAktif.layerAktif];
+      if (!l?.fx?.[kind]) return;
+      l.fx = { ...l.fx, [kind]: { ...l.fx[kind], warna: e.target.value } };
+      kontrolKanvas?.segarkan();
+      jadwalSimpan();
+      return;
+    }
+    if (e.target.matches('[data-px-l-fx-sh]') && proyekAktif) {
+      const key = e.target.dataset.pxLFxSh;
+      const l = proyekAktif.layer[proyekAktif.layerAktif];
+      if (!l?.fx?.shadow) return;
+      l.fx = { ...l.fx, shadow: { ...l.fx.shadow, [key]: Math.max(-8, Math.min(8, Math.round(Number(e.target.value) || 0))) } };
+      kontrolKanvas?.segarkan();
+      jadwalSimpan();
+      return;
+    }
+    if (e.target.matches('[data-px-l-fx-rad]') && proyekAktif) {
+      const l = proyekAktif.layer[proyekAktif.layerAktif];
+      if (!l?.fx?.glow) return;
+      l.fx = { ...l.fx, glow: { ...l.fx.glow, radius: Math.max(1, Math.min(4, Math.round(Number(e.target.value) || 2))) } };
+      kontrolKanvas?.segarkan();
+      jadwalSimpan();
+      return;
+    }
+    if (e.target.matches('[data-px-f9-hb-nama]') && proyekAktif) {
+      normalisasiMetaProyek(proyekAktif);
+      const i = Number(e.target.dataset.pxF9HbNama);
+      if (proyekAktif.hitboxes[i]) {
+        proyekAktif.hitboxes[i].nama = String(e.target.value || '').slice(0, 20);
+        jadwalSimpan();
+      }
+      return;
+    }
+    if (e.target.matches('[data-px-f9-hb-n]') && proyekAktif) {
+      normalisasiMetaProyek(proyekAktif);
+      const [iStr, key] = e.target.dataset.pxF9HbN.split(':');
+      const hb = proyekAktif.hitboxes[Number(iStr)];
+      if (hb && ['x', 'y', 'w', 'h'].includes(key)) {
+        const minV = (key === 'w' || key === 'h') ? 1 : 0;
+        hb[key] = Math.max(minV, Math.round(Number(e.target.value) || 0));
+        opsi.tampilPivotHitbox = true;
+        kontrolKanvas?.segarkan();
+        jadwalSimpan();
+      }
       return;
     }
 
@@ -3917,6 +4046,17 @@ export function pasangEventPiksel() {
     if (e.target.id === 'px-f9-kar') { stF9.karId = e.target.value; return; }
     if (e.target.id === 'px-f9-slot') { stF9.slotEkspresi = e.target.value; return; }
     if (e.target.id === 'px-f9-ksc') { stF9.karSkala = Number(e.target.value) || 8; return; }
+    if (e.target.matches('[data-px-f9-hb-jenis]') && proyekAktif) {
+      normalisasiMetaProyek(proyekAktif);
+      const i = Number(e.target.dataset.pxF9HbJenis);
+      if (proyekAktif.hitboxes[i]) {
+        proyekAktif.hitboxes[i].jenis = e.target.value;
+        opsi.tampilPivotHitbox = true;
+        kontrolKanvas?.segarkan();
+        jadwalSimpan();
+      }
+      return;
+    }
     if (e.target.matches('[data-px-ember-pola]')) { opsi.emberPola = e.target.value; return; }
     if (e.target.matches('[data-px-bentuk-jenis]')) { opsi.bentukJenis = e.target.value; return; }
     if (e.target.matches('[data-px-l-adj-jenis]') && proyekAktif) {

@@ -1,4 +1,4 @@
-# Roadmap Studio Piksel Hara (Fase 1 – Fase 6)
+# Roadmap Studio Piksel Hara (Fase 1 – Fase 10)
 
 Studio Pixel Art offline-first bergaya modern khas Hara (*Zen Canvas First*) yang nyaman digunakan baik di layar sentuh HP (Direct Touch + *Precision Cursor / Loupe Mode*) maupun Desktop (pintasan keyboard penuh ala Aseprite).
 
@@ -87,3 +87,12 @@ Studio Pixel Art offline-first bergaya modern khas Hara (*Zen Canvas First*) yan
 - [x] `P9.3` **Ekspor Industri & Shader Baked** (`docs/pixel/pro-ekspor.js`, `docs/pixel/panel-fase9.js`): encoder murni **APNG** (24-bit RGBA + alpha penuh), **Scale2x/3x, Eagle 2×, HQ2x/4x & xBR 2× Upscaler**, *baked* **CRT/Scanline/Phosphor Overlay**, **Tight Packing MaxRects-BSSF + Trim + 9-Slice**, ekspor **Tiled `.tsx`**, encoder/inspector biner **Aseprite `.ase`**, & template **Godot `.tres`/Unity `.meta`/Phaser JSON/CSS Sprite/SVG Pixel**.
 - [x] `P9.4` **Colorblindness Simulator, Color Usage Audit, Macro Recorder & Snapshots** (`docs/pixel/pro-pipeline.js`, `docs/pixel/panel-fase9.js`): simulasi live *Protanopia/Deuteranopia/Tritanopia*, audit & heatmap frekuensi warna, *macro recorder/replay*, *version snapshots* deep-clone, & *Command Palette* internal (`Ctrl+K`).
 - [x] `P9.5` **Integrasi 8-State Sprite Pack Asisten Hara & Pixel Font Designer** (`docs/pixel/pro-pipeline.js`, `docs/pixel/teks-piksel.js`, `docs/pixel/panel-fase9.js`): kirim frame/paket 8-state (`EMOSI_8_META` kanon) ke slot ekspresi karakter kustom **Asisten Hara** (melindungi karakter bawaan terkunci seperti Maou), serta editor font bitmap 5×7 kustom (ekspor **BMFont JSON** & dipakai langsung oleh **Alat Teks Piksel**).
+
+---
+
+## Fase 10 — Persistensi Pro, Impor `.ase` Penuh, Kustomisasi FX/Hitbox & Aesthetic Pro Redesign *(Selesai)*
+
+- [x] `P10.1` **Persistensi Lintas Sesi** (`docs/pixel/pro-pipeline.js`, `docs/pixel/layar.js`): **Version Snapshots** (base64 `Uint32Array`), **Macro Recorder** (+ ekspor/impor **Macro JSON** & hapus di UI), serta **Custom Bitmap Font 5×7** otomatis tersimpan di `localStorage` sehingga tetap tersedia setelah muat ulang.
+- [x] `P10.2` **Impor Penuh Aseprite `.ase` → Proyek Studio Piksel** (`docs/pixel/pro-ekspor.js`): `parseAsepritePenuh` membaca layer (`0x2004`), frame (`0xF1FA`), dan cel (`0x2005` raw RGBA & zlib compressed via pure-JS stored inflater + `DecompressionStream('deflate')`) lalu membuka hasilnya langsung sebagai proyek siap edit.
+- [x] `P10.3` **Editor Hitbox/Hurtbox/Socket & Kustomisasi FX Layer Live** (`docs/pixel/panel-fase9.js`, `docs/pixel/panel-layer.js`, `docs/pixel/layar.js`): edit/hapus kotak `hitbox`/`hurtbox`/`socket` per baris (`nama`, `jenis`, `x, y, w, h`), serta kontrol warna, arah (`4×`/`8×`), offset (`dx`/`dy`), dan radius untuk live FX `outline`/`shadow`/`glow` langsung di panel layer.
+- [x] `P10.4` **Aesthetic Pro Studio Redesign & Perbaikan Token CSS** (`docs/styles/pixel.css`, `docs/pixel/kanvas-view.js`, `docs/pixel/layar.js`): memperbaiki seluruh token variabel CSS Fase 8–9 (`--px-bd`, `--px-surf2`, `--px-fg`, `--px-mut`, `--px-acc`), menambahkan *frosted-glass topbar* dengan grup suite pro (`px-top-suite`), tombol CTA gradien **Ekspor**, *ambient dot-grid* & elevasi bayangan di sekeliling kanvas utama, rail alat dengan *accent glow*, dan *floating pill* HUD status bar.

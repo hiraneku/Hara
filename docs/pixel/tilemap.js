@@ -4,7 +4,7 @@
    - Stempel tile snap-to-grid dengan Flip H / Flip V / Rotasi 90° & Hapus Tile
    - Ekspor Tileset PNG + Tilemap JSON (kompatibel Tiled .tmj / Godot / Phaser) */
 
-import { komposisiFrame, ambilCelAktif } from './mesin.js?v=20261215075758';
+import { komposisiFrame, ambilCelAktif } from './mesin.js?v=20261215081345';
 
 export const UKURAN_TILE = Object.freeze([8, 16, 32]);
 

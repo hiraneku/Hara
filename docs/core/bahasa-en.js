@@ -6384,4 +6384,11 @@ export const EN = {
   "Protan": "Protan",
   "Deutan": "Deutan",
   "Tritan": "Tritan",
+  /* Fase 10: Persistensi, Impor .ase Penuh & Polish Studio Pro */
+  "Impor .ase": "Import .ase",
+  "Impor Macro": "Import Macro",
+  "Suite Alat Pro": "Pro Tool Suite",
+  "{n} macro diimpor": "{n} macros imported",
+  "Berkas macro JSON tidak valid": "Invalid macro JSON file",
+  "Proyek .ase diimpor: {w}×{h}, {n} frame": "Imported .ase project: {w}×{h}, {n} frames",
 };

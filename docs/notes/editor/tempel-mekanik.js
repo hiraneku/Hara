@@ -39,8 +39,8 @@
    Semua teks di-escape lewat esc() dan tautan disaring tautanAman(),
    jadi clipboard berisi <script> atau javascript: tidak bisa lolos. */
 
-import { esc } from '../../core/dom.js?v=20261215075758';
-import { tautanAman } from '../url-aman.js?v=20261215075758';
+import { esc } from '../../core/dom.js?v=20261215081345';
+import { tautanAman } from '../url-aman.js?v=20261215081345';
 
 /* Karakter penutup kata tag — sama dengan TUTUP_CHAR di markdown.js. */
 const TUTUP_TAG = new Set([' ', '\u00a0', '\t', ',', ';', ':', '!', '?',

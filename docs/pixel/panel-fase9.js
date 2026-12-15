@@ -1,10 +1,10 @@
 /* Studio Piksel Hara — Modal Fase 9 (P9.1–P9.5) + Command Palette (Ctrl+K).
    5 Tab: Anim Pro | Ekspor Pro | Analisis & Snap | Font Piksel | Asisten Hara. */
 
-import { esc } from '../core/dom.js?v=20261215075758';
-import { t as tr } from '../core/i18n.js?v=20261215075758';
-import { normalisasiMetaProyek } from './pro-animasi.js?v=20261215075758';
-import { SLOT_EKSPRESI_8, daftarFontKustom, cariPerintah } from './pro-pipeline.js?v=20261215075758';
+import { esc } from '../core/dom.js?v=20261215081345';
+import { t as tr } from '../core/i18n.js?v=20261215081345';
+import { normalisasiMetaProyek } from './pro-animasi.js?v=20261215081345';
+import { SLOT_EKSPRESI_8, daftarFontKustom, cariPerintah } from './pro-pipeline.js?v=20261215081345';
 
 function ico(id) {
   return `<svg class="ico" aria-hidden="true"><use href="#${id}"/></svg>`;
@@ -69,6 +69,25 @@ export function renderModalPro(proyek, opsi, st, ekstra = {}) {
           <button type="button" class="px-btn" data-px-f9-act="dl-collision">${ico('i-dl')} Collision JSON</button>
           <span class="px-opt-note">${proyek.hitboxes.length} box</span>
         </div>
+        ${proyek.hitboxes.length ? `
+          <div class="px-hb-list">
+            ${proyek.hitboxes.map((hb, idx) => `
+              <div class="px-hb-row">
+                <select class="px-sel" data-px-f9-hb-jenis="${idx}" aria-label="${esc(tr('Jenis'))}">
+                  <option value="hitbox"${hb.jenis === 'hitbox' ? ' selected' : ''}>Hit</option>
+                  <option value="hurtbox"${hb.jenis === 'hurtbox' ? ' selected' : ''}>Hurt</option>
+                  <option value="socket"${hb.jenis === 'socket' ? ' selected' : ''}>Sock</option>
+                </select>
+                <input type="text" class="px-hb-name" data-px-f9-hb-nama="${idx}" value="${esc(hb.nama)}" maxlength="20" aria-label="${esc(tr('Nama'))}">
+                <input type="number" min="0" max="${proyek.lebar}" data-px-f9-hb-n="${idx}:x" value="${hb.x}" title="X">
+                <input type="number" min="0" max="${proyek.tinggi}" data-px-f9-hb-n="${idx}:y" value="${hb.y}" title="Y">
+                <input type="number" min="1" max="${proyek.lebar}" data-px-f9-hb-n="${idx}:w" value="${hb.w}" title="W">
+                <input type="number" min="1" max="${proyek.tinggi}" data-px-f9-hb-n="${idx}:h" value="${hb.h}" title="H">
+                <button type="button" class="px-ib-xs danger" data-px-f9-hb-del="${idx}" title="${esc(tr('Hapus'))}">${ico('i-x')}</button>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
       </div>
 
       <div class="px-f9-sec">
@@ -113,7 +132,7 @@ export function renderModalPro(proyek, opsi, st, ekstra = {}) {
           <button type="button" class="px-btn" data-px-f9-exp="phaser">${ico('i-dl')} Phaser JSON</button>
           <button type="button" class="px-btn" data-px-f9-exp="css">${ico('i-dl')} CSS Sprite</button>
           <button type="button" class="px-btn" data-px-f9-exp="svg">${ico('i-dl')} SVG Pixel</button>
-          <button type="button" class="px-btn" data-px-f9-act="import-ase">${esc(tr('Cek Berkas .ase'))}</button>
+          <button type="button" class="px-btn px-btn-pri" data-px-f9-act="import-ase">${esc(tr('Impor .ase'))}</button>
         </div>
       </div>
     `;
@@ -145,9 +164,11 @@ export function renderModalPro(proyek, opsi, st, ekstra = {}) {
         <div class="px-f8-act-row">
           <button type="button" class="px-btn${macroStatus.merekam ? ' px-btn-pri' : ''}" data-px-f9-act="macro-tog">${macroStatus.merekam ? `${esc(tr('Henti Rekam'))} (${macroStatus.jumlahLangkah})` : esc(tr('Rekam Macro'))}</button>
           <button type="button" class="px-btn" data-px-f9-act="snap-save">+ Snapshot</button>
+          <button type="button" class="px-btn" data-px-f9-act="macro-exp" ${macros.length ? '' : 'disabled'}>${ico('i-dl')} Macro</button>
+          <button type="button" class="px-btn" data-px-f9-act="macro-imp">${esc(tr('Impor Macro'))}</button>
         </div>
-        ${macros.length ? `<div class="px-f9-list">${macros.map(m => `<div class="px-f9-item"><span>${esc(m.nama)} (${m.langkah.length})</span><button type="button" class="px-opt-pill" data-px-f9-macro-run="${esc(m.id)}">${esc(tr('Putar'))}</button></div>`).join('')}</div>` : ''}
-        ${snaps.length ? `<div class="px-f9-list">${snaps.map(s => `<div class="px-f9-item"><span>${esc(s.label)}</span><button type="button" class="px-opt-pill" data-px-f9-snap-load="${esc(s.id)}">${esc(tr('Pulihkan'))}</button></div>`).join('')}</div>` : `<p class="px-f8-note">${esc(tr('Belum ada snapshot tersimpan di sesi ini.'))}</p>`}
+        ${macros.length ? `<div class="px-f9-list">${macros.map(m => `<div class="px-f9-item"><span>${esc(m.nama)} (${m.langkah.length})</span><div class="px-f9-iacts"><button type="button" class="px-opt-pill" data-px-f9-macro-run="${esc(m.id)}">${esc(tr('Putar'))}</button><button type="button" class="px-ib-xs danger" data-px-f9-macro-del="${esc(m.id)}" title="${esc(tr('Hapus'))}">${ico('i-x')}</button></div></div>`).join('')}</div>` : ''}
+        ${snaps.length ? `<div class="px-f9-list">${snaps.map(s => `<div class="px-f9-item"><span>${esc(s.label)}</span><div class="px-f9-iacts"><button type="button" class="px-opt-pill" data-px-f9-snap-load="${esc(s.id)}">${esc(tr('Pulihkan'))}</button><button type="button" class="px-ib-xs danger" data-px-f9-snap-del="${esc(s.id)}" title="${esc(tr('Hapus'))}">${ico('i-x')}</button></div></div>`).join('')}</div>` : `<p class="px-f8-note">${esc(tr('Belum ada snapshot tersimpan di sesi ini.'))}</p>`}
       </div>
     `;
   } else if (tab === 'font') {

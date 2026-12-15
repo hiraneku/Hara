@@ -6351,4 +6351,11 @@ export const JA = {
   "Protan": "1型(P)",
   "Deutan": "2型(D)",
   "Tritan": "3型(T)",
+  /* Fase 10: Persistensi, Impor .ase Penuh & Polish Studio Pro */
+  "Impor .ase": ".ase読込",
+  "Impor Macro": "マクロ読込",
+  "Suite Alat Pro": "プロツール群",
+  "{n} macro diimpor": "マクロを {n} 件読み込みました",
+  "Berkas macro JSON tidak valid": "無効なマクロJSONファイルです",
+  "Proyek .ase diimpor: {w}×{h}, {n} frame": ".aseプロジェクトを読込: {w}×{h}, {n} フレーム",
 };

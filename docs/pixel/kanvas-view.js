@@ -13,33 +13,33 @@ import {
   ambilCelAktif, ambilBufferReferensi, buatPatchDiff, buatSnapshotStruktur, resolveKunciCel,
   tulisKuas, titikGaris, filterPixelPerfect,
   titikPersegi, titikElips, titikPoligon, floodFill, gantiWarnaCel, komposisiFrame,
-} from './mesin.js?v=20261215075758';
+} from './mesin.js?v=20261215081345';
 import {
   seleksiKotak, seleksiElips, seleksiLasso, seleksiMagicWand, seleksiSemua,
   gabungMask, inversiMask, hitungBboxMask, ekstrakTepiMask,
   salinFragmen, hapusAreaMask, tempelFragmen,
   geserBuffer, balikHorizontal, balikVertikal, putar90, rotSprite, skalaNearest,
-} from './seleksi-transform.js?v=20261215075758';
+} from './seleksi-transform.js?v=20261215081345';
 import {
   hitungTitikSimetri, tulisKuasDither, gambarGradienDither,
   tulisKuasShading, tulisStamp,
   efekAutoOutline, efekDropShadow, efekColorSwap, efekHSB, efekInvert, efekDesaturate,
-} from './artistik.js?v=20261215075758';
-import { daftarFrameOnion, buatBufferOnionTint } from './animasi.js?v=20261215075758';
-import { stempelTileKeBuffer, hapusTileDiBuffer } from './tilemap.js?v=20261215075758';
+} from './artistik.js?v=20261215081345';
+import { daftarFrameOnion, buatBufferOnionTint } from './animasi.js?v=20261215081345';
+import { stempelTileKeBuffer, hapusTileDiBuffer } from './tilemap.js?v=20261215081345';
 import {
   deteksiCleanUp, ubahBufferGrayscaleCek, ubahBufferSiluetCek,
-} from './finishing.js?v=20261215075758';
+} from './finishing.js?v=20261215081345';
 import {
   hasilkanNormalMap, pratinjauCahayaNormal, NORMAL_8_ARAH,
-} from './gamedev.js?v=20261215075758';
+} from './gamedev.js?v=20261215081345';
 import {
   floodFillCerdas, titikBezierKuadrat, tulisKuasSpray, tulisKuasSmudge,
   hitungLazyMouse, titikBentukGeometri,
-} from './alat-lanjut.js?v=20261215075758';
-import { hitungShakeOffset } from './pro-animasi.js?v=20261215075758';
-import { simulasiButaWarna } from './pro-pipeline.js?v=20261215075758';
-import { u32KeHex } from './warna.js?v=20261215075758';
+} from './alat-lanjut.js?v=20261215081345';
+import { hitungShakeOffset } from './pro-animasi.js?v=20261215081345';
+import { simulasiButaWarna } from './pro-pipeline.js?v=20261215081345';
+import { u32KeHex } from './warna.js?v=20261215081345';
 
 const ALAT_SELEKSI = new Set(['sel-kotak', 'sel-elips', 'sel-lasso', 'sel-wand']);
 
@@ -1288,9 +1288,15 @@ export function buatKontrolKanvas({
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    /* Latar gelap netral ruang kerja */
-    ctx.fillStyle = '#0d0f14';
+    /* Latar gelap netral ruang kerja + dot-grid halus ala studio pro */
+    ctx.fillStyle = '#0b0d13';
     ctx.fillRect(0, 0, viewW, viewH);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.08)';
+    for (let gy = 10; gy < viewH; gy += 24) {
+      for (let gx = 10; gx < viewW; gx += 24) {
+        ctx.fillRect(gx, gy, 1.5, 1.5);
+      }
+    }
 
     /* Fase 9 · P9.1: Camera Shake Preview Offset (non-destruktif saat aktif) */
     const shake = o.shakeAmp > 0 ? hitungShakeOffset(p.frameAktif || 0, Date.now(), o.shakeAmp) : { x: 0, y: 0 };
@@ -1298,6 +1304,20 @@ export function buatKontrolKanvas({
 
     const cw = p.lebar * zoom;
     const ch = p.tinggi * zoom;
+
+    /* Elevasi halus & bingkai tipis di sekeliling kanvas utama agar karya menonjol */
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.62)';
+    ctx.shadowBlur = 28;
+    ctx.shadowOffsetY = 8;
+    ctx.fillStyle = '#181c26';
+    ctx.fillRect(panX, panY, cw, ch);
+    ctx.restore();
+    ctx.save();
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.16)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(panX - 0.5, panY - 0.5, cw + 1, ch + 1);
+    ctx.restore();
 
     /* Fase 3: Tiled Mode 3×3 Real-Time (8 ubin sekeliling seamless) */
     if (o.tiledMode) {

@@ -3,9 +3,9 @@
    - Kontrol Layer Aktif: 17 Blend Modes, Opacity 0–100%, Alpha Lock, Clipping Mask, Reference Layer, & Live FX Stack
    - Daftar tumpukan atas-ke-bawah dengan thumbnail tajam per layer, ikon grup/adjust, mata, & kunci */
 
-import { esc } from '../core/dom.js?v=20261215075758';
-import { t as tr } from '../core/i18n.js?v=20261215075758';
-import { BLEND_MODES, MAKS_LAYER, renderThumbLayer } from './mesin.js?v=20261215075758';
+import { esc } from '../core/dom.js?v=20261215081345';
+import { t as tr } from '../core/i18n.js?v=20261215081345';
+import { BLEND_MODES, MAKS_LAYER, renderThumbLayer } from './mesin.js?v=20261215081345';
 
 const ic = id => `<svg class="px-ico-sm" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -121,6 +121,23 @@ export function renderIsiLayer(proyek) {
           <button type="button" class="px-opt-pill${aktif.fx?.shadow ? ' on' : ''}" data-px-l-fx="shadow" title="${esc(tr('Bayangan live non-destruktif'))}">FX:Sh</button>
           <button type="button" class="px-opt-pill${aktif.fx?.glow ? ' on' : ''}" data-px-l-fx="glow" title="${esc(tr('Glow live non-destruktif'))}">FX:Glow</button>
         </div>
+        ${aktif.fx ? `
+          <div class="px-fx-ctrl">
+            ${aktif.fx.outline ? `<label class="px-fx-item"><span>Out</span>
+              <input type="color" data-px-l-fx-col="outline" value="${esc(aktif.fx.outline.warna || '#000000')}">
+              <button type="button" class="px-opt-pill${aktif.fx.outline.arah === 8 ? ' on' : ''}" data-px-l-fx-arah>${aktif.fx.outline.arah === 8 ? '8×' : '4×'}</button>
+            </label>` : ''}
+            ${aktif.fx.shadow ? `<label class="px-fx-item"><span>Sh</span>
+              <input type="color" data-px-l-fx-col="shadow" value="${esc(aktif.fx.shadow.warna || '#0c0e16')}">
+              <input type="number" min="-8" max="8" data-px-l-fx-sh="dx" value="${aktif.fx.shadow.dx ?? 1}" title="dx">
+              <input type="number" min="-8" max="8" data-px-l-fx-sh="dy" value="${aktif.fx.shadow.dy ?? 2}" title="dy">
+            </label>` : ''}
+            ${aktif.fx.glow ? `<label class="px-fx-item"><span>Glow</span>
+              <input type="color" data-px-l-fx-col="glow" value="${esc(aktif.fx.glow.warna || '#38bdf8')}">
+              <input type="range" min="1" max="4" data-px-l-fx-rad value="${aktif.fx.glow.radius ?? 2}" title="Radius">
+            </label>` : ''}
+          </div>
+        ` : ''}
       ` : ''}
       ${!isGroup && daftarGrup.length ? `
         <div class="px-lyr-row-c" style="margin-top:4px">
