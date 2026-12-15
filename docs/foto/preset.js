@@ -447,21 +447,36 @@ export function toggleFavoritPreset(id) {
   return true;
 }
 
+let _rawKustomTerakhir = null;
+let _cacheKustom = null;
+let _cacheSemua = null;
+
 function bacaKustom() {
   try {
     const raw = localStorage.getItem(KUNCI_PRESET_KUSTOM);
+    if (raw === _rawKustomTerakhir && _cacheKustom) return _cacheKustom;
     const arr = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(arr)) return [];
-    return arr
-      .filter(x => x && typeof x.id === 'string' && typeof x.nama === 'string' && x.nilai && typeof x.nilai === 'object')
-      .slice(0, MAKS_PRESET_KUSTOM);
+    const bersih = Array.isArray(arr)
+      ? arr
+          .filter(x => x && typeof x.id === 'string' && typeof x.nama === 'string' && x.nilai && typeof x.nilai === 'object')
+          .slice(0, MAKS_PRESET_KUSTOM)
+      : [];
+    _rawKustomTerakhir = raw;
+    _cacheKustom = bersih;
+    _cacheSemua = null;
+    return bersih;
   } catch {
     return [];
   }
 }
 
 function tulisKustom(arr) {
-  try { localStorage.setItem(KUNCI_PRESET_KUSTOM, JSON.stringify(arr.slice(0, MAKS_PRESET_KUSTOM))); } catch {}
+  const bersih = arr.slice(0, MAKS_PRESET_KUSTOM);
+  const raw = JSON.stringify(bersih);
+  try { localStorage.setItem(KUNCI_PRESET_KUSTOM, raw); } catch {}
+  _rawKustomTerakhir = raw;
+  _cacheKustom = bersih;
+  _cacheSemua = null;
 }
 
 export function daftarPresetKustom() {
@@ -469,7 +484,9 @@ export function daftarPresetKustom() {
 }
 
 export function semuaPreset() {
-  return [...PRESET_BAWAAN, ...bacaKustom()];
+  const kustom = bacaKustom();
+  if (!_cacheSemua) _cacheSemua = [...PRESET_BAWAAN, ...kustom];
+  return _cacheSemua;
 }
 
 export function ambilPreset(id) {

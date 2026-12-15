@@ -488,6 +488,7 @@
   object-fit: contain;
   border-radius: 2px;
   background: #090a0d;
+  transform: translateZ(0);
 }
 
 .ft-kanvas-asli {
@@ -530,9 +531,9 @@
   width: 138px;
   height: 58px;
   border-radius: 10px;
-  background: rgba(12, 14, 19, .76);
+  background: rgba(12, 14, 19, .82);
   border: 1px solid rgba(255, 255, 255, .14);
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(4px);
   pointer-events: none;
   z-index: 15;
 }

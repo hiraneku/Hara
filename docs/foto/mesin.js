@@ -61,6 +61,34 @@ import { terapkanSoftProofCmykData } from './produksi-cetak.js?v=20261215114400'
 
 export const MAKS_PREVIEW_SISI = 1440;
 export const MAKS_DRAFT_SISI = 640;
+export const MAKS_DRAFT_CPU_SISI = 480;
+
+const _hslUploadBuf = new Float32Array(24);
+let _cacheGeo = null;
+let _kanvasKerjaGl = null;
+let _geoVersi = 0;
+
+function pastikanKanvasKerja(w, h) {
+  if (typeof document === 'undefined') return null;
+  if (!_kanvasKerjaGl) _kanvasKerjaGl = document.createElement('canvas');
+  if (_kanvasKerjaGl.width !== w || _kanvasKerjaGl.height !== h) {
+    _kanvasKerjaGl.width = w;
+    _kanvasKerjaGl.height = h;
+  }
+  return _kanvasKerjaGl;
+}
+
+export function lepasCacheRender() {
+  _cacheGeo = null;
+  _kanvasKerjaGl = null;
+  if (glMesin) {
+    glMesin.texKey = '';
+    glMesin.texW = 0;
+    glMesin.texH = 0;
+    glMesin.lutSig = '';
+    glMesin.fboReady = false;
+  }
+}
 
 const VERT_SRC = `
 attribute vec2 a_pos;
@@ -407,7 +435,8 @@ function siapkanWebGL() {
     glMesin = {
       canvas, gl, versi, float16, maxTex,
       prog, buf, tex, texLut, u, posLoc: gl.getAttribLocation(prog, 'a_pos'),
-      fbo16, texFbo16, fboW: 0, fboH: 0, progDither, uDitherTex, posDitherLoc,
+      fbo16, texFbo16, fboW: 0, fboH: 0, fboReady: false, progDither, uDitherTex, posDitherLoc,
+      texKey: '', texW: 0, texH: 0, lutSig: '',
     };
     return glMesin;
   } catch {
@@ -531,7 +560,7 @@ function terapkanPerspektif(kanvasSumber, perspH, perspV) {
 }
 
 export function renderGeometri(sumber, resep, opsi = {}) {
-  const r = normalisasiResep(resep);
+  const r = opsi._sudahNormal ? resep : normalisasiResep(resep);
   const { w: srcW, h: srcH } = ukuranSumber(sumber);
   const rot = dimensiSetelahRotasi(srcW, srcH, r.rotasi);
 
@@ -599,7 +628,12 @@ function parameterNol(p) {
     && !p.kalibrasiAktif && !p.bwAktif;
 }
 
-function terapkanWarnaWebGL(kanvasSumber, param) {
+function tandaTanganKurva(kurva) {
+  if (!kurva) return '';
+  return JSON.stringify(kurva);
+}
+
+function terapkanWarnaWebGL(kanvasSumber, param, opsiGl = {}) {
   const m = siapkanWebGL();
   if (!m) return null;
   const { canvas, gl, prog, buf, tex, texLut, u, posLoc } = m;
@@ -616,15 +650,25 @@ function terapkanWarnaWebGL(kanvasSumber, param) {
 
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, kanvasSumber);
+  const texKey = opsiGl.texKey || '';
+  if (!texKey || m.texKey !== texKey || m.texW !== w || m.texH !== h) {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, kanvasSumber);
+    m.texKey = texKey;
+    m.texW = w;
+    m.texH = h;
+  }
   gl.uniform1i(u.u_tex, 0);
 
-  /* Upload 256×1 Tone Curve LUT texture bila kurva aktif */
+  /* Upload 256×1 Tone Curve LUT texture hanya saat titik kurva berubah */
   gl.activeTexture(gl.TEXTURE1);
   gl.bindTexture(gl.TEXTURE_2D, texLut);
   if (param.kurvaAktif) {
-    const lutData = bangunLutGabunganKurva(param.kurva);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, lutData);
+    const lutSig = tandaTanganKurva(param.kurva);
+    if (m.lutSig !== lutSig) {
+      const lutData = bangunLutGabunganKurva(param.kurva);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, lutData);
+      m.lutSig = lutSig;
+    }
   }
   gl.uniform1i(u.u_kurvaLut, 1);
   gl.uniform1f(u.u_kurvaAktif, param.kurvaAktif ? 1 : 0);
@@ -649,17 +693,16 @@ function terapkanWarnaWebGL(kanvasSumber, param) {
   gl.uniform3f(u.u_tintBayangan, param.tintBayangan[0], param.tintBayangan[1], param.tintBayangan[2]);
   gl.uniform3f(u.u_tintSorot, param.tintSorot[0], param.tintSorot[1], param.tintSorot[2]);
 
-  /* HSL 8-saluran */
+  /* HSL 8-saluran — gunakan ulang buffer Float32Array tanpa alokasi GC per frame */
   gl.uniform1f(u.u_hslAktif, param.hslAktif ? 1 : 0);
   if (param.hslAktif) {
-    const arr = new Float32Array(24);
     for (let i = 0; i < 8; i++) {
-      const a = param.hsl[HSL_SALURAN[i].id] || { h: 0, s: 0, l: 0 };
-      arr[i * 3] = a.h;
-      arr[i * 3 + 1] = a.s;
-      arr[i * 3 + 2] = a.l;
+      const a = param.hsl[HSL_SALURAN[i].id];
+      _hslUploadBuf[i * 3] = a ? a.h : 0;
+      _hslUploadBuf[i * 3 + 1] = a ? a.s : 0;
+      _hslUploadBuf[i * 3 + 2] = a ? a.l : 0;
     }
-    gl.uniform3fv(u.u_hsl, arr);
+    gl.uniform3fv(u.u_hsl, _hslUploadBuf);
   }
 
   /* Split Toning / Color Grading */
@@ -678,10 +721,10 @@ function terapkanWarnaWebGL(kanvasSumber, param) {
   }
 
   /* F7.15 · WebGL2 16-bit Float Render Target (RGBA16F) -> Pass-2 Dither ke Layar.
-     Selalu alokasikan texFbo16 di TEXTURE2 lalu lepas binding (null) agar TIDAK PERNAH
-     terjadi feedback loop dengan TEXTURE0/TEXTURE1 yang bikin layar hitam/blank! */
-  if (m.float16 && m.fbo16 && m.texFbo16 && m.progDither) {
-    if (m.fboW !== w || m.fboH !== h) {
+     Lewati double-pass saat draft seretan slider agar 60 FPS ringan di GPU mobile;
+     status FBO & getError hanya diperiksa ulang ketika ukuran berubah (cegah stall GPU). */
+  if (!opsiGl.skipFloat16 && m.float16 && m.fbo16 && m.texFbo16 && m.progDither) {
+    if (m.fboW !== w || m.fboH !== h || !m.fboReady) {
       gl.activeTexture(gl.TEXTURE2);
       gl.bindTexture(gl.TEXTURE_2D, m.texFbo16);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
@@ -689,16 +732,16 @@ function terapkanWarnaWebGL(kanvasSumber, param) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, m.fbo16);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, m.texFbo16, 0);
       m.fboW = w; m.fboH = h;
+      m.fboReady = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
     } else {
       gl.bindFramebuffer(gl.FRAMEBUFFER, m.fbo16);
     }
-    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) {
+    if (m.fboReady) {
       gl.uniform1f(u.u_dither, 0.0);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
       const err1 = typeof gl.getError === 'function' ? gl.getError() : 0;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       if (err1 === 0) {
-        /* Pass-2: blit dari 16-bit float ke kanvas layar dengan triangular dither bebas banding */
         gl.useProgram(m.progDither);
         gl.bindBuffer(gl.ARRAY_BUFFER, buf);
         gl.enableVertexAttribArray(m.posDitherLoc);
@@ -710,8 +753,8 @@ function terapkanWarnaWebGL(kanvasSumber, param) {
         gl.bindTexture(gl.TEXTURE_2D, null);
         return canvas;
       }
-      /* GPU HP menolak RGBA16F saat runtime -> fallback otomatis ke draw langsung tanpa hitam */
       m.float16 = false;
+      m.fboReady = false;
       gl.useProgram(prog);
       gl.bindBuffer(gl.ARRAY_BUFFER, buf);
       gl.enableVertexAttribArray(posLoc);
@@ -751,16 +794,157 @@ function terapkanWarna2D(kanvasSumber, param) {
   }
 
   const lutKurva = param.kurvaAktif ? bangunLutGabunganKurva(param.kurva) : null;
-  for (let y = 0; y < h; y++) {
-    const uvY = h > 1 ? y / (h - 1) : 0.5;
-    for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * 4;
-      if (data[i + 3] === 0) continue;
-      const uvX = w > 1 ? x / (w - 1) : 0.5;
-      const [r, g, b] = terapkanWarnaPiksel(data[i] / 255, data[i + 1] / 255, data[i + 2] / 255, param, uvX, uvY, 0, lutKurva);
-      data[i] = Math.round(r * 255);
-      data[i + 1] = Math.round(g * 255);
-      data[i + 2] = Math.round(b * 255);
+  const pakaiJalurCepat = !param.kalibrasiAktif && !param.hslAktif && !param.gradingAktif
+    && !param.channelMix && !param.duotone && !param.bwAktif;
+
+  if (pakaiJalurCepat) {
+    /* Jalur skalar tanpa alokasi array per piksel (4-6x lebih cepat untuk slider Light/Color/Tone di CPU 2D). */
+    const adaExp = !!param.exposure;
+    const ev = adaExp ? Math.pow(2, (param.exposure / 100) * 1.6) : 1;
+    const br = param.brightness ? (param.brightness / 100) * 0.28 : 0;
+    const t = (param.temperature || 0) / 100;
+    const ti = (param.tint || 0) / 100;
+    const adaTemp = !!(t || ti);
+    const dR = t * 0.16 + ti * 0.08;
+    const dG = -ti * 0.10;
+    const dB = -t * 0.16 + ti * 0.08;
+    const shK = param.shadows ? (param.shadows / 100) * 0.42 : 0;
+    const hiK = param.highlights ? (param.highlights / 100) * 0.42 : 0;
+    const blK = param.blacks ? (param.blacks / 100) * 0.25 : 0;
+    const whK = param.whites ? (param.whites / 100) * 0.25 : 0;
+    const adaCon = !!param.contrast;
+    const conF = adaCon ? (param.contrast >= 0 ? 1 + (param.contrast / 100) * 0.85 : 1 + (param.contrast / 100) * 0.65) : 1;
+    const clK = param.clarity ? (param.clarity / 100) * 0.28 * 4 : 0;
+    const tb = param.tintBayangan;
+    const adaTb = !!(tb && (tb[0] || tb[1] || tb[2]));
+    const ts = param.tintSorot;
+    const adaTs = !!(ts && (ts[0] || ts[1] || ts[2]));
+    const vibK = param.vibrance ? (param.vibrance / 100) * 0.9 : 0;
+    const adaSat = !!param.saturation;
+    const satF = adaSat ? 1 + (param.saturation / 100) : 1;
+    const adaFade = !!param.fade;
+    const fadeLift = adaFade ? (param.fade / 100) * 0.18 : 0;
+    const fadeSkala = adaFade ? 1 - fadeLift * 0.65 : 1;
+    const vigK = param.vignette ? (param.vignette / 100) * 0.85 : 0;
+    const grainAmp = param.grain ? (param.grain / 100) * 0.16 : 0;
+    const inv255 = 1 / 255;
+    const invHm = h > 1 ? 1 / (h - 1) : 0;
+    const invWm = w > 1 ? 1 / (w - 1) : 0;
+
+    for (let y = 0; y < h; y++) {
+      const uvY = h > 1 ? y * invHm : 0.5;
+      const dy = uvY - 0.5;
+      const dy2 = dy * dy;
+      const rowOff = y * w * 4;
+      for (let x = 0; x < w; x++) {
+        const i = rowOff + x * 4;
+        if (data[i + 3] === 0) continue;
+        let r = data[i] * inv255;
+        let g = data[i + 1] * inv255;
+        let b = data[i + 2] * inv255;
+
+        if (adaExp) { r *= ev; g *= ev; b *= ev; }
+        if (br) { r += br; g += br; b += br; }
+        if (adaTemp) { r += dR; g += dG; b += dB; }
+
+        if (shK || hiK || blK || whK || adaTb || adaTs) {
+          let lm = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          if (lm < 0) lm = 0; else if (lm > 1) lm = 1;
+          const inv = 1 - lm;
+          let d = 0;
+          if (shK) d += shK * inv * inv;
+          if (hiK) d += hiK * lm * lm;
+          if (blK) d += blK * inv * inv * inv;
+          if (whK) d += whK * lm * lm * lm;
+          if (d) { r += d; g += d; b += d; }
+          if (adaTb) {
+            const m = Math.pow(inv > 0.0001 ? inv : 0.0001, 1.8);
+            r += tb[0] * m; g += tb[1] * m; b += tb[2] * m;
+          }
+          if (adaTs) {
+            const m = Math.pow(lm > 0.0001 ? lm : 0.0001, 1.8);
+            r += ts[0] * m; g += ts[1] * m; b += ts[2] * m;
+          }
+        }
+
+        if (adaCon) {
+          r = (r - 0.5) * conF + 0.5;
+          g = (g - 0.5) * conF + 0.5;
+          b = (b - 0.5) * conF + 0.5;
+        }
+
+        if (clK) {
+          let l2 = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          if (l2 < 0) l2 = 0; else if (l2 > 1) l2 = 1;
+          const ck = clK * l2 * (1 - l2);
+          r += (r - 0.5) * ck; g += (g - 0.5) * ck; b += (b - 0.5) * ck;
+        }
+
+        if (vibK) {
+          const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+          const mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+          const avg = (r + g + b) * 0.3333333333333333;
+          const dif = mx - mn;
+          const bobot = vibK * (1 - (dif < 1 ? dif : 1));
+          r += (r - avg) * bobot; g += (g - avg) * bobot; b += (b - avg) * bobot;
+        }
+
+        if (adaSat) {
+          const gray = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          r = gray + (r - gray) * satF;
+          g = gray + (g - gray) * satF;
+          b = gray + (b - gray) * satF;
+        }
+
+        if (lutKurva) {
+          const ir = Math.round((r < 0 ? 0 : (r > 1 ? 1 : r)) * 255);
+          const ig = Math.round((g < 0 ? 0 : (g > 1 ? 1 : g)) * 255);
+          const ib = Math.round((b < 0 ? 0 : (b > 1 ? 1 : b)) * 255);
+          r = lutKurva[ir * 4] * inv255;
+          g = lutKurva[ig * 4 + 1] * inv255;
+          b = lutKurva[ib * 4 + 2] * inv255;
+        }
+
+        if (adaFade) {
+          r = r * fadeSkala + fadeLift;
+          g = g * fadeSkala + fadeLift;
+          b = b * fadeSkala + fadeLift;
+        }
+
+        if (vigK || grainAmp) {
+          const uvX = w > 1 ? x * invWm : 0.5;
+          if (vigK) {
+            const dx = uvX - 0.5;
+            let mask = (Math.sqrt(dx * dx + dy2) * 1.4142 - 0.35) / 0.75;
+            if (mask < 0) mask = 0; else if (mask > 1) mask = 1;
+            const vig = vigK * mask * mask;
+            r += vig; g += vig; b += vig;
+          }
+          if (grainAmp) {
+            const s = Math.sin((uvX * 1298.98 + uvY * 7823.3) * 12.9898) * 43758.5453;
+            const n = (s - Math.floor(s)) - 0.5;
+            const gn = n * grainAmp;
+            r += gn; g += gn; b += gn;
+          }
+        }
+
+        data[i] = r <= 0 ? 0 : (r >= 1 ? 255 : Math.round(r * 255));
+        data[i + 1] = g <= 0 ? 0 : (g >= 1 ? 255 : Math.round(g * 255));
+        data[i + 2] = b <= 0 ? 0 : (b >= 1 ? 255 : Math.round(b * 255));
+      }
+    }
+  } else {
+    for (let y = 0; y < h; y++) {
+      const uvY = h > 1 ? y / (h - 1) : 0.5;
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        if (data[i + 3] === 0) continue;
+        const uvX = w > 1 ? x / (w - 1) : 0.5;
+        const [r, g, b] = terapkanWarnaPiksel(data[i] / 255, data[i + 1] / 255, data[i + 2] / 255, param, uvX, uvY, 0, lutKurva);
+        data[i] = Math.round(r * 255);
+        data[i + 1] = Math.round(g * 255);
+        data[i + 2] = Math.round(b * 255);
+      }
     }
   }
   ctx.putImageData(imgData, 0, 0);
@@ -2788,63 +2972,128 @@ export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
     sumber.naturalHeight || sumber.height || 0
   ) > MAKS_DRAFT_SISI;
   const pakaiDraft = !!(opsi.draft && (beratCpu || sumberBesar || opsi.paksaDraft));
-  const maksSisiEfektif = pakaiDraft
-    ? (opsi.maksSisi ? Math.min(opsi.maksSisi, MAKS_DRAFT_SISI) : MAKS_DRAFT_SISI)
-    : (opsi.maksSisi || 0);
-
-  let sumberAktif = sumber;
-  if (pakaiKeystone) {
-    const ksCanvas = terapkanKeystoneKeKanvas(sumberAktif, r.keystone, maksSisiEfektif);
-    if (ksCanvas) sumberAktif = ksCanvas;
-  }
-
-  const geo = renderGeometri(sumberAktif, r, {
-    abaikanCrop: !!opsi.abaikanCrop,
-    maksSisi: maksSisiEfektif,
-  });
-
-  /* F6.5a: Koreksi distorsi lensa Barrel / Pincushion setelah geometri dasar agar resolusi sudah efisien */
-  if (pakaiDistorsi) {
-    const distC = terapkanDistorsiLensaKeKanvas(geo, r.lensa.distorsi);
-    if (distC) {
-      const gctx = geo.getContext('2d');
-      if (gctx) { gctx.clearRect(0, 0, geo.width, geo.height); gctx.drawImage(distC, 0, 0); }
-    }
-  }
-
-  /* F6.9: Liquify / Warp Mesh non-destruktif sebelum retouch & warna agar tekstur tetap menyatu */
-  if (!opsi.tanpaWarna && !opsi.abaikanCrop && !opsi.tanpaKreatif && r.liquify.length) {
-    terapkanLiquifyKeKanvas(geo, r.liquify);
-  }
-
-  /* F3.3 & F6.8: Retouch Lokal (Healing, Clone, Dodge, Burn, Soft Skin, Detail, Red-Eye) */
-  if (!opsi.tanpaWarna && !opsi.abaikanCrop && !opsi.tanpaKreatif && r.retouch.length) {
-    terapkanRetouch(geo, r.retouch);
-  }
 
   const param = opsi.tanpaWarna
     ? gabungParameterEfektif({}, [])
-    : gabungParameterEfektif(r, opsi.daftarPreset || semuaPreset());
+    : gabungParameterEfektif(r, opsi.daftarPreset || (r.presetId && r.presetId !== 'asli' ? semuaPreset() : []));
   if (pakaiSharpenPro) param._pakaiSharpenPro = true;
 
-  let hasil = geo;
   const butuh2DKhusus = !!(param.duotone || param.channelMix || param.kalibrasiAktif || param.bwAktif || pakaiSharpenPro);
+  const batasDraft = (opsi.draftMaksSisi && (beratCpu || butuh2DKhusus)) ? opsi.draftMaksSisi : MAKS_DRAFT_SISI;
+  const maksSisiEfektif = pakaiDraft
+    ? (opsi.maksSisi ? Math.min(opsi.maksSisi, batasDraft) : batasDraft)
+    : (opsi.maksSisi || 0);
+
+  const perluPostDsp = !opsi.tanpaWarna && ((r.lensa?.defringe || 0) > 0 || param.denoise > 0 || param.dehaze !== 0 || pakaiSharpenPro);
+  const perluLut = !opsi.tanpaWarna && !!(r.lutId && r.lutIntensitas > 0);
+  const perluKreatif = !opsi.tanpaWarna && !opsi.abaikanCrop && !opsi.tanpaKreatif && !!(
+    r.masker.length || adaEfekAktif(r.efek) || r.lapisan.length || r.goresan.length
+    || r.teks.length || adaWatermarkAktif(r.watermark) || r.bingkai.jenis !== 'tanpa'
+  );
+  const perluClip = !!(opsi.tampilClipping && !opsi.tanpaWarna);
+  const perluMutasiCpu = perluPostDsp || perluLut || perluKreatif || perluClip;
+
+  /* Cache tahap geometri (rotasi, keystone, crop, distorsi, liquify, retouch):
+     menggeser slider Light/Color/HSL/Grading/Curve tidak perlu menggambar ulang sumber. */
+  const bolehCacheGeo = !!opsi.pakaiCacheGeo;
+  const geoSig = bolehCacheGeo
+    ? `${r.rotasi}|${r.balikH ? 1 : 0}|${r.balikV ? 1 : 0}|${r.lurus}|${r.perspektifH}|${r.perspektifV}|`
+      + `${r.crop.x},${r.crop.y},${r.crop.w},${r.crop.h}|${maksSisiEfektif}|`
+      + `${opsi.abaikanCrop ? 1 : 0}|${opsi.abaikanKeystone ? 1 : 0}|${opsi.tanpaWarna ? 1 : 0}|${opsi.tanpaKreatif ? 1 : 0}|`
+      + `${pakaiKeystone ? JSON.stringify(r.keystone) : ''}|${pakaiDistorsi ? r.lensa.distorsi : ''}|`
+      + `${(!opsi.tanpaWarna && !opsi.abaikanCrop && !opsi.tanpaKreatif && r.liquify.length) ? JSON.stringify(r.liquify) : ''}|`
+      + `${(!opsi.tanpaWarna && !opsi.abaikanCrop && !opsi.tanpaKreatif && r.retouch.length) ? JSON.stringify(r.retouch) : ''}`
+    : '';
+
+  let geo;
+  let geoTexKey = '';
+  if (bolehCacheGeo && _cacheGeo && _cacheGeo.sumber === sumber && _cacheGeo.sig === geoSig) {
+    geo = _cacheGeo.canvas;
+    geoTexKey = _cacheGeo.texKey;
+  } else {
+    let sumberAktif = sumber;
+    if (pakaiKeystone) {
+      const ksCanvas = terapkanKeystoneKeKanvas(sumberAktif, r.keystone, maksSisiEfektif);
+      if (ksCanvas) sumberAktif = ksCanvas;
+    }
+
+    geo = renderGeometri(sumberAktif, r, {
+      abaikanCrop: !!opsi.abaikanCrop,
+      maksSisi: maksSisiEfektif,
+      _sudahNormal: true,
+    });
+
+    /* F6.5a: Koreksi distorsi lensa Barrel / Pincushion setelah geometri dasar agar resolusi sudah efisien */
+    if (pakaiDistorsi) {
+      const distC = terapkanDistorsiLensaKeKanvas(geo, r.lensa.distorsi);
+      if (distC) {
+        const gctx = geo.getContext('2d');
+        if (gctx) { gctx.clearRect(0, 0, geo.width, geo.height); gctx.drawImage(distC, 0, 0); }
+      }
+    }
+
+    /* F6.9: Liquify / Warp Mesh non-destruktif sebelum retouch & warna agar tekstur tetap menyatu */
+    if (!opsi.tanpaWarna && !opsi.abaikanCrop && !opsi.tanpaKreatif && r.liquify.length) {
+      terapkanLiquifyKeKanvas(geo, r.liquify);
+    }
+
+    /* F3.3 & F6.8: Retouch Lokal (Healing, Clone, Dodge, Burn, Soft Skin, Detail, Red-Eye) */
+    if (!opsi.tanpaWarna && !opsi.abaikanCrop && !opsi.tanpaKreatif && r.retouch.length) {
+      terapkanRetouch(geo, r.retouch);
+    }
+
+    if (bolehCacheGeo) {
+      geoTexKey = `g${++_geoVersi}`;
+      _cacheGeo = { sumber, sig: geoSig, canvas: geo, texKey: geoTexKey };
+    }
+  }
+
+  let hasil = geo;
+  let glLangsung = null;
   if (!opsi.tanpaWarna && !parameterNol(param)) {
-    const glOut = (opsi.paksa2D || butuh2DKhusus) ? null : terapkanWarnaWebGL(geo, param);
+    const glOut = (opsi.paksa2D || butuh2DKhusus) ? null : terapkanWarnaWebGL(geo, param, {
+      texKey: geoTexKey,
+      skipFloat16: pakaiDraft,
+    });
     if (glOut) {
-      const kerja = document.createElement('canvas');
-      kerja.width = glOut.width;
-      kerja.height = glOut.height;
-      const kctx = kerja.getContext('2d');
-      if (kctx) kctx.drawImage(glOut, 0, 0);
-      hasil = kerja;
+      if (!perluMutasiCpu) {
+        /* Jalur tercepat: gambar hasil WebGL langsung ke targetCanvas tanpa kanvas perantara. */
+        glLangsung = glOut;
+      } else {
+        const kerja = pastikanKanvasKerja(glOut.width, glOut.height);
+        const kctx = kerja?.getContext('2d');
+        if (kctx) {
+          kctx.clearRect(0, 0, kerja.width, kerja.height);
+          kctx.drawImage(glOut, 0, 0);
+          hasil = kerja;
+        }
+      }
     } else {
-      hasil = terapkanWarna2D(geo, param);
+      let sumber2D = geo;
+      if (bolehCacheGeo) {
+        const kerja = pastikanKanvasKerja(geo.width, geo.height);
+        const kctx = kerja?.getContext('2d');
+        if (kctx) {
+          kctx.clearRect(0, 0, kerja.width, kerja.height);
+          kctx.drawImage(geo, 0, 0);
+          sumber2D = kerja;
+        }
+      }
+      hasil = terapkanWarna2D(sumber2D, param);
+    }
+  } else if (bolehCacheGeo && perluMutasiCpu) {
+    /* Jangan mutasi _cacheGeo.canvas ketika pascaproses CPU aktif (LUT/Masker/Efek/Teks/Bingkai). */
+    const kerja = pastikanKanvasKerja(geo.width, geo.height);
+    const kctx = kerja?.getContext('2d');
+    if (kctx) {
+      kctx.clearRect(0, 0, kerja.width, kerja.height);
+      kctx.drawImage(geo, 0, 0);
+      hasil = kerja;
     }
   }
 
   /* Fase 6 Gelombang 1: Darkroom Pro DSP (Defringe, Denoise Bilateral, Dehaze, & Sharpen Pro) */
-  if (!opsi.tanpaWarna && ((r.lensa?.defringe || 0) > 0 || param.denoise > 0 || param.dehaze !== 0 || pakaiSharpenPro)) {
+  if (perluPostDsp) {
     const dctx = hasil.getContext('2d', { willReadFrequently: true });
     if (dctx && hasil.width > 2 && hasil.height > 2) {
       const imgD = dctx.getImageData(0, 0, hasil.width, hasil.height);
@@ -2857,13 +3106,13 @@ export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
   }
 
   /* F5.3: Terapkan 3D LUT (.CUBE) bila dipilih */
-  if (!opsi.tanpaWarna && r.lutId && r.lutIntensitas > 0) {
+  if (perluLut) {
     const lut = opsi.lutObj || ambilLut(r.lutId);
     if (lut) terapkanLutKeKanvas(hasil, lut, r.lutIntensitas / 100);
   }
 
   /* Tahap Kreatif & Pro (Fase 2 + Fase 3 + Fase 4 + Fase 6 AI) dilewati saat Before/After Asli atau tab Potong */
-  if (!opsi.tanpaWarna && !opsi.abaikanCrop && !opsi.tanpaKreatif) {
+  if (perluKreatif) {
     if (r.masker.length) terapkanMaskerSelektif(hasil, r.masker, opsi.overlayMaskerId || '', r.efek?.aiSubjekMask || '', r.efek?.aiLangitMask || '');
     if (adaEfekAktif(r.efek)) terapkanEfekOptik(hasil, r.efek);
     if (r.lapisan.length) gambarLapisanOverlay(hasil, r.lapisan, opsi.onAssetSiap);
@@ -2874,7 +3123,7 @@ export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
   }
 
   /* F6.6: Clipping Warning Zebra — khusus pratinjau layar, tidak pernah diekspor */
-  if (opsi.tampilClipping && !opsi.tanpaWarna) {
+  if (perluClip) {
     const cctx = hasil.getContext('2d', { willReadFrequently: true });
     if (cctx && hasil.width > 0 && hasil.height > 0) {
       const cImg = cctx.getImageData(0, 0, hasil.width, hasil.height);
@@ -2883,14 +3132,15 @@ export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
     }
   }
 
-  if (targetCanvas.width !== hasil.width || targetCanvas.height !== hasil.height) {
-    targetCanvas.width = hasil.width;
-    targetCanvas.height = hasil.height;
+  const outSumber = glLangsung || hasil;
+  if (targetCanvas.width !== outSumber.width || targetCanvas.height !== outSumber.height) {
+    targetCanvas.width = outSumber.width;
+    targetCanvas.height = outSumber.height;
   }
   const tctx = targetCanvas.getContext('2d');
   if (tctx) {
     tctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
-    tctx.drawImage(hasil, 0, 0);
+    tctx.drawImage(outSumber, 0, 0);
   }
 
   /* F7.16 · Soft Proofing CMYK & Out-of-Gamut Warning (murni pratinjau layar, non-destruktif) */

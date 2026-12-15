@@ -2043,11 +2043,12 @@ export function terapkanWarnaPiksel(r0, g0, b0, p, uvX = 0.5, uvY = 0.5, benih =
     r += d; g += d; b += d;
   }
   if (p.blacks) {
-    const d = (p.blacks / 100) * 0.25 * Math.pow(1 - luma, 3);
+    const inv = 1 - luma;
+    const d = (p.blacks / 100) * 0.25 * inv * inv * inv;
     r += d; g += d; b += d;
   }
   if (p.whites) {
-    const d = (p.whites / 100) * 0.25 * Math.pow(luma, 3);
+    const d = (p.whites / 100) * 0.25 * luma * luma * luma;
     r += d; g += d; b += d;
   }
 
