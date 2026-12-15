@@ -5,13 +5,14 @@
    - P6.4 Modal Animasi Lanjutan (Tween / In-Between + 5 Easing + Motion Trail / Afterimage)
    - P6.5 Menu Cepat Ujung Jempol (Quick Thumb / Radial Menu untuk HP & Shortcut Tab) */
 
-import { esc } from '../core/dom.js?v=20261215074956';
-import { t as tr } from '../core/i18n.js?v=20261215074956';
-import { FONT_PIKSEL } from './teks-piksel.js?v=20261215074956';
-import { UKURAN_TILE, tileKeDataUrl } from './tilemap.js?v=20261215074956';
-import { PRESET_SUASANA_PALET, ekstrakPaletDariProyek } from './palet-remap.js?v=20261215074956';
-import { KURVA_EASING } from './animasi-lanjut.js?v=20261215074956';
-import { PALET_KURASI, u32KeHex } from './warna.js?v=20261215074956';
+import { esc } from '../core/dom.js?v=20261215075758';
+import { t as tr } from '../core/i18n.js?v=20261215075758';
+import { FONT_PIKSEL } from './teks-piksel.js?v=20261215075758';
+import { daftarFontKustom } from './pro-pipeline.js?v=20261215075758';
+import { UKURAN_TILE, tileKeDataUrl } from './tilemap.js?v=20261215075758';
+import { PRESET_SUASANA_PALET, ekstrakPaletDariProyek } from './palet-remap.js?v=20261215075758';
+import { KURVA_EASING } from './animasi-lanjut.js?v=20261215075758';
+import { PALET_KURASI, u32KeHex } from './warna.js?v=20261215075758';
 
 const ico = id => `<svg class="px-ico-sm" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -37,7 +38,7 @@ export function renderModalTeks(stTeks, warnaPrimerHex) {
         <div class="px-f">
           <label for="px-txt-font">${esc(tr('Font Bitmap'))}</label>
           <select id="px-txt-font" class="px-in">
-            ${FONT_PIKSEL.map(f => `<option value="${f.id}"${stTeks.font === f.id ? ' selected' : ''}>${esc(f.nama)}</option>`).join('')}
+            ${[...FONT_PIKSEL, ...daftarFontKustom()].map(f => `<option value="${esc(f.id)}"${stTeks.font === f.id ? ' selected' : ''}>${esc(f.nama)}</option>`).join('')}
           </select>
         </div>
         <div class="px-f">
@@ -315,6 +316,7 @@ export function renderMenuCepatJempol(terbuka, opsi, bisaUndo, bisaRedo) {
       <button type="button" class="px-tm-q" data-px-q="modal:remap">${esc(tr('Remap'))}</button>
       <button type="button" class="px-tm-q" data-px-q="modal:finishing">${esc(tr('Finish'))}</button>
       <button type="button" class="px-tm-q" data-px-q="modal:gamedev">${esc(tr('Game-Dev'))}</button>
+      <button type="button" class="px-tm-q" data-px-q="modal:pro">${esc(tr('Pro'))}</button>
       <button type="button" class="px-tm-q" data-px-q="tukar"><i class="px-q-sw" style="background:${cPri}"></i>⇄<i class="px-q-sw" style="background:${cSek}"></i></button>
       <button type="button" class="px-tm-q" data-px-q="undo" ${bisaUndo ? '' : 'disabled'}>${ico('i-undo')} ${esc(tr('Undo'))}</button>
       <button type="button" class="px-tm-q" data-px-q="redo" ${bisaRedo ? '' : 'disabled'}>${ico('i-redo')} ${esc(tr('Redo'))}</button>

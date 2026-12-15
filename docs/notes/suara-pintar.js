@@ -3,12 +3,12 @@
  * Mengubah transkrip dikte suara 100% offline menjadi catatan terstruktur
  * lengkap dengan judul otomatis, blok tugas (todo), poin ringkas, & tag pintar.
  */
-import { state, save } from '../core/store.js?v=20261215074956';
-import { esc } from '../core/dom.js?v=20261215074956';
-import { t as tr } from '../core/i18n.js?v=20261215074956';
-import { toast } from '../core/toast.js?v=20261215074956';
-import { openNote } from './model.js?v=20261215074956';
-import { mulaiDikteSuara, hentikanDikteSuara, dukunganDikteSuara } from '../asisten/suara.js?v=20261215074956';
+import { state, save } from '../core/store.js?v=20261215075758';
+import { esc } from '../core/dom.js?v=20261215075758';
+import { t as tr } from '../core/i18n.js?v=20261215075758';
+import { toast } from '../core/toast.js?v=20261215075758';
+import { openNote } from './model.js?v=20261215075758';
+import { mulaiDikteSuara, hentikanDikteSuara, dukunganDikteSuara } from '../asisten/suara.js?v=20261215075758';
 
 const POLA_AKSI = /\b(harus|jangan lupa|perlu|kerjakan|selesaikan|beli|kirim|hubungi|deadline|besok|ingat|bayar|cek|todo|need to|remember to|must|buy|send|call|finish|review)\b/i;
 

@@ -6,7 +6,7 @@
    Mendukung multi-baris, skala 1×–4×, jarak huruf/baris, perataan kiri/tengah/kanan,
    auto-outline 1px (4/8-arah), dan drop shadow 1px. */
 
-import { hexKeU32 } from './warna.js?v=20261215074956';
+import { hexKeU32 } from './warna.js?v=20261215075758';
 
 export const FONT_PIKSEL = Object.freeze([
   { id: 'mini3x5', nama: '3×5 Mini', gw: 3, gh: 5 },
@@ -104,8 +104,16 @@ function buatGlifArcade8x8(ch) {
   return rows;
 }
 
+import { ambilFontKustom } from './pro-pipeline.js?v=20261215075758';
+
 const CACHE_ARCADE = new Map();
 function ambilGlif(fontId, ch) {
+  const fk = ambilFontKustom(fontId);
+  if (fk) {
+    const up = ch.toUpperCase();
+    const rows = fk.glifs[ch] || fk.glifs[up] || fk.glifs['?'] || new Array(fk.gh).fill(0);
+    return { rows, gw: fk.gw, gh: fk.gh };
+  }
   if (fontId === 'mini3x5') {
     const up = ch.toUpperCase();
     return { rows: GLIF_3X5[up] || GLIF_3X5[ch] || GLIF_3X5['?'], gw: 3, gh: 5 };
@@ -136,7 +144,7 @@ export function renderTeksKeFragmen(teks, {
   warnaBayanganU32 = 0xaa000000,
 } = {}) {
   const str = String(teks || '').replace(/\r\n?/g, '\n');
-  const meta = FONT_PIKSEL.find(f => f.id === font) || FONT_PIKSEL[1];
+  const meta = FONT_PIKSEL.find(f => f.id === font) || ambilFontKustom(font) || FONT_PIKSEL[1];
   const sc = Math.max(1, Math.min(4, Math.round(skala) || 1));
   const spX = Math.max(0, Math.min(6, Math.round(jarakHuruf)));
   const spY = Math.max(0, Math.min(8, Math.round(jarakBaris)));

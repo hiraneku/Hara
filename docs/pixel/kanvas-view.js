@@ -13,31 +13,33 @@ import {
   ambilCelAktif, ambilBufferReferensi, buatPatchDiff, buatSnapshotStruktur, resolveKunciCel,
   tulisKuas, titikGaris, filterPixelPerfect,
   titikPersegi, titikElips, titikPoligon, floodFill, gantiWarnaCel, komposisiFrame,
-} from './mesin.js?v=20261215074956';
+} from './mesin.js?v=20261215075758';
 import {
   seleksiKotak, seleksiElips, seleksiLasso, seleksiMagicWand, seleksiSemua,
   gabungMask, inversiMask, hitungBboxMask, ekstrakTepiMask,
   salinFragmen, hapusAreaMask, tempelFragmen,
   geserBuffer, balikHorizontal, balikVertikal, putar90, rotSprite, skalaNearest,
-} from './seleksi-transform.js?v=20261215074956';
+} from './seleksi-transform.js?v=20261215075758';
 import {
   hitungTitikSimetri, tulisKuasDither, gambarGradienDither,
   tulisKuasShading, tulisStamp,
   efekAutoOutline, efekDropShadow, efekColorSwap, efekHSB, efekInvert, efekDesaturate,
-} from './artistik.js?v=20261215074956';
-import { daftarFrameOnion, buatBufferOnionTint } from './animasi.js?v=20261215074956';
-import { stempelTileKeBuffer, hapusTileDiBuffer } from './tilemap.js?v=20261215074956';
+} from './artistik.js?v=20261215075758';
+import { daftarFrameOnion, buatBufferOnionTint } from './animasi.js?v=20261215075758';
+import { stempelTileKeBuffer, hapusTileDiBuffer } from './tilemap.js?v=20261215075758';
 import {
   deteksiCleanUp, ubahBufferGrayscaleCek, ubahBufferSiluetCek,
-} from './finishing.js?v=20261215074956';
+} from './finishing.js?v=20261215075758';
 import {
   hasilkanNormalMap, pratinjauCahayaNormal, NORMAL_8_ARAH,
-} from './gamedev.js?v=20261215074956';
+} from './gamedev.js?v=20261215075758';
 import {
   floodFillCerdas, titikBezierKuadrat, tulisKuasSpray, tulisKuasSmudge,
   hitungLazyMouse, titikBentukGeometri,
-} from './alat-lanjut.js?v=20261215074956';
-import { u32KeHex } from './warna.js?v=20261215074956';
+} from './alat-lanjut.js?v=20261215075758';
+import { hitungShakeOffset } from './pro-animasi.js?v=20261215075758';
+import { simulasiButaWarna } from './pro-pipeline.js?v=20261215075758';
+import { u32KeHex } from './warna.js?v=20261215075758';
 
 const ALAT_SELEKSI = new Set(['sel-kotak', 'sel-elips', 'sel-lasso', 'sel-wand']);
 
@@ -1260,7 +1262,8 @@ export function buatKontrolKanvas({
     if (!p || !imgData) return;
 
     const komp = komposisiFrame(p, p.frameAktif, { sisipFloating: pratinjauTransform || floating });
-    let kompTampil = (o.cekSiluet || o.cekGrayscale || o.liveLightAktif) ? komp.slice() : komp;
+    const perluSalin = o.cekSiluet || o.cekGrayscale || o.liveLightAktif || (o.butaWarna && o.butaWarna !== 'off');
+    let kompTampil = perluSalin ? komp.slice() : komp;
     if (o.liveLightAktif && !o.cekSiluet) {
       const nStr = Number(o.liveLightNormalStr) || 2.6;
       const nKey = `${versiRender}:${p.frameAktif}:${p.lebar}x${p.tinggi}:${nStr.toFixed(1)}`;
@@ -1278,6 +1281,7 @@ export function buatKontrolKanvas({
     }
     if (o.cekSiluet) ubahBufferSiluetCek(kompTampil, 0xffdce4e8);
     else if (o.cekGrayscale) ubahBufferGrayscaleCek(kompTampil);
+    else if (o.butaWarna && o.butaWarna !== 'off') simulasiButaWarna(kompTampil, o.butaWarna);
     new Uint32Array(imgData.data.buffer).set(kompTampil);
     offCtx.putImageData(imgData, 0, 0);
 
@@ -1287,6 +1291,10 @@ export function buatKontrolKanvas({
     /* Latar gelap netral ruang kerja */
     ctx.fillStyle = '#0d0f14';
     ctx.fillRect(0, 0, viewW, viewH);
+
+    /* Fase 9 · P9.1: Camera Shake Preview Offset (non-destruktif saat aktif) */
+    const shake = o.shakeAmp > 0 ? hitungShakeOffset(p.frameAktif || 0, Date.now(), o.shakeAmp) : { x: 0, y: 0 };
+    if (shake.x || shake.y) ctx.translate(shake.x * zoom * 0.5, shake.y * zoom * 0.5);
 
     const cw = p.lebar * zoom;
     const ch = p.tinggi * zoom;
@@ -1608,6 +1616,35 @@ export function buatKontrolKanvas({
         }
       }
       ctx.stroke();
+      ctx.restore();
+    }
+
+    /* Fase 9 · P9.2: Overlay Pivot, Hitbox/Hurtbox/Socket & 9-Slice Guides */
+    if (o.tampilPivotHitbox && p.pivot) {
+      ctx.save();
+      const px = panX + p.pivot.x * zoom;
+      const py = panY + p.pivot.y * zoom;
+      ctx.strokeStyle = 'rgba(248, 113, 113, 0.9)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(px - 6, py); ctx.lineTo(px + 6, py);
+      ctx.moveTo(px, py - 6); ctx.lineTo(px, py + 6);
+      ctx.stroke();
+      for (const hb of (p.hitboxes || [])) {
+        ctx.strokeStyle = hb.jenis === 'hurtbox' ? '#38bdf8' : hb.jenis === 'socket' ? '#facc15' : '#f43f5e';
+        ctx.strokeRect(panX + hb.x * zoom, panY + hb.y * zoom, hb.w * zoom, hb.h * zoom);
+      }
+      const ns = p.nineSlice;
+      if (ns && (ns.l || ns.r || ns.t || ns.b)) {
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.72)';
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        if (ns.l) { ctx.moveTo(panX + ns.l * zoom, panY); ctx.lineTo(panX + ns.l * zoom, panY + ch); }
+        if (ns.r) { ctx.moveTo(panX + (p.lebar - ns.r) * zoom, panY); ctx.lineTo(panX + (p.lebar - ns.r) * zoom, panY + ch); }
+        if (ns.t) { ctx.moveTo(panX, panY + ns.t * zoom); ctx.lineTo(panX + cw, panY + ns.t * zoom); }
+        if (ns.b) { ctx.moveTo(panX, panY + (p.tinggi - ns.b) * zoom); ctx.lineTo(panX + cw, panY + (p.tinggi - ns.b) * zoom); }
+        ctx.stroke();
+      }
       ctx.restore();
     }
 

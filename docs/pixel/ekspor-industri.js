@@ -4,8 +4,8 @@
    - P5.1c Arsip ZIP Per-Frame (Store ZIP + CRC-32 IEEE murni tanpa dependensi)
    - P5.1d Format proyek portabel `.harapx` (serialisasi & deserialisasi base64 penuh) */
 
-import { buatProyekBaru, komposisiFrame, normalisasiLayer, kunciCel } from './mesin.js?v=20261215074956';
-import { hexKeU32 } from './warna.js?v=20261215074956';
+import { buatProyekBaru, komposisiFrame, normalisasiLayer, kunciCel } from './mesin.js?v=20261215075758';
+import { hexKeU32 } from './warna.js?v=20261215075758';
 
 /* ══════════════ UTILITAS BINER & BASE64 ══════════════ */
 
@@ -513,6 +513,9 @@ export function serialisasiHarapx(proyek) {
     frame: proyek.frame,
     tags: Array.isArray(proyek.tags) ? proyek.tags : [],
     celLinks: proyek.celLinks || {},
+    pivot: proyek.pivot ? { ...proyek.pivot } : undefined,
+    hitboxes: Array.isArray(proyek.hitboxes) ? proyek.hitboxes.map(h => ({ ...h })) : undefined,
+    nineSlice: proyek.nineSlice ? { ...proyek.nineSlice } : undefined,
     cels: celsB64,
   });
 }
@@ -557,6 +560,9 @@ export function deserialisasiHarapx(teksJson) {
     : [];
   p.layerAktif = Math.min(p.layer.length - 1, Math.max(0, Math.round(Number(raw.layerAktif)) || 0));
   p.frameAktif = Math.min(p.frame.length - 1, Math.max(0, Math.round(Number(raw.frameAktif)) || 0));
+  if (raw.pivot && typeof raw.pivot === 'object') p.pivot = { ...raw.pivot };
+  if (Array.isArray(raw.hitboxes)) p.hitboxes = raw.hitboxes.map(h => ({ ...h }));
+  if (raw.nineSlice && typeof raw.nineSlice === 'object') p.nineSlice = { ...raw.nineSlice };
 
   const len = p.lebar * p.tinggi;
   p.cels = {};

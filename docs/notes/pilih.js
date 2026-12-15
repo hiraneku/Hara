@@ -17,12 +17,12 @@
    sedangPilih) dan tombol semat kecil di baris disembunyikan (CSS):
    semuanya lewat bilah mini supaya tidak ada aksi yang salah sasaran. */
 
-import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261215074956';
-import { idDaftarNotes } from './views/list.js?v=20261215074956';
-import { toast } from '../core/toast.js?v=20261215074956';
-import { getar } from './bar/prefs.js?v=20261215074956';
-import { t as tr } from '../core/i18n.js?v=20261215074956';
-import { findNote, hapusBanyakDariList, sematBanyak, arsipBanyak } from './model.js?v=20261215074956';
+import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261215075758';
+import { idDaftarNotes } from './views/list.js?v=20261215075758';
+import { toast } from '../core/toast.js?v=20261215075758';
+import { getar } from './bar/prefs.js?v=20261215075758';
+import { t as tr } from '../core/i18n.js?v=20261215075758';
+import { findNote, hapusBanyakDariList, sematBanyak, arsipBanyak } from './model.js?v=20261215075758';
 
 const TAHAN = 480;        /* ms menahan sebelum mode pilih menyala */
 const GESER_BATAL = 10;   /* px — lebih dari ini dianggap scroll/sapuan */

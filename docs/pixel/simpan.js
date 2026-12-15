@@ -1,7 +1,7 @@
 /* Studio Piksel Hara — Penyimpanan Proyek Offline (IndexedDB + Fallback Memori)
    Menyimpan proyek pixel art lengkap dengan seluruh cel Uint32Array & thumbnail tajam. */
 
-import { buatProyekBaru, buatProyekStarter, renderKeKanvas, kunciCel, normalisasiLayer } from './mesin.js?v=20261215074956';
+import { buatProyekBaru, buatProyekStarter, renderKeKanvas, kunciCel, normalisasiLayer } from './mesin.js?v=20261215075758';
 
 const DB_NAMA = 'hara.pixel.v1';
 const DB_VERSI = 1;
@@ -61,6 +61,9 @@ export function serialisasiProyek(proyek) {
     frame: proyek.frame,
     tags: Array.isArray(proyek.tags) ? proyek.tags : [],
     celLinks: proyek.celLinks || {},
+    pivot: proyek.pivot ? { ...proyek.pivot } : undefined,
+    hitboxes: Array.isArray(proyek.hitboxes) ? proyek.hitboxes.map(h => ({ ...h })) : undefined,
+    nineSlice: proyek.nineSlice ? { ...proyek.nineSlice } : undefined,
     cels,
     thumb,
   };
@@ -84,6 +87,9 @@ export function deserialisasiProyek(raw) {
   if (Array.isArray(raw.frame) && raw.frame.length) p.frame = raw.frame;
   p.tags = Array.isArray(raw.tags) ? raw.tags.map(t => ({ ...t })) : [];
   p.celLinks = raw.celLinks && typeof raw.celLinks === 'object' ? { ...raw.celLinks } : {};
+  if (raw.pivot && typeof raw.pivot === 'object') p.pivot = { ...raw.pivot };
+  if (Array.isArray(raw.hitboxes)) p.hitboxes = raw.hitboxes.map(h => ({ ...h }));
+  if (raw.nineSlice && typeof raw.nineSlice === 'object') p.nineSlice = { ...raw.nineSlice };
   p.layerAktif = Math.min(p.layer.length - 1, Math.max(0, raw.layerAktif || 0));
   p.frameAktif = Math.min(p.frame.length - 1, Math.max(0, raw.frameAktif || 0));
   p.cels = {};
