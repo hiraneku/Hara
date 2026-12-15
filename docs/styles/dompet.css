@@ -574,3 +574,98 @@
   color: var(--text);
   flex: none;
 }
+
+/* ── Batch 2: Tag, No-Spend Day, Evaluasi Langganan, Target Tabungan & Utang/Piutang ── */
+.dp-tag-pill {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-weak);
+  padding: 1px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.dp-custom-cats { display: flex; flex-wrap: wrap; gap: 7px; }
+.dp-custom-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px 5px 10px;
+  border-radius: 999px;
+  background: var(--sunken);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--text);
+}
+.dp-custom-cat-pill small { color: var(--muted); font-size: 10.5px; }
+.dp-mini-x {
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 14px; line-height: 1;
+}
+.dp-mini-x:hover { color: var(--danger); }
+
+.dp-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+.dp-cal-cell {
+  aspect-ratio: 1;
+  min-height: 30px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--border);
+  color: var(--text);
+  background: var(--sunken);
+}
+.dp-cal-cell.zero { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); border-color: var(--accent); color: var(--text); }
+.dp-cal-cell.lv1 { background: color-mix(in srgb, #B5723A 18%, var(--surface)); border-color: color-mix(in srgb, #B5723A 35%, var(--border)); }
+.dp-cal-cell.lv2 { background: color-mix(in srgb, #B5723A 34%, var(--surface)); border-color: color-mix(in srgb, #B5723A 55%, var(--border)); }
+.dp-cal-cell.lv3 { background: color-mix(in srgb, var(--danger) 30%, var(--surface)); border-color: var(--danger); }
+.dp-cal-cell.future { opacity: 0.4; border-style: dashed; }
+.dp-cal-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11.5px; color: var(--muted); }
+.dp-cal-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.dp-cal-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; border: 1px solid var(--border); }
+.dp-cal-dot.zero { background: color-mix(in srgb, var(--accent) 26%, var(--surface)); border-color: var(--accent); }
+.dp-cal-dot.lv1 { background: color-mix(in srgb, #B5723A 20%, var(--surface)); }
+.dp-cal-dot.lv2 { background: color-mix(in srgb, #B5723A 38%, var(--surface)); }
+.dp-cal-dot.lv3 { background: color-mix(in srgb, var(--danger) 34%, var(--surface)); }
+
+.dp-eval-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+.dp-eval-stat {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--sunken);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dp-eval-stat.accent { background: var(--accent-weak); border-color: color-mix(in srgb, var(--accent) 36%, var(--border)); }
+.dp-eval-stat span { font-size: 11px; color: var(--muted); }
+.dp-eval-stat b { font-size: 13.5px; font-variant-numeric: tabular-nums; color: var(--text); }
+
+.dp-goal-card {
+  padding: 12px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--sunken);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.dp-goal-card.paused { opacity: 0.65; }
+.dp-price-up { color: var(--danger); font-weight: 600; font-size: 11px; }

@@ -6,7 +6,7 @@
    Mendukung multi-baris, skala 1×–4×, jarak huruf/baris, perataan kiri/tengah/kanan,
    auto-outline 1px (4/8-arah), dan drop shadow 1px. */
 
-import { hexKeU32 } from './warna.js?v=20261215135143';
+import { hexKeU32 } from './warna.js?v=20261215135429';
 
 export const FONT_PIKSEL = Object.freeze([
   { id: 'mini3x5', nama: '3×5 Mini', gw: 3, gh: 5 },
@@ -104,7 +104,7 @@ function buatGlifArcade8x8(ch) {
   return rows;
 }
 
-import { ambilFontKustom } from './pro-pipeline.js?v=20261215135143';
+import { ambilFontKustom } from './pro-pipeline.js?v=20261215135429';
 
 const CACHE_ARCADE = new Map();
 function ambilGlif(fontId, ch) {

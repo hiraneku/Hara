@@ -11,15 +11,29 @@ import {
   JENIS_AKUN, akunBawaanDompet, infoJenisAkun, normalisasiAkun, hitungSaldoAkun,
   rentangPeriode, kunciPeriodeDariTanggal, dalamPeriode,
   ambilChipFavorit, hitungSafeToSpend, deteksiWawasanCerdas, cariTransaksiDuplikat,
-} from './fitur-b1.js?v=20261215135143';
+} from './fitur-b1.js?v=20261215135429';
+import {
+  IKON_KUSTOM_PILIHAN, WARNA_KUSTOM_PILIHAN,
+  normalisasiKategoriKustom, normalisasiTags, ekstrakTagDariTeks, daftarTagPopuler,
+  hitungSavingsRate, hitungNoSpendPeriode, seriTrenBulanan,
+  normalisasiRiwayatHarga, daftarTrialMendatang, hitungEvaluasiLangganan,
+  normalisasiTargetTabungan, hitungProgresTarget,
+  normalisasiUtangPiutang, ringkasUtangPiutang,
+} from './fitur-b2.js?v=20261215135429';
 
 export {
   JENIS_AKUN, akunBawaanDompet, infoJenisAkun, normalisasiAkun, hitungSaldoAkun,
   rentangPeriode, kunciPeriodeDariTanggal, dalamPeriode,
   ambilChipFavorit, hitungSafeToSpend, deteksiWawasanCerdas, cariTransaksiDuplikat,
+  IKON_KUSTOM_PILIHAN, WARNA_KUSTOM_PILIHAN,
+  normalisasiKategoriKustom, normalisasiTags, ekstrakTagDariTeks, daftarTagPopuler,
+  hitungSavingsRate, hitungNoSpendPeriode, seriTrenBulanan,
+  normalisasiRiwayatHarga, daftarTrialMendatang, hitungEvaluasiLangganan,
+  normalisasiTargetTabungan, hitungProgresTarget,
+  normalisasiUtangPiutang, ringkasUtangPiutang,
 };
 
-export const VERSI_SKEMA_DOMPET = 2;
+export const VERSI_SKEMA_DOMPET = 3;
 
 export const MATA_UANG_LIST = Object.freeze([
   { kode: 'IDR', simbol: 'Rp', desimal: 0, locale: 'id-ID', nama: 'Rupiah (IDR)' },
@@ -70,13 +84,23 @@ const KATA_KUNCI_KATEGORI = Object.freeze([
   { tipe: 'keluar', kat: 'pendidikan', kata: ['kursus', 'kelas', 'les', 'kuliah', 'spp', 'ukts', 'udemy', 'coursera', 'seminar', 'workshop', 'ujian', 'sertifikasi', 'ebook', 'buku pelajaran', 'tuition', 'course', '本', '講座'] },
 ]);
 
-export function infoKategori(id, tipe = 'keluar') {
+export function infoKategori(id, tipe = 'keluar', kategoriKustom = []) {
   if (id === 'transfer' || tipe === 'transfer') {
     return { id: 'transfer', label: 'Transfer', ikon: 'i-repeat', warna: '#4A6B8A' };
   }
   const k = PETA_KATEGORI.get(id);
   if (k) return k;
+  if (Array.isArray(kategoriKustom) && kategoriKustom.length) {
+    const cus = kategoriKustom.find(x => x && x.id === id);
+    if (cus) return cus;
+  }
   return tipe === 'masuk' ? KATEGORI_MASUK[KATEGORI_MASUK.length - 1] : KATEGORI_KELUAR[KATEGORI_KELUAR.length - 1];
+}
+
+export function daftarKategoriAktif(tipe, kategoriKustom = []) {
+  const dasar = tipe === 'masuk' ? KATEGORI_MASUK : KATEGORI_KELUAR;
+  const ekstra = (Array.isArray(kategoriKustom) ? kategoriKustom : []).filter(k => k && k.tipe === tipe);
+  return [...dasar, ...ekstra];
 }
 
 export function infoMataUang(kode) {
@@ -238,7 +262,8 @@ export function uraiInputCepat(teksMentah, hariIniISO = tanggalHariIniISO()) {
   const asli = String(teksMentah || '').trim();
   if (!asli) return null;
 
-  let sisa = asli;
+  const { tags, bersih: tanpaTag } = ekstrakTagDariTeks(asli);
+  let sisa = tanpaTag;
   let siklus = null;
   const reSiklus = /(?:\/|\b)(mingguan|minggu|weekly|week|bulanan|bulan|bln|monthly|month|tahunan|tahun|thn|yearly|year)\b/i;
   const mSiklus = sisa.match(reSiklus);
@@ -309,20 +334,23 @@ export function uraiInputCepat(teksMentah, hariIniISO = tanggalHariIniISO()) {
     judul: labelRapi.slice(0, 80),
     tanggal,
     catatan: '',
+    tags,
     langganan: !!siklus,
     siklus: siklus || 'bulanan',
   };
 }
 
-export function normalisasiTransaksi(item, sekarang = Date.now()) {
+export function normalisasiTransaksi(item, sekarang = Date.now(), idsKustomSah = null) {
   if (!item || typeof item !== 'object') return null;
   const nominal = Number(item.nominal);
   if (!Number.isFinite(nominal) || nominal <= 0) return null;
   const tipe = item.tipe === 'masuk' ? 'masuk' : (item.tipe === 'transfer' ? 'transfer' : 'keluar');
   const katSah = tipe === 'masuk' ? ID_MASUK : ID_KELUAR;
+  const rawKat = String(item.kategori || '');
+  const kustomSah = idsKustomSah ? idsKustomSah.has(rawKat) : rawKat.startsWith('k-');
   const kategori = tipe === 'transfer'
     ? 'transfer'
-    : (katSah.has(item.kategori) ? item.kategori : (tipe === 'masuk' ? 'lainnya_masuk' : 'lainnya'));
+    : ((katSah.has(rawKat) || kustomSah) ? rawKat : (tipe === 'masuk' ? 'lainnya_masuk' : 'lainnya'));
   const tanggal = tanggalISOValid(item.tanggal) ? item.tanggal : tanggalHariIniISO();
   const judul = String(item.judul || '').trim().slice(0, 80)
     || (tipe === 'transfer' ? 'Transfer' : infoKategori(kategori, tipe).label);
@@ -330,6 +358,7 @@ export function normalisasiTransaksi(item, sekarang = Date.now()) {
   const akunTujuanId = tipe === 'transfer' && typeof item.akunTujuanId === 'string' && item.akunTujuanId.trim()
     ? item.akunTujuanId.trim().slice(0, 64)
     : '';
+  const tags = normalisasiTags(item.tags || item.tag || []);
   return {
     id: String(item.id || idAcak('tx')).slice(0, 80),
     tipe,
@@ -338,6 +367,7 @@ export function normalisasiTransaksi(item, sekarang = Date.now()) {
     judul,
     tanggal,
     catatan: String(item.catatan || '').trim().slice(0, 280),
+    ...(tags.length ? { tags } : {}),
     ...(akunId ? { akunId } : {}),
     ...(akunTujuanId ? { akunTujuanId } : {}),
     ...(item.sumberLanggananId ? { sumberLanggananId: String(item.sumberLanggananId).slice(0, 80) } : {}),
@@ -346,15 +376,20 @@ export function normalisasiTransaksi(item, sekarang = Date.now()) {
   };
 }
 
-export function normalisasiLangganan(item, sekarang = Date.now()) {
+export function normalisasiLangganan(item, sekarang = Date.now(), idsKustomSah = null) {
   if (!item || typeof item !== 'object') return null;
   const nominal = Number(item.nominal);
   if (!Number.isFinite(nominal) || nominal <= 0) return null;
   const nama = String(item.nama || item.judul || '').trim().slice(0, 80);
   if (!nama) return null;
   const siklus = SIKLUS_VALID.has(item.siklus) ? item.siklus : 'bulanan';
-  const kategori = ID_KELUAR.has(item.kategori) ? item.kategori : 'hiburan';
+  const rawKat = String(item.kategori || '');
+  const kustomSah = idsKustomSah ? idsKustomSah.has(rawKat) : rawKat.startsWith('k-');
+  const kategori = (ID_KELUAR.has(rawKat) || kustomSah) ? rawKat : 'hiburan';
   const jatuhTempo = tanggalISOValid(item.jatuhTempo) ? item.jatuhTempo : tanggalHariIniISO();
+  const sifat = item.sifat === 'opsional' ? 'opsional' : 'wajib';
+  const ujiCobaAkhir = tanggalISOValid(item.ujiCobaAkhir) ? item.ujiCobaAkhir : '';
+  const riwayatHarga = normalisasiRiwayatHarga(item.riwayatHarga);
   return {
     id: String(item.id || idAcak('sub')).slice(0, 80),
     nama,
@@ -362,6 +397,9 @@ export function normalisasiLangganan(item, sekarang = Date.now()) {
     siklus,
     kategori,
     jatuhTempo,
+    sifat,
+    ...(ujiCobaAkhir ? { ujiCobaAkhir } : {}),
+    ...(riwayatHarga.length ? { riwayatHarga } : {}),
     aktif: item.aktif !== false,
     catatan: String(item.catatan || '').trim().slice(0, 200),
     dibuat: Number.isFinite(item.dibuat) ? item.dibuat : sekarang,
@@ -372,10 +410,16 @@ export function normalisasiLangganan(item, sekarang = Date.now()) {
 export function normalisasiDompetData(mentah) {
   const src = mentah && typeof mentah === 'object' ? mentah : {};
   const mataUang = KODE_MU.has(src.mataUang) ? src.mataUang : 'IDR';
+  const kategoriKustom = [];
+  const idsKatKustom = new Set();
+  for (const x of Array.isArray(src.kategoriKustom) ? src.kategoriKustom.slice(0, 40) : []) {
+    const kk = normalisasiKategoriKustom(x);
+    if (kk && !idsKatKustom.has(kk.id)) { idsKatKustom.add(kk.id); kategoriKustom.push(kk); }
+  }
   const transaksi = [];
   const idsTx = new Set();
   for (const x of Array.isArray(src.transaksi) ? src.transaksi.slice(0, 10000) : []) {
-    const t = normalisasiTransaksi(x);
+    const t = normalisasiTransaksi(x, Date.now(), idsKatKustom);
     if (!t || idsTx.has(t.id)) continue;
     idsTx.add(t.id);
     transaksi.push(t);
@@ -383,7 +427,7 @@ export function normalisasiDompetData(mentah) {
   const langganan = [];
   const idsSub = new Set();
   for (const x of Array.isArray(src.langganan) ? src.langganan.slice(0, 500) : []) {
-    const s = normalisasiLangganan(x);
+    const s = normalisasiLangganan(x, Date.now(), idsKatKustom);
     if (!s || idsSub.has(s.id)) continue;
     idsSub.add(s.id);
     langganan.push(s);
@@ -392,10 +436,22 @@ export function normalisasiDompetData(mentah) {
   if (src.anggaranKategori && typeof src.anggaranKategori === 'object') {
     for (const [k, v] of Object.entries(src.anggaranKategori)) {
       const n = Number(v);
-      if (ID_KELUAR.has(k) && Number.isFinite(n) && n > 0) {
+      if ((ID_KELUAR.has(k) || idsKatKustom.has(k)) && Number.isFinite(n) && n > 0) {
         anggaranKategori[k] = Math.round(n * 100) / 100;
       }
     }
+  }
+  const targetTabungan = [];
+  const idsGoal = new Set();
+  (Array.isArray(src.targetTabungan) ? src.targetTabungan.slice(0, 30) : []).forEach((g, i) => {
+    const ok = normalisasiTargetTabungan(g, i);
+    if (ok && !idsGoal.has(ok.id)) { idsGoal.add(ok.id); targetTabungan.push(ok); }
+  });
+  const utangPiutang = [];
+  const idsUp = new Set();
+  for (const u of Array.isArray(src.utangPiutang) ? src.utangPiutang.slice(0, 60) : []) {
+    const ok = normalisasiUtangPiutang(u);
+    if (ok && !idsUp.has(ok.id)) { idsUp.add(ok.id); utangPiutang.push(ok); }
   }
   const anggaranTotal = Number.isFinite(Number(src.anggaranTotal)) && Number(src.anggaranTotal) > 0
     ? Math.round(Number(src.anggaranTotal) * 100) / 100
@@ -418,7 +474,10 @@ export function normalisasiDompetData(mentah) {
     autoLockMenit,
     anggaranTotal,
     anggaranKategori,
+    kategoriKustom,
     akun,
+    targetTabungan,
+    utangPiutang,
     transaksi,
     langganan,
   };
@@ -509,7 +568,7 @@ export function hitungRingkasanBulan(data, bulanYYYYMM = tanggalHariIniISO().sli
 
   const kategoriUrut = Object.entries(perKategori)
     .map(([id, total]) => {
-      const info = infoKategori(id, 'keluar');
+      const info = infoKategori(id, 'keluar', data?.kategoriKustom);
       const persen = keluar > 0 ? (total / keluar) * 100 : 0;
       const batas = Number(data?.anggaranKategori?.[id]) || 0;
       const rasioBatas = batas > 0 ? total / batas : 0;
@@ -532,6 +591,7 @@ export function hitungRingkasanBulan(data, bulanYYYYMM = tanggalHariIniISO().sli
   const deltaKeluarPersen = keluarLalu > 0
     ? Math.round(((keluar - keluarLalu) / keluarLalu) * 100)
     : null;
+  const savingsRate = hitungSavingsRate(masuk, keluar);
 
   return {
     bulan: bulanYYYYMM,
@@ -539,6 +599,7 @@ export function hitungRingkasanBulan(data, bulanYYYYMM = tanggalHariIniISO().sli
     masuk: Math.round(masuk * 100) / 100,
     keluar: Math.round(keluar * 100) / 100,
     saldo: Math.round((masuk - keluar) * 100) / 100,
+    savingsRate,
     masukLalu: Math.round(masukLalu * 100) / 100,
     keluarLalu: Math.round(keluarLalu * 100) / 100,
     deltaKeluarPersen,
@@ -687,7 +748,7 @@ function selCsvAman(v) {
 }
 
 export function eksporTransaksiCsv(data) {
-  const baris = ['tanggal,tipe,kategori,judul,nominal,akun,akun_tujuan,catatan'];
+  const baris = ['tanggal,tipe,kategori,judul,nominal,akun,akun_tujuan,tag,catatan'];
   const urut = [...(data?.transaksi || [])].sort((a, b) => b.tanggal.localeCompare(a.tanggal));
   for (const tx of urut) {
     baris.push([
@@ -698,6 +759,7 @@ export function eksporTransaksiCsv(data) {
       String(tx.nominal),
       selCsvAman(tx.akunId || ''),
       selCsvAman(tx.akunTujuanId || ''),
+      selCsvAman(Array.isArray(tx.tags) ? tx.tags.join(' ') : ''),
       selCsvAman(tx.catatan),
     ].join(','));
   }
@@ -735,6 +797,9 @@ export function imporTransaksiCsv(teksCsv) {
   const iKat = idx('kategori');
   const iJudul = idx('judul');
   const iNom = idx('nominal');
+  const iAkun = idx('akun');
+  const iAkunTujuan = idx('akun_tujuan');
+  const iTag = idx('tag');
   const iCat = idx('catatan');
   if (iNom < 0) return [];
   const out = [];
@@ -748,6 +813,9 @@ export function imporTransaksiCsv(teksCsv) {
       kategori: kol[iKat],
       judul: rawJudul,
       nominal: Number(String(kol[iNom] || '').replace(/[^\d.-]/g, '')),
+      akunId: iAkun >= 0 ? kol[iAkun] : '',
+      akunTujuanId: iAkunTujuan >= 0 ? kol[iAkunTujuan] : '',
+      tags: iTag >= 0 ? kol[iTag] : '',
       catatan: rawCat,
     });
     if (tx) out.push(tx);

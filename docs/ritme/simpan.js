@@ -8,7 +8,7 @@
 import {
   dataRitmeAwal, normalisasiRitmeData, normalisasiEntriMood, normalisasiHabit,
   tanggalHariIniISO, idAcakRitme,
-} from './logika.js?v=20261215135143';
+} from './logika.js?v=20261215135429';
 
 const KUNCI_RITME = 'hara.v1.ritme';
 const KUNCI_BENTO_MOOD = 'hara.beranda.bento.mood.v1';

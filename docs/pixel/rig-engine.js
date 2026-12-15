@@ -3,10 +3,10 @@
    - P12.2 Live Parallax Stage & Playtest Mini Physics Engine (WASD / Sentuh)
    - P12.3 True Live Indexed-Color Mode (binding slot indeks per piksel lintas semua frame) */
 
-import { tambahLayer, kunciCel, komposisiFrame, resolveKunciCel } from './mesin.js?v=20261215135143';
-import { tambahFrame } from './animasi.js?v=20261215135143';
-import { rotSprite } from './seleksi-transform.js?v=20261215135143';
-import { hexKeU32, u32KeHex } from './warna.js?v=20261215135143';
+import { tambahLayer, kunciCel, komposisiFrame, resolveKunciCel } from './mesin.js?v=20261215135429';
+import { tambahFrame } from './animasi.js?v=20261215135429';
+import { rotSprite } from './seleksi-transform.js?v=20261215135429';
+import { hexKeU32, u32KeHex } from './warna.js?v=20261215135429';
 
 const getR = u => u & 255;
 const getG = u => (u >>> 8) & 255;

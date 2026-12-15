@@ -18,14 +18,17 @@ const {
   eksporTransaksiCsv, imporTransaksiCsv, bangunAcaraLangganan, tambahSiklusTanggal,
   dataDompetAwal, hitungSaldoAkun, rentangPeriode, kunciPeriodeDariTanggal,
   ambilChipFavorit, hitungSafeToSpend, deteksiWawasanCerdas, cariTransaksiDuplikat,
-  infoKategori,
+  infoKategori, hitungSavingsRate, hitungNoSpendPeriode, seriTrenBulanan,
+  daftarTrialMendatang, hitungEvaluasiLangganan, hitungProgresTarget, ringkasUtangPiutang,
 } = await import(`../../docs/dompet/logika.js${q}`);
 const {
   muatDompet, simpanDompet, aktifkanKunciDompet, bukaKunciDompet, kunciUlangDompet,
   nonaktifkanKunciDompet, gantiFrasaKunciDompet, eksporCadanganTerenkripsi,
   pulihkanCadanganJsonAtauTerenkripsi, apakahDompetTerkunci, apakahDompetTerenkripsi,
   tambahTransaksi, hapusTransaksi, urungkanAksiDompet, ulangiAksiDompet,
-  tambahAkun, tambahLangganan, bayarLangganan,
+  tambahAkun, tambahLangganan, ubahLangganan, bayarLangganan,
+  tambahKategoriKustom, tambahTargetTabungan, setorTargetTabungan,
+  tambahUtangPiutang, bayarUtangPiutang,
   sinkronLanggananKeKalender, resetCacheDompetUntukUji,
 } = await import(`../../docs/dompet/simpan.js${q}`);
 const { renderDompet } = await import(`../../docs/dompet/layar.js${q}`);
@@ -268,6 +271,70 @@ await uji('12. Batch 1: Multi Undo/Redo, Ganti Frasa Sandi & Cadangan JSON Teren
   const pulih = await pulihkanCadanganJsonAtauTerenkripsi(paketEnc, 'BackupRahasia#9');
   assert.equal(pulih.transaksi.length, 2);
   assert.ok(renderDompet().includes('dp-accounts') && renderDompet().includes('dp-fav-row'));
+});
+
+await uji('13. Batch 2: Kategori Kustom, #tag di input cepat & roundtrip CSV kolom tag', async () => {
+  localStorage.clear();
+  resetCacheDompetUntukUji();
+  const kk = await tambahKategoriKustom({ label: 'Hobi Kopi', tipe: 'keluar', warna: '#6A5B9A', ikon: 'i-star' });
+  assert.ok(kk && kk.id.startsWith('k-'));
+  const parsed = uraiInputCepat('manual brew 45rb #liburan #bandung', '2026-12-15');
+  assert.deepEqual(parsed.tags, ['liburan', 'bandung']);
+  assert.equal(parsed.judul, 'Manual brew');
+  await tambahTransaksi({ ...parsed, kategori: kk.id });
+  const ring = hitungRingkasanBulan(muatDompet(), '2026-12');
+  assert.equal(ring.topKategori.label, 'Hobi Kopi');
+  const csv = eksporTransaksiCsv(muatDompet());
+  assert.ok(csv.includes('tag') && csv.includes('liburan bandung'));
+  const imp = imporTransaksiCsv(csv);
+  assert.deepEqual(imp[0].tags, ['liburan', 'bandung']);
+});
+
+await uji('14. Batch 2: Kalender No-Spend Day, Tren 6 Bulan & Savings Rate', () => {
+  const d = dataDompetAwal();
+  d.transaksi = [
+    { id: 't1', tipe: 'masuk', nominal: 5000000, kategori: 'gaji', judul: 'Gaji', tanggal: '2026-12-01', catatan: '', dibuat: 1, diubah: 1 },
+    { id: 't2', tipe: 'keluar', nominal: 1000000, kategori: 'makanan', judul: 'Makan', tanggal: '2026-12-02', catatan: '', dibuat: 2, diubah: 2 },
+  ];
+  assert.equal(hitungSavingsRate(5000000, 1000000), 80);
+  const per = rentangPeriode('2026-12', 1);
+  const ns = hitungNoSpendPeriode(d.transaksi, per, '2026-12-05');
+  assert.equal(ns.totalNoSpend, 4); // tgl 1, 3, 4, 5 tanpa keluar
+  assert.equal(ns.streakTerbaik, 3); // tgl 3, 4, 5
+  const tren = seriTrenBulanan(d, '2026-12', 6, hitungRingkasanBulan);
+  assert.equal(tren.length, 6);
+  assert.equal(tren[5].savingsRate, 80);
+});
+
+await uji('15. Batch 2: Evaluasi Langganan, Trial H-1, Riwayat Harga, Target & Utang/Piutang', async () => {
+  localStorage.clear();
+  resetCacheDompetUntukUji();
+  const s = await tambahLangganan({ nama: 'StreamX', nominal: 50000, siklus: 'bulanan', sifat: 'opsional', ujiCobaAkhir: '2026-12-16', jatuhTempo: '2026-12-16' });
+  await ubahLangganan(s.id, { nominal: 75000 });
+  const sub = muatDompet().langganan[0];
+  assert.equal(sub.riwayatHarga.length, 2);
+  assert.equal(sub.riwayatHarga[0].nominal, 50000);
+  assert.equal(sub.riwayatHarga[1].nominal, 75000);
+  const trial = daftarTrialMendatang(muatDompet().langganan, '2026-12-15');
+  assert.equal(trial.length, 1);
+  assert.equal(trial[0].kritis, true);
+  const ev = hitungEvaluasiLangganan(muatDompet().langganan);
+  assert.equal(ev.hematTahunanOpsional, 900000);
+
+  const g = await tambahTargetTabungan({ nama: 'Liburan', target: 1200000, terkumpul: 200000, tenggat: '2027-02-13', akunId: 'akun-tabungan' });
+  const p = hitungProgresTarget(g, '2026-12-15');
+  assert.equal(p.sisa, 1000000);
+  assert.ok(p.wajibPerBulan > 400000);
+  await setorTargetTabungan(g.id, 300000, 'akun-bank', '2026-12-15');
+  assert.equal(muatDompet().targetTabungan[0].terkumpul, 500000);
+  assert.ok(muatDompet().transaksi.some(t => t.tipe === 'transfer' && t.nominal === 300000));
+
+  const u = await tambahUtangPiutang({ jenis: 'utang', nama: 'Laptop', pihak: 'Toko', nominalTotal: 1000000, cicilanPerBulan: 500000 });
+  await bayarUtangPiutang(u.id, 500000, 'akun-bank', '2026-12-15');
+  assert.equal(ringkasUtangPiutang(muatDompet().utangPiutang).sisaUtang, 500000);
+  await bayarUtangPiutang(u.id, 500000, 'akun-bank', '2026-12-15');
+  assert.equal(muatDompet().utangPiutang[0].lunas, true);
+  assert.ok(renderDompet().includes('dp-cal-grid'));
 });
 
 console.log(`Dompet: ${lolos}/${lolos} lulus.`);

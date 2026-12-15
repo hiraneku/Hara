@@ -19,12 +19,12 @@ Prinsip pengerjaan di setiap tahap:
 - [x] **#8 Deteksi "Bocor Halus", Anomali Kenaikan & Anti-Duplikat**: Cluster transaksi kecil, lonjakan kategori ≥25% dibanding rata-rata 3 periode lalu, serta peringatan duplikat sebelum simpan.
 - [x] **#12 Peningkatan Brankas AES-256 & Data**: Cadangan JSON terenkripsi (`buatCadanganTerenkripsi`/`bukaCadanganTerenkripsi`), auto-lock saat tidak aktif (`0/5/15/30` menit), ganti frasa sandi langsung, serta Undo/Redo multi-langkah + tombol *Urungkan* di dalam toast.
 
-## Batch 2 — Analitik Lanjut, Langganan Pro & Target
-- [ ] **#4 Kategori Kustom & Tag Bebas (`#liburan`, `#proyek`)**: Tambah/ubah/hapus kategori kustom (nama, ikon, warna) dan filter/rekap per tag.
-- [ ] **#7 Kalender *No-Spend Day* & Tren 6–12 Bulan**: Mini kalender pengeluaran + rekor hari hemat + grafik tren 6–12 bulan & *Savings Rate*.
-- [ ] **#9 Mode Evaluasi Langganan, *Free Trial* & Riwayat Harga**: Label *Wajib/Opsional*, pengingat H-1 masa coba gratis, histori perubahan harga, dan kalkulator "kalau berhenti ini hemat berapa/bulan & tahun".
-- [ ] **#10 Target Tabungan (*Sinking Funds*)**: Kantong tujuan (Dana Darurat, HP, Liburan), setor 1 ketuk, progress bar, dan estimasi bulan tercapai.
-- [ ] **#11 Cicilan, Utang & Piutang**: Catat sisa cicilan/pinjaman, tombol bayar 1×/lunas (otomatis buat transaksi), dan opsi sinkron pengingat ke Kalender Hara.
+## Batch 2 — Analitik Lanjut, Langganan Pro & Target (SELESAI)
+- [x] **#4 Kategori Kustom & Tag Bebas (`#liburan`, `#proyek`)**: Tambah/ubah/hapus kategori kustom (nama, ikon, warna) dan filter/rekap per tag.
+- [x] **#7 Kalender *No-Spend Day* & Tren 6–12 Bulan**: Mini kalender pengeluaran + rekor hari hemat + grafik tren 6–12 bulan & *Savings Rate*.
+- [x] **#9 Mode Evaluasi Langganan, *Free Trial* & Riwayat Harga**: Label *Wajib/Opsional*, pengingat H-1 masa coba gratis, histori perubahan harga, dan kalkulator "kalau berhenti ini hemat berapa/bulan & tahun".
+- [x] **#10 Target Tabungan (*Sinking Funds*)**: Kantong tujuan (Dana Darurat, HP, Liburan), setor 1 ketuk, progress bar, dan estimasi bulan tercapai.
+- [x] **#11 Cicilan, Utang & Piutang**: Catat sisa cicilan/pinjaman, tombol bayar 1×/lunas (otomatis buat transaksi), dan opsi sinkron pengingat ke Kalender Hara.
 
 ## Batch 3 — Ekosistem Hara & Kemampuan Pro
 - [ ] **#5 Lampiran Foto Struk**: Simpan gambar struk terkompresi di IndexedDB (ikut terenkripsi saat Brankas aktif) dengan pratinjau ringan.

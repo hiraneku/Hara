@@ -6,20 +6,25 @@
    - #8 Deteksi "Bocor Halus", Anomali Kenaikan & Anti-Duplikat
    - #12 Brankas AES-256 Pro: Cadangan JSON terenkripsi, Auto-Lock, Ganti Frasa Sandi, Multi Undo/Redo + Toast Undo */
 
-import { esc } from '../core/dom.js?v=20261215135143';
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215135143';
-import { toast } from '../core/toast.js?v=20261215135143';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215135143';
-import { go } from '../core/router.js?v=20261215135143';
+import { esc } from '../core/dom.js?v=20261215135429';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215135429';
+import { toast } from '../core/toast.js?v=20261215135429';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215135429';
+import { go } from '../core/router.js?v=20261215135429';
 import {
   MATA_UANG_LIST, KATEGORI_KELUAR, KATEGORI_MASUK, JENIS_AKUN,
-  infoKategori, infoJenisAkun, tanggalHariIniISO, geserBulanYYYYMM, geserTanggalISO,
+  infoKategori, daftarKategoriAktif, infoJenisAkun, tanggalHariIniISO, geserBulanYYYYMM, geserTanggalISO,
   formatNominal, uraiInputCepat, hitungRingkasanBulan, seriArusKasHarian,
   totalLanggananBulanan, daftarLanggananMendatang, ekstrakStrukDariTeks,
   eksporTransaksiCsv, imporTransaksiCsv,
   hitungSaldoAkun, rentangPeriode, kunciPeriodeDariTanggal, dalamPeriode,
   ambilChipFavorit, hitungSafeToSpend, deteksiWawasanCerdas, cariTransaksiDuplikat,
-} from './logika.js?v=20261215135143';
+  daftarTagPopuler, normalisasiTags,
+} from './logika.js?v=20261215135429';
+import {
+  renderAnalitikB2, renderAlertTrial, renderRingkasanEvaluasiSub,
+  renderKartuKategoriKustom, renderTargetTab, renderModalB2,
+} from './b2-ui.js?v=20261215135429';
 import {
   muatDompet, simpanDompet, apakahDompetTerenkripsi, apakahDompetTerkunci,
   aktifkanKunciDompet, bukaKunciDompet, kunciUlangDompet, nonaktifkanKunciDompet,
@@ -28,8 +33,11 @@ import {
   tambahTransaksi, ubahTransaksi, hapusTransaksi,
   tambahAkun, ubahAkun, hapusAkun,
   tambahLangganan, ubahLangganan, hapusLangganan, bayarLangganan,
+  tambahKategoriKustom, hapusKategoriKustom,
+  tambahTargetTabungan, ubahTargetTabungan, hapusTargetTabungan, setorTargetTabungan,
+  tambahUtangPiutang, ubahUtangPiutang, hapusUtangPiutang, bayarUtangPiutang,
   sinkronLanggananKeKalender, adaUndoDompet, adaRedoDompet, urungkanAksiDompet, ulangiAksiDompet,
-} from './simpan.js?v=20261215135143';
+} from './simpan.js?v=20261215135429';
 
 let tabAktif = 'ringkasan';
 let bulanAktif = tanggalHariIniISO().slice(0, 7);
@@ -39,6 +47,8 @@ let filterCari = '';
 let filterTipe = 'semua';
 let filterKat = 'semua';
 let filterAkun = 'semua';
+let filterTag = 'semua';
+let trenBulan = 6;
 let modal = null;
 let statusOcr = '';
 let pesanErrorKunci = '';
@@ -170,13 +180,14 @@ function renderPreviewCepat(data) {
     return `<span class="dp-card-sub">${esc(tr('Contoh: kopi 25rb · gaji +5jt · netflix 54rb /bulan'))}</span>`;
   }
   if (!hasil) return `<span class="dp-card-sub">${esc(tr('Tambahkan nominal angka untuk melihat pratinjau.'))}</span>`;
-  const kat = infoKategori(hasil.kategori, hasil.tipe);
+  const kat = infoKategori(hasil.kategori, hasil.tipe, data.kategoriKustom);
   const dup = !hasil.langganan && cariTransaksiDuplikat(data.transaksi, hasil);
   return `
     <span class="dp-chip ${hasil.tipe === 'masuk' ? 'in' : 'out'}">${hasil.tipe === 'masuk' ? '+' : '−'} ${esc(formatNominal(hasil.nominal, mu, false))}</span>
-    <span class="dp-chip">${ico(kat.ikon, 'ico-sm')} ${esc(tr(kat.label))}</span>
+    <span class="dp-chip">${ico(kat.ikon, 'ico-sm')} ${esc(kat.kustom ? kat.label : tr(kat.label))}</span>
     <span class="dp-chip">${esc(hasil.judul)}</span>
     <span class="dp-chip">${esc(hasil.tanggal)}</span>
+    ${(hasil.tags || []).map(tg => `<span class="dp-tag-pill">#${esc(tg)}</span>`).join('')}
     ${hasil.langganan ? `<span class="dp-chip warn">${ico('i-repeat', 'ico-sm')} ${esc(labelSiklus(hasil.siklus))}</span>` : ''}
     ${dup ? `<span class="dp-chip warn">${ico('i-warning', 'ico-sm')} ${esc(tr('Mirip transaksi yang sudah ada'))}</span>` : ''}
   `;
@@ -184,7 +195,7 @@ function renderPreviewCepat(data) {
 
 function renderBarisTx(tx, data, petaAkun) {
   const mu = data.mataUang, s = data.sembunyiNominal;
-  const kat = infoKategori(tx.kategori, tx.tipe);
+  const kat = infoKategori(tx.kategori, tx.tipe, data.kategoriKustom);
   const namaAkun = petaAkun.get(tx.akunId)?.nama || '';
   const namaTujuan = tx.tipe === 'transfer' ? (petaAkun.get(tx.akunTujuanId)?.nama || '') : '';
   const clsAmt = tx.tipe === 'masuk' ? 'in' : (tx.tipe === 'transfer' ? 'trf' : 'out');
@@ -194,9 +205,10 @@ function renderBarisTx(tx, data, petaAkun) {
     <div class="dp-row-body">
       <div class="dp-row-title">${esc(tx.judul)}</div>
       <div class="dp-row-meta">
-        <span>${tx.tipe === 'transfer' ? esc(`${namaAkun} → ${namaTujuan}`) : esc(tr(kat.label))}</span>
+        <span>${tx.tipe === 'transfer' ? esc(`${namaAkun} → ${namaTujuan}`) : esc(kat.kustom ? kat.label : tr(kat.label))}</span>
         ${tx.tipe !== 'transfer' && namaAkun ? `<span>· ${esc(namaAkun)}</span>` : ''}
         <span>· ${esc(tx.tanggal)}</span>
+        ${(tx.tags || []).map(tg => `<span class="dp-tag-pill">#${esc(tg)}</span>`).join('')}
         ${tx.sumberLanggananId ? `<span class="dp-chip warn" style="padding:1px 6px;font-size:10.5px">${ico('i-repeat', 'ico-sm')} ${esc(tr('Langganan'))}</span>` : ''}
       </div>
     </div>
@@ -215,7 +227,7 @@ function renderRingkasan(data, ring, mendatang, saldoAkun, periode, petaAkun) {
   const hariIni = tanggalHariIniISO();
   const seri = seriArusKasHarian(data, bulanAktif);
   const mendesak = mendatang.filter(x => x.mendesak);
-  const wawasan = deteksiWawasanCerdas(data, periode, hariIni, infoKategori);
+  const wawasan = deteksiWawasanCerdas(data, periode, hariIni, (id, tp) => infoKategori(id, tp, data.kategoriKustom));
 
   const alertHtml = mendesak.length ? `<div class="dp-alert" role="status">
     <div class="dp-alert-txt">${ico('i-bell')}
@@ -253,6 +265,7 @@ function renderRingkasan(data, ring, mendatang, saldoAkun, periode, petaAkun) {
 
   return `
     ${alertHtml}
+    ${renderAlertTrial(data)}
     ${wawasanHtml}
     <section class="dp-card">
       <div class="dp-card-head">
@@ -292,6 +305,7 @@ function renderRingkasan(data, ring, mendatang, saldoAkun, periode, petaAkun) {
         ${renderSvgDonut(ring.kategoriUrut, mu, s)}
       </section>
     </div>
+    ${renderAnalitikB2(data, periode, bulanAktif, trenBulan)}
     <section class="dp-card">
       <div class="dp-card-head">
         <h3 class="dp-card-title">${esc(tr('Transaksi Terbaru'))}</h3>
@@ -311,7 +325,8 @@ function renderTransaksiTab(data, periode, petaAkun) {
     .filter(tx => filterTipe === 'semua' || tx.tipe === filterTipe)
     .filter(tx => filterKat === 'semua' || tx.kategori === filterKat)
     .filter(tx => filterAkun === 'semua' || tx.akunId === filterAkun || tx.akunTujuanId === filterAkun)
-    .filter(tx => !q || tx.judul.toLowerCase().includes(q) || (tx.catatan || '').toLowerCase().includes(q) || tr(infoKategori(tx.kategori, tx.tipe).label).toLowerCase().includes(q))
+    .filter(tx => filterTag === 'semua' || (Array.isArray(tx.tags) && tx.tags.includes(filterTag)))
+    .filter(tx => !q || tx.judul.toLowerCase().includes(q) || (tx.catatan || '').toLowerCase().includes(q) || (tx.tags || []).some(tg => tg.includes(q.replace(/^#/, ''))) || infoKategori(tx.kategori, tx.tipe, data.kategoriKustom).label.toLowerCase().includes(q))
     .sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.dibuat - a.dibuat);
 
   const grup = new Map();
@@ -319,9 +334,11 @@ function renderTransaksiTab(data, periode, petaAkun) {
     if (!grup.has(tx.tanggal)) grup.set(tx.tanggal, []);
     grup.get(tx.tanggal).push(tx);
   }
-  const opsiKat = [...KATEGORI_KELUAR, ...KATEGORI_MASUK]
-    .map(k => `<option value="${k.id}" ${filterKat === k.id ? 'selected' : ''}>${esc(tr(k.label))}</option>`).join('');
+  const opsiKat = [...daftarKategoriAktif('keluar', data.kategoriKustom), ...daftarKategoriAktif('masuk', data.kategoriKustom)]
+    .map(k => `<option value="${esc(k.id)}" ${filterKat === k.id ? 'selected' : ''}>${esc(k.kustom ? k.label : tr(k.label))}</option>`).join('');
   const opsiAkun = data.akun.map(a => `<option value="${esc(a.id)}" ${filterAkun === a.id ? 'selected' : ''}>${esc(a.nama)}</option>`).join('');
+  const tagList = daftarTagPopuler(data.transaksi, 16);
+  const opsiTag = tagList.map(tg => `<option value="${esc(tg.tag)}" ${filterTag === tg.tag ? 'selected' : ''}>#${esc(tg.tag)} (${tg.jumlah})</option>`).join('');
 
   const isiList = grup.size
     ? [...grup.entries()].map(([tgl, items]) => {
@@ -351,6 +368,9 @@ function renderTransaksiTab(data, periode, petaAkun) {
       <select class="dp-select" data-dp-filter-akun aria-label="${esc(tr('Filter kantong'))}">
         <option value="semua">${esc(tr('Semua kantong'))}</option>${opsiAkun}
       </select>
+      ${tagList.length ? `<select class="dp-select" data-dp-filter-tag aria-label="${esc(tr('Filter tag'))}">
+        <option value="semua">${esc(tr('Semua tag'))}</option>${opsiTag}
+      </select>` : ''}
     </div>
     <div class="dp-toolbar">
       <button type="button" class="dp-btn primary sm" data-dp-buka-tx>${ico('i-plus')} ${esc(tr('Tambah Manual'))}</button>
@@ -371,8 +391,10 @@ function renderLanggananTab(data, mendatang) {
   const daftar = [...data.langganan].sort((a, b) => (a.aktif === b.aktif ? a.jatuhTempo.localeCompare(b.jatuhTempo) : (a.aktif ? -1 : 1)));
 
   const kartu = daftar.map(sub => {
-    const kat = infoKategori(sub.kategori, 'keluar');
+    const kat = infoKategori(sub.kategori, 'keluar', data.kategoriKustom);
     const info = petaSisa.get(sub.id);
+    const rw = Array.isArray(sub.riwayatHarga) ? sub.riwayatHarga : [];
+    const naik = rw.length >= 2 && rw[rw.length - 1].nominal > rw[0].nominal;
     const labelTempo = !sub.aktif ? tr('Dijeda')
       : (info?.lewat ? tr('Lewat {n} hari', { n: Math.abs(info.sisaHari) })
         : (info?.sisaHari === 0 ? tr('Jatuh tempo hari ini')
@@ -382,7 +404,12 @@ function renderLanggananTab(data, mendatang) {
         <div class="dp-row-ico" style="background:${kat.warna}">${ico(kat.ikon)}</div>
         <div class="dp-row-body">
           <div class="dp-row-title">${esc(sub.nama)}</div>
-          <div class="dp-row-meta"><span>${esc(labelSiklus(sub.siklus))}</span><span>·</span><span>${esc(sub.jatuhTempo)}</span></div>
+          <div class="dp-row-meta">
+            <span>${esc(labelSiklus(sub.siklus))}</span><span>·</span><span>${esc(sub.jatuhTempo)}</span>
+            <span class="dp-chip ${sub.sifat === 'opsional' ? 'warn' : ''}" style="padding:1px 6px;font-size:10.5px">${esc(sub.sifat === 'opsional' ? tr('Opsional') : tr('Wajib'))}</span>
+            ${sub.ujiCobaAkhir ? `<span class="dp-chip warn" style="padding:1px 6px;font-size:10.5px">${esc(tr('Trial s.d. {tgl}', { tgl: sub.ujiCobaAkhir }))}</span>` : ''}
+            ${naik ? `<span class="dp-price-up">↑ ${esc(formatNominal(rw[0].nominal, mu, s, { ringkas: true }))} → ${esc(formatNominal(rw[rw.length - 1].nominal, mu, s, { ringkas: true }))}</span>` : ''}
+          </div>
         </div>
         <span class="dp-row-amt out">${esc(formatNominal(sub.nominal, mu, s))}</span>
       </div>
@@ -399,10 +426,12 @@ function renderLanggananTab(data, mendatang) {
   }).join('');
 
   return `<section class="dp-card">
+    ${renderAlertTrial(data)}
     <div class="dp-kpi-row">
       <div class="dp-kpi"><span>${esc(tr('Beban per Bulan'))}</span><b>${esc(formatNominal(perBulan, mu, s))}</b></div>
       <div class="dp-kpi"><span>${esc(tr('Estimasi per Tahun'))}</span><b>${esc(formatNominal(perBulan * 12, mu, s))}</b></div>
     </div>
+    ${renderRingkasanEvaluasiSub(data)}
     <div class="dp-toolbar">
       <button type="button" class="dp-btn primary sm" data-dp-buka-sub>${ico('i-plus')} ${esc(tr('Tambah Langganan'))}</button>
       <button type="button" class="dp-btn soft sm" data-dp-sinkron-kal>${ico('i-cal')} ${esc(tr('Sinkron ke Kalender Hara'))}</button>
@@ -416,14 +445,15 @@ function renderLanggananTab(data, mendatang) {
 function renderAnggaranTab(data, ring) {
   const mu = data.mataUang, s = data.sembunyiNominal;
   const terenkripsi = apakahDompetTerenkripsi();
-  const barisKat = KATEGORI_KELUAR.map(k => {
+  const katKeluarAktif = daftarKategoriAktif('keluar', data.kategoriKustom);
+  const barisKat = katKeluarAktif.map(k => {
     const pakai = Number(ring.perKategori[k.id]) || 0;
     const batas = Number(data.anggaranKategori[k.id]) || 0;
     const rasio = batas > 0 ? pakai / batas : 0;
     const status = batas <= 0 ? 'tanpa' : (rasio >= 1 ? 'lebih' : (rasio >= 0.75 ? 'waspada' : 'aman'));
     return `<div class="dp-budget-item">
       <div class="dp-budget-top">
-        <span class="dp-legend-name">${ico(k.ikon, 'ico-sm')} <b>${esc(tr(k.label))}</b></span>
+        <span class="dp-legend-name">${ico(k.ikon, 'ico-sm')} <b>${esc(k.kustom ? k.label : tr(k.label))}</b></span>
         <span>${esc(formatNominal(pakai, mu, s))} / ${batas > 0 ? esc(formatNominal(batas, mu, s)) : esc(tr('Tanpa batas'))}
           ${status !== 'tanpa' ? ` · <span class="dp-chip ${status === 'lebih' ? 'out' : (status === 'waspada' ? 'warn' : 'in')}" style="padding:1px 7px;font-size:11px">${esc(labelStatusBatas(status))}</span>` : ''}
         </span>
@@ -475,6 +505,7 @@ function renderAnggaranTab(data, ring) {
         <button type="button" class="dp-btn soft sm" data-dp-ekspor-csv>${ico('i-dl')} ${esc(tr('Ekspor CSV'))}</button>
       </div>
     </section>
+    ${renderKartuKategoriKustom(data)}
   </div>`;
 }
 
@@ -483,9 +514,10 @@ function renderModal(data) {
   const opsiAkun = (selId) => data.akun.map(a => `<option value="${esc(a.id)}" ${selId === a.id ? 'selected' : ''}>${esc(a.nama)}</option>`).join('');
 
   if (modal.jenis === 'tx') {
-    const t = modal.data || { tipe: 'keluar', nominal: '', kategori: 'makanan', judul: '', tanggal: tanggalHariIniISO(), akunId: data.akun[0]?.id || '', akunTujuanId: data.akun[1]?.id || '', catatan: '' };
+    const t = modal.data || { tipe: 'keluar', nominal: '', kategori: 'makanan', judul: '', tanggal: tanggalHariIniISO(), akunId: data.akun[0]?.id || '', akunTujuanId: data.akun[1]?.id || '', tags: [], catatan: '' };
     const isTrf = t.tipe === 'transfer';
-    const katList = t.tipe === 'masuk' ? KATEGORI_MASUK : KATEGORI_KELUAR;
+    const katList = daftarKategoriAktif(t.tipe === 'masuk' ? 'masuk' : 'keluar', data.kategoriKustom);
+    const tagStr = Array.isArray(t.tags) ? t.tags.map(x => `#${x}`).join(' ') : '';
     return `<div class="dp-modal-bg" data-dp-tutup-modal>
       <form class="dp-modal" data-dp-form="tx" role="dialog" aria-modal="true" aria-label="${esc(modal.id ? tr('Ubah Transaksi') : tr('Tambah Transaksi'))}">
         <div class="dp-modal-head">
@@ -509,11 +541,16 @@ function renderModal(data) {
           </label>
           ${isTrf
             ? `<label class="dp-field">${esc(tr('Ke kantong'))}<select class="dp-select" name="akunTujuanId">${opsiAkun(t.akunTujuanId || data.akun[1]?.id)}</select></label>`
-            : `<label class="dp-field">${esc(tr('Kategori'))}<select class="dp-select" name="kategori">${katList.map(k => `<option value="${k.id}" ${t.kategori === k.id ? 'selected' : ''}>${esc(tr(k.label))}</option>`).join('')}</select></label>`}
+            : `<label class="dp-field">${esc(tr('Kategori'))}<select class="dp-select" name="kategori">${katList.map(k => `<option value="${esc(k.id)}" ${t.kategori === k.id ? 'selected' : ''}>${esc(k.kustom ? k.label : tr(k.label))}</option>`).join('')}</select></label>`}
         </div>
-        <label class="dp-field">${esc(tr('Tanggal'))}
-          <input type="date" class="dp-input" name="tanggal" value="${esc(t.tanggal)}" required>
-        </label>
+        <div class="dp-grid dp-grid-2">
+          <label class="dp-field">${esc(tr('Tanggal'))}
+            <input type="date" class="dp-input" name="tanggal" value="${esc(t.tanggal)}" required>
+          </label>
+          <label class="dp-field">${esc(tr('Tag (pisahkan spasi)'))}
+            <input type="text" class="dp-input" name="tags" value="${esc(tagStr)}" placeholder="#liburan #proyek">
+          </label>
+        </div>
         <label class="dp-field">${esc(tr('Catatan (opsional)'))}
           <textarea class="dp-textarea" name="catatan" maxlength="280">${esc(t.catatan || '')}</textarea>
         </label>
@@ -558,7 +595,8 @@ function renderModal(data) {
   }
 
   if (modal.jenis === 'sub') {
-    const s = modal.data || { nama: '', nominal: '', siklus: 'bulanan', kategori: 'hiburan', jatuhTempo: tanggalHariIniISO() };
+    const s = modal.data || { nama: '', nominal: '', siklus: 'bulanan', kategori: 'hiburan', jatuhTempo: tanggalHariIniISO(), sifat: 'wajib', ujiCobaAkhir: '' };
+    const katKeluar = daftarKategoriAktif('keluar', data.kategoriKustom);
     return `<div class="dp-modal-bg" data-dp-tutup-modal>
       <form class="dp-modal" data-dp-form="sub" role="dialog" aria-modal="true">
         <div class="dp-modal-head">
@@ -577,8 +615,15 @@ function renderModal(data) {
           </select></label>
         </div>
         <div class="dp-grid dp-grid-2">
-          <label class="dp-field">${esc(tr('Kategori'))}<select class="dp-select" name="kategori">${KATEGORI_KELUAR.map(k => `<option value="${k.id}" ${s.kategori === k.id ? 'selected' : ''}>${esc(tr(k.label))}</option>`).join('')}</select></label>
+          <label class="dp-field">${esc(tr('Kategori'))}<select class="dp-select" name="kategori">${katKeluar.map(k => `<option value="${esc(k.id)}" ${s.kategori === k.id ? 'selected' : ''}>${esc(k.kustom ? k.label : tr(k.label))}</option>`).join('')}</select></label>
           <label class="dp-field">${esc(tr('Jatuh tempo berikutnya'))}<input type="date" class="dp-input" name="jatuhTempo" value="${esc(s.jatuhTempo)}" required></label>
+        </div>
+        <div class="dp-grid dp-grid-2">
+          <label class="dp-field">${esc(tr('Sifat langganan'))}<select class="dp-select" name="sifat">
+            <option value="wajib" ${s.sifat !== 'opsional' ? 'selected' : ''}>${esc(tr('Wajib'))}</option>
+            <option value="opsional" ${s.sifat === 'opsional' ? 'selected' : ''}>${esc(tr('Opsional'))}</option>
+          </select></label>
+          <label class="dp-field">${esc(tr('Akhir uji coba (opsional)'))}<input type="date" class="dp-input" name="ujiCobaAkhir" value="${esc(s.ujiCobaAkhir || '')}"></label>
         </div>
         <div class="dp-modal-foot">
           <button type="button" class="dp-btn soft" data-dp-tutup-btn>${esc(tr('Batal'))}</button>
@@ -589,6 +634,7 @@ function renderModal(data) {
   }
 
   if (modal.jenis === 'anggaran') {
+    const katKeluar = daftarKategoriAktif('keluar', data.kategoriKustom);
     return `<div class="dp-modal-bg" data-dp-tutup-modal>
       <form class="dp-modal" data-dp-form="anggaran" role="dialog" aria-modal="true">
         <div class="dp-modal-head">
@@ -598,8 +644,8 @@ function renderModal(data) {
         <label class="dp-field">${esc(tr('Total anggaran per bulan (0 = tanpa batas)'))}
           <input type="number" step="any" min="0" class="dp-input" name="total" value="${esc(data.anggaranTotal || '')}">
         </label>
-        ${KATEGORI_KELUAR.map(k => `<label class="dp-field">${esc(tr(k.label))}
-          <input type="number" step="any" min="0" class="dp-input" name="kat_${k.id}" value="${esc(data.anggaranKategori[k.id] || '')}" placeholder="0">
+        ${katKeluar.map(k => `<label class="dp-field">${esc(k.kustom ? k.label : tr(k.label))}
+          <input type="number" step="any" min="0" class="dp-input" name="kat_${esc(k.id)}" value="${esc(data.anggaranKategori[k.id] || '')}" placeholder="0">
         </label>`).join('')}
         <div class="dp-modal-foot">
           <button type="button" class="dp-btn soft" data-dp-tutup-btn>${esc(tr('Batal'))}</button>
@@ -637,7 +683,7 @@ function renderModal(data) {
       </form>
     </div>`;
   }
-  return '';
+  return renderModalB2(modal, data);
 }
 
 export function renderDompet() {
@@ -660,8 +706,9 @@ export function renderDompet() {
 
   const isiTab = tabAktif === 'transaksi' ? renderTransaksiTab(data, periode, petaAkun)
     : (tabAktif === 'langganan' ? renderLanggananTab(data, mendatang)
-      : (tabAktif === 'anggaran' ? renderAnggaranTab(data, ring)
-        : renderRingkasan(data, ring, mendatang, saldoAkun, periode, petaAkun)));
+      : (tabAktif === 'target' ? renderTargetTab(data)
+        : (tabAktif === 'anggaran' ? renderAnggaranTab(data, ring)
+          : renderRingkasan(data, ring, mendatang, saldoAkun, periode, petaAkun))));
 
   return `<div class="dp-root" id="dp-root">
     <section class="dp-hero">
@@ -691,6 +738,7 @@ export function renderDompet() {
       <div class="dp-hero-stats">
         <div class="dp-hero-stat"><span>${esc(tr('Pemasukan'))}</span><b>+${esc(formatNominal(ring.masuk, mu, s))}</b></div>
         <div class="dp-hero-stat"><span>${esc(tr('Pengeluaran'))}</span><b>−${esc(formatNominal(ring.keluar, mu, s))}</b></div>
+        ${ring.savingsRate !== null ? `<div class="dp-hero-stat"><span>${esc(tr('Rasio Tabung'))}</span><b>${ring.savingsRate}%</b></div>` : ''}
       </div>
     </section>
 
@@ -718,6 +766,7 @@ export function renderDompet() {
       <button type="button" role="tab" aria-selected="${tabAktif === 'ringkasan'}" class="dp-tab ${tabAktif === 'ringkasan' ? 'on' : ''}" data-dp-tab="ringkasan">${esc(tr('Ringkasan'))}</button>
       <button type="button" role="tab" aria-selected="${tabAktif === 'transaksi'}" class="dp-tab ${tabAktif === 'transaksi' ? 'on' : ''}" data-dp-tab="transaksi">${esc(tr('Transaksi'))}</button>
       <button type="button" role="tab" aria-selected="${tabAktif === 'langganan'}" class="dp-tab ${tabAktif === 'langganan' ? 'on' : ''}" data-dp-tab="langganan">${esc(tr('Langganan'))}${jmlMendesak ? `<span class="dp-tab-dot">${jmlMendesak}</span>` : ''}</button>
+      <button type="button" role="tab" aria-selected="${tabAktif === 'target'}" class="dp-tab ${tabAktif === 'target' ? 'on' : ''}" data-dp-tab="target">${esc(tr('Target'))}</button>
       <button type="button" role="tab" aria-selected="${tabAktif === 'anggaran'}" class="dp-tab ${tabAktif === 'anggaran' ? 'on' : ''}" data-dp-tab="anggaran">${esc(tr('Anggaran'))}</button>
     </nav>
 
@@ -743,7 +792,7 @@ async function prosesOcrStruk(file) {
   statusOcr = tr('Memindai struk secara lokal…');
   segarkan();
   try {
-    const { kenali } = await import('../notes/ocr/mesin.js?v=20261215135143');
+    const { kenali } = await import('../notes/ocr/mesin.js?v=20261215135429');
     const url = URL.createObjectURL(file);
     try {
       const img = new Image();
@@ -824,6 +873,7 @@ export function pasangEventDompet() {
     if (e.target.matches('[data-dp-filter-tipe]')) { filterTipe = e.target.value; segarkan(); return; }
     if (e.target.matches('[data-dp-filter-kat]')) { filterKat = e.target.value; segarkan(); return; }
     if (e.target.matches('[data-dp-filter-akun]')) { filterAkun = e.target.value; segarkan(); return; }
+    if (e.target.matches('[data-dp-filter-tag]')) { filterTag = e.target.value; segarkan(); return; }
     if (e.target.id === 'dp-file-ocr') {
       const f = e.target.files?.[0]; e.target.value = '';
       if (f) await prosesOcrStruk(f);
@@ -931,6 +981,33 @@ export function pasangEventDompet() {
     }
     if (t.closest('[data-dp-buka-sub]')) { modal = { jenis: 'sub' }; segarkan(); return; }
     if (t.closest('[data-dp-buka-anggaran]')) { modal = { jenis: 'anggaran' }; segarkan(); return; }
+    if (t.closest('[data-dp-buka-kat]')) { modal = { jenis: 'kat' }; segarkan(); return; }
+    if (t.closest('[data-dp-buka-goal]')) { modal = { jenis: 'goal' }; segarkan(); return; }
+    if (t.closest('[data-dp-buka-up]')) { modal = { jenis: 'up' }; segarkan(); return; }
+    const trenBtn = t.closest('[data-dp-tren-bln]');
+    if (trenBtn) { trenBulan = Number(trenBtn.dataset.dpTrenBln) === 12 ? 12 : 6; segarkan(); return; }
+    const delKat = t.closest('[data-dp-del-kat]');
+    if (delKat) { await hapusKategoriKustom(delKat.dataset.dpDelKat); segarkan(); toastDenganUndo(tr('Kategori dihapus.')); return; }
+    const setorGoal = t.closest('[data-dp-setor-goal]');
+    if (setorGoal) { modal = { jenis: 'setor-goal', id: setorGoal.dataset.dpSetorGoal }; segarkan(); return; }
+    const editGoal = t.closest('[data-dp-edit-goal]');
+    if (editGoal) {
+      const g = muatDompet().targetTabungan.find(x => x.id === editGoal.dataset.dpEditGoal);
+      if (g) { modal = { jenis: 'goal', id: g.id, data: { ...g } }; segarkan(); }
+      return;
+    }
+    const delGoal = t.closest('[data-dp-del-goal]');
+    if (delGoal) { await hapusTargetTabungan(delGoal.dataset.dpDelGoal); segarkan(); toastDenganUndo(tr('Target dihapus.')); return; }
+    const bayarUp = t.closest('[data-dp-bayar-up]');
+    if (bayarUp) { modal = { jenis: 'bayar-up', id: bayarUp.dataset.dpBayarUp }; segarkan(); return; }
+    const editUp = t.closest('[data-dp-edit-up]');
+    if (editUp) {
+      const u = muatDompet().utangPiutang.find(x => x.id === editUp.dataset.dpEditUp);
+      if (u) { modal = { jenis: 'up', id: u.id, data: { ...u } }; segarkan(); }
+      return;
+    }
+    const delUp = t.closest('[data-dp-del-up]');
+    if (delUp) { await hapusUtangPiutang(delUp.dataset.dpDelUp); segarkan(); toastDenganUndo(tr('Catatan dihapus.')); return; }
     if (t.closest('[data-dp-buka-kunci-baru]')) { pesanErrorKunci = ''; modal = { jenis: 'kunci-baru' }; segarkan(); return; }
     if (t.closest('[data-dp-buka-ganti-kunci]')) { pesanErrorKunci = ''; modal = { jenis: 'ganti-kunci' }; segarkan(); return; }
     if (t.closest('[data-dp-buka-ekspor-enc]')) { pesanErrorKunci = ''; modal = { jenis: 'ekspor-enc' }; segarkan(); return; }
@@ -950,6 +1027,7 @@ export function pasangEventDompet() {
         akunId: form?.akunId?.value || d.akun[0]?.id || '',
         akunTujuanId: form?.akunTujuanId?.value || d.akun[1]?.id || '',
         catatan: form?.catatan?.value || '',
+        tags: normalisasiTags(form?.tags?.value || ''),
         kategori: baru === 'masuk' ? 'gaji' : 'makanan',
       };
       segarkan(); return;
@@ -1078,6 +1156,7 @@ export function pasangEventDompet() {
         akunId: form.akunId?.value || d.akun[0]?.id,
         akunTujuanId: tipe === 'transfer' ? form.akunTujuanId?.value : '',
         tanggal: form.tanggal.value,
+        tags: normalisasiTags(form.tags?.value || ''),
         catatan: form.catatan.value,
       };
       if (tipe === 'transfer' && payload.akunId === payload.akunTujuanId) {
@@ -1103,18 +1182,76 @@ export function pasangEventDompet() {
       return;
     }
     if (jenis === 'sub') {
-      const payload = { nama: form.nama.value, nominal: Number(form.nominal.value), siklus: form.siklus.value, kategori: form.kategori.value, jatuhTempo: form.jatuhTempo.value };
+      const payload = {
+        nama: form.nama.value,
+        nominal: Number(form.nominal.value),
+        siklus: form.siklus.value,
+        kategori: form.kategori.value,
+        jatuhTempo: form.jatuhTempo.value,
+        sifat: form.sifat?.value === 'opsional' ? 'opsional' : 'wajib',
+        ujiCobaAkhir: form.ujiCobaAkhir?.value || '',
+      };
       if (modal?.id) await ubahLangganan(modal.id, payload);
       else await tambahLangganan(payload);
       modal = null; segarkan();
       toastDenganUndo(tr('Langganan disimpan.'));
       return;
     }
+    if (jenis === 'kat') {
+      await tambahKategoriKustom({ label: form.label.value, tipe: form.tipe.value, warna: form.warna.value, ikon: form.ikon.value });
+      modal = null; segarkan();
+      toastDenganUndo(tr('Kategori kustom ditambahkan.'));
+      return;
+    }
+    if (jenis === 'goal') {
+      const payload = {
+        nama: form.nama.value,
+        target: Number(form.target.value),
+        terkumpul: Number(form.terkumpul.value) || 0,
+        tenggat: form.tenggat.value || '',
+        akunId: form.akunId.value || '',
+        warna: form.warna.value,
+      };
+      if (modal?.id) await ubahTargetTabungan(modal.id, payload);
+      else await tambahTargetTabungan(payload);
+      modal = null; segarkan();
+      toastDenganUndo(tr('Target tabungan disimpan.'));
+      return;
+    }
+    if (jenis === 'setor-goal') {
+      const g = await setorTargetTabungan(modal.id, Number(form.nominal.value), form.dariAkunId?.value || '');
+      modal = null; segarkan();
+      if (g) toastDenganUndo(tr('Setoran ke "{nama}" tercatat.', { nama: g.nama }));
+      return;
+    }
+    if (jenis === 'up') {
+      const payload = {
+        jenis: form.jenis.value,
+        nama: form.nama.value,
+        pihak: form.pihak.value,
+        jatuhTempo: form.jatuhTempo.value,
+        nominalTotal: Number(form.nominalTotal.value),
+        sudahBayar: Number(form.sudahBayar.value) || 0,
+        cicilanPerBulan: Number(form.cicilanPerBulan.value) || 0,
+        catatan: form.catatan.value,
+      };
+      if (modal?.id) await ubahUtangPiutang(modal.id, payload);
+      else await tambahUtangPiutang(payload);
+      modal = null; segarkan();
+      toastDenganUndo(tr('Utang / piutang disimpan.'));
+      return;
+    }
+    if (jenis === 'bayar-up') {
+      const res = await bayarUtangPiutang(modal.id, Number(form.nominal.value), form.akunId?.value || '');
+      modal = null; segarkan();
+      if (res) toastDenganUndo(tr('Pembayaran "{nama}" dicatat.', { nama: res.item.nama }));
+      return;
+    }
     if (jenis === 'anggaran') {
       const d = muatDompet();
       d.anggaranTotal = Math.max(0, Number(form.total.value) || 0);
       d.anggaranKategori = {};
-      for (const k of KATEGORI_KELUAR) {
+      for (const k of daftarKategoriAktif('keluar', d.kategoriKustom)) {
         const v = Number(form[`kat_${k.id}`]?.value) || 0;
         if (v > 0) d.anggaranKategori[k.id] = v;
       }
