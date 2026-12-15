@@ -1,10 +1,24 @@
 /* Ritme Harian (Kebiasaan & Jurnal Mood) — Logika Murni (0 DOM, 100% offline).
    - Selaras dengan ID mood & struktur habit Beranda Bento Hara
-   - Streak manusiawi: dukung target fleksibel X×/minggu & mode Hari Istirahat/Sakit (freeze)
-   - Analitik 7/30 hari, heatmap tahunan (53 minggu), & korelasi lokal dengan sesi Fokus
-   - Ekspor CSV aman (anti injeksi rumus) & penjawab lokal untuk Asisten Hara */
+   - Streak manusiawi: dukung target fleksibel X×/minggu, jadwal hari spesifik & mode Hari Istirahat
+   - Rutinitas Pagi/Siang/Malam, tipe kebiasaan cek/ukur/hindari & arsip (Batch 1)
+   - Multi check-in harian, kurva ganda Mood/Energi, Tag kustom & Pattern Finder (Batch 1)
+   - Filter Heatmap per kebiasaan (26/52 minggu) & Year in Pixels (Batch 1) */
 
-export const VERSI_SKEMA_RITME = 1;
+import {
+  SLOT_WAKTU, TIPE_HABIT, HARI_MINGGU_LIST,
+  deteksiSlotSekarang, hariKeIso, habitDijadwalkanPada,
+  normalisasiEkstraHabit, normalisasiCheckins, normalisasiTagKustom,
+  seriKurvaMoodEnergi, hitungKorelasiTag, bangunYearInPixels,
+} from './fitur-b1.js?v=20261215140721';
+
+export {
+  SLOT_WAKTU, TIPE_HABIT, HARI_MINGGU_LIST,
+  deteksiSlotSekarang, hariKeIso, habitDijadwalkanPada,
+  seriKurvaMoodEnergi, hitungKorelasiTag, bangunYearInPixels,
+};
+
+export const VERSI_SKEMA_RITME = 2;
 
 export const MOOD_RITME = Object.freeze([
   { id: 'cerah',  nama: 'Cerah',  skor: 5, warna: '#E8B84B', ikon: 'i-mood-5' },
@@ -50,7 +64,7 @@ export function geserTanggalISO(iso, hari) {
 export function awalMingguSeninISO(iso) {
   const base = tanggalISOValid(iso) ? iso : tanggalHariIniISO();
   const [y, m, d] = base.split('-').map(Number);
-  const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0=Min..6=Sab
+  const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
   const offset = wd === 0 ? -6 : 1 - wd;
   return geserTanggalISO(base, offset);
 }
@@ -63,10 +77,10 @@ export function idAcakRitme(prefiks = 'r') {
 
 export function habitBawaanRitme() {
   return [
-    { id: 'h-air',   nama: 'Minum Air',    targetMingguan: 7, warna: WARNA_HABIT[0], riwayat: [] },
-    { id: 'h-baca',  nama: 'Baca 15m',     targetMingguan: 5, warna: WARNA_HABIT[1], riwayat: [] },
-    { id: 'h-gerak', nama: 'Gerak Tubuh',  targetMingguan: 4, warna: WARNA_HABIT[2], riwayat: [] },
-    { id: 'h-karya', nama: 'Karya Harian', targetMingguan: 5, warna: WARNA_HABIT[3], riwayat: [] },
+    { id: 'h-air',   nama: 'Minum Air',    slot: 'pagi',  tipe: 'ukur', targetUkur: 8, satuan: 'gelas', targetMingguan: 7, warna: WARNA_HABIT[0], riwayat: [], progres: {} },
+    { id: 'h-baca',  nama: 'Baca 15m',     slot: 'malam', tipe: 'cek',  targetMingguan: 5, warna: WARNA_HABIT[1], riwayat: [] },
+    { id: 'h-gerak', nama: 'Gerak Tubuh',  slot: 'pagi',  tipe: 'cek',  targetMingguan: 4, warna: WARNA_HABIT[2], riwayat: [] },
+    { id: 'h-karya', nama: 'Karya Harian', slot: 'siang', tipe: 'cek',  targetMingguan: 5, warna: WARNA_HABIT[3], riwayat: [] },
   ];
 }
 
@@ -81,30 +95,33 @@ export function normalisasiHabit(item, idx = 0) {
   const warna = typeof item.warna === 'string' && /^#[0-9a-fA-F]{6}$/.test(item.warna)
     ? item.warna
     : WARNA_HABIT[idx % WARNA_HABIT.length];
+  const ekstra = normalisasiEkstraHabit(item);
   return {
     id: String(item.id || idAcakRitme('h')).slice(0, 64),
     nama,
     targetMingguan: target,
     warna,
     riwayat,
+    ...ekstra,
   };
 }
 
 export function normalisasiEntriMood(item, isoKey = '') {
   if (!item) return null;
-  // Kompatibel mundur dengan format Beranda Bento (string moodId saja)
   if (typeof item === 'string') {
     if (!PETA_MOOD.has(item)) return null;
     const tgl = tanggalISOValid(isoKey) ? isoKey : tanggalHariIniISO();
-    return {
+    const waktu = Date.now();
+    const base = {
       tanggal: tgl,
       mood: item,
       energi: PETA_MOOD.get(item).skor,
       catatan: '',
       tags: [],
       fokusMenit: 0,
-      waktu: Date.now(),
+      waktu,
     };
+    return { ...base, checkins: normalisasiCheckins([], base, PETA_MOOD) };
   }
   if (typeof item !== 'object') return null;
   const tanggal = tanggalISOValid(item.tanggal || isoKey) ? (item.tanggal || isoKey) : null;
@@ -114,15 +131,10 @@ export function normalisasiEntriMood(item, isoKey = '') {
   const catatan = String(item.catatan || '').trim().slice(0, 280);
   const tags = [...new Set((Array.isArray(item.tags) ? item.tags : []).map(x => String(x || '').trim().slice(0, 24)).filter(Boolean))].slice(0, 8);
   const fokusMenit = Math.max(0, Math.min(1440, Math.round(Number(item.fokusMenit) || 0)));
-  return {
-    tanggal,
-    mood,
-    energi,
-    catatan,
-    tags,
-    fokusMenit,
-    waktu: Number.isFinite(item.waktu) ? item.waktu : Date.now(),
-  };
+  const waktu = Number.isFinite(item.waktu) ? item.waktu : Date.now();
+  const base = { tanggal, mood, energi, catatan, tags, fokusMenit, waktu };
+  const checkins = normalisasiCheckins(item.checkins, { ...base, slot: item.slot }, PETA_MOOD);
+  return { ...base, checkins };
 }
 
 export function normalisasiRitmeData(mentah) {
@@ -130,7 +142,7 @@ export function normalisasiRitmeData(mentah) {
   const habits = [];
   const ids = new Set();
   const sumberHabits = Array.isArray(src.habits) ? src.habits : habitBawaanRitme();
-  sumberHabits.slice(0, 24).forEach((h, i) => {
+  sumberHabits.slice(0, 40).forEach((h, i) => {
     const ok = normalisasiHabit(h, i);
     if (ok && !ids.has(ok.id)) { ids.add(ok.id); habits.push(ok); }
   });
@@ -144,11 +156,15 @@ export function normalisasiRitmeData(mentah) {
       if (ok) jurnalMood[ok.tanggal] = ok;
     }
   }
+  const tagKustom = normalisasiTagKustom(src.tagKustom, TAG_AKTIVITAS);
+  const autoLockMenit = [0, 5, 15, 30].includes(Number(src.autoLockMenit)) ? Number(src.autoLockMenit) : 0;
   return {
     v: VERSI_SKEMA_RITME,
     habits,
     hariIstirahat,
     jurnalMood,
+    tagKustom,
+    autoLockMenit,
   };
 }
 
@@ -156,12 +172,6 @@ export function dataRitmeAwal() {
   return normalisasiRitmeData({});
 }
 
-/**
- * Hitung streak manusiawi:
- * - Untuk target 7×/minggu: menghitung hari beruntun, MELEWATI hari istirahat/sakit (tidak putus!).
- * - Untuk target fleksibel (1..6×/minggu): menghitung minggu beruntun (Sen–Min) yang memenuhi target
- *   (minggu yang sedang berjalan dianggap aman jika belum selesai).
- */
 export function hitungStreakManusiawi(habit, hariIstirahat = [], hariIniISO = tanggalHariIniISO()) {
   const doneSet = new Set(habit?.riwayat || []);
   const restSet = new Set(hariIstirahat || []);
@@ -174,12 +184,14 @@ export function hitungStreakManusiawi(habit, hariIstirahat = [], hariIniISO = ta
   }
 
   if (target === 7) {
-    let cursor = (doneSet.has(hariIniISO) || restSet.has(hariIniISO)) ? hariIniISO : geserTanggalISO(hariIniISO, -1);
+    let cursor = (doneSet.has(hariIniISO) || restSet.has(hariIniISO) || !habitDijadwalkanPada(habit, hariIniISO))
+      ? hariIniISO
+      : geserTanggalISO(hariIniISO, -1);
     let streak = 0;
     let guard = 0;
     while (guard++ < 366) {
       if (doneSet.has(cursor)) { streak++; cursor = geserTanggalISO(cursor, -1); }
-      else if (restSet.has(cursor)) { cursor = geserTanggalISO(cursor, -1); }
+      else if (restSet.has(cursor) || !habitDijadwalkanPada(habit, cursor)) { cursor = geserTanggalISO(cursor, -1); }
       else break;
     }
     return {
@@ -191,12 +203,10 @@ export function hitungStreakManusiawi(habit, hariIstirahat = [], hariIniISO = ta
     };
   }
 
-  // Target fleksibel mingguan
   let mingguStreak = selesaiMingguIni >= target ? 1 : 0;
   let senin = geserTanggalISO(seninIni, -7);
   for (let w = 0; w < 52; w++) {
-    let hit = 0;
-    let rest = 0;
+    let hit = 0, rest = 0;
     for (let i = 0; i < 7; i++) {
       const t = geserTanggalISO(senin, i);
       if (doneSet.has(t)) hit++;
@@ -217,14 +227,14 @@ export function hitungStreakManusiawi(habit, hariIstirahat = [], hariIniISO = ta
   };
 }
 
-/**
- * Bangun matriks heatmap 53 minggu (371 sel berakhir di hari ini/akhir pekan) atau 182 hari.
- * Skor per hari 0..4 dari kombinasi kebiasaan selesai + mood check-in.
- */
-export function bangunHeatmapRitme(data, hariIniISO = tanggalHariIniISO(), jumlahMinggu = 26) {
-  const habits = data?.habits || [];
+export function bangunHeatmapRitme(data, hariIniISO = tanggalHariIniISO(), jumlahMinggu = 26, habitFilterId = 'semua') {
+  const semuaAktif = (data?.habits || []).filter(h => !h.arsip);
+  const habits = habitFilterId && habitFilterId !== 'semua'
+    ? semuaAktif.filter(h => h.id === habitFilterId)
+    : semuaAktif;
   const restSet = new Set(data?.hariIstirahat || []);
-  const totalHari = jumlahMinggu * 7;
+  const jmlMgg = jumlahMinggu === 52 ? 52 : 26;
+  const totalHari = jmlMgg * 7;
   const mulai = geserTanggalISO(hariIniISO, -(totalHari - 1));
   const petaHitung = new Map();
   for (const h of habits) {
@@ -240,11 +250,11 @@ export function bangunHeatmapRitme(data, hariIniISO = tanggalHariIniISO(), jumla
     const istirahat = restSet.has(tanggal);
     const entri = data?.jurnalMood?.[tanggal] || null;
     let level = 0;
-    if (istirahat && selesai === 0) level = -1; // penanda hari istirahat khusus
+    if (istirahat && selesai === 0) level = -1;
     else if (selesai > 0) {
       const rasio = selesai / jmlHabit;
       level = rasio >= 0.85 ? 4 : (rasio >= 0.6 ? 3 : (rasio >= 0.35 ? 2 : 1));
-    } else if (entri) {
+    } else if (entri && (!habitFilterId || habitFilterId === 'semua')) {
       level = 1;
     }
     sel.push({
@@ -261,9 +271,6 @@ export function bangunHeatmapRitme(data, hariIniISO = tanggalHariIniISO(), jumla
   return sel;
 }
 
-/**
- * Hitung wawasan & korelasi lokal yang hangat dan faktual (100% privasi di perangkat).
- */
 export function hitungWawasanRitme(data, hariIniISO = tanggalHariIniISO(), hariRentang = 30) {
   const entriList = [];
   const restSet = new Set(data?.hariIstirahat || []);
@@ -280,7 +287,6 @@ export function hitungWawasanRitme(data, hariIniISO = tanggalHariIniISO(), hariR
     ? Math.round((entriList.reduce((a, e) => a + (e.energi || 3), 0) / entriList.length) * 10) / 10
     : 0;
 
-  // Korelasi Fokus >= 25m vs tanpa fokus
   const denganFokus = entriList.filter(e => (e.fokusMenit || 0) >= 25);
   const tanpaFokus = entriList.filter(e => (e.fokusMenit || 0) < 25);
   const avg = arr => arr.length ? arr.reduce((a, e) => a + infoMood(e.mood).skor, 0) / arr.length : 0;
@@ -288,16 +294,14 @@ export function hitungWawasanRitme(data, hariIniISO = tanggalHariIniISO(), hariR
     ? Math.round((avg(denganFokus) - avg(tanpaFokus)) * 10) / 10
     : null;
 
-  // Hitung distribusi mood
   const distribusi = MOOD_RITME.map(m => ({
     ...m,
     jumlah: entriList.filter(e => e.mood === m.id).length,
   }));
   const moodDominan = [...distribusi].sort((a, b) => b.jumlah - a.jumlah)[0];
 
-  // Kebiasaan paling konsisten 14 hari
   let habitTerbaik = null;
-  for (const h of data?.habits || []) {
+  for (const h of (data?.habits || []).filter(x => !x.arsip)) {
     const set = new Set(h.riwayat || []);
     let c = 0;
     for (let i = 0; i < 14; i++) if (set.has(geserTanggalISO(hariIniISO, -i))) c++;

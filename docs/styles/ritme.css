@@ -282,3 +282,90 @@
 .rt-color-btn { width: 30px; height: 30px; border-radius: 999px; border: 2px solid transparent; }
 .rt-color-btn.on { border-color: var(--text); transform: scale(1.08); }
 .rt-modal-foot { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ── Batch 1: Rutinitas Slot, Tipe Ukur/Hindari, Kurva, Pattern Finder, Year in Pixels & Brankas ── */
+.rt-slot-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+.rt-slot-pill {
+  height: 30px; padding: 0 11px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--sunken);
+  font-size: 12px; font-weight: 600; color: var(--muted);
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.rt-slot-pill.on { background: var(--accent-weak); border-color: var(--accent); color: var(--accent); }
+.rt-slot-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+
+.rt-group-hdr {
+  font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--muted); padding: 4px 2px 2px;
+}
+.rt-stepper {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: var(--sunken); border: 1px solid var(--border); border-radius: 9px; padding: 2px;
+}
+.rt-stepper button {
+  width: 26px; height: 26px; border-radius: 7px; font-weight: 700; font-size: 14px;
+  display: grid; place-items: center; color: var(--text);
+}
+.rt-stepper button:hover { background: var(--surface); }
+.rt-stepper span { font-size: 12px; font-weight: 650; min-width: 34px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.rt-days-pick { display: flex; gap: 5px; flex-wrap: wrap; }
+.rt-day-chip {
+  min-width: 36px; height: 32px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--sunken); font-size: 11.5px; font-weight: 600; color: var(--muted);
+}
+.rt-day-chip.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+
+.rt-curve-svg { display: block; width: 100%; min-width: 320px; height: auto; }
+.rt-seg-mini {
+  display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px;
+  background: var(--sunken); border: 1px solid var(--border);
+}
+.rt-seg-mini button {
+  padding: 3px 9px; border-radius: 6px; font-size: 11.5px; font-weight: 650; color: var(--muted);
+}
+.rt-seg-mini button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+
+.rt-pattern-list { display: flex; flex-direction: column; gap: 7px; }
+.rt-pattern-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  padding: 7px 10px; border-radius: 10px; background: var(--sunken); border: 1px solid var(--border);
+}
+.rt-pattern-vals { display: inline-flex; gap: 10px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.rt-pattern-vals .pos { color: var(--accent); }
+.rt-pattern-vals .neg { color: var(--danger); }
+
+.rt-yip-wrap { overflow-x: auto; padding-bottom: 4px; }
+.rt-yip-grid {
+  display: grid; grid-template-columns: 20px repeat(12, minmax(14px, 1fr));
+  gap: 3px; min-width: 280px; align-items: center;
+}
+.rt-yip-hdr, .rt-yip-day { font-size: 9.5px; color: var(--muted); text-align: center; font-weight: 600; }
+.rt-yip-cell {
+  aspect-ratio: 1; min-height: 12px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.06); cursor: pointer;
+}
+.rt-yip-cell.now { outline: 2px solid var(--text); outline-offset: 1px; }
+.rt-yip-empty { aspect-ratio: 1; }
+
+.rt-lock-wrap {
+  max-width: 400px; margin: 40px auto; padding: 28px 22px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-modal);
+  display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+}
+.rt-lock-badge {
+  width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center;
+  background: var(--accent-weak); color: var(--accent);
+}
+.rt-lock-badge .ico { width: 26px; height: 26px; }
+.rt-lock-err { font-size: 12.5px; color: var(--danger); min-height: 16px; }
+.rt-add-tag-row { display: inline-flex; align-items: center; gap: 4px; }
+.rt-tag-del {
+  margin-left: 4px; font-size: 13px; line-height: 1; color: var(--muted); opacity: 0.75;
+}
+.rt-tag-del:hover { color: var(--danger); opacity: 1; }
+.rt-badge-avoid {
+  padding: 1px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 650;
+  background: color-mix(in srgb, #B84B4B 14%, var(--surface)); color: #9E3333;
+}
+[data-theme=dark] .rt-badge-avoid { color: #F19A9A; }
+.rt-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

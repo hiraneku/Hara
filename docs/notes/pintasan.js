@@ -7,19 +7,19 @@
    - ↑ / ↓ + Enter  : navigasi baris catatan di daftar & pencarian
    - Ctrl/⌘+/ atau ? : buka panduan pintasan keyboard */
 
-import { cur } from '../core/router.js?v=20261215135627';
-import { state } from '../core/store.js?v=20261215135627';
-import { esc } from '../core/dom.js?v=20261215135627';
-import { t as tr } from '../core/i18n.js?v=20261215135627';
-import { toast } from '../core/toast.js?v=20261215135627';
-import { docEl, curBlock, caretEnd } from './editor/caret.js?v=20261215135627';
-import { renumber } from './editor/blocks.js?v=20261215135627';
-import { saveSoon } from './editor/cleanup.js?v=20261215135627';
-import { snap } from './editor/history.js?v=20261215135627';
-import { modeBacaBerlaku } from './mode-baca.js?v=20261215135627';
-import { punyaKunci, terbukaSesi, kunciUlangSekarang } from './kunci.js?v=20261215135627';
-import { openPop } from './menus/pop.js?v=20261215135627';
-import { sheet } from './sheet.js?v=20261215135627';
+import { cur } from '../core/router.js?v=20261215140721';
+import { state } from '../core/store.js?v=20261215140721';
+import { esc } from '../core/dom.js?v=20261215140721';
+import { t as tr } from '../core/i18n.js?v=20261215140721';
+import { toast } from '../core/toast.js?v=20261215140721';
+import { docEl, curBlock, caretEnd } from './editor/caret.js?v=20261215140721';
+import { renumber } from './editor/blocks.js?v=20261215140721';
+import { saveSoon } from './editor/cleanup.js?v=20261215140721';
+import { snap } from './editor/history.js?v=20261215140721';
+import { modeBacaBerlaku } from './mode-baca.js?v=20261215140721';
+import { punyaKunci, terbukaSesi, kunciUlangSekarang } from './kunci.js?v=20261215140721';
+import { openPop } from './menus/pop.js?v=20261215140721';
+import { sheet } from './sheet.js?v=20261215140721';
 
 export function daftarPintasanKeyboard() {
   return [
@@ -144,7 +144,7 @@ export function bindPintasanKeyboard() {
         const blk = curBlock();
         if (blk) {
           e.preventDefault();
-          import('./editor/blok-generasi-baru.js?v=20261215135627')
+          import('./editor/blok-generasi-baru.js?v=20261215140721')
             .then(m => m.duplikatBlok && m.duplikatBlok(blk))
             .catch(() => {});
           return;
@@ -164,7 +164,7 @@ export function bindPintasanKeyboard() {
         e.preventDefault();
         const n = state.notes.find(x => x.id === state.openId);
         const judul = (n && n.title && String(n.title).trim()) || tr('Catatan Hara');
-        import('../core/android-bridge.js?v=20261215135627')
+        import('../core/android-bridge.js?v=20261215140721')
           .then(m => m.eksporPdfNative(judul))
           .catch(() => { toast(tr('Gagal membuka cetak PDF')); });
         return;

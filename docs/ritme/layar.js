@@ -1,46 +1,78 @@
-/* Ritme Harian — Layar Kebiasaan Fleksibel & Jurnal Mood (100% offline).
-   - Check-in 5 detik: Mood + Energi 1-5 + Tag aktivitas + 1 baris refleksi
-   - Streak manusiawi: target fleksibel 1..7x/minggu + Mode Hari Istirahat/Sakit
-   - Heatmap SVG 26 minggu + Wawasan korelasi lokal (termasuk sesi Fokus Beranda!)
-   - Sinkron dua arah dengan Beranda Bento (mood & habit dots). */
+/* Ritme Harian — Layar Lengkap Batch 1 (100% offline).
+   - #1 Rutinitas Pagi/Siang/Malam, kebiasaan cek/ukur/hindari, jadwal hari aktif, arsip
+   - #2 Multi check-in Pagi/Siang/Malam & kurva ganda Mood/Energi (7/30/90 hr)
+   - #3 Tag kustom & Pattern Finder (korelasi tag -> mood/energi)
+   - #4 Filter Heatmap per kebiasaan (26/52 mgg) & Year in Pixels (12×31)
+   - #5 Brankas AES-GCM 256-bit (kunci, auto-lock, ganti frasa, cadangan terenkripsi), Pulihkan JSON & Undo/Redo */
 
-import { esc } from '../core/dom.js?v=20261215135627';
-import { t as tr } from '../core/i18n.js?v=20261215135627';
-import { toast } from '../core/toast.js?v=20261215135627';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215135627';
+import { esc } from '../core/dom.js?v=20261215140721';
+import { t as tr } from '../core/i18n.js?v=20261215140721';
+import { toast } from '../core/toast.js?v=20261215140721';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215140721';
 import {
-  MOOD_RITME, TAG_AKTIVITAS, WARNA_HABIT,
+  MOOD_RITME, TAG_AKTIVITAS, WARNA_HABIT, SLOT_WAKTU, TIPE_HABIT, HARI_MINGGU_LIST,
   infoMood, tanggalHariIniISO, geserTanggalISO, awalMingguSeninISO,
+  deteksiSlotSekarang, habitDijadwalkanPada,
   hitungStreakManusiawi, bangunHeatmapRitme, hitungWawasanRitme, eksporRitmeCsv,
-} from './logika.js?v=20261215135627';
+} from './logika.js?v=20261215140721';
 import {
-  muatRitme, simpanCheckInMood, toggleHabitTanggal, toggleHariIstirahat,
-  tambahHabit, ubahHabit, hapusHabit, bacaFokusHariIni,
-} from './simpan.js?v=20261215135627';
+  muatRitme, simpanRitme, apakahRitmeTerenkripsi, apakahRitmeTerkunci,
+  aktifkanKunciRitme, bukaKunciRitme, kunciUlangRitme, nonaktifkanKunciRitme,
+  gantiFrasaKunciRitme, eksporCadanganRitmeTerenkripsi, pulihkanCadanganRitme,
+  cekCadanganRitmeTerenkripsi, segarkanTimerAutoLockRitme,
+  simpanCheckInMood, toggleHabitTanggal, ubahProgresHabit, toggleHariIstirahat,
+  tambahHabit, ubahHabit, arsipHabit, hapusHabit,
+  tambahTagKustom, hapusTagKustom, bacaFokusHariIni,
+  adaUndoRitme, adaRedoRitme, urungkanAksiRitme, ulangiAksiRitme,
+} from './simpan.js?v=20261215140721';
+import {
+  renderKurvaMoodEnergi, renderPatternFinder, renderYearInPixels, renderKartuKeamananRitme,
+} from './b1-ui.js?v=20261215140721';
 
 let tabAktif = 'hari';
 let tanggalAktif = tanggalHariIniISO();
+let slotCheckIn = deteksiSlotSekarang();
 let drafMood = '';
-let drafEnergi = 0;
+let drafEnergi = 3;
 let drafCatatan = '';
 let drafTags = [];
-let modalHabit = null; // null | { id?, nama, targetMingguan, warna }
+let tagBaruTeks = '';
+let tampilkanArsip = false;
+let heatHabitId = 'semua';
+let heatMinggu = 26;
+let rentangKurva = 30;
+let yipTahun = Number(tanggalHariIniISO().slice(0, 4));
+let modalHabit = null;
+let modalKunci = null; // null | 'kunci-baru' | 'ganti-kunci' | 'nonaktif' | 'ekspor-enc' | 'impor-enc'
+let pesanErrorKunci = '';
+let pendingImporTeks = '';
 let dipasang = false;
 
 const ico = (id, cls = 'ico') => `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
-function siapkanDrafDariTanggal(data) {
-  const e = data.jurnalMood[tanggalAktif];
-  if (e) {
-    drafMood = e.mood;
-    drafEnergi = e.energi;
-    drafCatatan = e.catatan;
-    drafTags = [...e.tags];
+function toastDenganUndo(pesan) {
+  toast(pesan, {
+    label: tr('Urungkan'),
+    cb: () => {
+      if (urungkanAksiRitme()) { segarkan(); toast(tr('Aksi diurungkan.')); }
+    },
+  }, 4500);
+}
+
+function pemicuAutoLock() {
+  segarkanTimerAutoLockRitme(() => {
+    modalHabit = null; modalKunci = null; pesanErrorKunci = ''; segarkan();
+    toast(tr('Ritme dikunci otomatis karena tidak aktif.'));
+  });
+}
+
+function siapkanDrafDariSlot(data) {
+  const e = data?.jurnalMood?.[tanggalAktif];
+  const ci = e?.checkins?.find(c => c.slot === slotCheckIn);
+  if (ci) {
+    drafMood = ci.mood; drafEnergi = ci.energi; drafCatatan = ci.catatan || ''; drafTags = [...(ci.tags || [])];
   } else {
-    drafMood = '';
-    drafEnergi = 3;
-    drafCatatan = '';
-    drafTags = [];
+    drafMood = ''; drafEnergi = 3; drafCatatan = ''; drafTags = [];
   }
 }
 
@@ -53,14 +85,37 @@ function warnaLevelHeatmap(level) {
   return 'var(--sunken)';
 }
 
+function renderLayarTerkunci() {
+  return `<div class="rt-lock-wrap">
+    <div class="rt-lock-badge">${ico('i-lock')}</div>
+    <h2 class="rt-title">${esc(tr('Ritme Terkunci'))}</h2>
+    <p class="rt-sub">${esc(tr('Jurnal mood dan kebiasaanmu dienkripsi lokal dengan AES-GCM 256-bit.'))}</p>
+    <form style="width:100%;display:flex;flex-direction:column;gap:9px" data-rt-form="buka-kunci">
+      <input type="password" class="rt-input" name="frasa" placeholder="${esc(tr('Frasa sandi'))}" autocomplete="current-password" required>
+      <div class="rt-lock-err" role="alert">${esc(pesanErrorKunci)}</div>
+      <button type="submit" class="rt-btn primary">${ico('i-unlock')} ${esc(tr('Buka Ritme'))}</button>
+    </form>
+  </div>`;
+}
+
 function renderHeatmap(data) {
-  const sel = bangunHeatmapRitme(data, tanggalHariIniISO(), 26);
-  const size = 12, gap = 3, cols = 26;
-  const W = cols * (size + gap) + 4;
-  const H = 7 * (size + gap) + 4;
+  const sel = bangunHeatmapRitme(data, tanggalHariIniISO(), heatMinggu, heatHabitId);
+  const size = 12, gap = 3, cols = heatMinggu;
+  const W = cols * (size + gap) + 22;
+  const H = 7 * (size + gap) + 18;
+  const labelHari = ['S', '', 'R', '', 'J', '', 'M'];
+  const sumbuY = labelHari.map((lbl, r) => lbl ? `<text x="2" y="${17 + r * (size + gap) + 9}" font-size="8.5" fill="var(--muted)">${lbl}</text>` : '').join('');
+  let prevBln = '';
+  const sumbuX = sel.filter(c => c.baris === 0).map(c => {
+    const bln = c.tanggal.slice(5, 7);
+    if (bln === prevBln) return '';
+    prevBln = bln;
+    return `<text x="${18 + c.kolom * (size + gap)}" y="10" font-size="8.5" fill="var(--muted)">${bln}</text>`;
+  }).join('');
+
   const rects = sel.map(c => {
-    const x = 2 + c.kolom * (size + gap);
-    const y = 2 + c.baris * (size + gap);
+    const x = 18 + c.kolom * (size + gap);
+    const y = 14 + c.baris * (size + gap);
     const ket = c.istirahat
       ? `${c.tanggal} · ${tr('Hari istirahat')}`
       : `${c.tanggal} · ${tr('{n} kebiasaan', { n: c.selesai })}${c.mood ? ` · ${tr(infoMood(c.mood).nama)}` : ''}`;
@@ -71,7 +126,7 @@ function renderHeatmap(data) {
   }).join('');
 
   return `<div class="rt-heat-wrap">
-    <svg class="rt-heat-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(tr('Peta aktivitas 6 bulan terakhir'))}">${rects}</svg>
+    <svg class="rt-heat-svg" viewBox="0 0 ${W} ${H}" style="min-width:${heatMinggu === 52 ? 680 : 390}px" role="img" aria-label="${esc(tr('Peta aktivitas {n} minggu terakhir', { n: heatMinggu }))}">${sumbuX}${sumbuY}${rects}</svg>
   </div>
   <div class="rt-heat-legend">
     <span>${esc(tr('Istirahat'))}</span><span class="rt-swatch" style="background:#6A8EC2"></span>
@@ -81,49 +136,85 @@ function renderHeatmap(data) {
   </div>`;
 }
 
+function renderBarisHabit(h, data, restSet, senin) {
+  const s = hitungStreakManusiawi(h, data.hariIstirahat, tanggalAktif);
+  const done = h.riwayat.includes(tanggalAktif);
+  const dijadwalkan = habitDijadwalkanPada(h, tanggalAktif);
+  const nilaiUkur = h.progres?.[tanggalAktif] || 0;
+  const dots = Array.from({ length: 7 }, (_, i) => {
+    const tgl = geserTanggalISO(senin, i);
+    const cls = h.riwayat.includes(tgl) ? 'on' : (restSet.has(tgl) ? 'rest' : '');
+    return `<span class="rt-dot ${cls}" style="--h-c:${h.warna}" title="${esc(tgl)}"></span>`;
+  }).join('');
+
+  return `<div class="rt-habit" style="${!dijadwalkan || h.arsip ? 'opacity:.65' : ''}">
+    <button type="button" class="rt-check ${done ? 'on' : ''}" style="--h-c:${h.warna}" data-rt-toggle-h="${esc(h.id)}"
+      aria-label="${esc(h.nama)}" aria-pressed="${done}">${ico('i-check2')}</button>
+    <div class="rt-habit-body">
+      <div class="rt-habit-name" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <span>${esc(h.nama)}</span>
+        ${h.tipe === 'hindari' ? `<span class="rt-badge-avoid">${esc(tr('Hindari'))}</span>` : ''}
+        ${!dijadwalkan ? `<span class="rt-tag" style="height:20px;font-size:10.5px;padding:0 7px">${esc(tr('Libur jadwal'))}</span>` : ''}
+      </div>
+      <div class="rt-habit-meta">
+        <span>${esc(tr('{a}/{b} minggu ini', { a: s.selesaiMingguIni, b: s.targetMingguan }))}</span>
+        ${s.tercapaiMingguIni ? `<span>· ${esc(tr('Target tercapai'))}</span>` : ''}
+      </div>
+      <div class="rt-week-dots">${dots}</div>
+    </div>
+    ${h.tipe === 'ukur' && !h.arsip ? `<div class="rt-stepper">
+      <button type="button" data-rt-prog="${esc(h.id)}" data-rt-delta="-1" aria-label="${esc(tr('Kurangi'))}">−</button>
+      <span>${nilaiUkur}/${h.targetUkur}</span>
+      <button type="button" data-rt-prog="${esc(h.id)}" data-rt-delta="1" aria-label="${esc(tr('Tambah'))}">+</button>
+    </div>` : ''}
+    <span class="rt-streak ${s.nilai >= 3 ? 'hot' : ''}">${ico('i-flame', 'ico-sm')} ${s.nilai} ${esc(tr(s.satuan === 'minggu' ? 'mgg' : 'hr'))}</span>
+    <button type="button" class="rt-icon-btn" data-rt-arsip-h="${esc(h.id)}" title="${esc(h.arsip ? tr('Pulihkan') : tr('Arsipkan'))}" aria-label="${esc(h.arsip ? tr('Pulihkan') : tr('Arsipkan'))}">${ico('i-arch')}</button>
+    <button type="button" class="rt-icon-btn" data-rt-edit-h="${esc(h.id)}" aria-label="${esc(tr('Ubah kebiasaan'))}">${ico('i-edit')}</button>
+    <button type="button" class="rt-icon-btn del" data-rt-del-h="${esc(h.id)}" aria-label="${esc(tr('Hapus kebiasaan'))}">${ico('i-trash')}</button>
+  </div>`;
+}
+
 function renderTabHari(data) {
   const restSet = new Set(data.hariIstirahat);
   const senin = awalMingguSeninISO(tanggalAktif);
-  const barisHabit = data.habits.map(h => {
-    const s = hitungStreakManusiawi(h, data.hariIstirahat, tanggalAktif);
-    const done = h.riwayat.includes(tanggalAktif);
-    const dots = Array.from({ length: 7 }, (_, i) => {
-      const tgl = geserTanggalISO(senin, i);
-      const cls = h.riwayat.includes(tgl) ? 'on' : (restSet.has(tgl) ? 'rest' : '');
-      return `<span class="rt-dot ${cls}" style="--h-c:${h.warna}" title="${esc(tgl)}"></span>`;
-    }).join('');
-    return `<div class="rt-habit">
-      <button type="button" class="rt-check ${done ? 'on' : ''}" style="--h-c:${h.warna}" data-rt-toggle-h="${esc(h.id)}"
-        aria-label="${esc(h.nama)}" aria-pressed="${done}">${ico('i-check2')}</button>
-      <div class="rt-habit-body">
-        <div class="rt-habit-name">${esc(h.nama)}</div>
-        <div class="rt-habit-meta">
-          <span>${esc(tr('{a}/{b} minggu ini', { a: s.selesaiMingguIni, b: s.targetMingguan }))}</span>
-          ${s.tercapaiMingguIni ? `<span>· ${esc(tr('Target tercapai'))}</span>` : ''}
-        </div>
-        <div class="rt-week-dots">${dots}</div>
-      </div>
-      <span class="rt-streak ${s.nilai >= 3 ? 'hot' : ''}">${ico('i-flame', 'ico-sm')} ${s.nilai} ${esc(tr(s.satuan === 'minggu' ? 'mgg' : 'hr'))}</span>
-      <button type="button" class="rt-icon-btn" data-rt-edit-h="${esc(h.id)}" aria-label="${esc(tr('Ubah kebiasaan'))}">${ico('i-edit')}</button>
-      <button type="button" class="rt-icon-btn del" data-rt-del-h="${esc(h.id)}" aria-label="${esc(tr('Hapus kebiasaan'))}">${ico('i-trash')}</button>
-    </div>`;
+  const aktif = data.habits.filter(h => !h.arsip);
+  const arsip = data.habits.filter(h => h.arsip);
+
+  const grupHtml = SLOT_WAKTU.map(sl => {
+    const items = aktif.filter(h => (h.slot || 'kapan') === sl.id);
+    if (!items.length) return '';
+    return `<div class="rt-group-hdr">${esc(tr(sl.label))}</div><div class="rt-habit-list">${items.map(h => renderBarisHabit(h, data, restSet, senin)).join('')}</div>`;
   }).join('');
 
   return `<section class="rt-card">
     <div class="rt-card-head">
       <div>
         <h3 class="rt-card-title">${esc(tr('Kebiasaan Fleksibel'))}</h3>
-        <span class="rt-sub">${esc(tr('Ketuk kotak untuk menandai. Hari istirahat menjaga streak tetap utuh.'))}</span>
+        <span class="rt-sub">${esc(tr('Terjadwal per waktu, tipe centang/terukur/hindari, dengan mode istirahat & arsip.'))}</span>
       </div>
-      <button type="button" class="rt-btn primary sm" data-rt-buka-habit>${ico('i-plus')} ${esc(tr('Tambah'))}</button>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="rt-btn soft sm" data-rt-undo ${adaUndoRitme() ? '' : 'disabled style="opacity:.45"'}>${ico('i-undo')}</button>
+        <button type="button" class="rt-btn soft sm" data-rt-redo ${adaRedoRitme() ? '' : 'disabled style="opacity:.45"'}>${ico('i-redo')}</button>
+        ${arsip.length ? `<button type="button" class="rt-btn soft sm" data-rt-toggle-arsip>${esc(tampilkanArsip ? tr('Tutup Arsip') : tr('Arsip ({n})', { n: arsip.length }))}</button>` : ''}
+        <button type="button" class="rt-btn primary sm" data-rt-buka-habit>${ico('i-plus')} ${esc(tr('Tambah'))}</button>
+      </div>
     </div>
-    ${data.habits.length ? `<div class="rt-habit-list">${barisHabit}</div>`
-      : `<div class="rt-empty">${esc(tr('Belum ada kebiasaan. Tambahkan 1 langkah kecil untuk dimulai.'))}</div>`}
+    ${aktif.length ? grupHtml : `<div class="rt-empty">${esc(tr('Belum ada kebiasaan. Tambahkan 1 langkah kecil untuk dimulai.'))}</div>`}
+    ${tampilkanArsip && arsip.length ? `<div class="rt-group-hdr">${esc(tr('Arsip'))}</div><div class="rt-habit-list">${arsip.map(h => renderBarisHabit(h, data, restSet, senin)).join('')}</div>` : ''}
   </section>
   <section class="rt-card">
     <div class="rt-card-head">
-      <h3 class="rt-card-title">${esc(tr('Heatmap 6 Bulan'))}</h3>
-      <span class="rt-sub">${esc(tr('Ketuk kotak untuk melihat tanggal'))}</span>
+      <h3 class="rt-card-title">${esc(tr('Heatmap Aktivitas'))}</h3>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <select class="rt-select" data-rt-heat-habit style="height:32px;font-size:12px" aria-label="${esc(tr('Filter kebiasaan'))}">
+          <option value="semua" ${heatHabitId === 'semua' ? 'selected' : ''}>${esc(tr('Semua kebiasaan'))}</option>
+          ${aktif.map(h => `<option value="${esc(h.id)}" ${heatHabitId === h.id ? 'selected' : ''}>${esc(h.nama)}</option>`).join('')}
+        </select>
+        <div class="rt-seg-mini">
+          <button type="button" class="${heatMinggu === 26 ? 'on' : ''}" data-rt-heat-mgg="26">26</button>
+          <button type="button" class="${heatMinggu === 52 ? 'on' : ''}" data-rt-heat-mgg="52">52</button>
+        </div>
+      </div>
     </div>
     ${renderHeatmap(data)}
   </section>`;
@@ -151,37 +242,29 @@ function renderTabWawasan(data) {
     <div class="rt-kpi"><span>${esc(tr('Rata-rata Energi'))}</span><b>${w.rataEnergi || '—'}/5</b></div>
     <div class="rt-kpi"><span>${esc(tr('Fokus Hari Ini'))}</span><b>${fokusHari}m</b></div>
   </div>
+  ${renderKurvaMoodEnergi(data, rentangKurva)}
   <div class="rt-insight">${ico('i-sparkle')}<span>${esc(korelasiTeks)}</span></div>
   <div class="rt-grid-2">
     <section class="rt-card">
       <h3 class="rt-card-title">${esc(tr('Distribusi Mood (30 Hari)'))}</h3>
       ${distHtml}
     </section>
-    <section class="rt-card">
-      <h3 class="rt-card-title">${esc(tr('Sorotan Pribadi'))}</h3>
-      <p class="rt-sub">${w.habitTerbaik
-        ? esc(tr('Kebiasaan paling terjaga: {nama} ({persen}% dalam 14 hari terakhir).', { nama: w.habitTerbaik.nama, persen: w.habitTerbaik.persen }))
-        : esc(tr('Mulai centang kebiasaan untuk melihat sorotan konsistensi.'))}</p>
-      <p class="rt-sub">${esc(tr('Hari istirahat dipakai: {n} hari dalam 30 hari terakhir.', { n: w.hariIstirahatRentang }))}</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="rt-btn soft sm" data-rt-ekspor-csv>${ico('i-dl')} ${esc(tr('Ekspor CSV'))}</button>
-        <button type="button" class="rt-btn soft sm" data-rt-ekspor-json>${ico('i-save')} ${esc(tr('Cadangkan JSON'))}</button>
-      </div>
-    </section>
-  </div>`;
+    ${renderPatternFinder(data)}
+  </div>
+  ${renderYearInPixels(data, yipTahun, tanggalAktif)}
+  ${renderKartuKeamananRitme(data, apakahRitmeTerenkripsi())}`;
 }
 
 function renderTabRiwayat(data) {
-  const keys = Object.keys(data.jurnalMood).sort().reverse().slice(0, 40);
-  if (!keys.length) {
-    return `<section class="rt-card"><div class="rt-empty">${esc(tr('Belum ada jurnal mood tersimpan.'))}</div></section>`;
-  }
+  const keys = Object.keys(data.jurnalMood).sort().reverse().slice(0, 60);
+  if (!keys.length) return `<section class="rt-card"><div class="rt-empty">${esc(tr('Belum ada jurnal mood tersimpan.'))}</div></section>`;
   const restSet = new Set(data.hariIstirahat);
   return `<section class="rt-card">
     <h3 class="rt-card-title">${esc(tr('Riwayat Refleksi'))}</h3>
     ${keys.map(k => {
       const e = data.jurnalMood[k];
       const m = infoMood(e.mood);
+      const cis = Array.isArray(e.checkins) && e.checkins.length > 1 ? e.checkins : null;
       return `<div class="rt-log-item">
         <div class="rt-log-ico" style="background:color-mix(in srgb, ${m.warna} 20%, var(--sunken));color:${m.warna}">${ico(m.ikon)}</div>
         <div class="rt-log-body">
@@ -189,6 +272,7 @@ function renderTabRiwayat(data) {
             <b>${esc(k)} · ${esc(tr(m.nama))} (${esc(tr('Energi {n}/5', { n: e.energi }))})</b>
             ${restSet.has(k) ? `<span class="rt-tag on">${esc(tr('Istirahat'))}</span>` : ''}
           </div>
+          ${cis ? `<div class="rt-tags">${cis.map(c => `<span class="rt-tag">${esc(tr(c.slot === 'pagi' ? 'Pagi' : (c.slot === 'siang' ? 'Siang' : 'Malam')))}: ${esc(tr(infoMood(c.mood).nama))} (${c.energi}/5)</span>`).join('')}</div>` : ''}
           ${e.catatan ? `<span style="font-size:13.5px">${esc(e.catatan)}</span>` : ''}
           ${e.tags.length ? `<div class="rt-tags">${e.tags.map(tg => `<span class="rt-tag">${esc(tr(tg))}</span>`).join('')}</div>` : ''}
         </div>
@@ -200,17 +284,35 @@ function renderTabRiwayat(data) {
 function renderModalHabit() {
   if (!modalHabit) return '';
   const h = modalHabit;
+  const hariAktif = Array.isArray(h.hariAktif) ? h.hariAktif : [];
   return `<div class="rt-modal-bg" data-rt-tutup-modal>
     <form class="rt-modal" data-rt-form="habit" role="dialog" aria-modal="true">
       <h3 class="rt-card-title">${esc(h.id ? tr('Ubah Kebiasaan') : tr('Kebiasaan Baru'))}</h3>
       <label class="rt-field">${esc(tr('Nama kebiasaan'))}
         <input type="text" class="rt-input" name="nama" value="${esc(h.nama || '')}" maxlength="48" placeholder="${esc(tr('Misal: Olahraga 20 menit'))}" required>
       </label>
+      <div class="rt-field-grid">
+        <label class="rt-field">${esc(tr('Waktu rutin'))}
+          <select class="rt-select" name="slot">${SLOT_WAKTU.map(s => `<option value="${s.id}" ${(h.slot || 'kapan') === s.id ? 'selected' : ''}>${esc(tr(s.label))}</option>`).join('')}</select>
+        </label>
+        <label class="rt-field">${esc(tr('Tipe kebiasaan'))}
+          <select class="rt-select" name="tipe" data-rt-modal-tipe>${TIPE_HABIT.map(tp => `<option value="${tp.id}" ${(h.tipe || 'cek') === tp.id ? 'selected' : ''}>${esc(tr(tp.label))}</option>`).join('')}</select>
+        </label>
+      </div>
+      ${h.tipe === 'ukur' ? `<div class="rt-field-grid">
+        <label class="rt-field">${esc(tr('Target harian'))}<input type="number" min="1" max="999" class="rt-input" name="targetUkur" value="${esc(h.targetUkur || 8)}" required></label>
+        <label class="rt-field">${esc(tr('Satuan'))}<input type="text" class="rt-input" name="satuan" value="${esc(h.satuan || '')}" maxlength="16" placeholder="${esc(tr('gelas, menit…'))}"></label>
+      </div>` : ''}
       <label class="rt-field">${esc(tr('Target per minggu (lebih manusiawi!)'))}
         <select class="rt-select" name="targetMingguan">
           ${[1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}" ${(Number(h.targetMingguan) || 5) === n ? 'selected' : ''}>${n}× / ${esc(tr('minggu'))}${n === 7 ? ` (${esc(tr('setiap hari'))})` : ''}</option>`).join('')}
         </select>
       </label>
+      <div class="rt-field">${esc(tr('Jadwal hari aktif (kosong = semua hari)'))}
+        <div class="rt-days-pick">
+          ${HARI_MINGGU_LIST.map(d => `<button type="button" class="rt-day-chip ${hariAktif.includes(d.n) ? 'on' : ''}" data-rt-hari-pick="${d.n}">${esc(tr(d.label))}</button>`).join('')}
+        </div>
+      </div>
       <div class="rt-field">${esc(tr('Warna penanda'))}
         <div class="rt-swatches">
           ${WARNA_HABIT.map(w => `<button type="button" class="rt-color-btn ${h.warna === w ? 'on' : ''}" style="background:${w}" data-rt-warna="${w}" aria-label="${w}"></button>`).join('')}
@@ -224,10 +326,43 @@ function renderModalHabit() {
   </div>`;
 }
 
+function renderModalKunci() {
+  if (!modalKunci) return '';
+  const judul = {
+    'kunci-baru': tr('Aktifkan Kunci Sandi'),
+    'ganti-kunci': tr('Ganti Frasa Sandi'),
+    nonaktif: tr('Hapus Kunci Sandi'),
+    'ekspor-enc': tr('Ekspor Cadangan Terenkripsi'),
+    'impor-enc': tr('Buka Cadangan Terenkripsi'),
+  }[modalKunci];
+  const konf = ['kunci-baru', 'ganti-kunci', 'ekspor-enc'].includes(modalKunci);
+  return `<div class="rt-modal-bg" data-rt-tutup-modal>
+    <form class="rt-modal" data-rt-form="${modalKunci}" role="dialog" aria-modal="true">
+      <h3 class="rt-card-title">${esc(judul)}</h3>
+      ${modalKunci === 'ganti-kunci' ? `<label class="rt-field">${esc(tr('Frasa sandi lama'))}<input type="password" class="rt-input" name="frasaLama" minlength="8" required></label>` : ''}
+      <label class="rt-field">${esc(modalKunci === 'ganti-kunci' ? tr('Frasa sandi baru') : tr('Frasa sandi'))}<input type="password" class="rt-input" name="frasa" minlength="8" required></label>
+      ${konf ? `<label class="rt-field">${esc(tr('Ulangi frasa sandi'))}<input type="password" class="rt-input" name="konfirmasi" minlength="8" required></label>` : ''}
+      <div class="rt-lock-err" role="alert">${esc(pesanErrorKunci)}</div>
+      <div class="rt-modal-foot">
+        <button type="button" class="rt-btn soft" data-rt-tutup-btn>${esc(tr('Batal'))}</button>
+        <button type="submit" class="rt-btn primary">${esc(tr('Lanjutkan'))}</button>
+      </div>
+    </form>
+  </div>`;
+}
+
 export function renderRitme() {
+  if (apakahRitmeTerkunci()) {
+    return `<div class="rt-root" id="rt-root">${renderLayarTerkunci()}</div>`;
+  }
   const data = muatRitme();
-  if (!drafMood && data.jurnalMood[tanggalAktif]) siapkanDrafDariTanggal(data);
+  pemicuAutoLock();
+  if (!drafMood && data.jurnalMood[tanggalAktif]?.checkins?.some(c => c.slot === slotCheckIn)) {
+    siapkanDrafDariSlot(data);
+  }
   const sedangIstirahat = data.hariIstirahat.includes(tanggalAktif);
+  const cisHari = data.jurnalMood[tanggalAktif]?.checkins || [];
+  const semuaTag = [...TAG_AKTIVITAS, ...(data.tagKustom || [])];
   const isiTab = tabAktif === 'wawasan' ? renderTabWawasan(data)
     : (tabAktif === 'riwayat' ? renderTabRiwayat(data) : renderTabHari(data));
 
@@ -244,7 +379,17 @@ export function renderRitme() {
           <button type="button" class="rt-btn ${sedangIstirahat ? 'rest-on' : 'soft'} sm" data-rt-rest-toggle>
             ${ico('i-zen')} ${esc(sedangIstirahat ? tr('Hari Istirahat Aktif') : tr('Mode Istirahat'))}
           </button>
+          ${apakahRitmeTerenkripsi() ? `<button type="button" class="rt-icon-btn" data-rt-kunci-sekarang aria-label="${esc(tr('Kunci Ritme'))}">${ico('i-lock')}</button>` : ''}
         </div>
+      </div>
+
+      <div class="rt-slot-tabs" role="tablist" aria-label="${esc(tr('Waktu check-in'))}">
+        ${['pagi', 'siang', 'malam'].map(sl => {
+          const terisi = cisHari.some(c => c.slot === sl);
+          return `<button type="button" role="tab" aria-selected="${slotCheckIn === sl}" class="rt-slot-pill ${slotCheckIn === sl ? 'on' : ''}" data-rt-slot="${sl}">
+            ${terisi ? '<span class="rt-slot-dot"></span>' : ''}${esc(tr(sl === 'pagi' ? 'Pagi' : (sl === 'siang' ? 'Siang' : 'Malam')))}
+          </button>`;
+        }).join('')}
       </div>
 
       <div class="rt-mood-grid" role="group" aria-label="${esc(tr('Pilih mood'))}">
@@ -262,7 +407,16 @@ export function renderRitme() {
       </div>
 
       <div class="rt-tags">
-        ${TAG_AKTIVITAS.map(tg => `<button type="button" class="rt-tag ${drafTags.includes(tg) ? 'on' : ''}" data-rt-tag="${esc(tg)}">${esc(tr(tg))}</button>`).join('')}
+        ${semuaTag.map(tg => {
+          const isKustom = !TAG_AKTIVITAS.includes(tg);
+          return `<button type="button" class="rt-tag ${drafTags.includes(tg) ? 'on' : ''}" data-rt-tag="${esc(tg)}">
+            ${esc(isKustom ? tg : tr(tg))}${isKustom ? `<span class="rt-tag-del" data-rt-del-tag="${esc(tg)}" role="button" aria-label="${esc(tr('Hapus'))}">×</span>` : ''}
+          </button>`;
+        }).join('')}
+        <span class="rt-add-tag-row">
+          <input type="text" class="rt-input" style="height:30px;width:110px;font-size:12px;border-radius:999px;padding:0 10px" data-rt-tag-baru value="${esc(tagBaruTeks)}" placeholder="+ ${esc(tr('Tag baru'))}" maxlength="24">
+          <button type="button" class="rt-tag" data-rt-tambah-tag aria-label="${esc(tr('Tambah tag'))}">+</button>
+        </span>
       </div>
 
       <form style="display:flex;gap:8px;flex-wrap:wrap" data-rt-form="checkin">
@@ -270,6 +424,7 @@ export function renderRitme() {
           value="${esc(drafCatatan)}" maxlength="280" placeholder="${esc(tr('1 baris catatan singkat hari ini…'))}">
         <button type="submit" class="rt-btn primary">${ico('i-check2')} ${esc(tr('Simpan Check-in'))}</button>
       </form>
+      <input type="file" accept=".json,application/json" id="rt-file-json" style="display:none">
     </section>
 
     <nav class="rt-tabs" role="tablist" aria-label="${esc(tr('Navigasi Ritme'))}">
@@ -280,6 +435,7 @@ export function renderRitme() {
 
     ${isiTab}
     ${renderModalHabit()}
+    ${renderModalKunci()}
   </div>`;
 }
 
@@ -291,7 +447,7 @@ function segarkan() {
 }
 
 export function tanganiKembaliRitme() {
-  if (modalHabit) { modalHabit = null; segarkan(); return true; }
+  if (modalHabit || modalKunci) { modalHabit = null; modalKunci = null; pesanErrorKunci = ''; segarkan(); return true; }
   return false;
 }
 
@@ -299,87 +455,155 @@ export function pasangEventRitme() {
   if (dipasang) return;
   dipasang = true;
 
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && apakahRitmeTerenkripsi() && !apakahRitmeTerkunci()) {
+      const d = muatRitme();
+      if (d?.autoLockMenit > 0 && kunciUlangRitme()) segarkan();
+    }
+  });
+
   document.addEventListener('input', e => {
     if (e.target?.matches?.('[data-rt-catatan]')) drafCatatan = e.target.value;
+    if (e.target?.matches?.('[data-rt-tag-baru]')) tagBaruTeks = e.target.value;
+  });
+
+  document.addEventListener('change', async e => {
+    const root = e.target?.closest?.('#rt-root');
+    if (!root) return;
+    pemicuAutoLock();
+    if (e.target.matches('[data-rt-heat-habit]')) { heatHabitId = e.target.value; segarkan(); return; }
+    if (e.target.matches('[data-rt-modal-tipe]') && modalHabit) {
+      const form = e.target.closest('form');
+      modalHabit.nama = form?.nama?.value || modalHabit.nama;
+      modalHabit.slot = form?.slot?.value || modalHabit.slot;
+      modalHabit.targetMingguan = Number(form?.targetMingguan?.value) || modalHabit.targetMingguan;
+      modalHabit.tipe = e.target.value;
+      segarkan(); return;
+    }
+    if (e.target.matches('[data-rt-autolock]')) {
+      const d = muatRitme();
+      if (d) { d.autoLockMenit = Number(e.target.value) || 0; simpanRitme(d); pemicuAutoLock(); toast(tr('Pengaturan kunci otomatis disimpan.')); }
+      return;
+    }
+    if (e.target.id === 'rt-file-json') {
+      const f = e.target.files?.[0]; e.target.value = '';
+      if (!f) return;
+      const teks = await f.text();
+      if (await cekCadanganRitmeTerenkripsi(teks)) {
+        pendingImporTeks = teks; pesanErrorKunci = ''; modalKunci = 'impor-enc'; segarkan(); return;
+      }
+      try { await pulihkanCadanganRitme(teks); segarkan(); toast(tr('Cadangan Ritme berhasil dipulihkan.')); }
+      catch { toast(tr('Berkas JSON tidak valid.')); }
+    }
   });
 
   document.addEventListener('click', async e => {
     const root = e.target?.closest?.('#rt-root');
     if (!root) return;
+    pemicuAutoLock();
     const t = e.target;
 
     if (t.matches('[data-rt-tutup-modal]') || t.closest('[data-rt-tutup-btn]')) {
-      modalHabit = null; segarkan(); return;
+      modalHabit = null; modalKunci = null; pesanErrorKunci = ''; pendingImporTeks = ''; segarkan(); return;
+    }
+    const delTag = t.closest('[data-rt-del-tag]');
+    if (delTag) {
+      e.stopPropagation();
+      const tg = delTag.dataset.rtDelTag;
+      hapusTagKustom(tg);
+      drafTags = drafTags.filter(x => x !== tg);
+      segarkan(); return;
+    }
+    if (t.closest('[data-rt-tambah-tag]')) {
+      if (tambahTagKustom(tagBaruTeks)) { drafTags.push(tagBaruTeks.trim()); tagBaruTeks = ''; segarkan(); toast(tr('Tag ditambahkan.')); }
+      return;
     }
     const tabBtn = t.closest('[data-rt-tab]');
     if (tabBtn) { tabAktif = tabBtn.dataset.rtTab; segarkan(); return; }
-
+    const slotBtn = t.closest('[data-rt-slot]');
+    if (slotBtn) { slotCheckIn = slotBtn.dataset.rtSlot; siapkanDrafDariSlot(muatRitme()); segarkan(); return; }
     const moodBtn = t.closest('[data-rt-mood]');
     if (moodBtn) { drafMood = moodBtn.dataset.rtMood; segarkan(); return; }
-
     const enBtn = t.closest('[data-rt-energi]');
     if (enBtn) { drafEnergi = Number(enBtn.dataset.rtEnergi); segarkan(); return; }
-
     const tagBtn = t.closest('[data-rt-tag]');
     if (tagBtn) {
       const tg = tagBtn.dataset.rtTag;
       const i = drafTags.indexOf(tg);
       if (i >= 0) drafTags.splice(i, 1); else drafTags.push(tg);
-      segarkan();
-      return;
+      segarkan(); return;
     }
     const geserBtn = t.closest('[data-rt-geser-tgl]');
     if (geserBtn) {
       const baru = geserTanggalISO(tanggalAktif, Number(geserBtn.dataset.rtGeserTgl));
-      if (baru <= tanggalHariIniISO()) {
-        tanggalAktif = baru;
-        siapkanDrafDariTanggal(muatRitme());
-        segarkan();
-      }
+      if (baru <= tanggalHariIniISO()) { tanggalAktif = baru; siapkanDrafDariSlot(muatRitme()); segarkan(); }
       return;
     }
     const pilihTgl = t.closest('[data-rt-pilih-tgl]');
-    if (pilihTgl) {
-      tanggalAktif = pilihTgl.dataset.rtPilihTgl;
-      siapkanDrafDariTanggal(muatRitme());
-      segarkan();
-      return;
-    }
+    if (pilihTgl) { tanggalAktif = pilihTgl.dataset.rtPilihTgl; siapkanDrafDariSlot(muatRitme()); segarkan(); return; }
     if (t.closest('[data-rt-rest-toggle]')) {
-      const aktif = toggleHariIstirahat(tanggalAktif);
-      segarkan();
-      toast(aktif ? tr('Hari istirahat aktif — streak tetap aman.') : tr('Hari istirahat dinonaktifkan.'));
+      const aktif = toggleHariIstirahat(tanggalAktif); segarkan();
+      toastDenganUndo(aktif ? tr('Hari istirahat aktif — streak tetap aman.') : tr('Hari istirahat dinonaktifkan.'));
       return;
     }
+    if (t.closest('[data-rt-toggle-arsip]')) { tampilkanArsip = !tampilkanArsip; segarkan(); return; }
+    const progBtn = t.closest('[data-rt-prog]');
+    if (progBtn) { ubahProgresHabit(progBtn.dataset.rtProg, Number(progBtn.dataset.rtDelta), tanggalAktif); segarkan(); return; }
     const toggleH = t.closest('[data-rt-toggle-h]');
     if (toggleH) { toggleHabitTanggal(toggleH.dataset.rtToggleH, tanggalAktif); segarkan(); return; }
-
-    if (t.closest('[data-rt-buka-habit]')) {
-      modalHabit = { nama: '', targetMingguan: 5, warna: WARNA_HABIT[0] };
-      segarkan();
+    const arsipBtn = t.closest('[data-rt-arsip-h]');
+    if (arsipBtn) {
+      const h = muatRitme().habits.find(x => x.id === arsipBtn.dataset.rtArsipH);
+      if (h) { arsipHabit(h.id, !h.arsip); segarkan(); toastDenganUndo(h.arsip ? tr('Kebiasaan dipulihkan.') : tr('Kebiasaan diarsipkan.')); }
       return;
+    }
+    if (t.closest('[data-rt-buka-habit]')) {
+      modalHabit = { nama: '', slot: 'pagi', tipe: 'cek', targetUkur: 8, satuan: 'gelas', targetMingguan: 5, hariAktif: [], warna: WARNA_HABIT[0] };
+      segarkan(); return;
     }
     const editH = t.closest('[data-rt-edit-h]');
     if (editH) {
       const h = muatRitme().habits.find(x => x.id === editH.dataset.rtEditH);
-      if (h) { modalHabit = { ...h }; segarkan(); }
+      if (h) { modalHabit = { ...h, hariAktif: [...(h.hariAktif || [])] }; segarkan(); }
       return;
     }
     const delH = t.closest('[data-rt-del-h]');
-    if (delH) { hapusHabit(delH.dataset.rtDelH); segarkan(); toast(tr('Kebiasaan dihapus.')); return; }
-
+    if (delH) { hapusHabit(delH.dataset.rtDelH); segarkan(); toastDenganUndo(tr('Kebiasaan dihapus.')); return; }
+    const hariPick = t.closest('[data-rt-hari-pick]');
+    if (hariPick && modalHabit) {
+      const form = hariPick.closest('form');
+      if (form) { modalHabit.nama = form.nama.value; modalHabit.slot = form.slot.value; modalHabit.targetMingguan = Number(form.targetMingguan.value); }
+      const n = Number(hariPick.dataset.rtHariPick);
+      const arr = modalHabit.hariAktif || [];
+      const i = arr.indexOf(n);
+      if (i >= 0) arr.splice(i, 1); else arr.push(n);
+      modalHabit.hariAktif = arr.sort((a, b) => a - b);
+      segarkan(); return;
+    }
     const warnaBtn = t.closest('[data-rt-warna]');
     if (warnaBtn && modalHabit) {
       const form = warnaBtn.closest('form');
-      if (form) { modalHabit.nama = form.nama.value; modalHabit.targetMingguan = Number(form.targetMingguan.value); }
-      modalHabit.warna = warnaBtn.dataset.rtWarna;
-      segarkan();
-      return;
+      if (form) { modalHabit.nama = form.nama.value; modalHabit.slot = form.slot.value; modalHabit.targetMingguan = Number(form.targetMingguan.value); }
+      modalHabit.warna = warnaBtn.dataset.rtWarna; segarkan(); return;
     }
+    const hmBtn = t.closest('[data-rt-heat-mgg]');
+    if (hmBtn) { heatMinggu = Number(hmBtn.dataset.rtHeatMgg) === 52 ? 52 : 26; segarkan(); return; }
+    const rentBtn = t.closest('[data-rt-rentang]');
+    if (rentBtn) { rentangKurva = Number(rentBtn.dataset.rtRentang); segarkan(); return; }
+    const yipBtn = t.closest('[data-rt-yip-geser]');
+    if (yipBtn) { yipTahun += Number(yipBtn.dataset.rtYipGeser); segarkan(); return; }
+
+    if (t.closest('[data-rt-undo]')) { if (urungkanAksiRitme()) { segarkan(); toast(tr('Aksi diurungkan.')); } return; }
+    if (t.closest('[data-rt-redo]')) { if (ulangiAksiRitme()) { segarkan(); toast(tr('Aksi diulangi.')); } return; }
+    if (t.closest('[data-rt-kunci-sekarang]')) { kunciUlangRitme(); pesanErrorKunci = ''; segarkan(); toast(tr('Ritme dikunci.')); return; }
+    if (t.closest('[data-rt-buka-kunci-baru]')) { pesanErrorKunci = ''; modalKunci = 'kunci-baru'; segarkan(); return; }
+    if (t.closest('[data-rt-buka-ganti-kunci]')) { pesanErrorKunci = ''; modalKunci = 'ganti-kunci'; segarkan(); return; }
+    if (t.closest('[data-rt-buka-nonaktif]')) { pesanErrorKunci = ''; modalKunci = 'nonaktif'; segarkan(); return; }
+    if (t.closest('[data-rt-buka-ekspor-enc]')) { pesanErrorKunci = ''; modalKunci = 'ekspor-enc'; segarkan(); return; }
+    if (t.closest('[data-rt-impor-json-btn]')) { document.getElementById('rt-file-json')?.click(); return; }
     if (t.closest('[data-rt-ekspor-csv]')) {
       await simpanBerkasPerangkat(`hara-ritme-${tanggalHariIniISO()}.csv`, eksporRitmeCsv(muatRitme()), 'text/csv;charset=utf-8');
-      toast(tr('CSV Ritme diekspor.'));
-      return;
+      toast(tr('CSV Ritme diekspor.')); return;
     }
     if (t.closest('[data-rt-ekspor-json]')) {
       await simpanBerkasPerangkat(`hara-ritme-${tanggalHariIniISO()}.json`, JSON.stringify(muatRitme(), null, 2), 'application/json');
@@ -387,33 +611,64 @@ export function pasangEventRitme() {
     }
   });
 
-  document.addEventListener('submit', e => {
+  document.addEventListener('submit', async e => {
     const form = e.target;
     if (!form?.matches?.('[data-rt-form]')) return;
     e.preventDefault();
-    if (form.dataset.rtForm === 'checkin') {
-      if (!drafMood) { toast(tr('Pilih salah satu mood terlebih dulu.')); return; }
-      simpanCheckInMood({
-        tanggal: tanggalAktif,
-        mood: drafMood,
-        energi: drafEnergi || 3,
-        catatan: form.catatan?.value || drafCatatan,
-        tags: [...drafTags],
-      });
-      segarkan();
-      toast(tr('Check-in tersimpan — terima kasih sudah menyapa diri sendiri.'));
+    const j = form.dataset.rtForm;
+
+    if (j === 'buka-kunci') {
+      try { pesanErrorKunci = ''; await bukaKunciRitme(form.frasa.value); segarkan(); }
+      catch { pesanErrorKunci = tr('Frasa sandi salah atau data rusak.'); segarkan(); }
       return;
     }
-    if (form.dataset.rtForm === 'habit') {
+    if (['kunci-baru', 'ganti-kunci', 'ekspor-enc'].includes(j)) {
+      if (form.frasa.value !== form.konfirmasi.value) { pesanErrorKunci = tr('Konfirmasi frasa sandi tidak cocok.'); segarkan(); return; }
+      try {
+        pesanErrorKunci = '';
+        if (j === 'kunci-baru') { await aktifkanKunciRitme(form.frasa.value); modalKunci = null; segarkan(); toast(tr('Ritme sekarang terenkripsi AES-GCM 256-bit.')); }
+        else if (j === 'ganti-kunci') { await gantiFrasaKunciRitme(form.frasaLama.value, form.frasa.value); modalKunci = null; segarkan(); toast(tr('Frasa sandi Ritme diperbarui.')); }
+        else {
+          const pkg = await eksporCadanganRitmeTerenkripsi(form.frasa.value);
+          await simpanBerkasPerangkat(`hara-ritme-${tanggalHariIniISO()}.hara.json`, pkg, 'application/json');
+          modalKunci = null; segarkan(); toast(tr('Cadangan JSON terenkripsi diekspor.'));
+        }
+      } catch (err) { pesanErrorKunci = err?.message || tr('Operasi keamanan gagal.'); segarkan(); }
+      return;
+    }
+    if (j === 'nonaktif') {
+      try { pesanErrorKunci = ''; await nonaktifkanKunciRitme(form.frasa.value); modalKunci = null; segarkan(); toast(tr('Kunci sandi Ritme dinonaktifkan.')); }
+      catch { pesanErrorKunci = tr('Frasa sandi salah.'); segarkan(); }
+      return;
+    }
+    if (j === 'impor-enc') {
+      try { pesanErrorKunci = ''; await pulihkanCadanganRitme(pendingImporTeks, form.frasa.value); pendingImporTeks = ''; modalKunci = null; segarkan(); toast(tr('Cadangan terenkripsi berhasil dipulihkan.')); }
+      catch { pesanErrorKunci = tr('Frasa sandi salah atau data rusak.'); segarkan(); }
+      return;
+    }
+    if (j === 'checkin') {
+      if (!drafMood) { toast(tr('Pilih salah satu mood terlebih dulu.')); return; }
+      simpanCheckInMood({
+        tanggal: tanggalAktif, slot: slotCheckIn, mood: drafMood,
+        energi: drafEnergi || 3, catatan: form.catatan?.value || drafCatatan, tags: [...drafTags],
+      });
+      segarkan(); toastDenganUndo(tr('Check-in tersimpan — terima kasih sudah menyapa diri sendiri.'));
+      return;
+    }
+    if (j === 'habit') {
       const payload = {
         nama: form.nama.value,
+        slot: form.slot.value,
+        tipe: form.tipe.value,
+        targetUkur: Number(form.targetUkur?.value) || 1,
+        satuan: form.satuan?.value || '',
         targetMingguan: Number(form.targetMingguan.value) || 5,
+        hariAktif: modalHabit?.hariAktif || [],
         warna: modalHabit?.warna || WARNA_HABIT[0],
       };
       if (modalHabit?.id) ubahHabit(modalHabit.id, payload);
       else tambahHabit(payload);
-      modalHabit = null; segarkan();
-      toast(tr('Kebiasaan disimpan.'));
+      modalHabit = null; segarkan(); toastDenganUndo(tr('Kebiasaan disimpan.'));
     }
   });
 }
