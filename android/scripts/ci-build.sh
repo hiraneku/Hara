@@ -89,14 +89,33 @@ if [ -n "${HARA_KS_PATH:-}" ]; then
 else
   TASK=assembleDebug; APK=app/build/outputs/apk/debug/app-debug.apk
 fi
-./gradlew --no-daemon --stacktrace "$TASK" 2>&1 | tee -a "$LOG"
-RC=${PIPESTATUS[0]}
-if [ "$RC" -ne 0 ] && grep -qE "Could not get resource|Could not find|Could not resolve|Connection reset|Read timed out|UnknownHostException" "$LOG"; then
-  echo "Terdeteksi gangguan jaringan Maven sementara — mencoba ulang Gradle 1×..." | tee -a "$LOG"
-  sleep 8
-  ./gradlew --no-daemon --refresh-dependencies --stacktrace "$TASK" 2>&1 | tee -a "$LOG"
+GRADLE_FLAGS=(
+  --no-daemon
+  --stacktrace
+  -Dorg.gradle.internal.http.connectionTimeout=60000
+  -Dorg.gradle.internal.http.socketTimeout=60000
+)
+GRADLE_LOG="$OUT/gradle-attempt.txt"
+BACKOFFS=(15 30 45)
+RC=1
+for ATTEMPT in 1 2 3 4; do
+  : > "$GRADLE_LOG"
+  EXTRA=()
+  if [ "$ATTEMPT" -eq 4 ]; then
+    EXTRA+=(--refresh-dependencies)
+  fi
+  ./gradlew "${GRADLE_FLAGS[@]}" "${EXTRA[@]}" "$TASK" 2>&1 | tee "$GRADLE_LOG" | tee -a "$LOG"
   RC=${PIPESTATUS[0]}
-fi
+  [ "$RC" -eq 0 ] && break
+  if [ "$ATTEMPT" -le 3 ] && grep -qE "Could not get resource|Could not find|Could not resolve|Connection reset|Read timed out|UnknownHostException|Received status code 50|EOF" "$GRADLE_LOG"; then
+    WAIT_S="${BACKOFFS[$((ATTEMPT - 1))]}"
+    echo "Terdeteksi gangguan jaringan Maven sementara (percobaan ${ATTEMPT}/4) — mencoba ulang Gradle dalam ${WAIT_S}s..." | tee -a "$LOG"
+    sleep "$WAIT_S"
+  else
+    break
+  fi
+done
+rm -f "$GRADLE_LOG"
 if [ "$RC" -ne 0 ]; then
   echo "Gradle gagal (exit $RC). Lihat build-log.txt di artifact." | tee -a "$LOG"
   # Kirim inti error sebagai anotasi supaya bisa dibaca lewat API GitHub.
