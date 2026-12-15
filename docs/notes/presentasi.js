@@ -3,12 +3,12 @@
    Mendukung navigasi keyboard (←/→/Space/Esc), swipe sentuh, Laser Pointer sentuh/mouse,
    & Catatan Pembicara (Speaker Notes dari blok quote/callout). */
 
-import { state } from '../core/store.js?v=20261215003845';
-import { esc } from '../core/dom.js?v=20261215003845';
-import { toast } from '../core/toast.js?v=20261215003845';
-import { t as tr } from '../core/i18n.js?v=20261215003845';
-import { terlihat } from './kunci.js?v=20261215003845';
-import { blockToHtml } from './note-model.js?v=20261215003845';
+import { state } from '../core/store.js?v=20261215004203';
+import { esc } from '../core/dom.js?v=20261215004203';
+import { toast } from '../core/toast.js?v=20261215004203';
+import { t as tr } from '../core/i18n.js?v=20261215004203';
+import { terlihat } from './kunci.js?v=20261215004203';
+import { blockToHtml } from './note-model.js?v=20261215004203';
 
 const stripHtml = s => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 

@@ -8,13 +8,13 @@
 
 import {
   karakterAktif, normalisasiKarakter, estimasiTokenTeks,
-} from './karakter.js?v=20261215003845';
-import { rakitKonteksOptimal, batasKonteksAktif } from './konteks.js?v=20261215003845';
-import { daftarLorebook, picuLorebook } from './latihan.js?v=20261215003845';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215003845';
-import { ambilPrefAsisten } from './simpan.js?v=20261215003845';
-import { prosesPesanInstan } from './otak-instan.js?v=20261215003845';
-import { hitungJumlahSprite } from './ekspresi.js?v=20261215003845';
+} from './karakter.js?v=20261215004203';
+import { rakitKonteksOptimal, batasKonteksAktif } from './konteks.js?v=20261215004203';
+import { daftarLorebook, picuLorebook } from './latihan.js?v=20261215004203';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215004203';
+import { ambilPrefAsisten } from './simpan.js?v=20261215004203';
+import { prosesPesanInstan } from './otak-instan.js?v=20261215004203';
+import { hitungJumlahSprite } from './ekspresi.js?v=20261215004203';
 
 /* Susun pratinjau payload prompt aktual persis seperti jalur inferensi LLM lokal. */
 export function inspeksiPromptPenuh(karakter = null, {

@@ -4,47 +4,54 @@
    - Siap dipakai oleh Otak Instan 0 MB (Fase 1) maupun JSON Tool Calling `Qwen3.5 2B` (Fase 4).
    - Aksi destruktif (`destruktif: true`) WAJIB melewati konfirmasi 1-ketuk sebelum dijalankan. */
 
-import { state, save } from '../core/store.js?v=20261215003845';
-import { go } from '../core/router.js?v=20261215003845';
-import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261215003845';
-import { modeSekarang, toggle as toggleTema, terapkan as terapkanTema } from '../core/theme.js?v=20261215003845';
-import { esc } from '../core/dom.js?v=20261215003845';
-import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215003845';
-import { openNote, findNote, hapusNoteDariList } from '../notes/model.js?v=20261215003845';
+import { state, save } from '../core/store.js?v=20261215004203';
+import { go } from '../core/router.js?v=20261215004203';
+import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261215004203';
+import { modeSekarang, toggle as toggleTema, terapkan as terapkanTema } from '../core/theme.js?v=20261215004203';
+import { esc } from '../core/dom.js?v=20261215004203';
+import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215004203';
+import { openNote, findNote, hapusNoteDariList } from '../notes/model.js?v=20261215004203';
 import {
   normalisasiAcara, timestampDariDinding,
-} from '../notes/kalender-acara-murni.js?v=20261215003845';
-import { jadwalkan as jadwalkanPengingatKalender } from '../notes/kalender-pengingat.js?v=20261215003845';
-import * as M from '../musik/mesin.js?v=20261215003845';
-import * as S from '../musik/simpan.js?v=20261215003845';
-import * as A from '../musik/aksi.js?v=20261215003845';
-import * as T from '../musik/tidur.js?v=20261215003845';
-import * as EQ from '../musik/eq.js?v=20261215003845';
-import * as EFEK_MOD from '../musik/efek.js?v=20261215003845';
-import * as DAFTAR from '../musik/daftar.js?v=20261215003845';
+} from '../notes/kalender-acara-murni.js?v=20261215004203';
+import { jadwalkan as jadwalkanPengingatKalender } from '../notes/kalender-pengingat.js?v=20261215004203';
+import * as M from '../musik/mesin.js?v=20261215004203';
+import * as S from '../musik/simpan.js?v=20261215004203';
+import * as A from '../musik/aksi.js?v=20261215004203';
+import * as T from '../musik/tidur.js?v=20261215004203';
+import * as EQ from '../musik/eq.js?v=20261215004203';
+import * as EFEK_MOD from '../musik/efek.js?v=20261215004203';
+import * as DAFTAR from '../musik/daftar.js?v=20261215004203';
 import {
   PRESET_EQ, NAMA_PRESET_EQ, klampTempo, klampPitch, klampEq, formatWaktu,
-} from '../musik/logika.js?v=20261215003845';
-import { parseLrc, barisLirikPolos } from '../musik/lirik.js?v=20261215003845';
-import { catatMomenLagu } from '../musik/momen-catatan.js?v=20261215003845';
+} from '../musik/logika.js?v=20261215004203';
+import { parseLrc, barisLirikPolos } from '../musik/lirik.js?v=20261215004203';
+import { catatMomenLagu } from '../musik/momen-catatan.js?v=20261215004203';
 import {
   cariVaultLokal, catatanTerlihat, ringkasTeksCatatan, agendaPadaTanggal,
   daftarTugasTerbuka, kumpulkanLivingContext, isoDariDate, zonaLokal, teksCatatan,
-} from './rag-lokal.js?v=20261215003845';
-import { cariWebPublik, bacaHalamanWeb } from './cari-web.js?v=20261215003845';
+} from './rag-lokal.js?v=20261215004203';
+import { cariWebPublik, bacaHalamanWeb } from './cari-web.js?v=20261215004203';
 import {
   markdownKeBlokCatatan, BLOK_TERLINDUNGI, klonBlokCatatan, ringkasStrukturBlokCatatan,
-} from './simpan-catatan.js?v=20261215003845';
-import { hitungWrappedMini } from '../musik/wrapped.js?v=20261215003845';
-import { terapkanTemaKurasi, ubahTemaBeranda } from '../home/beranda-tema.js?v=20261215003845';
-import { bukaAmbience, ambienceKeadaan } from '../notes/ambience.js?v=20261215003845';
+} from './simpan-catatan.js?v=20261215004203';
+import { hitungWrappedMini } from '../musik/wrapped.js?v=20261215004203';
+import {
+  terapkanTemaKurasi, ubahTemaBeranda, ambilTemaBeranda, simpanTemaBeranda,
+} from '../home/beranda-tema.js?v=20261215004203';
+import { bukaStandBy, bukaRuangFokus } from '../home/beranda-standby.js?v=20261215004203';
+import {
+  ambilDaftarHabit, tambahHabitBaru, toggleHabitHariIni, hapusHabitById,
+  ambilCoretan, simpanCoretan, hitungStreakHabit,
+} from '../home/beranda-widget-ekstra.js?v=20261215004203';
+import { bukaAmbience, ambienceKeadaan } from '../notes/ambience.js?v=20261215004203';
 import {
   bersihkanCacheAman, bukaModalVaultTerpadu, formatUkuranByte,
-} from '../core/vault-terpadu.js?v=20261215003845';
-import { tambahFaktaUser, daftarProfilUser } from './memori.js?v=20261215003845';
-import { cariPetaFiturHara } from './peta-hara.js?v=20261215003845';
-import { buatProyekBaru, kunciCel } from '../pixel/mesin.js?v=20261215003845';
-import { simpanProyek as simpanProyekPiksel } from '../pixel/simpan.js?v=20261215003845';
+} from '../core/vault-terpadu.js?v=20261215004203';
+import { tambahFaktaUser, daftarProfilUser } from './memori.js?v=20261215004203';
+import { cariPetaFiturHara } from './peta-hara.js?v=20261215004203';
+import { buatProyekBaru, kunciCel } from '../pixel/mesin.js?v=20261215004203';
+import { simpanProyek as simpanProyekPiksel } from '../pixel/simpan.js?v=20261215004203';
 
 /* Stack Undo 1-Ketuk untuk aksi mutasi Agen AI (maks 12 entri/batch terakhir). */
 const STACK_UNDO_AGEN = [];
@@ -2293,6 +2300,379 @@ daftar({
 });
 
 daftar({
+  id: 'kalender_time_block',
+  nama: 'Auto Time-Blocking Harian',
+  kategori: 'kalender',
+  deskripsi: 'Menyusun blok waktu kerja otomatis pada slot kosong kalender berdasarkan Top 3 Fokus hari ini dan tugas terbuka. Dilengkapi Undo 1-ketuk.',
+  destruktif: false,
+  params: { tanggal: 'string?', jamMulai: 'number?', jamSelesai: 'number?', durasiMenit: 'number?', maksBlok: 'number?' },
+  async jalankan({ tanggal = '', jamMulai = 9, jamSelesai = 20, durasiMenit = 60, maksBlok = 3 } = {}) {
+    const iso = /^\d{4}-\d{2}-\d{2}$/.test(String(tanggal || '').trim())
+      ? String(tanggal).trim()
+      : isoDariDate(new Date());
+    const jMulai = Math.max(6, Math.min(22, Number(jamMulai) || 9));
+    const jSelesai = Math.max(jMulai + 1, Math.min(23, Number(jamSelesai) || 20));
+    const durasi = Math.max(25, Math.min(180, Number(durasiMenit) || 60));
+    const maks = Math.max(1, Math.min(5, Number(maksBlok) || 3));
+
+    /* Kumpulkan kandidat prioritas: Top 3 Fokus belum selesai + tugas terbuka */
+    const lc = kumpulkanLivingContext(new Date(), { izinKonteksHidup: true });
+    const kandidat = [];
+    for (const f of (lc.top3Fokus || [])) {
+      if (!f.selesai && f.teks) kandidat.push(f.teks);
+    }
+    for (const tg of (lc.tugasAktif || [])) {
+      if (kandidat.length >= maks) break;
+      const t = String(tg.teks || '').trim();
+      if (t && !kandidat.includes(t)) kandidat.push(t);
+    }
+    if (!kandidat.length) {
+      return { ok: false, teks: tr('Belum ada prioritas Top 3 Fokus atau tugas terbuka untuk dijadwalkan.') };
+    }
+
+    const zona = zonaLokal();
+    const sibuk = (state.acaraKalender || [])
+      .filter(a => a && a.mulai && a.selesai && isoDariDate(new Date(a.mulai)) === iso)
+      .map(a => ({ mulai: a.mulai, selesai: a.selesai }))
+      .sort((a, b) => a.mulai - b.mulai);
+
+    const pad2 = n => String(n).padStart(2, '0');
+    let kursor = timestampDariDinding(iso, `${pad2(jMulai)}:00`, zona);
+    const batasAkhir = timestampDariDinding(iso, `${pad2(jSelesai)}:00`, zona);
+    if (kursor == null || batasAkhir == null) {
+      return { ok: false, teks: tr('Tidak ada slot kosong {durasi} menit antara jam {a}:00–{b}:00 pada {iso}.', { durasi, a: jMulai, b: jSelesai, iso }) };
+    }
+    const durMs = durasi * 60000;
+    const jedaMs = 15 * 60000;
+
+    if (!Array.isArray(state.acaraKalender)) state.acaraKalender = [];
+    const dibuat = [];
+    for (const judulTugas of kandidat.slice(0, maks)) {
+      let ditempatkan = false;
+      while (kursor + durMs <= batasAkhir) {
+        const sMulai = kursor;
+        const sSelesai = kursor + durMs;
+        const bentrok = sibuk.find(s => sMulai < s.selesai && sSelesai > s.mulai);
+        if (!bentrok) {
+          const acara = normalisasiAcara({
+            id: `ac_tb_${Date.now().toString(36)}_${dibuat.length}`,
+            judul: `[Fokus] ${judulTugas.slice(0, 72)}`,
+            mulai: sMulai,
+            selesai: sSelesai,
+            zona,
+            catatan: tr('Dijadwalkan otomatis oleh AI Hara Time-Blocking.'),
+          });
+          state.acaraKalender.push(acara);
+          sibuk.push({ mulai: sMulai, selesai: sSelesai });
+          dibuat.push(acara);
+          kursor = sSelesai + jedaMs;
+          ditempatkan = true;
+          break;
+        }
+        kursor = bentrok.selesai + jedaMs;
+      }
+      if (!ditempatkan) break;
+    }
+
+    if (!dibuat.length) {
+      return { ok: false, teks: tr('Tidak ada slot kosong {durasi} menit antara jam {a}:00–{b}:00 pada {iso}.', { durasi, a: jMulai, b: jSelesai, iso }) };
+    }
+    save();
+    try { jadwalkanPengingatKalender(); } catch { /* abaikan */ }
+
+    const idsDibuat = new Set(dibuat.map(a => a.id));
+    catatUndoAgen(tr('Auto Time-Blocking ({n} blok)', { n: dibuat.length }), () => {
+      state.acaraKalender = (state.acaraKalender || []).filter(a => !idsDibuat.has(a.id));
+      save();
+      return true;
+    });
+
+    const fmtJam = ts => {
+      const dt = new Date(ts);
+      return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+    };
+    const baris = dibuat.map(a => `• ${fmtJam(a.mulai)}–${fmtJam(a.selesai)} — ${a.judul}`).join('\n');
+    return {
+      ok: true,
+      teks: `${tr('{n} blok waktu kerja dijadwalkan untuk {iso}:', { n: dibuat.length, iso })}\n${baris}`,
+      aksi: [{ jenis: 'buka-layar', target: 'kalender', label: tr('Lihat Kalender') }],
+    };
+  },
+});
+
+daftar({
+  id: 'fokus_ritual_deep_work',
+  nama: 'Ritual Deep Work 1-Perintah',
+  kategori: 'fokus',
+  deskripsi: 'Menjalankan ritual Deep Work lengkap dalam 1 perintah: setel target fokus hari ini, siapkan Pomodoro, aktifkan suara Ambience, opsional mode musik Lo-Fi & buka Ruang Fokus StandBy.',
+  destruktif: false,
+  params: { topik: 'string?', menit: 'number?', ambience: 'boolean?', musikLofi: 'boolean?', bukaStandby: 'boolean?' },
+  async jalankan({ topik = '', menit = 45, ambience = true, musikLofi = false, bukaStandby = false } = {}) {
+    const m = Math.max(10, Math.min(120, Number(menit) || 45));
+    const langkah = [];
+    const snapBento = localStorage.getItem('hara.beranda.bento.fokus.v1');
+    const snapFokusHarian = localStorage.getItem('hara.beranda.top3.v1');
+
+    if (topik && String(topik).trim()) {
+      try {
+        const iso = isoDariDate(new Date());
+        const kunci = 'hara.beranda.top3.v1';
+        const data = JSON.parse(localStorage.getItem(kunci) || '{}') || {};
+        if (!data.hari || typeof data.hari !== 'object') data.hari = {};
+        const entri = data.hari[iso] || { item: [] };
+        const items = Array.isArray(entri.item) ? [...entri.item] : [];
+        while (items.length < 3) items.push({ teks: '', selesai: false });
+        const slotKosong = items.findIndex(x => !x?.teks);
+        const idx = slotKosong >= 0 ? slotKosong : 0;
+        items[idx] = { teks: String(topik).trim().slice(0, 90), selesai: false };
+        data.hari[iso] = { ...entri, item: items.slice(0, 3) };
+        localStorage.setItem(kunci, JSON.stringify(data));
+        langkah.push(tr('Target fokus #{n}: "{topik}"', { n: idx + 1, topik: items[idx].teks }));
+      } catch { /* abaikan */ }
+    }
+
+    try {
+      const kunci = 'hara.beranda.bento.fokus.v1';
+      const prev = JSON.parse(localStorage.getItem(kunci) || '{}') || {};
+      prev.menitFokus = m;
+      localStorage.setItem(kunci, JSON.stringify(prev));
+      langkah.push(tr('Pomodoro {m} menit siap', { m }));
+    } catch { /* abaikan */ }
+
+    if (ambience) {
+      try { bukaAmbience(); } catch { /* abaikan di non-DOM */ }
+      langkah.push(tr('Panel Ambience disiapkan'));
+    }
+    if (musikLofi) {
+      EFEK_MOD.aturBypassEfek(false);
+      EFEK_MOD.terapkanPresetEfek('lofi');
+      M.setTempo(0.94);
+      langkah.push(tr('Efek audio Lo-Fi Hangat aktif'));
+    }
+    if (bukaStandby) {
+      try { bukaRuangFokus(0, { autoMulai: true }); } catch { /* abaikan di non-DOM */ }
+      langkah.push(tr('Ruang Fokus StandBy dibuka'));
+    }
+
+    catatUndoAgen(tr('Ritual Deep Work ({m}m)', { m }), () => {
+      if (snapBento === null) localStorage.removeItem('hara.beranda.bento.fokus.v1');
+      else localStorage.setItem('hara.beranda.bento.fokus.v1', snapBento);
+      if (snapFokusHarian === null) localStorage.removeItem('hara.beranda.top3.v1');
+      else localStorage.setItem('hara.beranda.top3.v1', snapFokusHarian);
+      return true;
+    });
+
+    return {
+      ok: true,
+      teks: `${tr('Ritual Deep Work aktif:')}\n${langkah.map(l => `• ${l}`).join('\n')}`,
+      aksi: [{ jenis: 'buka-layar', target: 'home', label: tr('Buka Beranda Fokus') }],
+    };
+  },
+});
+
+daftar({
+  id: 'beranda_habit_atur',
+  nama: 'Kelola Habit Tracker Beranda',
+  kategori: 'beranda',
+  deskripsi: 'Melihat daftar kebiasaan & streak (aksi="daftar"), menambah habit baru ("tambah"), mencentang/toggle habit hari ini ("toggle"), atau menghapus habit ("hapus"). Otomatis menampilkan widget Habit di Beranda.',
+  destruktif: false,
+  params: { aksi: 'daftar|tambah|toggle|hapus', nama: 'string?' },
+  async jalankan({ aksi = 'daftar', nama = '' } = {}) {
+    const mode = String(aksi || 'daftar').toLowerCase().trim();
+    const snapHabit = localStorage.getItem('hara.beranda.habit.v1');
+    const simpanUndo = (ket) => {
+      catatUndoAgen(ket, () => {
+        if (snapHabit === null) localStorage.removeItem('hara.beranda.habit.v1');
+        else localStorage.setItem('hara.beranda.habit.v1', snapHabit);
+        return true;
+      });
+    };
+
+    if (mode === 'daftar') {
+      const daftar = ambilDaftarHabit();
+      if (!daftar.length) return { ok: true, teks: tr('Belum ada kebiasaan di Habit Tracker Beranda.') };
+      const baris = daftar.map((h, i) => `${i + 1}. ${h.nama} (streak ${hitungStreakHabit(h.riwayat)} hari)`).join('\n');
+      return { ok: true, teks: `${tr('Daftar Habit Tracker:')}\n${baris}` };
+    }
+    const label = String(nama || '').trim();
+    if (!label) return { ok: false, teks: tr('Sebutkan nama kebiasaan yang ingin diatur.') };
+
+    if (mode === 'tambah') {
+      const h = tambahHabitBaru(label);
+      if (!h) return { ok: false, teks: tr('Daftar Habit sudah penuh (maks 6) atau nama tidak valid.') };
+      ubahTemaBeranda(t => { if (t.widget?.tampil) t.widget.tampil.habit = true; });
+      simpanUndo(tr('Tambah habit "{nama}"', { nama: h.nama }));
+      return {
+        ok: true,
+        teks: tr('Habit "{nama}" ditambahkan ke Beranda.', { nama: h.nama }),
+        aksi: [{ jenis: 'buka-layar', target: 'home', label: tr('Lihat Beranda') }],
+      };
+    }
+
+    const daftar = ambilDaftarHabit();
+    const low = label.toLowerCase();
+    const cocok = daftar.find(h => h.nama.toLowerCase() === low)
+      || daftar.find(h => h.nama.toLowerCase().includes(low));
+    if (!cocok) return { ok: false, teks: tr('Habit "{nama}" tidak ditemukan.', { nama: label }) };
+
+    if (mode === 'toggle' || mode === 'centang') {
+      toggleHabitHariIni(cocok.id);
+      simpanUndo(tr('Toggle habit "{nama}"', { nama: cocok.nama }));
+      const terbaru = ambilDaftarHabit().find(h => h.id === cocok.id);
+      return {
+        ok: true,
+        teks: tr('Habit "{nama}" diperbarui (streak saat ini: {s} hari).', {
+          nama: cocok.nama, s: hitungStreakHabit(terbaru?.riwayat || []),
+        }),
+        aksi: [{ jenis: 'buka-layar', target: 'home', label: tr('Lihat Beranda') }],
+      };
+    }
+
+    if (mode === 'hapus') {
+      hapusHabitById(cocok.id);
+      simpanUndo(tr('Hapus habit "{nama}"', { nama: cocok.nama }));
+      return {
+        ok: true,
+        teks: tr('Habit "{nama}" dihapus dari Beranda.', { nama: cocok.nama }),
+      };
+    }
+    return { ok: false, teks: tr('Aksi "{aksi}" tidak dikenal.', { aksi: mode }) };
+  },
+});
+
+daftar({
+  id: 'beranda_coretan_atur',
+  nama: 'Coretan Cepat Beranda',
+  kategori: 'beranda',
+  deskripsi: 'Membaca (aksi="baca"), menambahkan ("tambah"), mengganti ("ganti"), atau mengosongkan ("hapus") papan Coretan Cepat di Beranda.',
+  destruktif: false,
+  params: { aksi: 'baca|tambah|ganti|hapus', isi: 'string?' },
+  async jalankan({ aksi = 'baca', isi = '' } = {}) {
+    const mode = String(aksi || 'baca').toLowerCase().trim();
+    const lama = ambilCoretan();
+    if (mode === 'baca') {
+      return {
+        ok: true,
+        teks: lama ? `${tr('Coretan Cepat Beranda:')}\n${lama}` : tr('Coretan Cepat Beranda masih kosong.'),
+      };
+    }
+    const teks = String(isi || '').trim();
+    if (mode === 'hapus') {
+      simpanCoretan('');
+      catatUndoAgen(tr('Kosongkan Coretan Cepat'), () => { simpanCoretan(lama); return true; });
+      return { ok: true, teks: tr('Coretan Cepat Beranda dikosongkan.') };
+    }
+    if (!teks) return { ok: false, teks: tr('Berikan teks untuk ditulis di Coretan Cepat.') };
+    const baru = mode === 'ganti' ? teks : (lama ? `${lama}\n${teks}` : teks);
+    simpanCoretan(baru);
+    ubahTemaBeranda(t => { if (t.widget?.tampil) t.widget.tampil.coretan = true; });
+    catatUndoAgen(tr('Ubah Coretan Cepat'), () => { simpanCoretan(lama); return true; });
+    return {
+      ok: true,
+      teks: tr('Coretan Cepat Beranda diperbarui.'),
+      aksi: [{ jenis: 'buka-layar', target: 'home', label: tr('Lihat Beranda') }],
+    };
+  },
+});
+
+daftar({
+  id: 'beranda_desain_atur',
+  nama: 'Beranda Designer Pro & StandBy',
+  kategori: 'beranda',
+  deskripsi: 'Mengatur tampilan lengkap Beranda Hara: tema kurasi, auto tema waktu, gaya jam (mati/tipis/mono/analog/flip), font hero (sans/serif/mono/santai), partikel atmosfer (mati/auto/kunang/hujan/sakura/bintang), quote kustom, gaya kartu (kaca/bening/garis), Liquid Glass Rim, warna aksen hex, visibilitas widget, atau membuka Mode StandBy.',
+  destruktif: false,
+  params: {
+    temaKurasi: 'string?',
+    autoTemaWaktu: 'boolean?',
+    jam: 'mati|tipis|mono|analog|flip?',
+    font: 'sans|serif|mono|santai?',
+    partikel: 'mati|auto|kunang|hujan|sakura|bintang?',
+    quote: 'string?',
+    gayaKartu: 'kaca|bening|garis?',
+    opasitasKartu: 'number?',
+    rim: 'boolean?',
+    warnaAksen: 'string?',
+    widgetId: 'string?',
+    widgetTampil: 'boolean?',
+    bukaStandby: 'boolean?',
+  },
+  async jalankan({
+    temaKurasi = '', autoTemaWaktu = null, jam = '', font = '', partikel = '',
+    quote = null, gayaKartu = '', opasitasKartu = null, rim = null,
+    warnaAksen = '', widgetId = '', widgetTampil = null, bukaStandby = false,
+  } = {}) {
+    const snap = JSON.parse(JSON.stringify(ambilTemaBeranda()));
+    const perubahan = [];
+
+    if (temaKurasi && String(temaKurasi).trim()) {
+      terapkanTemaKurasi(String(temaKurasi).toLowerCase().trim());
+      perubahan.push(tr('tema kurasi {v}', { v: temaKurasi }));
+    }
+    ubahTemaBeranda(t => {
+      if (typeof autoTemaWaktu === 'boolean') {
+        t.latar.autoTemaWaktu = autoTemaWaktu;
+        perubahan.push(autoTemaWaktu ? tr('auto tema waktu aktif') : tr('auto tema waktu mati'));
+      }
+      if (['mati', 'tipis', 'mono', 'analog', 'flip'].includes(jam)) {
+        t.hero.jam = jam;
+        perubahan.push(tr('jam {v}', { v: jam }));
+      }
+      if (['sans', 'serif', 'mono', 'santai'].includes(font)) {
+        t.hero.font = font;
+        perubahan.push(tr('font {v}', { v: font }));
+      }
+      if (['mati', 'auto', 'kunang', 'hujan', 'sakura', 'bintang'].includes(partikel)) {
+        t.hero.partikel = partikel;
+        perubahan.push(tr('partikel {v}', { v: partikel }));
+      }
+      if (typeof quote === 'string') {
+        t.hero.quoteKustom = quote.trim().slice(0, 140);
+        perubahan.push(tr('kutipan hero diperbarui'));
+      }
+      if (['kaca', 'bening', 'garis'].includes(gayaKartu)) {
+        t.kartu.gaya = gayaKartu;
+        perubahan.push(tr('kartu {v}', { v: gayaKartu }));
+      }
+      if (typeof opasitasKartu === 'number' && Number.isFinite(opasitasKartu)) {
+        t.kartu.opasitas = Math.max(18, Math.min(82, Math.round(opasitasKartu)));
+        perubahan.push(tr('opasitas {v}%', { v: t.kartu.opasitas }));
+      }
+      if (typeof rim === 'boolean') {
+        t.kartu.rim = rim;
+        perubahan.push(rim ? tr('Liquid Glass Rim aktif') : tr('Liquid Glass Rim mati'));
+      }
+      if (warnaAksen && /^#[0-9a-f]{6}$/i.test(String(warnaAksen).trim())) {
+        t.aksen.mode = 'kustom';
+        t.aksen.warna = String(warnaAksen).trim().toUpperCase();
+        perubahan.push(tr('aksen {v}', { v: t.aksen.warna }));
+      }
+      if (widgetId && typeof widgetTampil === 'boolean' && t.widget?.tampil && widgetId in t.widget.tampil) {
+        t.widget.tampil[widgetId] = widgetTampil;
+        perubahan.push(tr('widget {id} {st}', { id: widgetId, st: widgetTampil ? tr('tampil') : tr('sembunyi') }));
+      }
+    });
+
+    if (bukaStandby) {
+      try { bukaStandBy({}); } catch { /* abaikan di non-DOM */ }
+      perubahan.push(tr('Mode StandBy dibuka'));
+    }
+
+    if (!perubahan.length) {
+      return { ok: false, teks: tr('Sebutkan setidaknya satu pengaturan Beranda yang ingin diubah (jam, font, partikel, temaKurasi, gayaKartu, rim, warnaAksen, widgetId, atau bukaStandby).') };
+    }
+    catatUndoAgen(tr('Ubah desain Beranda'), () => {
+      simpanTemaBeranda(snap);
+      return true;
+    });
+    return {
+      ok: true,
+      teks: tr('Desain Beranda diperbarui: {detail}.', { detail: perubahan.join(', ') }),
+      aksi: [{ jenis: 'buka-layar', target: 'home', label: tr('Lihat Beranda') }],
+    };
+  },
+});
+
+daftar({
   id: 'musik_dj_mood',
   nama: 'Mood DJ Musik Lokal',
   kategori: 'musik',
@@ -2732,6 +3112,7 @@ const POLA_DOMAIN_TOOL = [
   { kat: 'musik', re: /\b(musik|music|lagu|song|track|putar|play|pause|jeda|skip|next|prev|tempo|pitch|semitone|slowed|reverb|nightcore|8d|lofi|lo-?fi|echo|delay|spasial|spatial|dsp|konvolusi|eq|equalizer|ekualiser|bass|treble|antrean|queue|shuffle|repeat|playlist|lirik|lyrics|loop|seek|sleep\s*timer|wrapped|dj|momen|audio|suara)\b/i },
   { kat: 'catatan', re: /\b(catatan|note|notes|vault|blok|block|tabel|table|callout|toggle|math|chart|diagram|mermaid|gambar|image|wikilink|graf|graph|inbox|triage|tag|pin|arsip|archive|jurnal|journal|rapikan|rangkum|ringkas|todo|to-?do|tulis|edit|sisip|hapus)\b/i },
   { kat: 'kalender', re: /\b(kalender|calendar|jadwal|schedule|agenda|event|acara|rapat|meeting|slot|kosong|time.?block|tugas|task|deadline|besok|lusa|minggu|hari\s+ini|pomodoro|fokus|focus|ambience|hujan|deep\s*work)\b/i },
+  { kat: 'fokus', re: /\b(pomodoro|fokus|focus|deep\s*work|ritual|ambience|hujan|kafe|ombak|standby|konsentrasi)\b/i },
   { kat: 'beranda', re: /\b(beranda|home|tema|theme|jam|clock|font|partikel|glass|widget|cuaca|weather|standby|mood|habit|kebiasaan|countdown|hitung\s*mundur|coretan|prioritas|top\s*3|briefing|rekap)\b/i },
   { kat: 'kreatif', re: /\b(foto|photo|darkroom|lut|film|filter|preset|kolase|collage|piksel|pixel|sprite|palet|palette|kanvas|canvas|layer|animasi|renamer|rename|ganti\s*nama|berkas|file|exif|id3|regex|pola)\b/i },
   { kat: 'sistem', re: /\b(bantuan|help|fitur|feature|cara|bagaimana|buka|layar|screen|navigasi|gelap|terang|dark|light|bahasa|language|hitung|kalkulator|cache|penyimpanan|storage|vault|rutinitas|routine|makro|ingat|memori|memory)\b/i },

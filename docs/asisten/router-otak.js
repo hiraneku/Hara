@@ -6,24 +6,24 @@
      Fase 2 (Persona & Anchor) & Fase 3 (Memori 3-Lapis, Lorebook, Exemplar, Playbooks, RAG)
      + JSON Tool Calling ke seluruh Tool Registry Hara dengan guard destruktif 1-ketuk. */
 
-import { t as tr } from '../core/i18n.js?v=20261215003845';
-import { ambilPrefAsisten } from './simpan.js?v=20261215003845';
-import { karakterAktif } from './karakter.js?v=20261215003845';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215003845';
-import { rakitKonteksOptimal } from './konteks.js?v=20261215003845';
+import { t as tr } from '../core/i18n.js?v=20261215004203';
+import { ambilPrefAsisten } from './simpan.js?v=20261215004203';
+import { karakterAktif } from './karakter.js?v=20261215004203';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215004203';
+import { rakitKonteksOptimal } from './konteks.js?v=20261215004203';
 import {
   daftarSkemaTools, daftarToolsOpenAi, adalahToolObservasi, jalankanTool,
   mulaiBatchUndoAgen, selesaiBatchUndoAgen, pilihKategoriToolRelevan,
-} from './tools.js?v=20261215003845';
+} from './tools.js?v=20261215004203';
 import {
   analisisIntent, prosesPesanInstan, hiasBalasanKarakter,
-} from './otak-instan.js?v=20261215003845';
+} from './otak-instan.js?v=20261215004203';
 import {
   ambilSetelanLlm, statusMesinLlm, jalankanInferensiLlm, hentikanInferensiLlm, pisahThinking,
-} from './mesin-llm.js?v=20261215003845';
+} from './mesin-llm.js?v=20261215004203';
 import {
   ambilSetelanWeb, deteksiKueriWeb, cariWebPublik, formatKonteksWebUntukLlm,
-} from './cari-web.js?v=20261215003845';
+} from './cari-web.js?v=20261215004203';
 
 /* Deteksi apakah pesan berpotensi meminta aksi pada alat aplikasi Hara (Catatan, Kalender,
    Tugas, Musik/DSP, Beranda, Studio Kreatif, Tema, Navigasi, Memori, Kalkulator, Fitur Hara, atau Cari Web).

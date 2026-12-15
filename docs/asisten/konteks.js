@@ -6,14 +6,14 @@
 
 import {
   susunSystemPrompt, susunPersonaAnchor, estimasiTokenTeks, karakterAktif,
-} from './karakter.js?v=20261215003845';
+} from './karakter.js?v=20261215004203';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261215003845';
+} from './latihan.js?v=20261215004203';
 import {
   cariProfilRelevan, cariEpisodikRelevan,
-} from './memori.js?v=20261215003845';
-import { cariVaultLokal } from './rag-lokal.js?v=20261215003845';
+} from './memori.js?v=20261215004203';
+import { cariVaultLokal } from './rag-lokal.js?v=20261215004203';
 
 export const PRESET_KONTEKS = Object.freeze([2048, 4096, 8192]);
 const KUNCI_BUDGET = 'hara.v3.asisten.konteksBatas';
