@@ -7,15 +7,15 @@ import {
   TATA_LETAK_B1, GAYA_BINGKAI, FONT_BALON, JENIS_HALAMAN_ZINE, ARAH_BACA_ZINE,
   infoFontBalon, fontCanvasBalon, tukarPanelHalaman, geserUrutanHalaman,
   duplikatBalonHalaman, geserLayerBalon, hitungBoxBalonNorm, buatPoolUndoZine,
-} from './fitur-b1.js?v=20261215152734';
+} from './fitur-b1.js?v=20261215154837';
 import {
   FILTER_EKSTRA_B2, PRESET_SPEEDLINE, PRESET_RISO, STIKER_KOMIK,
   PETA_LIPAT_MINIZINE, TEMPLATE_ZINE,
   buatStikerKomik, normalisasiStiker, normalisasiSketsaPanel, hitungSlotMiniZineA4,
-} from './fitur-b2.js?v=20261215152734';
+} from './fitur-b2.js?v=20261215154837';
 import {
   hitungCrc32, bangunZipStored, bangunStoryboardDariTeks, jawabTanyaZine,
-} from './fitur-b3.js?v=20261215152734';
+} from './fitur-b3.js?v=20261215154837';
 
 export {
   GAYA_BINGKAI, FONT_BALON, JENIS_HALAMAN_ZINE, ARAH_BACA_ZINE,

@@ -4,9 +4,9 @@
    - Kecepatan (rate: 0.6–1.6) & Nada (pitch: 0.6–1.5) dapat disimpan per karakter.
    - Input suara: memakai SpeechRecognition / webkitSpeechRecognition mengikuti bahasa aktif ID/EN/JA. */
 
-import { bahasaSekarang } from '../core/i18n.js?v=20261215152734';
-import { pluginNativeLlm } from './mesin-llm.js?v=20261215152734';
-import { stripBarisEkspresi } from './persona-runtime.js?v=20261215152734';
+import { bahasaSekarang } from '../core/i18n.js?v=20261215154837';
+import { pluginNativeLlm } from './mesin-llm.js?v=20261215154837';
+import { stripBarisEkspresi } from './persona-runtime.js?v=20261215154837';
 
 const KUNCI_SUARA = 'hara.v5.asisten.suara';
 
@@ -86,6 +86,9 @@ export function bersihkanTeksUntukTts(teks = '') {
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/==([^=]+)==/g, '$1')
+    .replace(/\^~\^|\^\^|~\^/g, ' ')
+    .replace(/\.{3,}/g, ', ')
     /* Hapus narasi miring `*...*` tanpa memotong ekspresi matematika seperti `2 * 3 * 4` */
     .replace(/(^|[\s(\[])\*([^\s*][^*\n]*?[^\s*]|[^\s*])\*(?=$|[\s.,!?;:)\]])/g, '$1 ')
     .replace(/_([^_]+)_/g, '$1')

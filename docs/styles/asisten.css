@@ -4319,9 +4319,85 @@
   }
 }
 
+/* ── Tipografi Soft Editorial, Aksen Mint & Dynamic Mood Aura (Maou Soul v4: M4, S4, S9) ── */
+.as-bubble{
+  --maou-accent: #4c8a75;
+  --maou-tint: rgba(126, 184, 164, 0.14);
+}
+[data-theme="dark"] .as-bubble,
+body.dark .as-bubble{
+  --maou-accent: #90cdb8;
+  --maou-tint: rgba(126, 184, 164, 0.18);
+}
+.as-bubble[data-maou-aura="blush"],
+.as-row[data-maou-aura="blush"] .as-bubble{
+  --maou-accent: #a86c7c;
+  --maou-tint: rgba(196, 134, 150, 0.14);
+  border-color: color-mix(in srgb, var(--maou-accent) 30%, var(--border));
+}
+[data-theme="dark"] .as-bubble[data-maou-aura="blush"],
+[data-theme="dark"] .as-row[data-maou-aura="blush"] .as-bubble{
+  --maou-accent: #dfb0bd;
+  --maou-tint: rgba(215, 160, 174, 0.16);
+}
+.as-bubble[data-maou-aura="slate"],
+.as-row[data-maou-aura="slate"] .as-bubble{
+  --maou-accent: #5e7488;
+  --maou-tint: rgba(114, 138, 160, 0.14);
+  border-color: color-mix(in srgb, var(--maou-accent) 30%, var(--border));
+}
+[data-theme="dark"] .as-bubble[data-maou-aura="slate"],
+[data-theme="dark"] .as-row[data-maou-aura="slate"] .as-bubble{
+  --maou-accent: #a4bacf;
+  --maou-tint: rgba(140, 166, 190, 0.16);
+}
+.as-bubble[data-maou-aura="moon"],
+.as-row[data-maou-aura="moon"] .as-bubble{
+  --maou-accent: #6379a1;
+  --maou-tint: rgba(124, 152, 182, 0.14);
+  border-color: color-mix(in srgb, var(--maou-accent) 28%, var(--border));
+}
+[data-theme="dark"] .as-bubble[data-maou-aura="moon"],
+[data-theme="dark"] .as-row[data-maou-aura="moon"] .as-bubble{
+  --maou-accent: #adc2e0;
+  --maou-tint: rgba(146, 172, 206, 0.16);
+}
 
-
-
-
-
-
+.as-key-bold{
+  font-weight: 660;
+  color: var(--maou-accent, var(--accent));
+}
+.as-key-mark{
+  background: var(--maou-tint, var(--accent-weak));
+  color: var(--maou-accent, var(--accent));
+  padding: 0 5px;
+  border-radius: 6px;
+  font-weight: 560;
+}
+.as-md-q{
+  border-left: 2px solid var(--maou-accent, var(--accent));
+  padding: 4px 10px;
+  margin: 6px 0;
+  background: color-mix(in srgb, var(--maou-tint) 60%, transparent);
+  border-radius: 0 8px 8px 0;
+}
+.as-expr-line{
+  position: relative;
+  padding-left: 11px;
+  font-family: var(--serif);
+  letter-spacing: 0.01em;
+}
+.as-expr-line::before{
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--maou-accent, #7eb8a4);
+  opacity: .72;
+}
+.as-md-p{
+  line-height: 1.62;
+}

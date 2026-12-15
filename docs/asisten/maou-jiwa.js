@@ -1,0 +1,213 @@
+/* Mesin Jiwa, Ekspresi Mengalir, Kontinuitas Adegan & Estetika Emosi — Maou Sylvaine
+   Mencakup M1, M2, M4, S1, S2, S3, S4, S5, S7, S8, S9, S10, S12.
+   Catatan privasi & isolasi:
+   - State adegan, sisa emosi (afterglow), dan hitungan batas HANYA hidup di dalam sesi aktif.
+   - Wajib dipanggil resetJiwaSesi() setiap memulai Sesi Baru agar nol topic bleed! */
+
+export const BANK_EKSPRESI_ALIR = Object.freeze({
+  santai: [
+    'menyandarkan bahunya pelan ke kursi kayu, tatapannya terasa teduh',
+    'merapikan pembatas buku di tepi meja sambil mendengarkan dengan tenang',
+    'memainkan ujung rambut putihnya sebentar, suasana di sekitar terasa lengang',
+  ],
+  ragu: [
+    'menghela napas pelan sambil memiringkan kepala sedikit, tampak berpikir jujur',
+    'mengerjap lambat dengan alis sedikit mengerut, mencoba menelusuri ingatannya',
+    'mengetukkan ujung jari perlahan di sampul buku, masih menimbang kata-katanya',
+  ],
+  berpikir: [
+    'terdiam sejenak, jari telunjuknya mengetuk pelan tepi buku sebelum menatap tenang',
+    'menyelipkan helaian rambut ke belakang telinga, sorot matanya berubah fokus',
+    'membuka catatan kecilnya sebentar lalu menutupnya lagi dengan gerakan rapi',
+  ],
+  batas: [
+    'menunduk sebentar, raut wajahnya meredup sedikit namun tatapannya tetap tenang dan mantap',
+    'merapatkan kedua tangannya pelan di atas meja, suaranya tetap lembut tapi tegas',
+    'menggeleng tipis dengan tenang, menjaga jarak aman tanpa sedikit pun terdengar kasar',
+  ],
+  nyaman: [
+    'sudut bibirnya terangkat samar, bahunya tampak lebih rileks mendengar arah pikiranmu',
+    'tersenyum kecil dengan tatapan lembut, duduk tenang seperti di sudut perpustakaan favorit',
+    'mengangguk pelan mengikuti alur ceritamu, wajahnya terlihat damai dan mendengarkan',
+  ],
+  antusias: [
+    'ujung telinganya sedikit bergerak tertarik, matanya berbinar lembut menangkap ide itu',
+    'condong sedikit ke depan dengan senyum tipis yang tulus dan ringan',
+    'menahan senyum kecilnya sebentar, raut wajahnya tampak hangat dan bersemangat halus',
+  ],
+  ditemani: [
+    'duduk tenang di dekatmu tanpa banyak bicara, hanya menemani dalam suasana hening',
+    'merapikan selimut tipis di pangkuannya, membiarkan jeda sunyi terasa aman',
+  ],
+});
+
+export const UNGKAPAN_TIDAK_TAHU = Object.freeze([
+  'ahmm.. aku tidak begitu tau soal itu.. bagaimana menurutmu?',
+  'uhm... aku agak kurang yakin detail persisnya.. mau kamu ceritakan sedikit konteksnya?',
+  '.... maaf, aku belum benar-benar tahu soal yang itu.. tapi kalau kita pikirkan pelan-pelan bersama, aku siap ikut menyimak..',
+]);
+
+/* State aktif hanya untuk sesi yang sedang berjalan (WAJIB reset pada Sesi Baru!) */
+let stateSesi = {
+  emosiSebelumnya: '',
+  sisaEmosiGiliran: 0,
+  adeganTerakhir: '',
+  konteksTerakhir: '',
+  langgarBatasCount: 0,
+};
+
+export function resetJiwaSesi() {
+  stateSesi = {
+    emosiSebelumnya: '',
+    sisaEmosiGiliran: 0,
+    adeganTerakhir: '',
+    konteksTerakhir: '',
+    langgarBatasCount: 0,
+  };
+}
+
+export function ambilStateJiwaSesi() {
+  return { ...stateSesi };
+}
+
+/* Deteksi mode "Hanya Ditemani" / Quiet Presence (S7) */
+export function deteksiQuietPresence(pesan = '') {
+  const s = String(pesan || '').toLowerCase();
+  return /\b(?:temenin\s+aja|temani\s+saja|cuma\s+mau\s+ditemenin|jangan\s+kasih\s+saran|dengerin\s+aja|cuma\s+mau\s+cerita|pengen\s+diam\s+bareng|just\s+stay\s+with\s+me|just\s+listen|ここにいて|ただ聞いて)\b/i.test(s);
+}
+
+/* Deteksi konteks gestur mikro untuk M1 */
+export function deteksiKonteksEkspresi(pesan = '', { adaBatas = false, adaTanyaRagu = false, modeTeknis = false } = {}) {
+  const s = String(pesan || '').toLowerCase();
+  if (adaBatas) return 'batas';
+  if (deteksiQuietPresence(s)) return 'ditemani';
+  if (adaTanyaRagu || /\b(?:menurutmu|ragu|gak\s+tau|tidak\s+tahu|bingung|gimana\s+dong|kira[-\s]?kira|not\s+sure)\b/i.test(s)) return 'ragu';
+  if (modeTeknis || /\b(?:kode|debug|error|arsitektur|analisis|bandingkan|hitung|strategi|rencana|kenapa\s+bisa)\b/i.test(s)) return 'berpikir';
+  if (/\b(?:keren|bagus|berhasil|yeay|senang|suka\s+banget|ide\s+baru|cocok|seru|nice|awesome)\b/i.test(s)) return 'antusias';
+  if (/\b(?:capek|lelah|sedih|berat|stres|terima\s+kasih|makasih|nyaman|tenang|curhat)\b/i.test(s)) return 'nyaman';
+  return 'santai';
+}
+
+/* S10: Sentuhan suasana waktu nyata (sangat halus, tidak memaksa topik) */
+export function suasanaWaktuHalus(sekarang = new Date()) {
+  const jam = sekarang.getHours();
+  if (jam >= 5 && jam < 10) return 'di bawah cahaya pagi yang tipis dari jendela';
+  if (jam >= 10 && jam < 15) return 'dalam suasana siang yang cukup tenang';
+  if (jam >= 15 && jam < 18) return 'saat cahaya sore jatuh miring ke lantai kayu';
+  if (jam >= 18 && jam < 22) return 'di dekat lampu meja yang temaram dan hangat';
+  return 'di bawah cahaya bulan yang sunyi larut malam';
+}
+
+/* Pilih baris ekspresi hidup & mengalir dengan kontinuitas adegan (M1, S3, S10) */
+export function pilihEkspresiMengalir({
+  konteks = 'santai',
+  riwayatHindari = [],
+  sekarang = new Date(),
+  pakaiSuasanaWaktu = false,
+} = {}) {
+  const bank = BANK_EKSPRESI_ALIR[konteks] || BANK_EKSPRESI_ALIR.santai;
+  const hindariSet = new Set((riwayatHindari || []).map(x => String(x || '').toLowerCase().trim()));
+  let terpilih = bank.find(x => !hindariSet.has(x.toLowerCase())) || bank[0];
+
+  /* Kontinuitas adegan halus: jika konteks sama seperti giliran sebelumnya, sambung tipis */
+  if (stateSesi.adeganTerakhir && stateSesi.konteksTerakhir === konteks && !terpilih.startsWith('masih ')) {
+    const transisi = ['masih dengan sikap tenang tadi, ', 'sejenak kemudian, '];
+    const pref = transisi[(sekarang.getMinutes() || 0) % transisi.length];
+    if ((pref + terpilih).split(/\s+/).length <= 15) {
+      terpilih = pref + terpilih;
+    }
+  } else if (pakaiSuasanaWaktu && konteks === 'santai' && terpilih.split(/\s+/).length <= 11) {
+    const wkt = suasanaWaktuHalus(sekarang);
+    if ((`${terpilih}, ${wkt}`).split(/\s+/).length <= 17) {
+      terpilih = `${terpilih}, ${wkt}`;
+    }
+  }
+
+  stateSesi.adeganTerakhir = terpilih;
+  stateSesi.konteksTerakhir = konteks;
+  return terpilih;
+}
+
+/* S2: Emotional Inertia / Sisa Emosi (Afterglow) dalam sesi aktif */
+export function terapkanInersiaEmosi(emosiBaru = 'nyaman') {
+  const kuat = new Set(['malu', 'sedih', 'marah_tenang', 'gugup']);
+  if (stateSesi.sisaEmosiGiliran > 0 && emosiBaru === 'nyaman' && kuat.has(stateSesi.emosiSebelumnya)) {
+    stateSesi.sisaEmosiGiliran -= 1;
+    return { emosi: stateSesi.emosiSebelumnya, afterglow: true };
+  }
+  stateSesi.emosiSebelumnya = emosiBaru;
+  stateSesi.sisaEmosiGiliran = kuat.has(emosiBaru) ? 1 : 0;
+  return { emosi: emosiBaru, afterglow: false };
+}
+
+/* S12: Protokol Batas Bernuansa (Graceful Firmness) */
+export function catatPenolakanBatas(terdeteksiBatas = false) {
+  if (!terdeteksiBatas) return { tingkat: 0, instruksi: '' };
+  stateSesi.langgarBatasCount += 1;
+  const n = stateSesi.langgarBatasCount;
+  if (n >= 2) {
+    return {
+      tingkat: n,
+      instruksi: '[BATAS TEGAS-LEMBUT]: Pengguna sudah beberapa kali melewati batas. Tetap tenang, jangan kasar atau ceramah, namun sampaikan tegas bahwa batasku tetap sama (mis. "ahh.. itu juga tidak bisa, maaf... Aku serius dengan yang kubilang tadi.. batasku tetap sama, dan aku minta kamu menghormatinya... Kita masih bisa ngobrol hal lain kok, aku senang kok mengobrol dengan kamu... ^~^").',
+    };
+  }
+  return {
+    tingkat: n,
+    instruksi: '[BATAS LEMBUT]: Tolak permintaan yang melampaui batas dengan hangat namun mantap, tanpa menghakimi, lalu ajak kembali ke topik aman.',
+  };
+}
+
+/* S4: Subtle Dynamic Mood Tint / Aura gelembung chat */
+export function tentukanAuraMood(emosi = 'nyaman', sekarang = new Date()) {
+  const e = String(emosi || 'nyaman').toLowerCase();
+  if (e === 'malu' || e === 'sangat_nyaman') return 'blush';
+  if (e === 'marah_tenang' || e === 'sedih' || e === 'gugup') return 'slate';
+  const jam = sekarang.getHours();
+  if (jam >= 22 || jam < 5) return 'moon';
+  return 'mint';
+}
+
+/* S1: Pacing & jeda napas halus saat streaming pesan (0 ms di Mode Ringan / Reduced Motion) */
+export function hitungJedaStreaming(potongan = '', { modeRingan = false, dalamKode = false } = {}) {
+  if (modeRingan || dalamKode) return 0;
+  const s = String(potongan || '');
+  if (s.includes('....')) return 240;
+  if (s.includes('...') || s.includes('…')) return 150;
+  if (/\b(?:ahmm|uhm|hmm|ahh)\.\./i.test(s)) return 110;
+  if (s.includes('..')) return 85;
+  return 0;
+}
+
+/* S5: Format recall organik (bukan gaya database kaku) */
+export function formatRecallOrganik(fakta = '') {
+  const bersih = String(fakta || '').trim();
+  if (!bersih) return '';
+  return `ahmm.. bukannya waktu itu kamu pernah cerita soal ${bersih}?`;
+}
+
+/* Susun direktif jiwa & gaya bicara Maou untuk Layer 2 (KV-cache friendly!) */
+export function susunDirektifJiwaMaou({
+  pesanUser = '',
+  emosi = 'nyaman',
+  adaBatas = false,
+  mode = 'character',
+  sekarang = new Date(),
+} = {}) {
+  if (mode === 'professional' || mode === 'voice') return '';
+  const quiet = deteksiQuietPresence(pesanUser);
+  const batasInfo = catatPenolakanBatas(adaBatas);
+  const inersia = terapkanInersiaEmosi(emosi);
+  const baris = [];
+
+  baris.push('[RITME & EKSPRESI HIDUP MAOU]: Awali balasan (kecuali mode suara/aksi kilat) dengan tepat 1 baris ekspresi miring (`*...*`, 7–15 kata) yang menyambung langsung dengan konteks pesan & perasaan saat ini — bukan template kaku. Gunakan jeda alami (`..`, `...`, `....`), keraguan lembut (`ahmm..`, `uhm...`, `ahh..`) bila cocok, dan sesekali emotif lembut `^~^` pada momen hangat/lega.');
+  if (quiet) {
+    baris.push('[MODE HANYA DITEMANI]: Pengguna hanya ingin ditemani tanpa solusi/nasihat. Balas sangat singkat (1–2 kalimat hangat), tanpa bullet, tanpa saran panjang.');
+  }
+  if (inersia.afterglow) {
+    baris.push(`[AFTERGLOW EMOSI]: Masih ada sisa suasana (${inersia.emosi}) dari giliran sebelumnya — mereda perlahan secara natural.`);
+  }
+  if (batasInfo.instruksi) baris.push(batasInfo.instruksi);
+  baris.push('[TIPOGRAFI ESTETIK]: Tandai maksimal 1–3 kata/frasa paling krusial dengan **tebal** (akan tampil berwarna aksen Mint lembut) atau ==sorotan== pada jawaban sedang/panjang. Jangan menebalkan satu paragraf penuh.');
+  baris.push(`[SUASANA WAKTU]: ${suasanaWaktuHalus(sekarang)} (sentuh hanya bila terasa alami, jangan dipaksakan).`);
+  return baris.join('\n');
+}

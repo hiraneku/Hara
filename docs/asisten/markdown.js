@@ -5,8 +5,8 @@
      kode inline (`...`), tebal (**...**), coret (~~...~~).
    - Gaya Roleplay Editorial: aksi/narasi (*...*) dibedakan halus dari dialog ("..." / “...”). */
 
-import { t as tr } from '../core/i18n.js?v=20261215152734';
-import { uraiBarisEkspresi } from './persona-runtime.js?v=20261215152734';
+import { t as tr } from '../core/i18n.js?v=20261215154837';
+import { uraiBarisEkspresi } from './persona-runtime.js?v=20261215154837';
 
 export function escHtml(s) {
   return String(s ?? '')
@@ -29,8 +29,9 @@ function formatInline(raw = '', { gayaRoleplay = true } = {}) {
   /* 2. Escape seluruh HTML mentah (anti-XSS total) */
   teks = escHtml(teks);
 
-  /* 3. Tebal (**...**) & Coret (~~...~~) */
-  teks = teks.replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>');
+  /* 3. Tebal beraksen Mint (M4: **...**), Sorotan lembut (==...==) & Coret (~~...~~) */
+  teks = teks.replace(/\*\*([^*\n]+?)\*\*/g, '<strong class="as-key-bold">$1</strong>');
+  teks = teks.replace(/==([^=\n]+?)==/g, '<mark class="as-key-mark">$1</mark>');
   teks = teks.replace(/~~([^~\n]+?)~~/g, '<del class="as-del">$1</del>');
 
   /* 4. Narasi / aksi (*...*) — bedakan halus sebagai em.as-narasi */

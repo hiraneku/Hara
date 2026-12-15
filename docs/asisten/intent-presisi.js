@@ -6,7 +6,7 @@
    - Membedakan cerita/pernyataan biasa vs perintah eksekusi aksi aplikasi
    - Menyusun direktif Layer 2 hemat token yang menjaga Maou tetap tenang, tepat sasaran, & anti-yes-man */
 
-import { normalisasiTeksCari } from './bahasa-cermin.js?v=20261215152734';
+import { normalisasiTeksCari } from './bahasa-cermin.js?v=20261215154837';
 
 const RE_NEGASI_AKSI = /\b(?:jangan|gak\s+usah|nggak\s+usah|tidak\s+usah|tak\s+usah|batal|stop\s+jangan|don'?t|do\s+not|stop\s+(?:trying|doing)|やめ|しないで|いらない)\b/i;
 const RE_HIPOTETIS = /\b(?:kalau\s+aku|jika\s+aku|seandainya|andai|misalnya|misal\s+aku|apa\s+yang\s+terjadi\s+kalau|menurutmu\s+bagus\s+tidak|worth\s+it|what\s+if|if\s+i|suppose|もし|たらどう)\b/i;

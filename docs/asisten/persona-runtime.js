@@ -9,7 +9,8 @@
 
 import {
   normalisasiTeksCari, deteksiBahasaDanDialek, susunInstruksiCerminBahasa,
-} from './bahasa-cermin.js?v=20261215152734';
+} from './bahasa-cermin.js?v=20261215154837';
+import { deteksiKonteksEkspresi, pilihEkspresiMengalir } from './maou-jiwa.js?v=20261215154837';
 
 const KUNCI_ANTI_REP = 'hara.v3.asisten.antiRep';
 export const MAKS_RIWAYAT_ANTI_REP = 4;
@@ -490,14 +491,23 @@ export function normalisasiBalasanMode(teks = '', {
   /* Character mode (dan Fun bila sudah punya ekspresi) pada karakter yang mengaktifkan expressionLine */
   if (pakaiEkspresi && dialog && !adaTool) {
     /* Bersihkan aksi *...* pendek yang menyelip di dalam dialog bila sudah pakai format baris atas */
+    const konteksAlir = deteksiKonteksEkspresi(pesanUser, {
+      adaBatas: /tidak bisa|batasku|menghormatinya|can't|boundary/i.test(dialog),
+      adaTanyaRagu: /tidak begitu tau|agak lupa|kurang yakin|ahmm\.\./i.test(dialog),
+      modeTeknis: mode === 'professional',
+    });
+    const riwAlir = ambilRiwayatEkspresi(karakter.id, pembicara).ekspresi;
     if (parsed.ekspresi) {
-      ekspresiFinal = rapikanPanjangEkspresi(parsed.ekspresi, 14);
-      const riw = ambilRiwayatEkspresi(karakter.id, pembicara).ekspresi;
-      if (riw.includes(ekspresiFinal.toLowerCase())) {
-        ekspresiFinal = pilihEkspresiTanpaUlang(emosiObj.id, karakter.id, pembicara, bahasaAktif);
+      ekspresiFinal = rapikanPanjangEkspresi(parsed.ekspresi, 15);
+      if (riwAlir.includes(ekspresiFinal.toLowerCase())) {
+        ekspresiFinal = bahasaAktif === 'id'
+          ? pilihEkspresiMengalir({ konteks: konteksAlir, riwayatHindari: riwAlir, pakaiSuasanaWaktu: true })
+          : pilihEkspresiTanpaUlang(emosiObj.id, karakter.id, pembicara, bahasaAktif);
       }
     } else if (mode === 'character') {
-      ekspresiFinal = pilihEkspresiTanpaUlang(emosiObj.id, karakter.id, pembicara, bahasaAktif);
+      ekspresiFinal = bahasaAktif === 'id'
+        ? pilihEkspresiMengalir({ konteks: konteksAlir, riwayatHindari: riwAlir, pakaiSuasanaWaktu: true })
+        : pilihEkspresiTanpaUlang(emosiObj.id, karakter.id, pembicara, bahasaAktif);
     }
 
     if (ekspresiFinal) {

@@ -1,7 +1,7 @@
 /* Menu "[[" — tautkan ke catatan lain. */
-import { state } from '../../core/store.js?v=20261215152734';
-import { esc } from '../../core/dom.js?v=20261215152734';
-import { t as tr } from '../../core/i18n.js?v=20261215152734';
+import { state } from '../../core/store.js?v=20261215154837';
+import { esc } from '../../core/dom.js?v=20261215154837';
+import { t as tr } from '../../core/i18n.js?v=20261215154837';
 
 export function wlMenu() {
   let h = `<div class="pop-h">${tr('Tautkan ke catatan')}</div>`;

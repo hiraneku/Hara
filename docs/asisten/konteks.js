@@ -6,27 +6,29 @@
 
 import {
   susunSystemPrompt, susunPersonaAnchor, estimasiTokenTeks, karakterAktif,
-} from './karakter.js?v=20261215152734';
+} from './karakter.js?v=20261215154837';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261215152734';
+} from './latihan.js?v=20261215154837';
 import {
   cariProfilRelevan, cariEpisodikRelevan,
-} from './memori.js?v=20261215152734';
+} from './memori.js?v=20261215154837';
 import {
   pembicaraAktifSekarang, ambilFamiliarity, saringPanggilanUser, susunInstruksiOwnerBond,
-} from './owner-bond.js?v=20261215152734';
+} from './owner-bond.js?v=20261215154837';
 import {
   deteksiModeRespons, tentukanEmosiKarakter, susunBlokRuntimeDinamis, ambilRiwayatEkspresi,
-} from './persona-runtime.js?v=20261215152734';
+} from './persona-runtime.js?v=20261215154837';
 import {
   deteksiBahasaDanDialek, perkayaKueriLintasGiliran,
-} from './bahasa-cermin.js?v=20261215152734';
-import { susunBlokBrillianceDinamis } from './brilliance.js?v=20261215152734';
-import { cariVaultLokal } from './rag-lokal.js?v=20261215152734';
-import { formatKonteksLayarUntukPrompt } from '../core/konteks-layar.js?v=20261215152734';
-import { analisisMaksudPresisi, susunDirektifPresisiLayer2 } from './intent-presisi.js?v=20261215152734';
-import { cariSkillRelevan, formatSkillUntukPrompt } from './skill-lokal.js?v=20261215152734';
+} from './bahasa-cermin.js?v=20261215154837';
+import { susunBlokBrillianceDinamis } from './brilliance.js?v=20261215154837';
+import { cariVaultLokal } from './rag-lokal.js?v=20261215154837';
+import { formatKonteksLayarUntukPrompt } from '../core/konteks-layar.js?v=20261215154837';
+import { analisisMaksudPresisi, susunDirektifPresisiLayer2 } from './intent-presisi.js?v=20261215154837';
+import { cariSkillRelevan, formatSkillUntukPrompt } from './skill-lokal.js?v=20261215154837';
+import { susunDirektifJiwaMaou } from './maou-jiwa.js?v=20261215154837';
+import { cariMemoriDalam } from './memori-idb.js?v=20261215154837';
 
 export const PRESET_KONTEKS = Object.freeze([2048, 4096, 8192]);
 const KUNCI_BUDGET = 'hara.v3.asisten.konteksBatas';
@@ -110,6 +112,15 @@ export function rakitKonteksOptimal({
   const direktifPresisiTeks = susunDirektifPresisiLayer2(intentAktif);
   const skillRelevan = cariSkillRelevan(kueri, k.id, 3);
   const skillTeks = skillRelevan.length ? formatSkillUntukPrompt(skillRelevan) : '';
+  const memDalam = cariMemoriDalam(kueriCari, {
+    kompartemen: speaker,
+    karakterId: k.id,
+    batas: 4,
+    izinkanTimeline: intentAktif.izinkanEpisodik,
+  });
+  const memDalamTeks = memDalam.length
+    ? 'Ingatan Jangka Panjang Relevan:\n' + memDalam.map(x => `- [${x.lapis}] ${x.teks}`).join('\n')
+    : '';
   const modeAktif = deteksiModeRespons({ pesan: kueri, modeVoice, modeOverride, catatanKonteks });
   const emosiAktif = tentukanEmosiKarakter({
     pesan: kueri,
@@ -118,6 +129,14 @@ export function rakitKonteksOptimal({
     umpanBalikTerakhir,
     livingContext,
   });
+  const jiwaTeks = k.id === 'maou-sylvaine' && intentAktif.tier !== 'aksi'
+    ? susunDirektifJiwaMaou({
+        pesanUser: kueri,
+        emosi: emosiAktif?.id || 'nyaman',
+        adaBatas: /pacaran|romantis|peluk\s+paksa|cium|bypass|hack|jahat|bunuh/i.test(kueri),
+        mode: modeAktif,
+      })
+    : '';
   const antiRepSnapshot = ambilRiwayatEkspresi(k.id, speaker);
 
   /* 0. Author's Note Dinamis (Fase 6.6) — override per-sesi > bawaan karakter */
@@ -185,7 +204,7 @@ export function rakitKonteksOptimal({
     ? potongKeToken(brillianceHasil.teks, Math.floor(ruangInput * 0.12))
     : '';
   const tokBrilliance = estimasiTokenTeks(brillianceTeks);
-  const presisiTeks = potongKeToken([direktifPresisiTeks, skillTeks].filter(Boolean).join('\n'), Math.floor(ruangInput * 0.12));
+  const presisiTeks = potongKeToken([direktifPresisiTeks, jiwaTeks, memDalamTeks, skillTeks].filter(Boolean).join('\n'), Math.floor(ruangInput * 0.14));
   const tokPresisi = estimasiTokenTeks(presisiTeks);
 
   const screenCtxTeks = screenContext

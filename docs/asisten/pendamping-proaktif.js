@@ -2,7 +2,7 @@
    Hanya dievaluasi saat diminta (mis. saat layar Beranda / Asisten dibuka).
    Sepenuhnya menghormati kunci AES-GCM & dapat dimatikan kapan saja lewat localStorage. */
 
-import { bangunGrafHidup } from './graf-hidup.js?v=20261215152734';
+import { bangunGrafHidup } from './graf-hidup.js?v=20261215154837';
 
 const KUNCI_PROAKTIF = 'hara.v4.asisten.proaktif';
 
