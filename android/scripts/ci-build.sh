@@ -105,7 +105,57 @@ if [ "$RC" -ne 0 ]; then
   exit "$RC"
 fi
 
-cp "$APK" "$OUT/Hara.apk"
+cp "$APK" "$OUT/Hara-raw.apk"
+
+SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+BUILD_TOOLS_DIR="$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)"
+ZIPALIGN="${BUILD_TOOLS_DIR:+$BUILD_TOOLS_DIR/zipalign}"
+AAPT2="${BUILD_TOOLS_DIR:+$BUILD_TOOLS_DIR/aapt2}"
+APKSIGNER="${BUILD_TOOLS_DIR:+$BUILD_TOOLS_DIR/apksigner}"
+
+# Re-align & tanda tangani ulang secara eksplisit dengan apksigner (v1 + v2 + v3)
+# karena AGP 8+ melewatkan v1 JAR signing untuk minSdk >= 24, sementara beberapa
+# installer OEM (Xiaomi/MIUI/HyperOS) membutuhkan v1+v2+v3 agar tidak gagal mengurai paket.
+if [ -n "${HARA_KS_PATH:-}" ] && [ -x "$ZIPALIGN" ] && [ -x "$APKSIGNER" ]; then
+  echo "== Zipalign & Re-sign eksplisit (v1 + v2 + v3) ==" | tee -a "$LOG"
+  # Hapus sisa META-INF tanda tangan lama agar zipalign & v1/v2/v3 benar-benar bersih
+  python3 - "$OUT/Hara-raw.apk" "$OUT/Hara-unsigned.apk" <<'PY' 2>&1 | tee -a "$LOG"
+import sys, zipfile
+src, dst = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(src, 'r') as zin, zipfile.ZipFile(dst, 'w') as zout:
+    for item in zin.infolist():
+        if item.filename.startswith('META-INF/') and item.filename.endswith(('.SF', '.RSA', '.DSA', '.EC', 'MANIFEST.MF')):
+            continue
+        zi = zipfile.ZipInfo(item.filename, date_time=item.date_time)
+        zi.compress_type = zipfile.ZIP_STORED if item.filename == 'resources.arsc' else item.compress_type
+        zi.external_attr = item.external_attr
+        zout.writestr(zi, zin.read(item.filename))
+PY
+  "$ZIPALIGN" -f -p 4 "$OUT/Hara-unsigned.apk" "$OUT/Hara-aligned.apk" 2>&1 | tee -a "$LOG"
+  if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+    echo "::error title=zipalign gagal::Gagal menyelaraskan APK"
+    exit 1
+  fi
+  "$APKSIGNER" sign \
+    --ks "$HARA_KS_PATH" \
+    --ks-type PKCS12 \
+    --ks-key-alias "$HARA_KEY_ALIAS" \
+    --ks-pass "env:HARA_KS_PASS" \
+    --key-pass "env:HARA_KEY_PASS" \
+    --v1-signing-enabled true \
+    --v2-signing-enabled true \
+    --v3-signing-enabled true \
+    --min-sdk-version 24 \
+    --out "$OUT/Hara.apk" \
+    "$OUT/Hara-aligned.apk" 2>&1 | tee -a "$LOG"
+  if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+    echo "::error title=apksigner sign gagal::Gagal menandatangani APK dengan v1+v2+v3"
+    exit 1
+  fi
+  rm -f "$OUT/Hara-raw.apk" "$OUT/Hara-unsigned.apk" "$OUT/Hara-aligned.apk" "$OUT/Hara.apk.idsig"
+else
+  mv "$OUT/Hara-raw.apk" "$OUT/Hara.apk"
+fi
 echo "APK: $OUT/Hara.apk" | tee -a "$LOG"
 
 # Verifikasi APK: struktur zip + tanda tangan (apksigner). Penyebab "kesalahan
@@ -120,26 +170,25 @@ print("zip rusak:", z.testzip())
 n = z.namelist()
 for need in ["AndroidManifest.xml", "classes.dex", "resources.arsc"]:
     print(need, "ada" if need in n else "TIDAK ADA")
+arsc = z.getinfo("resources.arsc")
+print("resources.arsc compress_type:", arsc.compress_type, "(0=STORED wajib Android 11+)")
+assert arsc.compress_type == zipfile.ZIP_STORED, "resources.arsc WAJIB uncompressed (ZIP_STORED)!"
 print("META-INF:", [x for x in n if x.startswith("META-INF/")])
+print("native libs:", [x for x in n if x.startswith("lib/")])
 PY
-SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
-BUILD_TOOLS_DIR="$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)"
-ZIPALIGN="${BUILD_TOOLS_DIR:+$BUILD_TOOLS_DIR/zipalign}"
-AAPT2="${BUILD_TOOLS_DIR:+$BUILD_TOOLS_DIR/aapt2}"
-APKSIGNER="${BUILD_TOOLS_DIR:+$BUILD_TOOLS_DIR/apksigner}"
 
 if [ -x "$ZIPALIGN" ]; then
-  if ! "$ZIPALIGN" -c 4 "$OUT/Hara.apk" >/dev/null 2>&1; then
-    echo "::error title=zipalign gagal::APK tidak selaras 4-byte (zipalign -c 4 gagal)"
+  if ! "$ZIPALIGN" -c -p 4 "$OUT/Hara.apk" >/dev/null 2>&1; then
+    echo "::error title=zipalign gagal::APK tidak selaras 4-byte (zipalign -c -p 4 gagal)"
     exit 1
   fi
-  echo "zipalign -c 4: OK" | tee -a "$LOG"
+  echo "zipalign -c -p 4: OK" | tee -a "$LOG"
 fi
 
 if [ -x "$AAPT2" ]; then
   "$AAPT2" dump badging "$OUT/Hara.apk" > "$OUT/badging.txt" 2>&1
   RCB=$?
-  BADGE_HEAD="$(grep -E '^(package:|sdkVersion:|targetSdkVersion:|application-label:|launchable-activity:)' "$OUT/badging.txt" | head -12)"
+  BADGE_HEAD="$(grep -E '^(package:|sdkVersion:|minSdkVersion:|targetSdkVersion:|application-label:|launchable-activity:|native-code:)' "$OUT/badging.txt" | head -14)"
   echo "$BADGE_HEAD" | tee -a "$LOG"
   if [ "$RCB" -ne 0 ] || [ -z "$BADGE_HEAD" ]; then
     echo "::error title=aapt2 badging gagal::APK gagal diurai oleh aapt2 dump badging"
@@ -150,13 +199,21 @@ if [ -x "$AAPT2" ]; then
 fi
 
 if [ -x "$APKSIGNER" ]; then
-  "$APKSIGNER" verify --verbose --print-certs "$OUT/Hara.apk" > "$OUT/verifikasi.txt" 2>&1
+  "$APKSIGNER" verify --verbose --print-certs --min-sdk-version 24 "$OUT/Hara.apk" > "$OUT/verifikasi.txt" 2>&1
   RCV=$?
   cat "$OUT/verifikasi.txt" | tee -a "$LOG"
   DET="$(head -30 "$OUT/verifikasi.txt" | tr -d '\r' | sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
   if [ "$RCV" -ne 0 ]; then
     echo "::error title=APK gagal verifikasi::${DET}"
     exit 1
+  fi
+  if [ -n "${HARA_KS_PATH:-}" ]; then
+    if ! grep -q "Verified using v1 scheme (JAR signing): true" "$OUT/verifikasi.txt" \
+       || ! grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" "$OUT/verifikasi.txt" \
+       || ! grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" "$OUT/verifikasi.txt"; then
+      echo "::error title=Skema tanda tangan APK tidak lengkap::${DET}"
+      exit 1
+    fi
   fi
   echo "::notice title=Verifikasi APK OK::${DET}"
 else

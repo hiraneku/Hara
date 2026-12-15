@@ -43,6 +43,11 @@ target_compile_options(hara_llama PRIVATE
     -Wno-deprecated-declarations
 )
 
+# Penyelarasan segmen ELF 16 KB (wajib untuk perangkat Android 15/16 page-size 16 KB)
+target_link_options(hara_llama PRIVATE
+    "-Wl,-z,max-page-size=16384"
+)
+
 find_library(log-lib log)
 
 target_link_libraries(hara_llama

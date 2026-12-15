@@ -40,6 +40,14 @@ android {
             }
         }
     }
+    // Kompresi pustaka native (.so) di dalam APK + extractNativeLibs="true"
+    // agar kompatibel penuh di semua Android 7–16 (termasuk 16 KB page-size & ROM MIUI/HyperOS)
+    // serta mengecilkan ukuran APK secara signifikan.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
     // Keystore TETAP. Android hanya memasang pembaruan di atas APK lama bila
     // tanda tangannya sama — jadi kunci harus sama di setiap build. Berasal dari
     // secret GitHub (HARA_KS_B64 dst.). Tanpa secret, build jatuh ke debug.
