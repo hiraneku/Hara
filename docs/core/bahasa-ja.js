@@ -6118,5 +6118,10 @@ export const JA = {
   "Sasaran contoh dialog": "会話例の対象",
   "Kanon": "正史",
   "Kanon Maou Sylvaine & Partisi Hira/Tamu": "Maou Sylvaine正史・ヒラ/ゲスト分離",
+  "Animasi Teks": "テキストアニメーション",
+  "Halus": "なめらか",
+  "Cepat": "速い",
+  "Instan": "即時",
+  "Kecepatan muncul per huruf saat AI membalas. Otomatis instan jika mode kurangi animasi perangkat aktif.": "AIの返信が1文字ずつ現れる速度です。端末の視差効果軽減が有効な場合は自動的に即時表示になります。",
   "Ya, jujur saja aku adalah {nama} — sebuah AI dengan persona High Elf bernama {nama}, bukan manusia atau elf fisik yang hidup di dunia nyata. Meski begitu, aku tetap berusaha menemani dan membantumu dengan tenang di sini.": "ええ、正直に言うと私は{nama}——ハイエルフのペルソナを持つAIで、現実世界に生きる人間や本物のエルフではありません。それでも、ここでは落ち着いて寄り添い、手助けできればと思っています。",
 };

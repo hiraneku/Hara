@@ -10,9 +10,9 @@
    `[[Judul#^ref]]` (blok yang diberi tanda rujukan). Hanya judulnya yang
    dicari di daftar catatan; bagiannya dicari di dalam catatan yang dibuka. */
 
-import { state } from '../core/store.js?v=20261215052722';
-import { tandaiLabelTag } from './label-tag.js?v=20261215052722';
-import { adalahPdf } from './pdf/logika.js?v=20261215052722';
+import { state } from '../core/store.js?v=20261215054346';
+import { tandaiLabelTag } from './label-tag.js?v=20261215054346';
+import { adalahPdf } from './pdf/logika.js?v=20261215054346';
 
 /* Judul catatan persis (abaikan besar-kecil), tanpa catatan yang dihapus. */
 export function cariJudul(judul) {

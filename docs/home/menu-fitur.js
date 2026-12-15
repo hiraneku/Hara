@@ -9,11 +9,11 @@
    Daftar datang dari registri core/menu-fitur.js (diisi di app.js). Kartu yang
    diketuk menutup lembar lalu menjalankan aksinya. */
 
-import { t as tr } from '../core/i18n.js?v=20261215052722';
-import { ambilGrupFitur } from '../core/menu-fitur.js?v=20261215052722';
-import { esc } from '../core/dom.js?v=20261215052722';
-import { openPop, closeAll } from '../notes/menus/pop.js?v=20261215052722';
-import { sheet, shAksi } from '../notes/sheet.js?v=20261215052722';
+import { t as tr } from '../core/i18n.js?v=20261215054346';
+import { ambilGrupFitur } from '../core/menu-fitur.js?v=20261215054346';
+import { esc } from '../core/dom.js?v=20261215054346';
+import { openPop, closeAll } from '../notes/menus/pop.js?v=20261215054346';
+import { sheet, shAksi } from '../notes/sheet.js?v=20261215054346';
 
 /* Semua fitur dalam bentuk datar, dan peta id → aksi untuk klik. */
 let semua = [];

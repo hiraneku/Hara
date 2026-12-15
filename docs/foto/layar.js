@@ -9,12 +9,12 @@
    - Undo/Redo 60 langkah, Salin/Tempel Resep, Reset, Ekspor Resolusi Penuh,
      & Integrasi 2-Arah dengan Catatan. */
 
-import { esc } from '../core/dom.js?v=20261215052722';
-import { t as tr } from '../core/i18n.js?v=20261215052722';
-import { toast } from '../core/toast.js?v=20261215052722';
-import { cur, kembali } from '../core/router.js?v=20261215052722';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215052722';
-import { simpanBlob } from '../core/blobs.js?v=20261215052722';
+import { esc } from '../core/dom.js?v=20261215054346';
+import { t as tr } from '../core/i18n.js?v=20261215054346';
+import { toast } from '../core/toast.js?v=20261215054346';
+import { cur, kembali } from '../core/router.js?v=20261215054346';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215054346';
+import { simpanBlob } from '../core/blobs.js?v=20261215054346';
 import {
   resepAwal, normalisasiResep, klonResep, adaPerubahanResep,
   keystoneAwal, adaKeystoneAktif, kalibrasiAwal, bwAwal, KALIBRASI_PRESET,
@@ -26,62 +26,62 @@ import {
   buatLapisanOverlay, buatAdjustmentLayer, buatMasker, buatGoresanRetouch, buatGoresanLiquify, pilihOffsetHealOtomatis, ringkasResep,
   tabAktifBerisiEdit, resetBagianResep, hitungWhiteBalanceDariRgb,
   buatPointColor, MAKS_POINT_COLOR,
-} from './logika.js?v=20261215052722';
-import { ambilStikerDenganId } from './stiker.js?v=20261215052722';
+} from './logika.js?v=20261215054346';
+import { ambilStikerDenganId } from './stiker.js?v=20261215054346';
 import {
   GRUP_PRESET, semuaPreset, hapusPresetKustom,
   daftarFavoritPreset, toggleFavoritPreset,
   salinResep, ambilResepTersalin, adaResepTersalin,
   eksporPresetKustomJson, imporPresetKustomJson,
-} from './preset.js?v=20261215052722';
-import { daftarLut, simpanLutDariTeks, hapusLut } from './lut.js?v=20261215052722';
+} from './preset.js?v=20261215054346';
+import { daftarLut, simpanLutDariTeks, hapusLut } from './lut.js?v=20261215054346';
 import {
   muatGambarDariBlob, buatSumberPreview, renderKeKanvas, buatThumbDataUrl,
   ambilHistogramDariKanvas, muatOverlayDataUrl, hitungKotakItem, ambilSampelRgbDasar,
   hitungStatistikReferensiDariBlob, deteksiWarnaLatarDariKanvas,
-} from './mesin.js?v=20261215052722';
-import { bukaDialogPasFoto, bukaDialogCarousel } from './alat-cerdas.js?v=20261215052722';
-import { hitungParadeDanWaveform, rgbKeInfoWarna } from './darkroom-pro.js?v=20261215052722';
+} from './mesin.js?v=20261215054346';
+import { bukaDialogPasFoto, bukaDialogCarousel } from './alat-cerdas.js?v=20261215054346';
+import { hitungParadeDanWaveform, rgbKeInfoWarna } from './darkroom-pro.js?v=20261215054346';
 import {
   kanvasKeLokalLapisan, buatDataUrlBentukVektor, buatDataUrlQrCode,
   inisialisasiFontKustom, simpanFontKustom, ratakanItem6Arah, hitungSnapPosisi,
   adalahJenisMockup,
-} from './desain-pro.js?v=20261215052722';
+} from './desain-pro.js?v=20261215054346';
 import {
   nomorLangkahBerikutnya, deteksiSudutHorizon,
   bukaDialogStitcher, bukaDialogRiwayatSnapshot,
-} from './produksi-pro.js?v=20261215052722';
-import { bukaDialogPusatAi, buatOverlayProgresAi } from './ai-manajer.js?v=20261215052722';
-import { deteksiSubjekCerdas } from './ai-subjek.js?v=20261215052722';
+} from './produksi-pro.js?v=20261215054346';
+import { bukaDialogPusatAi, buatOverlayProgresAi } from './ai-manajer.js?v=20261215054346';
+import { deteksiSubjekCerdas } from './ai-subjek.js?v=20261215054346';
 import {
   deteksiWajahDanPotret, buatGoresanSensorWajah, deteksiTitikRedEyePadaWajah,
   deteksiObjekDanSmartCrop,
-} from './ai-wajah-objek.js?v=20261215052722';
-import { prosesMagicEraserAi, perbesarGambarAi } from './ai-restorasi.js?v=20261215052722';
-import { deteksiDepth3d, deteksiLangitAi } from './ai-kreatif.js?v=20261215052722';
-import { bukaDialogMultiFrame } from './multi-frame.js?v=20261215052722';
-import { EKSTENSI_PRO_ACCEPT, muatGambarFormatPro } from './format-pro.js?v=20261215052722';
+} from './ai-wajah-objek.js?v=20261215054346';
+import { prosesMagicEraserAi, perbesarGambarAi } from './ai-restorasi.js?v=20261215054346';
+import { deteksiDepth3d, deteksiLangitAi } from './ai-kreatif.js?v=20261215054346';
+import { bukaDialogMultiFrame } from './multi-frame.js?v=20261215054346';
+import { EKSTENSI_PRO_ACCEPT, muatGambarFormatPro } from './format-pro.js?v=20261215054346';
 import {
   hitungMaskerMagicWandLab, hitungMaskerLassoPoligon, perbaikiMaskerSeleksi,
   potongKeLayerBaru, GAYA_STIKER_PRESET, gayaLayerAwal, WARP_PRESET,
-} from './komposit-pro.js?v=20261215052722';
-import { RELIGHT_PRESET } from './ai-lanjut.js?v=20261215052722';
-import { FILTER_CEPAT_GALERI, analisisSemantikFoto, cariProyekSemantik } from './ai-cari-galeri.js?v=20261215052722';
-import { PROFIL_CETAK_CMYK, ambilProfilCmyk } from './produksi-cetak.js?v=20261215052722';
-import { bacaExifDariBlob } from './exif.js?v=20261215052722';
-import * as P from './simpan.js?v=20261215052722';
-import { bukaDialogEkspor, bukaDialogSimpanPreset, tutupDialogFoto } from './panel-ekspor.js?v=20261215052722';
+} from './komposit-pro.js?v=20261215054346';
+import { RELIGHT_PRESET } from './ai-lanjut.js?v=20261215054346';
+import { FILTER_CEPAT_GALERI, analisisSemantikFoto, cariProyekSemantik } from './ai-cari-galeri.js?v=20261215054346';
+import { PROFIL_CETAK_CMYK, ambilProfilCmyk } from './produksi-cetak.js?v=20261215054346';
+import { bacaExifDariBlob } from './exif.js?v=20261215054346';
+import * as P from './simpan.js?v=20261215054346';
+import { bukaDialogEkspor, bukaDialogSimpanPreset, tutupDialogFoto } from './panel-ekspor.js?v=20261215054346';
 import {
   renderPanelHsl, renderPanelKurva, bangunPathKurvaSvg,
   renderPanelTeks, renderPanelCoret, renderPanelBingkai,
-} from './panel-pro.js?v=20261215052722';
+} from './panel-pro.js?v=20261215054346';
 import {
   renderPanelLapisan, renderPanelMasker, renderPanelRetouch,
-} from './panel-fase3.js?v=20261215052722';
-import { renderPanelEfek, bukaDialogInfoFoto } from './panel-fase4.js?v=20261215052722';
-import { bukaDialogKolase } from './kolase.js?v=20261215052722';
-import { bukaDialogBatch } from './batch.js?v=20261215052722';
-import { ikon } from './ikon.js?v=20261215052722';
+} from './panel-fase3.js?v=20261215054346';
+import { renderPanelEfek, bukaDialogInfoFoto } from './panel-fase4.js?v=20261215054346';
+import { bukaDialogKolase } from './kolase.js?v=20261215054346';
+import { bukaDialogBatch } from './batch.js?v=20261215054346';
+import { ikon } from './ikon.js?v=20261215054346';
 
 /* 14 Tab Alat (Fase 1 + Fase 2 + Fase 3 + Fase 4) */
 const TAB_ALAT = [
@@ -1721,10 +1721,10 @@ async function simpanKeCatatanBaru(blob, namaFile) {
   try {
     const idBlob = 'ftimg_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
     await simpanBlob(idBlob, blob);
-    const { newNote, openNote } = await import('../notes/model.js?v=20261215052722');
-    const { state } = await import('../core/store.js?v=20261215052722');
-    const { save } = await import('../core/autosave.js?v=20261215052722');
-    const { makeBlock } = await import('../notes/note-model.js?v=20261215052722');
+    const { newNote, openNote } = await import('../notes/model.js?v=20261215054346');
+    const { state } = await import('../core/store.js?v=20261215054346');
+    const { save } = await import('../core/autosave.js?v=20261215054346');
+    const { makeBlock } = await import('../notes/note-model.js?v=20261215054346');
     const note = newNote();
     const n = state.notes.find(x => x.id === (note?.id || state.openId));
     if (n) {

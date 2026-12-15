@@ -8,13 +8,13 @@
    Semua angka diturunkan dari blocks saat panel dibuka — tidak ada
    nilai yang disimpan ganda, jadi tidak mungkin basi setelah disunting. */
 
-import { state } from '../core/store.js?v=20261215052722';
-import { esc } from '../core/dom.js?v=20261215052722';
-import { t as tr, LOKALE } from '../core/i18n.js?v=20261215052722';
-import { openPop } from './menus/pop.js?v=20261215052722';
-import { sheet, shAksi } from './sheet.js?v=20261215052722';
-import { plainText } from './note-model.js?v=20261215052722';
-import { tagUntukTampil } from './tags.js?v=20261215052722';
+import { state } from '../core/store.js?v=20261215054346';
+import { esc } from '../core/dom.js?v=20261215054346';
+import { t as tr, LOKALE } from '../core/i18n.js?v=20261215054346';
+import { openPop } from './menus/pop.js?v=20261215054346';
+import { sheet, shAksi } from './sheet.js?v=20261215054346';
+import { plainText } from './note-model.js?v=20261215054346';
+import { tagUntukTampil } from './tags.js?v=20261215054346';
 
 export function statistikCatatan(note) {
   const blocks = Array.isArray(note?.blocks) ? note.blocks : [];

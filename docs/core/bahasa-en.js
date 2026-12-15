@@ -6151,5 +6151,10 @@ export const EN = {
   "Sasaran contoh dialog": "Dialog example audience",
   "Kanon": "Canon",
   "Kanon Maou Sylvaine & Partisi Hira/Tamu": "Maou Sylvaine Canon & Hira/Guest Partition",
+  "Animasi Teks": "Text Animation",
+  "Halus": "Smooth",
+  "Cepat": "Fast",
+  "Instan": "Instant",
+  "Kecepatan muncul per huruf saat AI membalas. Otomatis instan jika mode kurangi animasi perangkat aktif.": "Letter-by-letter reveal pace for AI replies. Automatically switches to instant when reduced motion is enabled on your device.",
   "Ya, jujur saja aku adalah {nama} — sebuah AI dengan persona High Elf bernama {nama}, bukan manusia atau elf fisik yang hidup di dunia nyata. Meski begitu, aku tetap berusaha menemani dan membantumu dengan tenang di sini.": "Yes, to be honest I am {nama} — an AI with the High Elf persona {nama}, not a real human or physical elf living in the real world. Even so, I still do my best to accompany and help you calmly here.",
 };
