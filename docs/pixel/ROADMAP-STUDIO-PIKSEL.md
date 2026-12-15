@@ -1,4 +1,4 @@
-# Roadmap Studio Piksel Hara (Fase 1 – Fase 10)
+# Roadmap Studio Piksel Hara (Fase 1 – Fase 11)
 
 Studio Pixel Art offline-first bergaya modern khas Hara (*Zen Canvas First*) yang nyaman digunakan baik di layar sentuh HP (Direct Touch + *Precision Cursor / Loupe Mode*) maupun Desktop (pintasan keyboard penuh ala Aseprite).
 
@@ -96,3 +96,27 @@ Studio Pixel Art offline-first bergaya modern khas Hara (*Zen Canvas First*) yan
 - [x] `P10.2` **Impor Penuh Aseprite `.ase` → Proyek Studio Piksel** (`docs/pixel/pro-ekspor.js`): `parseAsepritePenuh` membaca layer (`0x2004`), frame (`0xF1FA`), dan cel (`0x2005` raw RGBA & zlib compressed via pure-JS stored inflater + `DecompressionStream('deflate')`) lalu membuka hasilnya langsung sebagai proyek siap edit.
 - [x] `P10.3` **Editor Hitbox/Hurtbox/Socket & Kustomisasi FX Layer Live** (`docs/pixel/panel-fase9.js`, `docs/pixel/panel-layer.js`, `docs/pixel/layar.js`): edit/hapus kotak `hitbox`/`hurtbox`/`socket` per baris (`nama`, `jenis`, `x, y, w, h`), serta kontrol warna, arah (`4×`/`8×`), offset (`dx`/`dy`), dan radius untuk live FX `outline`/`shadow`/`glow` langsung di panel layer.
 - [x] `P10.4` **Aesthetic Pro Studio Redesign & Perbaikan Token CSS** (`docs/styles/pixel.css`, `docs/pixel/kanvas-view.js`, `docs/pixel/layar.js`): memperbaiki seluruh token variabel CSS Fase 8–9 (`--px-bd`, `--px-surf2`, `--px-fg`, `--px-mut`, `--px-acc`), menambahkan *frosted-glass topbar* dengan grup suite pro (`px-top-suite`), tombol CTA gradien **Ekspor**, *ambient dot-grid* & elevasi bayangan di sekeliling kanvas utama, rail alat dengan *accent glow*, dan *floating pill* HUD status bar.
+
+---
+
+## Fase 11 — Motion & Magic: VFX Partikel, Palette Cycling & Time-Lapse *(Selesai)*
+
+- [x] `P11.1` **Generator VFX Partikel Prosedural** (`docs/pixel/motion-magic.js`, `docs/pixel/panel-fase11.js`): 8 preset pixel-snapped berbasis *seed* (`Api`, `Asap`, `Ledakan`, `Tebasan`, `Hujan`, `Salju`, `Petir`, `Sparkle`), *loop seamless*, opsi **Glow Piksel** & **Kunci Palet Proyek**, pratinjau animasi langsung, serta *bake* ke layer FX baru (Undo/Redo struktural penuh).
+- [x] `P11.2` **Palette Cycling Animasi 16-Bit** (`docs/pixel/motion-magic.js`, `docs/pixel/kanvas-view.js`, `docs/pixel/panel-fase11.js`): 5 preset retro (`Air / Laut`, `Lava / Magma`, `Cyber Neon`, `Racun / Sihir`, `Kilau Emas`), pemetik warna kustom langsung dari kanvas, mode `Maju / Mundur / Ping-Pong`, **Pratinjau Live non-destruktif** di viewport, & **Bake ke Frame Timeline** (siap ekspor GIF/APNG/Spritesheet).
+- [x] `P11.3` **Time-Lapse Speedpaint Recorder** (`docs/pixel/motion-magic.js`, `docs/pixel/panel-fase11.js`, `docs/pixel/layar.js`): perekaman otomatis *sparse pixel-diff* (hemat RAM, tahan *resize*, persistensi `localStorage`), pemutar & *scrubber* kecepatan `1×–8×`, serta ekspor **Speedpaint GIF89a** 100% offline.
+
+---
+
+## Fase 12 — Pro Rig & Live Engine *(Rencana)*
+
+- [ ] `P12.1` **Pixel Bone Rigging 2D (Sendi + FK Mini) & RotSprite Bake**.
+- [ ] `P12.2` **Live Parallax Stage & Playtest Mini (WASD / Sentuh)**.
+- [ ] `P12.3` **True Live Indexed-Color Mode** (ubah 1 swatch → seluruh frame ikut berubah real-time).
+
+---
+
+## Fase 13 — Texture & World + AI *(Rencana)*
+
+- [ ] `P13.1` **Procedural Texture Generator & Isometric 2:1 Cube Mapper**.
+- [ ] `P13.2` **Split-View 1:1 / Zoom & Floating Reference Inspector**.
+- [ ] `P13.3` **Asisten Studio Piksel Berbasis AI Hara** (palet mood, prompt latihan, auto-nama & kritik karya).

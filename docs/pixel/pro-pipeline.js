@@ -4,8 +4,8 @@
    Command Palette Registry (Ctrl+K), Custom Bitmap Font Designer (BMFont JSON),
    & Pemetaan 8-State Sprite Pack Asisten Hara. */
 
-import { buatSnapshotStruktur } from './mesin.js?v=20261215081345';
-import { u32KeHex } from './warna.js?v=20261215081345';
+import { buatSnapshotStruktur } from './mesin.js?v=20261215083656';
+import { u32KeHex } from './warna.js?v=20261215083656';
 
 const getR = u => u & 255;
 const getG = u => (u >>> 8) & 255;
@@ -242,6 +242,10 @@ export const DAFTAR_PERINTAH_PX = Object.freeze([
   { id: 'modal:finishing', label: 'Buka: Finishing & Color Mastering (Fase 7)', kat: 'Panel' },
   { id: 'modal:gamedev', label: 'Buka: Game-Dev & Relighting / PBR (Fase 8)', kat: 'Panel' },
   { id: 'modal:pro', label: 'Buka: Pro Pipeline, APNG & Ekosistem (Fase 9)', kat: 'Panel' },
+  { id: 'modal:f11', label: 'Buka: Motion & Magic — VFX, Cycle & Time-Lapse (Fase 11)', kat: 'Panel' },
+  { id: 'f11:vfx-api', label: 'VFX: Bake Partikel Api ke Layer Baru', kat: 'Animasi' },
+  { id: 'f11:cycle-toggle', label: 'Palette Cycling: Mulai/Henti Pratinjau Live', kat: 'Animasi' },
+  { id: 'f11:tl-gif', label: 'Time-Lapse: Ekspor Speedpaint GIF', kat: 'Pipeline' },
   { id: 'modal:ekspor', label: 'Buka: Ekspor GIF / Sheet / ZIP', kat: 'Panel' },
   { id: 'modal:efek', label: 'Buka: Efek 1-Ketuk', kat: 'Panel' },
   { id: 'modal:remap', label: 'Buka: Palette Remap & Kuantisasi', kat: 'Panel' },

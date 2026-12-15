@@ -157,7 +157,7 @@ await uji('P10.4 Aesthetic CSS Token Audit (0 undefined legacy vars in pixel.css
   assert.ok(css.includes('.px-fx-ctrl'));
   assert.ok(css.includes('.px-hb-row'));
   const roadmap = fs.readFileSync(path.join(root, 'docs/pixel/ROADMAP-STUDIO-PIKSEL.md'), 'utf8');
-  assert.ok(roadmap.includes('(Fase 1 – Fase 10)'));
+  assert.match(roadmap, /\(Fase 1 – Fase 1\d+\)/);
 });
 
 console.log(`\nStudio Piksel Fase 10: ${lulus} pengujian lulus.`);

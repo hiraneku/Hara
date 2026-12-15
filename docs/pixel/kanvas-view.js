@@ -13,33 +13,34 @@ import {
   ambilCelAktif, ambilBufferReferensi, buatPatchDiff, buatSnapshotStruktur, resolveKunciCel,
   tulisKuas, titikGaris, filterPixelPerfect,
   titikPersegi, titikElips, titikPoligon, floodFill, gantiWarnaCel, komposisiFrame,
-} from './mesin.js?v=20261215081345';
+} from './mesin.js?v=20261215083656';
 import {
   seleksiKotak, seleksiElips, seleksiLasso, seleksiMagicWand, seleksiSemua,
   gabungMask, inversiMask, hitungBboxMask, ekstrakTepiMask,
   salinFragmen, hapusAreaMask, tempelFragmen,
   geserBuffer, balikHorizontal, balikVertikal, putar90, rotSprite, skalaNearest,
-} from './seleksi-transform.js?v=20261215081345';
+} from './seleksi-transform.js?v=20261215083656';
 import {
   hitungTitikSimetri, tulisKuasDither, gambarGradienDither,
   tulisKuasShading, tulisStamp,
   efekAutoOutline, efekDropShadow, efekColorSwap, efekHSB, efekInvert, efekDesaturate,
-} from './artistik.js?v=20261215081345';
-import { daftarFrameOnion, buatBufferOnionTint } from './animasi.js?v=20261215081345';
-import { stempelTileKeBuffer, hapusTileDiBuffer } from './tilemap.js?v=20261215081345';
+} from './artistik.js?v=20261215083656';
+import { daftarFrameOnion, buatBufferOnionTint } from './animasi.js?v=20261215083656';
+import { stempelTileKeBuffer, hapusTileDiBuffer } from './tilemap.js?v=20261215083656';
 import {
   deteksiCleanUp, ubahBufferGrayscaleCek, ubahBufferSiluetCek,
-} from './finishing.js?v=20261215081345';
+} from './finishing.js?v=20261215083656';
 import {
   hasilkanNormalMap, pratinjauCahayaNormal, NORMAL_8_ARAH,
-} from './gamedev.js?v=20261215081345';
+} from './gamedev.js?v=20261215083656';
 import {
   floodFillCerdas, titikBezierKuadrat, tulisKuasSpray, tulisKuasSmudge,
   hitungLazyMouse, titikBentukGeometri,
-} from './alat-lanjut.js?v=20261215081345';
-import { hitungShakeOffset } from './pro-animasi.js?v=20261215081345';
-import { simulasiButaWarna } from './pro-pipeline.js?v=20261215081345';
-import { u32KeHex } from './warna.js?v=20261215081345';
+} from './alat-lanjut.js?v=20261215083656';
+import { hitungShakeOffset } from './pro-animasi.js?v=20261215083656';
+import { simulasiButaWarna } from './pro-pipeline.js?v=20261215083656';
+import { terapkanCycleKeBuffer } from './motion-magic.js?v=20261215083656';
+import { u32KeHex } from './warna.js?v=20261215083656';
 
 const ALAT_SELEKSI = new Set(['sel-kotak', 'sel-elips', 'sel-lasso', 'sel-wand']);
 
@@ -1262,8 +1263,12 @@ export function buatKontrolKanvas({
     if (!p || !imgData) return;
 
     const komp = komposisiFrame(p, p.frameAktif, { sisipFloating: pratinjauTransform || floating });
-    const perluSalin = o.cekSiluet || o.cekGrayscale || o.liveLightAktif || (o.butaWarna && o.butaWarna !== 'off');
+    const cycleOn = o.cycleAktif && Array.isArray(o.cycleColors) && o.cycleColors.length >= 2;
+    const perluSalin = o.cekSiluet || o.cekGrayscale || o.liveLightAktif || cycleOn || (o.butaWarna && o.butaWarna !== 'off');
     let kompTampil = perluSalin ? komp.slice() : komp;
+    if (cycleOn) {
+      terapkanCycleKeBuffer(kompTampil, o.cycleColors, o.cycleStep || 0, { mode: o.cycleMode || 'forward', inplace: true });
+    }
     if (o.liveLightAktif && !o.cekSiluet) {
       const nStr = Number(o.liveLightNormalStr) || 2.6;
       const nKey = `${versiRender}:${p.frameAktif}:${p.lebar}x${p.tinggi}:${nStr.toFixed(1)}`;

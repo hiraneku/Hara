@@ -7,62 +7,62 @@
      Shading Brush (Lighten/Darken + Hue-Shift), Custom Stamp Brush, Efek 1-Ketuk (Auto-Outline, Drop Shadow,
      Color Swap, HSB, Invert, Desaturate), Tiled Mode 3×3 Seamless, Isometric Grid 2:1, & Reference Image Overlay */
 
-import { esc } from '../core/dom.js?v=20261215081345';
-import { toast } from '../core/toast.js?v=20261215081345';
-import { t as tr } from '../core/i18n.js?v=20261215081345';
-import { go } from '../core/router.js?v=20261215081345';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215081345';
-import { state as appState, save as saveApp } from '../core/store.js?v=20261215081345';
-import { makeNote, makeBlock, touch } from '../notes/note-model.js?v=20261215081345';
-import { openNote } from '../notes/model.js?v=20261215081345';
+import { esc } from '../core/dom.js?v=20261215083656';
+import { toast } from '../core/toast.js?v=20261215083656';
+import { t as tr } from '../core/i18n.js?v=20261215083656';
+import { go } from '../core/router.js?v=20261215083656';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215083656';
+import { state as appState, save as saveApp } from '../core/store.js?v=20261215083656';
+import { makeNote, makeBlock, touch } from '../notes/note-model.js?v=20261215083656';
+import { openNote } from '../notes/model.js?v=20261215083656';
 import {
   PRESET_KANVAS, buatProyekBaru, buatRiwayat, buatSnapshotStruktur, renderKeKanvas,
   ambilCelAktif, komposisiFrame,
   tambahLayer, tambahGroupLayer, tambahAdjustmentLayer,
   hapusLayer, duplikatLayer, gabungKeBawah, geserUrutanLayer, kunciCel,
-} from './mesin.js?v=20261215081345';
+} from './mesin.js?v=20261215083656';
 import {
   ubahUkuranKanvas, pangkasKanvas, hitungBboxKonten,
-} from './seleksi-transform.js?v=20261215081345';
+} from './seleksi-transform.js?v=20261215083656';
 import {
   MODE_SIMETRI, POLA_DITHER,
-} from './artistik.js?v=20261215081345';
+} from './artistik.js?v=20261215083656';
 import {
   WARNA_TAG, tambahFrame, duplikatFrame, hapusFrame,
   aturDurasiFrame, aturFpsSemuaFrame, tautkanCel, lepasTautanCel,
   tambahTag, hapusTag, buatPemutarAnimasi,
-} from './animasi.js?v=20261215081345';
+} from './animasi.js?v=20261215083656';
 import {
   encodeGifAnimasi, buatSpriteSheet, spriteSheetKeKanvas,
   eksporZipPerFrame, serialisasiHarapx, deserialisasiHarapx,
-} from './ekspor-industri.js?v=20261215081345';
-import { pixelateRgbaKeBuffer, gambarKeRgba } from './pixelate.js?v=20261215081345';
+} from './ekspor-industri.js?v=20261215083656';
+import { pixelateRgbaKeBuffer, gambarKeRgba } from './pixelate.js?v=20261215083656';
 import {
   PALET_KURASI, cariPalet, hexKeU32, u32KeHex, u32KeRgba, rgbaKeU32, rgbKeHsv, hsvKeRgb,
   buatRampHueShift, uraiBerkasPalet, buatTeksGpl,
-} from './warna.js?v=20261215081345';
+} from './warna.js?v=20261215083656';
 import {
   daftarProyek, muatProyek, simpanProyek, hapusProyek, duplikatProyek,
-} from './simpan.js?v=20261215081345';
-import { buatKontrolKanvas } from './kanvas-view.js?v=20261215081345';
-import { renderIsiPalet, pasangSeretSv } from './panel-palet.js?v=20261215081345';
-import { renderIsiLayer } from './panel-layer.js?v=20261215081345';
-import { renderIsiTimeline } from './panel-timeline.js?v=20261215081345';
-import { renderTeksDariHex } from './teks-piksel.js?v=20261215081345';
+} from './simpan.js?v=20261215083656';
+import { buatKontrolKanvas } from './kanvas-view.js?v=20261215083656';
+import { renderIsiPalet, pasangSeretSv } from './panel-palet.js?v=20261215083656';
+import { renderIsiLayer } from './panel-layer.js?v=20261215083656';
+import { renderIsiTimeline } from './panel-timeline.js?v=20261215083656';
+import { renderTeksDariHex } from './teks-piksel.js?v=20261215083656';
 import {
   ekstrakTilesetDariProyek, buatKanvasTileset, buatTilemapTiledJson,
-} from './tilemap.js?v=20261215081345';
+} from './tilemap.js?v=20261215083656';
 import {
   PRESET_SUASANA_PALET, ekstrakPaletDariProyek, terapkanPaletteSwap,
   remapKePalet, kuantisasiWarnaProyek,
-} from './palet-remap.js?v=20261215081345';
+} from './palet-remap.js?v=20261215083656';
 import {
   buatFrameTween, terapkanMotionTrail, eksporWebpStiker, eksporWebmAnimasi,
-} from './animasi-lanjut.js?v=20261215081345';
+} from './animasi-lanjut.js?v=20261215083656';
 import {
   renderModalTeks, renderModalTilemap, renderModalRemap,
   renderModalTween, renderMenuCepatJempol,
-} from './panel-fase6.js?v=20261215081345';
+} from './panel-fase6.js?v=20261215083656';
 import {
   kunciBufferKePalet, efekAutoAA, efekSelOut, efekRimLight, efekDoubleOutline,
   efekInlineHighlight, efekBevelEmboss, efekInnerGlowShadow,
@@ -70,38 +70,44 @@ import {
   hitungHistogram, efekLevels, PRESET_CURVES, efekCurves, efekColorBalance,
   PRESET_GRADIENT_MAP, efekGradientMap, efekPosterize, efekThreshold,
   efekChromaticAberration, efekPixelBloom, efekVignette, efekSharpen,
-} from './finishing.js?v=20261215081345';
+} from './finishing.js?v=20261215083656';
 import {
   renderModalFinishing, renderHistogramSvg, renderKurvaSvg,
-} from './panel-fase7.js?v=20261215081345';
+} from './panel-fase7.js?v=20261215083656';
 import {
   efekAutoShading, hasilkanNormalMap, hasilkanHeightMap, hasilkanEmissionMap,
   hasilkanSpecularMap, pratinjauCahayaNormal, NORMAL_8_ARAH,
   offsetSeamless, blendingTepiSeamless, hasilkanAutotile16, hasilkanAutotile47,
   hapusLatarOtomatis,
-} from './gamedev.js?v=20261215081345';
-import { POLA_FILL } from './alat-lanjut.js?v=20261215081345';
-import { renderModalGameDev } from './panel-fase8.js?v=20261215081345';
+} from './gamedev.js?v=20261215083656';
+import { POLA_FILL } from './alat-lanjut.js?v=20261215083656';
+import { renderModalGameDev } from './panel-fase8.js?v=20261215083656';
 import {
   hasilkanSecondaryMotion, hasilkanIdleBounce, hasilkanSquashStretch,
   hasilkanSmearFrame, sisipkanImpactFlash, geserLintasFrame,
   normalisasiMetaProyek, eksporCollisionJson, sinkronTimelineKeBpm,
   ambilInfoAudioAktif,
-} from './pro-animasi.js?v=20261215081345';
+} from './pro-animasi.js?v=20261215083656';
 import {
   encodeApngAnimasi, upscaleBuffer, terapkanEfekCrt, buatSpriteSheetMaxRects,
   buatTilesetTsx, encodeAsepriteFile, parseAsepriteRingkas, parseAsepritePenuh,
   buatTemplateGodotTres, buatTemplateUnityMeta, buatTemplatePhaserJson,
   buatTemplateCssSprite, buatTemplateSvgPixel,
-} from './pro-ekspor.js?v=20261215081345';
+} from './pro-ekspor.js?v=20261215083656';
 import {
   auditFrekuensiWarna, buatHeatmapWarna, buatMacroRecorder,
   buatSnapshotProyek, pulihkanSnapshotProyek,
   simpanSnapshotsKeLokal, muatSnapshotsDariLokal,
   buatTemplateFontKustom, simpanFontKustom, eksporBmFontJson,
   SLOT_EKSPRESI_8,
-} from './pro-pipeline.js?v=20261215081345';
-import { renderModalPro, renderCommandPalettePx } from './panel-fase9.js?v=20261215081345';
+} from './pro-pipeline.js?v=20261215083656';
+import { renderModalPro, renderCommandPalettePx } from './panel-fase9.js?v=20261215083656';
+import {
+  PRESET_CYCLE, renderPratinjauVfxFrame, hasilkanVfxPartikel,
+  ekstrakWarnaAktifUntukCycle, bakePaletteCycle,
+  buatTimelapseRecorder, encodeTimelapseGif,
+} from './motion-magic.js?v=20261215083656';
+import { renderModalFase11 } from './panel-fase11.js?v=20261215083656';
 
 const pxIco = id => `<svg class="px-ico-sm" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -274,6 +280,33 @@ const stF9 = {
   musikInfoCache: { tersedia: false, judul: '', bpmSaran: 120 },
 };
 
+/* State Fase 11: Motion & Magic (VFX Partikel, Palette Cycling, Time-Lapse) */
+const timelapseRec = buatTimelapseRecorder({ maksLangkah: 120, persisten: true });
+let timerCycle = null;
+let timerVfxPrev = null;
+let timerTlPlay = null;
+const stF11 = {
+  tab: 'vfx',
+  vfxJenis: 'api',
+  vfxFrames: 6,
+  vfxPadat: 22,
+  vfxUkuran: 1,
+  vfxDurasi: 85,
+  vfxSeed: 42,
+  vfxGlow: true,
+  vfxLockPal: false,
+  vfxPrevFrame: 0,
+  cyclePreset: 'air',
+  cycleColors: PRESET_CYCLE[0].warna.slice(),
+  cycleMode: 'forward',
+  cycleMs: 120,
+  tlProyekId: '',
+  tlIdx: 0,
+  tlSpeed: 2,
+  tlSkala: 2,
+  tlPlaying: false,
+};
+
 /* State Fase 5: Impor & Pixelate Foto */
 let pixSumber = null; // { data, w, h, nama }
 const pixOpsi = {
@@ -367,6 +400,11 @@ const opsi = {
   shakeAmp: 0,
   tampilPivotHitbox: false,
   butaWarna: 'off',
+  /* Fase 11: Live Palette Cycling */
+  cycleAktif: false,
+  cycleColors: [],
+  cycleMode: 'forward',
+  cycleStep: 0,
   warnaPrimer: hexKeU32('#41a6f6'),
   warnaSekunder: hexKeU32('#1a1c2c'),
   riwayatWarna: [hexKeU32('#41a6f6'), hexKeU32('#ffcd75'), hexKeU32('#ef7d57'), hexKeU32('#38b764'), hexKeU32('#f4f4f4'), hexKeU32('#1a1c2c')],
@@ -435,6 +473,7 @@ function jadwalSimpan() {
   clearTimeout(timerSimpan);
   timerSimpan = setTimeout(async () => {
     if (!proyekAktif) return;
+    timelapseRec.rekamProyek(proyekAktif);
     await simpanProyek(proyekAktif);
     const s2 = document.getElementById('px-save-st');
     if (s2) s2.textContent = tr('Tersimpan');
@@ -689,6 +728,7 @@ function renderWorkspaceHtml() {
   const finishOn = opsi.cekGrayscale || opsi.cekSiluet || opsi.cekCleanUp;
   const gamedevOn = opsi.liveLightAktif || opsi.guideThirds || opsi.guideGolden || opsi.guideAnatomi || opsi.guideSafe || opsi.guidePersp > 0;
   const proOn = opsi.shakeAmp > 0 || opsi.tampilPivotHitbox || (opsi.butaWarna && opsi.butaWarna !== 'off');
+  const f11On = !!opsi.cycleAktif;
   return `<div class="px-ws${panelPaletMobileBuka ? ' pal-open' : ''}">
     <!-- Top Bar Studio (dikelompokkan rapi ala studio pro: File · History · Suites · View · CTA) -->
     <div class="px-top">
@@ -708,6 +748,7 @@ function renderWorkspaceHtml() {
         <button type="button" class="px-ib${finishOn ? ' on' : ''}" data-px-modal="finishing" title="${esc(tr('Finishing & Color Mastering'))}">${pxIco('i-sun')}</button>
         <button type="button" class="px-ib${gamedevOn ? ' on' : ''}" data-px-modal="gamedev" title="${esc(tr('Game-Dev & Smart Assistive'))}">${pxIco('i-bulb')}</button>
         <button type="button" class="px-ib${proOn ? ' on' : ''}" data-px-modal="pro" title="${esc(tr('Pro Pipeline & Ekosistem Hara'))}">${pxIco('i-bolt')}</button>
+        <button type="button" class="px-ib${f11On ? ' on' : ''}" data-px-modal="f11" title="${esc(tr('Motion & Magic'))}">${pxIco('i-flame')}</button>
         <button type="button" class="px-ib" data-px-modal="efek" title="${esc(tr('Efek 1-Ketuk: Auto-Outline, Drop Shadow, HSB, Invert'))}">${pxIco('i-sparkle')}</button>
         <button type="button" class="px-ib" data-px-modal="transform" title="${esc(tr('Transformasi: Balik, Putar 90°, RotSprite, Skala'))}">${pxIco('i-flip')}</button>
         <button type="button" class="px-ib" data-px-modal="pixelate" title="${esc(tr('Impor & Pixelate Foto menjadi Pixel Art'))}">${pxIco('i-img')}</button>
@@ -1333,6 +1374,19 @@ function renderModalHtml() {
   if (modalAktif === 'cmd') {
     return renderCommandPalettePx(stF9.cmdQuery);
   }
+  if (modalAktif === 'f11' && proyekAktif) {
+    if (stF11.tlProyekId !== proyekAktif.id) {
+      stF11.tlProyekId = proyekAktif.id;
+      timelapseRec.muat(proyekAktif.id);
+      if (!timelapseRec.getInfo().jumlahLangkah) timelapseRec.rekamProyek(proyekAktif);
+      stF11.tlIdx = Math.max(0, timelapseRec.getInfo().jumlahLangkah - 1);
+    }
+    const komp = komposisiFrame(proyekAktif, proyekAktif.frameAktif);
+    return renderModalFase11(proyekAktif, opsi, stF11, {
+      tlInfo: timelapseRec.getInfo(),
+      warnaKanvas: ekstrakWarnaAktifUntukCycle(komp, 12),
+    });
+  }
   return '';
 }
 
@@ -1649,17 +1703,19 @@ function segarkanModalDom() {
   if (modalAktif === 'teks') renderPratinjauTeks();
   if (modalAktif === 'finishing') renderPratinjauF7();
   if (modalAktif === 'gamedev') renderPratinjauF8();
+  if (modalAktif === 'f11') mulaiPratinjauModalF11();
+  else hentiTimerModalF11();
 }
 
 async function muatCachePro() {
   try {
-    const K = await import('../asisten/karakter.js?v=20261215081345');
+    const K = await import('../asisten/karakter.js?v=20261215083656');
     const semua = K.daftarKarakter().filter(k => !K.adalahKarakterKhusus(k));
     stF9.karListCache = semua.map(k => ({ id: k.id, nama: k.nama }));
     if (!stF9.karId && stF9.karListCache.length) stF9.karId = stF9.karListCache[0].id;
   } catch { stF9.karListCache = []; }
   try {
-    const M = await import('../musik/mesin.js?v=20261215081345');
+    const M = await import('../musik/mesin.js?v=20261215083656');
     const st = M.keadaan?.() || null;
     stF9.musikInfoCache = ambilInfoAudioAktif(st);
     if (stF9.musikInfoCache.bpmSaran) stF9.bpm = stF9.musikInfoCache.bpmSaran;
@@ -1676,6 +1732,129 @@ function segarkanTombolProTopbar() {
   const root = document.getElementById('px-root');
   const btn = root?.querySelector('[data-px-modal="pro"]');
   if (btn) btn.classList.toggle('on', opsi.shakeAmp > 0 || opsi.tampilPivotHitbox || (opsi.butaWarna && opsi.butaWarna !== 'off'));
+  const btn11 = root?.querySelector('[data-px-modal="f11"]');
+  if (btn11) btn11.classList.toggle('on', !!opsi.cycleAktif);
+}
+
+function hentiTimerModalF11() {
+  if (timerVfxPrev) { clearInterval(timerVfxPrev); timerVfxPrev = null; }
+  if (timerTlPlay) { clearInterval(timerTlPlay); timerTlPlay = null; }
+  stF11.tlPlaying = false;
+}
+
+function hentiCycleLive() {
+  if (timerCycle) { clearInterval(timerCycle); timerCycle = null; }
+  opsi.cycleAktif = false;
+  opsi.cycleStep = 0;
+  segarkanTombolProTopbar();
+  kontrolKanvas?.segarkan();
+}
+
+function mulaiCycleLive() {
+  if (timerCycle) { clearInterval(timerCycle); timerCycle = null; }
+  if (!Array.isArray(stF11.cycleColors) || stF11.cycleColors.length < 2) {
+    toast(tr('Pilih minimal 2 warna untuk Palette Cycling'));
+    return false;
+  }
+  opsi.cycleColors = stF11.cycleColors.slice();
+  opsi.cycleMode = stF11.cycleMode;
+  opsi.cycleStep = 0;
+  opsi.cycleAktif = true;
+  timerCycle = setInterval(() => {
+    if (!proyekAktif || !opsi.cycleAktif) { hentiCycleLive(); return; }
+    opsi.cycleStep = (opsi.cycleStep + 1) % 10000;
+    kontrolKanvas?.segarkan();
+  }, Math.max(50, Math.min(400, Number(stF11.cycleMs) || 120)));
+  segarkanTombolProTopbar();
+  kontrolKanvas?.segarkan();
+  return true;
+}
+
+function gambarBufferKeCanvasId(id, buf, w, h) {
+  const cv = document.getElementById(id);
+  if (!cv || !buf || !w || !h) return;
+  if (cv.width !== w) cv.width = w;
+  if (cv.height !== h) cv.height = h;
+  const ctx = cv.getContext('2d');
+  if (!ctx) return;
+  const img = ctx.createImageData(w, h);
+  new Uint32Array(img.data.buffer).set(buf);
+  ctx.putImageData(img, 0, 0);
+}
+
+function ambilPaletAktifHex() {
+  if (!proyekAktif) return null;
+  if (Array.isArray(proyekAktif.paletKustom) && proyekAktif.paletKustom.length >= 2) return proyekAktif.paletKustom;
+  return cariPalet(proyekAktif.paletId)?.warna || null;
+}
+
+function renderPratinjauVfxModal() {
+  if (!proyekAktif || modalAktif !== 'f11' || stF11.tab !== 'vfx') return;
+  const buf = renderPratinjauVfxFrame(proyekAktif.lebar, proyekAktif.tinggi, {
+    jenis: stF11.vfxJenis,
+    frameIdx: stF11.vfxPrevFrame,
+    jumlahFrame: stF11.vfxFrames,
+    kepadatan: stF11.vfxPadat,
+    ukuran: stF11.vfxUkuran,
+    seed: stF11.vfxSeed,
+    kunciPalet: stF11.vfxLockPal,
+    paletHex: ambilPaletAktifHex(),
+    glow: stF11.vfxGlow,
+  });
+  gambarBufferKeCanvasId('px-f11-vfx-prev', buf, proyekAktif.lebar, proyekAktif.tinggi);
+}
+
+function renderPratinjauTlModal() {
+  if (!proyekAktif || modalAktif !== 'f11' || stF11.tab !== 'timelapse') return;
+  const info = timelapseRec.getInfo();
+  if (!info.jumlahLangkah) return;
+  const idx = Math.max(0, Math.min(info.jumlahLangkah - 1, stF11.tlIdx));
+  stF11.tlIdx = idx;
+  const buf = timelapseRec.bangunFrame(idx);
+  gambarBufferKeCanvasId('px-f11-tl-prev', buf, info.w, info.h);
+  const v = document.getElementById('px-f11-tl-v');
+  if (v) v.textContent = `${idx + 1}/${info.jumlahLangkah}`;
+  const sc = document.getElementById('px-f11-tl-scrub');
+  if (sc) sc.value = String(idx);
+}
+
+function mulaiPratinjauModalF11() {
+  hentiTimerModalF11();
+  if (stF11.tab === 'vfx') {
+    stF11.vfxPrevFrame = 0;
+    renderPratinjauVfxModal();
+    timerVfxPrev = setInterval(() => {
+      if (modalAktif !== 'f11' || stF11.tab !== 'vfx') { hentiTimerModalF11(); return; }
+      stF11.vfxPrevFrame = (stF11.vfxPrevFrame + 1) % Math.max(2, stF11.vfxFrames);
+      renderPratinjauVfxModal();
+    }, Math.max(50, Number(stF11.vfxDurasi) || 85));
+  } else if (stF11.tab === 'timelapse') {
+    renderPratinjauTlModal();
+  }
+}
+
+function jalankanBakeVfx(jenisOverride = null) {
+  if (!proyekAktif) return false;
+  let hasil = null;
+  const ok = jalankanAksiStruktur(p => {
+    hasil = hasilkanVfxPartikel(p, {
+      jenis: jenisOverride || stF11.vfxJenis,
+      jumlahFrame: stF11.vfxFrames,
+      kepadatan: stF11.vfxPadat,
+      ukuran: stF11.vfxUkuran,
+      seed: stF11.vfxSeed,
+      kunciPalet: stF11.vfxLockPal,
+      paletHex: ambilPaletAktifHex(),
+      glow: stF11.vfxGlow,
+      durasi: stF11.vfxDurasi,
+    });
+    return !!hasil;
+  });
+  if (ok && hasil) {
+    macroRec.catat('vfx', { jenis: hasil.jenis, frames: hasil.jumlahFrame, seed: stF11.vfxSeed });
+    toast(tr('VFX {n} ({f} frame) dibuat di layer baru', { n: hasil.namaLayer, f: hasil.jumlahFrame }));
+  }
+  return ok;
 }
 
 function jalankanPerintahF9(aksi) {
@@ -1752,6 +1931,20 @@ function jalankanCommandPalette(cmdId) {
     tutupModalAktif();
     return;
   }
+  if (cmdId === 'f11:vfx-api') { jalankanBakeVfx('api'); tutupModalAktif(); return; }
+  if (cmdId === 'f11:cycle-toggle') { if (opsi.cycleAktif) hentiCycleLive(); else mulaiCycleLive(); tutupModalAktif(); return; }
+  if (cmdId === 'f11:tl-gif') {
+    timelapseRec.muat(proyekAktif.id);
+    if (!timelapseRec.getInfo().jumlahLangkah) timelapseRec.rekamProyek(proyekAktif);
+    const bytes = encodeTimelapseGif(timelapseRec, { skala: stF11.tlSkala });
+    if (bytes) {
+      const slug = (proyekAktif.nama || 'karya').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 32) || 'karya';
+      void simpanBerkasPerangkat(`${slug}-timelapse.gif`, new Blob([bytes], { type: 'image/gif' }), 'image/gif');
+      toast(tr('Time-Lapse GIF disimpan'));
+    }
+    tutupModalAktif();
+    return;
+  }
   if (cmdId === 'toggle:liveLight') { opsi.liveLightAktif = !opsi.liveLightAktif; kontrolKanvas?.segarkan(); tutupModalAktif(); return; }
   if (cmdId === 'toggle:grayscale') { opsi.cekGrayscale = !opsi.cekGrayscale; if (opsi.cekGrayscale) opsi.cekSiluet = false; kontrolKanvas?.segarkan(); tutupModalAktif(); return; }
   if (cmdId === 'toggle:siluet') { opsi.cekSiluet = !opsi.cekSiluet; if (opsi.cekSiluet) opsi.cekGrayscale = false; kontrolKanvas?.segarkan(); tutupModalAktif(); return; }
@@ -1765,6 +1958,7 @@ function jalankanCommandPalette(cmdId) {
 
 function tutupModalAktif() {
   const root = document.getElementById('px-root');
+  hentiTimerModalF11();
   modalAktif = null;
   if (!proyekAktif) { renderRoot(); return; }
   root?.querySelector('.px-modal-bg')?.remove();
@@ -1871,6 +2065,9 @@ function resetStateProyek() {
   opsi.shakeAmp = 0;
   opsi.tampilPivotHitbox = false;
   opsi.butaWarna = 'off';
+  hentiTimerModalF11();
+  hentiCycleLive();
+  stF11.tlProyekId = '';
   stF9.snapProyekId = '';
   stF7.tampilAsli = false;
   stF7.diagCache = null;
@@ -1968,6 +2165,9 @@ async function bukaProyek(id) {
   if (!p) { toast(tr('Proyek tidak ditemukan')); return; }
   resetStateProyek();
   proyekAktif = p;
+  stF11.tlProyekId = p.id;
+  timelapseRec.muat(p.id);
+  if (!timelapseRec.getInfo().jumlahLangkah) timelapseRec.rekamProyek(p);
   renderRoot();
 }
 
@@ -2018,6 +2218,8 @@ export function tanganiKembaliStudioPiksel() {
   if (kontrolKanvas?.adaPoligonAktif()) { kontrolKanvas.batalPoligon(); return true; }
   if (kontrolKanvas?.adaSeleksi()) { kontrolKanvas.batalSeleksi(); return true; }
   if (proyekAktif) {
+    hentiTimerModalF11();
+    hentiCycleLive();
     kontrolKanvas?.komitFloating({ pertahankanSeleksi: false });
     simpanProyek(proyekAktif).then(() => daftarProyek().then(d => { daftarCache = d; proyekAktif = null; renderRoot(); }));
     return true;
@@ -2506,7 +2708,7 @@ export function pasangEventPiksel() {
       }
       if (act === 'new-kar') {
         try {
-          const K = await import('../asisten/karakter.js?v=20261215081345');
+          const K = await import('../asisten/karakter.js?v=20261215083656');
           const baru = K.buatKarakter({ nama: proyekAktif.nama || 'Sprite Karakter' });
           stF9.karId = baru.id;
           await muatCachePro();
@@ -2518,7 +2720,7 @@ export function pasangEventPiksel() {
       if (act === 'send-slot' || act === 'send-pack') {
         if (!stF9.karId) { toast(tr('Buat atau pilih karakter kustom dulu')); return; }
         try {
-          const K = await import('../asisten/karakter.js?v=20261215081345');
+          const K = await import('../asisten/karakter.js?v=20261215083656');
           const patchSprites = {};
           const sc = stF9.karSkala || 8;
           const buatDataUrlFrame = fi => {
@@ -2593,6 +2795,126 @@ export function pasangEventPiksel() {
         await unduhTeks(`${slug}-font.bmf.json`, JSON.stringify(eksporBmFontJson(obj), null, 2), 'application/json');
       }
       return;
+    }
+
+    /* ── Fase 11: Event Modal Motion & Magic (VFX Partikel, Palette Cycling, Time-Lapse) ── */
+    const f11Tab = e.target.closest('[data-px-f11-tab]');
+    if (f11Tab) { stF11.tab = f11Tab.dataset.pxF11Tab; segarkanModalDom(); return; }
+    const f11Vfx = e.target.closest('[data-px-f11-vfx]');
+    if (f11Vfx) { stF11.vfxJenis = f11Vfx.dataset.pxF11Vfx; segarkanModalDom(); return; }
+    const f11Cpre = e.target.closest('[data-px-f11-cpre]');
+    if (f11Cpre) {
+      const pr = PRESET_CYCLE.find(x => x.id === f11Cpre.dataset.pxF11Cpre);
+      if (pr) {
+        stF11.cyclePreset = pr.id;
+        stF11.cycleColors = pr.warna.slice();
+        if (opsi.cycleAktif) mulaiCycleLive();
+        segarkanModalDom();
+      }
+      return;
+    }
+    const f11Cdel = e.target.closest('[data-px-f11-cdel]');
+    if (f11Cdel) {
+      const idx = Number(f11Cdel.dataset.pxF11Cdel);
+      stF11.cyclePreset = 'kustom';
+      stF11.cycleColors.splice(idx, 1);
+      if (opsi.cycleAktif) { if (stF11.cycleColors.length >= 2) mulaiCycleLive(); else hentiCycleLive(); }
+      segarkanModalDom();
+      return;
+    }
+    const f11Cadd = e.target.closest('[data-px-f11-cadd]');
+    if (f11Cadd) {
+      const hx = f11Cadd.dataset.pxF11Cadd;
+      stF11.cyclePreset = 'kustom';
+      const ex = stF11.cycleColors.indexOf(hx);
+      if (ex >= 0) stF11.cycleColors.splice(ex, 1);
+      else stF11.cycleColors.push(hx);
+      if (opsi.cycleAktif) { if (stF11.cycleColors.length >= 2) mulaiCycleLive(); else hentiCycleLive(); }
+      segarkanModalDom();
+      return;
+    }
+    const f11Act = e.target.closest('[data-px-f11-act]');
+    if (f11Act && proyekAktif) {
+      const act = f11Act.dataset.pxF11Act;
+      if (act === 'vfx-glow') { stF11.vfxGlow = !stF11.vfxGlow; segarkanModalDom(); return; }
+      if (act === 'vfx-lock') { stF11.vfxLockPal = !stF11.vfxLockPal; segarkanModalDom(); return; }
+      if (act === 'vfx-rand') { stF11.vfxSeed = Math.floor(Math.random() * 99999) + 1; segarkanModalDom(); return; }
+      if (act === 'vfx-bake') { jalankanBakeVfx(); return; }
+      if (act === 'cycle-toggle') {
+        if (opsi.cycleAktif) hentiCycleLive(); else mulaiCycleLive();
+        segarkanModalDom();
+        return;
+      }
+      if (act === 'cycle-clear') {
+        stF11.cyclePreset = 'kustom';
+        stF11.cycleColors = [];
+        hentiCycleLive();
+        segarkanModalDom();
+        return;
+      }
+      if (act === 'cycle-bake') {
+        if (stF11.cycleColors.length < 2) { toast(tr('Pilih minimal 2 warna untuk Palette Cycling')); return; }
+        hentiCycleLive();
+        let n = 0;
+        const ok = jalankanAksiStruktur(p => {
+          n = bakePaletteCycle(p, stF11.cycleColors, { mode: stF11.cycleMode, durasi: stF11.cycleMs }).length;
+          return n > 1;
+        });
+        if (ok) {
+          macroRec.catat('cycle-bake', { mode: stF11.cycleMode, n });
+          toast(tr('{n} frame Palette Cycling di-bake', { n }));
+        }
+        segarkanModalDom();
+        return;
+      }
+      if (act === 'tl-play') {
+        const info = timelapseRec.getInfo();
+        if (info.jumlahLangkah <= 1) return;
+        if (stF11.tlPlaying) {
+          if (timerTlPlay) { clearInterval(timerTlPlay); timerTlPlay = null; }
+          stF11.tlPlaying = false;
+        } else {
+          if (stF11.tlIdx >= info.jumlahLangkah - 1) stF11.tlIdx = 0;
+          stF11.tlPlaying = true;
+          const ms = Math.max(40, Math.round(280 / (stF11.tlSpeed || 2)));
+          timerTlPlay = setInterval(() => {
+            const inf = timelapseRec.getInfo();
+            if (!stF11.tlPlaying || modalAktif !== 'f11' || stF11.tab !== 'timelapse' || inf.jumlahLangkah <= 1) {
+              if (timerTlPlay) { clearInterval(timerTlPlay); timerTlPlay = null; }
+              stF11.tlPlaying = false;
+              return;
+            }
+            stF11.tlIdx = (stF11.tlIdx + 1) % inf.jumlahLangkah;
+            renderPratinjauTlModal();
+          }, ms);
+        }
+        segarkanModalDom();
+        return;
+      }
+      if (act === 'tl-snap') {
+        const ok = timelapseRec.rekamProyek(proyekAktif);
+        stF11.tlIdx = Math.max(0, timelapseRec.getInfo().jumlahLangkah - 1);
+        toast(ok ? tr('Langkah Time-Lapse direkam') : tr('Tidak ada perubahan piksel baru'));
+        segarkanModalDom();
+        return;
+      }
+      if (act === 'tl-clear') {
+        if (timerTlPlay) { clearInterval(timerTlPlay); timerTlPlay = null; }
+        stF11.tlPlaying = false;
+        timelapseRec.hapus();
+        stF11.tlIdx = 0;
+        toast(tr('Rekaman Time-Lapse dihapus'));
+        segarkanModalDom();
+        return;
+      }
+      if (act === 'tl-gif') {
+        const bytes = encodeTimelapseGif(timelapseRec, { skala: stF11.tlSkala });
+        if (!bytes) { toast(tr('Belum ada langkah Time-Lapse')); return; }
+        const slug = (proyekAktif.nama || 'karya').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 32) || 'karya';
+        await simpanBerkasPerangkat(`${slug}-timelapse.gif`, new Blob([bytes], { type: 'image/gif' }), 'image/gif');
+        toast(tr('Time-Lapse GIF disimpan'));
+        return;
+      }
     }
 
     /* ── Fase 8: Event Modal Game-Dev, PBR, Tile Pro & Guide ── */
@@ -2901,7 +3223,7 @@ export function pasangEventPiksel() {
       await simpanProyek(proyekAktif);
       modalAktif = null;
       sinkronKelasBody(false);
-      const { bukaBlobKeStudio } = await import('../foto/layar.js?v=20261215081345');
+      const { bukaBlobKeStudio } = await import('../foto/layar.js?v=20261215083656');
       go('foto');
       await bukaBlobKeStudio(blob, { nama: namaBerkas });
       toast(tr('Dibuka di Studio Foto Hara'));
@@ -2912,7 +3234,7 @@ export function pasangEventPiksel() {
     const stBtn = e.target.closest('[data-px-soundtrack]');
     if (stBtn) {
       try {
-        const M = await import('../musik/mesin.js?v=20261215081345');
+        const M = await import('../musik/mesin.js?v=20261215083656');
         const st = typeof M.keadaan === 'function' ? M.keadaan() : null;
         if (st && st.id && typeof M.togglePutar === 'function') {
           const sedangMain = st.status === 'putar';
@@ -2993,7 +3315,7 @@ export function pasangEventPiksel() {
           blob = await new Promise(res => cv.toBlob(b => res(b), 'image/png'));
         }
         if (blob) {
-          const { pasangMediaKeBeranda } = await import('../home/beranda-tema.js?v=20261215081345');
+          const { pasangMediaKeBeranda } = await import('../home/beranda-tema.js?v=20261215083656');
           await pasangMediaKeBeranda(slot, blob, { pixelArt: true });
           tutupModalAktif();
           toast(slot === 'atas'
@@ -3749,6 +4071,13 @@ export function pasangEventPiksel() {
       return;
     }
     if (e.target.id === 'px-f9-bpm') { stF9.bpm = Math.max(40, Math.min(300, Number(e.target.value) || 120)); return; }
+    if (e.target.id === 'px-f11-vf') { stF11.vfxFrames = Number(e.target.value) || 6; const v = document.getElementById('px-f11-vf-v'); if (v) v.textContent = String(stF11.vfxFrames); renderPratinjauVfxModal(); return; }
+    if (e.target.id === 'px-f11-vd') { stF11.vfxPadat = Number(e.target.value) || 22; const v = document.getElementById('px-f11-vd-v'); if (v) v.textContent = String(stF11.vfxPadat); renderPratinjauVfxModal(); return; }
+    if (e.target.id === 'px-f11-vu') { stF11.vfxUkuran = Number(e.target.value) || 1; const v = document.getElementById('px-f11-vu-v'); if (v) v.textContent = `${stF11.vfxUkuran}px`; renderPratinjauVfxModal(); return; }
+    if (e.target.id === 'px-f11-vm') { stF11.vfxDurasi = Number(e.target.value) || 85; const v = document.getElementById('px-f11-vm-v'); if (v) v.textContent = `${stF11.vfxDurasi}ms`; mulaiPratinjauModalF11(); return; }
+    if (e.target.id === 'px-f11-vseed') { stF11.vfxSeed = Math.max(1, Number(e.target.value) || 1); renderPratinjauVfxModal(); return; }
+    if (e.target.id === 'px-f11-cms') { stF11.cycleMs = Number(e.target.value) || 120; const v = document.getElementById('px-f11-cms-v'); if (v) v.textContent = `${stF11.cycleMs}ms`; if (opsi.cycleAktif) mulaiCycleLive(); return; }
+    if (e.target.id === 'px-f11-tl-scrub') { stF11.tlIdx = Number(e.target.value) || 0; renderPratinjauTlModal(); return; }
     if (['px-f9-pivx', 'px-f9-pivy', 'px-f9-nsl', 'px-f9-nsr', 'px-f9-nst', 'px-f9-nsb'].includes(e.target.id) && proyekAktif) {
       normalisasiMetaProyek(proyekAktif);
       const val = Math.max(0, Number(e.target.value) || 0);
@@ -4046,6 +4375,9 @@ export function pasangEventPiksel() {
     if (e.target.id === 'px-f9-kar') { stF9.karId = e.target.value; return; }
     if (e.target.id === 'px-f9-slot') { stF9.slotEkspresi = e.target.value; return; }
     if (e.target.id === 'px-f9-ksc') { stF9.karSkala = Number(e.target.value) || 8; return; }
+    if (e.target.id === 'px-f11-cmode') { stF11.cycleMode = e.target.value; if (opsi.cycleAktif) mulaiCycleLive(); segarkanModalDom(); return; }
+    if (e.target.id === 'px-f11-tl-spd') { stF11.tlSpeed = Number(e.target.value) || 2; return; }
+    if (e.target.id === 'px-f11-tl-sc') { stF11.tlSkala = Number(e.target.value) || 2; return; }
     if (e.target.matches('[data-px-f9-hb-jenis]') && proyekAktif) {
       normalisasiMetaProyek(proyekAktif);
       const i = Number(e.target.dataset.pxF9HbJenis);
