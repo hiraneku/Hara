@@ -4,10 +4,10 @@
    3. Kurikulum & Bahan Belajar (Knowledge Binding ke Catatan/Tag Hara + Dokumen Materi).
    4. Skill Playbooks (resep prosedur/format keahlian bawaan & kustom). */
 
-import { state } from '../core/store.js?v=20261215045449';
+import { state } from '../core/store.js?v=20261215050408';
 import {
   catatanTerlihat, teksCatatan, skorCocokTeks, cuplikanRelevan, tokenisasi,
-} from './rag-lokal.js?v=20261215045449';
+} from './rag-lokal.js?v=20261215050408';
 
 const KUNCI_LATIHAN = 'hara.v3.asisten.latihan';
 

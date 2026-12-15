@@ -6,17 +6,20 @@
 
 import {
   susunSystemPrompt, susunPersonaAnchor, estimasiTokenTeks, karakterAktif,
-} from './karakter.js?v=20261215045449';
+} from './karakter.js?v=20261215050408';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261215045449';
+} from './latihan.js?v=20261215050408';
 import {
   cariProfilRelevan, cariEpisodikRelevan,
-} from './memori.js?v=20261215045449';
+} from './memori.js?v=20261215050408';
 import {
   pembicaraAktifSekarang, ambilFamiliarity, saringPanggilanUser, susunInstruksiOwnerBond,
-} from './owner-bond.js?v=20261215045449';
-import { cariVaultLokal } from './rag-lokal.js?v=20261215045449';
+} from './owner-bond.js?v=20261215050408';
+import {
+  deteksiModeRespons, tentukanEmosiKarakter, susunBlokRuntimeDinamis, ambilRiwayatEkspresi,
+} from './persona-runtime.js?v=20261215050408';
+import { cariVaultLokal } from './rag-lokal.js?v=20261215050408';
 
 export const PRESET_KONTEKS = Object.freeze([2048, 4096, 8192]);
 const KUNCI_BUDGET = 'hara.v3.asisten.konteksBatas';
@@ -71,6 +74,10 @@ export function rakitKonteksOptimal({
   modePrompt = 'padat', /* 'padat' (GGUF 1B-4B lokal) | 'penuh' (Cloud/API seperti Grok, Cerebras, NaraRouter) */
   pembicara = null,   /* 'owner' | 'ordinary' | null (otomatis dari owner-bond.js) */
   familiarity = null,
+  modeVoice = false,
+  modeOverride = '',
+  catatanKonteks = null,
+  umpanBalikTerakhir = '',
 } = {}) {
   const k = karakter || karakterAktif();
   const speaker = k.ownerBond?.aktif
@@ -84,6 +91,17 @@ export function rakitKonteksOptimal({
   const batas = Math.max(penuh ? 8192 : 1024, Number(batasToken) || 4096);
   const ruangInput = Math.max(512, batas - Math.min(cadanganJawaban, Math.floor(batas * 0.25)));
   const kueri = String(pesanTerbaru || '').trim();
+
+  /* Auto-Mode Switcher & 8-State Emotional Engine (deterministik JS, Fase 2) */
+  const modeAktif = deteksiModeRespons({ pesan: kueri, modeVoice, modeOverride, catatanKonteks });
+  const emosiAktif = tentukanEmosiKarakter({
+    pesan: kueri,
+    pembicara: speaker,
+    mode: modeAktif,
+    umpanBalikTerakhir,
+    livingContext,
+  });
+  const antiRepSnapshot = ambilRiwayatEkspresi(k.id, speaker);
 
   /* 0. Author's Note Dinamis (Fase 6.6) — override per-sesi > bawaan karakter */
   const anSumber = authorsNoteSesi && typeof authorsNoteSesi === 'object'
@@ -105,7 +123,12 @@ export function rakitKonteksOptimal({
         - 'penuh': persona lengkap + contoh dialog few-shot untuk API Key (Grok, Cerebras, NaraRouter, dll.) */
   const rasioPersona = penuh ? 0.42 : 0.34;
   const personaTeks = potongKeToken(
-    susunSystemPrompt(k, { livingContext, padat: !penuh, panggilanUserOverride: panggilanAman }),
+    susunSystemPrompt(k, {
+      livingContext: k.personaV3 ? null : livingContext,
+      padat: !penuh,
+      panggilanUserOverride: panggilanAman,
+      pembicara: speaker,
+    }),
     Math.floor(ruangInput * rasioPersona),
   );
   const tokPersona = estimasiTokenTeks(personaTeks);
@@ -114,16 +137,26 @@ export function rakitKonteksOptimal({
   const anchorTeks = potongKeToken(susunPersonaAnchor(k, { panggilanUserOverride: panggilanAman }), Math.floor(ruangInput * 0.10));
   const tokAnchor = estimasiTokenTeks(anchorTeks);
 
-  /* 2b. Instruksi Owner Bond dinamis (di akhir agar prefix statis KV-cache tetap awet) */
+  /* 2b. Instruksi Owner Bond & Runtime Mode/Emosi dinamis (di akhir agar prefix statis KV-cache tetap awet) */
   const bondTeks = k.ownerBond?.aktif
     ? potongKeToken(susunInstruksiOwnerBond(k, { pembicara: speaker, familiarity: famAktif }), Math.floor(ruangInput * 0.12))
     : '';
   const tokBond = estimasiTokenTeks(bondTeks);
+  const runtimeTeks = k.personaV3
+    ? potongKeToken(susunBlokRuntimeDinamis(k, {
+        mode: modeAktif,
+        emosi: emosiAktif,
+        pembicara: speaker,
+        pesanUser: kueri,
+        padat: !penuh,
+      }), Math.floor(ruangInput * 0.12))
+    : '';
+  const tokRuntime = estimasiTokenTeks(runtimeTeks);
 
   /* 3. Pesan terbaru pengguna (wajib) */
   const tokTerbaru = estimasiTokenTeks(kueri);
 
-  let sisa = Math.max(0, ruangInput - tokPersona - tokAnchor - tokBond - tokAuthorsNote - tokTerbaru);
+  let sisa = Math.max(0, ruangInput - tokPersona - tokAnchor - tokBond - tokRuntime - tokAuthorsNote - tokTerbaru);
 
   /* 4. Memori Bertingkat (Profil User + Memori Episodik) — TERISOLASI 2-KOMPARTEMEN */
   const jatahMemori = Math.min(sisa, Math.floor(ruangInput * 0.14));
@@ -250,6 +283,7 @@ export function rakitKonteksOptimal({
   const pakaiAnchorAkhir = Boolean(anchorTeks && riwayatTerpilih.length >= 6);
   if (pakaiAnchorAkhir) pesan.push({ role: 'system', content: anchorTeks });
   if (bondTeks) pesan.push({ role: 'system', content: bondTeks });
+  if (runtimeTeks) pesan.push({ role: 'system', content: runtimeTeks });
   if (kueri) pesan.push({ role: 'user', content: kueri });
 
   /* Sisipkan Author's Note tepat pada kedalaman `anKedalaman` dari ujung akhir percakapan
@@ -259,7 +293,7 @@ export function rakitKonteksOptimal({
     pesan.splice(idxSisip, 0, { role: 'system', content: authorsNoteGabung });
   }
 
-  const totalTerpakai = tokPersona + (pakaiAnchorAkhir ? tokAnchor : 0) + tokBond + tokAuthorsNote + tokMemori + tokLore + tokLatihan + tokPengetahuan + tokRiwayat + tokTerbaru;
+  const totalTerpakai = tokPersona + (pakaiAnchorAkhir ? tokAnchor : 0) + tokBond + tokRuntime + tokAuthorsNote + tokMemori + tokLore + tokLatihan + tokPengetahuan + tokRiwayat + tokTerbaru;
 
   return {
     pesan,
@@ -273,7 +307,11 @@ export function rakitKonteksOptimal({
       authorsNote: Boolean(authorsNoteGabung),
       authorsNoteKedalaman: authorsNoteGabung ? anKedalaman : 0,
       ownerBond: Boolean(bondTeks),
+      runtimeV3: Boolean(runtimeTeks),
       pembicara: speaker,
+      modeAktif,
+      emosiAktif: emosiAktif.id,
+      antiRepetisi: antiRepSnapshot,
     },
     anggaran: {
       batas,
@@ -282,6 +320,7 @@ export function rakitKonteksOptimal({
       persona: tokPersona,
       anchor: tokAnchor,
       ownerBond: tokBond,
+      runtimeV3: tokRuntime,
       authorsNote: tokAuthorsNote,
       memori: tokMemori,
       lorebook: tokLore,

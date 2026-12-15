@@ -5,7 +5,8 @@
      kode inline (`...`), tebal (**...**), coret (~~...~~).
    - Gaya Roleplay Editorial: aksi/narasi (*...*) dibedakan halus dari dialog ("..." / “...”). */
 
-import { t as tr } from '../core/i18n.js?v=20261215045449';
+import { t as tr } from '../core/i18n.js?v=20261215050408';
+import { uraiBarisEkspresi } from './persona-runtime.js?v=20261215050408';
 
 export function escHtml(s) {
   return String(s ?? '')
@@ -142,8 +143,15 @@ function renderBlokTeks(blok, opsi) {
 
 /* Titik masuk utama render Markdown kaya + blok kode + gaya dialog/narasi (100% anti-XSS). */
 export function renderMarkdownAsisten(teks = '', { gayaRoleplay = true } = {}) {
-  const s = String(teks ?? '');
-  if (!s.trim()) return '';
+  const sAwal = String(teks ?? '');
+  if (!sAwal.trim()) return '';
+
+  /* Ekstrak tepat 1 baris ekspresi di paling atas (AI Hara v3: `*...*` atau fallback `-# _*"..."*_`) */
+  const { ekspresi, dialog, formatAsal } = uraiBarisEkspresi(sAwal);
+  const exprHtml = (ekspresi && dialog && formatAsal !== 'none')
+    ? `<p class="as-expr-line"><em>${escHtml(ekspresi)}</em></p>`
+    : '';
+  const s = exprHtml ? dialog : sAwal;
 
   /* Pisahkan blok kode berpagar ```lang ... ``` terlebih dahulu (termasuk blok yang masih streaming belum tertutup) */
   const bagian = [];
@@ -169,7 +177,7 @@ export function renderMarkdownAsisten(teks = '', { gayaRoleplay = true } = {}) {
   const salinLabel = escHtml(tr('Salin kode'));
   const opsi = { gayaRoleplay };
 
-  return bagian.map(b => {
+  return exprHtml + bagian.map(b => {
     if (b.jenis === 'kode') {
       const langLabel = b.bahasa ? escHtml(b.bahasa) : escHtml(tr('Kode'));
       return `<div class="as-codeblock">

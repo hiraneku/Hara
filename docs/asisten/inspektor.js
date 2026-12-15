@@ -8,14 +8,14 @@
 
 import {
   karakterAktif, normalisasiKarakter, estimasiTokenTeks,
-} from './karakter.js?v=20261215045449';
-import { rakitKonteksOptimal, batasKonteksAktif } from './konteks.js?v=20261215045449';
-import { daftarLorebook, picuLorebook } from './latihan.js?v=20261215045449';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215045449';
-import { ambilPrefAsisten } from './simpan.js?v=20261215045449';
-import { prosesPesanInstan } from './otak-instan.js?v=20261215045449';
-import { hitungJumlahSprite } from './ekspresi.js?v=20261215045449';
-import { pembicaraAktifSekarang, saringPanggilanUser } from './owner-bond.js?v=20261215045449';
+} from './karakter.js?v=20261215050408';
+import { rakitKonteksOptimal, batasKonteksAktif } from './konteks.js?v=20261215050408';
+import { daftarLorebook, picuLorebook } from './latihan.js?v=20261215050408';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215050408';
+import { ambilPrefAsisten } from './simpan.js?v=20261215050408';
+import { prosesPesanInstan } from './otak-instan.js?v=20261215050408';
+import { hitungJumlahSprite } from './ekspresi.js?v=20261215050408';
+import { pembicaraAktifSekarang, saringPanggilanUser } from './owner-bond.js?v=20261215050408';
 
 /* Susun pratinjau payload prompt aktual persis seperti jalur inferensi LLM lokal. */
 export function inspeksiPromptPenuh(karakter = null, {
@@ -25,6 +25,7 @@ export function inspeksiPromptPenuh(karakter = null, {
   sertakanKonteksHidup = true,
   sertakanRag = false,
   pembicara = null,
+  modeUji = '',
 } = {}) {
   const k = normalisasiKarakter(karakter || karakterAktif(), karakter || karakterAktif());
   const sp = k.ownerBond?.aktif
@@ -59,6 +60,7 @@ export function inspeksiPromptPenuh(karakter = null, {
     batasToken,
     sertakanRag,
     pembicara: sp,
+    modeOverride: modeUji,
   });
 
   const pesanDetail = hasil.pesan.map((m, idx) => ({
@@ -72,9 +74,11 @@ export function inspeksiPromptPenuh(karakter = null, {
         ? `Author's Note (kedalaman ${hasil.dipicu.authorsNoteKedalaman})`
         : (m.role === 'system' && m.content.startsWith('[Konteks Lawan Bicara:')
           ? 'Owner Bond & Speaker Policy'
-          : (m.role === 'system'
-            ? 'Persona Anchor'
-            : (m.role === 'user' ? 'Pengguna' : k.nama)))),
+          : (m.role === 'system' && m.content.startsWith('[Runtime Karakter:')
+            ? 'Runtime Mode & 8-State Emosi (v3)'
+            : (m.role === 'system'
+              ? 'Persona Anchor'
+              : (m.role === 'user' ? 'Pengguna' : k.nama))))),
   }));
 
   return {

@@ -6,27 +6,30 @@
      Fase 2 (Persona & Anchor) & Fase 3 (Memori 3-Lapis, Lorebook, Exemplar, Playbooks, RAG)
      + JSON Tool Calling ke seluruh Tool Registry Hara dengan guard destruktif 1-ketuk. */
 
-import { t as tr } from '../core/i18n.js?v=20261215045449';
-import { ambilPrefAsisten } from './simpan.js?v=20261215045449';
-import { karakterAktif } from './karakter.js?v=20261215045449';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215045449';
-import { rakitKonteksOptimal } from './konteks.js?v=20261215045449';
+import { t as tr } from '../core/i18n.js?v=20261215050408';
+import { ambilPrefAsisten } from './simpan.js?v=20261215050408';
+import { karakterAktif } from './karakter.js?v=20261215050408';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215050408';
+import { rakitKonteksOptimal } from './konteks.js?v=20261215050408';
 import {
   daftarSkemaTools, daftarToolsOpenAi, adalahToolObservasi, jalankanTool,
   mulaiBatchUndoAgen, selesaiBatchUndoAgen, pilihKategoriToolRelevan,
-} from './tools.js?v=20261215045449';
+} from './tools.js?v=20261215050408';
 import {
   analisisIntent, prosesPesanInstan, hiasBalasanKarakter,
-} from './otak-instan.js?v=20261215045449';
+} from './otak-instan.js?v=20261215050408';
 import {
   ambilSetelanLlm, statusMesinLlm, jalankanInferensiLlm, hentikanInferensiLlm, pisahThinking,
-} from './mesin-llm.js?v=20261215045449';
+} from './mesin-llm.js?v=20261215050408';
 import {
   ambilSetelanWeb, deteksiKueriWeb, cariWebPublik, formatKonteksWebUntukLlm,
-} from './cari-web.js?v=20261215045449';
+} from './cari-web.js?v=20261215050408';
 import {
   pembicaraAktifSekarang, ambilFamiliarity, saringPanggilanUser,
-} from './owner-bond.js?v=20261215045449';
+} from './owner-bond.js?v=20261215050408';
+import {
+  deteksiModeRespons, tentukanEmosiKarakter, normalisasiBalasanMode,
+} from './persona-runtime.js?v=20261215050408';
 
 /* Deteksi apakah pesan berpotensi meminta aksi pada alat aplikasi Hara (Catatan, Kalender,
    Tugas, Musik/DSP, Beranda, Studio Kreatif, Tema, Navigasi, Memori, Kalkulator, Fitur Hara, atau Cari Web).
@@ -169,6 +172,8 @@ export async function prosesPesanHybrid(masukan, {
   gambarUrls = null,
   pembicara: pembicaraOpsi = null,
   familiarity: famOpsi = null,
+  modeVoice = false,
+  modeOverride = '',
 } = {}) {
   const pref = prefOpsi || ambilPrefAsisten();
   const karakter = karOpsi || karakterAktif();
@@ -176,6 +181,8 @@ export async function prosesPesanHybrid(masukan, {
     ? (pembicaraOpsi === 'owner' ? 'owner' : (pembicaraOpsi === 'ordinary' ? 'ordinary' : pembicaraAktifSekarang(karakter)))
     : 'ordinary';
   const familiarity = karakter?.ownerBond?.aktif ? (famOpsi || ambilFamiliarity(karakter.id)) : null;
+  const modeAktif = deteksiModeRespons({ pesan: masukan, modeVoice, modeOverride, catatanKonteks });
+  const emosiAktif = tentukanEmosiKarakter({ pesan: masukan, pembicara, mode: modeAktif });
   const panggilanAman = karakter?.ownerBond?.aktif
     ? saringPanggilanUser(karakter.panggilanUser || pref.panggilanUser, { pembicara, ownerNama: karakter.ownerBond.ownerNama })
     : (karakter.panggilanUser || pref.panggilanUser);
@@ -297,7 +304,7 @@ export async function prosesPesanHybrid(masukan, {
 
   const adaGambarLampiran = Array.isArray(gambarUrls) ? gambarUrls.length > 0 : !!gambarUrls;
   if (keputusan.rute === 'instan' && !sumberWebKonteks.length && !catatanKonteks && !adaGambarLampiran) {
-    const resInstan = await prosesPesanInstan(masukan, { sekarang, pref, karakter, pembicara });
+    const resInstan = await prosesPesanInstan(masukan, { sekarang, pref, karakter, pembicara, modeVoice, modeOverride });
     if (mode === 'regenerate' && resInstan?.teks && resInstan.sumber !== 'aksi') {
       const pembukaAlt = [
         tr('Versi lain yang lebih ringkas:'),
@@ -343,6 +350,9 @@ export async function prosesPesanHybrid(masukan, {
     modePrompt: modePromptAktif,
     pembicara,
     familiarity,
+    modeVoice,
+    modeOverride,
+    catatanKonteks,
   });
 
   /* Tambahkan skema Tool Calling HANYA bila pesan mengindikasikan aksi pada aplikasi Hara */
@@ -529,11 +539,20 @@ export async function prosesPesanHybrid(masukan, {
     selesaiBatchUndoAgen();
   }
 
-  const teksFinal = hiasBalasanKarakter(teksFinalLoop || tr('Selesai dijalankan.'), pref, {
+  const teksFinalMentah = hiasBalasanKarakter(teksFinalLoop || tr('Selesai dijalankan.'), pref, {
     sapa: false,
     karakter,
     pembicara,
   });
+  const hasilNormal = normalisasiBalasanMode(teksFinalMentah, {
+    karakter,
+    mode: modeAktif,
+    emosi: emosiAktif,
+    pembicara,
+    pesanUser: masukan,
+    adaTool: adaToolDipanggil,
+  });
+  const teksFinal = hasilNormal.teks;
 
   return {
     teks: teksFinal,
@@ -548,5 +567,7 @@ export async function prosesPesanHybrid(masukan, {
     tokensPerSec: hasilLlmTerakhir?.tokensPerSec || 0,
     cacheReusedTokens: hasilLlmTerakhir?.cacheReusedTokens || 0,
     mesin: hasilLlmTerakhir?.mesin || '',
+    modeAktif: hasilNormal.mode,
+    emosiAktif: hasilNormal.emosi,
   };
 }

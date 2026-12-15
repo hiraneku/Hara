@@ -373,7 +373,7 @@ await uji('6. Isolasi ketat 2-kompartemen memori, tool, konteks KV-cache, & fitu
   const gabungOrd = ctxOrd.pesan.slice(0, -1).map(m => m.content).join('\n');
   assert.ok(!gabungOrd.includes('mangga') && !gabungOrd.includes('oolong') && !gabungOrd.includes('X9'), 'Konteks ordinary wajib bersih dari data owner');
   assert.ok(!ctxOrd.pesan[0].content.includes('[Konteks Lawan Bicara:'), 'Instruksi dinamis Owner Bond ditaruh di akhir agar KV-cache system[0] awet');
-  assert.ok(ctxOrd.pesan[ctxOrd.pesan.length - 2].content.includes('[Konteks Lawan Bicara: Pengguna Biasa]'));
+  assert.ok(ctxOrd.pesan.slice(1, -1).some(m => m.role === 'system' && m.content.includes('[Konteks Lawan Bicara: Pengguna Biasa]')));
 
   /* Keputusan #1: fitur aplikasi Hara (mis. kalkulator/alat) tetap terbuka di Mode Biasa */
   const rTool = await jalankanTool('kalkulator', { ekspresi: '25 * 4' }, { ctx: { pembicara: 'ordinary' } });

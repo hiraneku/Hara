@@ -7,8 +7,13 @@
    - senang    (saat baru menerima 👍 atau mood Beranda senang)
    - menyapa   (default hangat) */
 
-import { esc } from '../core/dom.js?v=20261215045449';
-import { t as tr } from '../core/i18n.js?v=20261215045449';
+import { esc } from '../core/dom.js?v=20261215050408';
+import { t as tr } from '../core/i18n.js?v=20261215050408';
+import {
+  EMOSI_8_META, PETA_EMOSI_KE_LAMA, KUNCI_EKSPRESI_EMOSI, tentukanEmosiKarakter,
+} from './persona-runtime.js?v=20261215050408';
+
+export { EMOSI_8_META, PETA_EMOSI_KE_LAMA, KUNCI_EKSPRESI_EMOSI, tentukanEmosiKarakter };
 
 export const EKSPRESI_META = Object.freeze({
   menyapa:  { id: 'menyapa',  label: 'Menyapa',            ikon: '✦' },
@@ -76,8 +81,11 @@ export function ambilSpriteEkspresi(karakter, ekspresi) {
   const sprites = karakter?.avatar?.ekspresiSprites;
   if (sprites && typeof sprites === 'object') {
     const kustom = sprites[id];
-    if (adalahRefGambarAvatar(kustom)) {
-      return kustom;
+    if (adalahRefGambarAvatar(kustom)) return kustom;
+    /* Fallback otomatis 8-state emosi -> 6 slot sprite lama */
+    const idFallback = PETA_EMOSI_KE_LAMA[id];
+    if (idFallback && adalahRefGambarAvatar(sprites[idFallback])) {
+      return sprites[idFallback];
     }
   }
   const utama = karakter?.avatar?.dataUrl;
@@ -88,5 +96,15 @@ export function hitungJumlahSprite(karakter) {
   const sprites = karakter?.avatar?.ekspresiSprites;
   if (!sprites || typeof sprites !== 'object') return 0;
   return Object.keys(EKSPRESI_META).filter(k => adalahRefGambarAvatar(sprites[k])).length;
+}
+
+export function hitungJumlahSpriteEmosi(karakter) {
+  const sprites = karakter?.avatar?.ekspresiSprites;
+  if (!sprites || typeof sprites !== 'object') return 0;
+  return KUNCI_EKSPRESI_EMOSI.filter(k => adalahRefGambarAvatar(sprites[k])).length;
+}
+
+export function hitungTotalSprite(karakter) {
+  return hitungJumlahSprite(karakter) + hitungJumlahSpriteEmosi(karakter);
 }
 

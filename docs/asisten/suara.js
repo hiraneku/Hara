@@ -4,8 +4,9 @@
    - Kecepatan (rate: 0.6–1.6) & Nada (pitch: 0.6–1.5) dapat disimpan per karakter.
    - Input suara: memakai SpeechRecognition / webkitSpeechRecognition mengikuti bahasa aktif ID/EN/JA. */
 
-import { bahasaSekarang } from '../core/i18n.js?v=20261215045449';
-import { pluginNativeLlm } from './mesin-llm.js?v=20261215045449';
+import { bahasaSekarang } from '../core/i18n.js?v=20261215050408';
+import { pluginNativeLlm } from './mesin-llm.js?v=20261215050408';
+import { stripBarisEkspresi } from './persona-runtime.js?v=20261215050408';
 
 const KUNCI_SUARA = 'hara.v5.asisten.suara';
 
@@ -77,14 +78,15 @@ export function simpanSetelanSuara(karakterId = 'hara', patch = {}) {
   return { ...baru };
 }
 
-/* Bersihkan markdown & simbol agar ucapan TTS terdengar alami. */
+/* Bersihkan markdown & simbol agar ucapan TTS terdengar alami (baris ekspresi v3 ikut di-strip). */
 export function bersihkanTeksUntukTts(teks = '') {
-  return String(teks || '')
+  return stripBarisEkspresi(String(teks || ''))
     .replace(/<tool_call>[\s\S]*?<\/tool_call>/gi, ' ')
     .replace(/<think>[\s\S]*?<\/think>/gi, ' ')
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*\n]+)\*/g, ' ')
     .replace(/_([^_]+)_/g, '$1')
     .replace(/https?:\/\/\S+/g, ' ')
     .replace(/[•▪►▶✦★☆📌⚡]/g, ' ')

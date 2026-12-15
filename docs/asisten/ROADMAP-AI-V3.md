@@ -73,12 +73,12 @@ Referensi kanon karakter utama: [`Catatan-Karakter-Maou-Sylvaine.md`](../../Cata
   - Karakter khusus `maou-sylvaine` terlindungi dari penimpaan saat impor, sementara kredensial `ownerBond` & memori opsional tetap dapat dipulihkan secara aman.
 - [x] **1.5 Integrasi UI Studio Pro (Read-Only Maou + Panel Verifikasi Lokal) & Paritas i18n ID/EN/JA.**
 
-### Fase 2 — *Deep Character Runtime Engine* *(Berikutnya)*
-- [ ] **Dynamic Persona Compiler** 2-lapis (statis ramah KV-cache + dinamis di akhir pesan) mengadaptasi 14 komponen kanon (`profile`, `lore`, `appearance`, `personality`, `preferences`, `emotionalBehavior`, `relationships`, `creator`, `ownerPersona`, `speechStyle`, `boundaries`, `personaContext`, `naturalConversationPolicy`, `controlledPlayfulness`).
-- [ ] **Auto-Mode Switcher** (4 mode adaptif per giliran): `character`, `professional`, `voice`, `fun`.
-- [ ] **8-State Emotional Engine** (`bahagia`, `malu`, `sedih`, `marah tenang`, `gugup`, `penasaran`, `nyaman`, `sangat nyaman dengan Hira`) + perluasan 8 slot sprite di `ekspresi.js` (dengan fallback ke 6 slot lama) + **Anti-Repetition Memory** (3–4 ekspresi/interjeksi terakhir).
-- [ ] **Natural Conversation Policy** (anti-bot/anti-CS, tidak menutup tiap pesan dengan pertanyaan, beri ruang curhat, koreksi lembut, jujur soal identitas AI, tidak mengarang eksekusi tool).
-- [ ] **Expression Line Parser & Stripper** (format bersih `*...*` 6–14 kata di baris atas, hilang otomatis di mode `professional` dan TTS `voice`).
+### Fase 2 — *Deep Character Runtime Engine* *(Selesai)*
+- [x] **Dynamic Persona Compiler** 2-lapis (statis ramah KV-cache + dinamis di akhir pesan) mengadaptasi 14 komponen kanon (`profile`, `lore`, `appearance`, `personality`, `preferences`, `emotionalBehavior`, `relationships`, `creator`, `ownerPersona`, `speechStyle`, `boundaries`, `personaContext`, `naturalConversationPolicy`, `controlledPlayfulness`) di `docs/asisten/persona-runtime.js` & `docs/asisten/karakter.js` (termasuk perbaikan filter `ex-` & dukungan `sasaran` pada bank contoh dialog).
+- [x] **Auto-Mode Switcher** (4 mode adaptif per giliran): `character`, `professional`, `voice`, `fun` (`konteks.js`, `router-otak.js`, `otak-instan.js`, `suara-mode.js`).
+- [x] **8-State Emotional Engine** (`bahagia`, `malu`, `sedih`, `marah_tenang`, `gugup`, `penasaran`, `nyaman`, `sangat_nyaman` khusus Owner) + perluasan 8 slot sprite di `ekspresi.js`/`karakter.js`/`karakter-layar.js` (dengan fallback otomatis ke 6 slot lama) + **Anti-Repetition Memory** terisolasi per karakter + kompartemen (4 ekspresi & 4 interjeksi terakhir).
+- [x] **Natural Conversation Policy** (anti-bot/anti-CS, tidak menutup tiap pesan dengan pertanyaan ganda saat curhat awal, jujur soal identitas AI di jalur offline & prompt, tidak mengarang eksekusi tool).
+- [x] **Expression Line Parser & Stripper** (format bersih `*...*` 6–14 kata di baris atas, normalisasi format Discord mentah, hilang otomatis di mode `professional`, `voice`, TTS `suara.js`, dan `salin`; dirender halus sebagai `.as-expr-line` di `markdown.js` & `asisten.css`).
 
 ### Fase 3 — *Typo-Resilient Context, Fuzzy Lorebook, & Auto-Mirror Bahasa/Dialek* *(Berikutnya)*
 - [ ] **Fuzzy Lorebook Matcher** di `latihan.js` (normalisasi huruf berulang, bersihkan tanda baca, toleransi *edit distance*).
@@ -104,7 +104,8 @@ Referensi kanon karakter utama: [`Catatan-Karakter-Maou-Sylvaine.md`](../../Cata
 ### Fase 6 — *Verifikasi Menyeluruh, Uji Otomatis, & Sinkronisasi Repo* *(Berjalan Bertahap per Fase)*
 - [x] `Catatan-Karakter-Maou-Sylvaine.md` sudah terkonfirmasi ada di root workspace.
 - [x] Suite uji Fase 1: `tools/uji/asisten-v3-fase1.mjs` (Owner Bond PBKDF2, lintas sesi/restart, penonaktifan, *gesture* avatar, anti-impersonation, familiarity opt-in, isolasi memori & sesi 2-kompartemen, immutabilitas Maou, portabilitas `.hara-char.json`, UI netral).
-- [ ] Suite uji Fase 2–5 (Dynamic Compiler, KV-cache, Auto-Mode Switcher, 8-State Emotion + Anti-Repetition, Expression Line, Fuzzy Lorebook, Auto-Mirror Bahasa, Kanon Maou).
+- [x] Suite uji Fase 2: `tools/uji/asisten-v3-fase2.mjs` (14 komponen `personaV3`, Dynamic Compiler KV-cache, filter `ex-` & `sasaran`, Auto-Mode Switcher 4 mode, 8-State Emotion + 8 sprite fallback 6 lama, Anti-Repetition Memory terisolasi, Expression Line Parser/Stripper/TTS/XSS, Natural Conversation Policy & kejujuran AI, Studio Pro 8 slot + UI chat netral).
+- [ ] Suite uji Fase 3–5 (Fuzzy Lorebook, Auto-Mirror Bahasa, Quiet Brilliance, Kanon Maou).
 - [ ] Selalu jalankan `node tools/version.mjs` sebelum commit/push agar seluruh cap `?v=` sinkron.
 
 ---

@@ -3,8 +3,8 @@
    - Integrasi langsung koleksi Hamoji bawaan (HAMOJI_STICKER_SVGS) & Hamoji kustom pengguna (muatCustomHamoji)
    - Konversi 100% offline ke Data URL SVG siap tempel sebagai Layer (resep.lapisan) lengkap Selection Box & Blend Modes */
 
-import { HAMOJI_STICKER_SVGS } from '../notes/hamoji-data.js?v=20261215045449';
-import { muatCustomHamoji } from '../notes/hamoji-ringan.js?v=20261215045449';
+import { HAMOJI_STICKER_SVGS } from '../notes/hamoji-data.js?v=20261215050408';
+import { muatCustomHamoji } from '../notes/hamoji-ringan.js?v=20261215050408';
 
 export const KATEGORI_STIKER = Object.freeze([
   { id: 'kilau',   label: 'Kilau' },

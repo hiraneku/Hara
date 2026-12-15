@@ -5,34 +5,34 @@
      Bank Contoh Dialog (Few-Shot), dan Persona Anchor + Pratinjau System Prompt.
    - Ekspor & Impor Character Card V2 JSON (kompatibel Hara V2 & standar komunitas). */
 
-import { esc } from '../core/dom.js?v=20261215045449';
-import { t as tr } from '../core/i18n.js?v=20261215045449';
-import { go } from '../core/router.js?v=20261215045449';
-import { toast } from '../core/toast.js?v=20261215045449';
-import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261215045449';
-import { daftarProyek as daftarProyekFoto } from '../foto/simpan.js?v=20261215045449';
+import { esc } from '../core/dom.js?v=20261215050408';
+import { t as tr } from '../core/i18n.js?v=20261215050408';
+import { go } from '../core/router.js?v=20261215050408';
+import { toast } from '../core/toast.js?v=20261215050408';
+import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261215050408';
+import { daftarProyek as daftarProyekFoto } from '../foto/simpan.js?v=20261215050408';
 import {
   daftarKarakter, karakterAktif, pilihKarakter, buatKarakter,
   simpanKarakter, duplikatKarakter, hapusKarakter, resetKarakterBawaan,
   WARNA_AKSEN_PRESET, IKON_AVATAR, DIMENSI_META,
   susunPersonaAnchor, susunSystemPrompt, estimasiTokenTeks,
   eksporCharacterCardV2, svgIkonAvatar, adalahKarakterKhusus, punyaOwnerBond,
-} from './karakter.js?v=20261215045449';
+} from './karakter.js?v=20261215050408';
 import {
   ambilStatusOwnerBond, aturKunciOwner, aturFamiliarity, resetFamiliarity,
-} from './owner-bond.js?v=20261215045449';
+} from './owner-bond.js?v=20261215050408';
 import {
-  EKSPRESI_META, ambilSpriteEkspresi, hitungJumlahSprite,
-} from './ekspresi.js?v=20261215045449';
+  EKSPRESI_META, EMOSI_8_META, ambilSpriteEkspresi, hitungJumlahSprite, hitungJumlahSpriteEmosi,
+} from './ekspresi.js?v=20261215050408';
 import {
   PREFIX_AVATAR_IDB, simpanAvatarMediaKarakter, ambilUrlAvatarTerCache, muatUrlAvatarMedia,
-} from './media-chat.js?v=20261215045449';
+} from './media-chat.js?v=20261215050408';
 import {
   eksporBundelKarakter, imporBundelKarakter,
-} from './bundel-karakter.js?v=20261215045449';
+} from './bundel-karakter.js?v=20261215050408';
 import {
   inspeksiPromptPenuh, jalankanConsistencyBench,
-} from './inspektor.js?v=20261215045449';
+} from './inspektor.js?v=20261215050408';
 
 let tabAktif = 'identitas'; /* identitas | kepribadian | gaya | dialog | anchor */
 let modalSumberTerbuka = ''; /* '' | 'piksel' | 'foto' */
@@ -169,6 +169,36 @@ function htmlTabIdentitas(k) {
         }).join('')}
       </div>
       <input type="file" id="cs-file-sprite" class="as-sr-file" accept="image/*,.gif">
+      <div class="cs-sprite-subhd">
+        <span>${esc(tr('Sprite Pack Emosi v3 ({n}/8 terpasang)', { n: hitungJumlahSpriteEmosi(k) }))}</span>
+        <small>${esc(tr('Bila kosong, otomatis fallback ke 6 ekspresi aktivitas lama atau avatar utama.'))}</small>
+      </div>
+      <div class="cs-sprite-grid">
+        ${Object.values(EMOSI_8_META).map(em => {
+          const url = k.avatar?.ekspresiSprites?.[em.id] || '';
+          const isIdb = url.startsWith(PREFIX_AVATAR_IDB);
+          const cached = isIdb ? ambilUrlAvatarTerCache(url) : url;
+          const imgHtml = url
+            ? (isIdb
+              ? `<img${cached ? ` src="${esc(cached)}"` : ' style="opacity:0"'} data-as-avatar-ref="${esc(url)}" alt="${esc(tr(em.label))}" class="as-av-img">`
+              : `<img src="${esc(url)}" alt="${esc(tr(em.label))}" class="as-av-img">`)
+            : `<span class="cs-sprite-ico">${esc(em.ikon)}</span>`;
+          return `<div class="cs-sprite-card">
+            <div class="cs-sprite-thumb" style="--as-ak:${esc(k.aksen)}">
+              ${imgHtml}
+            </div>
+            <div class="cs-sprite-info">
+              <strong>${esc(tr(em.label))}</strong>
+              <div class="cs-sprite-acts">
+                <button type="button" class="cs-mini-btn" data-cs="sprite-unggah" data-expr="${em.id}">${esc(tr('Foto'))}</button>
+                <button type="button" class="cs-mini-btn" data-cs="sprite-piksel" data-expr="${em.id}">${esc(tr('Piksel'))}</button>
+                <button type="button" class="cs-mini-btn" data-cs="sprite-foto" data-expr="${em.id}">${esc(tr('Studio'))}</button>
+                ${url ? `<button type="button" class="cs-mini-btn cs-mini-del" data-cs="sprite-hapus" data-expr="${em.id}" aria-label="${esc(tr('Hapus'))}">✕</button>` : ''}
+              </div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
     </div>
 
     <div class="as-field">
@@ -445,6 +475,8 @@ function htmlPanelInspektorDanBench(k) {
         <span>${esc(tr('Lorebook'))}: <strong>${a.lorebook}</strong></span>
         <span>${esc(tr("Author's Note"))}: <strong>${a.authorsNote}</strong></span>
         <span>${esc(tr('Riwayat'))}: <strong>${a.riwayat}</strong></span>
+        ${insp.dipicu.modeAktif ? `<span>${esc(tr('Mode'))}: <strong>${esc(insp.dipicu.modeAktif)}</strong></span>` : ''}
+        ${insp.dipicu.emosiAktif ? `<span>${esc(tr('Emosi'))}: <strong>${esc(insp.dipicu.emosiAktif)}</strong></span>` : ''}
       </div>
       <div class="cs-add-row" style="margin-top:8px">
         <input type="text" id="cs-insp-kueri" value="${esc(pesanUjiInspektor)}" maxlength="240" placeholder="${esc(tr('Ketik pesan uji untuk mengecek pemicu lore & prompt…'))}">
@@ -505,9 +537,10 @@ function htmlModalSumberGambar() {
   const kosong = isFoto
     ? tr('Belum ada proyek Studio Foto tersimpan. Buat dulu di Studio Foto!')
     : tr('Belum ada karya pixel art tersimpan. Buat dulu di Studio Piksel!');
-  const exprLabel = targetSpriteEkspresi && EKSPRESI_META[targetSpriteEkspresi]
-    ? ` · ${tr(EKSPRESI_META[targetSpriteEkspresi].label)}`
-    : '';
+  const metaExprModal = targetSpriteEkspresi
+    ? (EKSPRESI_META[targetSpriteEkspresi] || EMOSI_8_META[targetSpriteEkspresi])
+    : null;
+  const exprLabel = metaExprModal ? ` · ${tr(metaExprModal.label)}` : '';
   return `<div class="as-overlay" data-cs="tutup-modal-sumber">
     <section class="as-sheet" role="dialog" aria-label="${esc(judul)}">
       <header class="as-drawer-hd">
