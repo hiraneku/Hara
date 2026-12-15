@@ -10,27 +10,27 @@
  * sehingga mesin caret teks utama (`editor/caret.js`) sama sekali tidak terganggu.
  */
 
-import { docEl, curBlock, caretEnd, nearestEditable } from './caret.js?v=20261215160235';
-import { refresh } from './cleanup.js?v=20261215160235';
-import { snap } from './history.js?v=20261215160235';
-import { modeBacaBerlaku } from '../mode-baca.js?v=20261215160235';
-import { cariJudul, judulSpan, bagianSpan, sasaranPdfSpan } from '../wikilink.js?v=20261215160235';
-import { bukaSasaranTautan, bukaPdfSasaran } from '../lompat-tautan.js?v=20261215160235';
-import { simpanBlob, ambilBlob, urlUntuk, hapusBlob } from '../../core/blobs.js?v=20261215160235';
-import { newBlockId, blockToHtml, makeBlock, touch, normalisasiTanda, tandaAudioHtml, bacaTandaDom, normalisasiTranskrip, transkripAudioHtml, bacaTranskripDom } from '../note-model.js?v=20261215160235';
-import { state } from '../../core/store.js?v=20261215160235';
-import { simpan } from '../../core/autosave.js?v=20261215160235';
-import { mulaiRekam, hentikanRekam, sedangMerekam, segarkanRekam, tandaiRekam } from './perekam-suara.js?v=20261215160235';
-import { transkripsiAudioOffline, dukungDikteLangsung, buatDikteLangsung } from '../ai-suara.js?v=20261215160235';
-import { buatOverlayProgresAi } from '../../foto/ai-manajer.js?v=20261215160235';
-import { cur, onAfterRender, onBeforeLeave } from '../../core/router.js?v=20261215160235';
-import { pasangPantauGulir } from '../../core/scroll.js?v=20261215160235';
-import { esc } from '../../core/dom.js?v=20261215160235';
-import { sorotSintaksisKode, terapkanSorotKodeBaca } from './sorot-kode.js?v=20261215160235';
+import { docEl, curBlock, caretEnd, nearestEditable } from './caret.js?v=20261215162703';
+import { refresh } from './cleanup.js?v=20261215162703';
+import { snap } from './history.js?v=20261215162703';
+import { modeBacaBerlaku } from '../mode-baca.js?v=20261215162703';
+import { cariJudul, judulSpan, bagianSpan, sasaranPdfSpan } from '../wikilink.js?v=20261215162703';
+import { bukaSasaranTautan, bukaPdfSasaran } from '../lompat-tautan.js?v=20261215162703';
+import { simpanBlob, ambilBlob, urlUntuk, hapusBlob } from '../../core/blobs.js?v=20261215162703';
+import { newBlockId, blockToHtml, makeBlock, touch, normalisasiTanda, tandaAudioHtml, bacaTandaDom, normalisasiTranskrip, transkripAudioHtml, bacaTranskripDom } from '../note-model.js?v=20261215162703';
+import { state } from '../../core/store.js?v=20261215162703';
+import { simpan } from '../../core/autosave.js?v=20261215162703';
+import { mulaiRekam, hentikanRekam, sedangMerekam, segarkanRekam, tandaiRekam } from './perekam-suara.js?v=20261215162703';
+import { transkripsiAudioOffline, dukungDikteLangsung, buatDikteLangsung } from '../ai-suara.js?v=20261215162703';
+import { buatOverlayProgresAi } from '../../foto/ai-manajer.js?v=20261215162703';
+import { cur, onAfterRender, onBeforeLeave } from '../../core/router.js?v=20261215162703';
+import { pasangPantauGulir } from '../../core/scroll.js?v=20261215162703';
+import { esc } from '../../core/dom.js?v=20261215162703';
+import { sorotSintaksisKode, terapkanSorotKodeBaca } from './sorot-kode.js?v=20261215162703';
 export { sorotSintaksisKode, terapkanSorotKodeBaca };
-import { toast } from '../../core/toast.js?v=20261215160235';
-import { t as tr } from '../../core/i18n.js?v=20261215160235';
-import { urutBaris, lolosSaring, hitungTabel, simpanKeadaanTabel, adalahRumus, ringkasanKolomTabel } from '../tabel-rumus.js?v=20261215160235';
+import { toast } from '../../core/toast.js?v=20261215162703';
+import { t as tr } from '../../core/i18n.js?v=20261215162703';
+import { urutBaris, lolosSaring, hitungTabel, simpanKeadaanTabel, adalahRumus, ringkasanKolomTabel } from '../tabel-rumus.js?v=20261215162703';
 
 const BAHASA_KODE = ['', 'js', 'ts', 'py', 'html', 'css', 'json', 'bash', 'sql', 'md'];
 
@@ -243,7 +243,7 @@ function memoSelesai(noteId, { blobId, dur, judul, tanda = [], transkrip = [] })
 }
 
 export async function bukaPerekamMemoSuara(anchor) {
-  const { openPop: bukaPop, closeAll: tutupPop } = await import('../menus/pop.js?v=20261215160235');
+  const { openPop: bukaPop, closeAll: tutupPop } = await import('../menus/pop.js?v=20261215162703');
   if (typeof navigator === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
     toast(tr('Perekam suara tidak tersedia di peramban ini'));
     return;

@@ -5,8 +5,8 @@
      kode inline (`...`), tebal (**...**), coret (~~...~~).
    - Gaya Roleplay Editorial: aksi/narasi (*...*) dibedakan halus dari dialog ("..." / “...”). */
 
-import { t as tr } from '../core/i18n.js?v=20261215160235';
-import { uraiBarisEkspresi } from './persona-runtime.js?v=20261215160235';
+import { t as tr } from '../core/i18n.js?v=20261215162703';
+import { uraiBarisEkspresi } from './persona-runtime.js?v=20261215162703';
 
 export function escHtml(s) {
   return String(s ?? '')
@@ -16,8 +16,63 @@ export function escHtml(s) {
     .replace(/"/g, '&quot;');
 }
 
+/* Smart Aesthetic Multi-Highlighter (Maou Soul M4 Upgrade):
+   - Menyorot SEMUA istilah/modul penting yang disebut (mis. catatan, kalender, tugas, musik — bukan cuma 1 kata!),
+     frasa keputusan/peringatan penting, angka/persen/jam/tanggal penting, dan kaomoji lembut secara harmonis.
+   - Bekerja strictly di luar tag HTML yang sudah ada (`<strong>`, `<mark>`, `<code>`, `<em>`, `<span>`)
+     sehingga 100% aman dari XSS & tidak pernah merusak atribut HTML. */
+const RE_FRASA_KRUSIAL = /\b(?:batasku\s+tetap\s+sama|yang\s+paling\s+aman|paling\s+penting|langkah\s+berikutnya|kesimpulannya|jangan\s+lupa|perlu\s+diingat|perhatikan|intinya|solusinya|hati-hati|wajib\s+tahu)\b/gi;
+const RE_MODUL_HARA = /\b(?:catatan|kalender|tugas|agenda|jadwal|pengingat|musik|playlist|lagu|dompet|anggaran|langganan|ritme|mood|kebiasaan|jurnal|refleksi|zine|komik|fokus|pomodoro|memori|vault|piksel|foto|notes|calendar|tasks|music|wallet|reminders|habits|diary)\b/gi;
+const RE_ANGKA_PENTING = /(?<!\w)(?:Rp\s?\d{1,3}(?:\.\d{3})*(?:,\d+)?|\d{4}-\d{2}-\d{2}|\d{1,2}[:.]\d{2}\s?(?:WIB|WITA|WIT|AM|PM)?|\d+(?:[.,]\d+)?%|\d+\s?(?:hari|menit|jam|bulan|minggu|tahun|ribu|juta|rb|jt))(?!\w)/gi;
+const RE_KAOMOJI_MAOU = /(✧?\^~\^|\^\.\^|&gt;•&lt;|&gt;~&lt;|&gt;\/\/\/&lt;|°~°|°-°|°•°|°\^°|•~•\?|•~•|•-•|•_•|˘◡˘|˘~˘|˙~˙|¬~¬|~_~|-~-|~•~)/g;
+
+function sorotKataKrusialCerdas(html = '') {
+  const tags = [];
+  const lindungi = m => {
+    const idx = tags.length;
+    tags.push(m);
+    return `\u0000HL${idx}\u0000`;
+  };
+
+  /* 1. Lindungi seluruh tag HTML beserta isi elemen <code>/<strong/mark/del/em.as-narasi/span.as-dialog> */
+  let s = String(html || '')
+    .replace(/<(?:code|strong|mark|del|em)[^>]*>[\s\S]*?<\/(?:code|strong|mark|del|em)>/gi, lindungi)
+    .replace(/<[^>]+>/g, lindungi);
+
+  /* 2. Sorot frasa krusial (maks 4/blok), semua nama modul/fitur penting (maks 10/blok agar catatan+kalender+tugas+musik semua kena!),
+        angka/persen/jam/tanggal penting (maks 6/blok), dan kaomoji tipis agar terasa estetik & hidup */
+  let jmlFrasa = 0;
+  s = s.replace(RE_FRASA_KRUSIAL, m => {
+    if (jmlFrasa >= 4) return m;
+    jmlFrasa++;
+    return lindungi(`<mark class="as-key-mark">${m}</mark>`);
+  });
+
+  let jmlModul = 0;
+  s = s.replace(RE_MODUL_HARA, m => {
+    if (jmlModul >= 10) return m;
+    jmlModul++;
+    return lindungi(`<span class="as-key-term">${m}</span>`);
+  });
+
+  let jmlAngka = 0;
+  s = s.replace(RE_ANGKA_PENTING, m => {
+    if (jmlAngka >= 6) return m;
+    jmlAngka++;
+    return lindungi(`<span class="as-key-num">${m}</span>`);
+  });
+
+  s = s.replace(RE_KAOMOJI_MAOU, m => lindungi(`<span class="as-kaomoji">${m}</span>`));
+
+  /* 3. Pulihkan placeholder secara aman (mundur jika bersarang) */
+  for (let i = tags.length - 1; i >= 0; i--) {
+    s = s.replace(`\u0000HL${i}\u0000`, () => tags[i]);
+  }
+  return s;
+}
+
 /* Format inline Markdown + gaya Dialog vs Narasi secara aman tanpa menyentuh tag HTML yang sudah terbentuk. */
-function formatInline(raw = '', { gayaRoleplay = true } = {}) {
+function formatInline(raw = '', { gayaRoleplay = true, sorotCerdas = true } = {}) {
   const inlineCodes = [];
   /* 1. Lindungi inline code (`...`) terlebih dahulu agar simbol * atau " di dalam kode tidak diubah */
   let teks = String(raw || '').replace(/`([^`\n]+)`/g, (_, isi) => {
@@ -56,6 +111,12 @@ function formatInline(raw = '', { gayaRoleplay = true } = {}) {
     teks = teks.replace(/\u0000TAG(\d+)\u0000/g, (_, i) => tags[Number(i)] || '');
   }
 
+  /* 5b. Smart Aesthetic Multi-Highlighter: semua istilah/fitur penting (catatan, kalender, tugas, musik...),
+         frasa krusial, angka/tanggal, & kaomoji Maou */
+  if (sorotCerdas && gayaRoleplay) {
+    teks = sorotKataKrusialCerdas(teks);
+  }
+
   /* 6. Kembalikan inline code */
   teks = teks.replace(/\u0000CODE(\d+)\u0000/g, (_, i) => inlineCodes[Number(i)] || '');
   return teks;
@@ -86,7 +147,7 @@ function renderBlokTeks(blok, opsi) {
     const hm = line.match(/^\s*(#{1,3})\s+(.+)$/);
     if (hm) {
       const lvl = Math.min(3, hm[1].length);
-      out.push(`<div class="as-md-h as-md-h${lvl}">${formatInline(hm[2].trim(), opsi)}</div>`);
+      out.push(`<div class="as-md-h as-md-h${lvl}">${formatInline(hm[2].trim(), { ...opsi, sorotCerdas: false })}</div>`);
       i++;
       continue;
     }

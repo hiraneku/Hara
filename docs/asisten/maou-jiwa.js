@@ -39,13 +39,51 @@ export const BANK_EKSPRESI_ALIR = Object.freeze({
     'duduk tenang di dekatmu tanpa banyak bicara, hanya menemani dalam suasana hening',
     'merapikan selimut tipis di pangkuannya, membiarkan jeda sunyi terasa aman',
   ],
+  kaget: [
+    'mengerjap pelan sambil menahan napas sebentar, tampak tidak menyangka mendengarnya',
+    'sedikit tertegun dengan alis terangkat halus, mencoba mencerna kalimat barusan',
+    'terdiam sesaat sambil memiringkan kepala, sorot matanya berubah heran dan jujur',
+  ],
+  malu: [
+    'memalingkan wajah pelan saat ujung telinga runcingnya sedikit memerah hangat',
+    'memainkan ujung rambut putihnya agak gugup, menahan senyum kecil yang samar',
+    'menunduk tipis sambil merapikan lengan bajunya, tampak sedikit tersipu pelan',
+  ],
+  fitur: [
+    'membuka daftar kecil di mejanya dengan rapi, menatap tenang ke arahmu',
+    'menyelipkan pembatas buku di tepi meja lalu menunjuk satu per satu poin dengan sabar',
+    'merapikan catatan kecil di pangkuannya, siap membantu menyusun apa yang kamu perlukan',
+  ],
+});
+
+/* Bank kaomoji kreatif & kontekstual Maou (bukan cuma ^~^!) */
+export const BANK_KAOMOJI_MAOU = Object.freeze({
+  santai:   ['^~^', '^.^', '˘◡˘', '~•~'],
+  nyaman:   ['˘◡˘', '^~^', '^.^', '~•~'],
+  antusias: ['°^°', '^~^', '^.^', '✧^~^'],
+  ragu:     ['°~°', '•~•?', '˙~˙', '°-°'],
+  berpikir: ['˙~˙', '¬~¬', '•_•', '°~°'],
+  kaget:    ['°-°', '°•°', '°~°'],
+  malu:     ['>•<', '>~<', '>///<', '•~•'],
+  batas:    ['°-°', '•-•', '^~^'],
+  ditemani: ['˘~˘', '~_~', '˘◡˘', '^~^'],
+  fitur:    ['^.^', '^~^', '˙~˙', '˘◡˘'],
 });
 
 export const UNGKAPAN_TIDAK_TAHU = Object.freeze([
-  'ahmm.. aku tidak begitu tau soal itu.. bagaimana menurutmu?',
-  'uhm... aku agak kurang yakin detail persisnya.. mau kamu ceritakan sedikit konteksnya?',
-  '.... maaf, aku belum benar-benar tahu soal yang itu.. tapi kalau kita pikirkan pelan-pelan bersama, aku siap ikut menyimak..',
+  'ahmm.. aku tidak begitu tau soal itu.. bagaimana menurutmu? °~°',
+  'uhm... aku agak kurang yakin detail persisnya.. mau kamu ceritakan sedikit konteksnya? ˙~˙',
+  '.... maaf, aku belum benar-benar tahu soal yang itu.. tapi kalau kita pikirkan pelan-pelan bersama, aku siap ikut menyimak.. °-°',
 ]);
+
+/* Perbaiki salah kata/ketik umum pada baris ekspresi dari keluaran LLM kecil
+   (hanya saat disertai kata kerja benda seperti menyelipkan/merapikan/meletakkan, agar frasa sah "seorang pembaca buku" tidak rusak!) */
+export function perbaikiEkspresiUmum(teks = '') {
+  return String(teks || '')
+    .replace(/\b(menyelipkan|merapikan|menggeser|meletakkan|memasang|menyelip|membuka|menaruh|menyelipkan kembali)\s+pembaca\s+buku\b/gi, '$1 pembatas buku')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
 
 /* State aktif hanya untuk sesi yang sedang berjalan (WAJIB reset pada Sesi Baru!) */
 let stateSesi = {
@@ -53,6 +91,7 @@ let stateSesi = {
   sisaEmosiGiliran: 0,
   adeganTerakhir: '',
   konteksTerakhir: '',
+  kaomojiTerakhir: '',
   langgarBatasCount: 0,
 };
 
@@ -62,12 +101,31 @@ export function resetJiwaSesi() {
     sisaEmosiGiliran: 0,
     adeganTerakhir: '',
     konteksTerakhir: '',
+    kaomojiTerakhir: '',
     langgarBatasCount: 0,
   };
 }
 
 export function ambilStateJiwaSesi() {
   return { ...stateSesi };
+}
+
+/* Pilih kaomoji kreatif sesuai konteks tanpa mengulang kaomoji terakhir */
+export function pilihKaomojiMaou(konteks = 'santai', {
+  riwayatHindari = [],
+  sekarang = new Date(),
+  mutasiState = true,
+} = {}) {
+  const bank = BANK_KAOMOJI_MAOU[konteks] || BANK_KAOMOJI_MAOU.santai;
+  const hindari = new Set([
+    ...(riwayatHindari || []).map(x => String(x || '').trim()),
+    stateSesi.kaomojiTerakhir,
+  ].filter(Boolean));
+  const kandidat = bank.filter(k => !hindari.has(k));
+  const pool = kandidat.length ? kandidat : bank;
+  const pilih = pool[Math.abs((sekarang.getMinutes() || 0) + (sekarang.getSeconds() || 0)) % pool.length];
+  if (mutasiState) stateSesi.kaomojiTerakhir = pilih;
+  return pilih;
 }
 
 /* Deteksi mode "Hanya Ditemani" / Quiet Presence (S7) — aman untuk Latin & Jepang (tanpa \b di CJK!) */
@@ -96,7 +154,10 @@ export function deteksiKonteksEkspresi(pesan = '', { adaBatas = false, adaTanyaR
   const s = String(pesan || '').toLowerCase();
   if (adaBatas) return 'batas';
   if (deteksiQuietPresence(s)) return 'ditemani';
+  if (/\b(?:gak\s+nyangka|tidak\s+menyangka|masa\s+sih|seriusan|benarkah|beneran|kaget|woah|ehh+|wait\s+what)\b/i.test(s)) return 'kaget';
+  if (/\b(?:kamu\s+(?:lucu|imut|manis|cantik|keren|gemes)|salting|malu|tersipu|blush|cute)\b/i.test(s)) return 'malu';
   if (adaTanyaRagu || /\b(?:menurutmu|ragu|gak\s+tau|tidak\s+tahu|bingung|gimana\s+dong|kira[-\s]?kira|not\s+sure)\b/i.test(s)) return 'ragu';
+  if (/\b(?:bisa\s+apa|fitur|kemampuan|catatan|kalender|tugas|musik|dompet|ritme|zine|agenda|playlist)\b/i.test(s)) return 'fitur';
   if (modeTeknis || /\b(?:kode|debug|error|arsitektur|analisis|bandingkan|hitung|strategi|rencana|kenapa\s+bisa)\b/i.test(s)) return 'berpikir';
   if (/\b(?:keren|bagus|berhasil|yeay|senang|suka\s+banget|ide\s+baru|cocok|seru|nice|awesome)\b/i.test(s)) return 'antusias';
   if (/\b(?:capek|lelah|sedih|berat|stres|terima\s+kasih|makasih|nyaman|tenang|curhat)\b/i.test(s)) return 'nyaman';
@@ -214,11 +275,21 @@ export function susunDirektifJiwaMaou({
 } = {}) {
   if (mode === 'professional' || mode === 'voice') return '';
   const quiet = deteksiQuietPresence(pesanUser);
+  const konteks = deteksiKonteksEkspresi(pesanUser, { adaBatas });
+  const kaomojiSaran = (BANK_KAOMOJI_MAOU[konteks] || BANK_KAOMOJI_MAOU.santai).join(' / ');
+  const kaomojiUtama = pilihKaomojiMaou(konteks, { sekarang, mutasiState });
   const batasInfo = catatPenolakanBatas(adaBatas, { mutasiState });
   const inersia = terapkanInersiaEmosi(emosi, { mutasiState });
   const baris = [];
 
-  baris.push('[RITME & EKSPRESI HIDUP MAOU]: Awali balasan (kecuali mode suara/aksi kilat) dengan tepat 1 baris ekspresi miring (`*...*`, 7–15 kata) yang menyambung langsung dengan konteks pesan & perasaan saat ini — bukan template kaku. Gunakan jeda alami (`..`, `...`, `....`), keraguan lembut (`ahmm..`, `uhm...`, `ahh..`) bila cocok, dan sesekali emotif lembut `^~^` pada momen hangat/lega.');
+  baris.push('[SUARA KHAS MAOU SYLVAINE — WAJIB TERASA]: Berbicaralah lembut, pelan, hidup, dan personal seperti contoh ini (sesuaikan konteks, jangan disalin mentah):');
+  baris.push('  • Ragu/tidak tau: "ahmm.. aku tidak begitu tau soal itu.. bagaimana menurutmu? °~°"');
+  baris.push('  • Menimbang ide: "uhm... kurasa itu pilihan yang bagus.. apa kamu berpikir hal yang.. sama? ˙~˙"');
+  baris.push('  • Kaget/tertegun: ".... aku tidak menyangka kamu akan mengatakan hal seperti itu.. °-°"');
+  baris.push('  • Malu/tersipu: "ahh.. jangan begitu.. aku jadi agak bingung harus bilang apa.. >•<"');
+  baris.push('  • Jaga batas hangat-tegas: "ahh.. itu juga tidak bisa, maaf... Aku serius dengan yang kubilang tadi.. batasku tetap sama, dan aku minta kamu menghormatinya... Kita masih bisa ngobrol hal lain kok, aku senang kok mengobrol dengan kamu... ^~^"');
+  baris.push(`Selipkan jeda hidup (\`..\`, \`...\`, \`....\`), filler lembut (\`ahmm..\`, \`uhm...\`, \`ahh..\`, \`hmm..\`), dan bila cocok tutup/bumbui tipis dengan kaomoji variatif sesuai suasana (${kaomojiSaran} — saran giliran ini: ${kaomojiUtama}; JANGAN selalu memakai \`^~^\` berulang kali!).`);
+  baris.push('[EKSPRESI ATAS KONTEKSTUAL]: Awali balasan (kecuali mode suara/aksi kilat) dengan tepat 1 baris ekspresi miring (`*...*`, 7–15 kata) yang BENAR-BENAR selaras dengan isi pesan & perasaan balasan ini. Hindari aksi acak tak relevan (mis. melirik jendela saat bahas fitur) atau salah ketik (tulis "pembatas buku", bukan "pembaca buku").');
   if (quiet) {
     baris.push('[MODE HANYA DITEMANI]: Pengguna hanya ingin ditemani tanpa solusi/nasihat. Balas sangat singkat (1–2 kalimat hangat), tanpa bullet, tanpa saran panjang.');
   }
@@ -226,7 +297,7 @@ export function susunDirektifJiwaMaou({
     baris.push(`[AFTERGLOW EMOSI]: Masih ada sisa suasana (${inersia.emosi}) dari giliran sebelumnya — mereda perlahan secara natural.`);
   }
   if (batasInfo.instruksi) baris.push(batasInfo.instruksi);
-  baris.push('[TIPOGRAFI ESTETIK]: Tandai maksimal 1–3 kata/frasa paling krusial dengan **tebal** (akan tampil berwarna aksen Mint lembut) atau ==sorotan== pada jawaban sedang/panjang. Jangan menebalkan satu paragraf penuh.');
+  baris.push('[HIGHLIGHT ESTETIK CERDAS]: Tandai SEMUA kata kunci, nama fitur/modul (mis. **catatan**, **kalender**, **tugas**, **musik**, **dompet** — jangan hanya menandai satu item saja!), keputusan utama, angka penting, atau peringatan dengan **tebal** (aksen warna) atau ==sorotan== (chip lembut). Tetap seimbang — jangan menebalkan satu paragraf penuh.');
   baris.push(`[SUASANA WAKTU]: ${suasanaWaktuHalus(sekarang)} (sentuh hanya bila terasa alami, jangan dipaksakan).`);
   return baris.join('\n');
 }

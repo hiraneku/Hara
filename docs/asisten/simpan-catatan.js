@@ -7,12 +7,12 @@
      catatan kompleks tanpa pernah menimpa gambar, audio, tabel, file, atau diagram.
    - 100% aman anti-XSS dan menghormati privasi catatan terkunci & Sampah. */
 
-import { esc } from '../core/dom.js?v=20261215160235';
-import { t as tr } from '../core/i18n.js?v=20261215160235';
-import { state, save } from '../core/store.js?v=20261215160235';
-import { findNote } from '../notes/model.js?v=20261215160235';
-import { makeBlock, makeNote } from '../notes/note-model.js?v=20261215160235';
-import { catatanTerlihat } from './rag-lokal.js?v=20261215160235';
+import { esc } from '../core/dom.js?v=20261215162703';
+import { t as tr } from '../core/i18n.js?v=20261215162703';
+import { state, save } from '../core/store.js?v=20261215162703';
+import { findNote } from '../notes/model.js?v=20261215162703';
+import { makeBlock, makeNote } from '../notes/note-model.js?v=20261215162703';
+import { catatanTerlihat } from './rag-lokal.js?v=20261215162703';
 
 /* Blok non-teks / kaya yang dilindungi otomatis saat AI merapikan teks catatan kompleks. */
 export const BLOK_TERLINDUNGI = new Set([

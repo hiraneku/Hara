@@ -13,7 +13,7 @@ const {
   resetJiwaSesi, ambilStateJiwaSesi, deteksiQuietPresence, deteksiKonteksEkspresi,
   deteksiMintaLanggarBatas, pilihEkspresiMengalir, terapkanInersiaEmosi,
   catatPenolakanBatas, tentukanAuraMood, hitungJedaStreaming, formatRecallOrganik,
-  susunDirektifJiwaMaou,
+  susunDirektifJiwaMaou, BANK_KAOMOJI_MAOU, pilihKaomojiMaou, perbaikiEkspresiUmum,
 } = await import('../../docs/asisten/maou-jiwa.js');
 const {
   simpanMemoriInti, catatEntitasMemori, simpanTimelineEpisodik,
@@ -285,6 +285,52 @@ tes('Regresi Audit: Markdown/TTS/Streaming pause/Otak-Instan/CSS/Layar wiring', 
   assert.ok(layar.includes('[data-as="baca-tts"][data-msg='));
   assert.ok(layar.includes("btn.classList.toggle('aktif'"));
   assert.ok(layar.includes('hidrasiMemoriDalamSekali()'));
+});
+
+tes('Poles Maou: kaomoji variatif, ekspresi bersih tanpa bentrok CSS, multi-highlight cerdas & gaya khas', () => {
+  /* 1. Kaomoji kreatif kontekstual + anti-repeat + strip TTS */
+  resetJiwaSesi();
+  const k1 = pilihKaomojiMaou('malu', { sekarang: new Date('2026-12-16T10:00:00Z') });
+  const k2 = pilihKaomojiMaou('malu', { sekarang: new Date('2026-12-16T10:00:00Z') });
+  assert.ok(BANK_KAOMOJI_MAOU.malu.includes(k1) && BANK_KAOMOJI_MAOU.malu.includes(k2));
+  assert.notEqual(k1, k2, 'Kaomoji tidak boleh monoton sama persis berturut-turut');
+  const kKaget = pilihKaomojiMaou('kaget', { sekarang: new Date('2026-12-16T10:01:00Z') });
+  assert.ok(['°-°', '°•°', '°~°'].includes(kKaget));
+  const ttsK = bersihkanTeksUntukTts('ahmm.. malu nih >•< dan kaget °~° atau °-° lalu ˙~˙ juga ^~^');
+  for (const em of ['>•<', '°~°', '°-°', '˙~˙', '^~^']) {
+    assert.ok(!ttsK.includes(em), `TTS wajib membersihkan kaomoji ${em}`);
+  }
+
+  /* 2. Ekspresi kontekstual (kaget/malu/fitur), fix "menyelipkan pembaca buku" & CSS bebas dot/box tabrakan */
+  assert.equal(deteksiKonteksEkspresi('masa sih seriusan?!'), 'kaget');
+  assert.equal(deteksiKonteksEkspresi('kamu lucu banget deh'), 'malu');
+  assert.equal(deteksiKonteksEkspresi('bisa apa aja di catatan dan musik?'), 'fitur');
+  assert.equal(perbaikiEkspresiUmum('menyelipkan pembaca buku di tepi meja'), 'menyelipkan pembatas buku di tepi meja');
+  assert.equal(perbaikiEkspresiUmum('seorang pembaca buku yang tekun'), 'seorang pembaca buku yang tekun');
+  const css = fs.readFileSync('docs/styles/asisten.css', 'utf8');
+  assert.ok(!css.includes('.as-expr-line::before'), 'Dot ::before tidak boleh menabrak border-left pada .as-expr-line');
+  assert.equal((css.match(/\.as-expr-line\{/g) || []).length, 1, 'Tidak boleh ada aturan ganda .as-expr-line yang bertabrakan');
+  assert.ok(css.includes('.as-key-term{') && css.includes('.as-key-num{') && css.includes('.as-kaomoji{'));
+
+  /* 3. Smart Aesthetic Multi-Highlight: semua modul (catatan, kalender, tugas, musik) & angka & kaomoji ikut disorot */
+  const mdMulti = renderMarkdownAsisten('Aku bisa bantu kelola catatan, kalender, tugas, dan musik mulai 08:30 dengan hemat 15%. Intinya semua aman! >•<');
+  for (const kata of ['catatan', 'kalender', 'tugas', 'musik']) {
+    assert.ok(mdMulti.includes(`<span class="as-key-term">${kata}</span>`), `Istilah penting "${kata}" wajib ikut tersorot`);
+  }
+  assert.ok(mdMulti.includes('<span class="as-key-num">08:30</span>'));
+  assert.ok(mdMulti.includes('<span class="as-key-num">15%</span>'));
+  assert.ok(mdMulti.includes('<mark class="as-key-mark">Intinya</mark>'));
+  assert.ok(mdMulti.includes('<span class="as-kaomoji">&gt;•&lt;</span>') || mdMulti.includes('<span class="as-kaomoji">>•<</span>'));
+  /* Pastikan atribut/code tidak rusak dan anti-XSS tetap utuh */
+  const mdCode = renderMarkdownAsisten('Cek `catatan kalender tugas` dan <img src=x onerror=alert(1)>');
+  assert.ok(!mdCode.includes('<img') && mdCode.includes('<code class="as-code">catatan kalender tugas</code>'));
+
+  /* 4. Prompt jiwa Maou tidak lagi membatasi 1–3 kata & menguatkan gaya bicara khas */
+  const dir = susunDirektifJiwaMaou({ pesanUser: 'kamu lucu banget deh', emosi: 'malu', mode: 'character', mutasiState: false });
+  assert.ok(dir.includes('SUARA KHAS MAOU SYLVAINE'));
+  assert.ok(dir.includes('>•<') && dir.includes('°~°') && dir.includes('°-°'));
+  assert.ok(!dir.includes('maksimal 1–3 kata'), 'Prompt tidak boleh lagi membatasi highlight cuma 1–3 kata');
+  assert.ok(dir.includes('jangan hanya menandai satu item saja'));
 });
 
 for (const u of daftarUji) {

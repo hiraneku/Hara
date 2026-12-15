@@ -208,8 +208,20 @@
 :root[data-theme="dark"] .ac-msg.ai[data-maou-aura="moon"]  { --maou-accent: #adc2e0; --maou-tint: rgba(146, 172, 206, 0.16); }
 .ac-msg.ai .as-md-p { margin: 0 0 6px; line-height: 1.56; }
 .ac-msg.ai .as-md-p:last-child { margin-bottom: 0; }
-.ac-msg.ai .as-expr-line { margin: 0 0 6px; font-style: italic; opacity: .88; }
+.ac-msg.ai .as-expr-line {
+  margin: 0 0 8px;
+  padding: 1px 0 6px 10px;
+  font-family: var(--serif);
+  font-style: italic;
+  border-left: 2px solid color-mix(in srgb, var(--maou-accent, #7EB8A4) 55%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--maou-accent, #7EB8A4) 22%, transparent), transparent 72%) left bottom / 100% 1px no-repeat;
+  opacity: .92;
 }
+.ac-msg.ai .as-key-bold { color: var(--maou-accent, var(--accent)); font-weight: 660; }
+.ac-msg.ai .as-key-mark { background: var(--maou-tint, var(--accent-weak)); color: var(--maou-accent, var(--accent)); padding: 0 4px; border-radius: 5px; }
+.ac-msg.ai .as-key-term { color: var(--maou-accent, var(--accent)); background: color-mix(in srgb, var(--maou-tint, var(--accent-weak)) 65%, transparent); padding: 0 4px; border-radius: 5px; font-weight: 560; }
+.ac-msg.ai .as-key-num { color: color-mix(in srgb, var(--maou-accent, var(--accent)) 88%, var(--text)); font-variant-numeric: tabular-nums; font-weight: 580; }
+.ac-msg.ai .as-kaomoji { color: var(--maou-accent, var(--accent)); opacity: .9; white-space: nowrap; }
 .ac-msg-meta {
   display: flex;
   align-items: center;

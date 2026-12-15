@@ -4,30 +4,30 @@
    - Fallback RAG lokal (mencari di Catatan, Agenda, Tugas, & Musik tanpa membocorkan catatan terkunci).
    - Gaya karakter personal + sapaan Living Context. */
 
-import { t as tr } from '../core/i18n.js?v=20261215160235';
-import { ambilPrefAsisten } from './simpan.js?v=20261215160235';
+import { t as tr } from '../core/i18n.js?v=20261215162703';
+import { ambilPrefAsisten } from './simpan.js?v=20261215162703';
 import {
   karakterAktif, daftarKarakter, pilihKarakter,
-} from './karakter.js?v=20261215160235';
+} from './karakter.js?v=20261215162703';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261215160235';
+} from './latihan.js?v=20261215162703';
 import {
   deteksiPerintahIngat, tambahFaktaUser, daftarProfilUser, cariEpisodikRelevan,
-} from './memori.js?v=20261215160235';
+} from './memori.js?v=20261215162703';
 import {
   pembicaraAktifSekarang, saringPanggilanUser, deteksiKlaimOwnerAtauRomansa,
-} from './owner-bond.js?v=20261215160235';
+} from './owner-bond.js?v=20261215162703';
 import {
   deteksiModeRespons, tentukanEmosiKarakter, deteksiTanyaIdentitasAi, normalisasiBalasanMode,
-} from './persona-runtime.js?v=20261215160235';
+} from './persona-runtime.js?v=20261215162703';
 import {
   normalisasiTeksCari, deteksiBahasaDanDialek,
-} from './bahasa-cermin.js?v=20261215160235';
-import { resetJiwaSesi, tentukanAuraMood } from './maou-jiwa.js?v=20261215160235';
-import { hitungMatematikaAman } from './kalkulator-lokal.js?v=20261215160235';
-import { cariVaultLokal, kumpulkanLivingContext, isoDariDate, skorCocokTeks } from './rag-lokal.js?v=20261215160235';
-import { jalankanTool, hitungEkspresiAman } from './tools.js?v=20261215160235';
+} from './bahasa-cermin.js?v=20261215162703';
+import { resetJiwaSesi, tentukanAuraMood } from './maou-jiwa.js?v=20261215162703';
+import { hitungMatematikaAman } from './kalkulator-lokal.js?v=20261215162703';
+import { cariVaultLokal, kumpulkanLivingContext, isoDariDate, skorCocokTeks } from './rag-lokal.js?v=20261215162703';
+import { jalankanTool, hitungEkspresiAman } from './tools.js?v=20261215162703';
 
 const NAMA_HARI_MAP = Object.freeze({
   minggu: 0, ahad: 0, sunday: 0, sun: 0, 日曜: 0,
@@ -784,8 +784,11 @@ export async function prosesPesanInstan(masukan, {
 
   if (intent.jenis === 'terima_kasih') {
     const p = panggilanAman ? `, ${panggilanAman}` : '';
+    const balasanTerima = karakter?.id === 'preset-maou' && bahasaDominan === 'id'
+      ? `ahh.. sama-sama${p}.. aku senang bisa membantu sedikit.. kalau nanti ada yang mau disimpan atau dirapikan lagi, panggil saja pelan-pelan ya.. ˘◡˘`
+      : tr('Sama-sama{p}! Kalau ada yang mau dicatat, dijadwalkan, atau diputar lagi, tinggal bilang ya.', { p });
     return {
-      teks: bungkus(tr('Sama-sama{p}! Kalau ada yang mau dicatat, dijadwalkan, atau diputar lagi, tinggal bilang ya.', { p })),
+      teks: bungkus(balasanTerima),
       sumber: 'instan',
       aksi: [],
     };
@@ -793,18 +796,29 @@ export async function prosesPesanInstan(masukan, {
 
   if (intent.jenis === 'bantuan') {
     const nama = karakter.nama || pref.namaKarakter || 'Hara';
+    const isMaouId = karakter?.id === 'preset-maou' && bahasaDominan === 'id';
+    const teksBantuan = isMaouId ? [
+      `uhm... aku **${nama}**, asisten lokal di Hara yang berjalan **100% offline** (Otak Instan 0 MB).. biar aku tunjukkan pelan-pelan apa saja yang bisa kubantu.. ^.^`,
+      karakter.tagline ? `_${karakter.tagline}_` : '',
+      '',
+      '• **Catatan:** "Buat catatan Belanja: susu, kopi", "Tambahkan roti ke catatan Belanja", "Ringkas catatan Proyek"',
+      '• **Kalender** & **Tugas:** "Jadwalkan rapat besok jam 14.30", "Tambah tugas kirim laporan", "Apa jadwalku hari ini?"',
+      '• **Musik:** "Putar musik", "Jeda", "Tempo 115%", "EQ Bass", "Sleep timer 20 menit"',
+      '• **Dompet**, **Ritme** & **Zine:** tanya anggaran bulan ini, catatan mood, atau buka alat kreatif lokal',
+      '• **Vault Lokal:** ketik kata kunci apa saja untuk mencari di catatan, agenda, tugas, & musikmu secara aman.. ˙~˙',
+    ].filter((x, i) => x !== '' || i > 1).join('\n') : [
+      tr('Halo! Aku **{nama}**, asisten karakter lokal di Hara yang berjalan **100% offline** (Otak Instan 0 MB).', { nama }),
+      karakter.tagline ? `_${karakter.tagline}_` : '',
+      '',
+      `**${tr('Yang bisa langsung aku lakukan:')}**`,
+      `• **${tr('Musik')}:** ${tr('"Putar musik", "Jeda", "Putar [judul lagu]", "Tempo 115%", "EQ Bass", "Sleep timer 20 menit"')}`,
+      `• **${tr('Catatan')}:** ${tr('"Buat catatan Belanja: susu, kopi", "Tambahkan roti ke catatan Belanja", "Ringkas catatan Proyek", "Cari catatan..."')}`,
+      `• **${tr('Kalender & Tugas')}:** ${tr('"Jadwalkan rapat besok jam 14.30", "Tambah tugas kirim laporan", "Apa jadwalku hari ini?"')}`,
+      `• **${tr('Alat & Sistem')}:** ${tr('"Buka Studio Foto / Piksel / Renamer", "Mode gelap", "Ganti bahasa Inggris", "Hitung 25000 * 3"')}`,
+      `• **${tr('Tanya Vault Lokal')}:** ${tr('Ketik kata kunci apa saja untuk mencari di catatan, agenda, tugas, & musikmu secara aman.')}`,
+    ].filter((x, i) => x !== '' || i > 1).join('\n');
     return {
-      teks: [
-        tr('Halo! Aku **{nama}**, asisten karakter lokal di Hara yang berjalan **100% offline** (Otak Instan 0 MB).', { nama }),
-        karakter.tagline ? `_${karakter.tagline}_` : '',
-        '',
-        `**${tr('Yang bisa langsung aku lakukan:')}**`,
-        `• **${tr('Musik')}:** ${tr('"Putar musik", "Jeda", "Putar [judul lagu]", "Tempo 115%", "EQ Bass", "Sleep timer 20 menit"')}`,
-        `• **${tr('Catatan')}:** ${tr('"Buat catatan Belanja: susu, kopi", "Tambahkan roti ke catatan Belanja", "Ringkas catatan Proyek", "Cari catatan..."')}`,
-        `• **${tr('Kalender & Tugas')}:** ${tr('"Jadwalkan rapat besok jam 14.30", "Tambah tugas kirim laporan", "Apa jadwalku hari ini?"')}`,
-        `• **${tr('Alat & Sistem')}:** ${tr('"Buka Studio Foto / Piksel / Renamer", "Mode gelap", "Ganti bahasa Inggris", "Hitung 25000 * 3"')}`,
-        `• **${tr('Tanya Vault Lokal')}:** ${tr('Ketik kata kunci apa saja untuk mencari di catatan, agenda, tugas, & musikmu secara aman.')}`,
-      ].filter((x, i) => x !== '' || i > 1).join('\n'),
+      teks: bungkus(teksBantuan),
       sumber: 'instan',
       aksi: [{ jenis: 'buka-layar', target: 'asisten-studio', label: tr('Buka Character Studio Pro') }],
     };
@@ -924,12 +938,19 @@ export async function prosesPesanInstan(masukan, {
     };
   }
 
+  const isMaouIdFallback = karakter?.id === 'preset-maou' && bahasaDominan === 'id';
   return {
-    teks: [
-      tr('Aku belum menemukan data lokal yang cocok dengan "{kueri}", dan perintahnya belum termasuk aksi instan.', { kueri: intent.kueri }),
-      '',
-      tr('Saat ini aku berjalan dengan **Otak Instan Offline (0 MB)** yang fokus pada kontrol Hara & pencarian Vault. Kamu bisa ketik **"bisa apa"** untuk melihat contoh perintah, atau langsung buat catatan baru dari kalimat tadi.'),
-    ].join('\n'),
+    teks: bungkus(isMaouIdFallback
+      ? [
+          `ahmm.. aku belum menemukan data lokal yang cocok dengan "${intent.kueri}".. dan perintahnya belum termasuk aksi instan.. °~°`,
+          '',
+          `Sekarang aku berjalan dengan **Otak Instan Offline (0 MB)** yang fokus pada kontrol Hara — seperti **catatan**, **kalender**, **tugas**, **musik**, **dompet**, dan pencarian **Vault**. Kamu bisa ketik **"bisa apa"** atau langsung simpan kalimat tadi jadi **catatan** baru.. bagaimana menurutmu?`,
+        ].join('\n')
+      : [
+          tr('Aku belum menemukan data lokal yang cocok dengan "{kueri}", dan perintahnya belum termasuk aksi instan.', { kueri: intent.kueri }),
+          '',
+          tr('Saat ini aku berjalan dengan **Otak Instan Offline (0 MB)** yang fokus pada kontrol Hara & pencarian Vault. Kamu bisa ketik **"bisa apa"** untuk melihat contoh perintah, atau langsung buat catatan baru dari kalimat tadi.'),
+        ].join('\n')),
     sumber: 'instan',
     aksi: [
       { jenis: 'kirim-teks', target: `${tr('Buat catatan')}: ${intent.kueri}`, label: tr('Simpan jadi Catatan') },

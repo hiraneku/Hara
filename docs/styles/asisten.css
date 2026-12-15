@@ -4052,17 +4052,19 @@
   user-select:none;
 }
 
-/* AI Hara v3 Fase 2 & 5 — Baris Ekspresi Editorial Tipis-Miring, Grid 8-State Emosi, & Poles Studio Pro */
+/* AI Hara v3 Fase 2 & 5 + Maou Soul — Baris Ekspresi Soft Editorial Bersih (tanpa tabrakan titik & garis L) */
 .as-expr-line{
-  margin:0 0 7px;
-  padding:1px 0 6px 8px;
-  font-size:11.75px;
-  line-height:1.42;
-  letter-spacing:.012em;
-  color:var(--muted, #6B675F);
-  opacity:.92;
-  border-left:2px solid color-mix(in srgb, var(--as-ak, #7EB8A4) 48%, transparent);
-  border-bottom:1px solid color-mix(in srgb, var(--as-ak, #7EB8A4) 18%, var(--border, #E6E2DB));
+  position:relative;
+  margin:0 0 10px;
+  padding:2px 0 8px 11px;
+  font-family:var(--serif);
+  font-size:12px;
+  line-height:1.48;
+  letter-spacing:.015em;
+  color:color-mix(in srgb, var(--text, #1F1E1B) 72%, var(--muted, #6B675F));
+  opacity:.95;
+  border-left:2px solid color-mix(in srgb, var(--maou-accent, var(--as-ak, #7EB8A4)) 58%, transparent);
+  background:linear-gradient(90deg, color-mix(in srgb, var(--maou-accent, var(--as-ak, #7EB8A4)) 26%, transparent), transparent 72%) left bottom / 100% 1px no-repeat;
 }
 .as-expr-line em{
   font-style:italic;
@@ -4373,6 +4375,29 @@ body.dark .as-bubble{
   padding: 0 5px;
   border-radius: 6px;
   font-weight: 560;
+  border: 1px solid color-mix(in srgb, var(--maou-accent, var(--accent)) 18%, transparent);
+}
+.as-key-term{
+  color: var(--maou-accent, var(--accent));
+  background: color-mix(in srgb, var(--maou-tint, var(--accent-weak)) 65%, transparent);
+  padding: 0 4px;
+  border-radius: 5px;
+  font-weight: 560;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.as-key-num{
+  color: color-mix(in srgb, var(--maou-accent, var(--accent)) 88%, var(--text));
+  font-variant-numeric: tabular-nums;
+  font-weight: 580;
+  letter-spacing: -0.01em;
+}
+.as-kaomoji{
+  color: var(--maou-accent, var(--accent));
+  opacity: .9;
+  font-size: 0.94em;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 .as-md-quote{
   border-left: 2px solid var(--maou-accent, var(--accent));
@@ -4380,23 +4405,6 @@ body.dark .as-bubble{
   margin: 6px 0;
   background: color-mix(in srgb, var(--maou-tint) 60%, transparent);
   border-radius: 0 8px 8px 0;
-}
-.as-expr-line{
-  position: relative;
-  padding-left: 11px;
-  font-family: var(--serif);
-  letter-spacing: 0.01em;
-}
-.as-expr-line::before{
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.62em;
-  width: 5px;
-  height: 5px;
-  border-radius: 999px;
-  background: var(--maou-accent, #7eb8a4);
-  opacity: .72;
 }
 .as-md-p{
   line-height: 1.62;

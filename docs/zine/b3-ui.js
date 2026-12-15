@@ -2,8 +2,8 @@
    - Ekspor Pro (.cbz komik, PDF cetak + crop marks/kualitas, Cadangan .json & Pulihkan, Kirim ke Catatan)
    - Pembuat Storyboard dari Catatan Hara / Refleksi Ritme / Teks Bebas */
 
-import { esc } from '../core/dom.js?v=20261215160235';
-import { t as tr } from '../core/i18n.js?v=20261215160235';
+import { esc } from '../core/dom.js?v=20261215162703';
+import { t as tr } from '../core/i18n.js?v=20261215162703';
 
 const ico = (id, cls = 'ico') => `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
 

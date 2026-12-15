@@ -9,8 +9,8 @@
 
 import {
   normalisasiTeksCari, deteksiBahasaDanDialek, susunInstruksiCerminBahasa,
-} from './bahasa-cermin.js?v=20261215160235';
-import { deteksiKonteksEkspresi, pilihEkspresiMengalir } from './maou-jiwa.js?v=20261215160235';
+} from './bahasa-cermin.js?v=20261215162703';
+import { deteksiKonteksEkspresi, pilihEkspresiMengalir, perbaikiEkspresiUmum } from './maou-jiwa.js?v=20261215162703';
 
 const KUNCI_ANTI_REP = 'hara.v3.asisten.antiRep';
 export const MAKS_RIWAYAT_ANTI_REP = 4;
@@ -498,15 +498,15 @@ export function normalisasiBalasanMode(teks = '', {
     });
     const riwAlir = ambilRiwayatEkspresi(karakter.id, pembicara).ekspresi;
     if (parsed.ekspresi) {
-      ekspresiFinal = rapikanPanjangEkspresi(parsed.ekspresi, 15);
+      ekspresiFinal = rapikanPanjangEkspresi(perbaikiEkspresiUmum(parsed.ekspresi), 15);
       if (riwAlir.includes(ekspresiFinal.toLowerCase())) {
         ekspresiFinal = bahasaAktif === 'id'
-          ? pilihEkspresiMengalir({ konteks: konteksAlir, riwayatHindari: riwAlir, pakaiSuasanaWaktu: true })
+          ? pilihEkspresiMengalir({ konteks: konteksAlir, riwayatHindari: riwAlir, pakaiSuasanaWaktu: konteksAlir === 'santai' })
           : pilihEkspresiTanpaUlang(emosiObj.id, karakter.id, pembicara, bahasaAktif);
       }
     } else if (mode === 'character') {
       ekspresiFinal = bahasaAktif === 'id'
-        ? pilihEkspresiMengalir({ konteks: konteksAlir, riwayatHindari: riwAlir, pakaiSuasanaWaktu: true })
+        ? pilihEkspresiMengalir({ konteks: konteksAlir, riwayatHindari: riwAlir, pakaiSuasanaWaktu: konteksAlir === 'santai' })
         : pilihEkspresiTanpaUlang(emosiObj.id, karakter.id, pembicara, bahasaAktif);
     }
 
