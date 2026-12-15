@@ -1,24 +1,29 @@
-/* Dompet Pribadi — Penyimpanan Lokal + Brankas AES-GCM 256-bit (opsional).
+/* Dompet Pribadi — Penyimpanan Lokal + Brankas AES-GCM 256-bit + Multi Undo/Redo + Auto-Lock.
    - Data biasa disimpan di localStorage ('hara.v1.dompet') untuk akses offline instan.
    - Saat dikunci dengan frasa sandi, payload dienkripsi dengan docs/core/enkripsi.js
      (PBKDF2-SHA256 310.000 iterasi + AES-GCM 256-bit) ke 'hara.v1.dompet.enc'
      dan data teks biasa DIHAPUS dari localStorage.
+   - Mendukung cadangan JSON terenkripsi portabel, ganti frasa sandi langsung,
+     auto-lock saat tidak aktif, serta Undo/Redo hingga 20 langkah.
    - Sinkronisasi langganan ke Kalender Hara selalu eksplisit, deterministik (`dompet-sub-{id}`),
      dan tidak pernah menimpa/menghapus acara pengguna lain. */
 
-import { state, save } from '../core/store.js?v=20261215134451';
-import { normalisasiAcara } from '../notes/kalender-acara-murni.js?v=20261215134451';
+import { state, save } from '../core/store.js?v=20261215135143';
+import { normalisasiAcara } from '../notes/kalender-acara-murni.js?v=20261215135143';
 import {
   dataDompetAwal, normalisasiDompetData, normalisasiTransaksi, normalisasiLangganan,
-  tambahSiklusTanggal, bangunAcaraLangganan, tanggalHariIniISO,
-} from './logika.js?v=20261215134451';
+  normalisasiAkun, tambahSiklusTanggal, bangunAcaraLangganan, tanggalHariIniISO,
+} from './logika.js?v=20261215135143';
 
 const KUNCI_DATA = 'hara.v1.dompet';
 const KUNCI_ENC = 'hara.v1.dompet.enc';
+const MAKS_UNDO = 20;
 
 let cacheData = null;
 let cacheFrasaAktif = '';
-let riwayatUndo = null;
+let undoStack = [];
+let redoStack = [];
+let timerAutoLock = 0;
 
 function bacaLS(k) {
   try { return localStorage.getItem(k); } catch { return null; }
@@ -59,7 +64,7 @@ export async function simpanDompet(dataBaru = cacheData) {
   cacheData = bersih;
   const json = JSON.stringify(bersih);
   if (apakahDompetTerenkripsi() && cacheFrasaAktif) {
-    const { enkripsiTeks } = await import('../core/enkripsi.js?v=20261215134451');
+    const { enkripsiTeks } = await import('../core/enkripsi.js?v=20261215135143');
     const paket = await enkripsiTeks(json, cacheFrasaAktif);
     tulisLS(KUNCI_ENC, JSON.stringify(paket));
     hapusLS(KUNCI_DATA);
@@ -69,8 +74,24 @@ export async function simpanDompet(dataBaru = cacheData) {
   return bersih;
 }
 
+export function hentikanAutoLock() {
+  if (timerAutoLock) { clearTimeout(timerAutoLock); timerAutoLock = 0; }
+}
+
+export function segarkanTimerAutoLock(onKunci) {
+  hentikanAutoLock();
+  if (!apakahDompetTerenkripsi() || !cacheData) return;
+  const menit = Number(cacheData.autoLockMenit) || 0;
+  if (menit <= 0) return;
+  timerAutoLock = setTimeout(() => {
+    timerAutoLock = 0;
+    if (kunciUlangDompet() && typeof onKunci === 'function') onKunci();
+  }, menit * 60000);
+  if (typeof timerAutoLock.unref === 'function') timerAutoLock.unref();
+}
+
 export async function aktifkanKunciDompet(frasa) {
-  const { MIN_FRASA, enkripsiTeks } = await import('../core/enkripsi.js?v=20261215134451');
+  const { MIN_FRASA, enkripsiTeks } = await import('../core/enkripsi.js?v=20261215135143');
   if (typeof frasa !== 'string' || frasa.length < MIN_FRASA) {
     throw new Error(`Frasa sandi minimal ${MIN_FRASA} karakter`);
   }
@@ -86,7 +107,7 @@ export async function aktifkanKunciDompet(frasa) {
 export async function bukaKunciDompet(frasa) {
   const raw = bacaLS(KUNCI_ENC);
   if (!raw) return muatDompet();
-  const { dekripsiTeks } = await import('../core/enkripsi.js?v=20261215134451');
+  const { dekripsiTeks } = await import('../core/enkripsi.js?v=20261215135143');
   const paket = JSON.parse(raw);
   const plain = await dekripsiTeks(paket, frasa);
   cacheData = normalisasiDompetData(JSON.parse(plain));
@@ -94,16 +115,33 @@ export async function bukaKunciDompet(frasa) {
   return cacheData;
 }
 
+export async function gantiFrasaKunciDompet(frasaLama, frasaBaru) {
+  const { MIN_FRASA, enkripsiTeks } = await import('../core/enkripsi.js?v=20261215135143');
+  if (typeof frasaBaru !== 'string' || frasaBaru.length < MIN_FRASA) {
+    throw new Error(`Frasa sandi minimal ${MIN_FRASA} karakter`);
+  }
+  const data = await bukaKunciDompet(frasaLama);
+  const paket = await enkripsiTeks(JSON.stringify(data), frasaBaru);
+  if (!tulisLS(KUNCI_ENC, JSON.stringify(paket))) throw new Error('Penyimpanan penuh');
+  hapusLS(KUNCI_DATA);
+  cacheFrasaAktif = frasaBaru;
+  cacheData = data;
+  return true;
+}
+
 export function kunciUlangDompet() {
+  hentikanAutoLock();
   if (!apakahDompetTerenkripsi()) return false;
   cacheData = null;
   cacheFrasaAktif = '';
-  riwayatUndo = null;
+  undoStack = [];
+  redoStack = [];
   return true;
 }
 
 export async function nonaktifkanKunciDompet(frasa) {
   const data = await bukaKunciDompet(frasa);
+  hentikanAutoLock();
   tulisLS(KUNCI_DATA, JSON.stringify(data));
   hapusLS(KUNCI_ENC);
   cacheFrasaAktif = '';
@@ -111,7 +149,31 @@ export async function nonaktifkanKunciDompet(frasa) {
   return data;
 }
 
-/* ── Aksi Transaksi & Langganan (dengan undo 1 langkah) ── */
+/* ── Cadangan JSON Terenkripsi Portabel (#12) ── */
+export async function eksporCadanganTerenkripsi(frasa) {
+  const d = siapkanAktif();
+  const { buatCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215135143');
+  return await buatCadanganTerenkripsi(JSON.stringify(d), frasa);
+}
+
+export async function pulihkanCadanganJsonAtauTerenkripsi(teks, frasa = '') {
+  const { adalahCadanganTerenkripsi, bukaCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215135143');
+  let rawJson = teks;
+  if (adalahCadanganTerenkripsi(teks)) {
+    if (!frasa) throw new Error('BUTUH_FRASA');
+    rawJson = await bukaCadanganTerenkripsi(teks, frasa);
+  }
+  const bersih = normalisasiDompetData(JSON.parse(rawJson));
+  await simpanDompet(bersih);
+  return bersih;
+}
+
+export async function cekApakahCadanganTerenkripsi(teks) {
+  const { adalahCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215135143');
+  return adalahCadanganTerenkripsi(teks);
+}
+
+/* ── Aksi Transaksi, Akun & Langganan (Undo/Redo multi-langkah hingga 20) ── */
 function siapkanAktif() {
   const d = muatDompet();
   if (!d) throw new Error('Dompet terkunci');
@@ -119,26 +181,43 @@ function siapkanAktif() {
 }
 
 function catatUndo(label, dataSebelumnya) {
-  riwayatUndo = { label, snapshot: JSON.stringify(dataSebelumnya) };
+  undoStack.push({ label, snapshot: JSON.stringify(dataSebelumnya) });
+  if (undoStack.length > MAKS_UNDO) undoStack.shift();
+  redoStack = [];
 }
 
-export function adaUndoDompet() {
-  return !!riwayatUndo;
-}
+export const adaUndoDompet = () => undoStack.length > 0;
+export const adaRedoDompet = () => redoStack.length > 0;
+export const jumlahUndoDompet = () => undoStack.length;
 
 export async function urungkanAksiDompet() {
-  if (!riwayatUndo || apakahDompetTerkunci()) return null;
-  const label = riwayatUndo.label;
-  const pulih = normalisasiDompetData(JSON.parse(riwayatUndo.snapshot));
-  riwayatUndo = null;
+  if (!undoStack.length || apakahDompetTerkunci()) return null;
+  const d = muatDompet();
+  const entri = undoStack.pop();
+  redoStack.push({ label: entri.label, snapshot: JSON.stringify(d) });
+  const pulih = normalisasiDompetData(JSON.parse(entri.snapshot));
   await simpanDompet(pulih);
-  return label;
+  return entri.label;
+}
+
+export async function ulangiAksiDompet() {
+  if (!redoStack.length || apakahDompetTerkunci()) return null;
+  const d = muatDompet();
+  const entri = redoStack.pop();
+  undoStack.push({ label: entri.label, snapshot: JSON.stringify(d) });
+  const pulih = normalisasiDompetData(JSON.parse(entri.snapshot));
+  await simpanDompet(pulih);
+  return entri.label;
 }
 
 export async function tambahTransaksi(input) {
   const d = siapkanAktif();
-  const tx = normalisasiTransaksi(input);
+  const tx = normalisasiTransaksi({
+    ...input,
+    akunId: input?.akunId || d.akun?.[0]?.id || 'akun-tunai',
+  });
   if (!tx) return null;
+  if (tx.tipe === 'transfer' && (!tx.akunTujuanId || tx.akunTujuanId === tx.akunId)) return null;
   catatUndo(`Tambah ${tx.judul}`, d);
   d.transaksi.unshift(tx);
   await simpanDompet(d);
@@ -151,6 +230,7 @@ export async function ubahTransaksi(id, patch) {
   if (i < 0) return null;
   const hasil = normalisasiTransaksi({ ...d.transaksi[i], ...patch, id, diubah: Date.now() });
   if (!hasil) return null;
+  if (hasil.tipe === 'transfer' && (!hasil.akunTujuanId || hasil.akunTujuanId === hasil.akunId)) return null;
   catatUndo(`Ubah ${hasil.judul}`, d);
   d.transaksi[i] = hasil;
   await simpanDompet(d);
@@ -166,6 +246,40 @@ export async function hapusTransaksi(id) {
   d.transaksi.splice(i, 1);
   await simpanDompet(d);
   return terhapus;
+}
+
+/* ── CRUD Akun / Kantong (#1) ── */
+export async function tambahAkun(input) {
+  const d = siapkanAktif();
+  const akun = normalisasiAkun(input, d.akun.length);
+  if (!akun) return null;
+  catatUndo(`Tambah kantong ${akun.nama}`, d);
+  d.akun.push(akun);
+  await simpanDompet(d);
+  return akun;
+}
+
+export async function ubahAkun(id, patch) {
+  const d = siapkanAktif();
+  const i = d.akun.findIndex(x => x.id === id);
+  if (i < 0) return null;
+  const hasil = normalisasiAkun({ ...d.akun[i], ...patch, id }, i);
+  if (!hasil) return null;
+  catatUndo(`Ubah kantong ${hasil.nama}`, d);
+  d.akun[i] = hasil;
+  await simpanDompet(d);
+  return hasil;
+}
+
+export async function hapusAkun(id) {
+  const d = siapkanAktif();
+  if (d.akun.length <= 1) return false;
+  const i = d.akun.findIndex(x => x.id === id);
+  if (i < 0) return false;
+  catatUndo(`Hapus kantong ${d.akun[i].nama}`, d);
+  d.akun.splice(i, 1);
+  await simpanDompet(d);
+  return true;
 }
 
 export async function tambahLangganan(input) {
@@ -213,6 +327,7 @@ export async function bayarLangganan(id, tanggalBayar = tanggalHariIniISO()) {
     kategori: s.kategori,
     judul: s.nama,
     tanggal: tanggalBayar,
+    akunId: d.akun?.[0]?.id || 'akun-tunai',
     catatan: `Langganan (${s.siklus})`,
     sumberLanggananId: s.id,
   });
@@ -229,7 +344,6 @@ export async function sinkronLanggananKeKalender() {
     try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; }
   })();
   const daftarSekarang = Array.isArray(state.acaraKalender) ? state.acaraKalender : [];
-  // Pertahankan seluruh acara pengguna selain prefiks dompet-sub-
   const lainnya = daftarSekarang.filter(a => !String(a?.id || '').startsWith('dompet-sub-'));
   const baru = [];
   for (const s of d.langganan) {
@@ -244,7 +358,9 @@ export async function sinkronLanggananKeKalender() {
 }
 
 export function resetCacheDompetUntukUji() {
+  hentikanAutoLock();
   cacheData = null;
   cacheFrasaAktif = '';
-  riwayatUndo = null;
+  undoStack = [];
+  redoStack = [];
 }

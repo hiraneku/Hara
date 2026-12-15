@@ -4,9 +4,9 @@
    - Tab 'tile'    : Offset Seamless (W/2, H/2), Edge Blender, & Autotile Generator 16-Tile / 47-Blob Atlas + Ekspor PNG
    - Tab 'guide'   : Auto-Background Removal (edge-flood + de-fringe) & Panduan Komposisi / Perspektif / Anatomi */
 
-import { esc } from '../core/dom.js?v=20261215134451';
-import { t as tr } from '../core/i18n.js?v=20261215134451';
-import { NORMAL_8_ARAH } from './gamedev.js?v=20261215134451';
+import { esc } from '../core/dom.js?v=20261215135143';
+import { t as tr } from '../core/i18n.js?v=20261215135143';
+import { NORMAL_8_ARAH } from './gamedev.js?v=20261215135143';
 
 const ico = id => `<svg class="px-ico-sm" aria-hidden="true"><use href="#${id}"/></svg>`;
 

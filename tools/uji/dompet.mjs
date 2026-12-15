@@ -16,12 +16,16 @@ const {
   uraiInputCepat, formatNominal, totalLanggananBulanan, daftarLanggananMendatang,
   hitungRingkasanBulan, seriArusKasHarian, ekstrakStrukDariTeks, jawabTanyaDompet,
   eksporTransaksiCsv, imporTransaksiCsv, bangunAcaraLangganan, tambahSiklusTanggal,
-  dataDompetAwal,
+  dataDompetAwal, hitungSaldoAkun, rentangPeriode, kunciPeriodeDariTanggal,
+  ambilChipFavorit, hitungSafeToSpend, deteksiWawasanCerdas, cariTransaksiDuplikat,
+  infoKategori,
 } = await import(`../../docs/dompet/logika.js${q}`);
 const {
   muatDompet, simpanDompet, aktifkanKunciDompet, bukaKunciDompet, kunciUlangDompet,
-  nonaktifkanKunciDompet, apakahDompetTerkunci, apakahDompetTerenkripsi,
-  tambahTransaksi, hapusTransaksi, urungkanAksiDompet, tambahLangganan, bayarLangganan,
+  nonaktifkanKunciDompet, gantiFrasaKunciDompet, eksporCadanganTerenkripsi,
+  pulihkanCadanganJsonAtauTerenkripsi, apakahDompetTerkunci, apakahDompetTerenkripsi,
+  tambahTransaksi, hapusTransaksi, urungkanAksiDompet, ulangiAksiDompet,
+  tambahAkun, tambahLangganan, bayarLangganan,
   sinkronLanggananKeKalender, resetCacheDompetUntukUji,
 } = await import(`../../docs/dompet/simpan.js${q}`);
 const { renderDompet } = await import(`../../docs/dompet/layar.js${q}`);
@@ -171,6 +175,99 @@ await uji('8. Enkripsi nyata PBKDF2 + AES-GCM 256-bit (kunci, wipe plaintext, sa
   await nonaktifkanKunciDompet('RahasiaHara#2026');
   assert.equal(apakahDompetTerenkripsi(), false);
   await simpanDompet(dataDompetAwal());
+});
+
+await uji('9. Batch 1: Multi-Kantong & Transfer tidak dihitung ganda sebagai income/expense', async () => {
+  localStorage.clear();
+  resetCacheDompetUntukUji();
+  const d = muatDompet();
+  d.akun[0].saldoAwal = 500000; // Tunai
+  d.akun[1].saldoAwal = 1000000; // Bank
+  await simpanDompet(d);
+  await tambahAkun({ id: 'akun-qris', nama: 'GoPay', jenis: 'ewallet', saldoAwal: 0 });
+  await tambahTransaksi({ tipe: 'transfer', nominal: 200000, akunId: 'akun-bank', akunTujuanId: 'akun-qris', judul: 'Top up', tanggal: '2026-12-15' });
+  const saldo = hitungSaldoAkun(muatDompet());
+  assert.equal(saldo.daftar.find(a => a.id === 'akun-bank').saldo, 800000);
+  assert.equal(saldo.daftar.find(a => a.id === 'akun-qris').saldo, 200000);
+  assert.equal(saldo.totalSaldo, 1500000);
+  const ring = hitungRingkasanBulan(muatDompet(), '2026-12');
+  assert.equal(ring.masuk, 0);
+  assert.equal(ring.keluar, 0);
+});
+
+await uji('10. Batch 1: Siklus Gajian Kustom (25→24) & Safe-to-Spend Harian', () => {
+  const per = rentangPeriode('2026-12', 25);
+  assert.equal(per.mulai, '2026-11-25');
+  assert.equal(per.akhir, '2026-12-24');
+  assert.equal(kunciPeriodeDariTanggal('2026-11-26', 25), '2026-12');
+  assert.equal(kunciPeriodeDariTanggal('2026-12-25', 25), '2027-01');
+
+  const d = dataDompetAwal();
+  d.hariGajian = 25;
+  d.anggaranTotal = 3000000;
+  d.transaksi = [
+    { id: 'x1', tipe: 'keluar', nominal: 1000000, kategori: 'makanan', judul: 'Belanja', tanggal: '2026-11-28', catatan: '', dibuat: 1, diubah: 1 },
+  ];
+  d.langganan = [
+    { id: 'sub1', nama: 'Wifi', nominal: 300000, siklus: 'bulanan', kategori: 'tagihan', jatuhTempo: '2026-12-20', aktif: true },
+  ];
+  const ring = hitungRingkasanBulan(d, '2026-12');
+  assert.equal(ring.keluar, 1000000);
+  const sts = hitungSafeToSpend(d, ring, per, '2026-12-15');
+  // Sisa = 3jt - 1jt - 300rb = 1.7jt; sisa hari 15..24 = 10 hari -> 170rb/hari
+  assert.equal(sts.tersedia, true);
+  assert.equal(sts.sisaHari, 10);
+  assert.equal(sts.perHari, 170000);
+});
+
+await uji('11. Batch 1: Chip Favorit, Bocor Halus, Anomali >=25% & Anti-Duplikat', () => {
+  const d = dataDompetAwal();
+  d.transaksi = [
+    { id: '1', tipe: 'keluar', nominal: 20000, kategori: 'makanan', judul: 'Kopi', tanggal: '2026-12-15', catatan: '', dibuat: 1, diubah: 1 },
+    { id: '2', tipe: 'keluar', nominal: 20000, kategori: 'makanan', judul: 'Kopi', tanggal: '2026-12-14', catatan: '', dibuat: 2, diubah: 2 },
+    { id: '3', tipe: 'keluar', nominal: 15000, kategori: 'makanan', judul: 'Snack', tanggal: '2026-12-13', catatan: '', dibuat: 3, diubah: 3 },
+    { id: '4', tipe: 'keluar', nominal: 12000, kategori: 'makanan', judul: 'Parkir', tanggal: '2026-12-12', catatan: '', dibuat: 4, diubah: 4 },
+    { id: '5', tipe: 'keluar', nominal: 400000, kategori: 'tagihan', judul: 'Listrik', tanggal: '2026-12-10', catatan: '', dibuat: 5, diubah: 5 },
+    { id: '6', tipe: 'keluar', nominal: 200000, kategori: 'tagihan', judul: 'Listrik', tanggal: '2026-11-10', catatan: '', dibuat: 6, diubah: 6 },
+    { id: '7', tipe: 'keluar', nominal: 200000, kategori: 'tagihan', judul: 'Listrik', tanggal: '2026-10-10', catatan: '', dibuat: 7, diubah: 7 },
+  ];
+  const fav = ambilChipFavorit(d.transaksi, 3);
+  assert.equal(fav[0].judul, 'Kopi');
+  assert.equal(fav[0].hitung, 2);
+
+  const per = rentangPeriode('2026-12', 1);
+  const wawasan = deteksiWawasanCerdas(d, per, '2026-12-15', infoKategori);
+  assert.ok(wawasan.some(w => w.jenis === 'bocor' && w.jumlah === 4));
+  assert.ok(wawasan.some(w => w.jenis === 'anomali' && w.kategori === 'tagihan' && w.naikPersen === 100));
+
+  const dup = cariTransaksiDuplikat(d.transaksi, { tipe: 'keluar', nominal: 20000, judul: 'kopi', tanggal: '2026-12-15' });
+  assert.ok(dup && dup.id === '1');
+});
+
+await uji('12. Batch 1: Multi Undo/Redo, Ganti Frasa Sandi & Cadangan JSON Terenkripsi', async () => {
+  localStorage.clear();
+  resetCacheDompetUntukUji();
+  await tambahTransaksi({ tipe: 'keluar', nominal: 10000, judul: 'A', tanggal: '2026-12-15' });
+  await tambahTransaksi({ tipe: 'keluar', nominal: 20000, judul: 'B', tanggal: '2026-12-15' });
+  assert.equal(muatDompet().transaksi.length, 2);
+  await urungkanAksiDompet();
+  assert.equal(muatDompet().transaksi.length, 1);
+  await ulangiAksiDompet();
+  assert.equal(muatDompet().transaksi.length, 2);
+
+  await aktifkanKunciDompet('FrasaAwal#1');
+  await gantiFrasaKunciDompet('FrasaAwal#1', 'FrasaBaru#2');
+  kunciUlangDompet();
+  await assert.rejects(() => bukaKunciDompet('FrasaAwal#1'));
+  await bukaKunciDompet('FrasaBaru#2');
+
+  const paketEnc = await eksporCadanganTerenkripsi('BackupRahasia#9');
+  localStorage.clear();
+  resetCacheDompetUntukUji();
+  await assert.rejects(() => pulihkanCadanganJsonAtauTerenkripsi(paketEnc, 'Salah1234'));
+  const pulih = await pulihkanCadanganJsonAtauTerenkripsi(paketEnc, 'BackupRahasia#9');
+  assert.equal(pulih.transaksi.length, 2);
+  assert.ok(renderDompet().includes('dp-accounts') && renderDompet().includes('dp-fav-row'));
 });
 
 console.log(`Dompet: ${lolos}/${lolos} lulus.`);

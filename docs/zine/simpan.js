@@ -1,7 +1,7 @@
 /* Studio Zine & Komik — Penyimpanan Proyek & Jembatan Aset Foto/Piksel. */
-import { daftarProyek as daftarFoto, ambilBlobFoto } from '../foto/simpan.js?v=20261215134451';
-import { daftarProyek as daftarPiksel } from '../pixel/simpan.js?v=20261215134451';
-import { proyekZineBaru, normalisasiProyekZine } from './logika.js?v=20261215134451';
+import { daftarProyek as daftarFoto, ambilBlobFoto } from '../foto/simpan.js?v=20261215135143';
+import { daftarProyek as daftarPiksel } from '../pixel/simpan.js?v=20261215135143';
+import { proyekZineBaru, normalisasiProyekZine } from './logika.js?v=20261215135143';
 
 const KUNCI_ZINE = 'hara.v1.zine';
 const MAKS_PROYEK = 12;

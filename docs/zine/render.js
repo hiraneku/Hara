@@ -6,7 +6,7 @@
 
 import {
   infoRasio, infoKertas, hitungRectPanel, bangunPdfDariJpegPages,
-} from './logika.js?v=20261215134451';
+} from './logika.js?v=20261215135143';
 
 const cacheImg = new Map();
 
