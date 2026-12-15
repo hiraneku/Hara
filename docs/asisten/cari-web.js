@@ -6,8 +6,8 @@
    - Di APK Android: memakai LocalLlmPlugin.webSearch / fetchWebPage (100% bebas CORS).
    - Di Browser/Web: fallback aman ke Wikipedia OpenSearch API (origin=*). */
 
-import { bahasaSekarang } from '../core/i18n.js?v=20261215142158';
-import { pluginNativeLlm } from './mesin-llm.js?v=20261215142158';
+import { bahasaSekarang } from '../core/i18n.js?v=20261215142330';
+import { pluginNativeLlm } from './mesin-llm.js?v=20261215142330';
 
 const KUNCI_WEB = 'hara.v5.asisten.web';
 

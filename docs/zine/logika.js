@@ -7,15 +7,23 @@ import {
   TATA_LETAK_B1, GAYA_BINGKAI, FONT_BALON, JENIS_HALAMAN_ZINE, ARAH_BACA_ZINE,
   infoFontBalon, fontCanvasBalon, tukarPanelHalaman, geserUrutanHalaman,
   duplikatBalonHalaman, geserLayerBalon, hitungBoxBalonNorm, buatPoolUndoZine,
-} from './fitur-b1.js?v=20261215142158';
+} from './fitur-b1.js?v=20261215142330';
+import {
+  FILTER_EKSTRA_B2, PRESET_SPEEDLINE, PRESET_RISO, STIKER_KOMIK,
+  PETA_LIPAT_MINIZINE, TEMPLATE_ZINE,
+  buatStikerKomik, normalisasiStiker, normalisasiSketsaPanel, hitungSlotMiniZineA4,
+} from './fitur-b2.js?v=20261215142330';
 
 export {
   GAYA_BINGKAI, FONT_BALON, JENIS_HALAMAN_ZINE, ARAH_BACA_ZINE,
   infoFontBalon, fontCanvasBalon, tukarPanelHalaman, geserUrutanHalaman,
   duplikatBalonHalaman, geserLayerBalon, hitungBoxBalonNorm, buatPoolUndoZine,
+  FILTER_EKSTRA_B2, PRESET_SPEEDLINE, PRESET_RISO, STIKER_KOMIK,
+  PETA_LIPAT_MINIZINE, TEMPLATE_ZINE,
+  buatStikerKomik, normalisasiStiker, normalisasiSketsaPanel, hitungSlotMiniZineA4,
 };
 
-export const VERSI_SKEMA_ZINE = 2;
+export const VERSI_SKEMA_ZINE = 3;
 
 export const RASIO_ZINE = Object.freeze([
   { id: '4:5',  label: 'Zine 4:5',     w: 800,  h: 1000 },
@@ -37,6 +45,7 @@ export const FILTER_PANEL = Object.freeze([
   { id: 'halftone', label: 'Halftone' },
   { id: 'sepia',    label: 'Sepia' },
   { id: 'tinta',    label: 'Tinta' },
+  ...FILTER_EKSTRA_B2,
 ]);
 
 export const JENIS_BALON = Object.freeze([
@@ -112,6 +121,9 @@ export function buatPanelKosong() {
     flipY: false,
     fitMode: 'cover', // 'cover' | 'contain'
     filter: 'asli',
+    intensitasFilter: 1,
+    speedline: 'tidak',
+    sketsa: [],
   };
 }
 
@@ -150,6 +162,7 @@ export function buatHalamanZine(layoutId = 'tiga', jenis = 'isi') {
     subjudulCover: '',
     panel: lay.slots.map(() => buatPanelKosong()),
     balon: [],
+    stiker: [],
   };
 }
 
@@ -168,6 +181,9 @@ export function normalisasiPanel(p) {
     flipY: !!p.flipY,
     fitMode: p.fitMode === 'contain' ? 'contain' : 'cover',
     filter: SET_FILTER.has(p.filter) ? p.filter : 'asli',
+    intensitasFilter: Math.min(1.8, Math.max(0.2, Number(p.intensitasFilter ?? 1))),
+    speedline: PRESET_SPEEDLINE.some(s => s.id === p.speedline) ? p.speedline : 'tidak',
+    sketsa: normalisasiSketsaPanel(p.sketsa),
   };
 }
 
@@ -183,6 +199,7 @@ export function normalisasiHalamanZine(h) {
   const srcPanel = Array.isArray(h.panel) ? h.panel : [];
   const panel = lay.slots.map((_, i) => normalisasiPanel(srcPanel[i]));
   const balon = (Array.isArray(h.balon) ? h.balon : []).map(normalisasiBalon).filter(Boolean).slice(0, 40);
+  const stiker = normalisasiStiker(h.stiker);
   return {
     id: String(h.id || idAcakZine('p')).slice(0, 64),
     layoutId: lay.id,
@@ -191,6 +208,7 @@ export function normalisasiHalamanZine(h) {
     subjudulCover: String(h.subjudulCover || '').slice(0, 100),
     panel,
     balon,
+    stiker,
   };
 }
 
@@ -205,6 +223,8 @@ export function proyekZineBaru(judul = 'Zine Tanpa Judul') {
     kertas: 'hangat',
     arahBaca: 'ltr',
     gayaBingkai: 'solid',
+    presetRiso: 'tidak',
+    grainKertas: 0,
     tampilNoHal: true,
     gutter: 16,
     border: 4,
@@ -214,12 +234,29 @@ export function proyekZineBaru(judul = 'Zine Tanpa Judul') {
   };
 }
 
+export function buatProyekDariTemplate(tplId) {
+  const tpl = TEMPLATE_ZINE.find(x => x.id === tplId) || TEMPLATE_ZINE[0];
+  const p = proyekZineBaru(tpl.nama);
+  p.rasio = tpl.rasio;
+  p.kertas = tpl.kertas;
+  p.gayaBingkai = tpl.gayaBingkai;
+  p.halaman = tpl.halaman.map(hp => {
+    const h = buatHalamanZine(hp.layoutId, hp.jenis || 'isi');
+    h.judulCover = hp.judulCover || '';
+    h.subjudulCover = hp.subjudulCover || '';
+    h.balon = (hp.balon || []).map(b => buatBalon(b.jenis, b));
+    return h;
+  });
+  return normalisasiProyekZine(p);
+}
+
 export function normalisasiProyekZine(raw) {
   if (!raw || typeof raw !== 'object') return proyekZineBaru();
   const rasio = infoRasio(raw.rasio).id;
   const kertas = infoKertas(raw.kertas).id;
   const arahBaca = ARAH_BACA_ZINE.some(a => a.id === raw.arahBaca) ? raw.arahBaca : 'ltr';
   const gayaBingkai = GAYA_BINGKAI.some(g => g.id === raw.gayaBingkai) ? raw.gayaBingkai : 'solid';
+  const presetRiso = PRESET_RISO.some(r => r.id === raw.presetRiso) ? raw.presetRiso : 'tidak';
   const halaman = (Array.isArray(raw.halaman) ? raw.halaman : []).slice(0, 32).map(normalisasiHalamanZine);
   return {
     v: VERSI_SKEMA_ZINE,
@@ -231,6 +268,8 @@ export function normalisasiProyekZine(raw) {
     kertas,
     arahBaca,
     gayaBingkai,
+    presetRiso,
+    grainKertas: Math.min(100, Math.max(0, Math.round(Number(raw.grainKertas) || 0))),
     tampilNoHal: raw.tampilNoHal !== false,
     gutter: Math.min(48, Math.max(0, Math.round(Number(raw.gutter ?? 16)))),
     border: Math.min(14, Math.max(0, Math.round(Number(raw.border ?? 4)))),

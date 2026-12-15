@@ -5,8 +5,8 @@
    - Jalur 3: Mesin VAD lokal 0 MB (RMS adaptif + Zero-Crossing Rate) yang memotong rekaman menjadi
      segmen bicara bertanda waktu `{ t, teks }` akurat agar bisa langsung dicari & diedit. */
 
-import { ambilAtauBuatSesiOnnx } from '../foto/ai-manajer.js?v=20261215142158';
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215142158';
+import { ambilAtauBuatSesiOnnx } from '../foto/ai-manajer.js?v=20261215142330';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215142330';
 
 const SR_TARGET = 16000;
 const PETA_BCP47 = { id: 'id-ID', en: 'en-US', ja: 'ja-JP' };

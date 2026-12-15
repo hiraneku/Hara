@@ -18,6 +18,8 @@ const {
   gantiLayoutHalaman, buatBalon, buatHalamanZine, bangunPdfDariJpegPages,
   fontCanvasBalon, tukarPanelHalaman, geserUrutanHalaman,
   duplikatBalonHalaman, geserLayerBalon, hitungBoxBalonNorm, buatPoolUndoZine,
+  buatProyekDariTemplate, buatStikerKomik, hitungSlotMiniZineA4,
+  normalisasiSketsaPanel,
 } = await import(`../../docs/zine/logika.js${q}`);
 const {
   simpanProyekZine, muatProyekZineAktif, duplikatProyekZine, daftarProyekZineAsync, hapusProyekZine,
@@ -148,6 +150,40 @@ await uji('9. Batch 1: Undo/Redo pool dengan interning base64 ringan', () => {
   assert.equal(prev.halaman[0].panel[0].src, big);
   const next = pool.redo(prev);
   assert.equal(next.judul, 'Diubah');
+});
+
+await uji('10. Batch 2: Filter CMYK/Posterize/Duo-Tone, Risograph, Grain & Speedline', () => {
+  const p = proyekZineBaru('Riso');
+  p.presetRiso = 'biru-koral';
+  p.grainKertas = 45;
+  p.halaman[0].panel[0].filter = 'cmyk';
+  p.halaman[0].panel[0].intensitasFilter = 1.3;
+  p.halaman[0].panel[0].speedline = 'radial';
+  const ok = normalisasiProyekZine(p);
+  assert.equal(ok.presetRiso, 'biru-koral');
+  assert.equal(ok.grainKertas, 45);
+  assert.equal(ok.halaman[0].panel[0].filter, 'cmyk');
+  assert.equal(ok.halaman[0].panel[0].speedline, 'radial');
+});
+
+await uji('11. Batch 2: Stiker vektor komik & normalizer sketsa tinta bebas', () => {
+  const p = proyekZineBaru('Stiker');
+  p.halaman[0].stiker.push(buatStikerKomik('burst'));
+  p.halaman[0].panel[0].sketsa = normalisasiSketsaPanel([{ warna: '#181816', tebal: 4, pts: [[0.1, 0.2], [0.8, 0.9]] }]);
+  const ok = normalisasiProyekZine(p);
+  assert.equal(ok.halaman[0].stiker.length, 1);
+  assert.equal(ok.halaman[0].panel[0].sketsa[0].pts.length, 2);
+});
+
+await uji('12. Batch 2: Imposition Mini-Zine 8-Hal A4 & Template Edisi', () => {
+  const slots = hitungSlotMiniZineA4(1684, 1190, 32);
+  assert.equal(slots.length, 8);
+  assert.equal(slots.filter(s => s.rotasi === 180).length, 4);
+  assert.equal(slots.find(s => s.col === 3 && s.row === 1).pageIdx, 0); // Sampul depan kanan bawah
+  assert.equal(slots.find(s => s.col === 2 && s.row === 1).pageIdx, 7); // Sampul belakang
+  const tpl = buatProyekDariTemplate('yonkoma');
+  assert.equal(tpl.halaman[0].layoutId, 'yonkoma');
+  assert.ok(tpl.halaman[0].balon.length === 4);
 });
 
 console.log(`Studio Zine & Komik: ${lolos}/${lolos} lulus.`);

@@ -18,12 +18,12 @@ Peta jalan pengembangan bertahap untuk **Studio Zine & Komik** (`docs/zine/`) di
 - [x] **#4 Manajemen Halaman Penuh**: urutkan ulang halaman (`←`/`→`), **nomor halaman otomatis** (lewati sampul), jenis halaman (*Sampul / Isi / Penutup*), serta desain *header* **Cover Zine** (judul, subjudul, edisi, penulis).
 - [x] **#5 Mode Baca & Arah Baca (LTR / Manga RTL / Webtoon)**: pratinjau penuh tanpa chrome editor (**Geser**, **Spread 2-Halaman**, **Webtoon Scroll**), arah baca kanan-ke-kiri untuk manga, dan pintasan keyboard (`←`/`→`, `Ctrl+Z/Y`, `Delete`, panah geser balon).
 
-## Batch 2 — Efek Komik Autentik & Alat Cetak *Real Zine*
-- [ ] **#6 Generator *Speedlines*, *Focus Burst* & Tekstur Kertas**: garis kecepatan radial/horizontal opsional per panel, *grain* kertas koran/risograph, dan mode **Risograph Dual-Tone**.
-- [ ] **#7 Upgrade Filter Panel & Pratinjau Mini**: tambah **Halftone Warna (CMYK)**, **Posterize Manga**, **Duo-Tone**, slider intensitas kontras/threshold, serta pratinjau mini filter.
-- [ ] **#8 Stiker Vektor Komik & Lapisan Sketsa/Tinta Bebas**: paket stiker vektor (bintang burst, hati, tanda seru/tanya, garis emosi, *washi tape*) + kanvas corat-coret tipis per panel (spidol/pensil/penghapus).
-- [ ] **#9 Imposition Lipat *Mini-Zine 8 Halaman* (1 Lembar A4)**: susun 8 halaman otomatis ke 1 lembar A4 siap cetak, gunting tengah, dan lipat jadi buku saku, lengkap dengan garis lipat, *crop marks*, & rotasi 180°.
-- [ ] **#10 Template Narasi & Preset Edisi Siap Pakai**: *Daily Diary Zine*, *Trip Photo Zine*, *Komik 4-Koma*, *Review Kafe/Buku*, dan *Manifesto Mini*.
+## Batch 2 — Efek Komik Autentik & Alat Cetak *Real Zine* (SELESAI)
+- [x] **#6 Generator *Speedlines*, *Focus Burst* & Tekstur Kertas**: garis kecepatan radial/horizontal opsional per panel, *grain* kertas koran/risograph, dan mode **Risograph Dual-Tone**.
+- [x] **#7 Upgrade Filter Panel & Pratinjau Mini**: tambah **Halftone Warna (CMYK)**, **Posterize Manga**, **Duo-Tone**, slider intensitas kontras/threshold, serta pratinjau mini filter.
+- [x] **#8 Stiker Vektor Komik & Lapisan Sketsa/Tinta Bebas**: paket stiker vektor (bintang burst, hati, tanda seru/tanya, garis emosi, *washi tape*) + kanvas corat-coret tipis per panel (spidol/pensil/penghapus).
+- [x] **#9 Imposition Lipat *Mini-Zine 8 Halaman* (1 Lembar A4)**: susun 8 halaman otomatis ke 1 lembar A4 siap cetak, gunting tengah, dan lipat jadi buku saku, lengkap dengan garis lipat, *crop marks*, & rotasi 180°.
+- [x] **#10 Template Narasi & Preset Edisi Siap Pakai**: *Daily Diary Zine*, *Trip Photo Zine*, *Komik 4-Koma*, *Review Kafe/Buku*, dan *Manifesto Mini*.
 
 ## Batch 3 — Ekosistem Hara, Asisten Storyboard & Ekspor Pro
 - [ ] **#11 Jembatan Catatan / Ritme → Storyboard Komik**: pecah teks Catatan Hara atau refleksi Ritme Harian menjadi draf halaman + panel + balon narasi/dialog.

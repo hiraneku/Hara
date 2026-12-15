@@ -5,36 +5,45 @@
    - Manajemen halaman (urut ←/→, Sampul/Isi/Penutup, nomor halaman otomatis)
    - Mode Baca Penuh (LTR/Manga RTL, Spread 2-Hal, Webtoon) + pintasan keyboard + Undo/Redo hemat RAM */
 
-import { esc } from '../core/dom.js?v=20261215142158';
-import { t as tr } from '../core/i18n.js?v=20261215142158';
-import { toast } from '../core/toast.js?v=20261215142158';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215142158';
+import { esc } from '../core/dom.js?v=20261215142330';
+import { t as tr } from '../core/i18n.js?v=20261215142330';
+import { toast } from '../core/toast.js?v=20261215142330';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215142330';
 import {
   RASIO_ZINE, KERTAS_ZINE, FILTER_PANEL, JENIS_BALON, TATA_LETAK_ZINE,
   GAYA_BINGKAI, FONT_BALON, JENIS_HALAMAN_ZINE, ARAH_BACA_ZINE,
+  PRESET_SPEEDLINE, PRESET_RISO, STIKER_KOMIK, buatStikerKomik, buatProyekDariTemplate,
   proyekZineBaru, buatHalamanZine, buatBalon, gantiLayoutHalaman, hitungRectPanel,
   idAcakZine, tukarPanelHalaman, geserUrutanHalaman, duplikatBalonHalaman,
   geserLayerBalon, hitungBoxBalonNorm, buatPoolUndoZine,
-} from './logika.js?v=20261215142158';
+} from './logika.js?v=20261215142330';
 import {
   muatProyekZineAktif, simpanProyekZine, daftarProyekZineAsync, duplikatProyekZine, hapusProyekZine,
   daftarAsetStudioFoto, ambilDataUrlFoto, daftarAsetStudioPiksel,
-} from './simpan.js?v=20261215142158';
-import { kompresGambarDataUrl } from './aset-db.js?v=20261215142158';
+} from './simpan.js?v=20261215142330';
+import { kompresGambarDataUrl } from './aset-db.js?v=20261215142330';
 import {
   renderHalamanZineKeKanvas, eksporHalamanPng, eksporWebtoonPng, eksporZinePdf,
-} from './render.js?v=20261215142158';
-import { renderModalRakProyek, renderModalBaca } from './b1-ui.js?v=20261215142158';
+  renderMiniZineA4KeKanvas, eksporMiniZineA4Png,
+} from './render.js?v=20261215142330';
+import { renderModalRakProyek, renderModalBaca } from './b1-ui.js?v=20261215142330';
+import { renderModalTemplateZine, renderModalMiniZine } from './b2-ui.js?v=20261215142330';
 
 let proyek = null;
 let halIdx = 0;
 let panelAktif = 0;
 let swapSumber = -1;
 let balonAktifId = '';
+let modeSketsa = false;
+let warnaSketsa = '#181816';
+let tebalSketsa = 4;
+let goresAktif = null;
 let tabInspektor = 'halaman';
 let modalAset = null;
-let modalRak = null; // null | { list: [], cari: '' }
-let modalBaca = null; // null | { mode: 'tunggal'|'spread'|'webtoon', idx: 0 }
+let modalRak = null;
+let modalBaca = null;
+let modalTemplate = false;
+let modalMiniZine = false;
 const undoPool = buatPoolUndoZine(25);
 let lastRects = [];
 let lastBalonBoxes = [];
@@ -80,6 +89,10 @@ function jadwalkanRenderKanvas() {
         .then(info => { lastRects = info.rects || []; lastBalonBoxes = info.balonBoxes || []; });
     }
     if (modalBaca) renderKanvasBaca();
+    if (modalMiniZine) {
+      const mcv = document.getElementById('zn-minizine-cv');
+      if (mcv) renderMiniZineA4KeKanvas(mcv, proyek);
+    }
   };
   if (typeof requestAnimationFrame === 'function') rafId = requestAnimationFrame(jalankan);
   else setTimeout(jalankan, 0);
@@ -117,6 +130,13 @@ function renderInspektorHalaman(p, hal) {
     <div class="zn-grid-2">
       ${GAYA_BINGKAI.map(g => `<button type="button" class="zn-chip ${(p.gayaBingkai || 'solid') === g.id ? 'on' : ''}" data-zn-bingkai="${g.id}">${esc(tr(g.label))}</button>`).join('')}
     </div>
+    <div class="zn-section-title">${esc(tr('Risograph Dual-Tone & Tekstur'))}</div>
+    <div class="zn-grid-3">
+      ${PRESET_RISO.map(r => `<button type="button" class="zn-chip ${(p.presetRiso || 'tidak') === r.id ? 'on' : ''}" data-zn-riso="${r.id}">${esc(tr(r.label))}</button>`).join('')}
+    </div>
+    <label class="zn-field"><span class="zn-field-row"><span>${esc(tr('Grain Kertas'))}</span><b>${p.grainKertas || 0}%</b></span>
+      <input type="range" class="zn-range" min="0" max="100" value="${p.grainKertas || 0}" data-zn-prop="grainKertas">
+    </label>
     <label class="zn-row-inline" style="font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer">
       <input type="checkbox" data-zn-no-hal ${p.tampilNoHal !== false ? 'checked' : ''}> ${esc(tr('Nomor halaman otomatis'))}
     </label>
@@ -160,6 +180,18 @@ function renderInspektorPanel(hal) {
     <div class="zn-grid-3">
       ${FILTER_PANEL.map(f => `<button type="button" class="zn-chip ${pn.filter === f.id ? 'on' : ''}" data-zn-filter="${f.id}">${esc(tr(f.label))}</button>`).join('')}
     </div>
+    <label class="zn-field"><span class="zn-field-row"><span>${esc(tr('Intensitas Filter'))}</span><b>${Math.round((pn.intensitasFilter ?? 1) * 100)}%</b></span>
+      <input type="range" class="zn-range" min="0.2" max="1.8" step="0.05" value="${pn.intensitasFilter ?? 1}" data-zn-pprop="intensitasFilter">
+    </label>
+    <div class="zn-section-title">${esc(tr('Speedlines & Sketsa Panel'))}</div>
+    <div class="zn-grid-3">
+      ${PRESET_SPEEDLINE.map(s => `<button type="button" class="zn-chip ${(pn.speedline || 'tidak') === s.id ? 'on' : ''}" data-zn-speedline="${s.id}">${esc(tr(s.label))}</button>`).join('')}
+    </div>
+    <div class="zn-row-inline">
+      <button type="button" class="zn-btn ${modeSketsa ? 'primary' : 'soft'}" data-zn-toggle-sketsa>${ico('i-edit')} ${esc(modeSketsa ? tr('Selesai Gambar') : tr('Gambar Tinta'))}</button>
+      <input type="color" class="zn-input" style="width:42px;height:36px;padding:3px" value="${esc(warnaSketsa)}" data-zn-warna-sketsa aria-label="${esc(tr('Warna tinta'))}">
+      ${pn.sketsa?.length ? `<button type="button" class="zn-btn danger" data-zn-hapus-sketsa>${esc(tr('Hapus Coretan'))}</button>` : ''}
+    </div>
     <label class="zn-field"><span class="zn-field-row"><span>${esc(tr('Zoom'))}</span><b>${(pn.zoom || 1).toFixed(2)}×</b></span>
       <input type="range" class="zn-range" min="1" max="3.5" step="0.05" value="${pn.zoom || 1}" data-zn-pprop="zoom">
     </label>
@@ -182,6 +214,11 @@ function renderInspektorBalon(hal) {
     <div class="zn-grid-3">
       ${JENIS_BALON.map(j => `<button type="button" class="zn-chip" data-zn-add-balon="${j.id}">+ ${esc(tr(j.label))}</button>`).join('')}
     </div>
+    <div class="zn-section-title">${esc(tr('Stiker Vektor Komik'))}</div>
+    <div class="zn-grid-3">
+      ${STIKER_KOMIK.map(s => `<button type="button" class="zn-chip" data-zn-add-stiker="${s.id}">+ ${esc(tr(s.label))}</button>`).join('')}
+    </div>
+    ${hal.stiker?.length ? `<button type="button" class="zn-btn danger" data-zn-hapus-stiker>${ico('i-trash')} ${esc(tr('Hapus Stiker ({n})', { n: hal.stiker.length }))}</button>` : ''}
     ${b ? `
       <div class="zn-section-title">${esc(tr('Atur Balon Terpilih'))}</div>
       <label class="zn-field">${esc(tr('Teks'))}
@@ -274,6 +311,8 @@ export function renderZine() {
       <div class="zn-bar-actions">
         <button type="button" class="zn-icon-btn" data-zn-undo aria-label="${esc(tr('Urungkan'))}" ${undoPool.bisaUndo() ? '' : 'disabled style="opacity:.45"'}>${ico('i-undo')}</button>
         <button type="button" class="zn-icon-btn" data-zn-redo aria-label="${esc(tr('Ulangi'))}" ${undoPool.bisaRedo() ? '' : 'disabled style="opacity:.45"'}>${ico('i-redo')}</button>
+        <button type="button" class="zn-btn soft" data-zn-buka-tpl>${ico('i-sparkle')} ${esc(tr('Template'))}</button>
+        <button type="button" class="zn-btn soft" data-zn-buka-minizine>${ico('i-book')} ${esc(tr('Lipat A4'))}</button>
         <button type="button" class="zn-btn soft" data-zn-buka-baca>${ico('i-eye')} ${esc(tr('Baca'))}</button>
         <button type="button" class="zn-btn soft" data-zn-ekspor-png>${ico('i-dl')} PNG</button>
         <button type="button" class="zn-btn soft" data-zn-ekspor-wt>${ico('i-img')} ${esc(tr('Webtoon'))}</button>
@@ -306,6 +345,8 @@ export function renderZine() {
     ${renderModalAset()}
     ${renderModalRakProyek(modalRak, p.id)}
     ${renderModalBaca(modalBaca, p)}
+    ${renderModalTemplateZine(modalTemplate)}
+    ${renderModalMiniZine(modalMiniZine)}
   </div>`;
 }
 
@@ -317,8 +358,8 @@ function segarkan() {
 }
 
 export function tanganiKembaliZine() {
-  if (modalBaca || modalRak || modalAset) {
-    modalBaca = null; modalRak = null; modalAset = null; segarkan(); return true;
+  if (modalMiniZine || modalTemplate || modalBaca || modalRak || modalAset) {
+    modalMiniZine = false; modalTemplate = false; modalBaca = null; modalRak = null; modalAset = null; segarkan(); return true;
   }
   return false;
 }
@@ -342,6 +383,22 @@ export function pasangEventZine() {
     if (!cv) return;
     const { nx, ny, px, py } = titikKanvas(cv, e.clientX, e.clientY);
     const hal = halAktif();
+
+    // 0. Mode Sketsa / Tinta Bebas langsung di dalam panel aktif
+    if (modeSketsa) {
+      const rects = lastRects.length ? lastRects : hitungRectPanel(hal.layoutId, cv.width, cv.height, pastikanProyek().gutter, 28);
+      const r = rects[panelAktif];
+      const pn = hal.panel[panelAktif];
+      if (r && pn && px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h) {
+        catatUndo();
+        if (!Array.isArray(pn.sketsa)) pn.sketsa = [];
+        goresAktif = { warna: warnaSketsa, tebal: tebalSketsa, pts: [[(px - r.x) / r.w, (py - r.y) / r.h]], rect: r };
+        pn.sketsa.push(goresAktif);
+        try { cv.setPointerCapture(e.pointerId); } catch {}
+        jadwalkanRenderKanvas();
+        return;
+      }
+    }
 
     // 1. Hit-test ujung ekor balon terpilih
     if (balonAktifId) {
@@ -394,6 +451,17 @@ export function pasangEventZine() {
   });
 
   document.addEventListener('pointermove', e => {
+    if (goresAktif) {
+      const cv = document.getElementById('zn-canvas');
+      if (!cv) return;
+      const { px, py } = titikKanvas(cv, e.clientX, e.clientY);
+      const r = goresAktif.rect;
+      const rx = Math.min(1, Math.max(0, (px - r.x) / Math.max(1, r.w)));
+      const ry = Math.min(1, Math.max(0, (py - r.y) / Math.max(1, r.h)));
+      if (goresAktif.pts.length < 120) goresAktif.pts.push([rx, ry]);
+      jadwalkanRenderKanvas();
+      return;
+    }
     if (!dragState) return;
     const cv = document.getElementById('zn-canvas');
     if (!cv) return;
@@ -411,6 +479,7 @@ export function pasangEventZine() {
   });
 
   document.addEventListener('pointerup', () => {
+    if (goresAktif) { goresAktif = null; simpanOtomatis(); return; }
     if (!dragState) return;
     dragState = null;
     simpanOtomatis();
@@ -435,7 +504,7 @@ export function pasangEventZine() {
       const k = t.dataset.znProp;
       pastikanProyek()[k] = Number(t.value) || 0;
       const lbl = t.closest('label')?.querySelector('b');
-      if (lbl) lbl.textContent = `${t.value}px`;
+      if (lbl) lbl.textContent = k === 'grainKertas' ? `${t.value}%` : `${t.value}px`;
       jadwalkanRenderKanvas(); return;
     }
     if (t.matches('[data-zn-pprop]')) {
@@ -447,6 +516,7 @@ export function pasangEventZine() {
       if (lbl) lbl.textContent = k === 'zoom' ? `${pn[k].toFixed(2)}×` : (k === 'rotasi' ? `${pn[k]}°` : `${Math.round(pn[k] * 100)}%`);
       jadwalkanRenderKanvas(); return;
     }
+    if (t.matches('[data-zn-warna-sketsa]')) { warnaSketsa = t.value; return; }
     if (t.matches('[data-zn-bprop]')) {
       const k = t.dataset.znBprop;
       const b = halAktif().balon.find(x => x.id === balonAktifId);
@@ -501,7 +571,45 @@ export function pasangEventZine() {
     const t = e.target;
 
     if (t.matches('[data-zn-tutup-modal]') || t.closest('[data-zn-tutup-btn]')) {
-      modalAset = null; modalRak = null; modalBaca = null; segarkan(); return;
+      modalAset = null; modalRak = null; modalBaca = null; modalTemplate = false; modalMiniZine = false; segarkan(); return;
+    }
+    if (t.closest('[data-zn-buka-tpl]')) { modalTemplate = true; segarkan(); return; }
+    const pakaiTpl = t.closest('[data-zn-pakai-tpl]');
+    if (pakaiTpl) {
+      const baru = buatProyekDariTemplate(pakaiTpl.dataset.znPakaiTpl);
+      simpanProyekZine(baru);
+      proyek = baru; halIdx = 0; panelAktif = 0; balonAktifId = ''; undoPool.reset(); modalTemplate = false;
+      segarkan(); toast(tr('Template zine berhasil diterapkan.')); return;
+    }
+    if (t.closest('[data-zn-buka-minizine]')) { modalMiniZine = true; segarkan(); return; }
+    if (t.closest('[data-zn-dl-minizine]')) {
+      const blob = await eksporMiniZineA4Png(pastikanProyek());
+      if (blob) { await simpanBerkasPerangkat('mini-zine-8hal-a4.png', blob, 'image/png'); toast(tr('Lembar Mini-Zine A4 berhasil diekspor.')); }
+      return;
+    }
+    const risoBtn = t.closest('[data-zn-riso]');
+    if (risoBtn) { catatUndo(); pastikanProyek().presetRiso = risoBtn.dataset.znRiso; simpanOtomatis(); segarkan(); return; }
+    const spBtn = t.closest('[data-zn-speedline]');
+    if (spBtn) {
+      const pn = halAktif().panel[panelAktif];
+      if (pn) { catatUndo(); pn.speedline = spBtn.dataset.znSpeedline; simpanOtomatis(); segarkan(); }
+      return;
+    }
+    if (t.closest('[data-zn-toggle-sketsa]')) { modeSketsa = !modeSketsa; segarkan(); return; }
+    if (t.closest('[data-zn-hapus-sketsa]')) {
+      const pn = halAktif().panel[panelAktif];
+      if (pn) { catatUndo(); pn.sketsa = []; simpanOtomatis(); segarkan(); }
+      return;
+    }
+    const addSt = t.closest('[data-zn-add-stiker]');
+    if (addSt) {
+      catatUndo();
+      if (!Array.isArray(halAktif().stiker)) halAktif().stiker = [];
+      halAktif().stiker.push(buatStikerKomik(addSt.dataset.znAddStiker, idAcakZine));
+      simpanOtomatis(); segarkan(); return;
+    }
+    if (t.closest('[data-zn-hapus-stiker]')) {
+      catatUndo(); halAktif().stiker = []; simpanOtomatis(); segarkan(); return;
     }
     if (t.closest('[data-zn-buka-rak]')) {
       modalRak = { list: await daftarProyekZineAsync(), cari: '' };

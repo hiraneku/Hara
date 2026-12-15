@@ -10,10 +10,10 @@
    hanya bisa diubah oleh aplikasi itu sendiri (sinkron lewat welcomeV
    di core/store.js). Penghapusan oleh pengguna tetap dibolehkan. */
 
-import { state } from '../core/store.js?v=20261215142158';
-import { cur } from '../core/router.js?v=20261215142158';
-import { docEl } from './editor/caret.js?v=20261215142158';
-import { t as tr } from '../core/i18n.js?v=20261215142158';
+import { state } from '../core/store.js?v=20261215142330';
+import { cur } from '../core/router.js?v=20261215142330';
+import { docEl } from './editor/caret.js?v=20261215142330';
+import { t as tr } from '../core/i18n.js?v=20261215142330';
 
 const KUNCI = 'hara.v1.baca';
 let _baca = false;
@@ -89,25 +89,25 @@ export function sinkronModeBaca() {
   }
 
   /* Sinkronkan tombol cari mengambang kanan-bawah di Mode Baca & blok modern */
-  import('./baca-plus.js?v=20261215142158')
+  import('./baca-plus.js?v=20261215142330')
     .then(m => {
       if (!baca && m.cariTerbuka && m.cariTerbuka()) m.tutupCari();
       if (m.sinkronTombolCariMengambang) m.sinkronTombolCariMengambang();
     })
     .catch(() => {});
-  import('./editor/blok-modern.js?v=20261215142158')
+  import('./editor/blok-modern.js?v=20261215142330')
     .then(m => m.sinkronBacaBlokModern && m.sinkronBacaBlokModern())
     .catch(() => {});
-  import('./transklusi.js?v=20261215142158')
+  import('./transklusi.js?v=20261215142330')
     .then(m => m.terapkanTransklusiInline && m.terapkanTransklusiInline(docEl(), baca))
     .catch(() => {});
-  import('./navigasi-fokus.js?v=20261215142158')
+  import('./navigasi-fokus.js?v=20261215142330')
     .then(m => {
       if (m.perbaruiGarisProgresBaca) m.perbaruiGarisProgresBaca();
       if (m.terapkanFokusDOM) m.terapkanFokusDOM();
     })
     .catch(() => {});
-  import('./lipat-bagian.js?v=20261215142158')
+  import('./lipat-bagian.js?v=20261215142330')
     .then(m => { if (m.terapkanLipatan) m.terapkanLipatan(); })
     .catch(() => {});
 }
