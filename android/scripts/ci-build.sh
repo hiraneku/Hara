@@ -91,10 +91,10 @@ else
 fi
 ./gradlew --no-daemon --stacktrace "$TASK" 2>&1 | tee -a "$LOG"
 RC=${PIPESTATUS[0]}
-if [ "$RC" -ne 0 ] && grep -qE "Could not get resource|Connection reset|Read timed out|UnknownHostException" "$LOG"; then
+if [ "$RC" -ne 0 ] && grep -qE "Could not get resource|Could not find|Could not resolve|Connection reset|Read timed out|UnknownHostException" "$LOG"; then
   echo "Terdeteksi gangguan jaringan Maven sementara — mencoba ulang Gradle 1×..." | tee -a "$LOG"
-  sleep 5
-  ./gradlew --no-daemon --stacktrace "$TASK" 2>&1 | tee -a "$LOG"
+  sleep 8
+  ./gradlew --no-daemon --refresh-dependencies --stacktrace "$TASK" 2>&1 | tee -a "$LOG"
   RC=${PIPESTATUS[0]}
 fi
 if [ "$RC" -ne 0 ]; then
