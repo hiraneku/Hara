@@ -3,33 +3,33 @@
    (lirik interaktif, penanda, segmen A–B, & tab alat), serta layar-kontrol.js
    (transport, mode, sleep timer cepat, tempo/Speed Trainer, nada, & pustaka ringkas). */
 
-import { cur, go, onAfterRender } from '../core/router.js?v=20261215105158';
-import { esc } from '../core/dom.js?v=20261215105158';
-import { t as tr } from '../core/i18n.js?v=20261215105158';
-import { toast } from '../core/toast.js?v=20261215105158';
-import * as M from './mesin.js?v=20261215105158';
-import * as S from './simpan.js?v=20261215105158';
-import * as L from './logika.js?v=20261215105158';
-import * as A from './aksi.js?v=20261215105158';
-import * as T from './tidur.js?v=20261215105158';
-import { ikon } from './ikon.js?v=20261215105158';
-import { bukaDaftarSemua } from './daftar-layar.js?v=20261215105158';
-import { segarSampul, terapkanAtmosfer, lupakanWarnaAtmosfer } from './sampul-dom.js?v=20261215105158';
-import { ambilSet } from './set.js?v=20261215105158';
-import { parseLrc } from './lirik.js?v=20261215105158';
-import { bukaLirikPenuh } from './lirik-penuh.js?v=20261215105158';
+import { cur, go, onAfterRender } from '../core/router.js?v=20261215114400';
+import { esc } from '../core/dom.js?v=20261215114400';
+import { t as tr } from '../core/i18n.js?v=20261215114400';
+import { toast } from '../core/toast.js?v=20261215114400';
+import * as M from './mesin.js?v=20261215114400';
+import * as S from './simpan.js?v=20261215114400';
+import * as L from './logika.js?v=20261215114400';
+import * as A from './aksi.js?v=20261215114400';
+import * as T from './tidur.js?v=20261215114400';
+import { ikon } from './ikon.js?v=20261215114400';
+import { bukaDaftarSemua } from './daftar-layar.js?v=20261215114400';
+import { segarSampul, terapkanAtmosfer, lupakanWarnaAtmosfer } from './sampul-dom.js?v=20261215114400';
+import { ambilSet } from './set.js?v=20261215114400';
+import { parseLrc } from './lirik.js?v=20261215114400';
+import { bukaLirikPenuh } from './lirik-penuh.js?v=20261215114400';
 import {
   warnaGelombang, gambarGel, sedangSeretGel, posisiSeretGel,
   pasangObserverGel, pasangInteraksiGel,
-} from './layar-gelombang.js?v=20261215105158';
+} from './layar-gelombang.js?v=20261215114400';
 import {
   ambilBarisLrc, resetSorotLirik, perbaruiSorotLirik,
-} from './layar-lirik.js?v=20261215105158';
+} from './layar-lirik.js?v=20261215114400';
 import {
   LABEL_ACAK, LABEL_ULANG, pRange, persenTeks, subLagu,
   labelTidurCepat, pemutarHtml, kontrolHtml, pustakaHtml,
   pasangPelindungSlider, rangeSedangDibatalkan, pasangSwipeSampul,
-} from './layar-kontrol.js?v=20261215105158';
+} from './layar-kontrol.js?v=20261215114400';
 
 export { warnaGelombang, ambilBarisLrc };
 
@@ -388,7 +388,7 @@ function onClick(e) {
     }
     case 'catat-momen': {
       const v = tampilan(); if (!v.sel) return;
-      import('./momen-catatan.js?v=20261215105158')
+      import('./momen-catatan.js?v=20261215114400')
         .then(mod => mod.catatMomenLagu(v.sel, v.posisi))
         .catch(() => toast(tr('Gagal mencatat momen lagu')));
       return;

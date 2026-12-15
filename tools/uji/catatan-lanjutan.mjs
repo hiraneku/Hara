@@ -269,7 +269,7 @@ console.log('\n══ 5. riwayat versi ══\n');
 }
 
 console.log(gagal ? `\ntotal: ${no} · gagal: ${gagal}` : `\nSEMUA ${no} LULUS`);
-if (gagal) process.exit(1);
+process.exit(gagal ? 1 : 0);
 
 /* ── pembuat zip DEFLATE untuk uji (metode 8) ── */
 function buatZipDeflate(berkas) {

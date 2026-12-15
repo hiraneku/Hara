@@ -183,4 +183,4 @@ router.go('notes'); await sleep(60);
 oke('B9c pindah layar menyembunyikan bilah', !tampil());
 
 console.log(gagal ? `\ntotal: ${gagal} GAGAL` : '\nSemua uji bilah-sorot LOLOS');
-if (gagal) process.exit(1);
+process.exit(gagal ? 1 : 0);

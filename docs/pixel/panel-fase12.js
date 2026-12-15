@@ -1,9 +1,9 @@
 /* Studio Piksel Hara — Modal Fase 12 (Pro Rig & Live Engine):
    3 Tab: Bone Rig 2D | Playtest Parallax | Indexed Live. */
 
-import { esc } from '../core/dom.js?v=20261215105158';
-import { t as tr } from '../core/i18n.js?v=20261215105158';
-import { PRESET_GERAK_RIG, PRESET_VARIAN_INDEKS, normalisasiRig } from './rig-engine.js?v=20261215105158';
+import { esc } from '../core/dom.js?v=20261215114400';
+import { t as tr } from '../core/i18n.js?v=20261215114400';
+import { PRESET_GERAK_RIG, PRESET_VARIAN_INDEKS, normalisasiRig } from './rig-engine.js?v=20261215114400';
 
 function ico(id) {
   return `<svg class="ico" aria-hidden="true"><use href="#${id}"/></svg>`;

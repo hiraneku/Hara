@@ -11,17 +11,24 @@
  *  2. Enkripsi opsional AES-GCM-256 melalui docs/core/enkripsi.js.
  *  3. Analisis pemakaian penyimpanan lokal per modul + pembersih cache aman 1-ketuk.
  */
-import { state, save } from './store.js?v=20261215105158';
-import { esc } from './dom.js?v=20261215105158';
-import { t as tr } from './i18n.js?v=20261215105158';
-import { toast } from './toast.js?v=20261215105158';
-import { simpanBerkasPerangkat } from './unduh-berkas.js?v=20261215105158';
-import {
-  buatCadanganTerenkripsi,
-  adalahCadanganTerenkripsi,
-  bukaCadanganTerenkripsi,
-  MIN_FRASA,
-} from './enkripsi.js?v=20261215105158';
+import { state, save } from './store.js?v=20261215114400';
+import { esc } from './dom.js?v=20261215114400';
+import { t as tr } from './i18n.js?v=20261215114400';
+import { toast } from './toast.js?v=20261215114400';
+import { simpanBerkasPerangkat } from './unduh-berkas.js?v=20261215114400';
+
+/* Selaras dengan docs/core/enkripsi.js (dimuat lazy agar cold start ringan). */
+const MIN_FRASA = 8;
+const FORMAT_CADANGAN_ENK = 'hara-cadangan-terenkripsi';
+function adalahCadanganTerenkripsi(teks) {
+  try {
+    const d = JSON.parse(String(teks));
+    return !!(d && d.format === FORMAT_CADANGAN_ENK && d.paket);
+  } catch {
+    return false;
+  }
+}
+const muatEnkripsi = () => import('./enkripsi.js?v=20261215114400');
 
 export const FORMAT_VAULT_TERPADU = 'hara-vault-terpadu-v1';
 
@@ -134,6 +141,7 @@ export async function serialisasiVaultTerpadu(opsi = {}) {
     if (frasa.length < MIN_FRASA) {
       throw new Error(tr('Frasa sandi minimal {n} karakter', { n: MIN_FRASA }));
     }
+    const { buatCadanganTerenkripsi } = await muatEnkripsi();
     const terenkripsi = await buatCadanganTerenkripsi(raw, frasa);
     return {
       isi: terenkripsi,
@@ -166,6 +174,7 @@ export async function uraiVaultTerpadu(teks, frasa = '') {
       err.butuhFrasa = true;
       throw err;
     }
+    const { bukaCadanganTerenkripsi } = await muatEnkripsi();
     isiJson = await bukaCadanganTerenkripsi(s, String(frasa).trim());
   }
 

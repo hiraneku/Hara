@@ -3,9 +3,9 @@
    - Data "Label: Nilai" per baris (mendukung 28rb / 1,5jt / Rp 45.000)
    - Atau ditarik 1-ketuk langsung dari blok Tabel di catatan yang sama! */
 
-import { esc } from '../../core/dom.js?v=20261215105158';
-import { t as tr } from '../../core/i18n.js?v=20261215105158';
-import { parseAngkaPintar } from './blok-calc.js?v=20261215105158';
+import { esc } from '../../core/dom.js?v=20261215114400';
+import { t as tr } from '../../core/i18n.js?v=20261215114400';
+import { parseAngkaPintar } from './blok-calc.js?v=20261215114400';
 
 export const TIPE_CHART = Object.freeze(['bar', 'line', 'pie', 'progress']);
 

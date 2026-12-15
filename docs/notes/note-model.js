@@ -28,14 +28,14 @@
    reference, undo per-blok, dan sinkronisasi nanti bisa diandalkan. */
 
 /* ── jenis blok yang dikenal ── */
-import { t as tr } from '../core/i18n.js?v=20261215105158';
-import { ukuranTerbaca } from '../core/blobs.js?v=20261215105158';
-import { hitungTabel, lolosSaring, ambilKeadaanTabel, adalahRumus, ringkasanKolomTabel } from './tabel-rumus.js?v=20261215105158';
-import { adalahPdf } from './pdf/logika.js?v=20261215105158';
-import { tautanAman } from './url-aman.js?v=20261215105158';
-import { bersihKutipan, escHtml } from './tautan-murni.js?v=20261215105158';
-import { bersihkanHtmlBlok, PERLU_SARING } from './html-aman.js?v=20261215105158';
-import { plainTextBlokV3, blockV3ToHtml, bacaMetaBlokV3 } from './editor/blok-v3-model.js?v=20261215105158';
+import { t as tr } from '../core/i18n.js?v=20261215114400';
+import { ukuranTerbaca } from '../core/blobs.js?v=20261215114400';
+import { hitungTabel, lolosSaring, ambilKeadaanTabel, adalahRumus, ringkasanKolomTabel } from './tabel-rumus.js?v=20261215114400';
+import { adalahPdf } from './pdf/logika.js?v=20261215114400';
+import { tautanAman } from './url-aman.js?v=20261215114400';
+import { bersihKutipan, escHtml } from './tautan-murni.js?v=20261215114400';
+import { bersihkanHtmlBlok, PERLU_SARING } from './html-aman.js?v=20261215114400';
+import { plainTextBlokV3, blockV3ToHtml, bacaMetaBlokV3 } from './editor/blok-v3-model.js?v=20261215114400';
 
 export const BLOCK_TYPES = [
   'paragraph', 'heading', 'bullet', 'ordered-list', 'todo', 'quote', 'code',
@@ -875,7 +875,7 @@ export function duplicateBlock(b) {
    Dipakai sekali saat memuat data lama. */
 export function htmlToBlocks(html) {
   if (!html || typeof html !== 'string') return [makeBlock({ type: 'paragraph' })];
-  if (typeof document === 'undefined') return [makeBlock({ type: 'paragraph', content: html })];
+  if (typeof document === 'undefined' || typeof document.createElement !== 'function') return [makeBlock({ type: 'paragraph', content: html })];
   const wadah = document.createElement('div');
   wadah.innerHTML = html;
   /* Blok lama tidak punya data-bid — elToBlock akan memberi id baru,

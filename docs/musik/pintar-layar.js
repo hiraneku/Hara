@@ -1,11 +1,11 @@
-import { cur, go } from '../core/router.js?v=20261215105158';
-import { esc } from '../core/dom.js?v=20261215105158';
-import { t as tr } from '../core/i18n.js?v=20261215105158';
-import * as S from './simpan.js?v=20261215105158';
-import * as A from './aksi.js?v=20261215105158';
-import * as P from './pintar.js?v=20261215105158';
-import * as R from './riwayat.js?v=20261215105158';
-import { ikon } from './ikon.js?v=20261215105158';
+import { cur, go } from '../core/router.js?v=20261215114400';
+import { esc } from '../core/dom.js?v=20261215114400';
+import { t as tr } from '../core/i18n.js?v=20261215114400';
+import * as S from './simpan.js?v=20261215114400';
+import * as A from './aksi.js?v=20261215114400';
+import * as P from './pintar.js?v=20261215114400';
+import * as R from './riwayat.js?v=20261215114400';
+import { ikon } from './ikon.js?v=20261215114400';
 function count(id) { return R.statistikRiwayat().hitung.get(id) || 0; }
 export function pintarView() {
   const daftar = P.semuaPintar(), lagu = S.daftarLagu();
