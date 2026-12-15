@@ -1,13 +1,13 @@
 /* Studio Piksel Hara — Modal Fase 13 (Texture & World + AI)
    + Floating Reference & Split-View 1:1 Inspector (P13.2). */
 
-import { esc } from '../core/dom.js?v=20261215101522';
-import { t as tr } from '../core/i18n.js?v=20261215101522';
+import { esc } from '../core/dom.js?v=20261215103057';
+import { t as tr } from '../core/i18n.js?v=20261215103057';
 import {
   JENIS_TEKSTUR, BIOME_PALET,
   hasilkanPaletMood, ambilPromptLatihanHarian,
   saranNamaLayerDanTag, analisisKritikKarya,
-} from './world-ai.js?v=20261215101522';
+} from './world-ai.js?v=20261215103057';
 
 function ico(id) {
   return `<svg class="ico" aria-hidden="true"><use href="#${id}"/></svg>`;

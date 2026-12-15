@@ -8,7 +8,7 @@
    6. Self-Verification & Honest Epistemics (cek aritmetika + anti-halusinasi klaim tool + info terkini).
    7. Socratic & Adaptive Teaching (panduan belajar bertahap tanpa langsung menyuapi jawaban akhir). */
 
-import { normalisasiTeksCari } from './bahasa-cermin.js?v=20261215101522';
+import { normalisasiTeksCari } from './bahasa-cermin.js?v=20261215103057';
 
 export const PLAYBOOK_DOMAIN_5 = Object.freeze({
   teknis: {

@@ -2151,7 +2151,7 @@ body.px-ws-aktif .bnav { display: none !important; }
   gap: 8px;
 }
 .px-f12-dpad { display: inline-flex; gap: 6px; }
-.px-f12-dpad .px-btn { min-width: 44px; touch-action: manipulation; user-select: none; }
+.px-f12-pad .px-btn { min-width: 44px; min-height: 40px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .px-f12-slots {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
