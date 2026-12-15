@@ -31,8 +31,23 @@ export const PETA_FITUR_HARA = Object.freeze({
   },
   asisten: {
     nama: 'Asisten Karakter & Mesin AI Universal',
-    ringkas: '3 sumber otak (Otak Instan 0 MB, Offline GGUF native llama.cpp, & API Key Cloud OpenAI-compatible dengan Profil Tersimpan + Multimodal Cloud Vision), Character Studio Pro, Lorebook, Memori 3-Lapis, Ruang Multi-Karakter, Voice Companion, OCR Offline, AI Routines, Media Guard, & Batch Undo 1-Ketuk.',
+    ringkas: '3 sumber otak (Otak Instan 0 MB, Offline GGUF native llama.cpp, & API Key Cloud OpenAI-compatible dengan Profil Tersimpan + Multimodal Cloud Vision), akses real-time Asisten Cepat (Bottom Sheet, Omnibar Ctrl+K, Hold-to-Talk, Kapsul Karakter) sadar konteks layar 3-lapis, Character Studio Pro, Lorebook, Memori 3-Lapis, Ruang Multi-Karakter, Voice Companion, OCR Offline, AI Routines, Media Guard, & Batch Undo 1-Ketuk.',
     kemampuanAi: ['memori_ingat_otomatis', 'hara_bantuan_fitur', 'rutinitas_kelola', 'web_search', 'baca_halaman'],
+  },
+  dompet: {
+    nama: 'Dompet Pribadi & Pelacak Langganan',
+    ringkas: 'Pencatat keuangan pribadi 100% lokal (Multi-Kantong, transfer bebas double-count, siklus gajian kustom, safe-to-spend harian, kategori kustom & tag, kalender No-Spend, tren 6–12 bulan, langganan & trial H-1, target tabungan, cicilan/utang/piutang, OCR struk terenkripsi AES-GCM, multi-mata uang, wizard impor CSV, & enkripsi vault AES-GCM 256-bit).',
+    kemampuanAi: ['dompet_ringkas', 'dompet_catat'],
+  },
+  ritme: {
+    nama: 'Ritme Harian (Kebiasaan & Jurnal Mood)',
+    ringkas: 'Pelacak kebiasaan manusiawi (rutinitas pagi/siang/malam, tipe cek/ukur/hindari, hari istirahat tanpa putus streak, jadwal hari spesifik, multi check-in mood & energi 1–5, jurnal syukur 3 baris, panduan napas Box/4-7-8, kurva ganda, Year in Pixels, heatmap 26/52 minggu, korelasi lintas modul, & brankas AES-GCM 256-bit).',
+    kemampuanAi: ['ritme_ringkas', 'ritme_catat'],
+  },
+  zine: {
+    nama: 'Studio Zine & Komik',
+    ringkas: 'Editor zine/komik multi-halaman offline dengan 9 tata letak (termasuk 4-Koma, Splash, Diagonal), sampul & nomor halaman otomatis, filter tinta/halftone/CMYK/duotone/posterize, risograph & grain, speedline, stiker vektor, sketsa bebas, tarik ekor balon berotasi, imposition Mini-Zine 8-hal A4, storyboard otomatis dari Catatan/Ritme, serta ekspor PNG/Webtoon/PDF-1.4/CBZ/JSON.',
+    kemampuanAi: ['zine_ringkas', 'zine_buat_skrip'],
   },
   privasi: {
     nama: 'Privasi & Keamanan Local-First',

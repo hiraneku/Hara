@@ -1,0 +1,357 @@
+/* Asisten Cepat Real-Time — Bottom Sheet Kontekstual, Pill Konteks & Kapsul Karakter Tepi Layar.
+   Menggunakan 100% token warna & gerak resmi Hara (tokens.css). */
+
+.ac-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 940;
+  background: rgba(18, 17, 15, .34);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-mid) var(--ease);
+}
+.ac-scrim.on { opacity: 1; pointer-events: auto; }
+
+.ac-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 950;
+  max-width: 640px;
+  margin: 0 auto;
+  max-height: min(82vh, 620px);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: 22px 22px 0 0;
+  box-shadow: var(--shadow-modal);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+  transform: translateY(105%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform var(--dur-slow) var(--ease-out), opacity var(--dur-mid) var(--ease);
+}
+.ac-sheet.on { transform: translateY(0); opacity: 1; pointer-events: auto; }
+
+.ac-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  margin: 0 auto 2px;
+  flex-shrink: 0;
+}
+
+.ac-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ac-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--accent-weak);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.ac-head-txt { min-width: 0; flex: 1; }
+.ac-head-txt strong { display: block; font-size: 13.5px; font-weight: 650; line-height: 1.2; }
+.ac-head-txt small { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.ac-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--sunken);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.ac-icon-btn:hover { border-color: var(--border-strong); color: var(--text); }
+.ac-icon-btn .ico { width: 16px; height: 16px; }
+
+/* Pill Konteks Layar Aktif (transparan & dapat dilepas 1-ketuk) */
+.ac-ctx-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ac-ctx-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 5px 8px 5px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+  background: var(--accent-weak);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.ac-ctx-pill.locked {
+  border-color: var(--border-strong);
+  background: var(--sunken);
+  color: var(--muted);
+}
+.ac-ctx-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 240px; }
+.ac-ctx-pill .ico { width: 13px; height: 13px; flex-shrink: 0; }
+.ac-ctx-off {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: inherit;
+  opacity: .75;
+}
+.ac-ctx-off:hover { opacity: 1; background: color-mix(in srgb, currentColor 14%, transparent); }
+.ac-ctx-restore {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent);
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: transparent;
+}
+
+/* Quick Chips Adaptif */
+.ac-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.ac-chips::-webkit-scrollbar { display: none; }
+.ac-chip {
+  flex-shrink: 0;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--sunken);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.ac-chip:hover { border-color: var(--accent); background: var(--accent-weak); color: var(--accent); }
+
+/* Area Jawaban / Percakapan Singkat */
+.ac-body {
+  flex: 1;
+  min-height: 64px;
+  max-height: 44vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 0;
+}
+.ac-empty {
+  padding: 12px;
+  border-radius: var(--r-md);
+  background: var(--sunken);
+  border: 1px dashed var(--border-strong);
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.ac-msg {
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.ac-msg.user {
+  align-self: flex-end;
+  max-width: 86%;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-bottom-right-radius: 5px;
+}
+.ac-msg.ai {
+  align-self: flex-start;
+  max-width: 96%;
+  background: var(--sunken);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-bottom-left-radius: 5px;
+}
+.ac-msg-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.ac-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.ac-act-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ac-act-btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.ac-act-btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--border)); }
+.ac-act-btn .ico { width: 13px; height: 13px; }
+
+/* Pratinjau Terapkan ke Seleksi/Objek Aktif */
+.ac-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  background: var(--accent-weak);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+  font-size: 12px;
+}
+
+/* Composer Input & Suara */
+.ac-composer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--border-strong);
+  background: var(--sunken);
+}
+.ac-composer:focus-within { border-color: var(--accent); background: var(--surface); }
+.ac-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  padding: 6px 8px;
+  outline: none;
+}
+.ac-mic, .ac-send {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.ac-mic { color: var(--muted); background: transparent; border: 1px solid transparent; }
+.ac-mic:hover { color: var(--text); background: var(--surface); }
+.ac-mic.live {
+  color: #fff;
+  background: var(--danger);
+  animation: ac-pulse 1.1s ease-in-out infinite;
+}
+.ac-send { background: var(--accent); color: var(--on-accent); }
+.ac-send:disabled { opacity: .45; }
+.ac-mic .ico, .ac-send .ico { width: 17px; height: 17px; }
+
+.ac-voice-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--danger) 28%, var(--border));
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ac-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--danger);
+  animation: ac-pulse 1s ease-in-out infinite;
+}
+
+@keyframes ac-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.16); opacity: .72; }
+}
+
+/* Kapsul Karakter Mengambang (Edge-Docked Mini-Bubble, Opsional) */
+.ac-kapsul {
+  position: fixed;
+  z-index: 860;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  background: color-mix(in srgb, var(--surface) 88%, var(--accent-weak));
+  color: var(--accent);
+  box-shadow: 0 6px 20px rgba(28, 27, 24, .18);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  cursor: pointer;
+  transition: transform var(--dur-mid) var(--ease-out), opacity var(--dur-mid) var(--ease), width var(--dur-mid) var(--ease), height var(--dur-mid) var(--ease);
+}
+.ac-kapsul.kanan { right: 12px; left: auto; }
+.ac-kapsul.kiri { left: 12px; right: auto; }
+.ac-kapsul.menyusut {
+  width: 30px;
+  height: 30px;
+  opacity: .56;
+}
+.ac-kapsul.menyusut:hover, .ac-kapsul:active { opacity: 1; transform: scale(1.06); }
+.ac-kapsul.hidden { display: none; }
+.ac-kapsul .ico { width: 20px; height: 20px; }
+.ac-kapsul.menyusut .ico { width: 15px; height: 15px; }
+
+/* Desktop tweaks */
+@media (min-width: 720px) {
+  .ac-sheet {
+    bottom: 18px;
+    border-bottom: 1px solid var(--border);
+    border-radius: 22px;
+  }
+}
+
+/* Mode Tenang / Hemat Baterai */
+@media (prefers-reduced-motion: reduce) {
+  .ac-sheet, .ac-scrim, .ac-kapsul { transition: none; }
+  .ac-mic.live, .ac-dot { animation: none; }
+}
+body.ringan .ac-sheet, body.ringan .ac-scrim, body.ringan .ac-kapsul { transition: none; }
+body.ringan .ac-mic.live, body.ringan .ac-dot { animation: none; }
+body.ringan .ac-scrim { backdrop-filter: none; -webkit-backdrop-filter: none; }

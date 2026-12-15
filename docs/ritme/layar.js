@@ -5,10 +5,10 @@
    - #4 Filter Heatmap per kebiasaan (26/52 mgg) & Year in Pixels (12×31)
    - #5 Brankas AES-GCM 256-bit (kunci, auto-lock, ganti frasa, cadangan terenkripsi), Pulihkan JSON & Undo/Redo */
 
-import { esc } from '../core/dom.js?v=20261215143431';
-import { t as tr } from '../core/i18n.js?v=20261215143431';
-import { toast } from '../core/toast.js?v=20261215143431';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215143431';
+import { esc } from '../core/dom.js?v=20261215151046';
+import { t as tr } from '../core/i18n.js?v=20261215151046';
+import { toast } from '../core/toast.js?v=20261215151046';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215151046';
 import {
   MOOD_RITME, TAG_AKTIVITAS, WARNA_HABIT, SLOT_WAKTU, TIPE_HABIT, HARI_MINGGU_LIST,
   infoMood, tanggalHariIniISO, geserTanggalISO, awalMingguSeninISO,
@@ -16,7 +16,7 @@ import {
   hitungStreakManusiawi, bangunHeatmapRitme, hitungWawasanRitme, eksporRitmeCsv,
   MODE_NAPAS, pilihPromptRefleksi, normalisasiSyukur, saringRiwayatRitme,
   hitungKorelasiLintasModul, eksporRingkasanMingguanMd, imporRitmeDariCsv,
-} from './logika.js?v=20261215143431';
+} from './logika.js?v=20261215151046';
 import {
   muatRitme, simpanRitme, apakahRitmeTerenkripsi, apakahRitmeTerkunci,
   aktifkanKunciRitme, bukaKunciRitme, kunciUlangRitme, nonaktifkanKunciRitme,
@@ -27,21 +27,21 @@ import {
   tambahTagKustom, hapusTagKustom, bacaFokusHariIni,
   adaUndoRitme, adaRedoRitme, urungkanAksiRitme, ulangiAksiRitme,
   imporEntriMoodBatch,
-} from './simpan.js?v=20261215143431';
+} from './simpan.js?v=20261215151046';
 import {
   renderKurvaMoodEnergi, renderPatternFinder, renderYearInPixels, renderKartuKeamananRitme,
-} from './b1-ui.js?v=20261215143431';
+} from './b1-ui.js?v=20261215151046';
 import {
   renderNudgeB2, renderWeeklyReviewDanMilestones, renderOnThisDay, renderModalNapas,
-} from './b2-ui.js?v=20261215143431';
-import { renderKartuLintasModul, renderAksiBatch3 } from './b3-ui.js?v=20261215143431';
-import { state, save } from '../core/store.js?v=20261215143431';
-import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215143431';
+} from './b2-ui.js?v=20261215151046';
+import { renderKartuLintasModul, renderAksiBatch3 } from './b3-ui.js?v=20261215151046';
+import { state, save } from '../core/store.js?v=20261215151046';
+import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215151046';
 
 let dompetKorCtx = { siap: false, terkunci: false, data: null };
 async function muatKonteksDompet() {
   try {
-    const dp = await import('../dompet/simpan.js?v=20261215143431');
+    const dp = await import('../dompet/simpan.js?v=20261215151046');
     if (dp.apakahDompetTerkunci()) {
       dompetKorCtx = { siap: true, terkunci: true, data: null };
     } else {
@@ -546,6 +546,41 @@ export function tanganiKembaliRitme() {
   return false;
 }
 
+export function ambilKonteksRitme() {
+  if (apakahRitmeTerkunci()) {
+    return { modul: 'ritme', namaModul: 'Ritme Harian', terkunci: true };
+  }
+  const d = muatRitme();
+  const aktif = (d?.habits || []).filter(h => !h.arsip);
+  const selesai = aktif.filter(h => (h.riwayat || []).includes(tanggalAktif)).length;
+  return {
+    modul: 'ritme',
+    namaModul: 'Ritme Harian',
+    terkunci: false,
+    tab: tabAktif,
+    modal: napasState ? 'napas' : (modalHabit ? 'kebiasaan' : (modalKunci ? 'kunci' : '')),
+    state: {
+      tanggal: tanggalAktif,
+      slot: slotCheckIn,
+      kebiasaan: `${selesai}/${aktif.length}`,
+      ...(drafMood ? { drafMood, energi: drafEnergi || 3 } : {}),
+    },
+    chips: [
+      { id: 'rt-ringkas', label: 'Ringkas Ritme', prompt: 'Bagaimana ritme mood dan kebiasaanku 7 hari terakhir?' },
+      { id: 'rt-catat', label: 'Check-in cepat', prompt: 'Catat ritme: tenang 4 ', kirimLangsung: false },
+      {
+        id: 'rt-napas',
+        label: 'Panduan Napas',
+        jalankan: () => {
+          napasState = { mode: 'box', faseIdx: 0, sisa: MODE_NAPAS.box.fase[0].detik, berjalan: false };
+          segarkan();
+          return 'Membuka latihan Napas Box di Ritme Harian.';
+        },
+      },
+    ],
+  };
+}
+
 export function pasangEventRitme() {
   if (dipasang) return;
   dipasang = true;
@@ -646,7 +681,7 @@ export function pasangEventRitme() {
       segarkan(); return;
     }
     if (t.closest('[data-rt-napas-ambience]')) {
-      const { toggleAmbienceJenis } = await import('../notes/ambience-jembatan.js?v=20261215143431');
+      const { toggleAmbienceJenis } = await import('../notes/ambience-jembatan.js?v=20261215151046');
       toggleAmbienceJenis('cokelat');
       toast(tr('Suara hujan diaktifkan / dijeda.')); return;
     }

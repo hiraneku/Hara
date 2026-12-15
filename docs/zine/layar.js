@@ -5,10 +5,10 @@
    - Manajemen halaman (urut ←/→, Sampul/Isi/Penutup, nomor halaman otomatis)
    - Mode Baca Penuh (LTR/Manga RTL, Spread 2-Hal, Webtoon) + pintasan keyboard + Undo/Redo hemat RAM */
 
-import { esc } from '../core/dom.js?v=20261215143431';
-import { t as tr } from '../core/i18n.js?v=20261215143431';
-import { toast } from '../core/toast.js?v=20261215143431';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215143431';
+import { esc } from '../core/dom.js?v=20261215151046';
+import { t as tr } from '../core/i18n.js?v=20261215151046';
+import { toast } from '../core/toast.js?v=20261215151046';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215151046';
 import {
   RASIO_ZINE, KERTAS_ZINE, FILTER_PANEL, JENIS_BALON, TATA_LETAK_ZINE,
   GAYA_BINGKAI, FONT_BALON, JENIS_HALAMAN_ZINE, ARAH_BACA_ZINE,
@@ -17,21 +17,21 @@ import {
   idAcakZine, tukarPanelHalaman, geserUrutanHalaman, duplikatBalonHalaman,
   geserLayerBalon, hitungBoxBalonNorm, buatPoolUndoZine,
   bangunStoryboardDariTeks, jawabTanyaZine,
-} from './logika.js?v=20261215143431';
+} from './logika.js?v=20261215151046';
 import {
   muatProyekZineAktif, simpanProyekZine, daftarProyekZineAsync, duplikatProyekZine, hapusProyekZine,
   daftarAsetStudioFoto, ambilDataUrlFoto, daftarAsetStudioPiksel,
-} from './simpan.js?v=20261215143431';
-import { kompresGambarDataUrl } from './aset-db.js?v=20261215143431';
+} from './simpan.js?v=20261215151046';
+import { kompresGambarDataUrl } from './aset-db.js?v=20261215151046';
 import {
   renderHalamanZineKeKanvas, eksporHalamanPng, eksporWebtoonPng, eksporZinePdf,
   renderMiniZineA4KeKanvas, eksporMiniZineA4Png, eksporZineCbz,
-} from './render.js?v=20261215143431';
-import { renderModalRakProyek, renderModalBaca } from './b1-ui.js?v=20261215143431';
-import { renderModalTemplateZine, renderModalMiniZine } from './b2-ui.js?v=20261215143431';
-import { renderModalEksporPro } from './b3-ui.js?v=20261215143431';
-import { state, save } from '../core/store.js?v=20261215143431';
-import { makeNote, makeBlock, plainText } from '../notes/note-model.js?v=20261215143431';
+} from './render.js?v=20261215151046';
+import { renderModalRakProyek, renderModalBaca } from './b1-ui.js?v=20261215151046';
+import { renderModalTemplateZine, renderModalMiniZine } from './b2-ui.js?v=20261215151046';
+import { renderModalEksporPro } from './b3-ui.js?v=20261215151046';
+import { state, save } from '../core/store.js?v=20261215151046';
+import { makeNote, makeBlock, plainText } from '../notes/note-model.js?v=20261215151046';
 
 let proyek = null;
 let halIdx = 0;
@@ -384,6 +384,66 @@ export function tanganiKembaliZine() {
   return false;
 }
 
+export function ambilKonteksZine() {
+  const p = pastikanProyek();
+  const hal = halAktif();
+  const bal = balonAktifId ? (hal?.balon || []).find(x => x.id === balonAktifId) : null;
+  const pn = hal?.panel?.[panelAktif] || null;
+  const modalAktif = modalEksporPro ? 'ekspor'
+    : (modalMiniZine ? 'mini-zine'
+      : (modalTemplate ? 'template'
+        : (modalBaca ? 'baca'
+          : (modalRak ? 'rak' : (modalAset ? 'aset' : '')))));
+  const selection = bal ? {
+    jenis: `balon-${bal.jenis}`,
+    id: bal.id,
+    judul: `Hal ${halIdx + 1} · Balon ${bal.jenis}`,
+    teks: bal.teks || '',
+    ekstra: { halaman: halIdx + 1, panel: panelAktif + 1, jenisBalon: bal.jenis },
+    terapkan(teksBaru) {
+      const target = halAktif()?.balon?.find(x => x.id === bal.id);
+      if (!target) return false;
+      catatUndo();
+      target.teks = String(teksBaru || '').trim().slice(0, 220);
+      simpanOtomatis();
+      segarkan();
+      return true;
+    },
+  } : {
+    jenis: 'panel',
+    id: `hal-${halIdx + 1}-p-${panelAktif + 1}`,
+    judul: `Hal ${halIdx + 1}, Panel ${panelAktif + 1}`,
+    teks: pn?.label || '',
+    ekstra: { halaman: halIdx + 1, panel: panelAktif + 1, adaGambar: Boolean(pn?.src), filter: pn?.filter || 'asli' },
+  };
+  return {
+    modul: 'zine',
+    namaModul: 'Studio Zine',
+    terkunci: false,
+    tab: tabInspektor,
+    modal: modalAktif,
+    label: `Zine · Hal ${halIdx + 1}, ${bal ? `Balon ${bal.jenis}` : `Panel ${panelAktif + 1}`}`,
+    state: {
+      judul: p.judul,
+      halaman: `${halIdx + 1}/${p.halaman.length}`,
+      layout: hal?.layoutId || '2v',
+      rasio: p.rasio,
+      arahBaca: p.arahBaca,
+      jumlahBalon: (hal?.balon || []).length,
+    },
+    selection,
+    chips: bal ? [
+      { id: 'zn-pendek', label: 'Persingkat dialog', prompt: 'Persingkat dialog balon ini agar pas di komik dan lebih tajam.' },
+      { id: 'zn-alt', label: '3 alternatif gaya', prompt: 'Beri 3 alternatif dialog singkat gaya komik untuk balon ini.' },
+      { id: 'zn-sfx', label: 'Saran SFX komik', prompt: 'Sarankan 3 kata SFX komik yang cocok untuk adegan panel ini.' },
+    ] : [
+      { id: 'zn-ringkas', label: 'Ringkas proyek', prompt: 'Ringkas proyek Studio Zine yang sedang kubuka.' },
+      { id: 'zn-dialog', label: 'Ide dialog panel', prompt: 'Bantu buat dialog singkat untuk panel aktif di zine ini.' },
+      { id: 'zn-sfx', label: 'Saran SFX komik', prompt: 'Sarankan efek suara (SFX) komik untuk halaman zine ini.' },
+    ],
+  };
+}
+
 function titikKanvas(cv, clientX, clientY) {
   const rect = cv.getBoundingClientRect();
   return {
@@ -661,8 +721,8 @@ export function pasangEventZine() {
     }
     if (t.closest('[data-zn-sb-ritme]')) {
       const [{ apakahRitmeTerkunci, muatRitme }, { eksporRingkasanMingguanMd, tanggalHariIniISO, geserTanggalISO, infoMood }] = await Promise.all([
-        import('../ritme/simpan.js?v=20261215143431'),
-        import('../ritme/logika.js?v=20261215143431'),
+        import('../ritme/simpan.js?v=20261215151046'),
+        import('../ritme/logika.js?v=20261215151046'),
       ]);
       if (apakahRitmeTerkunci()) { toast(tr('Buka kunci Ritme Harian terlebih dulu.')); return; }
       const md = eksporRingkasanMingguanMd(muatRitme(), tanggalHariIniISO(), geserTanggalISO, infoMood);

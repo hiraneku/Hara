@@ -4,4 +4,10 @@
     <string name="title_activity_main">Hara</string>
     <string name="package_name">id.hara.app</string>
     <string name="custom_url_scheme">id.hara.app</string>
+    <string name="shortcut_tanya_short">Tanya Hara</string>
+    <string name="shortcut_tanya_long">Buka Asisten Cepat Hara</string>
+    <string name="shortcut_suara_short">Catat Suara</string>
+    <string name="shortcut_suara_long">Bicara langsung ke Asisten Hara</string>
+    <string name="shortcut_dompet_short">Catat Dompet</string>
+    <string name="shortcut_dompet_long">Buka Dompet Pribadi Hara</string>
 </resources>

@@ -99,14 +99,17 @@ public class MainActivity extends BridgeActivity {
         if (intent == null) return;
         String aksi = intent.getStringExtra("hara_aksi");
         if (aksi == null || aksi.trim().isEmpty()) return;
+        String teks = intent.getStringExtra("hara_teks");
         Bridge bridge = getBridge();
         WebView webView = bridge == null ? null : bridge.getWebView();
         if (webView == null) return;
         String quoted = JSONObject.quote(aksi.trim());
+        String quotedTeks = JSONObject.quote(teks == null ? "" : teks.trim());
         webView.post(() -> webView.evaluateJavascript(
-            "(function(){try{var a=" + quoted + ";" +
+            "(function(){try{var a=" + quoted + ",t=" + quotedTeks + ";" +
             "window.__haraPendingAksiCepat=a;" +
-            "window.dispatchEvent(new CustomEvent('hara:aksi-cepat',{detail:{aksi:a}}));}catch(e){}})()",
+            "if(t)window.__haraPendingAksiTeks=t;" +
+            "window.dispatchEvent(new CustomEvent('hara:aksi-cepat',{detail:{aksi:a,teks:t}}));}catch(e){}})()",
             null
         ));
     }

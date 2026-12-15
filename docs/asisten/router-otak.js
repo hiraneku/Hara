@@ -6,32 +6,32 @@
      Fase 2 (Persona & Anchor) & Fase 3 (Memori 3-Lapis, Lorebook, Exemplar, Playbooks, RAG)
      + JSON Tool Calling ke seluruh Tool Registry Hara dengan guard destruktif 1-ketuk. */
 
-import { t as tr } from '../core/i18n.js?v=20261215143431';
-import { ambilPrefAsisten } from './simpan.js?v=20261215143431';
-import { karakterAktif } from './karakter.js?v=20261215143431';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215143431';
-import { rakitKonteksOptimal } from './konteks.js?v=20261215143431';
+import { t as tr } from '../core/i18n.js?v=20261215151046';
+import { ambilPrefAsisten } from './simpan.js?v=20261215151046';
+import { karakterAktif } from './karakter.js?v=20261215151046';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215151046';
+import { rakitKonteksOptimal } from './konteks.js?v=20261215151046';
 import {
   daftarSkemaTools, daftarToolsOpenAi, adalahToolObservasi, jalankanTool,
   mulaiBatchUndoAgen, selesaiBatchUndoAgen, pilihKategoriToolRelevan,
-} from './tools.js?v=20261215143431';
+} from './tools.js?v=20261215151046';
 import {
   analisisIntent, prosesPesanInstan, hiasBalasanKarakter,
-} from './otak-instan.js?v=20261215143431';
+} from './otak-instan.js?v=20261215151046';
 import {
   ambilSetelanLlm, statusMesinLlm, jalankanInferensiLlm, hentikanInferensiLlm, pisahThinking,
-} from './mesin-llm.js?v=20261215143431';
+} from './mesin-llm.js?v=20261215151046';
 import {
   ambilSetelanWeb, deteksiKueriWeb, cariWebPublik, formatKonteksWebUntukLlm,
-} from './cari-web.js?v=20261215143431';
+} from './cari-web.js?v=20261215151046';
 import {
   pembicaraAktifSekarang, ambilFamiliarity, saringPanggilanUser,
-} from './owner-bond.js?v=20261215143431';
+} from './owner-bond.js?v=20261215151046';
 import {
   deteksiModeRespons, tentukanEmosiKarakter, normalisasiBalasanMode,
-} from './persona-runtime.js?v=20261215143431';
-import { deteksiBahasaDanDialek } from './bahasa-cermin.js?v=20261215143431';
-import { verifikasiJawabanMandiri } from './brilliance.js?v=20261215143431';
+} from './persona-runtime.js?v=20261215151046';
+import { deteksiBahasaDanDialek } from './bahasa-cermin.js?v=20261215151046';
+import { verifikasiJawabanMandiri } from './brilliance.js?v=20261215151046';
 
 /* Deteksi apakah pesan berpotensi meminta aksi pada alat aplikasi Hara (Catatan, Kalender,
    Tugas, Musik/DSP, Beranda, Studio Kreatif, Tema, Navigasi, Memori, Kalkulator, Fitur Hara, atau Cari Web).
@@ -42,7 +42,7 @@ export function perluSkemaToolLlm(masukan = '', { catatanKonteks = null } = {}) 
   if (!s) return false;
   if (catatanKonteks) return true;
   if (/\b(?:lalu|kemudian|setelah\s+itu|habis\s+itu|and\s+then)\b|それから|そして/i.test(s)) return true;
-  return /\b(?:catatan|catat|tulis(?:kan)?|ringkas(?:kan)?|baca(?:kan)?\s+(?:catatan|isi|halaman|lirik|struktur)|cari\s+(?:catatan|file|web|berita|info|slot)|hapus|arsip|pin|sematkan|rapikan|sisip|tabel|callout|toggle|diagram|wikilink|graf|inbox|triage|agenda|jadwal|kalender|acara|meeting|rapat|slot\s+kosong|time.?block|kosong|ingatkan|pengingat|tugas|todo|to-do|checklist|centang|selesai(?:kan)?|musik|lagu|putar|play|pause|jeda|skip|tempo|pitch|semitone|slowed|reverb|nightcore|8d|lofi|lo-?fi|echo|delay|spasial|spatial|dsp|konvolusi|eq|equalizer|ekualiser|bass|treble|antrean|queue|shuffle|repeat|playlist|lirik|loop|seek|momen|sleep\s*timer|timer\s*tidur|wrapped|dj|mood|fokus|deep\s*work|ritual|top\s*3|prioritas|pomodoro|ambience|hujan|kafe|jurnal|diary|tema|gelap|terang|dark|light|beranda|jam\s+beranda|font|partikel|glass|widget|cuaca|standby|habit|kebiasaan|countdown|hitung\s*mundur|coretan|buka\s+(?:layar|halaman|beranda|catatan|musik|kalender|studio|renamer|pengaturan|vault|piksel|foto|standby)|pindah\s+ke|hitung|kalkulator|ingat\s+bahwa|memori|rangkuman\s+hari|ringkasan\s+harian|briefing|penyimpanan|storage|cache|vault|cadangkan|backup|renamer|rename|exif|id3|regex|piksel|pixel|palet|sprite|layer|animasi|studio\s+foto|darkroom|lut|kolase|preset|filter|fitur\s+hara|kemampuan\s+hara|rutinitas|routine|makro|note|notes|calendar|schedule|task|music|theme|open\s+|navigate|delete|create|add\s+(?:note|task|event)|summarize|focus|journal)\b|メモ|ノート|予定|カレンダー|タスク|音楽|再生|テーマ|開いて|削除|作成|覚えて|計算|集中|日記/i.test(s);
+  return /\b(?:catatan|catat|tulis(?:kan)?|ringkas(?:kan)?|baca(?:kan)?\s+(?:catatan|isi|halaman|lirik|struktur)|cari\s+(?:catatan|file|web|berita|info|slot)|hapus|arsip|pin|sematkan|rapikan|sisip|tabel|callout|toggle|diagram|wikilink|graf|inbox|triage|agenda|jadwal|kalender|acara|meeting|rapat|slot\s+kosong|time.?block|kosong|ingatkan|pengingat|tugas|todo|to-do|checklist|centang|selesai(?:kan)?|musik|lagu|putar|play|pause|jeda|skip|tempo|pitch|semitone|slowed|reverb|nightcore|8d|lofi|lo-?fi|echo|delay|spasial|spatial|dsp|konvolusi|eq|equalizer|ekualiser|bass|treble|antrean|queue|shuffle|repeat|playlist|lirik|loop|seek|momen|sleep\s*timer|timer\s*tidur|wrapped|dj|mood|fokus|deep\s*work|ritual|top\s*3|prioritas|pomodoro|ambience|hujan|kafe|jurnal|diary|tema|gelap|terang|dark|light|beranda|jam\s+beranda|font|partikel|glass|widget|cuaca|standby|habit|kebiasaan|countdown|hitung\s*mundur|coretan|dompet|saldo|uang|pengeluaran|pemasukan|langganan|anggaran|cicilan|utang|piutang|safe.?to.?spend|ritme|energi|syukur|napas|zine|komik|storyboard|panel|balon|buka\s+(?:layar|halaman|beranda|catatan|musik|kalender|studio|renamer|pengaturan|vault|piksel|foto|standby|dompet|ritme|zine)|pindah\s+ke|hitung|kalkulator|ingat\s+bahwa|memori|rangkuman\s+hari|ringkasan\s+harian|briefing|penyimpanan|storage|cache|vault|cadangkan|backup|renamer|rename|exif|id3|regex|piksel|pixel|palet|sprite|layer|animasi|studio\s+foto|darkroom|lut|kolase|preset|filter|fitur\s+hara|kemampuan\s+hara|rutinitas|routine|makro|note|notes|calendar|schedule|task|music|theme|open\s+|navigate|delete|create|add\s+(?:note|task|event)|summarize|focus|journal)\b|メモ|ノート|予定|カレンダー|タスク|音楽|再生|テーマ|開いて|削除|作成|覚えて|計算|集中|日記/i.test(s);
 }
 
 /* Susun panduan singkat JSON Tool Calling agar Qwen3.5 2B dapat memanggil alat Hara secara hemat token.
@@ -166,6 +166,7 @@ export async function prosesPesanHybrid(masukan, {
   onStatus = null,
   paksaWeb = false,
   catatanKonteks = null,
+  screenContext = null,
   mode = 'normal',          /* 'normal' | 'regenerate' | 'continue' */
   teksSebelum = '',
   variasiKe = 0,
@@ -306,7 +307,8 @@ export async function prosesPesanHybrid(masukan, {
   const keputusan = putuskanRuteOtak(masukan, { sekarang, setelan: st });
 
   const adaGambarLampiran = Array.isArray(gambarUrls) ? gambarUrls.length > 0 : !!gambarUrls;
-  if (keputusan.rute === 'instan' && !sumberWebKonteks.length && !catatanKonteks && !adaGambarLampiran) {
+  const adaSeleksiAktifLlm = Boolean(screenContext?.selection && statusAktif.siapLlm && /\b(ini|terpilih|singkat|pendek|rapi|ubah|ganti|alternatif|saran|sfx|dialog|rephrase|shorten|rewrite|summarize|translate)\b/i.test(masukan));
+  if (keputusan.rute === 'instan' && !sumberWebKonteks.length && !catatanKonteks && !adaGambarLampiran && !adaSeleksiAktifLlm) {
     const resInstan = await prosesPesanInstan(masukan, { sekarang, pref, karakter, pembicara, modeVoice, modeOverride });
     if (mode === 'regenerate' && resInstan?.teks && resInstan.sumber !== 'aksi') {
       const pembukaAlt = [
@@ -356,15 +358,17 @@ export async function prosesPesanHybrid(masukan, {
     modeVoice,
     modeOverride,
     catatanKonteks,
+    screenContext,
     sumberWebAda: sumberWebKonteks.length > 0,
     izinkanWeb: stWeb.modeWeb !== 'offline',
   });
 
   /* Tambahkan skema Tool Calling HANYA bila pesan mengindikasikan aksi pada aplikasi Hara */
-  const butuhTools = perluSkemaToolLlm(masukan, { catatanKonteks });
+  const layarEfektif = screenContext?.modul || lc.layarAktif;
+  const butuhTools = perluSkemaToolLlm(masukan, { catatanKonteks }) || Boolean(screenContext && !screenContext.terkunci);
   const tambahanSys = [];
   if (butuhTools) {
-    tambahanSys.push(susunInstruksiToolCalling({ pesan: masukan, layarAktif: lc.layarAktif }));
+    tambahanSys.push(susunInstruksiToolCalling({ pesan: masukan, layarAktif: layarEfektif }));
   }
   if (catatanKonteks && catatanKonteks.judul) {
     tambahanSys.push(`Catatan Hara yang sedang dibuka pengguna ("${catatanKonteks.judul}"):\n${String(catatanKonteks.isi || '').slice(0, 1400)}`);
@@ -391,7 +395,7 @@ export async function prosesPesanHybrid(masukan, {
     ? daftarToolsOpenAi({
         izinkanWeb: stWeb.modeWeb !== 'offline',
         pesan: masukan,
-        layarAktif: lc.layarAktif,
+        layarAktif: layarEfektif,
       })
     : null;
   const maksLangkah = (st.modeAgen === 'cepat' || !butuhTools) ? 1 : 4;

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="hara_tanya_cepat"
+        android:enabled="true"
+        android:icon="@drawable/ic_tile_asisten"
+        android:shortcutShortLabel="@string/shortcut_tanya_short"
+        android:shortcutLongLabel="@string/shortcut_tanya_long">
+        <intent
+            android:action="id.hara.app.ACTION_ASISTEN_CEPAT"
+            android:targetPackage="id.hara.app"
+            android:targetClass="id.hara.app.MainActivity">
+            <extra android:name="hara_aksi" android:value="asisten-cepat" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="hara_catat_suara"
+        android:enabled="true"
+        android:icon="@drawable/ic_tile_quick_capture"
+        android:shortcutShortLabel="@string/shortcut_suara_short"
+        android:shortcutLongLabel="@string/shortcut_suara_long">
+        <intent
+            android:action="id.hara.app.ACTION_ASISTEN_SUARA"
+            android:targetPackage="id.hara.app"
+            android:targetClass="id.hara.app.MainActivity">
+            <extra android:name="hara_aksi" android:value="asisten-suara" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="hara_catat_dompet"
+        android:enabled="true"
+        android:icon="@drawable/ic_tile_quick_capture"
+        android:shortcutShortLabel="@string/shortcut_dompet_short"
+        android:shortcutLongLabel="@string/shortcut_dompet_long">
+        <intent
+            android:action="id.hara.app.ACTION_DOMPET"
+            android:targetPackage="id.hara.app"
+            android:targetClass="id.hara.app.MainActivity">
+            <extra android:name="hara_aksi" android:value="dompet" />
+        </intent>
+    </shortcut>
+</shortcuts>

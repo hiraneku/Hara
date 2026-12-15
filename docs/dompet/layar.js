@@ -6,11 +6,11 @@
    - #8 Deteksi "Bocor Halus", Anomali Kenaikan & Anti-Duplikat
    - #12 Brankas AES-256 Pro: Cadangan JSON terenkripsi, Auto-Lock, Ganti Frasa Sandi, Multi Undo/Redo + Toast Undo */
 
-import { esc } from '../core/dom.js?v=20261215143431';
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215143431';
-import { toast } from '../core/toast.js?v=20261215143431';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215143431';
-import { go } from '../core/router.js?v=20261215143431';
+import { esc } from '../core/dom.js?v=20261215151046';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215151046';
+import { toast } from '../core/toast.js?v=20261215151046';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215151046';
+import { go } from '../core/router.js?v=20261215151046';
 import {
   MATA_UANG_LIST, KATEGORI_KELUAR, KATEGORI_MASUK, JENIS_AKUN,
   infoKategori, daftarKategoriAktif, infoJenisAkun, tanggalHariIniISO, geserBulanYYYYMM, geserTanggalISO,
@@ -21,13 +21,13 @@ import {
   ambilChipFavorit, hitungSafeToSpend, deteksiWawasanCerdas, cariTransaksiDuplikat,
   daftarTagPopuler, normalisasiTags,
   normalisasiKursManual, konversiKeDasar, bangunPratinjauImporCsv, bangunRingkasanMarkdown,
-} from './logika.js?v=20261215143431';
+} from './logika.js?v=20261215151046';
 import {
   renderAnalitikB2, renderAlertTrial, renderRingkasanEvaluasiSub,
   renderKartuKategoriKustom, renderTargetTab, renderModalB2,
-} from './b2-ui.js?v=20261215143431';
-import { renderKartuPengaturanB3, renderModalB3 } from './b3-ui.js?v=20261215143431';
-import { kompresFotoStruk, simpanStrukTx, muatStrukTx, hapusStrukTx } from './struk-db.js?v=20261215143431';
+} from './b2-ui.js?v=20261215151046';
+import { renderKartuPengaturanB3, renderModalB3 } from './b3-ui.js?v=20261215151046';
+import { kompresFotoStruk, simpanStrukTx, muatStrukTx, hapusStrukTx } from './struk-db.js?v=20261215151046';
 import {
   muatDompet, simpanDompet, apakahDompetTerenkripsi, apakahDompetTerkunci,
   aktifkanKunciDompet, bukaKunciDompet, kunciUlangDompet, nonaktifkanKunciDompet,
@@ -41,9 +41,9 @@ import {
   tambahTargetTabungan, ubahTargetTabungan, hapusTargetTabungan, setorTargetTabungan,
   tambahUtangPiutang, ubahUtangPiutang, hapusUtangPiutang, bayarUtangPiutang,
   sinkronLanggananKeKalender, adaUndoDompet, adaRedoDompet, urungkanAksiDompet, ulangiAksiDompet,
-} from './simpan.js?v=20261215143431';
-import { state, save } from '../core/store.js?v=20261215143431';
-import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215143431';
+} from './simpan.js?v=20261215151046';
+import { state, save } from '../core/store.js?v=20261215151046';
+import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215151046';
 
 let tabAktif = 'ringkasan';
 let bulanAktif = tanggalHariIniISO().slice(0, 7);
@@ -810,12 +810,43 @@ export function tanganiKembaliDompet() {
   return false;
 }
 
+export function ambilKonteksDompet() {
+  if (apakahDompetTerkunci()) {
+    return { modul: 'dompet', namaModul: 'Dompet', terkunci: true };
+  }
+  const d = muatDompet();
+  const per = rentangPeriode(bulanAktif, d?.hariGajian || 1);
+  const ring = d ? hitungRingkasanBulan(d, bulanAktif) : null;
+  const sts = d && ring ? hitungSafeToSpend(d, ring, per, tanggalHariIniISO()) : null;
+  return {
+    modul: 'dompet',
+    namaModul: 'Dompet',
+    terkunci: false,
+    tab: tabAktif,
+    modal: modal?.jenis || '',
+    state: {
+      periode: bulanAktif,
+      mataUang: d?.mataUang || 'IDR',
+      transaksi: ring?.jumlah || 0,
+      ...(filterAkun !== 'semua' ? { filterAkun } : {}),
+      ...(filterTag !== 'semua' ? { filterTag } : {}),
+      ...(sts?.tersedia && !d?.sembunyiNominal ? { safeToSpend: sts.perHari } : {}),
+    },
+    chips: [
+      { id: 'dp-sts', label: 'Safe-to-spend hari ini', prompt: 'Berapa saldo dan safe-to-spend Dompet hari ini?' },
+      { id: 'dp-ringkas', label: 'Ringkas pengeluaran', prompt: 'Ringkas pengeluaran terbesarku di Dompet' },
+      { id: 'dp-sub', label: 'Cek langganan', prompt: 'Langganan apa yang segera jatuh tempo di Dompet?' },
+      { id: 'dp-catat', label: 'Catat cepat', prompt: 'Catat ', kirimLangsung: false },
+    ],
+  };
+}
+
 async function prosesOcrStruk(file) {
   if (!file) return;
   statusOcr = tr('Memindai struk secara lokal…');
   segarkan();
   try {
-    const { kenali } = await import('../notes/ocr/mesin.js?v=20261215143431');
+    const { kenali } = await import('../notes/ocr/mesin.js?v=20261215151046');
     const url = URL.createObjectURL(file);
     try {
       const img = new Image();

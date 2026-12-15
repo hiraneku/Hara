@@ -4,65 +4,65 @@
    - Siap dipakai oleh Otak Instan 0 MB (Fase 1) maupun JSON Tool Calling `Qwen3.5 2B` (Fase 4).
    - Aksi destruktif (`destruktif: true`) WAJIB melewati konfirmasi 1-ketuk sebelum dijalankan. */
 
-import { state, save } from '../core/store.js?v=20261215143431';
-import { go } from '../core/router.js?v=20261215143431';
-import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261215143431';
-import { modeSekarang, toggle as toggleTema, terapkan as terapkanTema } from '../core/theme.js?v=20261215143431';
-import { esc } from '../core/dom.js?v=20261215143431';
-import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215143431';
-import { openNote, findNote, hapusNoteDariList } from '../notes/model.js?v=20261215143431';
+import { state, save } from '../core/store.js?v=20261215151046';
+import { go } from '../core/router.js?v=20261215151046';
+import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261215151046';
+import { modeSekarang, toggle as toggleTema, terapkan as terapkanTema } from '../core/theme.js?v=20261215151046';
+import { esc } from '../core/dom.js?v=20261215151046';
+import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215151046';
+import { openNote, findNote, hapusNoteDariList } from '../notes/model.js?v=20261215151046';
 import {
   normalisasiAcara, timestampDariDinding,
-} from '../notes/kalender-acara-murni.js?v=20261215143431';
-import { jadwalkan as jadwalkanPengingatKalender } from '../notes/kalender-pengingat.js?v=20261215143431';
-import * as M from '../musik/mesin.js?v=20261215143431';
-import * as S from '../musik/simpan.js?v=20261215143431';
-import * as A from '../musik/aksi.js?v=20261215143431';
-import * as T from '../musik/tidur.js?v=20261215143431';
-import * as EQ from '../musik/eq.js?v=20261215143431';
-import * as EFEK_MOD from '../musik/efek.js?v=20261215143431';
-import * as DAFTAR from '../musik/daftar.js?v=20261215143431';
+} from '../notes/kalender-acara-murni.js?v=20261215151046';
+import { jadwalkan as jadwalkanPengingatKalender } from '../notes/kalender-pengingat.js?v=20261215151046';
+import * as M from '../musik/mesin.js?v=20261215151046';
+import * as S from '../musik/simpan.js?v=20261215151046';
+import * as A from '../musik/aksi.js?v=20261215151046';
+import * as T from '../musik/tidur.js?v=20261215151046';
+import * as EQ from '../musik/eq.js?v=20261215151046';
+import * as EFEK_MOD from '../musik/efek.js?v=20261215151046';
+import * as DAFTAR from '../musik/daftar.js?v=20261215151046';
 import {
   PRESET_EQ, NAMA_PRESET_EQ, klampTempo, klampPitch, klampEq, formatWaktu,
-} from '../musik/logika.js?v=20261215143431';
-import { parseLrc, barisLirikPolos } from '../musik/lirik.js?v=20261215143431';
-import { catatMomenLagu } from '../musik/momen-catatan.js?v=20261215143431';
+} from '../musik/logika.js?v=20261215151046';
+import { parseLrc, barisLirikPolos } from '../musik/lirik.js?v=20261215151046';
+import { catatMomenLagu } from '../musik/momen-catatan.js?v=20261215151046';
 import {
   cariVaultLokal, catatanTerlihat, ringkasTeksCatatan, agendaPadaTanggal,
   daftarTugasTerbuka, kumpulkanLivingContext, isoDariDate, zonaLokal, teksCatatan,
-} from './rag-lokal.js?v=20261215143431';
-import { cariWebPublik, bacaHalamanWeb } from './cari-web.js?v=20261215143431';
+} from './rag-lokal.js?v=20261215151046';
+import { cariWebPublik, bacaHalamanWeb } from './cari-web.js?v=20261215151046';
 import {
   markdownKeBlokCatatan, BLOK_TERLINDUNGI, klonBlokCatatan, ringkasStrukturBlokCatatan,
-} from './simpan-catatan.js?v=20261215143431';
-import { hitungWrappedMini } from '../musik/wrapped.js?v=20261215143431';
+} from './simpan-catatan.js?v=20261215151046';
+import { hitungWrappedMini } from '../musik/wrapped.js?v=20261215151046';
 import {
   terapkanTemaKurasi, ubahTemaBeranda, ambilTemaBeranda, simpanTemaBeranda,
-} from '../home/beranda-tema.js?v=20261215143431';
-import { bukaStandBy, bukaRuangFokus } from '../home/beranda-standby.js?v=20261215143431';
+} from '../home/beranda-tema.js?v=20261215151046';
+import { bukaStandBy, bukaRuangFokus } from '../home/beranda-standby.js?v=20261215151046';
 import {
   ambilDaftarHabit, tambahHabitBaru, toggleHabitHariIni, hapusHabitById,
   ambilCoretan, simpanCoretan, hitungStreakHabit,
-} from '../home/beranda-widget-ekstra.js?v=20261215143431';
-import { bukaAmbience, ambienceKeadaan } from '../notes/ambience-jembatan.js?v=20261215143431';
+} from '../home/beranda-widget-ekstra.js?v=20261215151046';
+import { bukaAmbience, ambienceKeadaan } from '../notes/ambience-jembatan.js?v=20261215151046';
 import {
   bersihkanCacheAman, bukaModalVaultTerpadu, formatUkuranByte,
-} from '../core/vault-terpadu.js?v=20261215143431';
-import { tambahFaktaUser, daftarProfilUser } from './memori.js?v=20261215143431';
-import { cariPetaFiturHara } from './peta-hara.js?v=20261215143431';
+} from '../core/vault-terpadu.js?v=20261215151046';
+import { tambahFaktaUser, daftarProfilUser } from './memori.js?v=20261215151046';
+import { cariPetaFiturHara } from './peta-hara.js?v=20261215151046';
 import {
   daftarRutinitas, cariRutinitas, simpanRutinitasKustom, hapusRutinitasKustom,
-} from './rutinitas.js?v=20261215143431';
+} from './rutinitas.js?v=20261215151046';
 import {
   simpanPresetKustom as simpanPresetFotoKustom,
   hapusPresetKustom as hapusPresetFotoKustom,
   salinResep as salinResepFoto,
-} from '../foto/preset.js?v=20261215143431';
-import { buatProyekBaru, kunciCel, tambahLayer as tambahLayerPiksel } from '../pixel/mesin.js?v=20261215143431';
-import { simpanProyek as simpanProyekPiksel, daftarProyek as daftarProyekPiksel, muatProyek as muatProyekPiksel } from '../pixel/simpan.js?v=20261215143431';
+} from '../foto/preset.js?v=20261215151046';
+import { buatProyekBaru, kunciCel, tambahLayer as tambahLayerPiksel } from '../pixel/mesin.js?v=20261215151046';
+import { simpanProyek as simpanProyekPiksel, daftarProyek as daftarProyekPiksel, muatProyek as muatProyekPiksel } from '../pixel/simpan.js?v=20261215151046';
 import {
   buatSlugPro, keAsciiBersih, formatAngkaPro, ekstrakTanggalDariNama, transliterasiRomaji,
-} from '../renamer/mesin-pro.js?v=20261215143431';
+} from '../renamer/mesin-pro.js?v=20261215151046';
 
 /* Stack Undo 1-Ketuk untuk aksi mutasi Agen AI (maks 12 entri/batch terakhir). */
 const STACK_UNDO_AGEN = [];
@@ -3397,8 +3397,8 @@ const POLA_DOMAIN_TOOL = [
   { kat: 'catatan', re: /\b(catatan|note|notes|vault|blok|block|tabel|table|callout|toggle|math|chart|diagram|mermaid|gambar|image|wikilink|graf|graph|inbox|triage|tag|pin|arsip|archive|jurnal|journal|rapikan|rangkum|ringkas|todo|to-?do|tulis|edit|sisip|hapus)\b/i },
   { kat: 'kalender', re: /\b(kalender|calendar|jadwal|schedule|agenda|event|acara|rapat|meeting|slot|kosong|time.?block|tugas|task|deadline|besok|lusa|minggu|hari\s+ini|pomodoro|fokus|focus|ambience|hujan|deep\s*work)\b/i },
   { kat: 'fokus', re: /\b(pomodoro|fokus|focus|deep\s*work|ritual|ambience|hujan|kafe|ombak|standby|konsentrasi)\b/i },
-  { kat: 'beranda', re: /\b(beranda|home|tema|theme|jam|clock|font|partikel|glass|widget|cuaca|weather|standby|mood|habit|kebiasaan|countdown|hitung\s*mundur|coretan|prioritas|top\s*3|briefing|rekap)\b/i },
-  { kat: 'kreatif', re: /\b(foto|photo|darkroom|lut|film|filter|preset|kolase|collage|piksel|pixel|sprite|palet|palette|kanvas|canvas|layer|animasi|renamer|rename|ganti\s*nama|berkas|file|exif|id3|regex|pola)\b/i },
+  { kat: 'beranda', re: /\b(beranda|home|tema|theme|jam|clock|font|partikel|glass|widget|cuaca|weather|standby|mood|habit|kebiasaan|countdown|hitung\s*mundur|coretan|prioritas|top\s*3|briefing|rekap|dompet|saldo|uang|pengeluaran|pemasukan|anggaran|langganan|cicilan|utang|piutang|safe.?to.?spend|ritme|energi|syukur|napas)\b/i },
+  { kat: 'kreatif', re: /\b(foto|photo|darkroom|lut|film|filter|preset|kolase|collage|piksel|pixel|sprite|palet|palette|kanvas|canvas|layer|animasi|renamer|rename|ganti\s*nama|berkas|file|exif|id3|regex|pola|zine|komik|comic|panel|balon|dialog|storyboard|cbz|mini-?zine)\b/i },
   { kat: 'sistem', re: /\b(bantuan|help|fitur|feature|cara|bagaimana|buka|layar|screen|navigasi|gelap|terang|dark|light|bahasa|language|hitung|kalkulator|cache|penyimpanan|storage|vault|rutinitas|routine|makro|ingat|memori|memory)\b/i },
   { kat: 'web', re: /\b(cari\s+web|google|internet|berita|news|online|url|https?:\/\/|halaman\s+web|cuaca\s+terkini|harga|kurs|terbaru)\b/i },
 ];
@@ -3410,6 +3410,7 @@ const TOOL_INTI_SELALU = new Set([
   'memori_ingat_otomatis',
   'dompet_ringkas',
   'ritme_ringkas',
+  'zine_ringkas',
 ]);
 
 export function pilihKategoriToolRelevan(pesan = '', layarAktif = '') {
@@ -3420,10 +3421,10 @@ export function pilihKategoriToolRelevan(pesan = '', layarAktif = '') {
   }
   const layar = String(layarAktif || '').toLowerCase();
   if (layar.includes('musik')) dipilih.add('musik');
-  else if (layar.includes('note') || layar.includes('catatan')) dipilih.add('catatan');
-  else if (layar.includes('kalender')) dipilih.add('kalender');
+  else if (layar.includes('note') || layar.includes('catatan') || layar === 'editor') dipilih.add('catatan');
+  else if (layar.includes('kalender') || layar === 'task') dipilih.add('kalender');
   else if (layar.includes('foto') || layar.includes('pixel') || layar.includes('renamer') || layar.includes('zine')) dipilih.add('kreatif');
-  else if (layar === 'home' || layar === 'beranda') dipilih.add('beranda');
+  else if (layar === 'home' || layar === 'beranda' || layar.includes('dompet') || layar.includes('ritme')) dipilih.add('beranda');
   return dipilih;
 }
 
@@ -3435,8 +3436,8 @@ daftar({
   parameter: { type: 'object', properties: { pertanyaan: { type: 'string' } } },
   async jalankan(args = {}) {
     const [{ apakahDompetTerkunci, muatDompet }, { jawabTanyaDompet }] = await Promise.all([
-      import('../dompet/simpan.js?v=20261215143431'),
-      import('../dompet/logika.js?v=20261215143431'),
+      import('../dompet/simpan.js?v=20261215151046'),
+      import('../dompet/logika.js?v=20261215151046'),
     ]);
     if (apakahDompetTerkunci()) {
       return { ok: true, teks: tr('Dompet sedang terkunci dengan enkripsi AES-GCM. Buka kunci di layar Dompet dulu.') };
@@ -3458,8 +3459,8 @@ daftar({
   },
   async jalankan(args = {}) {
     const [{ apakahDompetTerkunci, muatDompet, tambahTransaksi, tambahLangganan, urungkanAksiDompet }, { uraiInputCepat, formatNominal }] = await Promise.all([
-      import('../dompet/simpan.js?v=20261215143431'),
-      import('../dompet/logika.js?v=20261215143431'),
+      import('../dompet/simpan.js?v=20261215151046'),
+      import('../dompet/logika.js?v=20261215151046'),
     ]);
     if (apakahDompetTerkunci()) {
       return { ok: false, teks: tr('Dompet sedang terkunci dengan enkripsi AES-GCM. Buka kunci di layar Dompet dulu.') };
@@ -3491,8 +3492,8 @@ daftar({
   parameter: { type: 'object', properties: {} },
   async jalankan() {
     const [{ apakahRitmeTerkunci, muatRitme }, { jawabTanyaRitme }] = await Promise.all([
-      import('../ritme/simpan.js?v=20261215143431'),
-      import('../ritme/logika.js?v=20261215143431'),
+      import('../ritme/simpan.js?v=20261215151046'),
+      import('../ritme/logika.js?v=20261215151046'),
     ]);
     if (apakahRitmeTerkunci()) {
       return { ok: false, teks: tr('Ritme Harian sedang terkunci dengan enkripsi AES-GCM. Buka kunci di layar Ritme dulu.') };
@@ -3513,8 +3514,8 @@ daftar({
   },
   async jalankan(args = {}) {
     const [{ apakahRitmeTerkunci, simpanCheckInMood, urungkanAksiRitme }, { uraiCheckInCepat, infoMood }] = await Promise.all([
-      import('../ritme/simpan.js?v=20261215143431'),
-      import('../ritme/logika.js?v=20261215143431'),
+      import('../ritme/simpan.js?v=20261215151046'),
+      import('../ritme/logika.js?v=20261215151046'),
     ]);
     if (apakahRitmeTerkunci()) {
       return { ok: false, teks: tr('Ritme Harian sedang terkunci dengan enkripsi AES-GCM. Buka kunci di layar Ritme dulu.') };
@@ -3539,8 +3540,8 @@ daftar({
   parameter: { type: 'object', properties: {} },
   async jalankan() {
     const [{ muatProyekZineAktif }, { jawabTanyaZine }] = await Promise.all([
-      import('../zine/simpan.js?v=20261215143431'),
-      import('../zine/logika.js?v=20261215143431'),
+      import('../zine/simpan.js?v=20261215151046'),
+      import('../zine/logika.js?v=20261215151046'),
     ]);
     return { ok: true, teks: jawabTanyaZine(muatProyekZineAktif()) };
   },
@@ -3558,8 +3559,8 @@ daftar({
   },
   async jalankan(args = {}) {
     const [{ simpanProyekZine }, { proyekZineBaru, buatHalamanZine, buatBalon, bangunStoryboardDariTeks }] = await Promise.all([
-      import('../zine/simpan.js?v=20261215143431'),
-      import('../zine/logika.js?v=20261215143431'),
+      import('../zine/simpan.js?v=20261215151046'),
+      import('../zine/logika.js?v=20261215151046'),
     ]);
     const p = proyekZineBaru(args.judul || 'Storyboard Hara');
     p.halaman = bangunStoryboardDariTeks(p.judul, args.naskah || '', buatHalamanZine, buatBalon);

@@ -7,9 +7,10 @@
      { id, label, hint?, cari?: 'kata kunci tambahan', jalan: () => void }
    Satu-satunya tombol global di sini adalah Ctrl/⌘+K dan Esc. */
 
-import { t as tr } from './i18n.js?v=20261215143431';
+import { t as tr } from './i18n.js?v=20261215151046';
 
 const sumber = [];
+const sumberOmnibar = [];
 let terbuka = false;
 let daftar = [];          /* hasil filter yang sedang tampil */
 let pilih = 0;            /* indeks item yang disorot */
@@ -17,6 +18,9 @@ let elPal, elKotak, elList;
 
 /* Pendaftaran sumber. Dipanggil sekali di app.js. */
 export const daftarkanSumber = fn => { sumber.push(fn); };
+
+/* Pendaftaran sumber Omnibar AI (menerima kueri mentah dan mengembalikan 0..N aksi AI kontekstual). */
+export const daftarkanOmnibar = fn => { if (typeof fn === 'function') sumberOmnibar.push(fn); };
 
 /* Mengumpulkan semua item dari semua sumber. Sumber yang melempar dilewati,
    supaya satu modul yang rusak tidak mematikan palette. */
@@ -72,7 +76,19 @@ const gambarList = () => {
 };
 
 const perbarui = () => {
-  daftar = cariPerintah(kumpulkan(), elKotak.value.trim());
+  const q = elKotak.value.trim();
+  const biasa = cariPerintah(kumpulkan(), q);
+  const ai = [];
+  if (q) {
+    sumberOmnibar.forEach(fn => {
+      try {
+        const res = fn(q);
+        const arr = Array.isArray(res) ? res : (res ? [res] : []);
+        arr.forEach(x => x && x.label && x.jalan && ai.push(x));
+      } catch { /* abaikan omnibar rusak */ }
+    });
+  }
+  daftar = [...ai, ...biasa];
   pilih = 0;
   gambarList();
 };
