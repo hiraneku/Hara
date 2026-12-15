@@ -4,40 +4,46 @@
    - Siap dipakai oleh Otak Instan 0 MB (Fase 1) maupun JSON Tool Calling `Qwen3.5 2B` (Fase 4).
    - Aksi destruktif (`destruktif: true`) WAJIB melewati konfirmasi 1-ketuk sebelum dijalankan. */
 
-import { state, save } from '../core/store.js?v=20261215002824';
-import { go } from '../core/router.js?v=20261215002824';
-import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261215002824';
-import { modeSekarang, toggle as toggleTema, terapkan as terapkanTema } from '../core/theme.js?v=20261215002824';
-import { esc } from '../core/dom.js?v=20261215002824';
-import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215002824';
-import { openNote, findNote, hapusNoteDariList } from '../notes/model.js?v=20261215002824';
+import { state, save } from '../core/store.js?v=20261215003320';
+import { go } from '../core/router.js?v=20261215003320';
+import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261215003320';
+import { modeSekarang, toggle as toggleTema, terapkan as terapkanTema } from '../core/theme.js?v=20261215003320';
+import { esc } from '../core/dom.js?v=20261215003320';
+import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215003320';
+import { openNote, findNote, hapusNoteDariList } from '../notes/model.js?v=20261215003320';
 import {
   normalisasiAcara, timestampDariDinding,
-} from '../notes/kalender-acara-murni.js?v=20261215002824';
-import { jadwalkan as jadwalkanPengingatKalender } from '../notes/kalender-pengingat.js?v=20261215002824';
-import * as M from '../musik/mesin.js?v=20261215002824';
-import * as S from '../musik/simpan.js?v=20261215002824';
-import * as A from '../musik/aksi.js?v=20261215002824';
-import * as T from '../musik/tidur.js?v=20261215002824';
-import * as EQ from '../musik/eq.js?v=20261215002824';
-import { PRESET_EQ, NAMA_PRESET_EQ } from '../musik/logika.js?v=20261215002824';
+} from '../notes/kalender-acara-murni.js?v=20261215003320';
+import { jadwalkan as jadwalkanPengingatKalender } from '../notes/kalender-pengingat.js?v=20261215003320';
+import * as M from '../musik/mesin.js?v=20261215003320';
+import * as S from '../musik/simpan.js?v=20261215003320';
+import * as A from '../musik/aksi.js?v=20261215003320';
+import * as T from '../musik/tidur.js?v=20261215003320';
+import * as EQ from '../musik/eq.js?v=20261215003320';
+import * as EFEK_MOD from '../musik/efek.js?v=20261215003320';
+import * as DAFTAR from '../musik/daftar.js?v=20261215003320';
+import {
+  PRESET_EQ, NAMA_PRESET_EQ, klampTempo, klampPitch, klampEq, formatWaktu,
+} from '../musik/logika.js?v=20261215003320';
+import { parseLrc, barisLirikPolos } from '../musik/lirik.js?v=20261215003320';
+import { catatMomenLagu } from '../musik/momen-catatan.js?v=20261215003320';
 import {
   cariVaultLokal, catatanTerlihat, ringkasTeksCatatan, agendaPadaTanggal,
   daftarTugasTerbuka, kumpulkanLivingContext, isoDariDate, zonaLokal, teksCatatan,
-} from './rag-lokal.js?v=20261215002824';
-import { cariWebPublik, bacaHalamanWeb } from './cari-web.js?v=20261215002824';
+} from './rag-lokal.js?v=20261215003320';
+import { cariWebPublik, bacaHalamanWeb } from './cari-web.js?v=20261215003320';
 import {
   markdownKeBlokCatatan, BLOK_TERLINDUNGI, klonBlokCatatan, ringkasStrukturBlokCatatan,
-} from './simpan-catatan.js?v=20261215002824';
-import { hitungWrappedMini } from '../musik/wrapped.js?v=20261215002824';
-import { terapkanTemaKurasi, ubahTemaBeranda } from '../home/beranda-tema.js?v=20261215002824';
-import { bukaAmbience, ambienceKeadaan } from '../notes/ambience.js?v=20261215002824';
+} from './simpan-catatan.js?v=20261215003320';
+import { hitungWrappedMini } from '../musik/wrapped.js?v=20261215003320';
+import { terapkanTemaKurasi, ubahTemaBeranda } from '../home/beranda-tema.js?v=20261215003320';
+import { bukaAmbience, ambienceKeadaan } from '../notes/ambience.js?v=20261215003320';
 import {
   bersihkanCacheAman, bukaModalVaultTerpadu, formatUkuranByte,
-} from '../core/vault-terpadu.js?v=20261215002824';
-import { tambahFaktaUser, daftarProfilUser } from './memori.js?v=20261215002824';
-import { buatProyekBaru, kunciCel } from '../pixel/mesin.js?v=20261215002824';
-import { simpanProyek as simpanProyekPiksel } from '../pixel/simpan.js?v=20261215002824';
+} from '../core/vault-terpadu.js?v=20261215003320';
+import { tambahFaktaUser, daftarProfilUser } from './memori.js?v=20261215003320';
+import { buatProyekBaru, kunciCel } from '../pixel/mesin.js?v=20261215003320';
+import { simpanProyek as simpanProyekPiksel } from '../pixel/simpan.js?v=20261215003320';
 
 /* Stack Undo 1-Ketuk untuk aksi mutasi Agen AI (maks 12 langkah terakhir). */
 const STACK_UNDO_AGEN = [];
@@ -313,19 +319,53 @@ daftar({
   },
 });
 
+function parseWaktuDetik(v) {
+  if (typeof v === 'number' && Number.isFinite(v)) return Math.max(0, v);
+  const s = String(v || '').trim();
+  if (!s) return null;
+  if (/^\d+(?:\.\d+)?$/.test(s)) return Math.max(0, Number(s));
+  const m = s.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/);
+  if (!m) return null;
+  if (m[3] != null) return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
 daftar({
   id: 'musik_atur_audio',
   nama: 'Atur Tempo & Nada Musik',
   kategori: 'musik',
-  deskripsi: 'Mengubah tempo (50%–200%), pitch/nada (-12 sampai +12 semitone), atau mereset ke normal.',
+  deskripsi: 'Mengubah tempo (tempoPersen 50–200 atau tempo desimal 0.5–2.0), pitch/nada (-12 sampai +12 semitone), mereset ke normal, atau sekaligus mencari & memutar lagu tertentu (kueri) lalu menerapkan tempo/pitch tersebut.',
   destruktif: false,
-  params: { tempoPersen: 'number?', pitch: 'number?', reset: 'boolean?' },
-  async jalankan({ tempoPersen = null, pitch = null, reset = false }) {
-    const id = M.keadaan().id;
+  params: { kueri: 'string?', tempoPersen: 'number?', tempo: 'number?', pitch: 'number?', reset: 'boolean?' },
+  async jalankan({ kueri = '', tempoPersen = null, tempo = null, pitch = null, reset = false } = {}) {
+    let judulDiputar = '';
+    if (kueri && String(kueri).trim()) {
+      const hasil = cariVaultLokal(String(kueri), { batasCatatan: 0, batasAgenda: 0, batasTugas: 0, batasLagu: 1 });
+      if (hasil.lagu[0]) {
+        const lagu = hasil.lagu[0];
+        judulDiputar = lagu.nama;
+        try { await A.mainkanLagu(lagu.id, { putar: true }); } catch { /* abaikan di headless */ }
+      }
+    }
+    const k = M.keadaan();
+    const id = k.id;
+    const snapTempo = k.tempo ?? 1;
+    const snapPitch = k.pitch ?? 0;
+
+    const daftarUndo = (ket) => {
+      catatUndoAgen(ket, () => {
+        M.setTempo(snapTempo);
+        M.setPitch(snapPitch);
+        if (id) S.simpanAtur(id, { ...S.aturLagu(id), tempo: snapTempo, pitch: snapPitch });
+        return true;
+      });
+    };
+
     if (reset) {
       M.setTempo(1);
       M.setPitch(0);
       if (id) S.simpanAtur(id, { ...S.aturLagu(id), tempo: 1, pitch: 0 });
+      daftarUndo(tr('Reset tempo & nada musik'));
       return {
         ok: true,
         teks: tr('Tempo dikembalikan ke 100% dan nada ke 0 semitone.'),
@@ -334,27 +374,263 @@ daftar({
     }
     const bagian = [];
     const patch = id ? { ...S.aturLagu(id) } : {};
-    if (typeof tempoPersen === 'number' && Number.isFinite(tempoPersen)) {
-      const persen = Math.max(50, Math.min(200, Math.round(tempoPersen)));
-      const t = Math.round((persen / 100) * 100) / 100;
-      M.setTempo(t);
-      patch.tempo = t;
-      bagian.push(tr('tempo {persen}%', { persen }));
+    let nilaiTempo = null;
+    if (typeof tempo === 'number' && Number.isFinite(tempo)) nilaiTempo = klampTempo(tempo);
+    else if (typeof tempoPersen === 'number' && Number.isFinite(tempoPersen)) nilaiTempo = klampTempo(tempoPersen / 100);
+    if (nilaiTempo !== null) {
+      M.setTempo(nilaiTempo);
+      patch.tempo = nilaiTempo;
+      bagian.push(tr('tempo {persen}%', { persen: Math.round(nilaiTempo * 100) }));
     }
     if (typeof pitch === 'number' && Number.isFinite(pitch)) {
-      const p = Math.max(-12, Math.min(12, Math.round(pitch)));
+      const p = klampPitch(pitch);
       M.setPitch(p);
       patch.pitch = p;
       const tanda = p > 0 ? `+${p}` : `${p}`;
       bagian.push(tr('nada {nada} semitone', { nada: tanda }));
     }
     if (id && bagian.length) S.simpanAtur(id, patch);
+    if (bagian.length) daftarUndo(tr('Atur audio musik'));
+    const awalan = judulDiputar ? `${tr('Memutar "{judul}" dengan', { judul: judulDiputar })} ` : '';
     return {
-      ok: bagian.length > 0,
+      ok: bagian.length > 0 || !!judulDiputar,
       teks: bagian.length
-        ? tr('Audio musik diatur ke {detail}.', { detail: bagian.join(' & ') })
-        : tr('Sebutkan nilai tempo (misal 115%) atau nada (misal +2).'),
+        ? `${awalan}${tr('Audio musik diatur ke {detail}.', { detail: bagian.join(' & ') })}`
+        : (judulDiputar
+          ? tr('Memutar "{judul}".', { judul: judulDiputar })
+          : tr('Sebutkan nilai tempo (misal 115% atau 0.85) atau nada (misal +2).')),
       aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
+    };
+  },
+});
+
+daftar({
+  id: 'musik_atur_efek',
+  nama: 'AI Audio Engineer & Efek DSP Musik',
+  kategori: 'musik',
+  deskripsi: 'Mengatur 7 efek DSP Spatial & Ambience (reverb, echo, delay, lebar, spasial, pantulan, konvolusi dengan IR aula/ruangan-kecil/gua) atau menerapkan resep DJ komposit 1-perintah: slowed_reverb, nightcore, 8d, lofi, konser, studio, gua, reset.',
+  destruktif: false,
+  params: {
+    resep: 'slowed_reverb|nightcore|8d|spasial3d|lofi|konser|studio|gua|reset?',
+    efek: 'reverb|echo|delay|lebar|spasial|pantulan|konvolusi?',
+    aktif: 'boolean?',
+    wet: 'number?',
+    ukuran: 'number?',
+    lebar: 'number?',
+    jeda: 'number?',
+    umpan: 'number?',
+    putar: 'number?',
+    ruang: 'aula|ruangan-kecil|gua?',
+    bypass: 'boolean?',
+  },
+  async jalankan({
+    resep = '', efek = '', aktif = true, wet = null, ukuran = null,
+    lebar = null, jeda = null, umpan = null, putar = null, ruang = '', bypass = null,
+  } = {}) {
+    const snapEfek = JSON.parse(JSON.stringify(EFEK_MOD.ambilEfek()));
+    const snapBypass = EFEK_MOD.ambilBypassEfek();
+    const k = M.keadaan();
+    const snapTempo = k.tempo ?? 1;
+    const snapPitch = k.pitch ?? 0;
+    const id = k.id;
+
+    const simpanUndo = (ket) => {
+      catatUndoAgen(ket, () => {
+        EFEK_MOD.pulihkanEfek(snapEfek, snapBypass);
+        M.setTempo(snapTempo);
+        M.setPitch(snapPitch);
+        if (id) S.simpanAtur(id, { ...S.aturLagu(id), tempo: snapTempo, pitch: snapPitch });
+        return true;
+      });
+    };
+
+    if (typeof bypass === 'boolean') {
+      EFEK_MOD.aturBypassEfek(bypass);
+      simpanUndo(tr('Ubah bypass efek DSP'));
+      return {
+        ok: true,
+        teks: bypass ? tr('Semua efek DSP audio sementara dibypass.') : tr('Efek DSP audio diaktifkan kembali.'),
+        aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
+      };
+    }
+
+    const r = String(resep || '').toLowerCase().replace(/[\s+-]+/g, '_').trim();
+    if (r) {
+      EFEK_MOD.aturBypassEfek(false);
+      if (r === 'reset' || r === 'normal' || r === 'mati') {
+        EFEK_MOD.terapkanPresetEfek('mati');
+        M.setTempo(1);
+        M.setPitch(0);
+        if (id) S.simpanAtur(id, { ...S.aturLagu(id), tempo: 1, pitch: 0 });
+        simpanUndo(tr('Reset efek DSP & audio'));
+        return {
+          ok: true,
+          teks: tr('Semua efek DSP dimatikan, tempo 100%, dan nada 0 semitone.'),
+          aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
+        };
+      }
+      if (r === 'slowed_reverb' || r === 'slowed') {
+        EFEK_MOD.terapkanPresetEfek('mati');
+        EFEK_MOD.ubahEfek('reverb', { aktif: true, p: { wet: 52, ukuran: 78, damping: 55, lebar: 100 } });
+        EFEK_MOD.ubahEfek('lebar', { aktif: true, p: { lebar: 128 } });
+        M.setTempo(0.85);
+        M.setPitch(-2);
+        if (id) S.simpanAtur(id, { ...S.aturLagu(id), tempo: 0.85, pitch: -2 });
+        simpanUndo(tr('Resep Slowed + Reverb'));
+        return {
+          ok: true,
+          teks: tr('Mode **Slowed + Reverb** aktif (tempo 85%, nada -2 semitone, Reverb 52% ruangan luas, Stereo 128%).'),
+          aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
+        };
+      }
+      if (r === 'nightcore') {
+        EFEK_MOD.terapkanPresetEfek('mati');
+        EFEK_MOD.ubahEfek('lebar', { aktif: true, p: { lebar: 135 } });
+        M.setTempo(1.25);
+        M.setPitch(3);
+        if (id) S.simpanAtur(id, { ...S.aturLagu(id), tempo: 1.25, pitch: 3 });
+        simpanUndo(tr('Resep Nightcore'));
+        return {
+          ok: true,
+          teks: tr('Mode **Nightcore** aktif (tempo 125%, nada +3 semitone, Stereo 135%).'),
+          aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
+        };
+      }
+      if (r === '8d' || r === 'spasial3d' || r === 'ruang_3d') {
+        EFEK_MOD.terapkanPresetEfek('spasial3d');
+        EFEK_MOD.ubahEfek('spasial', { aktif: true, p: { arah: 0, jarak: 40, putar: 0.18 } });
+        EFEK_MOD.ubahEfek('reverb', { aktif: true, p: { wet: 24, ukuran: 55 } });
+        simpanUndo(tr('Resep 8D / Ruang 3D'));
+        return {
+          ok: true,
+          teks: tr('Mode **8D / Ruang 3D** aktif (Spatial Audio berputar 0.18 Hz, Stereo 150%, Reverb lembut).'),
+          aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
+        };
+      }
+      if (r === 'lofi') {
+        EFEK_MOD.terapkanPresetEfek('lofi');
+        M.setTempo(0.94);
+        if (id) S.simpanAtur(id, { ...S.aturLagu(id), tempo: 0.94 });
+        simpanUndo(tr('Resep Lo-Fi Hangat'));
+        return {
+          ok: true,
+          teks: tr('Mode **Lo-Fi Hangat** aktif (tempo 94%, Reverb hangat & Echo lembut).'),
+          aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
+        };
+      }
+      if (r === 'konser' || r === 'studio') {
+        EFEK_MOD.terapkanPresetEfek(r);
+        if (r === 'konser') EFEK_MOD.ubahEfek('konvolusi', { aktif: true, p: { wet: 32, ruang: 'aula' } });
+        simpanUndo(tr('Preset efek {nama}', { nama: r }));
+        return {
+          ok: true,
+          teks: tr('Preset efek DSP "{nama}" diaktifkan.', { nama: r }),
+          aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
+        };
+      }
+      if (r === 'gua') {
+        EFEK_MOD.terapkanPresetEfek('mati');
+        EFEK_MOD.ubahEfek('konvolusi', { aktif: true, p: { wet: 55, ruang: 'gua' } });
+        simpanUndo(tr('Resep Gema Gua'));
+        return {
+          ok: true,
+          teks: tr('Mode **Gema Gua** aktif (Convolution Reverb IR Gua 55%).'),
+          aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
+        };
+      }
+    }
+
+    const idEfek = String(efek || '').toLowerCase().trim();
+    if (!idEfek) {
+      return { ok: false, teks: tr('Sebutkan resep (slowed_reverb, nightcore, 8d, lofi, konser, studio, gua, reset) atau nama efek DSP (reverb, echo, delay, lebar, spasial, pantulan, konvolusi).') };
+    }
+    const p = {};
+    if (typeof wet === 'number' && Number.isFinite(wet)) p.wet = wet;
+    if (typeof ukuran === 'number' && Number.isFinite(ukuran)) p.ukuran = ukuran;
+    if (typeof lebar === 'number' && Number.isFinite(lebar)) p.lebar = lebar;
+    if (typeof jeda === 'number' && Number.isFinite(jeda)) p.jeda = jeda;
+    if (typeof umpan === 'number' && Number.isFinite(umpan)) p.umpan = umpan;
+    if (typeof putar === 'number' && Number.isFinite(putar)) p.putar = putar;
+    if (ruang && ['aula', 'ruangan-kecil', 'gua'].includes(String(ruang))) p.ruang = String(ruang);
+
+    EFEK_MOD.aturBypassEfek(false);
+    const hasil = EFEK_MOD.ubahEfek(idEfek, { aktif: !!aktif, p });
+    if (!hasil?.[idEfek]) {
+      return { ok: false, teks: tr('Efek DSP "{efek}" tidak dikenal.', { efek: idEfek }) };
+    }
+    simpanUndo(tr('Ubah efek DSP {efek}', { efek: idEfek }));
+    return {
+      ok: true,
+      teks: aktif
+        ? tr('Efek DSP "{efek}" diaktifkan dan disesuaikan.', { efek: idEfek })
+        : tr('Efek DSP "{efek}" dimatikan.', { efek: idEfek }),
+      aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
+    };
+  },
+});
+
+daftar({
+  id: 'musik_atur_eq_band',
+  nama: 'Atur EQ 10-Band Kustom',
+  kategori: 'musik',
+  deskripsi: 'Mengatur ekualiser 10-band Hara secara presisi: kirim array 10 gain (-12..+12 dB untuk 31Hz–16kHz), atau ubah relatif bassDelta/midDelta/trebleDelta, preamp/autoPreamp, serta simpan sebagai preset kustom.',
+  destruktif: false,
+  params: {
+    gain: 'string?',
+    bassDelta: 'number?',
+    midDelta: 'number?',
+    trebleDelta: 'number?',
+    preamp: 'number?',
+    autoPreamp: 'boolean?',
+    simpanPreset: 'string?',
+  },
+  async jalankan({
+    gain = '', bassDelta = null, midDelta = null, trebleDelta = null,
+    preamp = null, autoPreamp = null, simpanPreset = '',
+  } = {}) {
+    const snap = JSON.parse(JSON.stringify(EQ.ambilEq()));
+    const gSekarang = [...(snap.gain || Array(10).fill(0))];
+
+    if (Array.isArray(gain) && gain.length === 10) {
+      for (let i = 0; i < 10; i++) gSekarang[i] = klampEq(gain[i]);
+    } else if (typeof gain === 'string' && gain.trim()) {
+      const angka = gain.split(/[,\s]+/).map(Number).filter(Number.isFinite);
+      if (angka.length === 10) {
+        for (let i = 0; i < 10; i++) gSekarang[i] = klampEq(angka[i]);
+      }
+    }
+    if (typeof bassDelta === 'number' && Number.isFinite(bassDelta)) {
+      for (const i of [0, 1, 2]) gSekarang[i] = klampEq(gSekarang[i] + bassDelta);
+    }
+    if (typeof midDelta === 'number' && Number.isFinite(midDelta)) {
+      for (const i of [3, 4, 5, 6]) gSekarang[i] = klampEq(gSekarang[i] + midDelta);
+    }
+    if (typeof trebleDelta === 'number' && Number.isFinite(trebleDelta)) {
+      for (const i of [7, 8, 9]) gSekarang[i] = klampEq(gSekarang[i] + trebleDelta);
+    }
+
+    const patch = { aktif: true, bypass: false, gain: gSekarang };
+    if (typeof preamp === 'number' && Number.isFinite(preamp)) patch.preamp = klampEq(preamp);
+    if (typeof autoPreamp === 'boolean') patch.autoPreamp = autoPreamp;
+
+    const baru = EQ.ubahEq(patch);
+    M.setEq(baru);
+    let savedLabel = '';
+    if (simpanPreset && String(simpanPreset).trim()) {
+      if (EQ.simpanKustom(String(simpanPreset).trim())) savedLabel = String(simpanPreset).trim();
+    }
+    catatUndoAgen(tr('Ubah EQ 10-band'), () => {
+      const pulih = EQ.ubahEq(snap);
+      M.setEq(pulih);
+      return true;
+    });
+    const ringkasBand = baru.gain.map(v => (v > 0 ? `+${v}` : `${v}`)).join(', ');
+    return {
+      ok: true,
+      teks: savedLabel
+        ? tr('EQ 10-band diatur [{band}] dB dan disimpan sebagai preset "{nama}".', { band: ringkasBand, nama: savedLabel })
+        : tr('EQ 10-band diatur ke [{band}] dB.', { band: ringkasBand }),
+      aksi: [{ jenis: 'buka-layar', target: 'musik-eq', label: tr('Buka Ekualiser') }],
     };
   },
 });
@@ -400,8 +676,13 @@ daftar({
         teks: tr('Preset EQ yang tersedia: Datar, Bass, Vokal, Terang, Rock, Pop, Klub, Akustik.'),
       };
     }
+    const snap = JSON.parse(JSON.stringify(EQ.ambilEq()));
     const baru = EQ.ubahEq({ aktif: true, bypass: false, gain: [...PRESET_EQ[kunci]] });
     M.setEq(baru);
+    catatUndoAgen(tr('Preset EQ {nama}', { nama: kunci }), () => {
+      M.setEq(EQ.ubahEq(snap));
+      return true;
+    });
     return {
       ok: true,
       teks: tr('Ekualiser diatur ke preset "{nama}".', { nama: tr(NAMA_PRESET_EQ[kunci]) }),
@@ -412,12 +693,47 @@ daftar({
 
 daftar({
   id: 'musik_antre',
-  nama: 'Tambah Lagu ke Antrean',
+  nama: 'Kelola Antrean & Mode Putar Musik',
   kategori: 'musik',
-  deskripsi: 'Menambahkan lagu tertentu ke antrean putar berikutnya.',
+  deskripsi: 'Menambahkan lagu ke antrean putar berikutnya (kueri), melihat daftar antrean (aksi="daftar"), mengosongkan antrean ("kosongkan"), atau mengatur shuffle/repeat.',
   destruktif: false,
-  params: { kueri: 'string' },
-  async jalankan({ kueri = '' }) {
+  params: {
+    kueri: 'string?',
+    aksi: 'berikutnya|daftar|kosongkan|shuffle|repeat?',
+    aktif: 'boolean?',
+    modeRepeat: 'off|semua|satu?',
+  },
+  async jalankan({ kueri = '', aksi = 'berikutnya', aktif = true, modeRepeat = 'semua' } = {}) {
+    const mode = String(aksi || 'berikutnya').toLowerCase().trim();
+    if (mode === 'daftar') {
+      const antrean = A.antreanLagu();
+      if (!antrean.length) return { ok: true, teks: tr('Antrean musik saat ini kosong.') };
+      const baris = antrean.slice(0, 12).map((l, i) => `${i + 1}. ${l.nama}${l.artis ? ` — ${l.artis}` : ''}`).join('\n');
+      return {
+        ok: true,
+        teks: `${tr('Antrean putar ({n} lagu):', { n: antrean.length })}\n${baris}`,
+        aksi: [{ jenis: 'buka-layar', target: 'musik-antrean', label: tr('Lihat Antrean') }],
+      };
+    }
+    if (mode === 'kosongkan') {
+      A.kosongkanAntrean();
+      return { ok: true, teks: tr('Antrean musik dikosongkan.') };
+    }
+    if (mode === 'shuffle') {
+      A.aturMode({ acak: !!aktif });
+      return {
+        ok: true,
+        teks: aktif ? tr('Mode putar acak (Shuffle) diaktifkan.') : tr('Mode putar acak (Shuffle) dimatikan.'),
+      };
+    }
+    if (mode === 'repeat') {
+      const mRep = ['off', 'semua', 'satu'].includes(modeRepeat) ? modeRepeat : 'semua';
+      A.aturMode({ ulang: mRep === 'off' ? 'mati' : mRep });
+      return {
+        ok: true,
+        teks: tr('Mode ulang musik diatur ke "{mode}".', { mode: mRep }),
+      };
+    }
     const hasil = cariVaultLokal(kueri, { batasCatatan: 0, batasAgenda: 0, batasTugas: 0, batasLagu: 3 });
     if (!hasil.lagu.length) {
       return { ok: false, teks: tr('Lagu "{kueri}" tidak ditemukan di pustaka musik.', { kueri }) };
@@ -428,6 +744,156 @@ daftar({
       ok: true,
       teks: tr('"{judul}" ditambahkan untuk diputar berikutnya.', { judul: lagu.nama }),
       aksi: [{ jenis: 'buka-layar', target: 'musik-antrean', label: tr('Lihat Antrean') }],
+    };
+  },
+});
+
+daftar({
+  id: 'musik_playlist_buat',
+  nama: 'Buat Playlist Musik Otomatis',
+  kategori: 'musik',
+  deskripsi: 'Membuat playlist baru di Hara Musik dan mengisinya otomatis dengan lagu-lagu dari pustaka yang cocok dengan kata kunci (atau semua lagu jika kueri kosong).',
+  destruktif: false,
+  params: { nama: 'string', kueri: 'string?', batas: 'number?' },
+  async jalankan({ nama = '', kueri = '', batas = 15 } = {}) {
+    const judul = String(nama || '').trim() || tr('Playlist AI');
+    const semua = S.daftarLagu();
+    let cocok = [];
+    if (kueri && String(kueri).trim()) {
+      const hasil = cariVaultLokal(String(kueri), {
+        batasCatatan: 0, batasAgenda: 0, batasTugas: 0,
+        batasLagu: Math.max(1, Math.min(40, Number(batas) || 15)),
+      });
+      cocok = hasil.lagu;
+    } else {
+      cocok = semua.slice(0, Math.max(1, Math.min(40, Number(batas) || 15)));
+    }
+    const idDaftar = DAFTAR.buatDaftar(judul);
+    if (!idDaftar) return { ok: false, teks: tr('Gagal membuat playlist baru.') };
+    for (const l of cocok) DAFTAR.tambahLagu(idDaftar, l.id);
+    const d = DAFTAR.daftarById(idDaftar);
+    const namaResmi = d?.nama || judul;
+    catatUndoAgen(tr('Buat playlist "{nama}"', { nama: namaResmi }), () => {
+      DAFTAR.hapusDaftar(idDaftar);
+      return true;
+    });
+    return {
+      ok: true,
+      teks: tr('Playlist "{nama}" dibuat dengan {n} lagu.', { nama: namaResmi, n: cocok.length }),
+      aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
+    };
+  },
+});
+
+daftar({
+  id: 'musik_seek_loop_momen',
+  nama: 'Seek, A-B Loop, Lirik, & Simpan Momen Lagu',
+  kategori: 'musik',
+  deskripsi: 'Melompat ke posisi lagu tertentu (aksi="seek" detik atau "mm:ss"), maju/mundur ("lompat" deltaDetik), menyetel A-B Loop ("loop_ab" titikA & titikB, atau "loop_reset"), membaca lirik lagu aktif ("baca_lirik"), atau menyimpan momen lagu saat ini ke Catatan Hara ("catat_momen").',
+  destruktif: false,
+  params: {
+    aksi: 'seek|lompat|loop_ab|loop_reset|baca_lirik|catat_momen',
+    detik: 'string?',
+    deltaDetik: 'number?',
+    titikA: 'string?',
+    titikB: 'string?',
+  },
+  async jalankan({ aksi = 'seek', detik = '', deltaDetik = 0, titikA = '', titikB = '' } = {}) {
+    const mode = String(aksi || 'seek').toLowerCase().trim();
+    const k = M.keadaan();
+    const lagu = k.id ? S.laguById(k.id) : null;
+
+    if (mode === 'seek') {
+      const pos = parseWaktuDetik(detik);
+      if (pos === null) return { ok: false, teks: tr('Sebutkan posisi waktu tujuan (misal "1:30" atau 90).') };
+      M.seek(pos);
+      return { ok: true, teks: tr('Posisi lagu dipindahkan ke {waktu}.', { waktu: formatWaktu(pos) }) };
+    }
+    if (mode === 'lompat') {
+      const d = Number(deltaDetik) || 0;
+      M.lompat(d);
+      return {
+        ok: true,
+        teks: d >= 0
+          ? tr('Lagu maju {d} detik.', { d: Math.round(d) })
+          : tr('Lagu mundur {d} detik.', { d: Math.abs(Math.round(d)) }),
+      };
+    }
+    if (mode === 'loop_ab') {
+      const a = parseWaktuDetik(titikA);
+      const b = parseWaktuDetik(titikB);
+      if (a === null || b === null || b <= a) {
+        return { ok: false, teks: tr('Sebutkan titikA dan titikB yang valid (contoh titikA="0:30", titikB="1:00").') };
+      }
+      M.terapkanSegmenLoop({ a, b });
+      return {
+        ok: true,
+        teks: tr('A-B Loop aktif dari {a} sampai {b}.', { a: formatWaktu(a), b: formatWaktu(b) }),
+        aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
+      };
+    }
+    if (mode === 'loop_reset') {
+      M.resetLoop();
+      return { ok: true, teks: tr('A-B Loop musik dimatikan.') };
+    }
+    if (mode === 'baca_lirik') {
+      if (!lagu) return { ok: false, teks: tr('Belum ada lagu yang sedang dipilih.') };
+      const raw = String(lagu.lirik || '').trim();
+      if (!raw) return { ok: true, teks: tr('Lagu "{judul}" belum memiliki lirik tersimpan.', { judul: lagu.nama }) };
+      const lrc = parseLrc(raw);
+      const baris = lrc.length ? lrc.map(x => `[${formatWaktu(x.t)}] ${x.teks}`) : barisLirikPolos(raw);
+      return {
+        ok: true,
+        teks: `${tr('Lirik "{judul}":', { judul: lagu.nama })}\n${baris.slice(0, 60).join('\n')}`,
+      };
+    }
+    if (mode === 'catat_momen') {
+      if (!lagu) return { ok: false, teks: tr('Belum ada lagu aktif untuk disimpan momennya.') };
+      const posisi = Math.max(0, Math.floor(k.posisi || 0));
+      const res = await catatMomenLagu(lagu, posisi);
+      return {
+        ok: true,
+        teks: tr('Momen lagu "{judul}" ({waktu}) disimpan ke Catatan Hara.', {
+          judul: lagu.nama, waktu: formatWaktu(posisi),
+        }),
+        aksi: res?.noteId
+          ? [{ jenis: 'buka-catatan', target: res.noteId, label: tr('Buka Catatan Momen') }]
+          : [{ jenis: 'buka-layar', target: 'notes', label: tr('Buka Catatan') }],
+      };
+    }
+    return { ok: false, teks: tr('Aksi "{aksi}" tidak dikenal.', { aksi: mode }) };
+  },
+});
+
+daftar({
+  id: 'musik_status_audio',
+  nama: 'Baca Status Audio & DSP Musik',
+  kategori: 'musik',
+  deskripsi: 'Membaca status lengkap pemutar musik Hara saat ini: lagu aktif, posisi/durasi, tempo, pitch, efek DSP aktif, EQ 10-band, & jumlah antrean.',
+  destruktif: false,
+  params: {},
+  async jalankan() {
+    const k = M.keadaan();
+    const lagu = k.id ? S.laguById(k.id) : null;
+    const ef = EFEK_MOD.ambilEfek();
+    const efekAktif = Object.entries(ef)
+      .filter(([, v]) => v?.aktif)
+      .map(([nama]) => nama);
+    const eq = EQ.ambilEq();
+    const antrean = A.antreanLagu();
+    const baris = [
+      lagu
+        ? `${tr('Lagu aktif')}: ${lagu.nama}${lagu.artis ? ` — ${lagu.artis}` : ''} (${k.bermain ? tr('Sedang diputar') : tr('Dijeda')}, ${formatWaktu(k.posisi || 0)}/${formatWaktu(k.durasi || lagu.durasi || 0)})`
+        : `${tr('Lagu aktif')}: ${tr('Tidak ada')}`,
+      `${tr('Tempo & Nada')}: ${Math.round((k.tempo || 1) * 100)}% · ${k.pitch > 0 ? `+${k.pitch}` : (k.pitch || 0)} semitone`,
+      `${tr('Efek DSP aktif')}: ${EFEK_MOD.ambilBypassEfek() ? tr('Bypass') : (efekAktif.length ? efekAktif.join(', ') : tr('Tidak ada'))}`,
+      `${tr('EQ 10-band')}: [${(eq.gain || []).join(', ')}] dB`,
+      `${tr('Antrean')}: ${antrean.length} ${tr('lagu')} · ${tr('Pustaka')}: ${S.daftarLagu().length} ${tr('lagu')}`,
+    ];
+    return {
+      ok: true,
+      teks: baris.join('\n'),
+      data: { k, efekAktif, eq, jumlahAntrean: antrean.length },
     };
   },
 });
@@ -2203,6 +2669,7 @@ const TOOL_OBSERVASI = new Set([
   'kalkulator',
   'sistem_kesehatan_penyimpanan',
   'musik_wrapped',
+  'musik_status_audio',
   'renamer_pratinjau',
 ]);
 
