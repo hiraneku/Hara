@@ -136,6 +136,15 @@ function normalisasiVarian(v) {
   if (Number.isFinite(Number(v.tokensPerSec)) && Number(v.tokensPerSec) > 0) {
     out.tokensPerSec = Number(v.tokensPerSec);
   }
+  if (typeof v.aura === 'string' && /^(?:mint|blush|slate|moon)$/.test(v.aura)) {
+    out.aura = v.aura;
+  }
+  if (Array.isArray(v.jejakLangkah) && v.jejakLangkah.length) {
+    out.jejakLangkah = v.jejakLangkah
+      .filter(j => j && typeof j.tool === 'string')
+      .slice(0, 8)
+      .map(j => ({ langkah: Number(j.langkah) || 1, tool: String(j.tool).slice(0, 64), ok: !!j.ok }));
+  }
   const sw = normalisasiSumberWeb(v.sumberWeb);
   if (sw.length) out.sumberWeb = sw;
   return out;
@@ -160,6 +169,9 @@ function normalisasiPesan(m) {
   }
   if (typeof m.umpanBalik === 'string' && m.umpanBalik) {
     out.umpanBalik = m.umpanBalik;
+  }
+  if (typeof m.aura === 'string' && /^(?:mint|blush|slate|moon)$/.test(m.aura)) {
+    out.aura = m.aura;
   }
   if (Number.isFinite(Number(m.tokensPerSec)) && Number(m.tokensPerSec) > 0) {
     out.tokensPerSec = Number(m.tokensPerSec);
@@ -392,6 +404,7 @@ export function perbaruiPesan(sesiId, msgId, patch = {}) {
   if (patch.konfirmasi !== undefined) m.konfirmasi = normalisasiKonfirmasi(patch.konfirmasi);
   if (typeof patch.sumber === 'string') m.sumber = patch.sumber;
   if (typeof patch.umpanBalik === 'string') m.umpanBalik = patch.umpanBalik;
+  if (typeof patch.aura === 'string' && /^(?:mint|blush|slate|moon)$/.test(patch.aura)) m.aura = patch.aura;
   s.diubah = Date.now();
   simpanSesi();
   return m;
@@ -404,6 +417,8 @@ function salinVarianDariPesan(m) {
     pemikiran: m.pemikiran || '',
     sumber: m.sumber || '',
     toolDipakai: m.toolDipakai || '',
+    aura: m.aura || '',
+    jejakLangkah: m.jejakLangkah || [],
     aksi: m.aksi || [],
     konfirmasi: m.konfirmasi || null,
     sumberWeb: m.sumberWeb || [],
@@ -422,6 +437,10 @@ function terapkanVarianKePesan(m, v) {
   m.waktu = v.waktu || Date.now();
   if (v.pemikiran) m.pemikiran = v.pemikiran;
   else delete m.pemikiran;
+  if (v.aura) m.aura = v.aura;
+  else delete m.aura;
+  if (Array.isArray(v.jejakLangkah) && v.jejakLangkah.length) m.jejakLangkah = v.jejakLangkah;
+  else delete m.jejakLangkah;
   if (v.tokensPerSec) m.tokensPerSec = v.tokensPerSec;
   else delete m.tokensPerSec;
   if (v.sumberWeb?.length) m.sumberWeb = normalisasiSumberWeb(v.sumberWeb);

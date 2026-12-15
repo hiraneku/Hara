@@ -6,8 +6,8 @@
    - Di APK Android: memakai LocalLlmPlugin.webSearch / fetchWebPage (100% bebas CORS).
    - Di Browser/Web: fallback aman ke Wikipedia OpenSearch API (origin=*). */
 
-import { bahasaSekarang } from '../core/i18n.js?v=20261215154837';
-import { pluginNativeLlm } from './mesin-llm.js?v=20261215154837';
+import { bahasaSekarang } from '../core/i18n.js?v=20261215160235';
+import { pluginNativeLlm } from './mesin-llm.js?v=20261215160235';
 
 const KUNCI_WEB = 'hara.v5.asisten.web';
 
@@ -65,6 +65,8 @@ export function sanitasiUrlWeb(raw) {
     if (!h) return '';
     if (h === 'localhost' || h === '::1' || h === '0.0.0.0' || h.endsWith('.local') || h.endsWith('.localhost')) return '';
     if (/^127\./.test(h) || /^10\./.test(h) || /^192\.168\./.test(h) || /^169\.254\./.test(h)) return '';
+    if (/^(?:fc|fd|fe80)[0-9a-f:]*$/i.test(h) || /^::ffff:(?:127\.|10\.|192\.168\.|169\.254\.|0\.|7f)/i.test(h)) return '';
+    if (/^\d+$/.test(h) || /^0x[0-9a-f]+$/i.test(h)) return '';
     const m172 = h.match(/^172\.(\d+)\./);
     if (m172 && Number(m172[1]) >= 16 && Number(m172[1]) <= 31) return '';
     return u.href;

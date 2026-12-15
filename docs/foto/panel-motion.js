@@ -4,22 +4,22 @@
    2. Cinemagraph (Atmosfer Hujan/Salju/Kunang/Bokeh/Asap + Masking Belakang Subjek AI + GIF/WebM)
    3. Slideshow (Ken Burns 2–8 foto dari proyek/perangkat + Crossfade/Geser/Zoom + GIF/WebM) */
 
-import { esc } from '../core/dom.js?v=20261215154837';
-import { t as tr } from '../core/i18n.js?v=20261215154837';
-import { toast } from '../core/toast.js?v=20261215154837';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215154837';
-import { ikon } from './ikon.js?v=20261215154837';
-import { tutupDialogFoto } from './panel-ekspor.js?v=20261215154837';
-import { daftarProyek, ambilBlobFoto } from './simpan.js?v=20261215154837';
-import { deteksiDepth3d } from './ai-kreatif.js?v=20261215154837';
-import { deteksiSubjekCerdas } from './ai-subjek.js?v=20261215154837';
+import { esc } from '../core/dom.js?v=20261215160235';
+import { t as tr } from '../core/i18n.js?v=20261215160235';
+import { toast } from '../core/toast.js?v=20261215160235';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215160235';
+import { ikon } from './ikon.js?v=20261215160235';
+import { tutupDialogFoto } from './panel-ekspor.js?v=20261215160235';
+import { daftarProyek, ambilBlobFoto } from './simpan.js?v=20261215160235';
+import { deteksiDepth3d } from './ai-kreatif.js?v=20261215160235';
+import { deteksiSubjekCerdas } from './ai-subjek.js?v=20261215160235';
 import {
   MODE_PARALLAX, ATMOSFER_PRESET, TRANSISI_SLIDE,
   siapkanPetaDepth01, siapkanMaskSubjek01,
   prosesParallax3dRgba, terapkanAtmosferRgba,
   renderFrameSlideshow, encodeGifDariFrames,
   dukungRekamWebm, rekamWebmDariKanvas,
-} from './motion-lab.js?v=20261215154837';
+} from './motion-lab.js?v=20261215160235';
 
 function muatGambarDariFile(file) {
   return new Promise((res, rej) => {

@@ -6,35 +6,35 @@
      Fase 2 (Persona & Anchor) & Fase 3 (Memori 3-Lapis, Lorebook, Exemplar, Playbooks, RAG)
      + JSON Tool Calling ke seluruh Tool Registry Hara dengan guard destruktif 1-ketuk. */
 
-import { t as tr } from '../core/i18n.js?v=20261215154837';
-import { ambilPrefAsisten } from './simpan.js?v=20261215154837';
-import { karakterAktif } from './karakter.js?v=20261215154837';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215154837';
-import { rakitKonteksOptimal } from './konteks.js?v=20261215154837';
+import { t as tr } from '../core/i18n.js?v=20261215160235';
+import { ambilPrefAsisten } from './simpan.js?v=20261215160235';
+import { karakterAktif } from './karakter.js?v=20261215160235';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215160235';
+import { rakitKonteksOptimal } from './konteks.js?v=20261215160235';
 import {
   daftarSkemaTools, daftarToolsOpenAi, adalahToolObservasi, jalankanTool,
   mulaiBatchUndoAgen, selesaiBatchUndoAgen, pilihKategoriToolRelevan,
   validasiDanPerbaikiArgumenTool,
-} from './tools.js?v=20261215154837';
-import { analisisMaksudPresisi } from './intent-presisi.js?v=20261215154837';
-import { tentukanAuraMood } from './maou-jiwa.js?v=20261215154837';
+} from './tools.js?v=20261215160235';
+import { analisisMaksudPresisi } from './intent-presisi.js?v=20261215160235';
+import { tentukanAuraMood } from './maou-jiwa.js?v=20261215160235';
 import {
   analisisIntent, prosesPesanInstan, hiasBalasanKarakter,
-} from './otak-instan.js?v=20261215154837';
+} from './otak-instan.js?v=20261215160235';
 import {
   ambilSetelanLlm, statusMesinLlm, jalankanInferensiLlm, hentikanInferensiLlm, pisahThinking,
-} from './mesin-llm.js?v=20261215154837';
+} from './mesin-llm.js?v=20261215160235';
 import {
-  ambilSetelanWeb, deteksiKueriWeb, cariWebPublik, formatKonteksWebUntukLlm,
-} from './cari-web.js?v=20261215154837';
+  ambilSetelanWeb, deteksiKueriWeb, cariWebPublik, cariWebMultiKueri, dekomposisiKueriWeb, formatKonteksWebUntukLlm,
+} from './cari-web.js?v=20261215160235';
 import {
   pembicaraAktifSekarang, ambilFamiliarity, saringPanggilanUser,
-} from './owner-bond.js?v=20261215154837';
+} from './owner-bond.js?v=20261215160235';
 import {
   deteksiModeRespons, tentukanEmosiKarakter, normalisasiBalasanMode,
-} from './persona-runtime.js?v=20261215154837';
-import { deteksiBahasaDanDialek } from './bahasa-cermin.js?v=20261215154837';
-import { verifikasiJawabanMandiri } from './brilliance.js?v=20261215154837';
+} from './persona-runtime.js?v=20261215160235';
+import { deteksiBahasaDanDialek } from './bahasa-cermin.js?v=20261215160235';
+import { verifikasiJawabanMandiri } from './brilliance.js?v=20261215160235';
 
 /* Deteksi apakah pesan berpotensi meminta aksi pada alat aplikasi Hara (Catatan, Kalender,
    Tugas, Musik/DSP, Beranda, Studio Kreatif, Tema, Navigasi, Memori, Kalkulator, Fitur Hara, atau Cari Web).
@@ -210,6 +210,7 @@ export async function prosesPesanHybrid(masukan, {
       return {
         teks: hiasBalasanKarakter(lanjutan, pref, { sapa: false, karakter, pembicara }),
         sumber: 'instan',
+        aura: tentukanAuraMood(emosiAktif?.id || 'nyaman', sekarang),
         aksi: [],
       };
     }
@@ -258,6 +259,7 @@ export async function prosesPesanHybrid(masukan, {
       teks: jawaban.trim() || tr('Tidak ada kelanjutan tambahan.'),
       pemikiran,
       sumber: 'llm',
+      aura: tentukanAuraMood(emosiAktif?.id || 'nyaman', sekarang),
       tokensPerSec: resLanjut.tokensPerSec || 0,
       cacheReusedTokens: resLanjut.cacheReusedTokens || 0,
       aksi: [],
@@ -277,7 +279,9 @@ export async function prosesPesanHybrid(masukan, {
         aksi: [{ jenis: 'aktifkan-web', target: 'minta', label: tr('Aktifkan Cari Web') }],
       };
     }
-    const resWeb = await cariWebPublik(detWeb.kueri);
+    const resWeb = dekomposisiKueriWeb(detWeb.kueri).length > 1
+      ? await cariWebMultiKueri(detWeb.kueri)
+      : await cariWebPublik(detWeb.kueri);
     if (resWeb.ok && resWeb.sumber.length) {
       sumberWebKonteks = resWeb.sumber;
       teksKonteksWeb = formatKonteksWebUntukLlm(detWeb.kueri, resWeb.sumber);
@@ -297,11 +301,12 @@ export async function prosesPesanHybrid(masukan, {
   if (sumberWebKonteks.length && !statusMesinLlm().siapLlm) {
     const baris = [tr('Hasil pencarian web publik untuk **"{kueri}"**:', { kueri: detWeb.kueri })];
     sumberWebKonteks.forEach((s, i) => {
-      baris.push(`${i + 1}. **${s.judul}** _(${s.domain})_${s.cuplikan ? ` — ${s.cuplikan}` : ''}`);
+      baris.push(`${i + 1}. **${s.judul}** *(${s.domain})*${s.cuplikan ? ` — ${s.cuplikan}` : ''}`);
     });
     return {
       teks: hiasBalasanKarakter(baris.join('\n'), pref, { sapa: false, karakter, pembicara }),
       sumber: 'web',
+      aura: tentukanAuraMood(emosiAktif?.id || 'nyaman', sekarang),
       sumberWeb: sumberWebKonteks,
       aksi: [],
     };
@@ -312,7 +317,7 @@ export async function prosesPesanHybrid(masukan, {
   const adaGambarLampiran = Array.isArray(gambarUrls) ? gambarUrls.length > 0 : !!gambarUrls;
   const adaSeleksiAktifLlm = Boolean(screenContext?.selection && statusAktif.siapLlm && /\b(ini|terpilih|singkat|pendek|rapi|ubah|ganti|alternatif|saran|sfx|dialog|rephrase|shorten|rewrite|summarize|translate)\b/i.test(masukan));
   if (keputusan.rute === 'instan' && !sumberWebKonteks.length && !catatanKonteks && !adaGambarLampiran && !adaSeleksiAktifLlm) {
-    const resInstan = await prosesPesanInstan(masukan, { sekarang, pref, karakter, pembicara, modeVoice, modeOverride });
+    const resInstan = await prosesPesanInstan(masukan, { sekarang, pref, karakter, pembicara, modeVoice, modeOverride, riwayatPesan });
     if (mode === 'regenerate' && resInstan?.teks && resInstan.sumber !== 'aksi') {
       const pembukaAlt = [
         tr('Versi lain yang lebih ringkas:'),
@@ -320,20 +325,22 @@ export async function prosesPesanHybrid(masukan, {
         tr('Dengan penyampaian alternatif:'),
       ];
       const prefAlt = pembukaAlt[Math.abs(Number(variasiKe) || 0) % pembukaAlt.length];
-      return { ...resInstan, teks: `${prefAlt}\n\n${resInstan.teks}` };
+      return { ...resInstan, aura: resInstan.aura || tentukanAuraMood(emosiAktif?.id || 'nyaman', sekarang), teks: `${prefAlt}\n\n${resInstan.teks}` };
     }
-    return resInstan;
+    return { ...resInstan, aura: resInstan.aura || tentukanAuraMood(emosiAktif?.id || 'nyaman', sekarang) };
   }
 
   /* Jika tidak ada LLM aktif tetapi datang dari tombol "Tanya Karakter" di Editor Catatan */
   if (!statusMesinLlm().siapLlm && catatanKonteks) {
-    const cuplikan = String(catatanKonteks.isi || '').trim().slice(0, 650);
+    const isiCatatan = String(catatanKonteks.isi || '');
+    const cuplikan = isiCatatan.trim().slice(0, 650);
     const ringkas = cuplikan
-      ? `${tr('Aku sedang melihat catatan **"{judul}"**.', { judul: catatanKonteks.judul })}\n\n${cuplikan}${catatanKonteks.isi.length > 650 ? '…' : ''}\n\n${tr('Mau kuringkas, kubuatkan daftar tugas, atau kubuatkan soal kuis dari catatan ini?')}`
+      ? `${tr('Aku sedang melihat catatan **"{judul}"**.', { judul: catatanKonteks.judul })}\n\n${cuplikan}${isiCatatan.length > 650 ? '…' : ''}\n\n${tr('Mau kuringkas, kubuatkan daftar tugas, atau kubuatkan soal kuis dari catatan ini?')}`
       : tr('Catatan **"{judul}"** masih kosong. Tulis idemu di sini dan aku bantu menyusunnya.', { judul: catatanKonteks.judul });
     return {
       teks: hiasBalasanKarakter(ringkas, pref, { sapa: false, karakter, pembicara }),
       sumber: 'rag',
+      aura: tentukanAuraMood(emosiAktif?.id || 'nyaman', sekarang),
       aksi: catatanKonteks.id ? [{ jenis: 'buka-catatan', target: catatanKonteks.id, label: catatanKonteks.judul }] : [],
     };
   }
@@ -372,6 +379,7 @@ export async function prosesPesanHybrid(masukan, {
     intentAnalisis,
     sumberWebAda: sumberWebKonteks.length > 0,
     izinkanWeb: stWeb.modeWeb !== 'offline',
+    mutasiJiwa: mode === 'normal',
   });
 
   /* Tambahkan skema Tool Calling HANYA bila pesan mengindikasikan aksi/data nyata (bukan negasi/hipotetis/sapaan!) */
@@ -468,6 +476,7 @@ export async function prosesPesanHybrid(masukan, {
         teks: teksAkhir,
         pemikiran,
         sumber: 'llm',
+        aura: tentukanAuraMood(emosiAktif?.id || 'nyaman', sekarang),
         sumberWeb: sumberWebGabung.slice(0, 6),
         aksi: aksiGabung.slice(0, 6),
         dibatalkan: true,
@@ -478,9 +487,10 @@ export async function prosesPesanHybrid(masukan, {
     /* Fallback mulus ke Otak Instan 0 MB jika langkah pertama LLM gagal / kosong */
     if (!hasilLlm.ok || (!hasilLlm.teks?.trim() && !adaNativeCalls)) {
       if (langkah === 0) {
-        const fb = await prosesPesanInstan(masukan, { sekarang, pref, karakter, pembicara });
+        const fb = await prosesPesanInstan(masukan, { sekarang, pref, karakter, pembicara, modeVoice, modeOverride, riwayatPesan });
         return {
           ...fb,
+          aura: fb.aura || tentukanAuraMood(emosiAktif?.id || 'nyaman', sekarang),
           sumberWeb: sumberWebKonteks,
           catatanFallback: hasilLlm.pesan || '',
         };
@@ -575,7 +585,7 @@ export async function prosesPesanHybrid(masukan, {
         role: 'user',
         content: `[OBSERVASI ALAT HARA]\n${observasiPutaran.join('\n')}\n\nGunakan data hasil alat di atas untuk melanjutkan langkah berikutnya bila perlu, atau berikan jawaban akhir yang ringkas, alami, dan akurat kepada pengguna.`,
       });
-      teksFinalLoop = hasilToolTeks.join('\n');
+      teksFinalLoop = hasilToolTeks.length ? hasilToolTeks.join('\n') : observasiPutaran.join('\n');
       continue;
     }
 
@@ -583,6 +593,7 @@ export async function prosesPesanHybrid(masukan, {
     const bagian = [];
     if (teksBersih) bagian.push(teksBersih);
     if (hasilToolTeks.length) bagian.push(hasilToolTeks.join('\n'));
+    else if (observasiPutaran.length && !teksBersih) bagian.push(observasiPutaran.join('\n'));
     teksFinalLoop = bagian.join('\n\n').trim() || jawaban;
     break;
   }
@@ -590,7 +601,7 @@ export async function prosesPesanHybrid(masukan, {
     selesaiBatchUndoAgen();
   }
 
-  const teksFinalMentah = hiasBalasanKarakter(teksFinalLoop || tr('Selesai dijalankan.'), pref, {
+  const teksFinalMentah = hiasBalasanKarakter(teksFinalLoop || tr('Maaf, aku belum mendapat hasil yang lengkap untuk permintaan itu.'), pref, {
     sapa: false,
     karakter,
     pembicara,

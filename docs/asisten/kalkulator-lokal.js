@@ -2,11 +2,27 @@
    Dipakai oleh tool `hitung_presisi`, `analisis_tanggal`, dan verifikasi mandiri Maou
    agar perhitungan angka, persen, bunga majemuk, tanggal, & statistik tidak pernah ditebak LLM. */
 
+function parseAngkaLokal(raw = '') {
+  const s = String(raw || '').trim();
+  if (!s) return NaN;
+  /* Format ribuan Indonesia: multi-titik (1.500.000), atau titik tunggal diikuti 000/500 (15.000, 2.500), atau dengan koma desimal (12.500,50) */
+  if (/^-?[1-9]\d{0,2}(?:\.\d{3}){2,}(?:,\d+)?$/.test(s)
+    || /^-?[1-9]\d{0,2}(?:\.\d{3})+,\d+$/.test(s)
+    || /^-?[1-9]\d{0,2}\.\d00$/.test(s)) {
+    return Number(s.replace(/\./g, '').replace(',', '.'));
+  }
+  if (/^-?\d+,\d+$/.test(s)) return Number(s.replace(',', '.'));
+  return Number(s);
+}
+
 /* ── Parser Ekspresi Matematika Rekursif-Turun (aman, mendukung + - * / ^ % tanda kurung) ── */
 function tokenisasiAngka(ekspresi = '') {
   const s = String(ekspresi || '')
     .replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-')
-    .replace(/(\d)\.(\d{3})(?!\d)/g, '$1$2') // 15.000 -> 15000 (format ID)
+    /* Multi-titik ribuan (1.500.000) & titik tunggal ribuan bulat (15.000, 2.500) -> integer;
+       desimal seperti 0.125, 3.141, 2.718 tetap desimal! */
+    .replace(/(?<![0-9.])([1-9]\d{0,2}(?:\.\d{3}){2,})(?!\d)/g, m => m.replace(/\./g, ''))
+    .replace(/(?<![0-9.])([1-9]\d{0,2}\.\d00)(?![0-9.])/g, m => m.replace(/\./g, ''))
     .replace(/(\d),(\d+)/g, '$1.$2')         // 2,5 -> 2.5
     .replace(/\s+/g, '');
   const tokens = [];
@@ -42,8 +58,8 @@ export function hitungMatematikaAman(ekspresi = '') {
   // Pola cepat: "15% dari 240000" / "15% of 240"
   const mPersen = bersih.match(/^(-?[\d.,]+)\s*%\s*(?:dari|of)\s*(-?[\d.,]+)$/i);
   if (mPersen) {
-    const p = Number(mPersen[1].replace(/\./g, '').replace(',', '.'));
-    const b = Number(mPersen[2].replace(/\./g, '').replace(',', '.'));
+    const p = parseAngkaLokal(mPersen[1]);
+    const b = parseAngkaLokal(mPersen[2]);
     if (Number.isFinite(p) && Number.isFinite(b)) {
       const hasil = Math.round(((p / 100) * b) * 1e6) / 1e6;
       return { ok: true, ekspresi: bersih, hasil };
@@ -166,9 +182,11 @@ export function hitungTanggalDeterministik({ dari = '', ke = '', tambahHari = nu
 
 export function validasiJsonAtauRegex({ mode = 'json', teks = '', pola = '' } = {}) {
   if (mode === 'regex') {
+    const p = String(pola || '');
+    if (p.length > 200) return { ok: true, mode: 'regex', valid: false, galat: 'Pola regex terlalu panjang (maks 200 karakter).' };
     try {
-      const re = new RegExp(String(pola || ''), 'i');
-      const cocok = re.test(String(teks || ''));
+      const re = new RegExp(p, 'i');
+      const cocok = re.test(String(teks || '').slice(0, 4000));
       return { ok: true, mode: 'regex', valid: true, cocok };
     } catch (e) {
       return { ok: true, mode: 'regex', valid: false, galat: e?.message || 'Regex tidak valid' };

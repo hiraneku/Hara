@@ -9,8 +9,8 @@
 
 import {
   normalisasiTeksCari, deteksiBahasaDanDialek, susunInstruksiCerminBahasa,
-} from './bahasa-cermin.js?v=20261215154837';
-import { deteksiKonteksEkspresi, pilihEkspresiMengalir } from './maou-jiwa.js?v=20261215154837';
+} from './bahasa-cermin.js?v=20261215160235';
+import { deteksiKonteksEkspresi, pilihEkspresiMengalir } from './maou-jiwa.js?v=20261215160235';
 
 const KUNCI_ANTI_REP = 'hara.v3.asisten.antiRep';
 export const MAKS_RIWAYAT_ANTI_REP = 4;
@@ -490,11 +490,11 @@ export function normalisasiBalasanMode(teks = '', {
 
   /* Character mode (dan Fun bila sudah punya ekspresi) pada karakter yang mengaktifkan expressionLine */
   if (pakaiEkspresi && dialog && !adaTool) {
-    /* Bersihkan aksi *...* pendek yang menyelip di dalam dialog bila sudah pakai format baris atas */
+    /* Deteksi konteks ekspresi presisi — jangan salah memicu gestur batas untuk jawaban teknis ("tidak bisa menemukan file") */
     const konteksAlir = deteksiKonteksEkspresi(pesanUser, {
-      adaBatas: /tidak bisa|batasku|menghormatinya|can't|boundary/i.test(dialog),
+      adaBatas: /batasku tetap sama|melewati batas|menghormati batasku|don't cross.*boundar|respect my boundar|tidak bisa.*pacar/i.test(dialog),
       adaTanyaRagu: /tidak begitu tau|agak lupa|kurang yakin|ahmm\.\./i.test(dialog),
-      modeTeknis: mode === 'professional',
+      modeTeknis: false,
     });
     const riwAlir = ambilRiwayatEkspresi(karakter.id, pembicara).ekspresi;
     if (parsed.ekspresi) {
@@ -658,7 +658,7 @@ export function susunBlokRuntimeDinamis(karakter, {
   } else if (mode === 'fun') {
     baris.push('Mode FUN aktif: tetap tenang, witty, dan playful secara ringan tanpa menyakiti atau menjadi romantis kepada pengguna biasa.');
   } else if (p.pakaiBarisEkspresi) {
-    baris.push('Mode CHARACTER aktif: awali balasan dengan TEPAT SATU baris ekspresi miring 6–14 kata (`*...*`), lalu baris berikutnya dialog murni tanpa narasi aksi lagi. Hindari sintaks Discord `-#`.');
+    baris.push('Mode CHARACTER aktif: awali balasan dengan TEPAT SATU baris ekspresi miring 7–15 kata (`*...*`), lalu baris berikutnya dialog murni tanpa narasi aksi lagi. Hindari sintaks Discord `-#`.');
   }
 
   /* Gaya khusus Owner (hanya disuntikkan bila pembicara benar-benar 'owner' terverifikasi!) */

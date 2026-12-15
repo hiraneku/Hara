@@ -6,7 +6,7 @@
    OfflineAudioContext dengan node yang sama dengan pemutar (mesin.js).
    Semua hasil 44.100 Hz stereo. */
 
-import { SoundTouch, SimpleFilter } from '../vendor/soundtouch/soundtouch.js?v=20261215154837';
+import { SoundTouch, SimpleFilter } from '../vendor/soundtouch/soundtouch.js?v=20261215160235';
 
 export const SAMPEL_HZ = 44100;
 const BLOK = 4096;

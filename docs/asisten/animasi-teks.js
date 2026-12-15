@@ -85,16 +85,18 @@ export function dalamBlokKode(teks = '') {
   return Boolean(m && m.length % 2 === 1);
 }
 
-/* Hitung jeda adaptif (ms) untuk 1 karakter yang baru tampil. */
-export function hitungJedaKarakter(ch = '', prevCh = '', mode = 'halus', sisaBuffer = 0, sedangKode = false) {
+/* Hitung jeda adaptif (ms) untuk 1 karakter yang baru tampil — selaras ritme napas Maou (S1). */
+export function hitungJedaKarakter(ch = '', prevCh = '', mode = 'halus', sisaBuffer = 0, sedangKode = false, prefixTeks = '') {
   const p = PRESET_ANIMASI_TEKS[normalisasiModeAnimasi(mode)];
   if (p.id === 'instan') return 0;
 
   let ms = p.baseMs;
   if (sedangKode) {
     ms = Math.max(4, Math.round(p.baseMs * 0.35));
+  } else if (ch === '.' && /\.\.\.\.$/.test(prefixTeks)) {
+    ms += Math.round(p.jedaElipsisMs * 1.35);
   } else if (ch === '…' || (ch === '.' && prevCh === '.')) {
-    ms += p.jedaElipsisMs;
+    ms += /\b(?:ahmm|uhm|hmm|ahh)\.\.$/i.test(prefixTeks) ? Math.round(p.jedaElipsisMs * 0.85) : p.jedaElipsisMs;
   } else if (ch === '.' || ch === '!' || ch === '?' || ch === '。' || ch === '！' || ch === '？') {
     ms += p.jedaAkhirKalimatMs;
   } else if (ch === ',' || ch === '、') {
@@ -445,7 +447,7 @@ export function buatPengontrolReveal({
       }
       if (typeof onTickScroll === 'function') onTickScroll();
 
-      const jeda = hitungJedaKarakter(chAkhir, chSebelumnya, modeAktif, grafem.length - indeks, diKode);
+      const jeda = hitungJedaKarakter(chAkhir, chSebelumnya, modeAktif, grafem.length - indeks, diKode, teksBaru.slice(-14));
       waktuBerikut = now + jeda;
       if (indeks < grafem.length) {
         jadwalkanTick();

@@ -6,15 +6,17 @@
    - Membedakan cerita/pernyataan biasa vs perintah eksekusi aksi aplikasi
    - Menyusun direktif Layer 2 hemat token yang menjaga Maou tetap tenang, tepat sasaran, & anti-yes-man */
 
-import { normalisasiTeksCari } from './bahasa-cermin.js?v=20261215154837';
+import { normalisasiTeksCari } from './bahasa-cermin.js?v=20261215160235';
 
-const RE_NEGASI_AKSI = /\b(?:jangan|gak\s+usah|nggak\s+usah|tidak\s+usah|tak\s+usah|batal|stop\s+jangan|don'?t|do\s+not|stop\s+(?:trying|doing)|やめ|しないで|いらない)\b/i;
-const RE_HIPOTETIS = /\b(?:kalau\s+aku|jika\s+aku|seandainya|andai|misalnya|misal\s+aku|apa\s+yang\s+terjadi\s+kalau|menurutmu\s+bagus\s+tidak|worth\s+it|what\s+if|if\s+i|suppose|もし|たらどう)\b/i;
-const RE_KOREKSI = /\b(?:maksudku|maksud\s+saya|bukan\s+(?:itu|yang\s+itu|begitu)|salah\s+paham|koreksi|bukan\s+[^,.]{1,24}\s+tapi|i\s+meant|not\s+that|actually\s+i\s+want|そうじゃなく|じゃなくて)\b/i;
-const RE_RUJUK_SESI_LAMA = /\b(?:obrolan\s+(?:sebelumnya|kemarin|tadi)|sesi\s+(?:sebelumnya|lama|kemarin|tadi)|percakapan\s+(?:sebelumnya|kemarin|tadi)|lanjut(?:kan)?\s+(?:topik|obrolan|cerita)\s+(?:tadi|kemarin|sebelumnya)|yang\s+tadi\s+kita\s+bahas|remember\s+(?:last|our\s+previous)\s+(?:chat|session|conversation)|earlier\s+conversation|前回の会話|さっきの話|昨日の話)\b/i;
+const RE_NEGASI_AKSI = /(?:\b(?:jangan|gak\s+usah|nggak\s+usah|tidak\s+usah|tak\s+usah|tidak\s+perlu|batal|stop\s+jangan|don'?t|do\s+not|stop\s+(?:trying|doing))\b|やめ|しないで|いらない)/i;
+const RE_HIPOTETIS = /(?:\b(?:kalau\s+aku|jika\s+aku|seandainya|andai|misalnya|misal\s+aku|apa\s+yang\s+terjadi\s+kalau|menurutmu\s+bagus\s+tidak|worth\s+it|what\s+if|if\s+i|suppose)\b|もし|たらどう)/i;
+const RE_KOREKSI = /(?:\b(?:maksudku|maksud\s+saya|bukan\s+(?:itu|yang\s+itu|begitu)|salah\s+paham|koreksi|bukan\s+[^,.]{1,24}\s+tapi|i\s+meant|not\s+that|actually\s+i\s+want)\b|そうじゃなく|じゃなくて)/i;
+const RE_RUJUK_SESI_LAMA = /(?:\b(?:obrolan\s+(?:sebelumnya|kemarin|tadi)|sesi\s+(?:sebelumnya|lama|kemarin|tadi)|percakapan\s+(?:sebelumnya|kemarin|tadi)|lanjut(?:kan)?\s+(?:topik|obrolan|cerita)\s+(?:tadi|kemarin|sebelumnya)|yang\s+tadi\s+kita\s+bahas|remember\s+(?:last|our\s+previous)\s+(?:chat|session|conversation)|earlier\s+conversation)\b|前回の会話|さっきの話|昨日の話)/i;
 const RE_SAPAAN_RINGAN = /^(?:hai|halo|hei|hey|hi|hello|pagi|siang|sore|malam|yo|tes|test|ping|ok|oke|okay|sip|siap|makasih|terima\s+kasih|thanks|thank\s+you|sama[\s-]sama|iya|ya|yup|nope|nggak|engga|oh|ohh|hm+|hmm+|wkwk+|haha+|おはよう|こんにちは|こんばんは|ありがとう|了解|うん)[.!?~…\s]*$/i;
-const RE_AKSI_EKSPLISIT = /\b(?:buka|bukakan|tampilkan|lihat|cek|ringkas|rangkum|buat|buatkan|tambah|tambahkan|catat|simpan|hapus|buang|arsipkan|centang|selesaikan|jadwalkan|pasang|atur|ubah|ganti|pindah|putar|putarkan|jeda|pause|stop|hentikan|lanjut|next|prev|kembali|cari|carikan|hitung|konversi|kalibrasi|open|show|create|add|save|delete|schedule|play|pause|calculate|check|summarize|開いて|作って|追加|記録|削除|再生|停止|計算|要約)\b/i;
-const RE_OBJEK_FITUR = /\b(?:catatan|note|notes|tugas|todo|task|agenda|jadwal|acara|kalender|pengingat|reminder|dompet|pengeluaran|pemasukan|saldo|anggaran|budget|langganan|ritme|mood|kebiasaan|habit|refleksi|napas|zine|komik|panel|balon|musik|lagu|playlist|eq|tempo|pitch|foto|filter|preset|pixel|piksel|kanvas|palet|renamer|berkas|file|tema|mode\s+gelap|mode\s+terang|fokus|pomodoro|ambience|hujan|kafe)\b/i;
+const RE_AKSI_EKSPLISIT = /(?:\b(?:buka|bukakan|tampilkan|lihat|cek|ringkas|rangkum|buat|buatkan|tambah|tambahkan|catat|simpan|hapus|buang|arsipkan|centang|selesaikan|jadwalkan|pasang|atur|ubah|ganti|pindah|putar|putarkan|jeda|pause|stop|hentikan|lanjut|next|prev|kembali|cari|carikan|hitung|konversi|kalibrasi|open|show|create|add|save|delete|schedule|play|pause|calculate|check|summarize)\b|開いて|作って|追加|記録|削除|再生|停止|計算|要約)/i;
+const RE_OBJEK_FITUR = /(?:\b(?:catatan|note|notes|tugas|todo|task|agenda|jadwal|acara|kalender|pengingat|reminder|dompet|pengeluaran|pemasukan|saldo|anggaran|budget|langganan|ritme|mood|kebiasaan|habit|refleksi|napas|zine|komik|panel|balon|musik|lagu|playlist|eq|tempo|pitch|foto|filter|preset|pixel|piksel|kanvas|palet|renamer|berkas|file|tema|mode\s+gelap|mode\s+terang|fokus|pomodoro|ambience|hujan|kafe)\b|メモ|ノート|予定|カレンダー|タスク|音楽|日記|家計)/i;
+const RE_HOWTO_ATAU_LAMPAU = /(?:\b(?:gimana\s+cara|bagaimana\s+cara|cara\s+(?:mem)?buat|cara\s+hapus|tips\s+(?:mem)?buat|how\s+to|tadi\s+aku\s+(?:sudah|udah)|aku\s+(?:sudah|udah|baru\s+saja)\s+(?:hapus|buat|buka|simpan|catat|ganti)|kemarin\s+aku\s+(?:hapus|buat|buka))\b|作り方|やり方|さっき.*(?:した|消した))/i;
+const RE_CURHAT_PANJANG = /\b(?:capek|lelah|sedih|berat|stres|bingung|curhat|hampa|overthinking|kesepian|pusing\s+banget|kangen)\b/i;
 const RE_MENDALAM = /\b(?:arsitektur|strategi|trade[\s-]?off|risiko|akar\s+masalah|root\s+cause|first\s+principle|skalabilitas|migrasi|refactor|keputusan\s+besar|pro\s+dan\s+kontra|bandingkan|perbandingan|analisis|debug|race\s+condition|algoritma|kompleksitas|optimasi|keamanan|security|audit|desain\s+sistem|struktur\s+data|ekonomi|filsafat|bunga\s+majemuk|statistik|regresi|bukti|turunkan\s+rumus|mengapa\s+bisa|compare|architecture|strategy|analyze|prove|optimize)\b/i;
 const RE_TANYA_SINGKAT = /^(?:apa\s+(?:itu|arti)|siapa|kapan|di\s*mana|berapa|jam\s+berapa|hari\s+apa|tanggal\s+berapa|what\s+is|who\s+is|when\s+is|how\s+much)\b/i;
 
@@ -39,12 +41,14 @@ export function analisisMaksudPresisi(pesan = '', {
 
   const punyaKataAksi = RE_AKSI_EKSPLISIT.test(s);
   const punyaObjekFitur = RE_OBJEK_FITUR.test(s);
+  const adalahHowToAtauLampau = RE_HOWTO_ATAU_LAMPAU.test(s);
   const adalahAksiNyata = punyaKataAksi && (punyaObjekFitur || /\b(?:kopi|makan|gaji|bensin|listrik)\s+[+-]?\d/i.test(s) || /\b(?:cerah|tenang|fokus|biasa|lelah)\s+[1-5]\b/i.test(s))
-    && !adaNegasiAksi && !adaHipotetis;
+    && !adaNegasiAksi && !adaHipotetis && !adalahHowToAtauLampau;
 
   const adaMultilineAtauKode = mentah.includes('\n') || mentah.includes('```') || /[{}();=>]{3,}/.test(mentah);
-  const multiLangkah = /\b(?:lalu|kemudian|setelah\s+itu|habis\s+itu|dan\s+juga|dan\s+tambahkan|and\s+then|then|after\s+that|それから|その後)\b/i.test(s);
-  const adalahMendalam = RE_MENDALAM.test(s) || kata.length >= 28 || (adaMultilineAtauKode && kata.length >= 10);
+  const multiLangkah = /(?:\b(?:lalu|kemudian|setelah\s+itu|habis\s+itu|dan\s+juga|dan\s+tambahkan|and\s+then|then|after\s+that)\b|それから|その後)/i.test(s);
+  const curhatSantaiPanjang = RE_CURHAT_PANJANG.test(s) && !RE_MENDALAM.test(s) && !adaMultilineAtauKode;
+  const adalahMendalam = RE_MENDALAM.test(s) || (kata.length >= 28 && !curhatSantaiPanjang) || (adaMultilineAtauKode && kata.length >= 10);
   const adalahPertanyaanSingkat = !adalahMendalam && !adalahAksiNyata && (sapaanRingan || (kata.length <= 7 && (RE_TANYA_SINGKAT.test(s) || adaTanya)) || kata.length <= 4);
 
   let tier = 'sedang';
@@ -57,7 +61,7 @@ export function analisisMaksudPresisi(pesan = '', {
   const ambiguKritis = kata.length <= 2 && !sapaanRingan && !screenContext?.selection && /^(?:itu|ini|dia|benerin|rapihin|hapus|ganti|ubah|bantu|tolong|cek|fix|it|this)$/i.test(mentah.replace(/[?!.]+$/g, ''));
 
   // Deteksi kebutuhan tool eksternal: jangan membanjiri LLM dengan tool jika bukan perintah/pertanyaan data
-  const butuhTool = adalahAksiNyata || /\b(?:catatan|tugas|agenda|jadwal|kalender|dompet|saldo|pengeluaran|langganan|ritme|mood|habit|zine|komik|musik|lagu|playlist|hitung|selisih\s+hari|tanggal\s+berapa|web|berita|cuaca|harga)\b/i.test(s)
+  const butuhTool = adalahAksiNyata || (!adalahHowToAtauLampau && /\b(?:catatan|tugas|agenda|jadwal|kalender|dompet|saldo|pengeluaran|langganan|ritme|mood|habit|zine|komik|musik|lagu|playlist|hitung|selisih\s+hari|tanggal\s+berapa|web|berita|cuaca|harga)\b/i.test(s))
     || Boolean(screenContext?.selection);
 
   // Kalibrasi parameter inferensi adaptif (#1 & U1): multi-langkah mencakup semua klaster relevan (maks 12)

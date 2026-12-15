@@ -4,28 +4,30 @@
    - Fallback RAG lokal (mencari di Catatan, Agenda, Tugas, & Musik tanpa membocorkan catatan terkunci).
    - Gaya karakter personal + sapaan Living Context. */
 
-import { t as tr } from '../core/i18n.js?v=20261215154837';
-import { ambilPrefAsisten } from './simpan.js?v=20261215154837';
+import { t as tr } from '../core/i18n.js?v=20261215160235';
+import { ambilPrefAsisten } from './simpan.js?v=20261215160235';
 import {
   karakterAktif, daftarKarakter, pilihKarakter,
-} from './karakter.js?v=20261215154837';
+} from './karakter.js?v=20261215160235';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261215154837';
+} from './latihan.js?v=20261215160235';
 import {
   deteksiPerintahIngat, tambahFaktaUser, daftarProfilUser, cariEpisodikRelevan,
-} from './memori.js?v=20261215154837';
+} from './memori.js?v=20261215160235';
 import {
   pembicaraAktifSekarang, saringPanggilanUser, deteksiKlaimOwnerAtauRomansa,
-} from './owner-bond.js?v=20261215154837';
+} from './owner-bond.js?v=20261215160235';
 import {
   deteksiModeRespons, tentukanEmosiKarakter, deteksiTanyaIdentitasAi, normalisasiBalasanMode,
-} from './persona-runtime.js?v=20261215154837';
+} from './persona-runtime.js?v=20261215160235';
 import {
   normalisasiTeksCari, deteksiBahasaDanDialek,
-} from './bahasa-cermin.js?v=20261215154837';
-import { cariVaultLokal, kumpulkanLivingContext, isoDariDate, skorCocokTeks } from './rag-lokal.js?v=20261215154837';
-import { jalankanTool, hitungEkspresiAman } from './tools.js?v=20261215154837';
+} from './bahasa-cermin.js?v=20261215160235';
+import { resetJiwaSesi, tentukanAuraMood } from './maou-jiwa.js?v=20261215160235';
+import { hitungMatematikaAman } from './kalkulator-lokal.js?v=20261215160235';
+import { cariVaultLokal, kumpulkanLivingContext, isoDariDate, skorCocokTeks } from './rag-lokal.js?v=20261215160235';
+import { jalankanTool, hitungEkspresiAman } from './tools.js?v=20261215160235';
 
 const NAMA_HARI_MAP = Object.freeze({
   minggu: 0, ahad: 0, sunday: 0, sun: 0, 日曜: 0,
@@ -233,11 +235,14 @@ export function hiasBalasanKarakter(teks, pref = ambilPrefAsisten(), { sapa = fa
   const panggilan = panggilanAmanKarakter(k, pref, null, pembicara);
   const p = panggilan ? ` ${panggilan}` : '';
 
-  /* Terapkan filter larangan ringan (bila pengguna menulis frasa terlarang eksplisit dalam tanda kutip) */
+  /* Terapkan filter larangan ringan (bila pengguna menulis frasa terlarang eksplisit dalam tanda kutip)
+     dengan batas kata aman untuk kata Latin agar larangan "ai" tidak memotong kata "baik" -> "bk"! */
   for (const l of (k?.gayaBicara?.larangan || [])) {
     const mKut = l.match(/["']([^"']{2,40})["']/);
     if (mKut) {
-      const re = new RegExp(mKut[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+      const escF = mKut[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const latinSaja = /^[a-z0-9\s]+$/i.test(mKut[1]);
+      const re = new RegExp(latinSaja ? `\\b${escF}\\b` : escF, 'gi');
       isi = isi.replace(re, '').replace(/\s{2,}/g, ' ').trim();
     }
   }
@@ -247,9 +252,7 @@ export function hiasBalasanKarakter(teks, pref = ambilPrefAsisten(), { sapa = fa
   if (!sapa) return isi;
 
   if (dim.santai >= 75) {
-    const quirk = k?.gayaBicara?.kataKhas?.[0];
-    const awal = quirk ? `${tr('Siap{p}!', { p })}` : tr('Siap{p}!', { p });
-    return `${awal} ${isi}`;
+    return `${tr('Siap{p}!', { p })} ${isi}`;
   }
   if (dim.santai <= 35) {
     return `${tr('Baik{p}.', { p })} ${isi}`;
@@ -288,8 +291,8 @@ export function analisisIntent(masukan, dasar = new Date()) {
   const rendah = asli.toLowerCase();
   if (!asli) return { jenis: 'kosong' };
 
-  /* Guard anti-salah-eksekusi (U3): jangan jalankan aksi instan saat ada negasi/pertanyaan hipotetis */
-  if (/\b(?:jangan|gak\s+usah|nggak\s+usah|tidak\s+usah|don'?t|do\s+not|kalau\s+aku|jika\s+aku|seandainya|what\s+if|if\s+i)\b/i.test(rendah)) {
+  /* Guard anti-salah-eksekusi (U3): jangan jalankan aksi instan saat ada negasi, hipotetis, how-to, atau kalimat lampau */
+  if (/(?:\b(?:jangan|gak\s+usah|nggak\s+usah|tidak\s+usah|tak\s+usah|tidak\s+perlu|batal|don'?t|do\s+not|kalau\s+aku|jika\s+aku|seandainya|what\s+if|if\s+i|gimana\s+cara|bagaimana\s+cara|how\s+to|tadi\s+aku\s+(?:sudah|udah)|aku\s+(?:sudah|udah|baru\s+saja)\s+(?:hapus|buat|buka|simpan|catat|ganti))\b|やめ|しないで|もし|作り方|やり方)/i.test(rendah)) {
     return { jenis: 'obrolan' };
   }
 
@@ -309,11 +312,13 @@ export function analisisIntent(masukan, dasar = new Date()) {
     return { jenis: 'tool', tool: 'analisis_tanggal', args: { ke: mKe[1] } };
   }
 
-  /* 1. KALKULATOR — persen ("berapa 15% dari 200000") atau ekspresi matematika murni */
-  const mPersen = rendah.match(/(?:berapa|hitung|what\s+is)?\s*(\d+(?:[.,]\d+)?)\s*%\s*(?:dari|of)\s*(\d+(?:[.,]\d+)?)/i);
+  /* 1. KALKULATOR — persen ("berapa 15% dari 200.000") atau ekspresi matematika murni */
+  const mPersen = rendah.match(/(?:berapa|hitung|what\s+is)?\s*(-?[\d.,]+)\s*%\s*(?:dari|of)\s*(-?[\d.,]+)/i);
   if (mPersen) {
-    const ekspresi = `(${mPersen[1].replace(',', '.')}/100)*${mPersen[2].replace(',', '.')}`;
-    return { jenis: 'tool', tool: 'kalkulator', args: { ekspresi } };
+    const resP = hitungMatematikaAman(`${mPersen[1]}% dari ${mPersen[2]}`);
+    if (resP.ok) {
+      return { jenis: 'tool', tool: 'kalkulator', args: { ekspresi: `${mPersen[1]}% dari ${mPersen[2]}` } };
+    }
   }
   const mHitung = asli.match(/^(?:hitung|kalkulator|berapa|calc|calculate)\s+([0-9+\-*/().,×÷^%\s]+)[?]?$/i);
   if (mHitung && /\d/.test(mHitung[1]) && /[+\-*/×÷^%]/.test(mHitung[1])) {
@@ -572,6 +577,8 @@ export async function prosesPesanInstan(masukan, {
   pembicara: pembicaraOpsi = null,
   modeVoice = false,
   modeOverride = '',
+  riwayatPesan = null,
+  sesiBaru = null,
 } = {}) {
   const pref = prefOpsi || ambilPrefAsisten();
   const karakter = karOpsi || karakterAktif();
@@ -580,7 +587,11 @@ export async function prosesPesanInstan(masukan, {
     : 'ordinary';
   const modeAktif = deteksiModeRespons({ pesan: masukan, modeVoice, modeOverride });
   const emosiAktif = tentukanEmosiKarakter({ pesan: masukan, pembicara, mode: modeAktif });
+  const auraAktif = tentukanAuraMood(emosiAktif?.id || 'nyaman', sekarang);
   const bahasaDominan = deteksiBahasaDanDialek(masukan).bahasaDominan;
+  const isSesiBaru = sesiBaru !== null
+    ? Boolean(sesiBaru)
+    : (Array.isArray(riwayatPesan) && riwayatPesan.length === 0);
   const bungkus = (teks, { adaTool = false } = {}) => {
     if (!karakter?.personaV3) return teks;
     return normalisasiBalasanMode(teks, {
@@ -709,10 +720,12 @@ export async function prosesPesanInstan(masukan, {
       };
     }
     const baru = pilihKarakter(cocok.id);
+    resetJiwaSesi();
     const s = buatSapaanKonteks(lc, pref, baru);
     return {
       teks: `${tr('Karakter diganti ke **{nama}**.', { nama: baru.nama })}\n\n${s.judul}`,
       sumber: 'konteks',
+      aura: auraAktif,
       aksi: [{ jenis: 'buka-layar', target: 'asisten-studio', label: tr('Edit di Studio') }],
       segarLayar: true,
     };
@@ -824,7 +837,9 @@ export async function prosesPesanInstan(masukan, {
   const loreTerpicu = picuLorebook(karakter.id, intent.kueri, { batas: 3, kompartemen: pembicara })
     .filter(l => !(l.kanon && l.kategori === 'aturan'));
   const kurCocok = cariMateriKurikulum(karakter.id, intent.kueri, 2);
-  const epiCocok = cariEpisodikRelevan(intent.kueri, karakter.id, 2, { kompartemen: pembicara }).filter(e => e.skor > 18);
+  const epiCocok = isSesiBaru
+    ? []
+    : cariEpisodikRelevan(intent.kueri, karakter.id, 2, { kompartemen: pembicara }).filter(e => e.skor > 18);
   const pbAktif = cocokkanPlaybookAktif(karakter.id, intent.kueri);
   const rag = cariVaultLokal(intent.kueri, { batasCatatan: 3, batasAgenda: 3, batasTugas: 3, batasLagu: 3 });
 
@@ -884,7 +899,7 @@ export async function prosesPesanInstan(masukan, {
       if (rag.tugas.length) {
         baris.push(`\n**${tr('Tugas')}:**`);
         for (const t of rag.tugas) {
-          baris.push(`• ${t.selesai ? '[x]' : '[ ]'} ${t.teks} _(${t.noteJudul})_`);
+          baris.push(`• ${t.selesai ? '[x]' : '[ ]'} ${t.teks} *(${t.noteJudul})*`);
         }
       }
       if (rag.lagu.length) {

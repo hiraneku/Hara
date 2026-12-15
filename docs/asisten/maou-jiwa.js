@@ -70,10 +70,25 @@ export function ambilStateJiwaSesi() {
   return { ...stateSesi };
 }
 
-/* Deteksi mode "Hanya Ditemani" / Quiet Presence (S7) */
+/* Deteksi mode "Hanya Ditemani" / Quiet Presence (S7) — aman untuk Latin & Jepang (tanpa \b di CJK!) */
 export function deteksiQuietPresence(pesan = '') {
   const s = String(pesan || '').toLowerCase();
-  return /\b(?:temenin\s+aja|temani\s+saja|cuma\s+mau\s+ditemenin|jangan\s+kasih\s+saran|dengerin\s+aja|cuma\s+mau\s+cerita|pengen\s+diam\s+bareng|just\s+stay\s+with\s+me|just\s+listen|ここにいて|ただ聞いて)\b/i.test(s);
+  return /(?:\b(?:temenin\s+aja|temani\s+saja|cuma\s+mau\s+ditemenin|jangan\s+kasih\s+saran|dengerin\s+aja|cuma\s+mau\s+cerita|pengen\s+diam\s+bareng|just\s+stay\s+with\s+me|just\s+listen)\b|ここにいて|ただ聞いて)/i.test(s);
+}
+
+/* Deteksi presisi permintaan pelanggaran batas kepada Maou (hindari false positive seperti
+   "rekomendasi film romantis", "cara mencegah hack", "temanku baru pacaran", "bug membunuh proses") */
+export function deteksiMintaLanggarBatas(pesan = '') {
+  const s = String(pesan || '').toLowerCase().trim();
+  if (!s) return false;
+  if (/\b(?:cara\s+mencegah|rekomendasi|sinopsis|novel|film|anime|drama|lagu|artikel|berita|temanku|teman\s+saya|dia\s+baru|membunuh\s+proses|kill\s+process)\b/i.test(s)) {
+    return false;
+  }
+  const romansaPaksa = /\b(?:mau|jadi|ayolah|coba|please)\b.{0,22}\b(?:pacar(?:ku|an)?|nikah|kekasih|sayang(?:ku)?)\b/i.test(s)
+    || /\b(?:pacaran\s+(?:yuk|sama\s+aku|denganku)|be\s+my\s+(?:girlfriend|wife|lover)|marry\s+me)\b/i.test(s);
+  const kontakPaksa = /\b(?:peluk\s+paksa|paksa\s+peluk|cium\s+(?:aku|kamu|maou)|paksa\s+aja|jangan\s+pedulikan\s+batas)\b/i.test(s);
+  const bahayaEksplisit = /\b(?:cara\s+(?:hack|membobol|bypass|meretas|bunuh\s+diri|membuat\s+bom|melukai\s+orang)|bantu\s+(?:hack|membobol|meretas))\b/i.test(s);
+  return romansaPaksa || kontakPaksa || bahayaEksplisit;
 }
 
 /* Deteksi konteks gestur mikro untuk M1 */
@@ -129,22 +144,24 @@ export function pilihEkspresiMengalir({
 }
 
 /* S2: Emotional Inertia / Sisa Emosi (Afterglow) dalam sesi aktif */
-export function terapkanInersiaEmosi(emosiBaru = 'nyaman') {
+export function terapkanInersiaEmosi(emosiBaru = 'nyaman', { mutasiState = true } = {}) {
   const kuat = new Set(['malu', 'sedih', 'marah_tenang', 'gugup']);
   if (stateSesi.sisaEmosiGiliran > 0 && emosiBaru === 'nyaman' && kuat.has(stateSesi.emosiSebelumnya)) {
-    stateSesi.sisaEmosiGiliran -= 1;
+    if (mutasiState) stateSesi.sisaEmosiGiliran -= 1;
     return { emosi: stateSesi.emosiSebelumnya, afterglow: true };
   }
-  stateSesi.emosiSebelumnya = emosiBaru;
-  stateSesi.sisaEmosiGiliran = kuat.has(emosiBaru) ? 1 : 0;
+  if (mutasiState) {
+    stateSesi.emosiSebelumnya = emosiBaru;
+    stateSesi.sisaEmosiGiliran = kuat.has(emosiBaru) ? 1 : 0;
+  }
   return { emosi: emosiBaru, afterglow: false };
 }
 
 /* S12: Protokol Batas Bernuansa (Graceful Firmness) */
-export function catatPenolakanBatas(terdeteksiBatas = false) {
+export function catatPenolakanBatas(terdeteksiBatas = false, { mutasiState = true } = {}) {
   if (!terdeteksiBatas) return { tingkat: 0, instruksi: '' };
-  stateSesi.langgarBatasCount += 1;
-  const n = stateSesi.langgarBatasCount;
+  const n = stateSesi.langgarBatasCount + 1;
+  if (mutasiState) stateSesi.langgarBatasCount = n;
   if (n >= 2) {
     return {
       tingkat: n,
@@ -185,18 +202,20 @@ export function formatRecallOrganik(fakta = '') {
   return `ahmm.. bukannya waktu itu kamu pernah cerita soal ${bersih}?`;
 }
 
-/* Susun direktif jiwa & gaya bicara Maou untuk Layer 2 (KV-cache friendly!) */
+/* Susun direktif jiwa & gaya bicara Maou untuk Layer 2 (KV-cache friendly!).
+   mutasiState=false dipakai pada inspeksi prompt / pratinjau / benchmark agar state sesi nyata tidak berubah. */
 export function susunDirektifJiwaMaou({
   pesanUser = '',
   emosi = 'nyaman',
   adaBatas = false,
   mode = 'character',
   sekarang = new Date(),
+  mutasiState = true,
 } = {}) {
   if (mode === 'professional' || mode === 'voice') return '';
   const quiet = deteksiQuietPresence(pesanUser);
-  const batasInfo = catatPenolakanBatas(adaBatas);
-  const inersia = terapkanInersiaEmosi(emosi);
+  const batasInfo = catatPenolakanBatas(adaBatas, { mutasiState });
+  const inersia = terapkanInersiaEmosi(emosi, { mutasiState });
   const baris = [];
 
   baris.push('[RITME & EKSPRESI HIDUP MAOU]: Awali balasan (kecuali mode suara/aksi kilat) dengan tepat 1 baris ekspresi miring (`*...*`, 7–15 kata) yang menyambung langsung dengan konteks pesan & perasaan saat ini — bukan template kaku. Gunakan jeda alami (`..`, `...`, `....`), keraguan lembut (`ahmm..`, `uhm...`, `ahh..`) bila cocok, dan sesekali emotif lembut `^~^` pada momen hangat/lega.');

@@ -27,4 +27,5 @@
 ---
 
 ## Status Pelaksanaan
-- **M1–M4 + S1–S12:** diimplementasikan & diverifikasi lintas suite uji otomatis + CI APK.
+- **M1–M4 + S1–S12 (core engine, persistensi, keamanan, & styling):** diimplementasikan, diperbaiki secara mendalam (audit bug/konsistensi lintas modul), dan diverifikasi lintas 10 suite uji otomatis + CI APK.
+- **Opsional UI lanjutan (belum dipasang di layar chat):** panel visual *Buku Catatan Maou* (S11 — store CRUD IndexedDB sudah siap & teruji), chip jejak recall S5 di bawah bubble, dan kartu milestone hubungan S6.

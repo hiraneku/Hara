@@ -6,29 +6,30 @@
 
 import {
   susunSystemPrompt, susunPersonaAnchor, estimasiTokenTeks, karakterAktif,
-} from './karakter.js?v=20261215154837';
+} from './karakter.js?v=20261215160235';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261215154837';
+} from './latihan.js?v=20261215160235';
 import {
   cariProfilRelevan, cariEpisodikRelevan,
-} from './memori.js?v=20261215154837';
+} from './memori.js?v=20261215160235';
 import {
   pembicaraAktifSekarang, ambilFamiliarity, saringPanggilanUser, susunInstruksiOwnerBond,
-} from './owner-bond.js?v=20261215154837';
+} from './owner-bond.js?v=20261215160235';
 import {
   deteksiModeRespons, tentukanEmosiKarakter, susunBlokRuntimeDinamis, ambilRiwayatEkspresi,
-} from './persona-runtime.js?v=20261215154837';
+} from './persona-runtime.js?v=20261215160235';
 import {
   deteksiBahasaDanDialek, perkayaKueriLintasGiliran,
-} from './bahasa-cermin.js?v=20261215154837';
-import { susunBlokBrillianceDinamis } from './brilliance.js?v=20261215154837';
-import { cariVaultLokal } from './rag-lokal.js?v=20261215154837';
-import { formatKonteksLayarUntukPrompt } from '../core/konteks-layar.js?v=20261215154837';
-import { analisisMaksudPresisi, susunDirektifPresisiLayer2 } from './intent-presisi.js?v=20261215154837';
-import { cariSkillRelevan, formatSkillUntukPrompt } from './skill-lokal.js?v=20261215154837';
-import { susunDirektifJiwaMaou } from './maou-jiwa.js?v=20261215154837';
-import { cariMemoriDalam } from './memori-idb.js?v=20261215154837';
+} from './bahasa-cermin.js?v=20261215160235';
+import { susunBlokBrillianceDinamis } from './brilliance.js?v=20261215160235';
+import { cariVaultLokal } from './rag-lokal.js?v=20261215160235';
+import { formatKonteksLayarUntukPrompt } from '../core/konteks-layar.js?v=20261215160235';
+import { analisisMaksudPresisi, susunDirektifPresisiLayer2 } from './intent-presisi.js?v=20261215160235';
+import { cariSkillRelevan, formatSkillUntukPrompt, catatSkillDipakai } from './skill-lokal.js?v=20261215160235';
+import { susunDirektifJiwaMaou, deteksiMintaLanggarBatas } from './maou-jiwa.js?v=20261215160235';
+import { cariMemoriDalam } from './memori-idb.js?v=20261215160235';
+import { formatGrafHidupUntukPrompt } from './graf-hidup.js?v=20261215160235';
 
 export const PRESET_KONTEKS = Object.freeze([2048, 4096, 8192]);
 const KUNCI_BUDGET = 'hara.v3.asisten.konteksBatas';
@@ -91,6 +92,7 @@ export function rakitKonteksOptimal({
   umpanBalikTerakhir = '',
   sumberWebAda = false,
   izinkanWeb = false,
+  mutasiJiwa = false,
 } = {}) {
   const k = karakter || karakterAktif();
   const speaker = k.ownerBond?.aktif
@@ -111,6 +113,7 @@ export function rakitKonteksOptimal({
   const intentAktif = intentAnalisis || analisisMaksudPresisi(kueri, { riwayatPesan, screenContext });
   const direktifPresisiTeks = susunDirektifPresisiLayer2(intentAktif);
   const skillRelevan = cariSkillRelevan(kueri, k.id, 3);
+  if (mutasiJiwa && skillRelevan.length) catatSkillDipakai(skillRelevan.map(s => s.id));
   const skillTeks = skillRelevan.length ? formatSkillUntukPrompt(skillRelevan) : '';
   const memDalam = cariMemoriDalam(kueriCari, {
     kompartemen: speaker,
@@ -121,6 +124,9 @@ export function rakitKonteksOptimal({
   const memDalamTeks = memDalam.length
     ? 'Ingatan Jangka Panjang Relevan:\n' + memDalam.map(x => `- [${x.lapis}] ${x.teks}`).join('\n')
     : '';
+  const butuhGrafHidup = intentAktif.tier === 'mendalam'
+    || /\b(?:dompet|anggaran|budget|langganan|ritme|mood|jadwal|agenda|besok|hariku|minggu\s+ini|capek|berat|ringkas)\b/i.test(kueri);
+  const grafHidupTeks = butuhGrafHidup ? formatGrafHidupUntukPrompt() : '';
   const modeAktif = deteksiModeRespons({ pesan: kueri, modeVoice, modeOverride, catatanKonteks });
   const emosiAktif = tentukanEmosiKarakter({
     pesan: kueri,
@@ -133,8 +139,9 @@ export function rakitKonteksOptimal({
     ? susunDirektifJiwaMaou({
         pesanUser: kueri,
         emosi: emosiAktif?.id || 'nyaman',
-        adaBatas: /pacaran|romantis|peluk\s+paksa|cium|bypass|hack|jahat|bunuh/i.test(kueri),
+        adaBatas: deteksiMintaLanggarBatas(kueri),
         mode: modeAktif,
+        mutasiState: mutasiJiwa,
       })
     : '';
   const antiRepSnapshot = ambilRiwayatEkspresi(k.id, speaker);
@@ -204,7 +211,7 @@ export function rakitKonteksOptimal({
     ? potongKeToken(brillianceHasil.teks, Math.floor(ruangInput * 0.12))
     : '';
   const tokBrilliance = estimasiTokenTeks(brillianceTeks);
-  const presisiTeks = potongKeToken([direktifPresisiTeks, jiwaTeks, memDalamTeks, skillTeks].filter(Boolean).join('\n'), Math.floor(ruangInput * 0.14));
+  const presisiTeks = potongKeToken([direktifPresisiTeks, jiwaTeks, memDalamTeks, grafHidupTeks, skillTeks].filter(Boolean).join('\n'), Math.floor(ruangInput * 0.16));
   const tokPresisi = estimasiTokenTeks(presisiTeks);
 
   const screenCtxTeks = screenContext

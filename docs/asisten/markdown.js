@@ -5,8 +5,8 @@
      kode inline (`...`), tebal (**...**), coret (~~...~~).
    - Gaya Roleplay Editorial: aksi/narasi (*...*) dibedakan halus dari dialog ("..." / “...”). */
 
-import { t as tr } from '../core/i18n.js?v=20261215154837';
-import { uraiBarisEkspresi } from './persona-runtime.js?v=20261215154837';
+import { t as tr } from '../core/i18n.js?v=20261215160235';
+import { uraiBarisEkspresi } from './persona-runtime.js?v=20261215160235';
 
 export function escHtml(s) {
   return String(s ?? '')
@@ -29,18 +29,20 @@ function formatInline(raw = '', { gayaRoleplay = true } = {}) {
   /* 2. Escape seluruh HTML mentah (anti-XSS total) */
   teks = escHtml(teks);
 
-  /* 3. Tebal beraksen Mint (M4: **...**), Sorotan lembut (==...==) & Coret (~~...~~) */
+  /* 3. Tebal-miring (***...***), Tebal beraksen Mint (M4: **...**), Sorotan lembut (==...==) & Coret (~~...~~) */
+  teks = teks.replace(/\*\*\*([^*\n]+?)\*\*\*/g, '<strong class="as-key-bold"><em class="as-em">$1</em></strong>');
   teks = teks.replace(/\*\*([^*\n]+?)\*\*/g, '<strong class="as-key-bold">$1</strong>');
   teks = teks.replace(/==([^=\n]+?)==/g, '<mark class="as-key-mark">$1</mark>');
   teks = teks.replace(/~~([^~\n]+?)~~/g, '<del class="as-del">$1</del>');
 
-  /* 4. Narasi / aksi (*...*) — bedakan halus sebagai em.as-narasi */
+  /* 4. Narasi / aksi (*...*) dan miring lembut (_..._, aman terhadap snake_case) */
   teks = teks.replace(/(^|[\s(\[—–\-])\*([^*\n]+?)\*(?=[\s.,!?;:)\]'”—–\-]|$)/g, (_, pre, isi) => {
     const cls = gayaRoleplay ? 'as-narasi' : 'as-em';
     return `${pre}<em class="${cls}">${isi}</em>`;
   });
+  teks = teks.replace(/(^|[\s(\[—–\-])_([^_\n]+?)_(?=[\s.,!?;:)\]'”—–\-]|$)/g, '$1<em class="as-em">$2</em>');
 
-  /* 5. Dialog dalam tanda kutip ("..." atau “...”) — hanya ketika gayaRoleplay aktif */
+  /* 5. Dialog dalam tanda kutip ("..." atau “...”) — hanya ketika gayaRoleplay aktif, mendukung entitas &amp;/&lt;/&gt; */
   if (gayaRoleplay) {
     /* Lindungi tag HTML yang sudah dibentuk agar atribut class="..." tidak ikut tersentuh */
     const tags = [];
@@ -49,7 +51,7 @@ function formatInline(raw = '', { gayaRoleplay = true } = {}) {
       tags.push(m);
       return `\u0000TAG${idx}\u0000`;
     });
-    teks = teks.replace(/&quot;([^&\n]{2,320}?)&quot;/g, '<span class="as-dialog">&ldquo;$1&rdquo;</span>');
+    teks = teks.replace(/&quot;((?:(?!&quot;)[^\n]){2,320}?)&quot;/g, '<span class="as-dialog">&ldquo;$1&rdquo;</span>');
     teks = teks.replace(/“([^”\n]{2,320}?)”/g, '<span class="as-dialog">“$1”</span>');
     teks = teks.replace(/\u0000TAG(\d+)\u0000/g, (_, i) => tags[Number(i)] || '');
   }

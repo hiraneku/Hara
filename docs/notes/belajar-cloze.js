@@ -3,14 +3,14 @@
      diekstrak menjadi kartu tutup-buka hafalan + bisa dikirim langsung ke Ruang Ujian SRS SM-2 (`state.ujian`).
    - Templat Cornell Notes 1-ketuk (kolom Kata Kunci/Pemicu 30% + Catatan Utama 70% + Ringkasan). */
 
-import { state, save } from '../core/store.js?v=20261215154837';
-import { esc } from '../core/dom.js?v=20261215154837';
-import { toast } from '../core/toast.js?v=20261215154837';
-import { t as tr } from '../core/i18n.js?v=20261215154837';
-import { makeBlock, makeNote, plainText, touch } from './note-model.js?v=20261215154837';
-import { openNote } from './model.js?v=20261215154837';
-import { buatRuang, tambahSoal, catatNilaiSoalSrs, buatSoal } from './ujian-murni.js?v=20261215154837';
-import { openPop, closeAll } from './menus/pop.js?v=20261215154837';
+import { state, save } from '../core/store.js?v=20261215160235';
+import { esc } from '../core/dom.js?v=20261215160235';
+import { toast } from '../core/toast.js?v=20261215160235';
+import { t as tr } from '../core/i18n.js?v=20261215160235';
+import { makeBlock, makeNote, plainText, touch } from './note-model.js?v=20261215160235';
+import { openNote } from './model.js?v=20261215160235';
+import { buatRuang, tambahSoal, catatNilaiSoalSrs, buatSoal } from './ujian-murni.js?v=20261215160235';
+import { openPop, closeAll } from './menus/pop.js?v=20261215160235';
 
 const CLOZE_RE = /\{\{([^{}]+?)\}\}/g;
 

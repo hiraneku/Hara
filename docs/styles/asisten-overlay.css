@@ -192,6 +192,23 @@
   border: 1px solid var(--border);
   color: var(--text);
   border-bottom-left-radius: 5px;
+  white-space: normal;
+  --maou-accent: #4c8a75;
+  --maou-tint: rgba(126, 184, 164, 0.14);
+}
+:root[data-theme="dark"] .ac-msg.ai {
+  --maou-accent: #90cdb8;
+  --maou-tint: rgba(126, 184, 164, 0.18);
+}
+.ac-msg.ai[data-maou-aura="blush"] { --maou-accent: #a86c7c; --maou-tint: rgba(196, 134, 150, 0.14); }
+.ac-msg.ai[data-maou-aura="slate"] { --maou-accent: #5e7488; --maou-tint: rgba(114, 138, 160, 0.14); }
+.ac-msg.ai[data-maou-aura="moon"]  { --maou-accent: #6379a1; --maou-tint: rgba(124, 152, 182, 0.14); }
+:root[data-theme="dark"] .ac-msg.ai[data-maou-aura="blush"] { --maou-accent: #dfb0bd; --maou-tint: rgba(215, 160, 174, 0.16); }
+:root[data-theme="dark"] .ac-msg.ai[data-maou-aura="slate"] { --maou-accent: #a4bacf; --maou-tint: rgba(140, 166, 190, 0.16); }
+:root[data-theme="dark"] .ac-msg.ai[data-maou-aura="moon"]  { --maou-accent: #adc2e0; --maou-tint: rgba(146, 172, 206, 0.16); }
+.ac-msg.ai .as-md-p { margin: 0 0 6px; line-height: 1.56; }
+.ac-msg.ai .as-md-p:last-child { margin-bottom: 0; }
+.ac-msg.ai .as-expr-line { margin: 0 0 6px; font-style: italic; opacity: .88; }
 }
 .ac-msg-meta {
   display: flex;

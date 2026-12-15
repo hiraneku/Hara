@@ -6,20 +6,21 @@
    - Inline Action Preview: terapkan hasil langsung ke seleksi Catatan / balon Zine (+ Undo)
    - Hold-to-Talk suara pada tombol + (#fab / #fab-bnav) & Kapsul Karakter Edge-Docked opsional */
 
-import { esc } from '../core/dom.js?v=20261215154837';
-import { t as tr } from '../core/i18n.js?v=20261215154837';
-import { toast } from '../core/toast.js?v=20261215154837';
-import { cur, go } from '../core/router.js?v=20261215154837';
+import { esc } from '../core/dom.js?v=20261215160235';
+import { t as tr } from '../core/i18n.js?v=20261215160235';
+import { toast } from '../core/toast.js?v=20261215160235';
+import { cur, go } from '../core/router.js?v=20261215160235';
 import {
   bekukanKonteksLayar, ambilKonteksBeku, lepasBekuKonteksLayar,
   ambilKonteksLayarAktif,
-} from '../core/konteks-layar.js?v=20261215154837';
-import { karakterAktif } from './karakter.js?v=20261215154837';
-import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261215154837';
-import { jalankanTool, adaUndoAgen, batalkanAksiAgenTerakhir } from './tools.js?v=20261215154837';
+} from '../core/konteks-layar.js?v=20261215160235';
+import { karakterAktif } from './karakter.js?v=20261215160235';
+import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261215160235';
+import { renderMarkdownAsisten } from './markdown.js?v=20261215160235';
+import { jalankanTool, adaUndoAgen, batalkanAksiAgenTerakhir } from './tools.js?v=20261215160235';
 import {
   dukunganDikteSuara, sedangDikteSuara, mulaiDikteSuara, hentikanDikteSuara,
-} from './suara.js?v=20261215154837';
+} from './suara.js?v=20261215160235';
 
 const KUNCI_PREF = 'hara.v1.asistenOverlay';
 const LAYAR_KANVAS_LEGA = new Set(['zine', 'foto', 'pixel']);
@@ -197,7 +198,7 @@ function renderSheet() {
         const undoHtml = idx === pesanSesi.length - 1 && adaUndoAgen()
           ? `<button type="button" class="ac-act-btn" data-ac-undo>${ico('i-undo')} ${esc(tr('Urungkan'))}</button>`
           : '';
-        return `<div class="ac-msg ai">${esc(m.teks)}
+        return `<div class="ac-msg ai"${m.aura ? ` data-maou-aura="${esc(m.aura)}"` : ''}>${renderMarkdownAsisten(m.teks)}
           ${terapkanHtml}
           ${konfHtml}
           ${(aksiHtml || undoHtml) ? `<div class="ac-actions">${aksiHtml}${undoHtml}</div>` : ''}
@@ -259,6 +260,7 @@ async function kirimPesanCepat(teksRaw = '') {
     });
     aiSlot.teks = res?.teks || tr('Selesai.');
     aiSlot.sumber = res?.sumber || 'instan';
+    aiSlot.aura = res?.aura || '';
     aiSlot.aksi = Array.isArray(res?.aksi) ? res.aksi : [];
     aiSlot.konfirmasi = res?.konfirmasi || null;
     aiSlot.bisaTerapkan = Boolean(ctxAktif?.selection?.terapkan && !aiSlot.konfirmasi && aiSlot.teks.length >= 2 && aiSlot.teks.length <= 420);
@@ -518,7 +520,7 @@ export function initAsistenCepat() {
       if (jenis === 'buka-layar' && target) { tutupAsistenCepat(); go(target); }
       else if (jenis === 'buka-catatan' && target) {
         tutupAsistenCepat();
-        const { openNote } = await import('../notes/model.js?v=20261215154837');
+        const { openNote } = await import('../notes/model.js?v=20261215160235');
         openNote(target);
       }
     }

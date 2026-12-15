@@ -1,16 +1,17 @@
 /* Cross-Module Life Graph (#5 AI Maou Genius v4 — 100% lokal & patuh AES-GCM).
    Menghubungkan secara deterministik:
-   - Deadline Kalender & tugas tertunda
-   - Lonjakan pengeluaran / langganan dekat jatuh tempo di Dompet (jika tidak terkunci)
-   - Tren mood & kebiasaan di Ritme Harian (jika tidak terkunci)
-   - Catatan terbaru / proyek aktif (tidak termasuk catatan terkunci & sampah) */
+   - Deadline Kalender & tugas tertunda (pakai kejadianAcaraPadaTanggal resmi)
+   - Anggaran & langganan dekat jatuh tempo di Dompet (keluar vs anggaranTotal resmi)
+   - Tren mood & kebiasaan di Ritme Harian (jurnalMood resmi)
+   - Catatan terbaru / proyek aktif (tidak termasuk catatan terkunci, arsip, & sampah) */
 
-import { state } from '../core/store.js?v=20261215154837';
-import { terlihat } from '../notes/kunci.js?v=20261215154837';
-import { apakahDompetTerkunci, muatDompet } from '../dompet/simpan.js?v=20261215154837';
-import { hitungRingkasanBulan, daftarLanggananMendatang, tanggalHariIniISO as isoDompet } from '../dompet/logika.js?v=20261215154837';
-import { apakahRitmeTerkunci, muatRitme } from '../ritme/simpan.js?v=20261215154837';
-import { hitungWawasanRitme, tanggalHariIniISO as isoRitme } from '../ritme/logika.js?v=20261215154837';
+import { state } from '../core/store.js?v=20261215160235';
+import { terlihat } from '../notes/kunci.js?v=20261215160235';
+import { acaraPadaTanggal } from '../notes/kalender-acara-murni.js?v=20261215160235';
+import { apakahDompetTerkunci, muatDompet } from '../dompet/simpan.js?v=20261215160235';
+import { hitungRingkasanBulan, daftarLanggananMendatang, tanggalHariIniISO as isoDompet } from '../dompet/logika.js?v=20261215160235';
+import { apakahRitmeTerkunci, muatRitme } from '../ritme/simpan.js?v=20261215160235';
+import { hitungWawasanRitme, tanggalHariIniISO as isoRitme } from '../ritme/logika.js?v=20261215160235';
 
 function isoHariIni(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -37,7 +38,16 @@ export function bangunGrafHidup(sekarang = new Date()) {
   })());
   node.catatanTerbaru = catatanAman.length;
 
-  const acaraBesok = (state.acaraKalender || []).filter(a => a && a.tanggal === besok);
+  let acaraBesok = [];
+  try {
+    acaraBesok = (state.acaraKalender || []).filter(a => {
+      if (!a) return false;
+      if (a.tanggal === besok) return true; // dukungan defensif data lama/mock sederhana
+      return acaraPadaTanggal(a, besok);
+    });
+  } catch {
+    acaraBesok = [];
+  }
   node.agendaBesok = acaraBesok.length;
   if (acaraBesok.length >= 2) {
     wawasan.push(`Besok (${besok}) ada ${acaraBesok.length} agenda di Kalender — pertimbangkan sisihkan blok fokus.`);
@@ -53,7 +63,9 @@ export function bangunGrafHidup(sekarang = new Date()) {
       if (dm && (dm.transaksi?.length || dm.langganan?.length)) {
         const isoD = isoDompet(sekarang);
         const rBulan = hitungRingkasanBulan(dm, isoD.slice(0, 7));
-        if (rBulan && rBulan.batasAnggaran > 0 && rBulan.totalKeluar > rBulan.batasAnggaran) {
+        const batasTotal = Number(dm.anggaranTotal) || 0;
+        const keluarBulan = Number(rBulan?.keluar) || 0;
+        if (batasTotal > 0 && keluarBulan > batasTotal) {
           dompetStres = true;
           wawasan.push('Pengeluaran bulan ini sudah melewati batas anggaran di Dompet — tahan belanja non-esensial dulu.');
         }
@@ -73,7 +85,7 @@ export function bangunGrafHidup(sekarang = new Date()) {
       node.ritmeTerkunci = true;
     } else {
       const rm = muatRitme();
-      if (rm && rm.entri && Object.keys(rm.entri).length) {
+      if (rm && rm.jurnalMood && Object.keys(rm.jurnalMood).length) {
         const w = hitungWawasanRitme(rm, isoRitme(sekarang), 7);
         const skor = Number(w?.rataMood || 0);
         if (skor > 0 && skor <= 2.4) {

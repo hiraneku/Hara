@@ -8,8 +8,33 @@ const MAKS_SKILL = 40;
 
 let cacheSkill = null;
 
+const STOP_SKILL = new Set(['yang', 'dan', 'di', 'ke', 'dari', 'ini', 'itu', 'the', 'and', 'for']);
+
 function tokenRingan(s = '') {
-  return [...new Set(String(s || '').toLowerCase().match(/[a-z0-9\u3040-\u9fff]{3,}/g) || [])].slice(0, 12);
+  const low = String(s || '').toLowerCase();
+  const out = [];
+  for (const w of low.match(/[a-z0-9\u00c0-\u024f]+/g) || []) {
+    if (w.length < 2 || STOP_SKILL.has(w)) continue;
+    out.push(w);
+  }
+  for (const w of low.match(/[\u3040-\u30ff\u3400-\u9fff]{2,}/g) || []) {
+    out.push(w);
+    if (w.length >= 3) {
+      for (let i = 0; i <= w.length - 2 && i < 10; i++) out.push(w.slice(i, i + 2));
+    }
+  }
+  return [...new Set(out)].slice(0, 18);
+}
+
+export function catatSkillDipakai(ids = []) {
+  if (!Array.isArray(ids) || !ids.length) return;
+  const set = new Set(ids);
+  const arr = muatSkillLokal();
+  let ubah = false;
+  for (const sk of arr) {
+    if (set.has(sk.id)) { sk.dipakai = (sk.dipakai || 0) + 1; ubah = true; }
+  }
+  if (ubah) simpanSkillLokal(arr);
 }
 
 export function muatSkillLokal() {

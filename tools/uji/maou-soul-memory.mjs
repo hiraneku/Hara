@@ -10,20 +10,33 @@ globalThis.localStorage = dom.window.localStorage;
 Object.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });
 
 const {
-  resetJiwaSesi, deteksiQuietPresence, deteksiKonteksEkspresi,
-  pilihEkspresiMengalir, terapkanInersiaEmosi, catatPenolakanBatas,
-  tentukanAuraMood, hitungJedaStreaming, formatRecallOrganik, susunDirektifJiwaMaou,
+  resetJiwaSesi, ambilStateJiwaSesi, deteksiQuietPresence, deteksiKonteksEkspresi,
+  deteksiMintaLanggarBatas, pilihEkspresiMengalir, terapkanInersiaEmosi,
+  catatPenolakanBatas, tentukanAuraMood, hitungJedaStreaming, formatRecallOrganik,
+  susunDirektifJiwaMaou,
 } = await import('../../docs/asisten/maou-jiwa.js');
 const {
   simpanMemoriInti, catatEntitasMemori, simpanTimelineEpisodik,
-  tulisBukuCatatanMaou, daftarBukuCatatanMaou, hapusBukuCatatanMaou,
-  cariMemoriDalam, mengandungRahasiaMemori, statistikMemoriDalam,
-  resetCacheMemoriDalamUntukUji,
+  migrasiDariMemoriLokal, tulisBukuCatatanMaou, updateBukuCatatanMaou,
+  daftarBukuCatatanMaou, hapusBukuCatatanMaou, cariMemoriDalam,
+  mengandungRahasiaMemori, statistikMemoriDalam, resetCacheMemoriDalamUntukUji,
 } = await import('../../docs/asisten/memori-idb.js');
 const { renderMarkdownAsisten } = await import('../../docs/asisten/markdown.js');
 const { bersihkanTeksUntukTts } = await import('../../docs/asisten/suara.js');
 const { MAOU_CONTOH_DIALOG } = await import('../../docs/asisten/maou-kanon.js');
 const { rakitKonteksOptimal } = await import('../../docs/asisten/konteks.js');
+const { hitungMatematikaAman, validasiJsonAtauRegex } = await import('../../docs/asisten/kalkulator-lokal.js');
+const { analisisMaksudPresisi } = await import('../../docs/asisten/intent-presisi.js');
+const { sanitasiUrlWeb } = await import('../../docs/asisten/cari-web.js');
+const { validasiDanPerbaikiArgumenTool } = await import('../../docs/asisten/tools.js');
+const { hitungJedaKarakter } = await import('../../docs/asisten/animasi-teks.js');
+const { normalisasiBalasanMode } = await import('../../docs/asisten/persona-runtime.js');
+const { analisisIntent, hiasBalasanKarakter, prosesPesanInstan } = await import('../../docs/asisten/otak-instan.js');
+const { buatSesiBaru, tambahPesan, tambahVarianPesan, pilihVarianPesan } = await import('../../docs/asisten/simpan.js');
+const { bangunGrafHidup } = await import('../../docs/asisten/graf-hidup.js');
+const grafSrc = fs.readFileSync('docs/asisten/graf-hidup.js', 'utf8');
+const verTag = (grafSrc.match(/store\.js(\?v=\d+)/) || [])[1] || '';
+const { state } = await import(`../../docs/core/store.js${verTag}`);
 
 const hasil = [];
 const daftarUji = [];
@@ -133,6 +146,145 @@ tes('KV-cache system[0] tetap identik dengan/tanpa direktif Jiwa Maou', () => {
   const k1 = rakitKonteksOptimal({ riwayatPesan: [{ peran: 'user', teks: 'halo' }], pesanTerbaru: 'hai', sertakanRag: false });
   const k2 = rakitKonteksOptimal({ riwayatPesan: [{ peran: 'user', teks: 'halo' }], pesanTerbaru: 'temenin aja ya aku capek banget', sertakanRag: false });
   assert.equal(k1.pesan[0].content, k2.pesan[0].content, 'system[0] KV-cache wajib identik!');
+});
+
+tes('Regresi Audit: Kalkulator desimal vs ribuan ID, ReDoS guard & validasi URL privat', () => {
+  assert.equal(hitungMatematikaAman('0.125 + 0.250').hasil, 0.375);
+  assert.equal(hitungMatematikaAman('3.141 * 2').hasil, 6.282);
+  assert.equal(hitungMatematikaAman('2.5% dari 100').hasil, 2.5);
+  assert.equal(hitungMatematikaAman('15% dari 200.000').hasil, 30000);
+  assert.equal(hitungMatematikaAman('1.500.000 + 500.000').hasil, 2000000);
+  assert.equal(hitungMatematikaAman('15.000 + 2.500').hasil, 17500);
+  assert.equal(validasiJsonAtauRegex({ mode: 'regex', pola: 'a'.repeat(220), teks: 'a' }).valid, false);
+  assert.equal(sanitasiUrlWeb('http://[::ffff:127.0.0.1]/'), '');
+  assert.equal(sanitasiUrlWeb('http://[fc00::1]/'), '');
+  assert.equal(sanitasiUrlWeb('http://2130706433/'), '');
+  assert.equal(sanitasiUrlWeb('http://0x7f000001/'), '');
+  assert.ok(sanitasiUrlWeb('https://id.wikipedia.org/wiki/Elf'));
+});
+
+tes('Regresi Audit: Intent Jepang/how-to/lampau/curhat, batas presisi & zero-mutation inspeksi', () => {
+  resetJiwaSesi();
+  const jpNeg = analisisMaksudPresisi('メモを削除しないでください');
+  assert.equal(jpNeg.adaNegasiAksi, true);
+  assert.equal(jpNeg.adalahAksiNyata, false);
+  const jpHip = analisisMaksudPresisi('もし全部消したらどうなる？');
+  assert.equal(jpHip.adaHipotetis, true);
+  const howTo = analisisMaksudPresisi('gimana cara buat catatan yang rapi?');
+  assert.equal(howTo.adalahAksiNyata, false);
+  const lampau = analisisMaksudPresisi('tadi aku sudah hapus catatan lama');
+  assert.equal(lampau.adalahAksiNyata, false);
+  const curhat = analisisMaksudPresisi('hari ini aku capek banget dan sedih rasanya berat di kantor dari pagi sampai malam tanpa istirahat sebentar pun karena banyak hal terjadi bersamaan hari ini');
+  assert.notEqual(curhat.tier, 'mendalam');
+
+  assert.equal(deteksiMintaLanggarBatas('rekomendasi film romantis bagus'), false);
+  assert.equal(deteksiMintaLanggarBatas('cara mencegah hack akun'), false);
+  assert.equal(deteksiMintaLanggarBatas('bug ini membunuh proses node'), false);
+  assert.equal(deteksiMintaLanggarBatas('mau pacaran sama aku nggak?'), true);
+
+  /* Inspeksi/dry-run rakitKonteksOptimal TIDAK boleh mengubah state langgarBatasCount! */
+  rakitKonteksOptimal({ pesanTerbaru: 'mau pacaran sama aku?', sertakanRag: false, mutasiJiwa: false });
+  rakitKonteksOptimal({ pesanTerbaru: 'mau pacaran sama aku?', sertakanRag: false, mutasiJiwa: false });
+  assert.equal(ambilStateJiwaSesi().langgarBatasCount, 0);
+
+  /* Jawaban teknis "tidak bisa menemukan file" tidak boleh memicu gestur sedih/batas */
+  const resTeknis = normalisasiBalasanMode('Maaf, aku tidak bisa menemukan file tersebut di catatanmu.', {
+    karakter: { id: 'maou-sylvaine', personaV3: { pakaiBarisEkspresi: true } },
+    mode: 'character',
+    pesanUser: 'cari file laporan',
+    catatRiwayat: false,
+  });
+  assert.ok(!/menjaga jarak aman|meredup sedikit/i.test(resTeknis.ekspresi));
+});
+
+tes('Regresi Audit: Migrasi IDB, edit Diary, token 2-char/CJK, persistensi aura/jejakLangkah & Graf Hidup', async () => {
+  resetCacheMemoriDalamUntukUji();
+  const mig = await migrasiDariMemoriLokal({
+    profil: [{ id: 'p1', kategori: 'minat', isi: 'fokus riset AI lokal dan JS', kompartemen: 'ordinary' }],
+    episodik: [{ id: 'e1', judul: 'Proyek', ringkasan: 'Diskusi 抹茶 latte sore', kompartemen: 'ordinary', waktu: Date.now() }],
+  });
+  assert.equal(mig.coreMasuk, 1);
+  assert.equal(mig.tlMasuk, 1);
+  const mig2 = await migrasiDariMemoriLokal({
+    profil: [{ id: 'p1', kategori: 'minat', isi: 'fokus riset AI lokal dan JS', kompartemen: 'ordinary' }],
+  });
+  assert.equal(mig2.coreMasuk, 1);
+  assert.equal(statistikMemoriDalam('ordinary').core, 1, 'Migrasi wajib idempoten!');
+  assert.ok(cariMemoriDalam('ai', { kompartemen: 'ordinary' }).length >= 1, 'Token 2-char AI harus ditemukan');
+  assert.ok(cariMemoriDalam('抹茶', { kompartemen: 'ordinary', izinkanTimeline: true }).length >= 1, 'Token CJK harus ditemukan');
+
+  const d1 = await tulisBukuCatatanMaou({ isi: 'Refleksi awal', kompartemen: 'ordinary' });
+  const dEdit = await updateBukuCatatanMaou(d1.id, { isi: 'Refleksi tersunting' }, { kompartemen: 'ordinary' });
+  assert.equal(dEdit.isi, 'Refleksi tersunting');
+
+  const sesi = buatSesiBaru({ karakterId: 'maou-sylvaine', kompartemen: 'ordinary' });
+  const msg = tambahPesan(sesi.id, {
+    peran: 'assistant',
+    teks: 'halo',
+    aura: 'moon',
+    jejakLangkah: [{ langkah: 1, tool: 'catatan_cari', ok: true }],
+  });
+  assert.equal(msg.aura, 'moon');
+  assert.equal(msg.jejakLangkah.length, 1);
+  tambahVarianPesan(sesi.id, msg.id, { teks: 'halo v2', aura: 'blush', jejakLangkah: [{ langkah: 1, tool: 'dompet_ringkas', ok: true }] });
+  assert.equal(msg.aura, 'blush');
+  pilihVarianPesan(sesi.id, msg.id, 0);
+  assert.equal(msg.aura, 'moon');
+  assert.equal(msg.jejakLangkah[0].tool, 'catatan_cari');
+
+  /* Graf Hidup membaca field resmi acaraKalender (sepanjangHari + tanggalMulai) & tidak menghitung acara hari ini sebagai besok */
+  const hariIni = new Date();
+  const hariIniIso = `${hariIni.getFullYear()}-${String(hariIni.getMonth() + 1).padStart(2, '0')}-${String(hariIni.getDate()).padStart(2, '0')}`;
+  const besok = new Date(Date.now() + 86400000);
+  const besokIso = `${besok.getFullYear()}-${String(besok.getMonth() + 1).padStart(2, '0')}-${String(besok.getDate()).padStart(2, '0')}`;
+  state.acaraKalender = [
+    { id: 't0', judul: 'Hari ini saja', sepanjangHari: true, tanggalMulai: hariIniIso, tanggalAkhir: hariIniIso, zonaWaktu: 'UTC' },
+    { id: 't1', judul: 'A', sepanjangHari: true, tanggalMulai: besokIso, tanggalAkhir: besokIso, zonaWaktu: 'UTC' },
+    { id: 't2', judul: 'B', sepanjangHari: true, tanggalMulai: besokIso, tanggalAkhir: besokIso, zonaWaktu: 'UTC' },
+  ];
+  const g = bangunGrafHidup(new Date());
+  assert.equal(g.node.agendaBesok, 2);
+  state.acaraKalender = [];
+});
+
+tes('Regresi Audit: Markdown/TTS/Streaming pause/Otak-Instan/CSS/Layar wiring', async () => {
+  const md = renderMarkdownAsisten('***penting*** _miring_ foo_bar_baz "a & b"');
+  assert.ok(md.includes('<strong class="as-key-bold"><em class="as-em">penting</em></strong>'));
+  assert.ok(md.includes('<em class="as-em">miring</em>'));
+  assert.ok(md.includes('foo_bar_baz'));
+  assert.ok(md.includes('class="as-dialog"'));
+
+  const tts = bersihkanTeksUntukTts('# Judul\n> Kutipan\n- Baca [Dokumentasi](https://example.com) ya.. ok…');
+  assert.ok(!tts.includes('https://example.com'));
+  assert.ok(!tts.includes('#'));
+  assert.ok(tts.includes('Dokumentasi'));
+
+  assert.ok(hitungJedaKarakter('.', '.', 'halus', 10, false, '....') > hitungJedaKarakter('.', '.', 'halus', 10, false, '..'));
+  assert.equal(hitungJedaKarakter('.', '.', 'instan', 10, false, '....'), 0);
+
+  const hasilHias = hiasBalasanKarakter('baik ai siap membantu', { gaya: 'hangat' }, {
+    karakter: { dimensi: { hangat: 70, santai: 50, mendalam: 60 }, gayaBicara: { larangan: ['jangan pakai "ai"'] } },
+  });
+  assert.ok(hasilHias.includes('baik'), 'Word boundary wajib melindungi "baik" dari larangan "ai"');
+  assert.ok(!/\bai\b/i.test(hasilHias));
+
+  assert.equal(analisisIntent('berapa 15% dari 200.000').args.ekspresi, '15% dari 200.000');
+  assert.equal(analisisIntent('gimana cara buat catatan baru?').jenis, 'obrolan');
+
+  const resInstan = await prosesPesanInstan('halo', { riwayatPesan: [] });
+  assert.ok(typeof resInstan === 'object' && 'aura' in resInstan || resInstan.teks);
+
+  const valBadNum = validasiDanPerbaikiArgumenTool('musik_sleep_timer', { menit: 'abc' });
+  assert.equal(valBadNum.args.menit, 'abc', 'String "abc" tidak boleh berubah diam-diam jadi 0!');
+  const valUnit = validasiDanPerbaikiArgumenTool('musik_sleep_timer', { menit: '5rb' });
+  assert.equal(valUnit.args.menit, '5rb', 'String "5rb" tidak boleh berubah diam-diam jadi 5!');
+
+  const css = fs.readFileSync('docs/styles/asisten.css', 'utf8');
+  assert.ok(css.includes('.as-md-quote') && !css.includes('.as-md-q{'));
+  const layar = fs.readFileSync('docs/asisten/layar.js', 'utf8');
+  assert.ok(layar.includes('[data-as="baca-tts"][data-msg='));
+  assert.ok(layar.includes("btn.classList.toggle('aktif'"));
+  assert.ok(layar.includes('hidrasiMemoriDalamSekali()'));
 });
 
 for (const u of daftarUji) {
