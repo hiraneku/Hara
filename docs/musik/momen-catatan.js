@@ -4,14 +4,14 @@
    - Catatan → Musik: mengetuk tautan momen di dalam Catatan langsung membuka Musik,
      memutar lagu tersebut, dan melompat ke detik yang tersimpan. */
 
-import { esc } from '../core/dom.js?v=20261215100515';
-import { go } from '../core/router.js?v=20261215100515';
-import { toast } from '../core/toast.js?v=20261215100515';
-import { t as tr } from '../core/i18n.js?v=20261215100515';
-import { buatTeksMomenLagu } from './logika.js?v=20261215100515';
-import * as S from './simpan.js?v=20261215100515';
-import * as A from './aksi.js?v=20261215100515';
-import * as M from './mesin.js?v=20261215100515';
+import { esc } from '../core/dom.js?v=20261215101129';
+import { go } from '../core/router.js?v=20261215101129';
+import { toast } from '../core/toast.js?v=20261215101129';
+import { t as tr } from '../core/i18n.js?v=20261215101129';
+import { buatTeksMomenLagu } from './logika.js?v=20261215101129';
+import * as S from './simpan.js?v=20261215101129';
+import * as A from './aksi.js?v=20261215101129';
+import * as M from './mesin.js?v=20261215101129';
 
 let tautanTerpasang = false;
 
@@ -29,8 +29,8 @@ export async function catatMomenLagu(lagu, posisiDetik = 0) {
   const teks = buatTeksMomenLagu(lagu, detik);
   const html = buatHtmlMomenLagu(lagu, detik);
   const [{ state, save }, { makeNote, makeBlock, touch }] = await Promise.all([
-    import('../core/store.js?v=20261215100515'),
-    import('../notes/note-model.js?v=20261215100515'),
+    import('../core/store.js?v=20261215101129'),
+    import('../notes/note-model.js?v=20261215101129'),
   ]);
 
   let catatan = state.notes.find(n => n.id === state.openId && !n.deletedAt);

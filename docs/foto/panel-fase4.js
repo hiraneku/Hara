@@ -3,17 +3,18 @@
    - F4.7: Kartu Watermark Preset Sekali Simpan (1-ketuk & Pola Miring Transparan)
    - F4.8: Modal Info Foto & EXIF (Kamera, Lensa, ISO, Shutter, Tanggal, + Status Bersih GPS) */
 
-import { esc } from '../core/dom.js?v=20261215100515';
-import { t as tr } from '../core/i18n.js?v=20261215100515';
+import { esc } from '../core/dom.js?v=20261215101129';
+import { t as tr } from '../core/i18n.js?v=20261215101129';
 import {
   LEAK_PRESET, FLARE_PRESET, CERMIN_MODE, GAYA_ARTISTIK, WARNA_COLOR_POP,
   SCAN_DOKUMEN_MODE, GRADIEN_BINGKAI, dimensiOutput,
-} from './logika.js?v=20261215100515';
-import { LANGIT_PRESET, AI_ILUSTRASI_OPSI } from './ai-kreatif.js?v=20261215100515';
-import { RELIGHT_PRESET } from './ai-lanjut.js?v=20261215100515';
-import { infoPipelineGpu } from './mesin.js?v=20261215100515';
-import { tutupDialogFoto } from './panel-ekspor.js?v=20261215100515';
-import { ikon } from './ikon.js?v=20261215100515';
+} from './logika.js?v=20261215101129';
+import { LANGIT_PRESET, AI_ILUSTRASI_OPSI } from './ai-kreatif.js?v=20261215101129';
+import { RELIGHT_PRESET } from './ai-lanjut.js?v=20261215101129';
+import { ANAMORF_WARNA, MANGA_MODE, VISI_MODE } from './optik-bioskop.js?v=20261215101129';
+import { infoPipelineGpu } from './mesin.js?v=20261215101129';
+import { tutupDialogFoto } from './panel-ekspor.js?v=20261215101129';
+import { ikon } from './ikon.js?v=20261215101129';
 
 const WARNA_TANGGAL = ['#ff7b29', '#ef4444', '#facc15', '#ffffff'];
 const WARNA_WM = ['#ffffff', '#000000', '#facc15', '#93c5fd'];
@@ -22,9 +23,9 @@ const WARNA_WM = ['#ffffff', '#000000', '#facc15', '#93c5fd'];
 export function renderPanelEfek(resep, ui) {
   const e = resep.efek;
   const sub = ui.efekSub || 'bokeh';
-  const cahayaBerubah = (e.leakJenis !== 'tanpa' && e.leakKuat > 0) || e.bloomKuat > 0 || e.debuKuat > 0 || (e.flareJenis !== 'tanpa' && e.flareKuat > 0) || (e.halasiKuat || 0) > 0 || (e.grainFilmKuat || 0) > 0;
-  const distorsiBerubah = e.rgbSplit > 0 || e.cermin !== 'tanpa';
-  const artistikBerubah = e.colorPopAktif || e.gayaJenis !== 'tanpa' || e.aiIlustrasiJenis !== 'tanpa' || (e.aiWarnaBwKuat || 0) > 0;
+  const cahayaBerubah = (e.leakJenis !== 'tanpa' && e.leakKuat > 0) || e.bloomKuat > 0 || e.debuKuat > 0 || (e.flareJenis !== 'tanpa' && e.flareKuat > 0) || (e.halasiKuat || 0) > 0 || (e.grainFilmKuat || 0) > 0 || (e.anamorfKuat || 0) > 0 || (e.ortonKuat || 0) > 0;
+  const distorsiBerubah = e.rgbSplit > 0 || e.cermin !== 'tanpa' || (e.airKuat || 0) > 0 || (e.tinyPlanetKuat || 0) > 0 || (e.vhsKuat || 0) > 0 || (e.glitchKuat || 0) > 0;
+  const artistikBerubah = e.colorPopAktif || e.gayaJenis !== 'tanpa' || e.aiIlustrasiJenis !== 'tanpa' || (e.aiWarnaBwKuat || 0) > 0 || (e.mangaMode && e.mangaMode !== 'tanpa') || (e.visiMode && e.visiMode !== 'tanpa');
   const cerdasBerubah = e.scanDokumen !== 'tanpa' || e.chromaAktif || (!!e.aiSubjekMask && e.aiSubjekMode !== 'asli') || (e.aiMalamKuat || 0) > 0 || (!!e.aiDepthMask && ((e.aiDepthBlur || 0) > 0 || (e.aiDepthKabut || 0) > 0)) || (!!e.aiLangitMask && e.aiLangitPreset !== 'asli');
 
   const subNav = `<div class="ft-param-strip">
@@ -125,6 +126,21 @@ export function renderPanelEfek(resep, ui) {
         </label>` : ''}
       </div>` : ''}
       ${e.flareJenis !== 'tanpa' ? `<small class="ft-kurva-tip">${tr('Ketuk atau seret foto untuk memindahkan posisi sinar flare.')}</small>` : ''}
+      <div class="ft-ai-blok">
+        <div class="ft-grid-slider-2">
+          <label class="ft-mini-sl">
+            <span>${tr('Anamorphic Flare')} <b data-ft-val-anamorf>${e.anamorfKuat || 0}%</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="anamorfKuat" min="0" max="100" step="1" value="${e.anamorfKuat || 0}">
+          </label>
+          <label class="ft-mini-sl">
+            <span>${tr('Orton Glow')} <b data-ft-val-orton>${e.ortonKuat || 0}%</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="ortonKuat" min="0" max="100" step="1" value="${e.ortonKuat || 0}">
+          </label>
+        </div>
+        ${(e.anamorfKuat || 0) > 0 ? `<div class="ft-strip-chip">
+          ${ANAMORF_WARNA.map(w => `<button type="button" class="ft-chip${(e.anamorfWarna || 'biru') === w.id ? ' on' : ''}" data-ft-efek-anamorf="${w.id}">${tr(w.label)}</button>`).join('')}
+        </div>` : ''}
+      </div>
     </div>`;
   }
 
@@ -140,6 +156,36 @@ export function renderPanelEfek(resep, ui) {
           <strong data-ft-val-rgb>${e.rgbSplit}%</strong>
         </div>
         <input class="ft-slider" type="range" data-ft-efek-sl="rgbSplit" min="0" max="100" step="1" value="${e.rgbSplit}">
+      </div>
+      <div class="ft-ai-blok">
+        <div class="ft-grid-slider-2">
+          <label class="ft-mini-sl">
+            <span>${tr('Pantulan Air Beriak')} <b data-ft-val-airk>${e.airKuat || 0}%</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="airKuat" min="0" max="100" step="1" value="${e.airKuat || 0}">
+          </label>
+          <label class="ft-mini-sl">
+            <span>${tr('Tiny Planet 360°')} <b data-ft-val-tpk>${e.tinyPlanetKuat || 0}%</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="tinyPlanetKuat" min="0" max="100" step="1" value="${e.tinyPlanetKuat || 0}">
+          </label>
+        </div>
+        ${(e.airKuat || 0) > 0 ? `<label class="ft-mini-sl">
+          <span>${tr('Garis Horizon Air')} <b data-ft-val-airh>${e.airHorizon ?? 58}%</b></span>
+          <input class="ft-slider" type="range" data-ft-efek-sl="airHorizon" min="25" max="85" step="1" value="${e.airHorizon ?? 58}">
+        </label>` : ''}
+        ${(e.tinyPlanetKuat || 0) > 0 ? `<label class="ft-mini-sl">
+          <span>${tr('Putar Tiny Planet')} <b data-ft-val-tpp>${e.tinyPlanetPutar ?? 0}°</b></span>
+          <input class="ft-slider" type="range" data-ft-efek-sl="tinyPlanetPutar" min="-180" max="180" step="1" value="${e.tinyPlanetPutar ?? 0}">
+        </label>` : ''}
+        <div class="ft-grid-slider-2">
+          <label class="ft-mini-sl">
+            <span>${tr('VHS Camcorder')} <b data-ft-val-vhs>${e.vhsKuat || 0}%</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="vhsKuat" min="0" max="100" step="1" value="${e.vhsKuat || 0}">
+          </label>
+          <label class="ft-mini-sl">
+            <span>${tr('Glitch Slice')} <b data-ft-val-glitch>${e.glitchKuat || 0}%</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="glitchKuat" min="0" max="100" step="1" value="${e.glitchKuat || 0}">
+          </label>
+        </div>
       </div>
       <small class="ft-kurva-tip">${tr('Geser RGB Split di atas 55% untuk aksen glitch sinematik, atau pilih refleksi cermin & kaleidoskop.')}</small>
     </div>`;
@@ -180,6 +226,23 @@ export function renderPanelEfek(resep, ui) {
             <input class="ft-slider" type="range" data-ft-efek-sl="aiWarnaBwKuat" min="0" max="100" step="1" value="${e.aiWarnaBwKuat || 0}">
           </label>
         </div>
+      </div>
+      <div class="ft-ai-blok">
+        <div class="ft-strip-chip">
+          ${MANGA_MODE.map(m => `<button type="button" class="ft-chip${(e.mangaMode || 'tanpa') === m.id ? ' on' : ''}" data-ft-efek-manga="${m.id}">${m.id === 'tanpa' ? tr('Tanpa Manga') : tr(m.label)}</button>`).join('')}
+          <span class="ft-pemisah"></span>
+          ${VISI_MODE.map(v => `<button type="button" class="ft-chip${(e.visiMode || 'tanpa') === v.id ? ' on' : ''}" data-ft-efek-visi="${v.id}">${v.id === 'tanpa' ? tr('Normal') : tr(v.label)}</button>`).join('')}
+        </div>
+        ${((e.mangaMode && e.mangaMode !== 'tanpa') || (e.visiMode && e.visiMode !== 'tanpa')) ? `<div class="ft-grid-slider-2">
+          ${(e.mangaMode && e.mangaMode !== 'tanpa') ? `<label class="ft-mini-sl">
+            <span>${tr('Kekuatan Manga')} <b data-ft-val-mangak>${e.mangaKuat ?? 75}%</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="mangaKuat" min="10" max="100" step="1" value="${e.mangaKuat ?? 75}">
+          </label>` : ''}
+          ${(e.visiMode && e.visiMode !== 'tanpa') ? `<label class="ft-mini-sl">
+            <span>${tr('Intensitas Visi')} <b data-ft-val-visik>${e.visiKuat ?? 85}%</b></span>
+            <input class="ft-slider" type="range" data-ft-efek-sl="visiKuat" min="10" max="100" step="1" value="${e.visiKuat ?? 85}">
+          </label>` : ''}
+        </div>` : ''}
       </div>
     </div>`;
   }

@@ -15,48 +15,49 @@ import {
   bangunLutGabunganKurva, hslKeRgb, hitungGeometriBingkai, ekstrakPaletWarna,
   daftarSlotScrapbook, maskerPunyaEdit, adaEfekAktif, adaWatermarkAktif,
   adaKeystoneAktif, adaLensaAktif, jepit,
-} from './logika.js?v=20261215100515';
-import { semuaPreset } from './preset.js?v=20261215100515';
-import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261215100515';
+} from './logika.js?v=20261215101129';
+import { semuaPreset } from './preset.js?v=20261215101129';
+import { ambilLut, terapkanLutKeKanvas } from './lut.js?v=20261215101129';
+import { terapkanOptikBioskop, adaOptikBioskopAktif } from './optik-bioskop.js?v=20261215101129';
 import {
   hitungStatistikLab, terapkanMatchColorData, terapkanChromaKeyData,
   terapkanScanDokumenData, deteksiWarnaTepiHex, terapkanKeystoneKeKanvas,
-} from './alat-cerdas.js?v=20261215100515';
+} from './alat-cerdas.js?v=20261215101129';
 import {
   terapkanDehazeData, terapkanDenoiseBilateralData, terapkanSharpenProData,
   terapkanDistorsiLensaKeKanvas, terapkanDefringeData, terapkanOverlayClippingData,
   parseHexRgb, hitungBobotMaskerRentang, terapkanRetouchProData, terapkanLiquifyKeKanvas,
-} from './darkroom-pro.js?v=20261215100515';
+} from './darkroom-pro.js?v=20261215101129';
 import {
   adaMaskerLapisan, buatKanvasLapisanBermasker,
   adalahJenisMockup, gambarLatarMeshNoise, gambarMockupBingkai,
   gambarOutpaintFill, cariFontKustom,
-} from './desain-pro.js?v=20261215100515';
-import { gambarAnotasiModern } from './produksi-pro.js?v=20261215100515';
+} from './desain-pro.js?v=20261215101129';
+import { gambarAnotasiModern } from './produksi-pro.js?v=20261215101129';
 import {
   terapkanLatarAiSubjek, ambilBobotMaskerSubjek, gambarTeksDenganDepthSubjek,
-} from './ai-subjek.js?v=20261215100515';
-import { terapkanPotretAi } from './ai-wajah-objek.js?v=20261215100515';
+} from './ai-subjek.js?v=20261215101129';
+import { terapkanPotretAi } from './ai-wajah-objek.js?v=20261215101129';
 import {
   terapkanMagicEraserData, terapkanFotoMalamAi, terapkanRestorasiWajahAi,
-} from './ai-restorasi.js?v=20261215100515';
+} from './ai-restorasi.js?v=20261215101129';
 import {
   ambilBobotMaskerLangit, terapkanDepth3dAi, terapkanLangitAi,
   terapkanPewarnaBwAi, terapkanGayaIlustrasiAi,
-} from './ai-kreatif.js?v=20261215100515';
+} from './ai-kreatif.js?v=20261215101129';
 import {
   terapkanPointColorData, terapkanHalationData,
   terapkanGrainFilmOrganikData, terapkanFrequencySeparationData,
-} from './film-darkroom.js?v=20261215100515';
+} from './film-darkroom.js?v=20261215101129';
 import {
   adaGayaLayerAktif, terapkanGayaLayerKeKanvas,
   adaWarpLayerAktif, renderLayerTerwarp,
   terapkanAdjustmentLayerData,
-} from './komposit-pro.js?v=20261215100515';
+} from './komposit-pro.js?v=20261215101129';
 import {
   terapkanRelight3dData, terapkanMotionDeblurData, terapkanAntiGlareDanMoireData,
-} from './ai-lanjut.js?v=20261215100515';
-import { terapkanSoftProofCmykData } from './produksi-cetak.js?v=20261215100515';
+} from './ai-lanjut.js?v=20261215101129';
+import { terapkanSoftProofCmykData } from './produksi-cetak.js?v=20261215101129';
 
 export const MAKS_PREVIEW_SISI = 1440;
 export const MAKS_DRAFT_SISI = 640;
@@ -2596,6 +2597,7 @@ function terapkanEfekOptik(kanvas, efek) {
   terapkanColorPop(kanvas, efek);
   terapkanGayaArtistik(kanvas, efek);
   terapkanGayaIlustrasiAi(kanvas, efek.aiIlustrasiJenis, efek.aiIlustrasiKuat);
+  terapkanOptikBioskop(kanvas, efek);
   terapkanDepth3dAi(kanvas, efek);
   terapkanBokehTiltShift(kanvas, efek);
   terapkanRgbSplit(kanvas, efek);
@@ -2778,6 +2780,7 @@ export function renderKeKanvas(sumber, resep, targetCanvas, opsi = {}) {
     || (r.efek.halasiKuat || 0) > 0 || (r.efek.grainFilmKuat || 0) > 0
     || (r.efek.fsRatakan || 0) > 0 || (r.efek.aiDeblurKuat || 0) > 0
     || (r.efek.aiRelightKuat || 0) > 0 || (r.efek.aiGlareKuat || 0) > 0 || (r.efek.aiMoireKuat || 0) > 0
+    || adaOptikBioskopAktif(r.efek)
     || (Array.isArray(r.efek.pointColor) && r.efek.pointColor.some(p => p && p.aktif && (p.hue || p.sat || p.lum)))
     || !!(opsi.softProofProfil && opsi.softProofProfil !== 'tanpa');
   const sumberBesar = Math.max(

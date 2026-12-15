@@ -4,11 +4,11 @@
    Blok yang ditandai mendapat atribut `data-ref`. Penandanya ditampilkan
    CSS lewat ::after, jadi tidak ikut terbaca sebagai teks catatan. */
 
-import { docEl, curBlock, nearestEditable } from './caret.js?v=20261215100515';
-import { refresh } from './cleanup.js?v=20261215100515';
-import { state } from '../../core/store.js?v=20261215100515';
-import { toast } from '../../core/toast.js?v=20261215100515';
-import { t as tr } from '../../core/i18n.js?v=20261215100515';
+import { docEl, curBlock, nearestEditable } from './caret.js?v=20261215101129';
+import { refresh } from './cleanup.js?v=20261215101129';
+import { state } from '../../core/store.js?v=20261215101129';
+import { toast } from '../../core/toast.js?v=20261215101129';
+import { t as tr } from '../../core/i18n.js?v=20261215101129';
 
 const acak = () => Math.random().toString(36).slice(2, 6);
 

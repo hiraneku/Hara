@@ -441,6 +441,20 @@ export function efekAwal() {
     aiDeblurSudut: -1,      /* -1 = auto, 0..180 derajat */
     aiGlareKuat: 0,         /* 0..100 */
     aiMoireKuat: 0,         /* 0..100 */
+    /* Fase 9: Optik Bioskop & Artistik (F9.1–F9.7) */
+    airKuat: 0,             /* 0..100 Water Reflection Ripple */
+    airHorizon: 58,         /* 25..85 % tinggi kanvas */
+    tinyPlanetKuat: 0,      /* 0..100 Proyeksi Polar Stereografis */
+    tinyPlanetPutar: 0,     /* -180..180 derajat */
+    vhsKuat: 0,             /* 0..100 VHS Camcorder */
+    glitchKuat: 0,          /* 0..100 Glitch Art slice */
+    mangaMode: 'tanpa',     /* 'tanpa' | 'screentone' | 'speedlines' | 'komik' */
+    mangaKuat: 75,          /* 10..100 */
+    anamorfKuat: 0,         /* 0..100 Anamorphic Streak Flare */
+    anamorfWarna: 'biru',   /* 'biru' | 'emas' | 'ungu' | 'putih' */
+    ortonKuat: 0,           /* 0..100 Orton Glow */
+    visiMode: 'tanpa',      /* 'tanpa' | 'thermal' | 'blueprint' */
+    visiKuat: 85,           /* 10..100 */
   };
 }
 
@@ -1235,6 +1249,20 @@ export function normalisasiEfek(e) {
   d.aiDeblurSudut = e.aiDeblurSudut == null || Number(e.aiDeblurSudut) < 0 ? -1 : Math.round(jepit(e.aiDeblurSudut, 0, 180));
   d.aiGlareKuat = Math.round(jepit(e.aiGlareKuat ?? 0, 0, 100));
   d.aiMoireKuat = Math.round(jepit(e.aiMoireKuat ?? 0, 0, 100));
+  /* Fase 9: Optik Bioskop & Artistik */
+  d.airKuat = Math.round(jepit(e.airKuat ?? 0, 0, 100));
+  d.airHorizon = Math.round(jepit(e.airHorizon ?? 58, 25, 85));
+  d.tinyPlanetKuat = Math.round(jepit(e.tinyPlanetKuat ?? 0, 0, 100));
+  d.tinyPlanetPutar = Math.round(jepit(e.tinyPlanetPutar ?? 0, -180, 180));
+  d.vhsKuat = Math.round(jepit(e.vhsKuat ?? 0, 0, 100));
+  d.glitchKuat = Math.round(jepit(e.glitchKuat ?? 0, 0, 100));
+  d.mangaMode = ['tanpa', 'screentone', 'speedlines', 'komik'].includes(e.mangaMode) ? e.mangaMode : 'tanpa';
+  d.mangaKuat = Math.round(jepit(e.mangaKuat ?? 75, 10, 100));
+  d.anamorfKuat = Math.round(jepit(e.anamorfKuat ?? 0, 0, 100));
+  d.anamorfWarna = ['biru', 'emas', 'ungu', 'putih'].includes(e.anamorfWarna) ? e.anamorfWarna : 'biru';
+  d.ortonKuat = Math.round(jepit(e.ortonKuat ?? 0, 0, 100));
+  d.visiMode = ['tanpa', 'thermal', 'blueprint'].includes(e.visiMode) ? e.visiMode : 'tanpa';
+  d.visiKuat = Math.round(jepit(e.visiKuat ?? 85, 10, 100));
   return d;
 }
 
@@ -1270,7 +1298,15 @@ export function adaEfekAktif(e) {
     n.aiRelightKuat > 0 ||
     n.aiDeblurKuat > 0 ||
     n.aiGlareKuat > 0 ||
-    n.aiMoireKuat > 0;
+    n.aiMoireKuat > 0 ||
+    n.airKuat > 0 ||
+    n.tinyPlanetKuat > 0 ||
+    n.vhsKuat > 0 ||
+    n.glitchKuat > 0 ||
+    (n.mangaMode !== 'tanpa' && n.mangaKuat > 0) ||
+    n.anamorfKuat > 0 ||
+    n.ortonKuat > 0 ||
+    (n.visiMode !== 'tanpa' && n.visiKuat > 0);
 }
 
 export function normalisasiWatermark(w) {

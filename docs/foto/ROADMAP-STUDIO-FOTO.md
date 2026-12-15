@@ -208,5 +208,21 @@ Menghidupkan foto diam menjadi animasi **100% offline** (tanpa server berbayar) 
 | **F8.2** | **Cinemagraph & Atmosfer Hidup** | Partikel *seeded seamless loop* (**Hujan**, **Salju**, **Kunang-Kunang**, **Bokeh Cahaya**, **Kabut & Asap**) lengkap dengan opsi **Di Belakang Subjek AI** (`aiSubjekMask`). |
 | **F8.3** | **Ken Burns Slideshow & Ekspor GIF/WebM** | Gabung 2–8 foto dari proyek/perangkat dengan transisi `Crossfade`, `Geser`, `Zoom Halus` + *caption pil* opsional, lalu ekspor ke **GIF89a Foto** (*Median-Cut 256 warna + Bayer 4×4 + LZW*) atau **WebM** (`MediaRecorder` bila didukung). |
 
+---
+
+## Fase 9 — Optik Bioskop & Artistik *(Selesai)*
+
+Tujuh efek visual non-destruktif 100% offline (`docs/foto/optik-bioskop.js`) yang terintegrasi penuh ke pipeline `resep.efek`, Undo/Redo, Before/After, preset, dan ekspor resolusi penuh.
+
+| Kode | Fitur | Lingkup & Kriteria Selesai |
+|---|---|---|
+| **F9.1** | **Water Reflection Ripple** | Pantulan air realistis di bawah garis horizon (`25%..85%`) dengan distorsi gelombang multi-harmonik, gelap kedalaman, dan kilau riak. |
+| **F9.2** | **Tiny Planet (Polar Stereografis)** | Proyeksi polar 360° dengan kontrol sudut putar (`-180°..+180°`) dan penyatuan sambungan tepi mulus. |
+| **F9.3** | **VHS Camcorder & Glitch Slice** | Scanlines, chroma bleed `Y/C`, tracking jitter pita bawah, dan irisan blok horizontal RGB deterministik. |
+| **F9.4** | **Manga Screentone & Speed Lines** | Pola titik Ben-Day berotasi 45° + deteksi tepi tinta sumi (`Screentone`, `Speed Lines`, `Panel Komik`). |
+| **F9.5** | **Anamorphic Streak Flare** | Suar lensa horizontal bioskop otomatis dari sumber cahaya terang (`Biru Sci-Fi`, `Emas Sinema`, `Ungu Neon`, `Putih Bersih`). |
+| **F9.6** | **Orton Glow** | Pendar mimpi khas lanskap/potret melalui perpaduan *lift + box blur + screen blend*. |
+| **F9.7** | **Thermal FLIR & Cyan Blueprint** | Peta panas *ironbow* inframerah dan mode cetak biru arsitektur ber-grid + garis tepi putih-sian. |
+
 
 
