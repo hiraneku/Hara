@@ -4,22 +4,22 @@
    - Undo/Redo, multi-halaman, 6 tata letak, 5 filter komik (termasuk Halftone!),
      ekspor PNG halaman, Webtoon vertikal panjang, & PDF multi-halaman murni. */
 
-import { esc } from '../core/dom.js?v=20261215140844';
-import { t as tr } from '../core/i18n.js?v=20261215140844';
-import { toast } from '../core/toast.js?v=20261215140844';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215140844';
+import { esc } from '../core/dom.js?v=20261215141012';
+import { t as tr } from '../core/i18n.js?v=20261215141012';
+import { toast } from '../core/toast.js?v=20261215141012';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215141012';
 import {
   RASIO_ZINE, KERTAS_ZINE, FILTER_PANEL, JENIS_BALON, TATA_LETAK_ZINE,
   buatHalamanZine, buatBalon, gantiLayoutHalaman, hitungRectPanel,
   infoRasio,
-} from './logika.js?v=20261215140844';
+} from './logika.js?v=20261215141012';
 import {
   muatProyekZineAktif, simpanProyekZine,
   daftarAsetStudioFoto, ambilDataUrlFoto, daftarAsetStudioPiksel,
-} from './simpan.js?v=20261215140844';
+} from './simpan.js?v=20261215141012';
 import {
   renderHalamanZineKeKanvas, eksporHalamanPng, eksporWebtoonPng, eksporZinePdf,
-} from './render.js?v=20261215140844';
+} from './render.js?v=20261215141012';
 
 let proyek = null;
 let halIdx = 0;

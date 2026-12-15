@@ -6,8 +6,8 @@
    - F10.5: Panorama Stitcher (2–5 foto berdampingan + penyamaan eksposur otomatis + feather seam blend)
    - F10.6: AI Caption, Alt-Text & Palet Cerita (analisisSemantik + router-otak.js + fallback offline) */
 
-import { klonResep, normalisasiResep, ekstrakPaletWarna, jepit } from './logika.js?v=20261215140844';
-import { analisisSemantikDariRgba } from './ai-cari-galeri.js?v=20261215140844';
+import { klonResep, normalisasiResep, ekstrakPaletWarna, jepit } from './logika.js?v=20261215141012';
+import { analisisSemantikDariRgba } from './ai-cari-galeri.js?v=20261215141012';
 
 const KUNCI_MAKRO = 'hara-foto-makro-v1';
 export const MAKS_MAKRO = 20;
@@ -462,7 +462,7 @@ export function bangunCaptionDanAltOffline(rgba, w, h, nama = '') {
 export async function hasilkanCaptionAi(rgba, w, h, nama = '') {
   const lokal = bangunCaptionDanAltOffline(rgba, w, h, nama);
   try {
-    const mod = await import('../asisten/router-otak.js?v=20261215140844');
+    const mod = await import('../asisten/router-otak.js?v=20261215141012');
     if (typeof mod.prosesPesanHybrid === 'function') {
       const prompt = `Buat 1 kalimat caption Instagram puitis & singkat (Bahasa Indonesia, tanpa penjelasan tambahan) untuk foto dengan tag: ${lokal.tag.join(', ') || 'umum'}, warna dominan: ${lokal.warna}, palet: ${lokal.palet.join(' ')}.`;
       const resp = await mod.prosesPesanHybrid(prompt, { riwayatPesan: [] });

@@ -7,16 +7,16 @@
      4. Pintasan cepat Renamer Berkas
    - 100% offline, serasi dengan warna aksen & transparansi kartu Beranda. */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215140844';
-import { esc } from '../core/dom.js?v=20261215140844';
-import { go, cur } from '../core/router.js?v=20261215140844';
-import { state } from '../core/store.js?v=20261215140844';
-import { openNote } from '../notes/model.js?v=20261215140844';
-import { terlihat } from '../notes/kunci.js?v=20261215140844';
-import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261215140844';
-import { antreBukaProyekPiksel } from '../pixel/layar.js?v=20261215140844';
-import { daftarProyek as daftarProyekFoto } from '../foto/simpan.js?v=20261215140844';
-import { bukaProyekFoto } from '../foto/layar.js?v=20261215140844';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215141012';
+import { esc } from '../core/dom.js?v=20261215141012';
+import { go, cur } from '../core/router.js?v=20261215141012';
+import { state } from '../core/store.js?v=20261215141012';
+import { openNote } from '../notes/model.js?v=20261215141012';
+import { terlihat } from '../notes/kunci.js?v=20261215141012';
+import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261215141012';
+import { antreBukaProyekPiksel } from '../pixel/layar.js?v=20261215141012';
+import { daftarProyek as daftarProyekFoto } from '../foto/simpan.js?v=20261215141012';
+import { bukaProyekFoto } from '../foto/layar.js?v=20261215141012';
 
 const ICO = {
   layers: '<path d="m12 3 9 4.5-9 4.5-9-4.5L12 3z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/>',

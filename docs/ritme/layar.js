@@ -5,17 +5,18 @@
    - #4 Filter Heatmap per kebiasaan (26/52 mgg) & Year in Pixels (12×31)
    - #5 Brankas AES-GCM 256-bit (kunci, auto-lock, ganti frasa, cadangan terenkripsi), Pulihkan JSON & Undo/Redo */
 
-import { esc } from '../core/dom.js?v=20261215140844';
-import { t as tr } from '../core/i18n.js?v=20261215140844';
-import { toast } from '../core/toast.js?v=20261215140844';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215140844';
+import { esc } from '../core/dom.js?v=20261215141012';
+import { t as tr } from '../core/i18n.js?v=20261215141012';
+import { toast } from '../core/toast.js?v=20261215141012';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215141012';
 import {
   MOOD_RITME, TAG_AKTIVITAS, WARNA_HABIT, SLOT_WAKTU, TIPE_HABIT, HARI_MINGGU_LIST,
   infoMood, tanggalHariIniISO, geserTanggalISO, awalMingguSeninISO,
   deteksiSlotSekarang, habitDijadwalkanPada,
   hitungStreakManusiawi, bangunHeatmapRitme, hitungWawasanRitme, eksporRitmeCsv,
   MODE_NAPAS, pilihPromptRefleksi, normalisasiSyukur, saringRiwayatRitme,
-} from './logika.js?v=20261215140844';
+  hitungKorelasiLintasModul, eksporRingkasanMingguanMd, imporRitmeDariCsv,
+} from './logika.js?v=20261215141012';
 import {
   muatRitme, simpanRitme, apakahRitmeTerenkripsi, apakahRitmeTerkunci,
   aktifkanKunciRitme, bukaKunciRitme, kunciUlangRitme, nonaktifkanKunciRitme,
@@ -25,15 +26,32 @@ import {
   tambahHabit, ubahHabit, arsipHabit, hapusHabit,
   tambahTagKustom, hapusTagKustom, bacaFokusHariIni,
   adaUndoRitme, adaRedoRitme, urungkanAksiRitme, ulangiAksiRitme,
-} from './simpan.js?v=20261215140844';
+  imporEntriMoodBatch,
+} from './simpan.js?v=20261215141012';
 import {
   renderKurvaMoodEnergi, renderPatternFinder, renderYearInPixels, renderKartuKeamananRitme,
-} from './b1-ui.js?v=20261215140844';
+} from './b1-ui.js?v=20261215141012';
 import {
   renderNudgeB2, renderWeeklyReviewDanMilestones, renderOnThisDay, renderModalNapas,
-} from './b2-ui.js?v=20261215140844';
-import { state, save } from '../core/store.js?v=20261215140844';
-import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215140844';
+} from './b2-ui.js?v=20261215141012';
+import { renderKartuLintasModul, renderAksiBatch3 } from './b3-ui.js?v=20261215141012';
+import { state, save } from '../core/store.js?v=20261215141012';
+import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215141012';
+
+let dompetKorCtx = { siap: false, terkunci: false, data: null };
+async function muatKonteksDompet() {
+  try {
+    const dp = await import('../dompet/simpan.js?v=20261215141012');
+    if (dp.apakahDompetTerkunci()) {
+      dompetKorCtx = { siap: true, terkunci: true, data: null };
+    } else {
+      const ada = !!localStorage.getItem('hara.v1.dompet');
+      dompetKorCtx = { siap: true, terkunci: false, data: ada ? dp.muatDompet() : null };
+    }
+  } catch {
+    dompetKorCtx = { siap: true, terkunci: false, data: null };
+  }
+}
 
 let tabAktif = 'hari';
 let tanggalAktif = tanggalHariIniISO();
@@ -270,6 +288,14 @@ function renderTabWawasan(data) {
     <span style="width:28px;text-align:right;font-variant-numeric:tabular-nums">${d.jumlah}</span>
   </div>`).join('');
 
+  const korLintas = hitungKorelasiLintasModul(data, {
+    dompetTerkunci: dompetKorCtx.terkunci,
+    dompetData: dompetKorCtx.data,
+    notes: state.notes || [],
+    hariIniISO: tanggalHariIniISO(),
+    fnGeser: geserTanggalISO,
+    fnInfoMood: infoMood,
+  });
   return `<div class="rt-kpis">
     <div class="rt-kpi"><span>${esc(tr('Check-in 30 hr'))}</span><b>${w.totalCheckIn}</b></div>
     <div class="rt-kpi"><span>${esc(tr('Rata-rata Mood'))}</span><b>${w.rataMood || '—'}/5</b></div>
@@ -279,6 +305,7 @@ function renderTabWawasan(data) {
   ${renderKurvaMoodEnergi(data, rentangKurva)}
   ${renderWeeklyReviewDanMilestones(data)}
   <div class="rt-insight">${ico('i-sparkle')}<span>${esc(korelasiTeks)}</span></div>
+  ${renderKartuLintasModul(korLintas)}
   <div class="rt-grid-2">
     <section class="rt-card">
       <h3 class="rt-card-title">${esc(tr('Distribusi Mood (30 Hari)'))}</h3>
@@ -287,6 +314,7 @@ function renderTabWawasan(data) {
     ${renderPatternFinder(data)}
   </div>
   ${renderYearInPixels(data, yipTahun, tanggalAktif)}
+  ${renderAksiBatch3()}
   ${renderKartuKeamananRitme(data, apakahRitmeTerenkripsi())}`;
 }
 
@@ -547,6 +575,17 @@ export function pasangEventRitme() {
     if (e.target.matches('[data-rt-heat-habit]')) { heatHabitId = e.target.value; segarkan(); return; }
     if (e.target.matches('[data-rt-filter-mood]')) { filterMoodRt = e.target.value; segarkan(); return; }
     if (e.target.matches('[data-rt-filter-tag]')) { filterTagRt = e.target.value; segarkan(); return; }
+    if (e.target.id === 'rt-file-csv') {
+      const f = e.target.files?.[0];
+      e.target.value = '';
+      if (!f) return;
+      const teks = await f.text();
+      const daftar = imporRitmeDariCsv(teks);
+      if (!daftar.length) { toast(tr('Tidak ada baris CSV Ritme yang valid.')); return; }
+      const n = imporEntriMoodBatch(daftar);
+      segarkan(); toastDenganUndo(tr('{n} check-in diimpor dari CSV.', { n }));
+      return;
+    }
     if (e.target.matches('[data-rt-modal-tipe]') && modalHabit) {
       const form = e.target.closest('form');
       modalHabit.nama = form?.nama?.value || modalHabit.nama;
@@ -598,7 +637,7 @@ export function pasangEventRitme() {
       segarkan(); return;
     }
     if (t.closest('[data-rt-napas-ambience]')) {
-      const { toggleAmbienceJenis } = await import('../notes/ambience-jembatan.js?v=20261215140844');
+      const { toggleAmbienceJenis } = await import('../notes/ambience-jembatan.js?v=20261215141012');
       toggleAmbienceJenis('cokelat');
       toast(tr('Suara hujan diaktifkan / dijeda.')); return;
     }
@@ -614,6 +653,23 @@ export function pasangEventRitme() {
       state.notes.unshift(note);
       save();
       toast(tr('Refleksi dikirim ke Catatan Hara.')); return;
+    }
+    if (t.closest('[data-rt-salin-md]')) {
+      const md = eksporRingkasanMingguanMd(muatRitme(), tanggalHariIniISO(), geserTanggalISO, infoMood);
+      try { await navigator.clipboard.writeText(md); toast(tr('Ringkasan mingguan (Markdown) disalin.')); }
+      catch { toast(tr('Gagal menyalin ke papan klip.')); }
+      return;
+    }
+    if (t.closest('[data-rt-md-catatan]')) {
+      const md = eksporRingkasanMingguanMd(muatRitme(), tanggalHariIniISO(), geserTanggalISO, infoMood);
+      const lines = md.split('\n').filter(Boolean);
+      const blok = lines.slice(1).map(l => makeBlock({ type: 'paragraph', content: l.replace(/^\-\s*/, '• ').replace(/\*\*/g, '') }));
+      state.notes.unshift(makeNote({ title: `Ringkasan Ritme · ${tanggalHariIniISO()}`, blocks: blok, tagsManual: ['ritme'] }));
+      save();
+      toast(tr('Ringkasan mingguan dikirim ke Catatan Hara.')); return;
+    }
+    if (t.closest('[data-rt-impor-csv-btn]')) {
+      document.getElementById('rt-file-csv')?.click(); return;
     }
     const saranBtn = t.closest('[data-rt-terap-saran]');
     if (saranBtn) {
@@ -633,7 +689,13 @@ export function pasangEventRitme() {
       return;
     }
     const tabBtn = t.closest('[data-rt-tab]');
-    if (tabBtn) { tabAktif = tabBtn.dataset.rtTab; segarkan(); return; }
+    if (tabBtn) {
+      tabAktif = tabBtn.dataset.rtTab;
+      if (tabAktif === 'wawasan' && !dompetKorCtx.siap) {
+        muatKonteksDompet().then(() => { if (tabAktif === 'wawasan') segarkan(); });
+      }
+      segarkan(); return;
+    }
     const slotBtn = t.closest('[data-rt-slot]');
     if (slotBtn) { slotCheckIn = slotBtn.dataset.rtSlot; siapkanDrafDariSlot(muatRitme()); segarkan(); return; }
     const moodBtn = t.closest('[data-rt-mood]');
@@ -784,6 +846,28 @@ export function pasangEventRitme() {
       if (modalHabit?.id) ubahHabit(modalHabit.id, payload);
       else tambahHabit(payload);
       modalHabit = null; segarkan(); toastDenganUndo(tr('Kebiasaan disimpan.'));
+    }
+  });
+
+  /* Batch 3 #14: Pintasan keyboard (1–5 pilih mood, Alt+S simpan check-in) */
+  document.addEventListener('keydown', e => {
+    const view = document.querySelector('.rt-wrap');
+    if (!view || apakahRitmeTerkunci() || modalHabit || modalKunci || napasState) return;
+    const tag = (e.target?.tagName || '').toUpperCase();
+    const diInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable;
+    if (e.altKey && (e.key === 's' || e.key === 'S')) {
+      e.preventDefault();
+      if (!drafMood) { toast(tr('Pilih salah satu mood terlebih dulu.')); return; }
+      simpanCheckInMood({
+        tanggal: tanggalAktif, slot: slotCheckIn, mood: drafMood,
+        energi: drafEnergi || 3, catatan: drafCatatan, tags: [...drafTags], syukur: normalisasiSyukur(drafSyukur),
+      });
+      segarkan(); toastDenganUndo(tr('Check-in tersimpan — terima kasih sudah menyapa diri sendiri.'));
+      return;
+    }
+    if (!diInput && !e.ctrlKey && !e.metaKey && !e.altKey && /^[1-5]$/.test(e.key)) {
+      const m = MOOD_RITME[Number(e.key) - 1];
+      if (m) { drafMood = m.id; segarkan(); }
     }
   });
 }

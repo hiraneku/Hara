@@ -6,11 +6,11 @@
                        + Perbaikan 1-Ketuk + Mode Inspeksi Non-Destruktif (Grayscale Value-Check & Siluet)
    - Pratinjau Before/After Live, saklar universal Palette-Lock, & cakupan batch (Cel / Semua Frame / Frame Tag). */
 
-import { esc } from '../core/dom.js?v=20261215140844';
-import { t as tr } from '../core/i18n.js?v=20261215140844';
+import { esc } from '../core/dom.js?v=20261215141012';
+import { t as tr } from '../core/i18n.js?v=20261215141012';
 import {
   PRESET_CURVES, PRESET_GRADIENT_MAP, bangunLutKurva,
-} from './finishing.js?v=20261215140844';
+} from './finishing.js?v=20261215141012';
 
 const ico = id => `<svg class="px-ico-sm" aria-hidden="true"><use href="#${id}"/></svg>`;
 

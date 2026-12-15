@@ -10,17 +10,18 @@
       • Tab Countdown: hitung mundur ke momen penting + progress bar tipis + switcher
         multi-target + Mini Modal Liquid Glass untuk tambah/edit/hapus countdown. */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215140844';
-import { esc } from '../core/dom.js?v=20261215140844';
-import { go, cur } from '../core/router.js?v=20261215140844';
-import { toast } from '../core/toast.js?v=20261215140844';
-import { state } from '../core/store.js?v=20261215140844';
-import { terlihat } from '../notes/kunci.js?v=20261215140844';
-import { tenggatBlok } from '../notes/pengingat.js?v=20261215140844';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215141012';
+import { esc } from '../core/dom.js?v=20261215141012';
+import { go, cur } from '../core/router.js?v=20261215141012';
+import { toast } from '../core/toast.js?v=20261215141012';
+import { state } from '../core/store.js?v=20261215141012';
+import { terlihat } from '../notes/kunci.js?v=20261215141012';
+import { tenggatBlok } from '../notes/pengingat.js?v=20261215141012';
 import {
   ambienceKeadaan, toggleAmbienceJenis, bukaAmbience, onAmbienceUbah,
-} from '../notes/ambience-jembatan.js?v=20261215140844';
-import { ringkasUntukBerandaBento } from '../dompet/simpan.js?v=20261215140844';
+} from '../notes/ambience-jembatan.js?v=20261215141012';
+import { ringkasUntukBerandaBento } from '../dompet/simpan.js?v=20261215141012';
+import { ringkasRitmeUntukBerandaBento, ubahProgresHabit } from '../ritme/simpan.js?v=20261215141012';
 
 const KUNCI_FOKUS = 'hara.beranda.bento.fokus.v1';
 const KUNCI_MOOD = 'hara.beranda.bento.mood.v1';
@@ -649,12 +650,37 @@ function kartuDompetRingkasHtml() {
   </button>`;
 }
 
+function kartuRitmeRingkasHtml() {
+  let info = null;
+  try { info = ringkasRitmeUntukBerandaBento(); } catch { return ''; }
+  if (!info || !info.ada) return '';
+  if (info.terkunci) {
+    return `<button type="button" class="bh-kartu bh-bn-card bh-bn-dompet" data-bn="buka-ritme" aria-label="${esc(tr('Buka Ritme Harian'))}">
+      <span class="bh-bn-dp-l"><strong>${esc(tr('Ritme Harian'))}</strong><small>${esc(tr('Terkunci dengan AES-256'))}</small></span>
+      <span class="bh-bn-dp-r"><span class="bh-bn-dp-pill">${esc(tr('Buka'))}</span></span>
+    </button>`;
+  }
+  const u = info.habitUkurCepat;
+  return `<div class="bh-kartu bh-bn-card bh-bn-dompet" role="button" tabindex="0" data-bn="buka-ritme" aria-label="${esc(tr('Buka Ritme Harian'))}">
+    <span class="bh-bn-dp-l">
+      <strong>${esc(tr('Ritme Harian'))}</strong>
+      <small>${info.istirahat ? esc(tr('Hari Istirahat aktif')) : esc(tr('{a}/{b} kebiasaan terjadwal selesai', { a: info.selesai, b: info.total }))}${u ? ` · ${esc(u.nama)} ${u.progres}/${u.target} ${esc(u.satuan)}` : ''}</small>
+    </span>
+    <span class="bh-bn-dp-r">
+      ${info.istirahat ? `<span class="bh-bn-dp-pill">${esc(tr('Istirahat'))}</span>` : ''}
+      ${u ? `<button type="button" class="bh-bn-dp-pill" data-bn="ritme-ukur-cepat" data-hid="${esc(u.id)}" aria-label="${esc(tr('Tambah {nama}', { nama: u.nama }))}">+1</button>` : ''}
+      <b class="bh-bn-dp-val">${info.selesai}/${info.total}</b>
+    </span>
+  </div>`;
+}
+
 export function bentoDeckHtml(tema) {
   if (tema?.kartu?.bento === false) return '';
   return `<section class="bh-bento" id="bh-bento" aria-label="${esc(tr('Ringkasan Fokus & Progres'))}">
     ${kartuFokusHtml()}
     ${kartuKananHtml()}
     ${kartuDompetRingkasHtml()}
+    ${kartuRitmeRingkasHtml()}
   </section>`;
 }
 
@@ -899,11 +925,23 @@ export function pasangBentoBeranda() {
     else if (cmd === 'amb-atur') bukaAmbience();
     else if (cmd === 'buka-tugas') go('task');
     else if (cmd === 'buka-dompet') go('dompet');
+    else if (cmd === 'ritme-ukur-cepat') {
+      e.stopPropagation();
+      const hid = act.dataset.hid;
+      if (hid) { ubahProgresHabit(hid, 1); segarkanBentoDOM(); toast(tr('Progres kebiasaan +1.')); }
+    }
+    else if (cmd === 'buka-ritme') go('ritme');
     else if (cmd === 'cd-tambah' || cmd === 'cd-atur') bukaModalCountdown();
     else if (cmd === 'cd-next' && stCountdown.daftar.length > 1) {
       stCountdown.aktifIdx = (stCountdown.aktifIdx + 1) % stCountdown.daftar.length;
       simpanCountdown();
       segarkanBentoDOM();
+    }
+  });
+
+  document.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target?.matches?.('[data-bn="buka-ritme"]')) {
+      e.preventDefault(); go('ritme');
     }
   });
 }

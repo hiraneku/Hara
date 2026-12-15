@@ -25,8 +25,8 @@ Prinsip pengerjaan di setiap tahap:
 - [x] **#9 Ritual Pernapasan & Pemulihan 1 Ketuk**: Panduan napas SVG lembut (*Box Breathing 4-4-4-4* / *4-7-8*) saat mood `Lelah` atau energi `≤2`, dengan pintasan Ambience Hara.
 - [x] **#10 Pencapaian Lembut (*Milestones*) & *Weekly Review***: Tonggak tenang tanpa suara berisik dan ringkasan otomatis minggu ini vs minggu lalu.
 
-## Batch 3 — Ekosistem Hara & Kecerdasan Lintas Modul
-- [ ] **#11 Korelasi Lintas Modul Hara (100% Lokal)**: Ritme ↔ Dompet (opt-in & menghormati kunci AES-256), Ritme ↔ Kalender & Tugas (jumlah tugas selesai per level energi), Ritme ↔ Fokus & Musik.
-- [ ] **#12 Widget Ritme di Beranda Bento & *Quick Check-in***: Progres kebiasaan hari ini, `+1` cepat untuk kebiasaan terukur, dan badge *mode istirahat*.
-- [ ] **#13 Asisten Hara: Tulis Check-in (`ritme_catat`) & Refleksi Mingguan**: Tool tulis dengan konfirmasi 1 ketuk & Undo, serta tombol **Salin Ringkasan Mingguan (Markdown)** / kirim ke Catatan Hara.
-- [ ] **#14 Impor CSV, Aksesibilitas Keyboard & *Reduced Motion***: Impor CSV Ritme, pintasan keyboard (`1–5` pilih mood, `Alt+S` simpan), dan hormati `prefers-reduced-motion`.
+## Batch 3 — Ekosistem Hara & Kecerdasan Lintas Modul (SELESAI)
+- [x] **#11 Korelasi Lintas Modul Hara (100% Lokal)**: Ritme ↔ Dompet (opt-in & menghormati kunci AES-256), Ritme ↔ Kalender & Tugas (jumlah tugas selesai per level energi), Ritme ↔ Fokus & Musik.
+- [x] **#12 Widget Ritme di Beranda Bento & *Quick Check-in***: Progres kebiasaan hari ini, `+1` cepat untuk kebiasaan terukur, dan badge *mode istirahat*.
+- [x] **#13 Asisten Hara: Tulis Check-in (`ritme_catat`) & Refleksi Mingguan**: Tool tulis dengan konfirmasi 1 ketuk & Undo, serta tombol **Salin Ringkasan Mingguan (Markdown)** / kirim ke Catatan Hara.
+- [x] **#14 Impor CSV, Aksesibilitas Keyboard & *Reduced Motion***: Impor CSV Ritme, pintasan keyboard (`1–5` pilih mood, `Alt+S` simpan), dan hormati `prefers-reduced-motion`.

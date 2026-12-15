@@ -9,7 +9,8 @@
 import {
   dataRitmeAwal, normalisasiRitmeData, normalisasiEntriMood, normalisasiHabit,
   tanggalHariIniISO, idAcakRitme, deteksiSlotSekarang, TAG_AKTIVITAS,
-} from './logika.js?v=20261215140844';
+  habitDijadwalkanPada, ringkasRitmeUntukBeranda,
+} from './logika.js?v=20261215141012';
 
 const KUNCI_RITME = 'hara.v1.ritme';
 const KUNCI_ENC = 'hara.v1.ritme.enc';
@@ -120,7 +121,7 @@ export function simpanRitme(dataBaru = cacheRitme) {
     // Sinkronkan enkripsi secara async di latar belakang + return data bersih segera
     const snapshot = JSON.stringify(bersih);
     const frasa = cacheFrasaAktif;
-    import('../core/enkripsi.js?v=20261215140844')
+    import('../core/enkripsi.js?v=20261215141012')
       .then(({ enkripsiTeks }) => enkripsiTeks(snapshot, frasa))
       .then(paket => { tulisLS(KUNCI_ENC, JSON.stringify(paket)); hapusLS(KUNCI_RITME); })
       .catch(() => {});
@@ -147,7 +148,7 @@ export function segarkanTimerAutoLockRitme(onKunci) {
 }
 
 export async function aktifkanKunciRitme(frasa) {
-  const { MIN_FRASA, enkripsiTeks } = await import('../core/enkripsi.js?v=20261215140844');
+  const { MIN_FRASA, enkripsiTeks } = await import('../core/enkripsi.js?v=20261215141012');
   if (typeof frasa !== 'string' || frasa.length < MIN_FRASA) throw new Error(`Frasa sandi minimal ${MIN_FRASA} karakter`);
   const aktif = muatRitme() || dataRitmeAwal();
   const paket = await enkripsiTeks(JSON.stringify(aktif), frasa);
@@ -161,7 +162,7 @@ export async function aktifkanKunciRitme(frasa) {
 export async function bukaKunciRitme(frasa) {
   const raw = bacaLS(KUNCI_ENC);
   if (!raw) return muatRitme();
-  const { dekripsiTeks } = await import('../core/enkripsi.js?v=20261215140844');
+  const { dekripsiTeks } = await import('../core/enkripsi.js?v=20261215141012');
   const plain = await dekripsiTeks(JSON.parse(raw), frasa);
   cacheRitme = normalisasiRitmeData(JSON.parse(plain));
   cacheFrasaAktif = frasa;
@@ -169,7 +170,7 @@ export async function bukaKunciRitme(frasa) {
 }
 
 export async function gantiFrasaKunciRitme(frasaLama, frasaBaru) {
-  const { MIN_FRASA, enkripsiTeks } = await import('../core/enkripsi.js?v=20261215140844');
+  const { MIN_FRASA, enkripsiTeks } = await import('../core/enkripsi.js?v=20261215141012');
   if (typeof frasaBaru !== 'string' || frasaBaru.length < MIN_FRASA) throw new Error(`Frasa sandi minimal ${MIN_FRASA} karakter`);
   const data = await bukaKunciRitme(frasaLama);
   const paket = await enkripsiTeks(JSON.stringify(data), frasaBaru);
@@ -203,12 +204,12 @@ export async function nonaktifkanKunciRitme(frasa) {
 
 export async function eksporCadanganRitmeTerenkripsi(frasa) {
   const d = siapkan();
-  const { buatCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215140844');
+  const { buatCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215141012');
   return await buatCadanganTerenkripsi(JSON.stringify(d), frasa);
 }
 
 export async function pulihkanCadanganRitme(teks, frasa = '') {
-  const { adalahCadanganTerenkripsi, bukaCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215140844');
+  const { adalahCadanganTerenkripsi, bukaCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215141012');
   let raw = teks;
   if (adalahCadanganTerenkripsi(teks)) {
     if (!frasa) throw new Error('BUTUH_FRASA');
@@ -220,7 +221,7 @@ export async function pulihkanCadanganRitme(teks, frasa = '') {
 }
 
 export async function cekCadanganRitmeTerenkripsi(teks) {
-  const { adalahCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215140844');
+  const { adalahCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215141012');
   return adalahCadanganTerenkripsi(teks);
 }
 
@@ -401,6 +402,30 @@ export function hapusTagKustom(label) {
   d.tagKustom.splice(i, 1);
   simpanRitme(d);
   return true;
+}
+
+export function ringkasRitmeUntukBerandaBento() {
+  if (apakahRitmeTerkunci()) {
+    return ringkasRitmeUntukBeranda(null, true, tanggalHariIniISO(), habitDijadwalkanPada);
+  }
+  const ada = !!localStorage.getItem(KUNCI_RITME);
+  if (!ada && !cacheRitme) return { ada: false, terkunci: false };
+  return ringkasRitmeUntukBeranda(muatRitme(), false, tanggalHariIniISO(), habitDijadwalkanPada);
+}
+
+export function imporEntriMoodBatch(entriList = []) {
+  const d = siapkan();
+  if (!Array.isArray(entriList) || !entriList.length) return 0;
+  catatUndo('Impor CSV', d);
+  let jml = 0;
+  for (const e of entriList) {
+    const ok = normalisasiEntriMood(e, e.tanggal);
+    if (!ok) continue;
+    d.jurnalMood[ok.tanggal] = ok;
+    jml++;
+  }
+  if (jml > 0) simpanRitme(d);
+  return jml;
 }
 
 export function resetCacheRitmeUntukUji() {

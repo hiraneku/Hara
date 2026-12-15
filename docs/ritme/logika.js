@@ -10,12 +10,16 @@ import {
   deteksiSlotSekarang, hariKeIso, habitDijadwalkanPada,
   normalisasiEkstraHabit, normalisasiCheckins, normalisasiTagKustom,
   seriKurvaMoodEnergi, hitungKorelasiTag, bangunYearInPixels,
-} from './fitur-b1.js?v=20261215140844';
+} from './fitur-b1.js?v=20261215141012';
 import {
   PROMPT_REFLEKSI, MODE_NAPAS, pilihPromptRefleksi, normalisasiSyukur,
   deteksiModeLembut, saranAdaptifHabit, saringRiwayatRitme, ambilOnThisDay,
   hitungMilestonesRitme, hitungWeeklyReview,
-} from './fitur-b2.js?v=20261215140844';
+} from './fitur-b2.js?v=20261215141012';
+import {
+  hitungKorelasiLintasModul, ringkasRitmeUntukBeranda,
+  eksporRingkasanMingguanMd, uraiCheckInCepat, imporRitmeDariCsv,
+} from './fitur-b3.js?v=20261215141012';
 
 export {
   SLOT_WAKTU, TIPE_HABIT, HARI_MINGGU_LIST,
@@ -24,9 +28,11 @@ export {
   PROMPT_REFLEKSI, MODE_NAPAS, pilihPromptRefleksi, normalisasiSyukur,
   deteksiModeLembut, saranAdaptifHabit, saringRiwayatRitme, ambilOnThisDay,
   hitungMilestonesRitme, hitungWeeklyReview,
+  hitungKorelasiLintasModul, ringkasRitmeUntukBeranda,
+  eksporRingkasanMingguanMd, uraiCheckInCepat, imporRitmeDariCsv,
 };
 
-export const VERSI_SKEMA_RITME = 3;
+export const VERSI_SKEMA_RITME = 4;
 
 export const MOOD_RITME = Object.freeze([
   { id: 'cerah',  nama: 'Cerah',  skor: 5, warna: '#E8B84B', ikon: 'i-mood-5' },
