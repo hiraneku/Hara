@@ -10,15 +10,23 @@ import {
   deteksiSlotSekarang, hariKeIso, habitDijadwalkanPada,
   normalisasiEkstraHabit, normalisasiCheckins, normalisasiTagKustom,
   seriKurvaMoodEnergi, hitungKorelasiTag, bangunYearInPixels,
-} from './fitur-b1.js?v=20261215140721';
+} from './fitur-b1.js?v=20261215140844';
+import {
+  PROMPT_REFLEKSI, MODE_NAPAS, pilihPromptRefleksi, normalisasiSyukur,
+  deteksiModeLembut, saranAdaptifHabit, saringRiwayatRitme, ambilOnThisDay,
+  hitungMilestonesRitme, hitungWeeklyReview,
+} from './fitur-b2.js?v=20261215140844';
 
 export {
   SLOT_WAKTU, TIPE_HABIT, HARI_MINGGU_LIST,
   deteksiSlotSekarang, hariKeIso, habitDijadwalkanPada,
   seriKurvaMoodEnergi, hitungKorelasiTag, bangunYearInPixels,
+  PROMPT_REFLEKSI, MODE_NAPAS, pilihPromptRefleksi, normalisasiSyukur,
+  deteksiModeLembut, saranAdaptifHabit, saringRiwayatRitme, ambilOnThisDay,
+  hitungMilestonesRitme, hitungWeeklyReview,
 };
 
-export const VERSI_SKEMA_RITME = 2;
+export const VERSI_SKEMA_RITME = 3;
 
 export const MOOD_RITME = Object.freeze([
   { id: 'cerah',  nama: 'Cerah',  skor: 5, warna: '#E8B84B', ikon: 'i-mood-5' },
@@ -131,8 +139,9 @@ export function normalisasiEntriMood(item, isoKey = '') {
   const catatan = String(item.catatan || '').trim().slice(0, 280);
   const tags = [...new Set((Array.isArray(item.tags) ? item.tags : []).map(x => String(x || '').trim().slice(0, 24)).filter(Boolean))].slice(0, 8);
   const fokusMenit = Math.max(0, Math.min(1440, Math.round(Number(item.fokusMenit) || 0)));
+  const syukur = normalisasiSyukur(item.syukur);
   const waktu = Number.isFinite(item.waktu) ? item.waktu : Date.now();
-  const base = { tanggal, mood, energi, catatan, tags, fokusMenit, waktu };
+  const base = { tanggal, mood, energi, catatan, tags, ...(syukur.length ? { syukur } : {}), fokusMenit, waktu };
   const checkins = normalisasiCheckins(item.checkins, { ...base, slot: item.slot }, PETA_MOOD);
   return { ...base, checkins };
 }

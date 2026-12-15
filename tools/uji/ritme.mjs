@@ -16,6 +16,8 @@ const {
   hitungStreakManusiawi, bangunHeatmapRitme, hitungWawasanRitme, jawabTanyaRitme,
   eksporRitmeCsv, dataRitmeAwal, infoMood, geserTanggalISO,
   seriKurvaMoodEnergi, hitungKorelasiTag, bangunYearInPixels, habitDijadwalkanPada,
+  pilihPromptRefleksi, deteksiModeLembut, saranAdaptifHabit,
+  saringRiwayatRitme, ambilOnThisDay, hitungMilestonesRitme, hitungWeeklyReview,
 } = await import(`../../docs/ritme/logika.js${q}`);
 const {
   muatRitme, simpanCheckInMood, toggleHabitTanggal, ubahProgresHabit,
@@ -156,6 +158,47 @@ await uji('9. Batch 1: Brankas AES-256 (kunci, ganti frasa, cadangan terenkripsi
   await assert.rejects(() => pulihkanCadanganRitme(pkg, 'Salah1234'));
   const pulih = await pulihkanCadanganRitme(pkg, 'BackupRitme#9');
   assert.equal(pulih.habits.length, awalLen);
+});
+
+await uji('10. Batch 2: Prompt refleksi, Mode Lembut & Target Adaptif', () => {
+  assert.ok(pilihPromptRefleksi('lelah', 'malam').length > 10);
+  const d = dataRitmeAwal();
+  d.jurnalMood = {
+    '2026-12-15': { tanggal: '2026-12-15', mood: 'lelah', energi: 2, catatan: '', tags: [], waktu: 1 },
+    '2026-12-14': { tanggal: '2026-12-14', mood: 'lelah', energi: 1, catatan: '', tags: [], waktu: 1 },
+    '2026-12-13': { tanggal: '2026-12-13', mood: 'biasa', energi: 2, catatan: '', tags: [], waktu: 1 },
+  };
+  assert.equal(deteksiModeLembut(d, '2026-12-15', geserTanggalISO).aktif, true);
+  // Habit konsisten 28 hari dengan target 4 -> saran naik ke 5
+  const h = { id: 'h-up', nama: 'Baca', targetMingguan: 4, riwayat: Array.from({ length: 28 }, (_, i) => geserTanggalISO('2026-12-15', -i)) };
+  d.habits = [h];
+  const sr = saranAdaptifHabit(d, '2026-12-15', geserTanggalISO);
+  assert.equal(sr[0].arah, 'naik');
+  assert.equal(sr[0].targetBaru, 5);
+});
+
+await uji('11. Batch 2: Syukur 3 baris, Filter Riwayat & On This Day', () => {
+  localStorage.clear();
+  resetCacheRitmeUntukUji();
+  simpanCheckInMood({ tanggal: '2026-12-15', slot: 'malam', mood: 'cerah', energi: 5, catatan: 'Pagi hangat', syukur: ['Kopi enak', 'Tidur cukup'] });
+  simpanCheckInMood({ tanggal: '2026-12-08', slot: 'malam', mood: 'tenang', energi: 4, catatan: 'Minggu lalu damai' });
+  const d = muatRitme();
+  assert.equal(saringRiwayatRitme(d, { cari: 'kopi' }).length, 1);
+  assert.equal(saringRiwayatRitme(d, { mood: 'tenang' })[0], '2026-12-08');
+  assert.equal(ambilOnThisDay(d, '2026-12-15', geserTanggalISO)[0].tanggal, '2026-12-08');
+});
+
+await uji('12. Batch 2: Milestones Lembut & Weekly Review delta', () => {
+  const d = dataRitmeAwal();
+  d.jurnalMood = {
+    '2026-12-15': { tanggal: '2026-12-15', mood: 'cerah', energi: 5, syukur: ['A'], tags: [], waktu: 1 },
+    '2026-12-08': { tanggal: '2026-12-08', mood: 'biasa', energi: 3, tags: [], waktu: 1 },
+  };
+  const ms = hitungMilestonesRitme(d);
+  assert.equal(ms.find(x => x.id === 'ci-1').capai, true);
+  assert.equal(ms.find(x => x.id === 'ci-30').capai, false);
+  const wr = hitungWeeklyReview(d, '2026-12-15', geserTanggalISO, infoMood);
+  assert.equal(wr.deltaEnergi, 2);
 });
 
 console.log(`Ritme Harian: ${lolos}/${lolos} lulus.`);

@@ -4,13 +4,13 @@
      rata-rata panjang kalimat, kalimat terlalu panjang (>25 kata), & keberagaman kosakata.
    - Komentar Margin: catatan pinggir tersimpan di `note.komentar` tanpa mengubah teks utama. */
 
-import { state, save } from '../core/store.js?v=20261215140721';
-import { esc } from '../core/dom.js?v=20261215140721';
+import { state, save } from '../core/store.js?v=20261215140844';
+import { esc } from '../core/dom.js?v=20261215140844';
 const uid = () => 'km_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-import { toast } from '../core/toast.js?v=20261215140721';
-import { t as tr } from '../core/i18n.js?v=20261215140721';
-import { plainText, touch } from './note-model.js?v=20261215140721';
-import { openPop } from './menus/pop.js?v=20261215140721';
+import { toast } from '../core/toast.js?v=20261215140844';
+import { t as tr } from '../core/i18n.js?v=20261215140844';
+import { plainText, touch } from './note-model.js?v=20261215140844';
+import { openPop } from './menus/pop.js?v=20261215140844';
 
 let _twAktif = false;
 let _twTerpasang = false;

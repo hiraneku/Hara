@@ -6,33 +6,33 @@
    4. Skill Playbooks (preset & kustom)
    5. Memori 3-Lapis (Profil User + Memori Episodik) & Meteran Context Budget */
 
-import { esc } from '../core/dom.js?v=20261215140721';
-import { t } from '../core/i18n.js?v=20261215140721';
-import { go } from '../core/router.js?v=20261215140721';
-import { toast } from '../core/toast.js?v=20261215140721';
-import { state } from '../core/store.js?v=20261215140721';
-import { catatanTerlihat } from './rag-lokal.js?v=20261215140721';
+import { esc } from '../core/dom.js?v=20261215140844';
+import { t } from '../core/i18n.js?v=20261215140844';
+import { go } from '../core/router.js?v=20261215140844';
+import { toast } from '../core/toast.js?v=20261215140844';
+import { state } from '../core/store.js?v=20261215140844';
+import { catatanTerlihat } from './rag-lokal.js?v=20261215140844';
 
 const $ = sel => document.querySelector(sel);
-import { karakterAktif } from './karakter.js?v=20261215140721';
-import { htmlAvatarKarakter } from './karakter-layar.js?v=20261215140721';
-import { sesiAktif } from './simpan.js?v=20261215140721';
+import { karakterAktif } from './karakter.js?v=20261215140844';
+import { htmlAvatarKarakter } from './karakter-layar.js?v=20261215140844';
+import { sesiAktif } from './simpan.js?v=20261215140844';
 import {
   daftarExemplar, tambahExemplar, hapusExemplar,
   daftarLorebook, tambahLorebook, hapusLorebook, picuLorebook, KATEGORI_LORE,
   ambilKurikulum, toggleCatatanKurikulum, tambahTagKurikulum, hapusTagKurikulum,
   tambahDokumenKurikulum, hapusDokumenKurikulum, buatKuisKurikulum,
   daftarPlaybook, togglePlaybook, tambahPlaybookKustom, hapusPlaybookKustom,
-} from './latihan.js?v=20261215140721';
+} from './latihan.js?v=20261215140844';
 import {
   daftarProfilUser, tambahFaktaUser, ubahFaktaUser, hapusFaktaUser,
   daftarEpisodik, tambahEpisodikManual, ubahEpisodik, hapusEpisodik,
   simpanRingkasanSesi, KATEGORI_MEMORI,
-} from './memori.js?v=20261215140721';
+} from './memori.js?v=20261215140844';
 import {
   rakitKonteksOptimal, PRESET_KONTEKS, batasKonteksAktif, aturBatasKonteks,
-} from './konteks.js?v=20261215140721';
-import { pembicaraAktifSekarang } from './owner-bond.js?v=20261215140721';
+} from './konteks.js?v=20261215140844';
+import { pembicaraAktifSekarang } from './owner-bond.js?v=20261215140844';
 
 const TAB_LAB = Object.freeze([
   { id: 'exemplar',  label: 'Ajari' },

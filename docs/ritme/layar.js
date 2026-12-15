@@ -5,16 +5,17 @@
    - #4 Filter Heatmap per kebiasaan (26/52 mgg) & Year in Pixels (12×31)
    - #5 Brankas AES-GCM 256-bit (kunci, auto-lock, ganti frasa, cadangan terenkripsi), Pulihkan JSON & Undo/Redo */
 
-import { esc } from '../core/dom.js?v=20261215140721';
-import { t as tr } from '../core/i18n.js?v=20261215140721';
-import { toast } from '../core/toast.js?v=20261215140721';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215140721';
+import { esc } from '../core/dom.js?v=20261215140844';
+import { t as tr } from '../core/i18n.js?v=20261215140844';
+import { toast } from '../core/toast.js?v=20261215140844';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215140844';
 import {
   MOOD_RITME, TAG_AKTIVITAS, WARNA_HABIT, SLOT_WAKTU, TIPE_HABIT, HARI_MINGGU_LIST,
   infoMood, tanggalHariIniISO, geserTanggalISO, awalMingguSeninISO,
   deteksiSlotSekarang, habitDijadwalkanPada,
   hitungStreakManusiawi, bangunHeatmapRitme, hitungWawasanRitme, eksporRitmeCsv,
-} from './logika.js?v=20261215140721';
+  MODE_NAPAS, pilihPromptRefleksi, normalisasiSyukur, saringRiwayatRitme,
+} from './logika.js?v=20261215140844';
 import {
   muatRitme, simpanRitme, apakahRitmeTerenkripsi, apakahRitmeTerkunci,
   aktifkanKunciRitme, bukaKunciRitme, kunciUlangRitme, nonaktifkanKunciRitme,
@@ -24,10 +25,15 @@ import {
   tambahHabit, ubahHabit, arsipHabit, hapusHabit,
   tambahTagKustom, hapusTagKustom, bacaFokusHariIni,
   adaUndoRitme, adaRedoRitme, urungkanAksiRitme, ulangiAksiRitme,
-} from './simpan.js?v=20261215140721';
+} from './simpan.js?v=20261215140844';
 import {
   renderKurvaMoodEnergi, renderPatternFinder, renderYearInPixels, renderKartuKeamananRitme,
-} from './b1-ui.js?v=20261215140721';
+} from './b1-ui.js?v=20261215140844';
+import {
+  renderNudgeB2, renderWeeklyReviewDanMilestones, renderOnThisDay, renderModalNapas,
+} from './b2-ui.js?v=20261215140844';
+import { state, save } from '../core/store.js?v=20261215140844';
+import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215140844';
 
 let tabAktif = 'hari';
 let tanggalAktif = tanggalHariIniISO();
@@ -36,17 +42,43 @@ let drafMood = '';
 let drafEnergi = 3;
 let drafCatatan = '';
 let drafTags = [];
+let drafSyukur = ['', '', ''];
+let bukaSyukur = false;
 let tagBaruTeks = '';
 let tampilkanArsip = false;
 let heatHabitId = 'semua';
 let heatMinggu = 26;
 let rentangKurva = 30;
 let yipTahun = Number(tanggalHariIniISO().slice(0, 4));
+let filterCariRt = '';
+let filterMoodRt = 'semua';
+let filterTagRt = 'semua';
+let napasState = null; // null | { mode, faseIdx, sisa, berjalan }
+let timerNapas = 0;
 let modalHabit = null;
-let modalKunci = null; // null | 'kunci-baru' | 'ganti-kunci' | 'nonaktif' | 'ekspor-enc' | 'impor-enc'
+let modalKunci = null;
 let pesanErrorKunci = '';
 let pendingImporTeks = '';
 let dipasang = false;
+
+function hentikanTimerNapas() {
+  if (timerNapas) { clearInterval(timerNapas); timerNapas = 0; }
+}
+function mulaiTimerNapas() {
+  hentikanTimerNapas();
+  if (!napasState || !napasState.berjalan) return;
+  timerNapas = setInterval(() => {
+    if (!napasState || !napasState.berjalan) { hentikanTimerNapas(); return; }
+    const mode = MODE_NAPAS[napasState.mode] || MODE_NAPAS.box;
+    napasState.sisa--;
+    if (napasState.sisa <= 0) {
+      napasState.faseIdx = (napasState.faseIdx + 1) % mode.fase.length;
+      napasState.sisa = mode.fase[napasState.faseIdx].detik;
+    }
+    segarkan();
+  }, 1000);
+  if (typeof timerNapas.unref === 'function') timerNapas.unref();
+}
 
 const ico = (id, cls = 'ico') => `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -74,6 +106,8 @@ function siapkanDrafDariSlot(data) {
   } else {
     drafMood = ''; drafEnergi = 3; drafCatatan = ''; drafTags = [];
   }
+  const sy = e?.syukur || [];
+  drafSyukur = [sy[0] || '', sy[1] || '', sy[2] || ''];
 }
 
 function warnaLevelHeatmap(level) {
@@ -186,7 +220,7 @@ function renderTabHari(data) {
     return `<div class="rt-group-hdr">${esc(tr(sl.label))}</div><div class="rt-habit-list">${items.map(h => renderBarisHabit(h, data, restSet, senin)).join('')}</div>`;
   }).join('');
 
-  return `<section class="rt-card">
+  return `${renderNudgeB2(data)}<section class="rt-card">
     <div class="rt-card-head">
       <div>
         <h3 class="rt-card-title">${esc(tr('Kebiasaan Fleksibel'))}</h3>
@@ -243,6 +277,7 @@ function renderTabWawasan(data) {
     <div class="rt-kpi"><span>${esc(tr('Fokus Hari Ini'))}</span><b>${fokusHari}m</b></div>
   </div>
   ${renderKurvaMoodEnergi(data, rentangKurva)}
+  ${renderWeeklyReviewDanMilestones(data)}
   <div class="rt-insight">${ico('i-sparkle')}<span>${esc(korelasiTeks)}</span></div>
   <div class="rt-grid-2">
     <section class="rt-card">
@@ -256,12 +291,25 @@ function renderTabWawasan(data) {
 }
 
 function renderTabRiwayat(data) {
-  const keys = Object.keys(data.jurnalMood).sort().reverse().slice(0, 60);
-  if (!keys.length) return `<section class="rt-card"><div class="rt-empty">${esc(tr('Belum ada jurnal mood tersimpan.'))}</div></section>`;
+  const keys = saringRiwayatRitme(data, { cari: filterCariRt, mood: filterMoodRt, tag: filterTagRt }).slice(0, 60);
+  const semuaTag = [...TAG_AKTIVITAS, ...(data.tagKustom || [])];
   const restSet = new Set(data.hariIstirahat);
-  return `<section class="rt-card">
-    <h3 class="rt-card-title">${esc(tr('Riwayat Refleksi'))}</h3>
-    ${keys.map(k => {
+  return `${renderOnThisDay(data)}<section class="rt-card">
+    <div class="rt-card-head">
+      <h3 class="rt-card-title">${esc(tr('Riwayat Refleksi'))}</h3>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input type="search" class="rt-input" style="flex:1;min-width:140px;height:36px" data-rt-cari value="${esc(filterCariRt)}" placeholder="${esc(tr('Cari refleksi atau syukur…'))}">
+      <select class="rt-select" style="height:36px;font-size:12.5px" data-rt-filter-mood aria-label="${esc(tr('Filter mood'))}">
+        <option value="semua">${esc(tr('Semua mood'))}</option>
+        ${MOOD_RITME.map(m => `<option value="${m.id}" ${filterMoodRt === m.id ? 'selected' : ''}>${esc(tr(m.nama))}</option>`).join('')}
+      </select>
+      <select class="rt-select" style="height:36px;font-size:12.5px" data-rt-filter-tag aria-label="${esc(tr('Filter tag'))}">
+        <option value="semua">${esc(tr('Semua tag'))}</option>
+        ${semuaTag.map(tg => `<option value="${esc(tg)}" ${filterTagRt === tg ? 'selected' : ''}>${esc(TAG_AKTIVITAS.includes(tg) ? tr(tg) : tg)}</option>`).join('')}
+      </select>
+    </div>
+    ${keys.length ? keys.map(k => {
       const e = data.jurnalMood[k];
       const m = infoMood(e.mood);
       const cis = Array.isArray(e.checkins) && e.checkins.length > 1 ? e.checkins : null;
@@ -274,10 +322,11 @@ function renderTabRiwayat(data) {
           </div>
           ${cis ? `<div class="rt-tags">${cis.map(c => `<span class="rt-tag">${esc(tr(c.slot === 'pagi' ? 'Pagi' : (c.slot === 'siang' ? 'Siang' : 'Malam')))}: ${esc(tr(infoMood(c.mood).nama))} (${c.energi}/5)</span>`).join('')}</div>` : ''}
           ${e.catatan ? `<span style="font-size:13.5px">${esc(e.catatan)}</span>` : ''}
-          ${e.tags.length ? `<div class="rt-tags">${e.tags.map(tg => `<span class="rt-tag">${esc(tr(tg))}</span>`).join('')}</div>` : ''}
+          ${Array.isArray(e.syukur) && e.syukur.length ? `<div class="rt-sub">${esc(tr('Syukur'))}: ${esc(e.syukur.join(' · '))}</div>` : ''}
+          ${e.tags.length ? `<div class="rt-tags">${e.tags.map(tg => `<span class="rt-tag">${esc(TAG_AKTIVITAS.includes(tg) ? tr(tg) : tg)}</span>`).join('')}</div>` : ''}
         </div>
       </div>`;
-    }).join('')}
+    }).join('') : `<div class="rt-empty">${esc(tr('Tidak ada jurnal yang cocok.'))}</div>`}
   </section>`;
 }
 
@@ -419,10 +468,20 @@ export function renderRitme() {
         </span>
       </div>
 
-      <form style="display:flex;gap:8px;flex-wrap:wrap" data-rt-form="checkin">
-        <input type="text" class="rt-input" style="flex:1;min-width:180px" name="catatan" data-rt-catatan
-          value="${esc(drafCatatan)}" maxlength="280" placeholder="${esc(tr('1 baris catatan singkat hari ini…'))}">
-        <button type="submit" class="rt-btn primary">${ico('i-check2')} ${esc(tr('Simpan Check-in'))}</button>
+      <form style="display:flex;flex-direction:column;gap:8px" data-rt-form="checkin">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input type="text" class="rt-input" style="flex:1;min-width:180px" name="catatan" data-rt-catatan
+            value="${esc(drafCatatan)}" maxlength="280" placeholder="${esc(tr(pilihPromptRefleksi(drafMood, slotCheckIn)))}">
+          <button type="submit" class="rt-btn primary">${ico('i-check2')} ${esc(tr('Simpan Check-in'))}</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="rt-btn soft sm" data-rt-toggle-syukur>${ico('i-heart')} ${esc(bukaSyukur ? tr('Tutup Syukur') : tr('Jurnal Syukur (3 baris)'))}</button>
+          <button type="button" class="rt-btn soft sm" data-rt-buka-napas>${ico('i-zen')} ${esc(tr('Napas'))}</button>
+          <button type="button" class="rt-btn soft sm" data-rt-ke-catatan>${ico('i-book')} ${esc(tr('Lanjutkan ke Catatan'))}</button>
+        </div>
+        ${bukaSyukur ? `<div class="rt-syukur-box">
+          ${[0, 1, 2].map(i => `<input type="text" class="rt-input" style="height:34px;font-size:12.5px" data-rt-syukur="${i}" value="${esc(drafSyukur[i] || '')}" maxlength="140" placeholder="${esc(tr('Hal yang disyukuri #{n}…', { n: i + 1 }))}">`).join('')}
+        </div>` : ''}
       </form>
       <input type="file" accept=".json,application/json" id="rt-file-json" style="display:none">
     </section>
@@ -436,6 +495,7 @@ export function renderRitme() {
     ${isiTab}
     ${renderModalHabit()}
     ${renderModalKunci()}
+    ${renderModalNapas(napasState)}
   </div>`;
 }
 
@@ -447,7 +507,9 @@ function segarkan() {
 }
 
 export function tanganiKembaliRitme() {
-  if (modalHabit || modalKunci) { modalHabit = null; modalKunci = null; pesanErrorKunci = ''; segarkan(); return true; }
+  if (modalHabit || modalKunci || napasState) {
+    hentikanTimerNapas(); napasState = null; modalHabit = null; modalKunci = null; pesanErrorKunci = ''; segarkan(); return true;
+  }
   return false;
 }
 
@@ -465,6 +527,17 @@ export function pasangEventRitme() {
   document.addEventListener('input', e => {
     if (e.target?.matches?.('[data-rt-catatan]')) drafCatatan = e.target.value;
     if (e.target?.matches?.('[data-rt-tag-baru]')) tagBaruTeks = e.target.value;
+    if (e.target?.matches?.('[data-rt-syukur]')) {
+      const idx = Number(e.target.dataset.rtSyukur);
+      if (idx >= 0 && idx < 3) drafSyukur[idx] = e.target.value;
+    }
+    if (e.target?.matches?.('[data-rt-cari]')) {
+      filterCariRt = e.target.value;
+      const pos = e.target.selectionStart;
+      segarkan();
+      const inp = document.querySelector('[data-rt-cari]');
+      if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch {} }
+    }
   });
 
   document.addEventListener('change', async e => {
@@ -472,6 +545,8 @@ export function pasangEventRitme() {
     if (!root) return;
     pemicuAutoLock();
     if (e.target.matches('[data-rt-heat-habit]')) { heatHabitId = e.target.value; segarkan(); return; }
+    if (e.target.matches('[data-rt-filter-mood]')) { filterMoodRt = e.target.value; segarkan(); return; }
+    if (e.target.matches('[data-rt-filter-tag]')) { filterTagRt = e.target.value; segarkan(); return; }
     if (e.target.matches('[data-rt-modal-tipe]') && modalHabit) {
       const form = e.target.closest('form');
       modalHabit.nama = form?.nama?.value || modalHabit.nama;
@@ -504,7 +579,46 @@ export function pasangEventRitme() {
     const t = e.target;
 
     if (t.matches('[data-rt-tutup-modal]') || t.closest('[data-rt-tutup-btn]')) {
-      modalHabit = null; modalKunci = null; pesanErrorKunci = ''; pendingImporTeks = ''; segarkan(); return;
+      hentikanTimerNapas(); napasState = null; modalHabit = null; modalKunci = null; pesanErrorKunci = ''; pendingImporTeks = ''; segarkan(); return;
+    }
+    if (t.closest('[data-rt-toggle-syukur]')) { bukaSyukur = !bukaSyukur; segarkan(); return; }
+    if (t.closest('[data-rt-buka-napas]')) {
+      napasState = { mode: 'box', faseIdx: 0, sisa: MODE_NAPAS.box.fase[0].detik, berjalan: false };
+      segarkan(); return;
+    }
+    const modeNapasBtn = t.closest('[data-rt-napas-mode]');
+    if (modeNapasBtn && napasState) {
+      const m = MODE_NAPAS[modeNapasBtn.dataset.rtNapasMode] || MODE_NAPAS.box;
+      napasState = { mode: m.id, faseIdx: 0, sisa: m.fase[0].detik, berjalan: false };
+      hentikanTimerNapas(); segarkan(); return;
+    }
+    if (t.closest('[data-rt-napas-toggle]') && napasState) {
+      napasState.berjalan = !napasState.berjalan;
+      if (napasState.berjalan) mulaiTimerNapas(); else hentikanTimerNapas();
+      segarkan(); return;
+    }
+    if (t.closest('[data-rt-napas-ambience]')) {
+      const { toggleAmbienceJenis } = await import('../notes/ambience-jembatan.js?v=20261215140844');
+      toggleAmbienceJenis('cokelat');
+      toast(tr('Suara hujan diaktifkan / dijeda.')); return;
+    }
+    if (t.closest('[data-rt-ke-catatan]')) {
+      const judul = `Refleksi ${tanggalAktif}${drafMood ? ` · ${tr(infoMood(drafMood).nama)}` : ''}`;
+      const blok = [makeBlock({ type: 'paragraph', content: drafCatatan || pilihPromptRefleksi(drafMood, slotCheckIn) })];
+      const sy = normalisasiSyukur(drafSyukur);
+      if (sy.length) {
+        blok.push(makeBlock({ type: 'heading', content: tr('Jurnal Syukur'), meta: { level: 2 } }));
+        for (const s of sy) blok.push(makeBlock({ type: 'paragraph', content: `• ${s}` }));
+      }
+      const note = makeNote({ title: judul, blocks: blok, tagsManual: ['ritme'] });
+      state.notes.unshift(note);
+      save();
+      toast(tr('Refleksi dikirim ke Catatan Hara.')); return;
+    }
+    const saranBtn = t.closest('[data-rt-terap-saran]');
+    if (saranBtn) {
+      ubahHabit(saranBtn.dataset.rtTerapSaran, { targetMingguan: Number(saranBtn.dataset.rtSaranTarget) || 3 });
+      segarkan(); toastDenganUndo(tr('Target kebiasaan disesuaikan.')); return;
     }
     const delTag = t.closest('[data-rt-del-tag]');
     if (delTag) {
@@ -650,7 +764,8 @@ export function pasangEventRitme() {
       if (!drafMood) { toast(tr('Pilih salah satu mood terlebih dulu.')); return; }
       simpanCheckInMood({
         tanggal: tanggalAktif, slot: slotCheckIn, mood: drafMood,
-        energi: drafEnergi || 3, catatan: form.catatan?.value || drafCatatan, tags: [...drafTags],
+        energi: drafEnergi || 3, catatan: form.catatan?.value || drafCatatan,
+        tags: [...drafTags], syukur: normalisasiSyukur(drafSyukur),
       });
       segarkan(); toastDenganUndo(tr('Check-in tersimpan — terima kasih sudah menyapa diri sendiri.'));
       return;

@@ -9,7 +9,7 @@
 import {
   dataRitmeAwal, normalisasiRitmeData, normalisasiEntriMood, normalisasiHabit,
   tanggalHariIniISO, idAcakRitme, deteksiSlotSekarang, TAG_AKTIVITAS,
-} from './logika.js?v=20261215140721';
+} from './logika.js?v=20261215140844';
 
 const KUNCI_RITME = 'hara.v1.ritme';
 const KUNCI_ENC = 'hara.v1.ritme.enc';
@@ -120,7 +120,7 @@ export function simpanRitme(dataBaru = cacheRitme) {
     // Sinkronkan enkripsi secara async di latar belakang + return data bersih segera
     const snapshot = JSON.stringify(bersih);
     const frasa = cacheFrasaAktif;
-    import('../core/enkripsi.js?v=20261215140721')
+    import('../core/enkripsi.js?v=20261215140844')
       .then(({ enkripsiTeks }) => enkripsiTeks(snapshot, frasa))
       .then(paket => { tulisLS(KUNCI_ENC, JSON.stringify(paket)); hapusLS(KUNCI_RITME); })
       .catch(() => {});
@@ -147,7 +147,7 @@ export function segarkanTimerAutoLockRitme(onKunci) {
 }
 
 export async function aktifkanKunciRitme(frasa) {
-  const { MIN_FRASA, enkripsiTeks } = await import('../core/enkripsi.js?v=20261215140721');
+  const { MIN_FRASA, enkripsiTeks } = await import('../core/enkripsi.js?v=20261215140844');
   if (typeof frasa !== 'string' || frasa.length < MIN_FRASA) throw new Error(`Frasa sandi minimal ${MIN_FRASA} karakter`);
   const aktif = muatRitme() || dataRitmeAwal();
   const paket = await enkripsiTeks(JSON.stringify(aktif), frasa);
@@ -161,7 +161,7 @@ export async function aktifkanKunciRitme(frasa) {
 export async function bukaKunciRitme(frasa) {
   const raw = bacaLS(KUNCI_ENC);
   if (!raw) return muatRitme();
-  const { dekripsiTeks } = await import('../core/enkripsi.js?v=20261215140721');
+  const { dekripsiTeks } = await import('../core/enkripsi.js?v=20261215140844');
   const plain = await dekripsiTeks(JSON.parse(raw), frasa);
   cacheRitme = normalisasiRitmeData(JSON.parse(plain));
   cacheFrasaAktif = frasa;
@@ -169,7 +169,7 @@ export async function bukaKunciRitme(frasa) {
 }
 
 export async function gantiFrasaKunciRitme(frasaLama, frasaBaru) {
-  const { MIN_FRASA, enkripsiTeks } = await import('../core/enkripsi.js?v=20261215140721');
+  const { MIN_FRASA, enkripsiTeks } = await import('../core/enkripsi.js?v=20261215140844');
   if (typeof frasaBaru !== 'string' || frasaBaru.length < MIN_FRASA) throw new Error(`Frasa sandi minimal ${MIN_FRASA} karakter`);
   const data = await bukaKunciRitme(frasaLama);
   const paket = await enkripsiTeks(JSON.stringify(data), frasaBaru);
@@ -203,12 +203,12 @@ export async function nonaktifkanKunciRitme(frasa) {
 
 export async function eksporCadanganRitmeTerenkripsi(frasa) {
   const d = siapkan();
-  const { buatCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215140721');
+  const { buatCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215140844');
   return await buatCadanganTerenkripsi(JSON.stringify(d), frasa);
 }
 
 export async function pulihkanCadanganRitme(teks, frasa = '') {
-  const { adalahCadanganTerenkripsi, bukaCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215140721');
+  const { adalahCadanganTerenkripsi, bukaCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215140844');
   let raw = teks;
   if (adalahCadanganTerenkripsi(teks)) {
     if (!frasa) throw new Error('BUTUH_FRASA');
@@ -220,7 +220,7 @@ export async function pulihkanCadanganRitme(teks, frasa = '') {
 }
 
 export async function cekCadanganRitmeTerenkripsi(teks) {
-  const { adalahCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215140721');
+  const { adalahCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215140844');
   return adalahCadanganTerenkripsi(teks);
 }
 
@@ -278,6 +278,7 @@ export function simpanCheckInMood(input) {
 
   // Gabungkan semua tag unik hari ini untuk Pattern Finder
   const tagsGabung = [...new Set([...(checkinsLama.flatMap(c => c.tags || []))])] .slice(0, 8);
+  const syukurBaru = Array.isArray(input?.syukur) ? input.syukur : lama?.syukur;
   const menitFokus = tgl === tanggalHariIniISO() ? bacaFokusHariIni() : (input?.fokusMenit || 0);
   const ok = normalisasiEntriMood({
     ...lama,
@@ -285,6 +286,7 @@ export function simpanCheckInMood(input) {
     mood: ciBaru.mood,
     energi: ciBaru.energi,
     catatan: ciBaru.catatan || lama?.catatan || '',
+    syukur: syukurBaru,
     tags: tagsGabung,
     checkins: checkinsLama,
     fokusMenit: Math.max(menitFokus, Number(lama?.fokusMenit) || 0),

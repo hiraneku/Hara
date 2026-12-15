@@ -2,10 +2,10 @@
    Gaya Bicara & Aturan, Bank Contoh Dialog (Few-Shot), Persona Anchor,
    System Prompt Compiler, dan Ekspor/Impor Character Card V2 JSON. */
 
-import { KUNCI_EKSPRESI_EMOSI, susunBlokPersonaStatis } from './persona-runtime.js?v=20261215140721';
+import { KUNCI_EKSPRESI_EMOSI, susunBlokPersonaStatis } from './persona-runtime.js?v=20261215140844';
 import {
   MAOU_SAPAAN_5_WAKTU, MAOU_SKENARIO_PEMBUKA, MAOU_CONTOH_DIALOG,
-} from './maou-kanon.js?v=20261215140721';
+} from './maou-kanon.js?v=20261215140844';
 
 const KUNCI_DAFTAR = 'hara.v2.asisten.karakter';
 const KUNCI_AKTIF = 'hara.v2.asisten.karakterAktif';

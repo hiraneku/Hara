@@ -310,7 +310,7 @@ export function rekomendasiCatatanTerkait(aktif, kandidat, opsi = {}) {
 export async function hitungEmbeddingOnnx(teks, { onProgress = null, paksaLokal = false } = {}) {
   if (!paksaLokal && typeof window !== 'undefined') {
     try {
-      const { ambilAtauBuatSesiOnnx } = await import('../foto/ai-manajer.js?v=20261215140721');
+      const { ambilAtauBuatSesiOnnx } = await import('../foto/ai-manajer.js?v=20261215140844');
       const { ort, sesi } = await ambilAtauBuatSesiOnnx('semantic-minilm', onProgress);
       const tokens = ekstrakToken(teks).slice(0, 64);
       const ids = new BigInt64Array(Math.max(2, tokens.length + 2));

@@ -18,12 +18,12 @@ Prinsip pengerjaan di setiap tahap:
 - [x] **#4 Filter Heatmap per Kebiasaan + *Year in Pixels***: Filter heatmap (semua atau per kebiasaan, `26/52` minggu, label bulan & hari), serta matriks tahunan **Year in Pixels** (12 bulan × 31 hari).
 - [x] **#5 Brankas AES-256, Pulihkan JSON & Undo**: Enkripsi PBKDF2 + AES-GCM 256-bit (auto-lock, ganti frasa sandi, cadangan JSON terenkripsi), tombol **Pulihkan JSON**, dan Undo/Redo 20 langkah + tombol *Urungkan* di toast.
 
-## Batch 2 — Refleksi Mendalam, Perawatan Diri & Kebiasaan Adaptif
-- [ ] **#6 Prompt Refleksi & Syukur Otomatis (*Gentle Check-in*)**: Pertanyaan mikro-jurnal kontekstual (mood/waktu), mode Jurnal Syukur 3 baris opsional, dan tombol **Lanjutkan ke Catatan Hara**.
-- [ ] **#7 Target Adaptif & Kuota Hari Istirahat yang Sehat**: Deteksi beruntun mood `Lelah` → tawarkan *mode lembut*, serta saran otomatis perkecil/naikkan target mingguan dari performa 3–4 minggu.
-- [ ] **#8 Pencarian, Filter Riwayat & *On This Day***: Cari teks refleksi, filter per mood/energi/tag, dan kartu **Di Tanggal Ini** (7/30/365 hari lalu).
-- [ ] **#9 Ritual Pernapasan & Pemulihan 1 Ketuk**: Panduan napas SVG lembut (*Box Breathing 4-4-4-4* / *4-7-8*) saat mood `Lelah` atau energi `≤2`, dengan pintasan Ambience Hara.
-- [ ] **#10 Pencapaian Lembut (*Milestones*) & *Weekly Review***: Tonggak tenang tanpa suara berisik dan ringkasan otomatis minggu ini vs minggu lalu.
+## Batch 2 — Refleksi Mendalam, Perawatan Diri & Kebiasaan Adaptif (SELESAI)
+- [x] **#6 Prompt Refleksi & Syukur Otomatis (*Gentle Check-in*)**: Pertanyaan mikro-jurnal kontekstual (mood/waktu), mode Jurnal Syukur 3 baris opsional, dan tombol **Lanjutkan ke Catatan Hara**.
+- [x] **#7 Target Adaptif & Kuota Hari Istirahat yang Sehat**: Deteksi beruntun mood `Lelah` → tawarkan *mode lembut*, serta saran otomatis perkecil/naikkan target mingguan dari performa 3–4 minggu.
+- [x] **#8 Pencarian, Filter Riwayat & *On This Day***: Cari teks refleksi, filter per mood/energi/tag, dan kartu **Di Tanggal Ini** (7/30/365 hari lalu).
+- [x] **#9 Ritual Pernapasan & Pemulihan 1 Ketuk**: Panduan napas SVG lembut (*Box Breathing 4-4-4-4* / *4-7-8*) saat mood `Lelah` atau energi `≤2`, dengan pintasan Ambience Hara.
+- [x] **#10 Pencapaian Lembut (*Milestones*) & *Weekly Review***: Tonggak tenang tanpa suara berisik dan ringkasan otomatis minggu ini vs minggu lalu.
 
 ## Batch 3 — Ekosistem Hara & Kecerdasan Lintas Modul
 - [ ] **#11 Korelasi Lintas Modul Hara (100% Lokal)**: Ritme ↔ Dompet (opt-in & menghormati kunci AES-256), Ritme ↔ Kalender & Tugas (jumlah tugas selesai per level energi), Ritme ↔ Fokus & Musik.

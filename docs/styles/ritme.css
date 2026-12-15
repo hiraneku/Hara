@@ -369,3 +369,35 @@
 }
 [data-theme=dark] .rt-badge-avoid { color: #F19A9A; }
 .rt-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+
+/* ── Batch 2: Syukur, Mode Lembut, Milestones & Ritual Pernapasan ── */
+.rt-gentle {
+  background: color-mix(in srgb, #6A8EC2 14%, var(--surface));
+  border: 1px solid color-mix(in srgb, #6A8EC2 35%, var(--border));
+}
+.rt-milestones { display: flex; flex-wrap: wrap; gap: 7px; }
+.rt-ms-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  border: 1px solid var(--border); background: var(--sunken); color: var(--muted);
+}
+.rt-ms-chip.on {
+  background: var(--accent-weak); border-color: var(--accent); color: var(--accent);
+}
+.rt-syukur-box { display: flex; flex-direction: column; gap: 6px; padding-top: 2px; }
+.rt-breathe-modal { text-align: center; }
+.rt-breathe-stage {
+  height: 200px; display: grid; place-items: center;
+}
+.rt-breathe-ring {
+  width: 132px; height: 132px; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 26%, var(--surface)), color-mix(in srgb, var(--accent) 8%, var(--sunken)));
+  border: 2px solid var(--accent);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  transition: transform 3.8s ease-in-out;
+}
+.rt-breathe-ring b { font-size: 14px; color: var(--text); }
+.rt-breathe-ring small { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+  .rt-breathe-ring, .rt-mood-btn, .rt-check { transition: none !important; }
+}

@@ -1,6 +1,6 @@
 /* Modul Studio Zine & Komik. */
-import { registerViews } from '../core/router.js?v=20261215140721';
-import { renderZine, pasangEventZine, tanganiKembaliZine } from './layar.js?v=20261215140721';
+import { registerViews } from '../core/router.js?v=20261215140844';
+import { renderZine, pasangEventZine, tanganiKembaliZine } from './layar.js?v=20261215140844';
 
 export const zineModule = {
   init() {

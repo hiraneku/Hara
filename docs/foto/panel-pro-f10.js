@@ -5,19 +5,19 @@
    3. Contact Sheet & Pano (Proof Sheet EXIF + Panorama Stitcher 2–5 foto)
    4. AI Caption & Alt-Text (Palet Cerita + router-otak.js + fallback offline) */
 
-import { esc } from '../core/dom.js?v=20261215140721';
-import { t as tr } from '../core/i18n.js?v=20261215140721';
-import { toast } from '../core/toast.js?v=20261215140721';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215140721';
-import { ikon } from './ikon.js?v=20261215140721';
-import { tutupDialogFoto } from './panel-ekspor.js?v=20261215140721';
-import { daftarProyek, ambilBlobFoto } from './simpan.js?v=20261215140721';
+import { esc } from '../core/dom.js?v=20261215140844';
+import { t as tr } from '../core/i18n.js?v=20261215140844';
+import { toast } from '../core/toast.js?v=20261215140844';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215140844';
+import { ikon } from './ikon.js?v=20261215140844';
+import { tutupDialogFoto } from './panel-ekspor.js?v=20261215140844';
+import { daftarProyek, ambilBlobFoto } from './simpan.js?v=20261215140844';
 import {
   simulasiButaWarnaData, evaluasiWcag,
   daftarMakro, simpanMakroDariResep, terapkanMakroKeResep, hapusMakro,
   renderContactSheetKeKanvas, jahitPanoramaRgba,
   bangunCaptionDanAltOffline, hasilkanCaptionAi,
-} from './studio-pro-f10.js?v=20261215140721';
+} from './studio-pro-f10.js?v=20261215140844';
 
 function muatImgFile(file) {
   return new Promise((res, rej) => {
