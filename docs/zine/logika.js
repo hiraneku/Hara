@@ -3,7 +3,19 @@
    - 5 jenis balon & teks: dialog, teriak, pikiran, narasi, SFX
    - Generator PDF-1.4 murni dari daftar JPEG (valid xref & byte offset, 0 library luar) */
 
-export const VERSI_SKEMA_ZINE = 1;
+import {
+  TATA_LETAK_B1, GAYA_BINGKAI, FONT_BALON, JENIS_HALAMAN_ZINE, ARAH_BACA_ZINE,
+  infoFontBalon, fontCanvasBalon, tukarPanelHalaman, geserUrutanHalaman,
+  duplikatBalonHalaman, geserLayerBalon, hitungBoxBalonNorm, buatPoolUndoZine,
+} from './fitur-b1.js?v=20261215142158';
+
+export {
+  GAYA_BINGKAI, FONT_BALON, JENIS_HALAMAN_ZINE, ARAH_BACA_ZINE,
+  infoFontBalon, fontCanvasBalon, tukarPanelHalaman, geserUrutanHalaman,
+  duplikatBalonHalaman, geserLayerBalon, hitungBoxBalonNorm, buatPoolUndoZine,
+};
+
+export const VERSI_SKEMA_ZINE = 2;
 
 export const RASIO_ZINE = Object.freeze([
   { id: '4:5',  label: 'Zine 4:5',     w: 800,  h: 1000 },
@@ -67,6 +79,7 @@ export const TATA_LETAK_ZINE = Object.freeze([
     [0.34, 0.64, 0.33, 0.36],
     [0.67, 0.64, 0.33, 0.36],
   ] },
+  ...TATA_LETAK_B1,
 ]);
 
 const PETA_RASIO = new Map(RASIO_ZINE.map(r => [r.id, r]));
@@ -94,6 +107,10 @@ export function buatPanelKosong() {
     zoom: 1,
     panX: 0,
     panY: 0,
+    rotasi: 0,
+    flipX: false,
+    flipY: false,
+    fitMode: 'cover', // 'cover' | 'contain'
     filter: 'asli',
   };
 }
@@ -101,26 +118,36 @@ export function buatPanelKosong() {
 export function buatBalon(jenis = 'dialog', patch = {}) {
   const j = SET_BALON.has(jenis) ? jenis : 'dialog';
   const defaultTeks = j === 'sfx' ? 'POW!' : (j === 'narasi' ? 'Suatu sore…' : (j === 'teriak' ? 'HEY!' : 'Halo!'));
+  const defaultFont = j === 'sfx' ? 'tegas' : (j === 'narasi' ? 'tangan' : 'komik');
+  const setFont = new Set(FONT_BALON.map(f => f.id));
   return {
     id: idAcakZine('b'),
     jenis: j,
     teks: String(patch.teks ?? defaultTeks).slice(0, 160),
+    font: setFont.has(patch.font) ? patch.font : defaultFont,
     x: Math.min(0.95, Math.max(0.05, Number(patch.x ?? 0.5))),
     y: Math.min(0.95, Math.max(0.05, Number(patch.y ?? (j === 'narasi' ? 0.14 : 0.3)))),
     lebar: Math.min(0.86, Math.max(0.16, Number(patch.lebar ?? (j === 'narasi' ? 0.52 : (j === 'sfx' ? 0.34 : 0.38))))),
     ukuranFont: Math.min(64, Math.max(14, Number(patch.ukuranFont ?? (j === 'sfx' ? 42 : 24)))),
     ekor: SET_EKOR.has(patch.ekor) ? patch.ekor : (j === 'narasi' || j === 'sfx' ? 'tanpa' : 'kiri'),
+    ekorX: Number.isFinite(patch.ekorX) ? Math.min(260, Math.max(-260, Number(patch.ekorX))) : null,
+    ekorY: Number.isFinite(patch.ekorY) ? Math.min(260, Math.max(-260, Number(patch.ekorY))) : null,
     rotasi: Math.min(45, Math.max(-45, Number(patch.rotasi ?? (j === 'sfx' ? -10 : 0)))),
+    bayangan: typeof patch.bayangan === 'boolean' ? patch.bayangan : (j === 'narasi' || j === 'sfx'),
+    tebalGaris: Math.min(8, Math.max(0, Number(patch.tebalGaris ?? 3.2))),
     warnaBg: typeof patch.warnaBg === 'string' && /^#[0-9a-fA-F]{6}$/.test(patch.warnaBg) ? patch.warnaBg : (j === 'narasi' ? '#FFF6D6' : '#FFFFFF'),
     warnaTeks: typeof patch.warnaTeks === 'string' && /^#[0-9a-fA-F]{6}$/.test(patch.warnaTeks) ? patch.warnaTeks : (j === 'sfx' ? '#E63946' : '#181816'),
   };
 }
 
-export function buatHalamanZine(layoutId = 'tiga') {
+export function buatHalamanZine(layoutId = 'tiga', jenis = 'isi') {
   const lay = infoLayout(layoutId);
   return {
     id: idAcakZine('p'),
     layoutId: lay.id,
+    jenis: JENIS_HALAMAN_ZINE.some(x => x.id === jenis) ? jenis : 'isi',
+    judulCover: '',
+    subjudulCover: '',
     panel: lay.slots.map(() => buatPanelKosong()),
     balon: [],
   };
@@ -136,6 +163,10 @@ export function normalisasiPanel(p) {
     zoom: Math.min(4, Math.max(1, Number(p.zoom) || 1)),
     panX: Math.min(1, Math.max(-1, Number(p.panX) || 0)),
     panY: Math.min(1, Math.max(-1, Number(p.panY) || 0)),
+    rotasi: Math.min(180, Math.max(-180, Number(p.rotasi) || 0)),
+    flipX: !!p.flipX,
+    flipY: !!p.flipY,
+    fitMode: p.fitMode === 'contain' ? 'contain' : 'cover',
     filter: SET_FILTER.has(p.filter) ? p.filter : 'asli',
   };
 }
@@ -155,6 +186,9 @@ export function normalisasiHalamanZine(h) {
   return {
     id: String(h.id || idAcakZine('p')).slice(0, 64),
     layoutId: lay.id,
+    jenis: JENIS_HALAMAN_ZINE.some(x => x.id === h.jenis) ? h.jenis : 'isi',
+    judulCover: String(h.judulCover || '').slice(0, 80),
+    subjudulCover: String(h.subjudulCover || '').slice(0, 100),
     panel,
     balon,
   };
@@ -165,12 +199,17 @@ export function proyekZineBaru(judul = 'Zine Tanpa Judul') {
     v: VERSI_SKEMA_ZINE,
     id: idAcakZine('zn'),
     judul: String(judul).trim().slice(0, 80) || 'Zine Tanpa Judul',
+    penulis: '',
+    edisi: 'Vol. 1',
     rasio: '4:5',
     kertas: 'hangat',
+    arahBaca: 'ltr',
+    gayaBingkai: 'solid',
+    tampilNoHal: true,
     gutter: 16,
     border: 4,
     radius: 8,
-    halaman: [buatHalamanZine('tiga')],
+    halaman: [buatHalamanZine('tiga', 'isi')],
     diubah: Date.now(),
   };
 }
@@ -179,13 +218,20 @@ export function normalisasiProyekZine(raw) {
   if (!raw || typeof raw !== 'object') return proyekZineBaru();
   const rasio = infoRasio(raw.rasio).id;
   const kertas = infoKertas(raw.kertas).id;
-  const halaman = (Array.isArray(raw.halaman) ? raw.halaman : []).slice(0, 24).map(normalisasiHalamanZine);
+  const arahBaca = ARAH_BACA_ZINE.some(a => a.id === raw.arahBaca) ? raw.arahBaca : 'ltr';
+  const gayaBingkai = GAYA_BINGKAI.some(g => g.id === raw.gayaBingkai) ? raw.gayaBingkai : 'solid';
+  const halaman = (Array.isArray(raw.halaman) ? raw.halaman : []).slice(0, 32).map(normalisasiHalamanZine);
   return {
     v: VERSI_SKEMA_ZINE,
     id: String(raw.id || idAcakZine('zn')).slice(0, 64),
     judul: String(raw.judul || 'Zine Tanpa Judul').trim().slice(0, 80) || 'Zine Tanpa Judul',
+    penulis: String(raw.penulis || '').slice(0, 60),
+    edisi: String(raw.edisi || '').slice(0, 24),
     rasio,
     kertas,
+    arahBaca,
+    gayaBingkai,
+    tampilNoHal: raw.tampilNoHal !== false,
     gutter: Math.min(48, Math.max(0, Math.round(Number(raw.gutter ?? 16)))),
     border: Math.min(14, Math.max(0, Math.round(Number(raw.border ?? 4)))),
     radius: Math.min(28, Math.max(0, Math.round(Number(raw.radius ?? 8)))),

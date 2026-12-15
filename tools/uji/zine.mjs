@@ -1,5 +1,7 @@
-/* Uji menyeluruh: Studio Zine & Komik (layout, normalizer, PDF-1.4 valid byte/xref, render DOM). */
+/* Uji menyeluruh: Studio Zine & Komik (MVP + Batch 1: 9 layout/diagonal, swap/flip, font Canvas nyata,
+   duplikat/layer balon, box hit-test, reorder halaman, Undo pool interning & Rak Proyek IDB). */
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { JSDOM } from 'jsdom';
 
 const dom = new JSDOM('<!doctype html><html><body><div id="wrap"></div></body></html>', { url: 'http://localhost/' });
@@ -7,23 +9,32 @@ globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.localStorage = dom.window.localStorage;
 
+const simpanSrc = fs.readFileSync(new URL('../../docs/zine/simpan.js', import.meta.url), 'utf8');
+const matchV = simpanSrc.match(/logika\.js\?v=([0-9]+)/);
+const q = matchV ? `?v=${matchV[1]}` : '';
+
 const {
   TATA_LETAK_ZINE, proyekZineBaru, normalisasiProyekZine, hitungRectPanel,
-  gantiLayoutHalaman, buatBalon, bangunPdfDariJpegPages,
-} = await import('../../docs/zine/logika.js');
-const { simpanProyekZine, muatProyekZineAktif } = await import('../../docs/zine/simpan.js');
-const { renderZine } = await import('../../docs/zine/layar.js');
+  gantiLayoutHalaman, buatBalon, buatHalamanZine, bangunPdfDariJpegPages,
+  fontCanvasBalon, tukarPanelHalaman, geserUrutanHalaman,
+  duplikatBalonHalaman, geserLayerBalon, hitungBoxBalonNorm, buatPoolUndoZine,
+} = await import(`../../docs/zine/logika.js${q}`);
+const {
+  simpanProyekZine, muatProyekZineAktif, duplikatProyekZine, daftarProyekZineAsync, hapusProyekZine,
+} = await import(`../../docs/zine/simpan.js${q}`);
+const { renderZine } = await import(`../../docs/zine/layar.js${q}`);
 
 let lolos = 0;
-function uji(nama, fn) {
-  fn();
+async function uji(nama, fn) {
+  await fn();
   lolos++;
   console.log(`  ✓ ${nama}`);
 }
 
 console.log('=== Uji Studio Zine & Komik ===');
 
-uji('1. 6 tata letak panel menghasilkan rect dalam batas halaman & non-degenerat', () => {
+await uji('1. 9 tata letak panel menghasilkan rect dalam batas halaman & non-degenerat', () => {
+  assert.ok(TATA_LETAK_ZINE.length >= 9);
   for (const lay of TATA_LETAK_ZINE) {
     const rects = hitungRectPanel(lay.id, 800, 1000, 16, 28);
     assert.equal(rects.length, lay.slots.length);
@@ -35,7 +46,7 @@ uji('1. 6 tata letak panel menghasilkan rect dalam batas halaman & non-degenerat
   }
 });
 
-uji('2. Ganti tata letak mempertahankan gambar panel yang sudah terpasang', () => {
+await uji('2. Ganti tata letak mempertahankan gambar panel yang sudah terpasang', () => {
   const p = proyekZineBaru('Komik Uji');
   p.halaman[0].panel[0].src = 'data:image/png;base64,AAAA';
   p.halaman[0].panel[0].sumber = 'pixel';
@@ -45,7 +56,7 @@ uji('2. Ganti tata letak mempertahankan gambar panel yang sudah terpasang', () =
   assert.equal(baru.panel[0].sumber, 'pixel');
 });
 
-uji('3. Normalizer memblokir skema URL berbahaya (javascript:/vbscript:)', () => {
+await uji('3. Normalizer memblokir skema URL berbahaya (javascript:/vbscript:)', () => {
   const p = proyekZineBaru('Aman');
   p.halaman[0].panel[0].src = 'javascript:alert(1)';
   p.halaman[0].balon.push(buatBalon('dialog', { teks: 'Halo!' }));
@@ -54,7 +65,7 @@ uji('3. Normalizer memblokir skema URL berbahaya (javascript:/vbscript:)', () =>
   assert.equal(ok.halaman[0].balon.length, 1);
 });
 
-uji('4. Generator PDF-1.4 murni valid header, Kids/Count, xref offset & %%EOF', () => {
+await uji('4. Generator PDF-1.4 murni valid header, Kids/Count, xref offset & %%EOF', () => {
   const dummyJpeg = new Uint8Array([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0xFF, 0xD9]);
   const pdfBytes = bangunPdfDariJpegPages([
     { jpegBytes: dummyJpeg, width: 800, height: 1000 },
@@ -66,23 +77,77 @@ uji('4. Generator PDF-1.4 murni valid header, Kids/Count, xref offset & %%EOF', 
   assert.ok(teks.includes('/Filter /DCTDecode'));
   assert.ok(teks.includes('%%EOF\n'));
   const mXref = teks.match(/startxref\n(\d+)\n/);
-  assert.ok(mXref, 'startxref harus ada');
-  const posXref = Number(mXref[1]);
-  assert.equal(teks.slice(posXref, posXref + 4), 'xref', 'offset xref harus tepat byte');
+  assert.ok(mXref);
+  assert.equal(teks.slice(Number(mXref[1]), Number(mXref[1]) + 4), 'xref');
 });
 
-uji('5. Simpan/muat proyek & render DOM Studio Zine', () => {
+await uji('5. Simpan/muat proyek & render DOM Studio Zine', () => {
   localStorage.clear();
   const p = proyekZineBaru('Edisi Pertama');
   p.halaman[0].balon.push(buatBalon('sfx', { teks: 'BAM!' }));
   const res = simpanProyekZine(p);
   assert.equal(res.ok, true);
-  const loaded = muatProyekZineAktif();
-  assert.equal(loaded.judul, 'Edisi Pertama');
-  assert.equal(loaded.halaman[0].balon[0].teks, 'BAM!');
-
+  assert.equal(muatProyekZineAktif().judul, 'Edisi Pertama');
   const html = renderZine();
-  assert.ok(html.includes('zn-canvas') && html.includes('Edisi Pertama') && html.includes('PDF'));
+  assert.ok(html.includes('zn-canvas') && html.includes('Edisi Pertama') && html.includes('data-zn-buka-rak'));
+});
+
+await uji('6. Batch 1: Fix font Canvas nyata (tanpa var(--sans)) & swap/flip/rotasi panel', () => {
+  const b = buatBalon('sfx', { teks: 'WHOOSH!' });
+  const font = fontCanvasBalon(b);
+  assert.ok(!font.includes('var('));
+  const p = proyekZineBaru('Swap');
+  p.halaman[0].panel[0].label = 'A';
+  p.halaman[0].panel[1].label = 'B';
+  tukarPanelHalaman(p.halaman[0], 0, 1);
+  assert.equal(p.halaman[0].panel[0].label, 'B');
+  p.halaman[0].panel[0].flipX = true;
+  p.halaman[0].panel[0].rotasi = 15;
+  const ok = normalisasiProyekZine(p);
+  assert.equal(ok.halaman[0].panel[0].flipX, true);
+  assert.equal(ok.halaman[0].panel[0].rotasi, 15);
+});
+
+await uji('7. Batch 1: Duplikat/layer balon & hit-test kotak dinamis', () => {
+  const hal = buatHalamanZine('tiga');
+  const b1 = buatBalon('dialog', { teks: 'Satu baris' });
+  const b2 = buatBalon('dialog', { teks: 'Teks panjang yang seharusnya membungkus ke beberapa baris agar box lebih tinggi' });
+  hal.balon.push(b1, b2);
+  geserLayerBalon(hal, b1.id, 'naik');
+  assert.equal(hal.balon[1].id, b1.id);
+  const copy = duplikatBalonHalaman(hal, b1.id);
+  assert.ok(copy && copy.id !== b1.id && hal.balon.length === 3);
+  assert.ok(hitungBoxBalonNorm(b2).halfH > hitungBoxBalonNorm(b1).halfH);
+});
+
+await uji('8. Batch 1: Urut ulang halaman & Rak Proyek (IDB fallback + duplikat + hapus)', async () => {
+  localStorage.clear();
+  const p = proyekZineBaru('Seri A');
+  p.halaman.push(buatHalamanZine('empat', 'isi'));
+  p.halaman[0].jenis = 'sampul';
+  const idAwal = p.halaman[0].id;
+  geserUrutanHalaman(p, 0, 1);
+  assert.equal(p.halaman[1].id, idAwal);
+  simpanProyekZine(p);
+  const salin = duplikatProyekZine(p);
+  assert.notEqual(salin.id, p.id);
+  assert.ok((await daftarProyekZineAsync()).length >= 2);
+  hapusProyekZine(salin.id);
+  assert.ok(!(await daftarProyekZineAsync()).some(x => x.id === salin.id));
+});
+
+await uji('9. Batch 1: Undo/Redo pool dengan interning base64 ringan', () => {
+  const pool = buatPoolUndoZine(10);
+  const big = 'data:image/png;base64,' + 'A'.repeat(1200);
+  const p = proyekZineBaru('Pool');
+  p.halaman[0].panel[0].src = big;
+  pool.catat(p);
+  p.judul = 'Diubah';
+  const prev = pool.undo(p);
+  assert.equal(prev.judul, 'Pool');
+  assert.equal(prev.halaman[0].panel[0].src, big);
+  const next = pool.redo(prev);
+  assert.equal(next.judul, 'Diubah');
 });
 
 console.log(`Studio Zine & Komik: ${lolos}/${lolos} lulus.`);

@@ -4,7 +4,7 @@
    Data LUT disimpan terkuantisasi (Uint8 -> base64) di localStorage agar ringan
    dan instan dimuat ulang tanpa memakan banyak kuota. */
 
-import { jepit } from './logika.js?v=20261215141012';
+import { jepit } from './logika.js?v=20261215142158';
 
 const KUNCI_LUT = 'hara.v1.foto.lut';
 export const MAKS_LUT = 12;

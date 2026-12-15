@@ -2,15 +2,15 @@
    Menampilkan lirik besar & bersih di layar penuh dengan kontrol cepat
    dan menjaga layar HP tetap menyala saat bernyanyi atau berlatih. */
 
-import { esc } from '../core/dom.js?v=20261215141012';
-import { onBeforeLeave } from '../core/router.js?v=20261215141012';
-import { t as tr } from '../core/i18n.js?v=20261215141012';
-import * as M from './mesin.js?v=20261215141012';
-import * as S from './simpan.js?v=20261215141012';
-import * as A from './aksi.js?v=20261215141012';
-import * as L from './logika.js?v=20261215141012';
-import { parseLrc, barisLirikPolos, lirikAktif } from './lirik.js?v=20261215141012';
-import { ikon } from './ikon.js?v=20261215141012';
+import { esc } from '../core/dom.js?v=20261215142158';
+import { onBeforeLeave } from '../core/router.js?v=20261215142158';
+import { t as tr } from '../core/i18n.js?v=20261215142158';
+import * as M from './mesin.js?v=20261215142158';
+import * as S from './simpan.js?v=20261215142158';
+import * as A from './aksi.js?v=20261215142158';
+import * as L from './logika.js?v=20261215142158';
+import { parseLrc, barisLirikPolos, lirikAktif } from './lirik.js?v=20261215142158';
+import { ikon } from './ikon.js?v=20261215142158';
 
 let el = null;
 let terbuka = false;

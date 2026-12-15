@@ -2,17 +2,17 @@
    sepuluh pita, preset bawaan dan buatan sendiri, saklar aktif, dan reset.
    Pengaturan bersifat global (satu set untuk semua lagu) dan disimpan lewat eq.js. */
 
-import { cur, go } from '../core/router.js?v=20261215141012';
-import { t as tr } from '../core/i18n.js?v=20261215141012';
-import { toast } from '../core/toast.js?v=20261215141012';
-import { esc } from '../core/dom.js?v=20261215141012';
-import * as M from './mesin.js?v=20261215141012';
-import * as E from './eq.js?v=20261215141012';
+import { cur, go } from '../core/router.js?v=20261215142158';
+import { t as tr } from '../core/i18n.js?v=20261215142158';
+import { toast } from '../core/toast.js?v=20261215142158';
+import { esc } from '../core/dom.js?v=20261215142158';
+import * as M from './mesin.js?v=20261215142158';
+import * as E from './eq.js?v=20261215142158';
 import {
   EQ_FREKUENSI, EQ_MIN, EQ_MAX, EQ_LANGKAH, EQ_Q_MIN, EQ_Q_MAX, EQ_KUSTOM_MAKS, EQ_NAMA_MAKS,
   PRESET_EQ, NAMA_PRESET_EQ, klampEq, klampQ, labelFrekuensi, kurvaEq,
-} from './logika.js?v=20261215141012';
-import { ikon } from './ikon.js?v=20261215141012';
+} from './logika.js?v=20261215142158';
+import { ikon } from './ikon.js?v=20261215142158';
 
 const GRAF_W = 320, GRAF_H = 150, GRAF_DB = 20;
 const GRAF_HZ_MIN = 20, GRAF_HZ_MAX = 20000;

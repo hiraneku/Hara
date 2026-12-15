@@ -1,36 +1,44 @@
-/* Studio Zine & Komik — Layar Editor Multi-Halaman Interaktif.
-   - Drag balon dialog/SFX langsung di atas kanvas
-   - Ambil gambar langsung dari Studio Foto, Studio Piksel (pixel-crisp!), atau unggah lokal
-   - Undo/Redo, multi-halaman, 6 tata letak, 5 filter komik (termasuk Halftone!),
-     ekspor PNG halaman, Webtoon vertikal panjang, & PDF multi-halaman murni. */
+/* Studio Zine & Komik — Layar Editor Multi-Halaman Interaktif (Batch 1 Upgraded).
+   - IndexedDB proyek besar + Rak Proyek (baru, duplikat, ganti, hapus, cari) + auto-kompres unggahan
+   - 9 tata letak (incl. 4-Koma, Splash+Inset, Diagonal), Flip H/V, Rotasi, Swap, Cover/Contain, Gaya Bingkai
+   - Inspektor balon lengkap (font asli Canvas, warna bg/teks, lebar, bayangan, duplikat, layer, tarik ekor)
+   - Manajemen halaman (urut ←/→, Sampul/Isi/Penutup, nomor halaman otomatis)
+   - Mode Baca Penuh (LTR/Manga RTL, Spread 2-Hal, Webtoon) + pintasan keyboard + Undo/Redo hemat RAM */
 
-import { esc } from '../core/dom.js?v=20261215141012';
-import { t as tr } from '../core/i18n.js?v=20261215141012';
-import { toast } from '../core/toast.js?v=20261215141012';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215141012';
+import { esc } from '../core/dom.js?v=20261215142158';
+import { t as tr } from '../core/i18n.js?v=20261215142158';
+import { toast } from '../core/toast.js?v=20261215142158';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215142158';
 import {
   RASIO_ZINE, KERTAS_ZINE, FILTER_PANEL, JENIS_BALON, TATA_LETAK_ZINE,
-  buatHalamanZine, buatBalon, gantiLayoutHalaman, hitungRectPanel,
-  infoRasio,
-} from './logika.js?v=20261215141012';
+  GAYA_BINGKAI, FONT_BALON, JENIS_HALAMAN_ZINE, ARAH_BACA_ZINE,
+  proyekZineBaru, buatHalamanZine, buatBalon, gantiLayoutHalaman, hitungRectPanel,
+  idAcakZine, tukarPanelHalaman, geserUrutanHalaman, duplikatBalonHalaman,
+  geserLayerBalon, hitungBoxBalonNorm, buatPoolUndoZine,
+} from './logika.js?v=20261215142158';
 import {
-  muatProyekZineAktif, simpanProyekZine,
+  muatProyekZineAktif, simpanProyekZine, daftarProyekZineAsync, duplikatProyekZine, hapusProyekZine,
   daftarAsetStudioFoto, ambilDataUrlFoto, daftarAsetStudioPiksel,
-} from './simpan.js?v=20261215141012';
+} from './simpan.js?v=20261215142158';
+import { kompresGambarDataUrl } from './aset-db.js?v=20261215142158';
 import {
   renderHalamanZineKeKanvas, eksporHalamanPng, eksporWebtoonPng, eksporZinePdf,
-} from './render.js?v=20261215141012';
+} from './render.js?v=20261215142158';
+import { renderModalRakProyek, renderModalBaca } from './b1-ui.js?v=20261215142158';
 
 let proyek = null;
 let halIdx = 0;
 let panelAktif = 0;
+let swapSumber = -1;
 let balonAktifId = '';
-let tabInspektor = 'halaman'; // 'halaman' | 'panel' | 'balon'
-let modalAset = null; // null | { tab: 'foto'|'pixel', foto: [], pixel: [] }
-let undoStack = [];
-let redoStack = [];
+let tabInspektor = 'halaman';
+let modalAset = null;
+let modalRak = null; // null | { list: [], cari: '' }
+let modalBaca = null; // null | { mode: 'tunggal'|'spread'|'webtoon', idx: 0 }
+const undoPool = buatPoolUndoZine(25);
 let lastRects = [];
-let dragBalon = null; // { id, dx, dy }
+let lastBalonBoxes = [];
+let dragState = null; // { mode: 'balon'|'tail', id, dx, dy }
 let dipasang = false;
 let rafId = 0;
 
@@ -45,14 +53,21 @@ function pastikanProyek() {
 const halAktif = () => pastikanProyek().halaman[halIdx];
 
 function catatUndo() {
-  undoStack.push(JSON.stringify(pastikanProyek()));
-  if (undoStack.length > 25) undoStack.shift();
-  redoStack = [];
+  undoPool.catat(pastikanProyek());
 }
 
 function simpanOtomatis() {
-  const res = simpanProyekZine(pastikanProyek());
-  if (!res.ok) toast(tr('Penyimpanan penuh — pertimbangkan ekspor atau kurangi gambar besar.'));
+  simpanProyekZine(pastikanProyek());
+}
+
+function renderKanvasBaca() {
+  if (!modalBaca || !proyek) return;
+  document.querySelectorAll('[data-zn-rc]').forEach(cv => {
+    const idx = Number(cv.dataset.znRc);
+    if (idx >= 0 && idx < proyek.halaman.length) {
+      renderHalamanZineKeKanvas(cv, proyek, idx, { untukEkspor: true, lebar: modalBaca.mode === 'spread' ? 560 : 720 });
+    }
+  });
 }
 
 function jadwalkanRenderKanvas() {
@@ -60,11 +75,11 @@ function jadwalkanRenderKanvas() {
   const jalankan = () => {
     rafId = 0;
     const cv = document.getElementById('zn-canvas');
-    if (!cv || !proyek) return;
-    renderHalamanZineKeKanvas(cv, proyek, halIdx, {
-      panelAktif,
-      balonAktifId,
-    }).then(info => { lastRects = info.rects || []; });
+    if (cv && proyek) {
+      renderHalamanZineKeKanvas(cv, proyek, halIdx, { panelAktif, balonAktifId })
+        .then(info => { lastRects = info.rects || []; lastBalonBoxes = info.balonBoxes || []; });
+    }
+    if (modalBaca) renderKanvasBaca();
   };
   if (typeof requestAnimationFrame === 'function') rafId = requestAnimationFrame(jalankan);
   else setTimeout(jalankan, 0);
@@ -76,16 +91,35 @@ function renderInspektorHalaman(p, hal) {
     <div class="zn-grid-3">
       ${TATA_LETAK_ZINE.map(l => `<button type="button" class="zn-chip ${hal.layoutId === l.id ? 'on' : ''}" data-zn-layout="${l.id}">${esc(tr(l.label))}</button>`).join('')}
     </div>
-    <div class="zn-section-title">${esc(tr('Rasio Halaman'))}</div>
+    <div class="zn-section-title">${esc(tr('Jenis & Sampul'))}</div>
+    <div class="zn-grid-3">
+      ${JENIS_HALAMAN_ZINE.map(j => `<button type="button" class="zn-chip ${(hal.jenis || 'isi') === j.id ? 'on' : ''}" data-zn-jenis-hal="${j.id}">${esc(tr(j.label))}</button>`).join('')}
+    </div>
+    ${hal.jenis === 'sampul' ? `<div class="zn-grid-2">
+      <input type="text" class="zn-input" data-zn-hprop="judulCover" value="${esc(hal.judulCover || '')}" placeholder="${esc(tr('Judul sampul…'))}" maxlength="80">
+      <input type="text" class="zn-input" data-zn-hprop="subjudulCover" value="${esc(hal.subjudulCover || '')}" placeholder="${esc(tr('Subjudul…'))}" maxlength="100">
+      <input type="text" class="zn-input" data-zn-pmeta="penulis" value="${esc(p.penulis || '')}" placeholder="${esc(tr('Penulis…'))}" maxlength="60">
+      <input type="text" class="zn-input" data-zn-pmeta="edisi" value="${esc(p.edisi || '')}" placeholder="${esc(tr('Edisi (Vol. 1)'))}" maxlength="24">
+    </div>` : ''}
+    <div class="zn-section-title">${esc(tr('Rasio & Arah Baca'))}</div>
     <div class="zn-grid-2">
       ${RASIO_ZINE.map(r => `<button type="button" class="zn-chip ${p.rasio === r.id ? 'on' : ''}" data-zn-rasio="${r.id}">${esc(tr(r.label))}</button>`).join('')}
     </div>
-    <div class="zn-section-title">${esc(tr('Nada Kertas'))}</div>
+    <div class="zn-grid-3">
+      ${ARAH_BACA_ZINE.map(a => `<button type="button" class="zn-chip ${(p.arahBaca || 'ltr') === a.id ? 'on' : ''}" data-zn-arah="${a.id}">${esc(tr(a.label))}</button>`).join('')}
+    </div>
+    <div class="zn-section-title">${esc(tr('Nada Kertas & Gaya Bingkai'))}</div>
     <div class="zn-grid-2">
       ${KERTAS_ZINE.map(k => `<button type="button" class="zn-chip ${p.kertas === k.id ? 'on' : ''}" data-zn-kertas="${k.id}">
         <span class="zn-paper-dot" style="background:${k.bg}"></span>${esc(tr(k.label))}
       </button>`).join('')}
     </div>
+    <div class="zn-grid-2">
+      ${GAYA_BINGKAI.map(g => `<button type="button" class="zn-chip ${(p.gayaBingkai || 'solid') === g.id ? 'on' : ''}" data-zn-bingkai="${g.id}">${esc(tr(g.label))}</button>`).join('')}
+    </div>
+    <label class="zn-row-inline" style="font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer">
+      <input type="checkbox" data-zn-no-hal ${p.tampilNoHal !== false ? 'checked' : ''}> ${esc(tr('Nomor halaman otomatis'))}
+    </label>
     <label class="zn-field"><span class="zn-field-row"><span>${esc(tr('Jarak Panel (Gutter)'))}</span><b>${p.gutter}px</b></span>
       <input type="range" class="zn-range" min="0" max="44" value="${p.gutter}" data-zn-prop="gutter">
     </label>
@@ -96,6 +130,8 @@ function renderInspektorHalaman(p, hal) {
       <input type="range" class="zn-range" min="0" max="24" value="${p.radius}" data-zn-prop="radius">
     </label>
     <div class="zn-grid-2">
+      <button type="button" class="zn-btn soft" data-zn-geser-hal="-1" ${halIdx <= 0 ? 'disabled style="opacity:.45"' : ''}>‹ ${esc(tr('Geser Kiri'))}</button>
+      <button type="button" class="zn-btn soft" data-zn-geser-hal="1" ${halIdx >= p.halaman.length - 1 ? 'disabled style="opacity:.45"' : ''}>${esc(tr('Geser Kanan'))} ›</button>
       <button type="button" class="zn-btn soft" data-zn-dup-hal>${ico('i-copy')} ${esc(tr('Duplikat Hal.'))}</button>
       <button type="button" class="zn-btn danger" data-zn-del-hal ${p.halaman.length <= 1 ? 'disabled style="opacity:.45"' : ''}>${ico('i-trash')} ${esc(tr('Hapus Hal.'))}</button>
     </div>
@@ -111,13 +147,24 @@ function renderInspektorPanel(hal) {
       <button type="button" class="zn-btn primary" data-zn-buka-aset>${ico('i-gallery')} ${esc(tr('Dari Studio'))}</button>
       <button type="button" class="zn-btn soft" data-zn-upload-btn>${ico('i-img')} ${esc(tr('Unggah'))}</button>
     </div>
-    ${pn.src ? `<button type="button" class="zn-btn danger" data-zn-kosong-panel>${ico('i-eraser')} ${esc(tr('Kosongkan Panel'))}</button>` : ''}
+    <div class="zn-grid-3">
+      <button type="button" class="zn-chip ${pn.flipX ? 'on' : ''}" data-zn-flip="x">${esc(tr('Balik H'))}</button>
+      <button type="button" class="zn-chip ${pn.flipY ? 'on' : ''}" data-zn-flip="y">${esc(tr('Balik V'))}</button>
+      <button type="button" class="zn-chip ${pn.fitMode === 'contain' ? 'on' : ''}" data-zn-fit>${esc(pn.fitMode === 'contain' ? tr('Muat Penuh') : tr('Isi Penuh'))}</button>
+    </div>
+    <div class="zn-grid-2">
+      <button type="button" class="zn-btn ${swapSumber >= 0 ? 'primary' : 'soft'}" data-zn-swap>${esc(swapSumber >= 0 ? tr('Ketuk Panel Tujuan…') : tr('Tukar Panel'))}</button>
+      ${pn.src ? `<button type="button" class="zn-btn danger" data-zn-kosong-panel>${ico('i-eraser')} ${esc(tr('Kosongkan'))}</button>` : '<span></span>'}
+    </div>
     <div class="zn-section-title">${esc(tr('Filter Komik'))}</div>
     <div class="zn-grid-3">
       ${FILTER_PANEL.map(f => `<button type="button" class="zn-chip ${pn.filter === f.id ? 'on' : ''}" data-zn-filter="${f.id}">${esc(tr(f.label))}</button>`).join('')}
     </div>
     <label class="zn-field"><span class="zn-field-row"><span>${esc(tr('Zoom'))}</span><b>${(pn.zoom || 1).toFixed(2)}×</b></span>
       <input type="range" class="zn-range" min="1" max="3.5" step="0.05" value="${pn.zoom || 1}" data-zn-pprop="zoom">
+    </label>
+    <label class="zn-field"><span class="zn-field-row"><span>${esc(tr('Rotasi'))}</span><b>${pn.rotasi || 0}°</b></span>
+      <input type="range" class="zn-range" min="-180" max="180" step="1" value="${pn.rotasi || 0}" data-zn-pprop="rotasi">
     </label>
     <label class="zn-field"><span class="zn-field-row"><span>${esc(tr('Geser Kiri/Kanan'))}</span><b>${Math.round((pn.panX || 0) * 100)}%</b></span>
       <input type="range" class="zn-range" min="-1" max="1" step="0.05" value="${pn.panX || 0}" data-zn-pprop="panX">
@@ -141,6 +188,11 @@ function renderInspektorBalon(hal) {
         <textarea class="zn-textarea" data-zn-bprop="teks" maxlength="160">${esc(b.teks)}</textarea>
       </label>
       <div class="zn-grid-2">
+        <label class="zn-field">${esc(tr('Font'))}
+          <select class="zn-select" data-zn-bprop="font">
+            ${FONT_BALON.map(f => `<option value="${f.id}" ${(b.font || 'komik') === f.id ? 'selected' : ''}>${esc(tr(f.label))}</option>`).join('')}
+          </select>
+        </label>
         <label class="zn-field">${esc(tr('Arah Ekor'))}
           <select class="zn-select" data-zn-bprop="ekor">
             <option value="kiri" ${b.ekor === 'kiri' ? 'selected' : ''}>${esc(tr('Kiri'))}</option>
@@ -149,18 +201,35 @@ function renderInspektorBalon(hal) {
             <option value="tanpa" ${b.ekor === 'tanpa' ? 'selected' : ''}>${esc(tr('Tanpa'))}</option>
           </select>
         </label>
-        <label class="zn-field">${esc(tr('Warna Teks'))}
-          <input type="color" class="zn-input" style="padding:3px" value="${esc(b.warnaTeks)}" data-zn-bprop="warnaTeks">
+        <label class="zn-field">${esc(tr('Latar'))}
+          <input type="color" class="zn-input" style="padding:3px" value="${esc(b.warnaBg || '#FFFFFF')}" data-zn-bprop="warnaBg">
+        </label>
+        <label class="zn-field">${esc(tr('Teks'))}
+          <input type="color" class="zn-input" style="padding:3px" value="${esc(b.warnaTeks || '#181816')}" data-zn-bprop="warnaTeks">
         </label>
       </div>
+      <label class="zn-field"><span class="zn-field-row"><span>${esc(tr('Lebar Balon'))}</span><b>${Math.round((b.lebar || 0.38) * 100)}%</b></span>
+        <input type="range" class="zn-range" min="0.18" max="0.86" step="0.02" value="${b.lebar || 0.38}" data-zn-bprop="lebar">
+      </label>
       <label class="zn-field"><span class="zn-field-row"><span>${esc(tr('Ukuran Font'))}</span><b>${b.ukuranFont}px</b></span>
         <input type="range" class="zn-range" min="14" max="60" value="${b.ukuranFont}" data-zn-bprop="ukuranFont">
+      </label>
+      <label class="zn-field"><span class="zn-field-row"><span>${esc(tr('Tebal Garis'))}</span><b>${(b.tebalGaris ?? 3.2).toFixed(1)}px</b></span>
+        <input type="range" class="zn-range" min="0" max="8" step="0.4" value="${b.tebalGaris ?? 3.2}" data-zn-bprop="tebalGaris">
       </label>
       <label class="zn-field"><span class="zn-field-row"><span>${esc(tr('Rotasi'))}</span><b>${b.rotasi}°</b></span>
         <input type="range" class="zn-range" min="-35" max="35" value="${b.rotasi}" data-zn-bprop="rotasi">
       </label>
-      <button type="button" class="zn-btn danger" data-zn-del-balon>${ico('i-trash')} ${esc(tr('Hapus Balon'))}</button>
-    ` : `<div class="zn-empty">${esc(tr('Ketuk tombol di atas untuk menambah dialog, narasi, atau efek suara komik. Seret balon langsung di kanvas untuk memindahkannya.'))}</div>`}
+      <label class="zn-row-inline" style="font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer">
+        <input type="checkbox" data-zn-bshadow ${b.bayangan ? 'checked' : ''}> ${esc(tr('Bayangan komik'))}
+      </label>
+      <div class="zn-grid-2">
+        <button type="button" class="zn-btn soft" data-zn-layer="naik">↑ ${esc(tr('Ke Depan'))}</button>
+        <button type="button" class="zn-btn soft" data-zn-layer="turun">↓ ${esc(tr('Ke Belakang'))}</button>
+        <button type="button" class="zn-btn soft" data-zn-dup-balon>${ico('i-copy')} ${esc(tr('Duplikat'))}</button>
+        <button type="button" class="zn-btn danger" data-zn-del-balon>${ico('i-trash')} ${esc(tr('Hapus'))}</button>
+      </div>
+    ` : `<div class="zn-empty">${esc(tr('Ketuk tombol di atas untuk menambah dialog, narasi, atau efek suara komik. Seret balon (atau titik hijau ujung ekornya) langsung di kanvas.'))}</div>`}
   `;
 }
 
@@ -200,10 +269,12 @@ export function renderZine() {
 
   return `<div class="zn-root" id="zn-root">
     <div class="zn-topbar">
+      <button type="button" class="zn-icon-btn" data-zn-buka-rak aria-label="${esc(tr('Rak Proyek Zine'))}" title="${esc(tr('Rak Proyek Zine'))}">${ico('i-folder')}</button>
       <input type="text" class="zn-title-input" value="${esc(p.judul)}" data-zn-judul maxlength="80" aria-label="${esc(tr('Judul zine'))}">
       <div class="zn-bar-actions">
-        <button type="button" class="zn-icon-btn" data-zn-undo aria-label="${esc(tr('Urungkan'))}" ${undoStack.length ? '' : 'disabled style="opacity:.45"'}>${ico('i-undo')}</button>
-        <button type="button" class="zn-icon-btn" data-zn-redo aria-label="${esc(tr('Ulangi'))}" ${redoStack.length ? '' : 'disabled style="opacity:.45"'}>${ico('i-redo')}</button>
+        <button type="button" class="zn-icon-btn" data-zn-undo aria-label="${esc(tr('Urungkan'))}" ${undoPool.bisaUndo() ? '' : 'disabled style="opacity:.45"'}>${ico('i-undo')}</button>
+        <button type="button" class="zn-icon-btn" data-zn-redo aria-label="${esc(tr('Ulangi'))}" ${undoPool.bisaRedo() ? '' : 'disabled style="opacity:.45"'}>${ico('i-redo')}</button>
+        <button type="button" class="zn-btn soft" data-zn-buka-baca>${ico('i-eye')} ${esc(tr('Baca'))}</button>
         <button type="button" class="zn-btn soft" data-zn-ekspor-png>${ico('i-dl')} PNG</button>
         <button type="button" class="zn-btn soft" data-zn-ekspor-wt>${ico('i-img')} ${esc(tr('Webtoon'))}</button>
         <button type="button" class="zn-btn primary" data-zn-ekspor-pdf>${ico('i-print')} PDF</button>
@@ -215,9 +286,9 @@ export function renderZine() {
         <div class="zn-canvas-wrap">
           <canvas id="zn-canvas" class="zn-canvas" width="800" height="1000"></canvas>
         </div>
-        <p class="zn-stage-hint">${esc(tr('Ketuk panel untuk memilih • Seret balon dialog langsung di kanvas'))}</p>
+        <p class="zn-stage-hint">${esc(tr('Ketuk panel untuk memilih • Seret balon & ujung ekornya • Panah keyboard menggeser balon'))}</p>
         <div class="zn-pages">
-          ${p.halaman.map((h, i) => `<button type="button" class="zn-page-pill ${i === halIdx ? 'on' : ''}" data-zn-hal="${i}">${esc(tr('Hal. {n}', { n: i + 1 }))}</button>`).join('')}
+          ${p.halaman.map((h, i) => `<button type="button" class="zn-page-pill ${i === halIdx ? 'on' : ''}" data-zn-hal="${i}">${esc(h.jenis === 'sampul' ? tr('Sampul') : tr('Hal. {n}', { n: i + 1 }))}</button>`).join('')}
           <button type="button" class="zn-page-pill" data-zn-add-hal>+ ${esc(tr('Halaman'))}</button>
         </div>
       </div>
@@ -233,6 +304,8 @@ export function renderZine() {
     </div>
     <input type="file" accept="image/*" class="zn-hidden-file" id="zn-file-upload">
     ${renderModalAset()}
+    ${renderModalRakProyek(modalRak, p.id)}
+    ${renderModalBaca(modalBaca, p)}
   </div>`;
 }
 
@@ -244,7 +317,9 @@ function segarkan() {
 }
 
 export function tanganiKembaliZine() {
-  if (modalAset) { modalAset = null; segarkan(); return true; }
+  if (modalBaca || modalRak || modalAset) {
+    modalBaca = null; modalRak = null; modalAset = null; segarkan(); return true;
+  }
   return false;
 }
 
@@ -268,13 +343,28 @@ export function pasangEventZine() {
     const { nx, ny, px, py } = titikKanvas(cv, e.clientX, e.clientY);
     const hal = halAktif();
 
-    // Prioritas: hit-test balon dari yang teratas
+    // 1. Hit-test ujung ekor balon terpilih
+    if (balonAktifId) {
+      const box = lastBalonBoxes.find(x => x.id === balonAktifId);
+      if (box?.tailTip && Math.hypot(px - box.tailTip.x, py - box.tailTip.y) <= 22) {
+        dragState = { mode: 'tail', id: balonAktifId, cx: box.cx, cy: box.cy };
+        try { cv.setPointerCapture(e.pointerId); } catch {}
+        catatUndo();
+        return;
+      }
+    }
+
+    // 2. Hit-test balon dengan kotak akurat
     for (let i = hal.balon.length - 1; i >= 0; i--) {
       const b = hal.balon[i];
-      if (Math.abs(nx - b.x) < b.lebar * 0.46 && Math.abs(ny - b.y) < 0.085) {
+      const box = lastBalonBoxes.find(x => x.id === b.id);
+      const hit = box
+        ? (Math.abs(px - box.cx) <= box.halfW && Math.abs(py - box.cy) <= box.halfH)
+        : (() => { const nb = hitungBoxBalonNorm(b); return Math.abs(nx - nb.cx) <= nb.halfW && Math.abs(ny - nb.cy) <= nb.halfH; })();
+      if (hit) {
         balonAktifId = b.id;
         tabInspektor = 'balon';
-        dragBalon = { id: b.id, dx: b.x - nx, dy: b.y - ny };
+        dragState = { mode: 'balon', id: b.id, dx: b.x - nx, dy: b.y - ny };
         try { cv.setPointerCapture(e.pointerId); } catch {}
         catatUndo();
         segarkan();
@@ -282,11 +372,18 @@ export function pasangEventZine() {
       }
     }
 
-    // Hit-test panel
+    // 3. Hit-test panel (atau tukar panel jika mode swap aktif)
     const rects = lastRects.length ? lastRects : hitungRectPanel(hal.layoutId, cv.width, cv.height, pastikanProyek().gutter, 28);
     for (let i = 0; i < rects.length; i++) {
       const r = rects[i];
       if (px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h) {
+        if (swapSumber >= 0 && swapSumber !== i) {
+          catatUndo();
+          tukarPanelHalaman(hal, swapSumber, i);
+          swapSumber = -1;
+          simpanOtomatis();
+          toast(tr('Isi panel ditukar.'));
+        }
         panelAktif = i;
         balonAktifId = '';
         tabInspektor = 'panel';
@@ -297,20 +394,25 @@ export function pasangEventZine() {
   });
 
   document.addEventListener('pointermove', e => {
-    if (!dragBalon) return;
+    if (!dragState) return;
     const cv = document.getElementById('zn-canvas');
     if (!cv) return;
-    const { nx, ny } = titikKanvas(cv, e.clientX, e.clientY);
-    const b = halAktif().balon.find(x => x.id === dragBalon.id);
+    const { nx, ny, px, py } = titikKanvas(cv, e.clientX, e.clientY);
+    const b = halAktif().balon.find(x => x.id === dragState.id);
     if (!b) return;
-    b.x = Math.min(0.95, Math.max(0.05, nx + dragBalon.dx));
-    b.y = Math.min(0.95, Math.max(0.05, ny + dragBalon.dy));
+    if (dragState.mode === 'tail') {
+      b.ekorX = Math.max(-240, Math.min(240, px - dragState.cx));
+      b.ekorY = Math.max(-240, Math.min(240, py - dragState.cy));
+    } else {
+      b.x = Math.min(0.95, Math.max(0.05, nx + dragState.dx));
+      b.y = Math.min(0.95, Math.max(0.05, ny + dragState.dy));
+    }
     jadwalkanRenderKanvas();
   });
 
   document.addEventListener('pointerup', () => {
-    if (!dragBalon) return;
-    dragBalon = null;
+    if (!dragState) return;
+    dragState = null;
     simpanOtomatis();
   });
 
@@ -318,18 +420,23 @@ export function pasangEventZine() {
     const root = e.target?.closest?.('#zn-root');
     if (!root) return;
     const t = e.target;
-    if (t.matches('[data-zn-judul]')) {
-      pastikanProyek().judul = t.value.slice(0, 80);
-      simpanOtomatis();
+    if (t.matches('[data-zn-judul]')) { pastikanProyek().judul = t.value.slice(0, 80); simpanOtomatis(); return; }
+    if (t.matches('[data-zn-rak-cari]') && modalRak) {
+      modalRak.cari = t.value;
+      const pos = t.selectionStart;
+      segarkan();
+      const inp = document.querySelector('[data-zn-rak-cari]');
+      if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch {} }
       return;
     }
+    if (t.matches('[data-zn-hprop]')) { halAktif()[t.dataset.znHprop] = t.value; simpanOtomatis(); jadwalkanRenderKanvas(); return; }
+    if (t.matches('[data-zn-pmeta]')) { pastikanProyek()[t.dataset.znPmeta] = t.value; simpanOtomatis(); jadwalkanRenderKanvas(); return; }
     if (t.matches('[data-zn-prop]')) {
       const k = t.dataset.znProp;
       pastikanProyek()[k] = Number(t.value) || 0;
       const lbl = t.closest('label')?.querySelector('b');
       if (lbl) lbl.textContent = `${t.value}px`;
-      jadwalkanRenderKanvas();
-      return;
+      jadwalkanRenderKanvas(); return;
     }
     if (t.matches('[data-zn-pprop]')) {
       const k = t.dataset.znPprop;
@@ -337,22 +444,21 @@ export function pasangEventZine() {
       if (!pn) return;
       pn[k] = Number(t.value);
       const lbl = t.closest('label')?.querySelector('b');
-      if (lbl) lbl.textContent = k === 'zoom' ? `${pn[k].toFixed(2)}×` : `${Math.round(pn[k] * 100)}%`;
-      jadwalkanRenderKanvas();
-      return;
+      if (lbl) lbl.textContent = k === 'zoom' ? `${pn[k].toFixed(2)}×` : (k === 'rotasi' ? `${pn[k]}°` : `${Math.round(pn[k] * 100)}%`);
+      jadwalkanRenderKanvas(); return;
     }
     if (t.matches('[data-zn-bprop]')) {
       const k = t.dataset.znBprop;
       const b = halAktif().balon.find(x => x.id === balonAktifId);
       if (!b) return;
-      b[k] = (k === 'ukuranFont' || k === 'rotasi') ? Number(t.value) : t.value;
+      b[k] = (k === 'ukuranFont' || k === 'rotasi' || k === 'lebar' || k === 'tebalGaris') ? Number(t.value) : t.value;
       const lbl = t.closest('label')?.querySelector('b');
-      if (lbl) lbl.textContent = k === 'rotasi' ? `${b[k]}°` : `${b[k]}px`;
+      if (lbl) lbl.textContent = k === 'rotasi' ? `${b[k]}°` : (k === 'lebar' ? `${Math.round(b[k] * 100)}%` : `${b[k]}px`);
       jadwalkanRenderKanvas();
     }
   });
 
-  document.addEventListener('change', e => {
+  document.addEventListener('change', async e => {
     const root = e.target?.closest?.('#zn-root');
     if (!root) return;
     const t = e.target;
@@ -360,26 +466,33 @@ export function pasangEventZine() {
       const f = t.files?.[0];
       t.value = '';
       if (!f) return;
-      const r = new FileReader();
-      r.onload = () => {
-        if (typeof r.result !== 'string') return;
-        catatUndo();
-        const pn = halAktif().panel[panelAktif];
-        if (pn) { pn.src = r.result; pn.sumber = 'upload'; pn.zoom = 1; pn.panX = 0; pn.panY = 0; }
-        simpanOtomatis();
-        segarkan();
-      };
-      r.readAsDataURL(f);
-      return;
-    }
-    if (t.matches('[data-zn-bprop="ekor"], [data-zn-bprop="warnaTeks"]')) {
-      const b = halAktif().balon.find(x => x.id === balonAktifId);
-      if (b) { b[t.dataset.znBprop] = t.value; simpanOtomatis(); jadwalkanRenderKanvas(); }
-      return;
-    }
-    if (t.matches('[data-zn-prop], [data-zn-pprop], [data-zn-bprop]')) {
+      const src = await kompresGambarDataUrl(f, 1280, 0.84);
+      if (!src) return;
+      catatUndo();
+      const pn = halAktif().panel[panelAktif];
+      if (pn) { pn.src = src; pn.sumber = 'upload'; pn.zoom = 1; pn.panX = 0; pn.panY = 0; pn.rotasi = 0; }
       simpanOtomatis();
+      segarkan();
+      return;
     }
+    if (t.matches('[data-zn-no-hal]')) {
+      catatUndo(); pastikanProyek().tampilNoHal = t.checked; simpanOtomatis(); jadwalkanRenderKanvas(); return;
+    }
+    if (t.matches('[data-zn-bshadow]')) {
+      const b = halAktif().balon.find(x => x.id === balonAktifId);
+      if (b) { catatUndo(); b.bayangan = t.checked; simpanOtomatis(); jadwalkanRenderKanvas(); }
+      return;
+    }
+    if (t.matches('[data-zn-bprop="ekor"], [data-zn-bprop="font"], [data-zn-bprop="warnaTeks"], [data-zn-bprop="warnaBg"]')) {
+      const b = halAktif().balon.find(x => x.id === balonAktifId);
+      if (b) {
+        b[t.dataset.znBprop] = t.value;
+        if (t.dataset.znBprop === 'ekor') { b.ekorX = null; b.ekorY = null; }
+        simpanOtomatis(); jadwalkanRenderKanvas();
+      }
+      return;
+    }
+    if (t.matches('[data-zn-prop], [data-zn-pprop], [data-zn-bprop]')) simpanOtomatis();
   });
 
   document.addEventListener('click', async e => {
@@ -388,56 +501,111 @@ export function pasangEventZine() {
     const t = e.target;
 
     if (t.matches('[data-zn-tutup-modal]') || t.closest('[data-zn-tutup-btn]')) {
-      modalAset = null; segarkan(); return;
+      modalAset = null; modalRak = null; modalBaca = null; segarkan(); return;
     }
-    const tabBtn = t.closest('[data-zn-tab]');
-    if (tabBtn) { tabInspektor = tabBtn.dataset.znTab; segarkan(); return; }
+    if (t.closest('[data-zn-buka-rak]')) {
+      modalRak = { list: await daftarProyekZineAsync(), cari: '' };
+      segarkan(); return;
+    }
+    if (t.closest('[data-zn-proyek-baru]')) {
+      const baru = proyekZineBaru(tr('Zine Baru'));
+      simpanProyekZine(baru);
+      proyek = baru; halIdx = 0; panelAktif = 0; balonAktifId = ''; undoPool.reset(); modalRak = null;
+      segarkan(); toast(tr('Proyek zine baru dibuat.')); return;
+    }
+    const bukaP = t.closest('[data-zn-buka-proyek]');
+    if (bukaP && modalRak) {
+      const found = modalRak.list.find(x => x.id === bukaP.dataset.znBukaProyek);
+      if (found) { proyek = found; halIdx = 0; panelAktif = 0; balonAktifId = ''; undoPool.reset(); simpanOtomatis(); }
+      modalRak = null; segarkan(); return;
+    }
+    const dupP = t.closest('[data-zn-dup-proyek]');
+    if (dupP && modalRak) {
+      const found = modalRak.list.find(x => x.id === dupP.dataset.znDupProyek);
+      if (found) { duplikatProyekZine(found); modalRak.list = await daftarProyekZineAsync(); segarkan(); toast(tr('Proyek diduplikat.')); }
+      return;
+    }
+    const delP = t.closest('[data-zn-del-proyek]');
+    if (delP && modalRak) {
+      hapusProyekZine(delP.dataset.znDelProyek);
+      modalRak.list = await daftarProyekZineAsync();
+      if (proyek?.id === delP.dataset.znDelProyek) { proyek = modalRak.list[0] || proyekZineBaru(); halIdx = 0; undoPool.reset(); }
+      segarkan(); toast(tr('Proyek dihapus.')); return;
+    }
+    if (t.closest('[data-zn-buka-baca]')) {
+      modalBaca = { mode: pastikanProyek().arahBaca === 'webtoon' ? 'webtoon' : 'tunggal', idx: halIdx };
+      segarkan(); return;
+    }
+    const bacaMode = t.closest('[data-zn-baca-mode]');
+    if (bacaMode && modalBaca) { modalBaca.mode = bacaMode.dataset.znBacaMode; segarkan(); return; }
+    const bacaNav = t.closest('[data-zn-baca-nav]');
+    if (bacaNav && modalBaca) {
+      const step = Number(bacaNav.dataset.znBacaNav) * (modalBaca.mode === 'spread' ? 2 : 1);
+      modalBaca.idx = Math.max(0, Math.min(pastikanProyek().halaman.length - 1, modalBaca.idx + step));
+      segarkan(); return;
+    }
 
+    const tabBtn = t.closest('[data-zn-tab]');
+    if (tabBtn) { tabInspektor = tabBtn.dataset.znTab; swapSumber = -1; segarkan(); return; }
     const halBtn = t.closest('[data-zn-hal]');
-    if (halBtn) { halIdx = Number(halBtn.dataset.znHal); panelAktif = 0; balonAktifId = ''; segarkan(); return; }
+    if (halBtn) { halIdx = Number(halBtn.dataset.znHal); panelAktif = 0; balonAktifId = ''; swapSumber = -1; segarkan(); return; }
 
     if (t.closest('[data-zn-add-hal]')) {
       catatUndo();
-      const p = pastikanProyek();
-      p.halaman.push(buatHalamanZine(halAktif().layoutId));
-      halIdx = p.halaman.length - 1;
-      panelAktif = 0; balonAktifId = '';
-      simpanOtomatis(); segarkan();
-      return;
+      pastikanProyek().halaman.push(buatHalamanZine(halAktif().layoutId));
+      halIdx = pastikanProyek().halaman.length - 1; panelAktif = 0; balonAktifId = '';
+      simpanOtomatis(); segarkan(); return;
+    }
+    const geserH = t.closest('[data-zn-geser-hal]');
+    if (geserH) {
+      catatUndo();
+      halIdx = geserUrutanHalaman(pastikanProyek(), halIdx, halIdx + Number(geserH.dataset.znGeserHal));
+      simpanOtomatis(); segarkan(); return;
     }
     if (t.closest('[data-zn-dup-hal]')) {
       catatUndo();
       const salin = JSON.parse(JSON.stringify(halAktif()));
-      salin.id = `p-${Date.now().toString(36)}`;
+      salin.id = idAcakZine('p');
       pastikanProyek().halaman.splice(halIdx + 1, 0, salin);
-      halIdx++;
-      simpanOtomatis(); segarkan();
-      return;
+      halIdx++; simpanOtomatis(); segarkan(); return;
     }
     if (t.closest('[data-zn-del-hal]')) {
       const p = pastikanProyek();
       if (p.halaman.length <= 1) return;
-      catatUndo();
-      p.halaman.splice(halIdx, 1);
-      halIdx = Math.max(0, halIdx - 1);
-      simpanOtomatis(); segarkan();
-      return;
+      catatUndo(); p.halaman.splice(halIdx, 1); halIdx = Math.max(0, halIdx - 1);
+      simpanOtomatis(); segarkan(); return;
     }
-
     const layBtn = t.closest('[data-zn-layout]');
     if (layBtn) {
       catatUndo();
       pastikanProyek().halaman[halIdx] = gantiLayoutHalaman(halAktif(), layBtn.dataset.znLayout);
-      panelAktif = 0;
-      simpanOtomatis(); segarkan();
-      return;
+      panelAktif = 0; simpanOtomatis(); segarkan(); return;
     }
+    const jnsBtn = t.closest('[data-zn-jenis-hal]');
+    if (jnsBtn) { catatUndo(); halAktif().jenis = jnsBtn.dataset.znJenisHal; simpanOtomatis(); segarkan(); return; }
     const rasBtn = t.closest('[data-zn-rasio]');
     if (rasBtn) { catatUndo(); pastikanProyek().rasio = rasBtn.dataset.znRasio; simpanOtomatis(); segarkan(); return; }
-
+    const arhBtn = t.closest('[data-zn-arah]');
+    if (arhBtn) { catatUndo(); pastikanProyek().arahBaca = arhBtn.dataset.znArah; simpanOtomatis(); segarkan(); return; }
     const kerBtn = t.closest('[data-zn-kertas]');
     if (kerBtn) { catatUndo(); pastikanProyek().kertas = kerBtn.dataset.znKertas; simpanOtomatis(); segarkan(); return; }
+    const bgkBtn = t.closest('[data-zn-bingkai]');
+    if (bgkBtn) { catatUndo(); pastikanProyek().gayaBingkai = bgkBtn.dataset.znBingkai; simpanOtomatis(); segarkan(); return; }
 
+    const flipBtn = t.closest('[data-zn-flip]');
+    if (flipBtn) {
+      const pn = halAktif().panel[panelAktif];
+      if (pn) { catatUndo(); if (flipBtn.dataset.znFlip === 'x') pn.flipX = !pn.flipX; else pn.flipY = !pn.flipY; simpanOtomatis(); segarkan(); }
+      return;
+    }
+    if (t.closest('[data-zn-fit]')) {
+      const pn = halAktif().panel[panelAktif];
+      if (pn) { catatUndo(); pn.fitMode = pn.fitMode === 'contain' ? 'cover' : 'contain'; simpanOtomatis(); segarkan(); }
+      return;
+    }
+    if (t.closest('[data-zn-swap]')) {
+      swapSumber = swapSumber >= 0 ? -1 : panelAktif; segarkan(); return;
+    }
     const filBtn = t.closest('[data-zn-filter]');
     if (filBtn) {
       const pn = halAktif().panel[panelAktif];
@@ -453,64 +621,58 @@ export function pasangEventZine() {
 
     if (t.closest('[data-zn-buka-aset]')) {
       modalAset = { tab: 'foto', foto: daftarAsetStudioFoto(), pixel: await daftarAsetStudioPiksel() };
-      segarkan();
-      return;
+      segarkan(); return;
     }
     const asetTab = t.closest('[data-zn-aset-tab]');
     if (asetTab && modalAset) { modalAset.tab = asetTab.dataset.znAsetTab; segarkan(); return; }
-
     const pilihAset = t.closest('[data-zn-pilih-aset]');
     if (pilihAset && modalAset) {
       const id = pilihAset.dataset.znPilihAset;
       const sumber = pilihAset.dataset.znSumber;
-      let src = '';
-      if (sumber === 'foto') {
-        src = await ambilDataUrlFoto(id);
-        if (!src) src = modalAset.foto.find(x => x.id === id)?.thumb || '';
-      } else {
-        src = modalAset.pixel.find(x => x.id === id)?.thumb || '';
-      }
+      let src = sumber === 'foto'
+        ? (await ambilDataUrlFoto(id)) || modalAset.foto.find(x => x.id === id)?.thumb || ''
+        : modalAset.pixel.find(x => x.id === id)?.thumb || '';
       if (src) {
+        if (sumber === 'foto') src = await kompresGambarDataUrl(src, 1280, 0.85);
         catatUndo();
         const pn = halAktif().panel[panelAktif];
-        if (pn) { pn.src = src; pn.sumber = sumber; pn.zoom = 1; pn.panX = 0; pn.panY = 0; }
-        simpanOtomatis();
-        toast(tr('Gambar dipasang ke Panel #{n}.', { n: panelAktif + 1 }));
+        if (pn) { pn.src = src; pn.sumber = sumber; pn.zoom = 1; pn.panX = 0; pn.panY = 0; pn.rotasi = 0; }
+        simpanOtomatis(); toast(tr('Gambar dipasang ke Panel #{n}.', { n: panelAktif + 1 }));
       }
-      modalAset = null;
-      segarkan();
-      return;
+      modalAset = null; segarkan(); return;
     }
 
     const addBal = t.closest('[data-zn-add-balon]');
     if (addBal) {
       catatUndo();
       const b = buatBalon(addBal.dataset.znAddBalon);
-      halAktif().balon.push(b);
-      balonAktifId = b.id;
-      simpanOtomatis(); segarkan();
-      return;
+      halAktif().balon.push(b); balonAktifId = b.id; simpanOtomatis(); segarkan(); return;
     }
-    if (t.closest('[data-zn-del-balon]')) {
-      if (!balonAktifId) return;
+    const layerBtn = t.closest('[data-zn-layer]');
+    if (layerBtn && balonAktifId) {
+      catatUndo(); geserLayerBalon(halAktif(), balonAktifId, layerBtn.dataset.znLayer); simpanOtomatis(); segarkan(); return;
+    }
+    if (t.closest('[data-zn-dup-balon]') && balonAktifId) {
       catatUndo();
-      halAktif().balon = halAktif().balon.filter(x => x.id !== balonAktifId);
-      balonAktifId = '';
-      simpanOtomatis(); segarkan();
+      const copy = duplikatBalonHalaman(halAktif(), balonAktifId, idAcakZine);
+      if (copy) balonAktifId = copy.id;
+      simpanOtomatis(); segarkan(); return;
+    }
+    if (t.closest('[data-zn-del-balon]') && balonAktifId) {
+      catatUndo(); halAktif().balon = halAktif().balon.filter(x => x.id !== balonAktifId); balonAktifId = '';
+      simpanOtomatis(); segarkan(); return;
+    }
+    if (t.closest('[data-zn-undo]') && undoPool.bisaUndo()) {
+      const prev = undoPool.undo(pastikanProyek());
+      if (prev) { proyek = prev; simpanOtomatis(); segarkan(); }
       return;
     }
-    if (t.closest('[data-zn-undo]') && undoStack.length) {
-      redoStack.push(JSON.stringify(pastikanProyek()));
-      proyek = JSON.parse(undoStack.pop());
-      simpanOtomatis(); segarkan();
+    if (t.closest('[data-zn-redo]') && undoPool.bisaRedo()) {
+      const next = undoPool.redo(pastikanProyek());
+      if (next) { proyek = next; simpanOtomatis(); segarkan(); }
       return;
     }
-    if (t.closest('[data-zn-redo]') && redoStack.length) {
-      undoStack.push(JSON.stringify(pastikanProyek()));
-      proyek = JSON.parse(redoStack.pop());
-      simpanOtomatis(); segarkan();
-      return;
-    }
+
     const slug = () => (pastikanProyek().judul || 'zine').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'zine';
     if (t.closest('[data-zn-ekspor-png]')) {
       const blob = await eksporHalamanPng(pastikanProyek(), halIdx);
@@ -527,9 +689,54 @@ export function pasangEventZine() {
         const bytes = await eksporZinePdf(pastikanProyek());
         await simpanBerkasPerangkat(`${slug()}.pdf`, bytes, 'application/pdf');
         toast(tr('PDF multi-halaman berhasil diekspor.'));
-      } catch {
-        toast(tr('Gagal membuat PDF di perangkat ini.'));
-      }
+      } catch { toast(tr('Gagal membuat PDF di perangkat ini.')); }
+    }
+  });
+
+  /* Batch 1 #5: Pintasan Keyboard (←/→ halaman, Ctrl+Z/Y, Delete balon, panah geser balon) */
+  document.addEventListener('keydown', e => {
+    if (!document.getElementById('zn-root')) return;
+    if (e.key === 'Escape' && (modalBaca || modalRak || modalAset)) {
+      modalBaca = null; modalRak = null; modalAset = null; segarkan(); return;
+    }
+    const tag = (e.target?.tagName || '').toUpperCase();
+    const diInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    if (diInput) return;
+
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      const target = e.shiftKey ? undoPool.redo(pastikanProyek()) : undoPool.undo(pastikanProyek());
+      if (target) { proyek = target; simpanOtomatis(); segarkan(); }
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+      e.preventDefault();
+      const next = undoPool.redo(pastikanProyek());
+      if (next) { proyek = next; simpanOtomatis(); segarkan(); }
+      return;
+    }
+    if (modalBaca && modalBaca.mode !== 'webtoon' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      const rtl = pastikanProyek().arahBaca === 'rtl';
+      const dir = e.key === 'ArrowRight' ? (rtl ? -1 : 1) : (rtl ? 1 : -1);
+      modalBaca.idx = Math.max(0, Math.min(pastikanProyek().halaman.length - 1, modalBaca.idx + dir));
+      segarkan(); return;
+    }
+    if (balonAktifId && (e.key === 'Delete' || e.key === 'Backspace')) {
+      e.preventDefault();
+      catatUndo();
+      halAktif().balon = halAktif().balon.filter(x => x.id !== balonAktifId);
+      balonAktifId = ''; simpanOtomatis(); segarkan(); return;
+    }
+    if (balonAktifId && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+      e.preventDefault();
+      const b = halAktif().balon.find(x => x.id === balonAktifId);
+      if (!b) return;
+      const d = e.shiftKey ? 0.03 : 0.01;
+      if (e.key === 'ArrowLeft') b.x = Math.max(0.05, b.x - d);
+      if (e.key === 'ArrowRight') b.x = Math.min(0.95, b.x + d);
+      if (e.key === 'ArrowUp') b.y = Math.max(0.05, b.y - d);
+      if (e.key === 'ArrowDown') b.y = Math.min(0.95, b.y + d);
+      simpanOtomatis(); jadwalkanRenderKanvas();
     }
   });
 }

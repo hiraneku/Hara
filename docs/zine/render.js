@@ -1,12 +1,13 @@
-/* Studio Zine & Komik — Mesin Render Canvas 2D Resolusi Tinggi.
-   - Mendukung gambar tajam pixel-art (`imageSmoothingEnabled = false`)
-   - Filter komik nyata: Hitam-Putih, Halftone dot screentone, Sepia, Tinta kontras tinggi
-   - 5 jenis balon komik vektor (Dialog, Teriak, Pikiran, Narasi, SFX) + word-wrap otomatis
-   - Ekspor PNG halaman tunggal, PNG Webtoon vertikal tersambung, & PDF multi-halaman */
+/* Studio Zine & Komik — Mesin Render Canvas 2D Resolusi Tinggi (Batch 1 Upgraded).
+   - Fix font Canvas 2D nyata (FONT_BALON, tanpa var(--sans)!)
+   - Poligon diagonal panel, gaya bingkai (solid, ganda, sketsa, bleed), Flip H/V, Rotasi, Cover/Contain
+   - Sampul (Cover Zine typography) & nomor halaman otomatis
+   - Tarik ujung ekor balon (ekorX/ekorY), bayangan, tebal garis & box hit-test akurat */
 
 import {
-  infoRasio, infoKertas, hitungRectPanel, bangunPdfDariJpegPages,
-} from './logika.js?v=20261215141012';
+  infoRasio, infoKertas, infoLayout, hitungRectPanel, fontCanvasBalon,
+  bangunPdfDariJpegPages,
+} from './logika.js?v=20261215142158';
 
 const cacheImg = new Map();
 
@@ -53,7 +54,6 @@ function terapkanFilterPanel(ctx, x, y, w, h, filter) {
     return;
   }
   if (filter === 'halftone') {
-    // Screentone titik halftone klasik pada kanvas putih hangat
     const step = Math.max(6, Math.round(Math.min(w, h) / 62));
     ctx.fillStyle = '#FAF5EA';
     ctx.fillRect(x, y, w, h);
@@ -85,18 +85,57 @@ function pathRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function pecahBarisTeks(ctx, teks, maksLebar) {
-  const kata = String(teks || '').split(/\s+/).filter(Boolean);
-  if (!kata.length) return [''];
-  const baris = [];
-  let cur = kata[0];
-  for (let i = 1; i < kata.length; i++) {
-    const tes = `${cur} ${kata[i]}`;
-    if (ctx.measureText(tes).width <= maksLebar) cur = tes;
-    else { baris.push(cur); cur = kata[i]; }
+function pathPoly(ctx, pts, W, H, pad) {
+  const aw = W - pad * 2;
+  const ah = H - pad * 2;
+  ctx.beginPath();
+  pts.forEach(([fx, fy], i) => {
+    const px = pad + fx * aw;
+    const py = pad + fy * ah;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  });
+  ctx.closePath();
+}
+
+function gambarBingkai(ctx, style, border, warna) {
+  if (style === 'bleed' || border <= 0) return;
+  ctx.strokeStyle = warna;
+  ctx.lineWidth = border;
+  ctx.stroke();
+  if (style === 'ganda') {
+    ctx.lineWidth = Math.max(1, border * 0.35);
+    ctx.save();
+    ctx.translate(3, 3);
+    ctx.stroke();
+    ctx.restore();
+  } else if (style === 'sketsa') {
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.lineWidth = Math.max(1, border * 0.65);
+    ctx.translate(-1.5, 1.5);
+    ctx.stroke();
+    ctx.translate(3, -2.5);
+    ctx.stroke();
+    ctx.restore();
   }
-  baris.push(cur);
-  return baris;
+}
+
+function pecahBarisTeks(ctx, teks, maksLebar) {
+  const paragraf = String(teks || '').split(/\n/);
+  const baris = [];
+  for (const pg of paragraf) {
+    const kata = pg.split(/\s+/).filter(Boolean);
+    if (!kata.length) { baris.push(''); continue; }
+    let cur = kata[0];
+    for (let i = 1; i < kata.length; i++) {
+      const tes = `${cur} ${kata[i]}`;
+      if (ctx.measureText(tes).width <= maksLebar) cur = tes;
+      else { baris.push(cur); cur = kata[i]; }
+    }
+    baris.push(cur);
+  }
+  return baris.length ? baris : [''];
 }
 
 function gambarBalon(ctx, b, W, H, terpilih = false) {
@@ -104,37 +143,39 @@ function gambarBalon(ctx, b, W, H, terpilih = false) {
   const cy = b.y * H;
   const maxW = b.lebar * W;
   const fs = b.ukuranFont;
+  const lw = Number.isFinite(b.tebalGaris) ? b.tebalGaris : 3.2;
 
   ctx.save();
   ctx.translate(cx, cy);
   if (b.rotasi) ctx.rotate((b.rotasi * Math.PI) / 180);
+  ctx.font = fontCanvasBalon(b);
 
   if (b.jenis === 'sfx') {
-    ctx.font = `900 italic ${fs}px var(--sans, system-ui, sans-serif)`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = Math.max(5, fs * 0.16);
+    ctx.lineWidth = Math.max(3, lw * 2 || fs * 0.16);
     ctx.strokeStyle = '#181816';
-    ctx.fillStyle = b.warnaTeks || '#E63946';
-    // Bayangan offset komik
-    ctx.fillStyle = '#181816';
-    ctx.fillText(b.teks, 4, 4);
-    ctx.strokeText(b.teks, 0, 0);
+    const tw = ctx.measureText(b.teks).width;
+    if (b.bayangan !== false) {
+      ctx.fillStyle = '#181816';
+      ctx.fillText(b.teks, 4, 4);
+    }
+    if (lw > 0) ctx.strokeText(b.teks, 0, 0);
     ctx.fillStyle = b.warnaTeks || '#E63946';
     ctx.fillText(b.teks, 0, 0);
+    const halfW = tw / 2 + 14;
+    const halfH = fs * 0.76;
     if (terpilih) {
       ctx.strokeStyle = '#3F6F5B';
       ctx.lineWidth = 2;
       ctx.setLineDash([6, 4]);
-      const tw = ctx.measureText(b.teks).width + 20;
-      ctx.strokeRect(-tw / 2, -fs * 0.72, tw, fs * 1.44);
+      ctx.strokeRect(-halfW, -halfH, halfW * 2, halfH * 2);
     }
     ctx.restore();
-    return;
+    return { id: b.id, cx, cy, halfW, halfH, tailTip: null };
   }
 
-  ctx.font = `700 ${fs}px ${b.jenis === 'narasi' ? 'Georgia, serif' : 'system-ui, sans-serif'}`;
   const padX = b.jenis === 'narasi' ? 18 : 24;
   const padY = b.jenis === 'narasi' ? 12 : 16;
   const lines = pecahBarisTeks(ctx, b.teks, Math.max(60, maxW - padX * 2));
@@ -146,14 +187,17 @@ function gambarBalon(ctx, b, W, H, terpilih = false) {
 
   ctx.fillStyle = b.warnaBg || '#FFFFFF';
   ctx.strokeStyle = '#181816';
-  ctx.lineWidth = 3.2;
+  ctx.lineWidth = lw;
 
+  let tailTip = null;
   if (b.jenis === 'narasi') {
-    ctx.fillStyle = '#181816';
-    ctx.fillRect(-bw / 2 + 4, -bh / 2 + 4, bw, bh);
+    if (b.bayangan !== false) {
+      ctx.fillStyle = '#181816';
+      ctx.fillRect(-bw / 2 + 4, -bh / 2 + 4, bw, bh);
+    }
     ctx.fillStyle = b.warnaBg || '#FFF6D6';
     ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
-    ctx.strokeRect(-bw / 2, -bh / 2, bw, bh);
+    if (lw > 0) ctx.strokeRect(-bw / 2, -bh / 2, bw, bh);
   } else if (b.jenis === 'teriak') {
     const spikes = 14;
     ctx.beginPath();
@@ -167,34 +211,39 @@ function gambarBalon(ctx, b, W, H, terpilih = false) {
     }
     ctx.closePath();
     ctx.fill();
-    ctx.stroke();
+    if (lw > 0) ctx.stroke();
   } else {
-    // Dialog & Pikiran (oval/awan)
     ctx.beginPath();
     ctx.ellipse(0, 0, bw * 0.56, bh * 0.58, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.stroke();
-    if (b.jenis === 'dialog' && b.ekor !== 'tanpa') {
-      const dx = b.ekor === 'kiri' ? -bw * 0.22 : (b.ekor === 'kanan' ? bw * 0.22 : 0);
-      const tx = b.ekor === 'kiri' ? -bw * 0.34 : (b.ekor === 'kanan' ? bw * 0.34 : 0);
-      ctx.beginPath();
-      ctx.moveTo(dx - 11, bh * 0.44);
-      ctx.lineTo(tx, bh * 0.82);
-      ctx.lineTo(dx + 11, bh * 0.44);
-      ctx.closePath();
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(dx - 11, bh * 0.47);
-      ctx.lineTo(tx, bh * 0.82);
-      ctx.lineTo(dx + 11, bh * 0.47);
-      ctx.stroke();
-    } else if (b.jenis === 'pikiran' && b.ekor !== 'tanpa') {
-      const sgn = b.ekor === 'kanan' ? 1 : (b.ekor === 'kiri' ? -1 : 0);
-      for (const [ox, oy, rr] of [[sgn * 14, bh * 0.72, 7], [sgn * 22, bh * 0.90, 4.5]]) {
+    if (lw > 0) ctx.stroke();
+    if (b.ekor !== 'tanpa') {
+      const defDx = b.ekor === 'kiri' ? -bw * 0.22 : (b.ekor === 'kanan' ? bw * 0.22 : 0);
+      const defTx = b.ekor === 'kiri' ? -bw * 0.34 : (b.ekor === 'kanan' ? bw * 0.34 : 0);
+      const tx = Number.isFinite(b.ekorX) ? b.ekorX : defTx;
+      const ty = Number.isFinite(b.ekorY) ? b.ekorY : bh * 0.82;
+      tailTip = { x: cx + tx, y: cy + ty };
+      if (b.jenis === 'dialog') {
         ctx.beginPath();
-        ctx.arc(ox, oy, rr, 0, Math.PI * 2);
+        ctx.moveTo(defDx - 11, bh * 0.44);
+        ctx.lineTo(tx, ty);
+        ctx.lineTo(defDx + 11, bh * 0.44);
+        ctx.closePath();
         ctx.fill();
-        ctx.stroke();
+        if (lw > 0) {
+          ctx.beginPath();
+          ctx.moveTo(defDx - 11, bh * 0.47);
+          ctx.lineTo(tx, ty);
+          ctx.lineTo(defDx + 11, bh * 0.47);
+          ctx.stroke();
+        }
+      } else {
+        for (const [frac, rr] of [[0.65, 7], [0.95, 4.5]]) {
+          ctx.beginPath();
+          ctx.arc(defDx + (tx - defDx) * frac, bh * 0.46 + (ty - bh * 0.46) * frac, rr, 0, Math.PI * 2);
+          ctx.fill();
+          if (lw > 0) ctx.stroke();
+        }
       }
     }
   }
@@ -205,13 +254,26 @@ function gambarBalon(ctx, b, W, H, terpilih = false) {
   const y0 = -((lines.length - 1) * lh) / 2;
   lines.forEach((l, i) => ctx.fillText(l, 0, y0 + i * lh));
 
+  const halfW = bw * 0.6;
+  const halfH = bh * 0.64;
   if (terpilih) {
     ctx.strokeStyle = '#3F6F5B';
     ctx.lineWidth = 2;
     ctx.setLineDash([6, 4]);
-    ctx.strokeRect(-bw * 0.6, -bh * 0.64, bw * 1.2, bh * 1.28);
+    ctx.strokeRect(-halfW, -halfH, halfW * 2, halfH * 2);
+    if (tailTip) {
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#3F6F5B';
+      ctx.beginPath();
+      ctx.arc(tailTip.x - cx, tailTip.y - cy, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
   }
   ctx.restore();
+  return { id: b.id, cx, cy, halfW, halfH, tailTip };
 }
 
 export async function renderHalamanZineKeKanvas(canvas, proyek, halamanIdx = 0, opsi = {}) {
@@ -222,24 +284,28 @@ export async function renderHalamanZineKeKanvas(canvas, proyek, halamanIdx = 0, 
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return { W, H, rects: [] };
+  if (!ctx) return { W, H, rects: [], balonBoxes: [] };
 
   const hal = proyek.halaman[halamanIdx] || proyek.halaman[0];
+  const lay = infoLayout(hal.layoutId);
   ctx.fillStyle = kertas.bg;
   ctx.fillRect(0, 0, W, H);
 
   const skala = W / rasio.w;
-  const gutter = Math.round(proyek.gutter * skala);
-  const pad = Math.round(28 * skala);
-  const border = Math.round(proyek.border * skala);
-  const radius = Math.round(proyek.radius * skala);
+  const bleed = proyek.gayaBingkai === 'bleed';
+  const gutter = bleed ? 0 : Math.round(proyek.gutter * skala);
+  const pad = bleed ? 0 : Math.round(28 * skala);
+  const border = bleed ? 0 : Math.round(proyek.border * skala);
+  const radius = bleed ? 0 : Math.round(proyek.radius * skala);
   const rects = hitungRectPanel(hal.layoutId, W, H, gutter, pad);
 
   for (let i = 0; i < rects.length; i++) {
     const r = rects[i];
+    const poly = Array.isArray(lay.polys) ? lay.polys[i] : null;
     const p = hal.panel[i] || {};
     ctx.save();
-    pathRoundedRect(ctx, r.x, r.y, r.w, r.h, radius);
+    if (poly) pathPoly(ctx, poly, W, H, pad);
+    else pathRoundedRect(ctx, r.x, r.y, r.w, r.h, radius);
     ctx.clip();
 
     ctx.fillStyle = proyek.kertas === 'gelap' ? '#24242A' : '#EFECE6';
@@ -250,14 +316,20 @@ export async function renderHalamanZineKeKanvas(canvas, proyek, halamanIdx = 0, 
       if (img && img.width > 0 && img.height > 0) {
         const iw = img.naturalWidth || img.width;
         const ih = img.naturalHeight || img.height;
-        const baseScale = Math.max(r.w / iw, r.h / ih) * (p.zoom || 1);
+        const fitFn = p.fitMode === 'contain' ? Math.min : Math.max;
+        const baseScale = fitFn(r.w / iw, r.h / ih) * (p.zoom || 1);
         const dw = iw * baseScale;
         const dh = ih * baseScale;
-        const ox = r.x + (r.w - dw) / 2 + (p.panX || 0) * Math.max(0, (dw - r.w) / 2 + r.w * 0.2);
-        const oy = r.y + (r.h - dh) / 2 + (p.panY || 0) * Math.max(0, (dh - r.h) / 2 + r.h * 0.2);
+        const cx = r.x + r.w / 2 + (p.panX || 0) * Math.max(0, (dw - r.w) / 2 + r.w * 0.2);
+        const cy = r.y + r.h / 2 + (p.panY || 0) * Math.max(0, (dh - r.h) / 2 + r.h * 0.2);
+        ctx.save();
+        ctx.translate(cx, cy);
+        if (p.rotasi) ctx.rotate((p.rotasi * Math.PI) / 180);
+        ctx.scale(p.flipX ? -1 : 1, p.flipY ? -1 : 1);
         ctx.imageSmoothingEnabled = p.sumber !== 'pixel';
-        ctx.drawImage(img, ox, oy, dw, dh);
+        ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
         ctx.imageSmoothingEnabled = true;
+        ctx.restore();
         if (p.filter && p.filter !== 'asli') {
           terapkanFilterPanel(ctx, r.x, r.y, r.w, r.h, p.filter);
         }
@@ -271,27 +343,63 @@ export async function renderHalamanZineKeKanvas(canvas, proyek, halamanIdx = 0, 
     }
     ctx.restore();
 
-    if (border > 0) {
-      ctx.save();
-      pathRoundedRect(ctx, r.x, r.y, r.w, r.h, radius);
-      ctx.lineWidth = border;
-      ctx.strokeStyle = opsi.panelAktif === i && !opsi.untukEkspor ? '#3F6F5B' : kertas.tinta;
-      ctx.stroke();
-      ctx.restore();
-    } else if (opsi.panelAktif === i && !opsi.untukEkspor) {
-      ctx.save();
-      pathRoundedRect(ctx, r.x, r.y, r.w, r.h, radius);
-      ctx.lineWidth = 3;
+    ctx.save();
+    if (poly) pathPoly(ctx, poly, W, H, pad);
+    else pathRoundedRect(ctx, r.x, r.y, r.w, r.h, radius);
+    const aktifPanel = opsi.panelAktif === i && !opsi.untukEkspor;
+    if (aktifPanel) {
+      ctx.lineWidth = Math.max(3, border);
       ctx.strokeStyle = '#3F6F5B';
       ctx.stroke();
-      ctx.restore();
+    } else {
+      gambarBingkai(ctx, proyek.gayaBingkai || 'solid', border, kertas.tinta);
     }
+    ctx.restore();
   }
 
-  for (const b of hal.balon || []) {
-    gambarBalon(ctx, b, W, H, !opsi.untukEkspor && b.id === opsi.balonAktifId);
+  /* Sampul (Cover Zine) overlay */
+  if (hal.jenis === 'sampul' && (hal.judulCover || proyek.judul)) {
+    const judulC = hal.judulCover || proyek.judul;
+    ctx.save();
+    const grad = ctx.createLinearGradient(0, 0, 0, H * 0.34);
+    grad.addColorStop(0, 'rgba(18,18,16,0.72)');
+    grad.addColorStop(1, 'rgba(18,18,16,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H * 0.34);
+    ctx.fillStyle = '#FAF7F0';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    if (proyek.edisi) {
+      ctx.font = `700 ${Math.round(15 * skala)}px ui-monospace, monospace`;
+      ctx.fillText(proyek.edisi.toUpperCase(), Math.round(38 * skala), Math.round(34 * skala));
+    }
+    ctx.font = `900 ${Math.round(44 * skala)}px Georgia, serif`;
+    ctx.fillText(judulC.slice(0, 28), Math.round(38 * skala), Math.round(58 * skala));
+    if (hal.subjudulCover || proyek.penulis) {
+      ctx.font = `600 ${Math.round(17 * skala)}px system-ui, sans-serif`;
+      const meta = [hal.subjudulCover, proyek.penulis ? `oleh ${proyek.penulis}` : ''].filter(Boolean).join(' · ');
+      ctx.fillText(meta, Math.round(38 * skala), Math.round(112 * skala));
+    }
+    ctx.restore();
   }
-  return { W, H, rects };
+
+  /* Nomor halaman otomatis (dilewati di sampul) */
+  if (proyek.tampilNoHal !== false && hal.jenis !== 'sampul') {
+    ctx.save();
+    ctx.fillStyle = kertas.tinta;
+    ctx.globalAlpha = 0.55;
+    ctx.font = `700 ${Math.round(14 * skala)}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(`${halamanIdx + 1}`, W / 2, H - Math.round(8 * skala));
+    ctx.restore();
+  }
+
+  const balonBoxes = [];
+  for (const b of hal.balon || []) {
+    balonBoxes.push(gambarBalon(ctx, b, W, H, !opsi.untukEkspor && b.id === opsi.balonAktifId));
+  }
+  return { W, H, rects, balonBoxes };
 }
 
 export async function eksporHalamanPng(proyek, halamanIdx) {
@@ -319,12 +427,12 @@ export async function eksporWebtoonPng(proyek) {
   return await new Promise(res => gabung.toBlob(res, 'image/png'));
 }
 
-export async function eksporZinePdf(proyek) {
+export async function eksporZinePdf(proyek, kualitasJpeg = 0.9) {
   const temp = document.createElement('canvas');
   const pages = [];
   for (let i = 0; i < proyek.halaman.length; i++) {
     const { W, H } = await renderHalamanZineKeKanvas(temp, proyek, i, { untukEkspor: true });
-    const dataUrl = temp.toDataURL('image/jpeg', 0.9);
+    const dataUrl = temp.toDataURL('image/jpeg', Math.min(0.98, Math.max(0.5, kualitasJpeg)));
     const bin = atob(dataUrl.split(',')[1]);
     const bytes = new Uint8Array(bin.length);
     for (let j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);

@@ -4,10 +4,10 @@
    Ekspor Tileset .tsx, Aseprite .ase (Encoder/Parser ringkas),
    dan Template Godot (.tres), Unity (.meta), Phaser JSON, CSS Sprite, SVG Pixel. */
 
-import { buatProyekBaru, komposisiFrame, kunciCel } from './mesin.js?v=20261215141012';
-import { hitungCrc32 } from './ekspor-industri.js?v=20261215141012';
-import { normalisasiMetaProyek } from './pro-animasi.js?v=20261215141012';
-import { hexKeU32, u32KeHex } from './warna.js?v=20261215141012';
+import { buatProyekBaru, komposisiFrame, kunciCel } from './mesin.js?v=20261215142158';
+import { hitungCrc32 } from './ekspor-industri.js?v=20261215142158';
+import { normalisasiMetaProyek } from './pro-animasi.js?v=20261215142158';
+import { hexKeU32, u32KeHex } from './warna.js?v=20261215142158';
 
 const getR = u => u & 255;
 const getG = u => (u >>> 8) & 255;

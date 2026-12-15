@@ -5,8 +5,8 @@
 
 import {
   kunciCel, resolveKunciCel, komposisiFrame, tambahLayer,
-} from './mesin.js?v=20261215141012';
-import { hexKeU32 } from './warna.js?v=20261215141012';
+} from './mesin.js?v=20261215142158';
+import { hexKeU32 } from './warna.js?v=20261215142158';
 
 const getR = u => u & 255;
 const getG = u => (u >>> 8) & 255;

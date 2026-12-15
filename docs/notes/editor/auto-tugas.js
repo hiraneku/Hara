@@ -1,6 +1,6 @@
 /* Saran konversi paragraf bertanggal menjadi to-do. Tidak mengubah catatan;
    pemanggil hanya mengubahnya setelah pengguna menekan tombol tindakan. */
-import { uraiTugas } from '../pengingat.js?v=20261215141012';
+import { uraiTugas } from '../pengingat.js?v=20261215142158';
 
 const KUNCI_SARAN = 'hara.editor.saran-tugas.v1';
 let saranAktif = true;

@@ -1,17 +1,17 @@
 /* Pustaka lokal: cari, urut, filter lanjutan (C11), pilih banyak / multi-select (C11),
    tandai favorit, tinjau duplikat, sampul asli per baris, penyembunyian heading grup kosong,
    dan batching daftar besar. */
-import { cur, go } from '../core/router.js?v=20261215141012';
-import { esc } from '../core/dom.js?v=20261215141012';
-import { t as tr } from '../core/i18n.js?v=20261215141012';
-import { toast } from '../core/toast.js?v=20261215141012';
-import * as S from './simpan.js?v=20261215141012';
-import * as D from './daftar.js?v=20261215141012';
-import * as L from './logika.js?v=20261215141012';
-import * as A from './aksi.js?v=20261215141012';
-import { ikon } from './ikon.js?v=20261215141012';
-import { segarSampul } from './sampul-dom.js?v=20261215141012';
-import { detailPustakaPerangkat } from './perangkat.js?v=20261215141012';
+import { cur, go } from '../core/router.js?v=20261215142158';
+import { esc } from '../core/dom.js?v=20261215142158';
+import { t as tr } from '../core/i18n.js?v=20261215142158';
+import { toast } from '../core/toast.js?v=20261215142158';
+import * as S from './simpan.js?v=20261215142158';
+import * as D from './daftar.js?v=20261215142158';
+import * as L from './logika.js?v=20261215142158';
+import * as A from './aksi.js?v=20261215142158';
+import { ikon } from './ikon.js?v=20261215142158';
+import { segarSampul } from './sampul-dom.js?v=20261215142158';
+import { detailPustakaPerangkat } from './perangkat.js?v=20261215142158';
 
 export const BATAS_HALAMAN_PUSTAKA = 100;
 

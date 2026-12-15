@@ -208,3 +208,35 @@
 .zn-asset span { font-size: 11px; padding: 4px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .zn-hidden-file { display: none; }
 .zn-empty { text-align: center; padding: 18px 10px; font-size: 13px; color: var(--muted); }
+
+/* ── Batch 1: Rak Proyek, Mode Baca & Kontrol Lanjutan ── */
+.zn-proj-list { display: flex; flex-direction: column; gap: 8px; }
+.zn-proj-row {
+  display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--sunken);
+}
+.zn-proj-row.on { border-color: var(--accent); background: var(--accent-weak); }
+.zn-proj-meta { flex: 1; min-width: 0; text-align: left; }
+.zn-proj-meta b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zn-proj-meta small { font-size: 11.5px; color: var(--muted); }
+.zn-reader-bg {
+  position: fixed; inset: 0; z-index: 650; background: #0E0E10; color: #F5F2EB;
+  display: flex; flex-direction: column; padding: 12px; gap: 10px;
+}
+.zn-reader-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+.zn-reader-stage {
+  flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center; gap: 12px;
+}
+.zn-reader-stage.webtoon { flex-direction: column; justify-content: flex-start; }
+.zn-reader-canvas {
+  max-width: min(94vw, 600px); max-height: 78vh; width: auto; height: auto;
+  border-radius: 6px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+.zn-reader-stage.spread .zn-reader-canvas { max-width: 46vw; }
+.zn-reader-stage.webtoon .zn-reader-canvas { max-height: none; width: min(92vw, 560px); }
+.zn-row-inline { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) {
+  .zn-btn, .zn-chip, .zn-page-pill, .zn-tab { transition: none !important; }
+}
