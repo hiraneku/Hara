@@ -4,16 +4,16 @@
    dari versi mana ia berangkat. Data v1 memakai field `html`; sejak v2
    isi catatan disimpan sebagai `blocks`. */
 
-import { makeNote, normalizeNotes, htmlToBlocks } from '../notes/note-model.js?v=20261215073714';
-import { isiWelcome, judulWelcome, WELCOME_V } from '../notes/views/welcome.js?v=20261215073714';
-import { sinkronTag } from '../notes/tags.js?v=20261215073714';
-import { bahasaSekarang, t as tr } from './i18n.js?v=20261215073714';
-import { muatMentah, tulisAntre, cadangkanRusak } from './db-catatan.js?v=20261215073714';
-import { toast } from './toast.js?v=20261215073714';
-import { normalizeKartu } from '../notes/kartu-murni.js?v=20261215073714';
-import { normalizeUjian } from '../notes/ujian-murni.js?v=20261215073714';
-import { normalisasiDaftarAcara } from '../notes/kalender-acara-murni.js?v=20261215073714';
-import { normalisasiDaftarBlokJadwal } from '../notes/kalender-produktivitas-murni.js?v=20261215073714';
+import { makeNote, normalizeNotes, htmlToBlocks } from '../notes/note-model.js?v=20261215074956';
+import { isiWelcome, judulWelcome, WELCOME_V } from '../notes/views/welcome.js?v=20261215074956';
+import { sinkronTag } from '../notes/tags.js?v=20261215074956';
+import { bahasaSekarang, t as tr } from './i18n.js?v=20261215074956';
+import { muatMentah, tulisAntre, cadangkanRusak } from './db-catatan.js?v=20261215074956';
+import { toast } from './toast.js?v=20261215074956';
+import { normalizeKartu } from '../notes/kartu-murni.js?v=20261215074956';
+import { normalizeUjian } from '../notes/ujian-murni.js?v=20261215074956';
+import { normalisasiDaftarAcara } from '../notes/kalender-acara-murni.js?v=20261215074956';
+import { normalisasiDaftarBlokJadwal } from '../notes/kalender-produktivitas-murni.js?v=20261215074956';
 
 const SCHEMA = 2;
 const pendengarSimpan = new Set();

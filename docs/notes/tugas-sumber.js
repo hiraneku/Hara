@@ -1,11 +1,11 @@
 /* Daftar tugas terbuka untuk Command Palette (ringan — diekstrak dari
    fitur-lanjutan-ui.js agar startup tidak perlu memuat papan/enkripsi/suara). */
 
-import { state } from '../core/store.js?v=20261215073714';
-import { plainText } from './note-model.js?v=20261215073714';
-import { terlihat } from './kunci.js?v=20261215073714';
-import { openNote } from './model.js?v=20261215073714';
-import { t as tr } from '../core/i18n.js?v=20261215073714';
+import { state } from '../core/store.js?v=20261215074956';
+import { plainText } from './note-model.js?v=20261215074956';
+import { terlihat } from './kunci.js?v=20261215074956';
+import { openNote } from './model.js?v=20261215074956';
+import { t as tr } from '../core/i18n.js?v=20261215074956';
 
 export function sumberTugasTerbuka() {
   const hasil = [];

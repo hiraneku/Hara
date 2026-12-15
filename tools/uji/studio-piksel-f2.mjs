@@ -61,8 +61,8 @@ uji('P2.1a Multi-Layer CRUD: tambah, duplikat, geser urutan, hapus, & batas mini
   assert.equal(hapusLayer(p, 0), false);
 });
 
-uji('P2.1b 7 Blend Modes + Merge Down identik dengan komposisiFrame', () => {
-  assert.equal(BLEND_MODES.length, 7);
+uji('P2.1b 17 Blend Modes (7 dasar + 10 Fase 8) + Merge Down identik dengan komposisiFrame', () => {
+  assert.equal(BLEND_MODES.length, 17);
   const dst = rgbaKeU32(200, 100, 50, 255);
   const src = rgbaKeU32(100, 200, 150, 255);
 

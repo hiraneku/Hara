@@ -69,14 +69,14 @@ Studio Pixel Art offline-first bergaya modern khas Hara (*Zen Canvas First*) yan
 
 ---
 
-## Fase 8 — Game-Dev & Smart Assistive Engines *(Rencana)*
+## Fase 8 — Game-Dev & Smart Assistive Engines *(Selesai)*
 
-- [ ] `P8.1` **Auto-Shading (Directional Relighting 360°)**: kalkulasi bayangan & highlight otomatis berbasis *silhouette height map* dengan opsi hue-shift & dithering.
-- [ ] `P8.2` **Normal (`_n.png`), Height/Bump, Emission & Specular Map Generator**: plus kuas *hand-paint normal* 8-arah & *Live Light Preview* interaktif di viewport.
-- [ ] `P8.3` **Seamless Tile Edge Blender & Offset `W/2, H/2`**: geser ubin setengah ukuran + pencampur tepi mulus & generator **Autotile / Wang Tile 16 & 47-Blob**.
-- [ ] `P8.4` **Smart Bucket & Kurva Presisi**: *Reference Layer* (lineart di atas, isi di bawah), *Gap-Closing Fill 1px*, **Kurva Bézier / Spline Pixel-Perfect**, *Fill-Behind Mode*, *Pattern Fill*, *Spray/Airbrush*, *Smudge/Dither-Mix*, *Lazy Mouse Stabilizer*, & generator bentuk isometrik/geometri (kubus, tangga, bintang, gear, kapsul).
-- [ ] `P8.5` **Layer Groups, Non-Destructive FX Stack & Adjustment Layers**: folder layer, live Outline/Shadow/Glow non-destruktif, serta blend mode lanjutan (*Soft/Hard Light, Color Dodge/Burn, Subtract, Difference, Hue/Sat/Color/Luminosity*).
-- [ ] `P8.6` **Panduan Komposisi & Anatomi + Auto-Background Removal**: *Rule of Thirds, Golden Ratio, Perspective 1/2/3 Titik, Head-Proportion Guide, Safe Area*, serta hapus latar belakang *edge-flood + de-fringe*.
+- [x] `P8.1` **Auto-Shading (Directional Relighting 360°)** (`docs/pixel/gamedev.js`, `docs/pixel/panel-fase8.js`): kalkulasi bayangan & highlight otomatis berbasis *silhouette height map* dengan opsi hue-shift, dithering, & kunci palet proyek.
+- [x] `P8.2` **Normal (`_n.png`), Height/Bump, Emission & Specular Map Generator** (`docs/pixel/gamedev.js`, `docs/pixel/kanvas-view.js`): plus kuas *hand-paint normal* 8-arah, layer normal siap lukis, & *Live Light Preview* interaktif di viewport.
+- [x] `P8.3` **Seamless Tile Edge Blender & Offset `W/2, H/2`** (`docs/pixel/gamedev.js`, `docs/pixel/panel-fase8.js`): geser ubin setengah ukuran + pencampur tepi mulus & generator atlas PNG **Autotile / Wang Tile 16 (4×4) & 47-Blob RPG (8×6)**.
+- [x] `P8.4` **Smart Bucket & Kurva Presisi** (`docs/pixel/alat-lanjut.js`, `docs/pixel/kanvas-view.js`): *Reference Layer* (lineart di atas, isi di bawah), *Gap-Closing Fill 1px*, **Kurva Bézier / Spline Pixel-Perfect**, *Fill-Behind Mode*, *Pattern Fill*, *Spray/Airbrush*, *Smudge/Dither-Mix*, *Lazy Mouse Stabilizer*, & generator bentuk isometrik/geometri (kubus, tangga, bintang, gear, kapsul).
+- [x] `P8.5` **Layer Groups, Non-Destructive FX Stack & Adjustment Layers** (`docs/pixel/mesin.js`, `docs/pixel/panel-layer.js`): folder layer collapsible, Adjustment Layer (*Grayscale/Invert/Posterize/Levels/Hue*), live Outline/Shadow/Glow non-destruktif (ikut di-bake saat *Merge Down*), deep-cloned Undo/Redo snapshot, serta 17 blend mode (*Soft/Hard Light, Color Dodge/Burn, Subtract, Difference, Hue/Sat/Color/Luminosity*).
+- [x] `P8.6` **Panduan Komposisi & Anatomi + Auto-Background Removal** (`docs/pixel/gamedev.js`, `docs/pixel/kanvas-view.js`): *Rule of Thirds, Golden Ratio, Perspective 1/2/3 Titik, Head-Proportion Guide, Safe Area*, serta hapus latar belakang *edge-flood + de-fringe*.
 
 ---
 

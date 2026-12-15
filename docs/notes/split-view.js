@@ -3,13 +3,13 @@
    atau merangkum), lengkap dengan pencarian cepat catatan, tombol tukar posisi,
    & 1-ketuk sisipkan kutipan ke catatan utama. Menghormati privasi catatan terkunci (terlihat). */
 
-import { state } from '../core/store.js?v=20261215073714';
-import { esc } from '../core/dom.js?v=20261215073714';
-import { toast } from '../core/toast.js?v=20261215073714';
-import { t as tr } from '../core/i18n.js?v=20261215073714';
-import { terlihat } from './kunci.js?v=20261215073714';
-import { plainText, blockToHtml } from './note-model.js?v=20261215073714';
-import { openNote } from './model.js?v=20261215073714';
+import { state } from '../core/store.js?v=20261215074956';
+import { esc } from '../core/dom.js?v=20261215074956';
+import { toast } from '../core/toast.js?v=20261215074956';
+import { t as tr } from '../core/i18n.js?v=20261215074956';
+import { terlihat } from './kunci.js?v=20261215074956';
+import { plainText, blockToHtml } from './note-model.js?v=20261215074956';
+import { openNote } from './model.js?v=20261215074956';
 
 let _paneEl = null;
 let _refId = null;

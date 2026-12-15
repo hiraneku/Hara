@@ -2,7 +2,7 @@
    Algoritma Gambar Presisi Piksel (Bresenham, Pixel-Perfect L-Corner Removal, Elips,
    Poligon, Scanline Flood Fill Contiguous/Global, Color Replacer), & Undo/Redo berbasis Diff. */
 
-import { rgbaKeU32, u32KeRgba, hexKeU32 } from './warna.js?v=20261215073714';
+import { rgbaKeU32, u32KeRgba, hexKeU32 } from './warna.js?v=20261215074956';
 
 export const BATAS_UKURAN = { min: 4, max: 512 };
 export const BATAS_RIWAYAT = 120;
@@ -16,18 +16,65 @@ export const BLEND_MODES = Object.freeze([
   { id: 'darken', nama: 'Darken' },
   { id: 'lighten', nama: 'Lighten' },
   { id: 'add', nama: 'Add' },
+  /* Fase 8 · P8.5: 10 Blend Mode Lanjutan */
+  { id: 'soft-light', nama: 'Soft Light' },
+  { id: 'hard-light', nama: 'Hard Light' },
+  { id: 'color-dodge', nama: 'Color Dodge' },
+  { id: 'color-burn', nama: 'Color Burn' },
+  { id: 'subtract', nama: 'Subtract' },
+  { id: 'difference', nama: 'Difference' },
+  { id: 'hue', nama: 'Hue' },
+  { id: 'saturation', nama: 'Saturation' },
+  { id: 'color', nama: 'Color' },
+  { id: 'luminosity', nama: 'Luminosity' },
 ]);
 
+function klonFx(fx) {
+  if (!fx || typeof fx !== 'object') return null;
+  const out = {};
+  if (fx.outline) out.outline = { warna: fx.outline.warna ?? '#141722', arah: fx.outline.arah === 8 ? 8 : 4 };
+  if (fx.shadow) out.shadow = {
+    dx: Number(fx.shadow.dx ?? 1),
+    dy: Number(fx.shadow.dy ?? 1),
+    warna: fx.shadow.warna ?? '#0c0e16',
+    opacity: Math.max(0.1, Math.min(1, Number(fx.shadow.opacity ?? 0.55))),
+  };
+  if (fx.glow) out.glow = {
+    warna: fx.glow.warna ?? '#73eff7',
+    radius: Math.max(1, Math.min(3, Math.round(fx.glow.radius) || 1)),
+    kekuatan: Math.max(0.1, Math.min(1, Number(fx.glow.kekuatan ?? 0.6))),
+  };
+  return Object.keys(out).length ? out : null;
+}
+
+function klonAdjust(adj) {
+  if (!adj || typeof adj !== 'object') return null;
+  const jenis = ['invert', 'grayscale', 'hue', 'levels', 'posterize'].includes(adj.jenis) ? adj.jenis : 'grayscale';
+  return {
+    jenis,
+    nilai: Number.isFinite(Number(adj.nilai)) ? Number(adj.nilai) : (jenis === 'posterize' ? 4 : jenis === 'hue' ? 30 : 0),
+    gamma: Number.isFinite(Number(adj.gamma)) ? Math.max(0.25, Math.min(3, Number(adj.gamma))) : 1.15,
+  };
+}
+
 export function normalisasiLayer(l, idx = 0) {
+  const jenis = l?.jenis === 'group' ? 'group' : (l?.jenis === 'adjust' ? 'adjust' : 'pixel');
   return {
     id: l?.id || `L${idx + 1}`,
     nama: String(l?.nama || `Layer ${idx + 1}`).trim() || `Layer ${idx + 1}`,
+    jenis,
     tampil: l?.tampil !== false,
     kunci: !!l?.kunci,
     alphaLock: !!l?.alphaLock,
-    clipping: !!l?.clipping,
+    clipping: jenis === 'group' ? false : !!l?.clipping,
     opacity: Math.max(0, Math.min(1, Number.isFinite(Number(l?.opacity)) ? Number(l.opacity) : 1)),
     blend: BLEND_MODES.some(b => b.id === l?.blend) ? l.blend : 'normal',
+    /* Fase 8 · P8.4 & P8.5: Group, Reference Layer, Live FX Stack, Adjustment Layer */
+    collapsed: !!l?.collapsed,
+    groupId: l?.groupId ? String(l.groupId) : null,
+    isReference: jenis === 'pixel' && !!l?.isReference,
+    fx: jenis === 'pixel' ? klonFx(l?.fx) : null,
+    adjust: jenis === 'adjust' ? (klonAdjust(l?.adjust) || { jenis: 'grayscale', nilai: 0, gamma: 1 }) : null,
   };
 }
 
@@ -98,7 +145,7 @@ export function buatSnapshotStruktur(proyek) {
     tinggi: proyek.tinggi,
     layerAktif: proyek.layerAktif,
     frameAktif: proyek.frameAktif,
-    layer: proyek.layer.map(l => ({ ...l })),
+    layer: proyek.layer.map(l => ({ ...l, fx: klonFx(l.fx), adjust: klonAdjust(l.adjust) })),
     frame: proyek.frame.map(f => ({ ...f })),
     tags: Array.isArray(proyek.tags) ? proyek.tags.map(t => ({ ...t })) : [],
     celLinks: proyek.celLinks ? { ...proyek.celLinks } : {},
@@ -146,11 +193,56 @@ export function tambahLayer(proyek, nama = null) {
   return baru;
 }
 
+/** Tambah layer Group / Folder baru untuk mengelompokkan layer. */
+export function tambahGroupLayer(proyek, nama = null) {
+  if (!proyek || proyek.layer.length >= MAKS_LAYER) return null;
+  const id = idLayerBaru(proyek);
+  const baru = normalisasiLayer({ id, jenis: 'group', nama: nama || `Grup ${proyek.layer.filter(x => x.jenis === 'group').length + 1}` }, proyek.layer.length);
+  const sisipIdx = Math.min(proyek.layer.length, Math.max(0, proyek.layerAktif + 1));
+  proyek.layer.splice(sisipIdx, 0, baru);
+  proyek.layerAktif = sisipIdx;
+  proyek.diubah = Date.now();
+  return baru;
+}
+
+/** Tambah Adjustment Layer non-destruktif tepat di atas layer aktif. */
+export function tambahAdjustmentLayer(proyek, adjust = { jenis: 'hue', nilai: 25, gamma: 1.15 }) {
+  if (!proyek || proyek.layer.length >= MAKS_LAYER) return null;
+  const id = idLayerBaru(proyek);
+  const namaMap = { grayscale: 'Adj: Grayscale', invert: 'Adj: Invert', hue: 'Adj: Hue Shift', levels: 'Adj: Levels', posterize: 'Adj: Posterize' };
+  const adj = klonAdjust(adjust) || { jenis: 'grayscale', nilai: 0, gamma: 1 };
+  const baru = normalisasiLayer({ id, jenis: 'adjust', nama: namaMap[adj.jenis] || 'Adjustment', adjust: adj }, proyek.layer.length);
+  const sisipIdx = Math.min(proyek.layer.length, Math.max(0, proyek.layerAktif + 1));
+  proyek.layer.splice(sisipIdx, 0, baru);
+  proyek.layerAktif = sisipIdx;
+  proyek.diubah = Date.now();
+  return baru;
+}
+
+/** Ambil buffer gabungan dari semua Layer yang ditandai sebagai Reference Layer (untuk Smart Bucket). */
+export function ambilBufferReferensi(proyek, frameIdx = proyek.frameAktif) {
+  if (!proyek) return null;
+  const refLayers = proyek.layer.filter(l => l.jenis === 'pixel' && l.isReference && l.tampil);
+  if (!refLayers.length) return null;
+  const frame = proyek.frame[frameIdx] || proyek.frame[0];
+  if (!frame) return null;
+  const out = new Uint32Array(proyek.lebar * proyek.tinggi);
+  for (const l of refLayers) {
+    const b = proyek.cels[resolveKunciCel(proyek, l.id, frame.id)];
+    if (!b) continue;
+    for (let i = 0; i < out.length; i++) if (b[i]) out[i] = gabungPikselMode(out[i], b[i], 'normal');
+  }
+  return out;
+}
+
 /** Hapus layer pada indeks tertentu (minimal 1 layer harus tersisa). */
 export function hapusLayer(proyek, idx = proyek.layerAktif) {
   if (!proyek || proyek.layer.length <= 1) return false;
   if (idx < 0 || idx >= proyek.layer.length) return false;
   const [buang] = proyek.layer.splice(idx, 1);
+  if (buang.jenis === 'group') {
+    for (const l of proyek.layer) if (l.groupId === buang.id) l.groupId = null;
+  }
   for (const f of proyek.frame) {
     const k = kunciCel(buang.id, f.id);
     delete proyek.cels[k];
@@ -172,10 +264,12 @@ export function duplikatLayer(proyek, idx = proyek.layerAktif) {
   const id = idLayerBaru(proyek);
   const salinan = normalisasiLayer({ ...asal, id, nama: `${asal.nama} (Salinan)` }, idx + 1);
   proyek.layer.splice(idx + 1, 0, salinan);
-  const len = proyek.lebar * proyek.tinggi;
-  for (const f of proyek.frame) {
-    const src = proyek.cels[resolveKunciCel(proyek, asal.id, f.id)];
-    proyek.cels[kunciCel(id, f.id)] = src instanceof Uint32Array ? src.slice() : new Uint32Array(len);
+  if (salinan.jenis === 'pixel') {
+    const len = proyek.lebar * proyek.tinggi;
+    for (const f of proyek.frame) {
+      const src = proyek.cels[resolveKunciCel(proyek, asal.id, f.id)];
+      proyek.cels[kunciCel(id, f.id)] = src instanceof Uint32Array ? src.slice() : new Uint32Array(len);
+    }
   }
   proyek.layerAktif = idx + 1;
   proyek.diubah = Date.now();
@@ -199,6 +293,7 @@ export function gabungKeBawah(proyek, idx = proyek.layerAktif) {
   if (!proyek || idx <= 0 || idx >= proyek.layer.length) return false;
   const atas = proyek.layer[idx];
   const bawah = proyek.layer[idx - 1];
+  if ((atas.jenis && atas.jenis !== 'pixel') || (bawah.jenis && bawah.jenis !== 'pixel')) return false;
   const len = proyek.lebar * proyek.tinggi;
   const op = Math.max(0, Math.min(1, atas.opacity ?? 1));
 
@@ -226,7 +321,8 @@ export function gabungKeBawah(proyek, idx = proyek.layerAktif) {
     const kAtasRes = resolveKunciCel(proyek, atas.id, f.id);
     if (!(proyek.cels[kBawahAsli] instanceof Uint32Array)) proyek.cels[kBawahAsli] = new Uint32Array(len);
     const dst = proyek.cels[kBawahAsli];
-    const srcBuf = proyek.cels[kAtasRes];
+    const rawBuf = proyek.cels[kAtasRes];
+    const srcBuf = (rawBuf && atas.fx) ? terapkanFxNonDestruktif(rawBuf, proyek.lebar, proyek.tinggi, atas.fx) : rawBuf;
     if (srcBuf && atas.tampil && op > 0) {
       for (let i = 0; i < len; i++) {
         let src = srcBuf[i];
@@ -347,6 +443,39 @@ export function buatRiwayat() {
   };
 }
 
+function lumHsl(r, g, b) { return 0.3 * r + 0.59 * g + 0.11 * b; }
+function clipColor(r, g, b) {
+  const l = lumHsl(r, g, b);
+  const n = Math.min(r, g, b), x = Math.max(r, g, b);
+  if (n < 0) {
+    const f = l / (l - n || 1);
+    r = l + (r - l) * f; g = l + (g - l) * f; b = l + (b - l) * f;
+  }
+  if (x > 255) {
+    const f = (255 - l) / (x - l || 1);
+    r = l + (r - l) * f; g = l + (g - l) * f; b = l + (b - l) * f;
+  }
+  return [r, g, b];
+}
+function setLum(r, g, b, l) {
+  const d = l - lumHsl(r, g, b);
+  return clipColor(r + d, g + d, b + d);
+}
+function satHsl(r, g, b) { return Math.max(r, g, b) - Math.min(r, g, b); }
+function setSat(r, g, b, s) {
+  const arr = [{ k: 0, v: r }, { k: 1, v: g }, { k: 2, v: b }].sort((a, b) => a.v - b.v);
+  if (arr[2].v > arr[0].v) {
+    arr[1].v = ((arr[1].v - arr[0].v) * s) / (arr[2].v - arr[0].v);
+    arr[2].v = s;
+  } else {
+    arr[1].v = 0; arr[2].v = 0;
+  }
+  arr[0].v = 0;
+  const out = [0, 0, 0];
+  for (const it of arr) out[it.k] = it.v;
+  return out;
+}
+
 function campurKanal(d, s, mode) {
   switch (mode) {
     case 'multiply': return (d * s) / 255;
@@ -355,11 +484,23 @@ function campurKanal(d, s, mode) {
     case 'darken': return d < s ? d : s;
     case 'lighten': return d > s ? d : s;
     case 'add': return Math.min(255, d + s);
+    case 'soft-light': {
+      const dn = d / 255, sn = s / 255;
+      const res = sn <= 0.5
+        ? dn - (1 - 2 * sn) * dn * (1 - dn)
+        : dn + (2 * sn - 1) * ((dn <= 0.25 ? ((16 * dn - 12) * dn + 4) * dn : Math.sqrt(dn)) - dn);
+      return res * 255;
+    }
+    case 'hard-light': return s < 128 ? (2 * d * s) / 255 : 255 - (2 * (255 - d) * (255 - s)) / 255;
+    case 'color-dodge': return s >= 255 ? 255 : Math.min(255, (d * 255) / (255 - s));
+    case 'color-burn': return s <= 0 ? 0 : Math.max(0, 255 - ((255 - d) * 255) / s);
+    case 'subtract': return Math.max(0, d - s);
+    case 'difference': return Math.abs(d - s);
     default: return s;
   }
 }
 
-/** Alpha-blend 1 piksel src di atas dst dengan dukungan 7 Blend Modes. */
+/** Alpha-blend 1 piksel src di atas dst dengan dukungan 17 Blend Modes (termasuk HSL non-separable). */
 export function gabungPikselMode(dst, src, mode = 'normal') {
   const sa = (src >>> 24) & 255;
   if (sa === 0) return dst;
@@ -373,17 +514,31 @@ export function gabungPikselMode(dst, src, mode = 'normal') {
   const sr = src & 255, sg = (src >>> 8) & 255, sb = (src >>> 16) & 255;
   const dr = dst & 255, dg = (dst >>> 8) & 255, db = (dst >>> 16) & 255;
 
-  const br = mode === 'normal' ? sr : campurKanal(dr, sr, mode);
-  const bg = mode === 'normal' ? sg : campurKanal(dg, sg, mode);
-  const bb = mode === 'normal' ? sb : campurKanal(db, sb, mode);
+  let br, bg, bb;
+  if (mode === 'normal') { br = sr; bg = sg; bb = sb; }
+  else if (mode === 'hue') {
+    const [tr, tg, tb] = setSat(sr, sg, sb, satHsl(dr, dg, db));
+    [br, bg, bb] = setLum(tr, tg, tb, lumHsl(dr, dg, db));
+  } else if (mode === 'saturation') {
+    const [tr, tg, tb] = setSat(dr, dg, db, satHsl(sr, sg, sb));
+    [br, bg, bb] = setLum(tr, tg, tb, lumHsl(dr, dg, db));
+  } else if (mode === 'color') {
+    [br, bg, bb] = setLum(sr, sg, sb, lumHsl(dr, dg, db));
+  } else if (mode === 'luminosity') {
+    [br, bg, bb] = setLum(dr, dg, db, lumHsl(sr, sg, sb));
+  } else {
+    br = campurKanal(dr, sr, mode);
+    bg = campurKanal(dg, sg, mode);
+    bb = campurKanal(db, sb, mode);
+  }
 
   /* Porter-Duff Source-Over dengan warna hasil blend pada area tumpang tindih */
   const cS = aS * (1 - aD);
   const cB = aS * aD;
   const cD = aD * (1 - aS);
-  const r = Math.round((sr * cS + br * cB + dr * cD) / aOut);
-  const g = Math.round((sg * cS + bg * cB + dg * cD) / aOut);
-  const b = Math.round((sb * cS + bb * cB + db * cD) / aOut);
+  const r = Math.max(0, Math.min(255, Math.round((sr * cS + br * cB + dr * cD) / aOut)));
+  const g = Math.max(0, Math.min(255, Math.round((sg * cS + bg * cB + dg * cD) / aOut)));
+  const b = Math.max(0, Math.min(255, Math.round((sb * cS + bb * cB + db * cD) / aOut)));
   return rgbaKeU32(r, g, b, Math.round(aOut * 255));
 }
 
@@ -680,12 +835,139 @@ export function gantiWarnaCel(buf, warnaLama, warnaBaru, { alphaLock = false, ma
   return hitung;
 }
 
-/** Komposisi seluruh layer tampak pada frame aktif dengan Blend Modes, Opacity, & Clipping Mask! */
+function terapkanFxNonDestruktif(src, w, h, fx) {
+  if (!fx) return src;
+  let out = src;
+  const pastikanSalinan = () => { if (out === src) out = src.slice(); };
+
+  if (fx.shadow) {
+    pastikanSalinan();
+    const dx = Math.round(fx.shadow.dx || 1);
+    const dy = Math.round(fx.shadow.dy || 1);
+    const shCol = hexKeU32(fx.shadow.warna || '#0c0e16');
+    const shA = Math.max(1, Math.min(255, Math.round(255 * (fx.shadow.opacity ?? 0.55))));
+    const shPx = ((shA << 24) | (shCol & 0x00ffffff)) >>> 0;
+    const base = out.slice();
+    for (let y = 0; y < h; y++) {
+      const sy = y - dy;
+      if (sy < 0 || sy >= h) continue;
+      for (let x = 0; x < w; x++) {
+        const sx = x - dx;
+        if (sx < 0 || sx >= w) continue;
+        const i = y * w + x;
+        if (((base[i] >>> 24) & 255) > 0) continue;
+        if (((base[sy * w + sx] >>> 24) & 255) > 0) out[i] = shPx;
+      }
+    }
+  }
+  if (fx.glow) {
+    pastikanSalinan();
+    const rad = Math.max(1, Math.min(3, Math.round(fx.glow.radius) || 1));
+    const gc = hexKeU32(fx.glow.warna || '#73eff7');
+    const gk = Math.max(0.1, Math.min(1, Number(fx.glow.kekuatan ?? 0.6)));
+    const base = out.slice();
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (((base[i] >>> 24) & 255) > 0) continue;
+        let dMin = 99;
+        for (let oy = -rad; oy <= rad; oy++) {
+          const ny = y + oy;
+          if (ny < 0 || ny >= h) continue;
+          for (let ox = -rad; ox <= rad; ox++) {
+            const nx = x + ox;
+            if (nx < 0 || nx >= w) continue;
+            if (((base[ny * w + nx] >>> 24) & 255) > 0) {
+              const d = Math.hypot(ox, oy);
+              if (d < dMin) dMin = d;
+            }
+          }
+        }
+        if (dMin <= rad + 0.25) {
+          const ga = Math.round(210 * gk * (1 - (dMin - 0.5) / (rad + 0.6)));
+          if (ga > 4) out[i] = ((ga << 24) | (gc & 0x00ffffff)) >>> 0;
+        }
+      }
+    }
+  }
+  if (fx.outline) {
+    pastikanSalinan();
+    const oc = hexKeU32(fx.outline.warna || '#141722') >>> 0;
+    const dirs = fx.outline.arah === 8
+      ? [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]
+      : [[-1, 0], [1, 0], [0, -1], [0, 1]];
+    const base = out.slice();
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (((base[i] >>> 24) & 255) > 0) continue;
+        for (let d = 0; d < dirs.length; d++) {
+          const nx = x + dirs[d][0], ny = y + dirs[d][1];
+          if (nx >= 0 && ny >= 0 && nx < w && ny < h && ((base[ny * w + nx] >>> 24) & 255) > 0) {
+            out[i] = oc;
+            break;
+          }
+        }
+      }
+    }
+  }
+  return out;
+}
+
+function terapkanAdjustment(out, adj, op = 1) {
+  if (!adj || op <= 0) return;
+  const k = Math.max(0, Math.min(1, op));
+  for (let i = 0; i < out.length; i++) {
+    const u = out[i] >>> 0;
+    const a = (u >>> 24) & 255;
+    if (a === 0) continue;
+    const r0 = u & 255, g0 = (u >>> 8) & 255, b0 = (u >>> 16) & 255;
+    let r = r0, g = g0, b = b0;
+    if (adj.jenis === 'grayscale') {
+      const l = 0.2126 * r0 + 0.7152 * g0 + 0.0722 * b0;
+      r = g = b = l;
+    } else if (adj.jenis === 'invert') {
+      r = 255 - r0; g = 255 - g0; b = 255 - b0;
+    } else if (adj.jenis === 'posterize') {
+      const lv = Math.max(2, Math.min(16, Math.round(adj.nilai) || 4));
+      const step = 255 / (lv - 1);
+      r = Math.round(r0 / step) * step;
+      g = Math.round(g0 / step) * step;
+      b = Math.round(b0 / step) * step;
+    } else if (adj.jenis === 'levels') {
+      const invG = 1 / Math.max(0.25, Math.min(3, Number(adj.gamma) || 1.15));
+      r = Math.pow(r0 / 255, invG) * 255;
+      g = Math.pow(g0 / 255, invG) * 255;
+      b = Math.pow(b0 / 255, invG) * 255;
+    } else if (adj.jenis === 'hue') {
+      const ang = ((Number(adj.nilai) || 30) * Math.PI) / 180;
+      const cosA = Math.cos(ang), sinA = Math.sin(ang);
+      const m0 = 0.299 + 0.701 * cosA + 0.168 * sinA;
+      const m1 = 0.587 - 0.587 * cosA + 0.330 * sinA;
+      const m2 = 0.114 - 0.114 * cosA - 0.497 * sinA;
+      r = m0 * r0 + m1 * g0 + m2 * b0;
+      g = (0.299 - 0.299 * cosA - 0.328 * sinA) * r0 + (0.587 + 0.413 * cosA + 0.035 * sinA) * g0 + (0.114 - 0.114 * cosA + 0.292 * sinA) * b0;
+      b = (0.299 - 0.299 * cosA + 1.250 * sinA) * r0 + (0.587 - 0.587 * cosA - 1.050 * sinA) * g0 + (0.114 + 0.886 * cosA - 0.203 * sinA) * b0;
+    }
+    const nr = Math.max(0, Math.min(255, Math.round(r0 * (1 - k) + r * k)));
+    const ng = Math.max(0, Math.min(255, Math.round(g0 * (1 - k) + g * k)));
+    const nb = Math.max(0, Math.min(255, Math.round(b0 * (1 - k) + b * k)));
+    out[i] = rgbaKeU32(nr, ng, nb, a);
+  }
+}
+
+/** Komposisi seluruh layer tampak pada frame aktif dengan 17 Blend Modes, Layer Groups, Adjustment, Live FX, & Clipping Mask! */
 export function komposisiFrame(proyek, frameIdx = proyek.frameAktif, { sisipFloating = null } = {}) {
   const len = proyek.lebar * proyek.tinggi;
   const out = new Uint32Array(len);
   const frame = proyek.frame[frameIdx] || proyek.frame[0];
   if (!frame) return out;
+
+  /* Peta grup untuk menghormati visibilitas & opasitas induk grup */
+  const grupMap = new Map();
+  for (const l of proyek.layer) {
+    if (l.jenis === 'group') grupMap.set(l.id, l);
+  }
 
   /* Simpan buffer alpha base-layer terbaru untuk layer-layer Clipping Mask di atasnya */
   let baseBuf = null;
@@ -693,16 +975,28 @@ export function komposisiFrame(proyek, frameIdx = proyek.frameAktif, { sisipFloa
 
   for (let li = 0; li < proyek.layer.length; li++) {
     const l = proyek.layer[li];
+    if (l.jenis === 'group') continue;
+    const parent = l.groupId ? grupMap.get(l.groupId) : null;
+    const parentTampil = !parent || parent.tampil !== false;
+    const parentOp = parent ? Math.max(0, Math.min(1, parent.opacity ?? 1)) : 1;
+
+    if (l.jenis === 'adjust') {
+      if (l.tampil && parentTampil && l.opacity > 0 && parentOp > 0) {
+        terapkanAdjustment(out, l.adjust, (l.opacity ?? 1) * parentOp);
+      }
+      continue;
+    }
+
     const isClip = !!l.clipping && li > 0;
     const rawBuf = proyek.cels[resolveKunciCel(proyek, l.id, frame.id)];
 
     if (!isClip) {
-      baseBuf = l.tampil ? rawBuf : null;
-      baseOp = l.tampil ? Math.max(0, Math.min(1, l.opacity ?? 1)) : 0;
+      baseBuf = (l.tampil && parentTampil) ? rawBuf : null;
+      baseOp = (l.tampil && parentTampil) ? Math.max(0, Math.min(1, (l.opacity ?? 1) * parentOp)) : 0;
     }
 
-    if (!l.tampil || l.opacity <= 0) continue;
-    const op = Math.max(0, Math.min(1, l.opacity ?? 1));
+    if (!l.tampil || !parentTampil || l.opacity <= 0 || parentOp <= 0) continue;
+    const op = Math.max(0, Math.min(1, (l.opacity ?? 1) * parentOp));
     const mode = l.blend || 'normal';
 
     /* Jika ada floating selection pada layer aktif, gabungkan non-destruktif saat komposisi */
@@ -727,6 +1021,7 @@ export function komposisiFrame(proyek, frameIdx = proyek.frameAktif, { sisipFloa
       }
     }
     if (!buf) continue;
+    if (l.fx) buf = terapkanFxNonDestruktif(buf, proyek.lebar, proyek.tinggi, l.fx);
     if (isClip && (!baseBuf || baseOp <= 0)) continue;
 
     for (let i = 0; i < len; i++) {

@@ -1,10 +1,10 @@
 /* Tautan ke alamat web. Berbeda dari [[wikilink]] yang menuju catatan lain. */
 
-import { docEl, sel, ensureCaret } from '../editor/caret.js?v=20261215073714';
-import { refresh } from '../editor/cleanup.js?v=20261215073714';
-import { esc } from '../../core/dom.js?v=20261215073714';
-import { pop } from './pop.js?v=20261215073714';
-import { t as tr } from '../../core/i18n.js?v=20261215073714';
+import { docEl, sel, ensureCaret } from '../editor/caret.js?v=20261215074956';
+import { refresh } from '../editor/cleanup.js?v=20261215074956';
+import { esc } from '../../core/dom.js?v=20261215074956';
+import { pop } from './pop.js?v=20261215074956';
+import { t as tr } from '../../core/i18n.js?v=20261215074956';
 
 /* Rapikan alamat: "hara.app" -> "https://hara.app" */
 function rapikan(url) {
