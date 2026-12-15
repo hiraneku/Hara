@@ -6,20 +6,23 @@
 
 import {
   susunSystemPrompt, susunPersonaAnchor, estimasiTokenTeks, karakterAktif,
-} from './karakter.js?v=20261215050408';
+} from './karakter.js?v=20261215051021';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261215050408';
+} from './latihan.js?v=20261215051021';
 import {
   cariProfilRelevan, cariEpisodikRelevan,
-} from './memori.js?v=20261215050408';
+} from './memori.js?v=20261215051021';
 import {
   pembicaraAktifSekarang, ambilFamiliarity, saringPanggilanUser, susunInstruksiOwnerBond,
-} from './owner-bond.js?v=20261215050408';
+} from './owner-bond.js?v=20261215051021';
 import {
   deteksiModeRespons, tentukanEmosiKarakter, susunBlokRuntimeDinamis, ambilRiwayatEkspresi,
-} from './persona-runtime.js?v=20261215050408';
-import { cariVaultLokal } from './rag-lokal.js?v=20261215050408';
+} from './persona-runtime.js?v=20261215051021';
+import {
+  deteksiBahasaDanDialek, perkayaKueriLintasGiliran,
+} from './bahasa-cermin.js?v=20261215051021';
+import { cariVaultLokal } from './rag-lokal.js?v=20261215051021';
 
 export const PRESET_KONTEKS = Object.freeze([2048, 4096, 8192]);
 const KUNCI_BUDGET = 'hara.v3.asisten.konteksBatas';
@@ -92,7 +95,9 @@ export function rakitKonteksOptimal({
   const ruangInput = Math.max(512, batas - Math.min(cadanganJawaban, Math.floor(batas * 0.25)));
   const kueri = String(pesanTerbaru || '').trim();
 
-  /* Auto-Mode Switcher & 8-State Emotional Engine (deterministik JS, Fase 2) */
+  /* Auto-Mode Switcher, 8-State Emotional Engine, Cermin Bahasa/Dialek, & Kueri Tahan Fragmen (Fase 2–3) */
+  const cerminBahasa = deteksiBahasaDanDialek(kueri, riwayatPesan);
+  const kueriCari = perkayaKueriLintasGiliran(kueri, riwayatPesan, 2);
   const modeAktif = deteksiModeRespons({ pesan: kueri, modeVoice, modeOverride, catatanKonteks });
   const emosiAktif = tentukanEmosiKarakter({
     pesan: kueri,
@@ -148,8 +153,11 @@ export function rakitKonteksOptimal({
         emosi: emosiAktif,
         pembicara: speaker,
         pesanUser: kueri,
+        riwayatPesan,
+        cerminBahasa,
+        modelLokalKecil: !penuh,
         padat: !penuh,
-      }), Math.floor(ruangInput * 0.12))
+      }), Math.floor(ruangInput * 0.14))
     : '';
   const tokRuntime = estimasiTokenTeks(runtimeTeks);
 
@@ -160,8 +168,8 @@ export function rakitKonteksOptimal({
 
   /* 4. Memori Bertingkat (Profil User + Memori Episodik) — TERISOLASI 2-KOMPARTEMEN */
   const jatahMemori = Math.min(sisa, Math.floor(ruangInput * 0.14));
-  const profil = cariProfilRelevan(kueri, 8, { kompartemen: speaker });
-  const episodik = cariEpisodikRelevan(kueri, k.id, 3, { kompartemen: speaker });
+  const profil = cariProfilRelevan(kueriCari, 8, { kompartemen: speaker });
+  const episodik = cariEpisodikRelevan(kueriCari, k.id, 3, { kompartemen: speaker });
   const bagianMem = [];
   if (profil.length) {
     bagianMem.push('Profil Pengguna:\n' + profil.map(p => `- [${p.kategori}] ${p.isi}`).join('\n'));
@@ -173,9 +181,9 @@ export function rakitKonteksOptimal({
   const tokMemori = estimasiTokenTeks(memoriTeks);
   sisa = Math.max(0, sisa - tokMemori);
 
-  /* 5. Lorebook Dinamis Multi-Turn (Constant + Scan Depth + Prioritas + AND/NOT) */
+  /* 5. Lorebook Dinamis Multi-Turn (Constant + Fuzzy + Scan Depth + Prioritas + AND/NOT) */
   const jatahLore = Math.min(sisa, Math.floor(ruangInput * 0.16));
-  const loreTerpicu = picuLorebook(k.id, kueri, { batas: 6, riwayatPesan });
+  const loreTerpicu = picuLorebook(k.id, kueriCari, { batas: 6, riwayatPesan });
   const loreTeks = loreTerpicu.length
     ? potongKeToken('Lorebook / World Info Relevan:\n' + loreTerpicu.map(l => `- [${l.kategori}] ${l.judul}: ${l.isi}`).join('\n'), jatahLore)
     : '';
@@ -184,8 +192,8 @@ export function rakitKonteksOptimal({
 
   /* 6. Exemplar Bank (Correct & Teach) + Skill Playbooks */
   const jatahLatihan = Math.min(sisa, Math.floor(ruangInput * 0.14));
-  const exemplars = cariExemplarRelevan(k.id, kueri, 3);
-  const playbooks = cocokkanPlaybookAktif(k.id, kueri);
+  const exemplars = cariExemplarRelevan(k.id, kueriCari, 3);
+  const playbooks = cocokkanPlaybookAktif(k.id, kueriCari);
   const bagianLat = [];
   if (playbooks.length) {
     bagianLat.push('Skill Playbook Aktif:\n' + playbooks.map(p => `- ${p.nama}: ${p.instruksi}`).join('\n'));
@@ -205,9 +213,9 @@ export function rakitKonteksOptimal({
 
   /* 7. Kurikulum (Knowledge Binding) & RAG Vault Lokal */
   const jatahPengetahuan = Math.min(sisa, Math.floor(ruangInput * 0.14));
-  const materiKur = cariMateriKurikulum(k.id, kueri, 3);
-  const ragVault = (sertakanRag && perluRagUntukKueri(kueri))
-    ? cariVaultLokal(kueri, { batasCatatan: 2, batasAgenda: 2, batasTugas: 2, batasLagu: 0 })
+  const materiKur = cariMateriKurikulum(k.id, kueriCari, 3);
+  const ragVault = (sertakanRag && perluRagUntukKueri(kueriCari))
+    ? cariVaultLokal(kueriCari, { batasCatatan: 2, batasAgenda: 2, batasTugas: 2, batasLagu: 0 })
     : { catatan: [], agenda: [], tugas: [] };
   const bagianKnow = [];
   if (penuh && livingContext) {
@@ -312,6 +320,10 @@ export function rakitKonteksOptimal({
       modeAktif,
       emosiAktif: emosiAktif.id,
       antiRepetisi: antiRepSnapshot,
+      bahasaTerdeteksi: cerminBahasa.bahasa,
+      bahasaDominan: cerminBahasa.bahasaDominan,
+      dialekTerdeteksi: cerminBahasa.dialek,
+      kueriDiperkaya: kueriCari !== kueri,
     },
     anggaran: {
       batas,

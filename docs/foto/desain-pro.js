@@ -8,7 +8,7 @@
    100% Offline — Tanpa dependensi eksternal.
    ════════════════════════════════════════════════════════════════ */
 
-import { jepit } from './logika.js?v=20261215050408';
+import { jepit } from './logika.js?v=20261215051021';
 
 /* ── Konstanta Gelombang 3 ── */
 export const LAYER_MASK_JENIS = Object.freeze([

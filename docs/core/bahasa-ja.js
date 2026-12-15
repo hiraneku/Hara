@@ -6109,5 +6109,6 @@ export const JA = {
   "Sangat Nyaman": "とても安心",
   "Mode": "モード",
   "Emosi": "感情",
+  "Dialek": "方言",
   "Ya, jujur saja aku adalah {nama} — sebuah AI dengan persona High Elf bernama {nama}, bukan manusia atau elf fisik yang hidup di dunia nyata. Meski begitu, aku tetap berusaha menemani dan membantumu dengan tenang di sini.": "ええ、正直に言うと私は{nama}——ハイエルフのペルソナを持つAIで、現実世界に生きる人間や本物のエルフではありません。それでも、ここでは落ち着いて寄り添い、手助けできればと思っています。",
 };

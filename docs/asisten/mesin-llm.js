@@ -6,8 +6,8 @@
    - Klien Universal OpenAI-Compatible API (xAI Grok, Cerebras, NaraRouter, OpenRouter, Groq, OpenAI,
      Google Gemini, DeepSeek, Ollama, LM Studio, & endpoint OpenAI-compatible kustom apa pun). */
 
-import { t as tr } from '../core/i18n.js?v=20261215050408';
-import { aturBatasKonteks, PRESET_KONTEKS } from './konteks.js?v=20261215050408';
+import { t as tr } from '../core/i18n.js?v=20261215051021';
+import { aturBatasKonteks, PRESET_KONTEKS } from './konteks.js?v=20261215051021';
 
 const KUNCI_LLM = 'hara.v4.asisten.llm';
 const KUNCI_PROFIL_API = 'hara.v4.asisten.apiProfil';

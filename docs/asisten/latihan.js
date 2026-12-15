@@ -4,10 +4,13 @@
    3. Kurikulum & Bahan Belajar (Knowledge Binding ke Catatan/Tag Hara + Dokumen Materi).
    4. Skill Playbooks (resep prosedur/format keahlian bawaan & kustom). */
 
-import { state } from '../core/store.js?v=20261215050408';
+import { state } from '../core/store.js?v=20261215051021';
 import {
   catatanTerlihat, teksCatatan, skorCocokTeks, cuplikanRelevan, tokenisasi,
-} from './rag-lokal.js?v=20261215050408';
+} from './rag-lokal.js?v=20261215051021';
+import {
+  cocokKataKunciFuzzy,
+} from './bahasa-cermin.js?v=20261215051021';
 
 const KUNCI_LATIHAN = 'hara.v3.asisten.latihan';
 
@@ -346,19 +349,28 @@ export function picuLorebook(karakterId = 'hara', teks = '', batasAtauOpsi = 4) 
 
     if (!barisRiwayat.length) continue;
 
-    /* 2. Pindai hingga `kedalamanPindai` pesan terakhir */
+    /* 2. Pindai hingga `kedalamanPindai` pesan terakhir (tahan typo, huruf berulang, & tanda baca) */
     const korpus = barisRiwayat.slice(-item.kedalamanPindai).join('\n');
-    const cocokPrimer = item.kataKunci.filter(k => k && korpus.includes(k));
+    const cocokPrimer = [];
+    let adaFuzzy = false;
+    for (const k of item.kataKunci) {
+      if (!k) continue;
+      const m = cocokKataKunciFuzzy(k, korpus);
+      if (m.cocok) {
+        cocokPrimer.push(k);
+        if (m.mode === 'fuzzy') adaFuzzy = true;
+      }
+    }
     if (!cocokPrimer.length) continue;
 
-    /* 3. Evaluasi Kata Kunci Sekunder (AND / NOT) bila diisi */
+    /* 3. Evaluasi Kata Kunci Sekunder (AND / NOT) — juga tahan typo */
     if (item.kataKunciSekunder.length) {
-      const cocokSek = item.kataKunciSekunder.filter(k => k && korpus.includes(k));
+      const cocokSek = item.kataKunciSekunder.filter(k => k && cocokKataKunciFuzzy(k, korpus).cocok);
       if (item.modeSekunder === 'and' && !cocokSek.length) continue;
       if (item.modeSekunder === 'not' && cocokSek.length) continue;
     }
 
-    terpicu.push({ ...item, kataCocok: cocokPrimer, alasanPicu: 'keyword' });
+    terpicu.push({ ...item, kataCocok: cocokPrimer, alasanPicu: adaFuzzy ? 'fuzzy' : 'keyword' });
   }
 
   terpicu.sort((a, b) =>

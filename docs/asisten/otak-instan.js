@@ -4,25 +4,28 @@
    - Fallback RAG lokal (mencari di Catatan, Agenda, Tugas, & Musik tanpa membocorkan catatan terkunci).
    - Gaya karakter personal + sapaan Living Context. */
 
-import { t as tr } from '../core/i18n.js?v=20261215050408';
-import { ambilPrefAsisten } from './simpan.js?v=20261215050408';
+import { t as tr } from '../core/i18n.js?v=20261215051021';
+import { ambilPrefAsisten } from './simpan.js?v=20261215051021';
 import {
   karakterAktif, daftarKarakter, pilihKarakter,
-} from './karakter.js?v=20261215050408';
+} from './karakter.js?v=20261215051021';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261215050408';
+} from './latihan.js?v=20261215051021';
 import {
   deteksiPerintahIngat, tambahFaktaUser, daftarProfilUser, cariEpisodikRelevan,
-} from './memori.js?v=20261215050408';
+} from './memori.js?v=20261215051021';
 import {
   pembicaraAktifSekarang, saringPanggilanUser, deteksiKlaimOwnerAtauRomansa,
-} from './owner-bond.js?v=20261215050408';
+} from './owner-bond.js?v=20261215051021';
 import {
   deteksiModeRespons, tentukanEmosiKarakter, deteksiTanyaIdentitasAi, normalisasiBalasanMode,
-} from './persona-runtime.js?v=20261215050408';
-import { cariVaultLokal, kumpulkanLivingContext, isoDariDate, skorCocokTeks } from './rag-lokal.js?v=20261215050408';
-import { jalankanTool, hitungEkspresiAman } from './tools.js?v=20261215050408';
+} from './persona-runtime.js?v=20261215051021';
+import {
+  normalisasiTeksCari, deteksiBahasaDanDialek,
+} from './bahasa-cermin.js?v=20261215051021';
+import { cariVaultLokal, kumpulkanLivingContext, isoDariDate, skorCocokTeks } from './rag-lokal.js?v=20261215051021';
+import { jalankanTool, hitungEkspresiAman } from './tools.js?v=20261215051021';
 
 const NAMA_HARI_MAP = Object.freeze({
   minggu: 0, ahad: 0, sunday: 0, sun: 0, 日曜: 0,
@@ -260,6 +263,7 @@ export function cariContohDialogCocok(masukan, karakter = karakterAktif(), opsi 
   if (!daftar.length) return null;
   const q = String(masukan || '').trim();
   if (q.length < 3) return null;
+  const qNorm = normalisasiTeksCari(q);
   const pembicara = opsi.pembicara === 'owner' ? 'owner' : 'ordinary';
   let terbaik = null;
   let skorMaks = 0;
@@ -267,7 +271,9 @@ export function cariContohDialogCocok(masukan, karakter = karakterAktif(), opsi 
     if (!ex.user || !ex.asisten) continue;
     if (ex.sasaran === 'owner' && pembicara !== 'owner') continue;
     if (ex.sasaran === 'ordinary' && pembicara === 'owner') continue;
-    const skor = skorCocokTeks(q, { judul: ex.user, isi: '' });
+    const skorAsli = skorCocokTeks(q, { judul: ex.user, isi: '' });
+    const skorNorm = qNorm ? skorCocokTeks(qNorm, { judul: normalisasiTeksCari(ex.user), isi: '' }) : 0;
+    const skor = Math.max(skorAsli, skorNorm);
     if (skor > skorMaks) {
       skorMaks = skor;
       terbaik = ex;
@@ -553,6 +559,7 @@ export async function prosesPesanInstan(masukan, {
     : 'ordinary';
   const modeAktif = deteksiModeRespons({ pesan: masukan, modeVoice, modeOverride });
   const emosiAktif = tentukanEmosiKarakter({ pesan: masukan, pembicara, mode: modeAktif });
+  const bahasaDominan = deteksiBahasaDanDialek(masukan).bahasaDominan;
   const bungkus = (teks, { adaTool = false } = {}) => {
     if (!karakter?.personaV3) return teks;
     return normalisasiBalasanMode(teks, {
@@ -562,6 +569,7 @@ export async function prosesPesanInstan(masukan, {
       pembicara,
       pesanUser: masukan,
       adaTool,
+      bahasa: bahasaDominan,
     }).teks;
   };
   const panggilanAman = panggilanAmanKarakter(karakter, pref, null, pembicara);

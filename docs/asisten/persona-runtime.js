@@ -7,6 +7,10 @@
    - Expression Line Parser, Normalizer (format bersih `*...*` 6–14 kata), & Stripper otomatis.
    - Natural Conversation Policy & Guard Anti-Bot / Anti-Halusinasi AI-Identity di JS. */
 
+import {
+  normalisasiTeksCari, deteksiBahasaDanDialek, susunInstruksiCerminBahasa,
+} from './bahasa-cermin.js?v=20261215051021';
+
 const KUNCI_ANTI_REP = 'hara.v3.asisten.antiRep';
 export const MAKS_RIWAYAT_ANTI_REP = 4;
 
@@ -100,6 +104,29 @@ const BANK_EKSPRESI_KONTEKSTUAL = Object.freeze({
   ],
 });
 
+/* Ekspresi ringkas EN & JA untuk cermin bahasa pada baris pertama */
+const BANK_EKSPRESI_EN = Object.freeze({
+  bahagia:       ['smiles softly as her pale mint eyes warm slightly', 'nods gently with a calm, quiet smile'],
+  malu:          ['glances aside briefly as the tips of her ears warm', 'touches the end of her white hair shyly'],
+  sedih:         ['lowers her gaze quietly with a gentle, still expression', 'pauses softly, leaving quiet space for you'],
+  marah_tenang:  ['looks straight ahead calmly, keeping her voice low and steady', 'sits still and speaks with quiet firmness'],
+  gugup:         ['twirls the edge of her hair softly while glancing sideways', 'taps her fingers lightly against the table'],
+  penasaran:     ['tilts her head slightly as her ears perk with curiosity', 'listens closely with calm, attentive eyes'],
+  nyaman:        ['sits quietly beside the shelf with a soft, calm gaze', 'relaxes her shoulders and listens patiently'],
+  sangat_nyaman: ['sits comfortably closer without awkwardness, her expression softening', 'tucks a loose strand behind her ear calmly'],
+});
+
+const BANK_EKSPRESI_JA = Object.freeze({
+  bahagia:       ['淡いミント色の目を柔らかく細め、小さく微笑む', '穏やかな表情で静かにうなずく'],
+  malu:          ['耳先をわずかに赤らめ、視線をそっと逸らす', '白い髪先を少しだけ指で触れる'],
+  sedih:         ['目を静かに伏せ、穏やかな沈黙を保つ', 'そっと息をつき、静かに寄り添う'],
+  marah_tenang:  ['声を高めず、真っ直ぐで落ち着いた眼差しを向ける', '静かな姿勢のまま穏やかに境界を伝える'],
+  gugup:         ['白い髪先を弄びながら、少し迷うように視線を揺らす', '銀のピアスにそっと指を触れ、息を整える'],
+  penasaran:     ['小さく首を傾げ、耳を微かに動かす', '落ち着いた眼差しで細部に耳を傾ける'],
+  nyaman:        ['本棚のそばで肩の力を抜き、静かに耳を傾ける', '柔らかな眼差しで穏やかにうなずく'],
+  sangat_nyaman: ['自然な距離でそっと隣に座り、表情を柔らかくする', '髪を耳にかけ、安心した様子で静かに微笑む'],
+});
+
 const INTERJEKSI_POLA = /^(?:\.{2,3}\s*)?(a+h+|u+h+m+|e+h+|e-e+h+|y+a+a+|e+k+h+e+m+|h+m+|j-j+a+n+g+a+n+|o+h+)[.,!?…]*\b/i;
 
 /* ── 1. ANTI-REPETITION MEMORY (TERISOLASI PER KARAKTER + KOMPARTEMEN) ──── */
@@ -189,8 +216,9 @@ export function catatEkspresiDanInterjeksi(karakterId, kompartemen = 'ordinary',
   return next;
 }
 
-export function pilihEkspresiTanpaUlang(emosiId = 'nyaman', karakterId = '', kompartemen = 'ordinary') {
-  const daftar = BANK_EKSPRESI_KONTEKSTUAL[emosiId] || BANK_EKSPRESI_KONTEKSTUAL.nyaman;
+export function pilihEkspresiTanpaUlang(emosiId = 'nyaman', karakterId = '', kompartemen = 'ordinary', bahasa = 'id') {
+  const bank = bahasa === 'en' ? BANK_EKSPRESI_EN : (bahasa === 'ja' ? BANK_EKSPRESI_JA : BANK_EKSPRESI_KONTEKSTUAL);
+  const daftar = bank[emosiId] || bank.nyaman || BANK_EKSPRESI_KONTEKSTUAL.nyaman;
   const riw = ambilRiwayatEkspresi(karakterId, kompartemen).ekspresi;
   const kandidat = daftar.filter(e => !riw.includes(e.toLowerCase()));
   if (kandidat.length) return kandidat[0];
@@ -212,7 +240,7 @@ export function deteksiModeRespons({
   if (modeVoice) return 'voice';
 
   const teks = String(pesan || '').trim();
-  const rendah = teks.toLowerCase();
+  const rendah = `${teks.toLowerCase()} ${normalisasiTeksCari(teks)}`;
 
   /* Permintaan lisan / dibacakan eksplisit */
   if (/(?:bacakan|suarakan|mode\s+voice|read\s+aloud|speak\s+this|tanpa\s+narasi)/i.test(rendah)) {
@@ -243,7 +271,7 @@ export function tentukanEmosiKarakter({
   umpanBalikTerakhir = '',
   livingContext = null,
 } = {}) {
-  const rendah = String(pesan || '').toLowerCase();
+  const rendah = `${String(pesan || '').toLowerCase()} ${normalisasiTeksCari(pesan)}`;
   const isOwner = pembicara === 'owner';
 
   /* 1. Batas dilanggar / kasar / tidak sopan -> marah tenang */
@@ -428,8 +456,10 @@ export function normalisasiBalasanMode(teks = '', {
   pesanUser = '',
   adaTool = false,
   catatRiwayat = true,
+  bahasa = '',
 } = {}) {
   const pakaiEkspresi = !!karakter?.personaV3?.pakaiBarisEkspresi;
+  const bahasaAktif = bahasa || deteksiBahasaDanDialek(pesanUser).bahasaDominan || 'id';
   const emosiObj = typeof emosi === 'string'
     ? (EMOSI_8_META[emosi] || EMOSI_8_META.nyaman)
     : (emosi || tentukanEmosiKarakter({ pesan: pesanUser, pembicara, mode }));
@@ -464,10 +494,10 @@ export function normalisasiBalasanMode(teks = '', {
       ekspresiFinal = rapikanPanjangEkspresi(parsed.ekspresi, 14);
       const riw = ambilRiwayatEkspresi(karakter.id, pembicara).ekspresi;
       if (riw.includes(ekspresiFinal.toLowerCase())) {
-        ekspresiFinal = pilihEkspresiTanpaUlang(emosiObj.id, karakter.id, pembicara);
+        ekspresiFinal = pilihEkspresiTanpaUlang(emosiObj.id, karakter.id, pembicara, bahasaAktif);
       }
     } else if (mode === 'character') {
-      ekspresiFinal = pilihEkspresiTanpaUlang(emosiObj.id, karakter.id, pembicara);
+      ekspresiFinal = pilihEkspresiTanpaUlang(emosiObj.id, karakter.id, pembicara, bahasaAktif);
     }
 
     if (ekspresiFinal) {
@@ -586,6 +616,9 @@ export function susunBlokRuntimeDinamis(karakter, {
   emosi = null,
   pembicara = 'ordinary',
   pesanUser = '',
+  riwayatPesan = [],
+  cerminBahasa = null,
+  modelLokalKecil = null,
   padat = false,
 } = {}) {
   const k = karakter || {};
@@ -596,10 +629,16 @@ export function susunBlokRuntimeDinamis(karakter, {
     ? (EMOSI_8_META[emosi] || EMOSI_8_META.nyaman)
     : (emosi || EMOSI_8_META.nyaman);
   const riw = ambilRiwayatEkspresi(k.id, pembicara);
+  const infoBahasa = cerminBahasa || deteksiBahasaDanDialek(pesanUser, riwayatPesan);
+  const instruksiBahasa = susunInstruksiCerminBahasa(infoBahasa, {
+    modelLokalKecil: modelLokalKecil === null ? padat : !!modelLokalKecil,
+    pakaiBarisEkspresi: !!p.pakaiBarisEkspresi && mode === 'character',
+  });
 
   const baris = [
     `[Runtime Karakter: mode=${mode} | emosi=${emosiObj.id}]`,
   ];
+  if (instruksiBahasa) baris.push(instruksiBahasa);
 
   /* Persona Context sesuai mode aktif */
   if (mode === 'professional') {

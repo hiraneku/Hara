@@ -5,8 +5,8 @@
      kode inline (`...`), tebal (**...**), coret (~~...~~).
    - Gaya Roleplay Editorial: aksi/narasi (*...*) dibedakan halus dari dialog ("..." / “...”). */
 
-import { t as tr } from '../core/i18n.js?v=20261215050408';
-import { uraiBarisEkspresi } from './persona-runtime.js?v=20261215050408';
+import { t as tr } from '../core/i18n.js?v=20261215051021';
+import { uraiBarisEkspresi } from './persona-runtime.js?v=20261215051021';
 
 export function escHtml(s) {
   return String(s ?? '')

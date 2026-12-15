@@ -80,10 +80,10 @@ Referensi kanon karakter utama: [`Catatan-Karakter-Maou-Sylvaine.md`](../../Cata
 - [x] **Natural Conversation Policy** (anti-bot/anti-CS, tidak menutup tiap pesan dengan pertanyaan ganda saat curhat awal, jujur soal identitas AI di jalur offline & prompt, tidak mengarang eksekusi tool).
 - [x] **Expression Line Parser & Stripper** (format bersih `*...*` 6–14 kata di baris atas, normalisasi format Discord mentah, hilang otomatis di mode `professional`, `voice`, TTS `suara.js`, dan `salin`; dirender halus sebagai `.as-expr-line` di `markdown.js` & `asisten.css`).
 
-### Fase 3 — *Typo-Resilient Context, Fuzzy Lorebook, & Auto-Mirror Bahasa/Dialek* *(Berikutnya)*
-- [ ] **Fuzzy Lorebook Matcher** di `latihan.js` (normalisasi huruf berulang, bersihkan tanda baca, toleransi *edit distance*).
-- [ ] **Typo & Messy-Context Resilience** (singkatan gaul, pesan terpotong lintas giliran, *code-switching* tanpa mengoreksi ejaan).
-- [ ] **Dynamic Language & Dialect Mirroring** (*Cermin Bahasa & Dialek Otomatis* termasuk baris ekspresi, dengan guard aman untuk model lokal kecil `GGUF`).
+### Fase 3 — *Typo-Resilient Context, Fuzzy Lorebook, & Auto-Mirror Bahasa/Dialek* *(Selesai)*
+- [x] **Fuzzy Lorebook Matcher** di `docs/asisten/latihan.js` & `docs/asisten/bahasa-cermin.js` (normalisasi huruf berulang, bersihkan tanda baca bising, toleransi *Damerau-Levenshtein* dengan ambang berbasis panjang kata, anti *false-positive* kata ≤3 huruf, dukungan *AND/NOT fuzzy*, `alasanPicu: 'fuzzy'`).
+- [x] **Typo & Messy-Context Resilience** (ekspansi singkatan gaul Indonesia untuk pencocokan internal `contohDialog`/emosi/mode/retrieval, perluasan kueri lintas giliran saat pesan terpotong seperti `"yg itu"` / `"terus?"`, deteksi *code-switching* tanpa mengoreksi ejaan pengguna).
+- [x] **Dynamic Language & Dialect Mirroring** (*Cermin Bahasa & Dialek Otomatis* untuk `id`/`en`/`ja`/`mixed`, register formal/santai, pewarisan bahasa pada pesan simbol-saja, 8 dialek Nusantara: Jawa, Sunda, Betawi, Banjar, Minang, Bali, Makassar, Melayu; termasuk baris ekspresi pertama EN/JA/ID; ditaruh di Layer 2 agar prefix KV-cache `system[0]` tetap identik; **guard aman untuk model lokal kecil `GGUF`** agar tidak mengarang kosakata dialek langka).
 
 ### Fase 4 — *Quiet Brilliance Engine* (7 Pilar) *(Berikutnya)*
 - [ ] *Adaptive Cognitive Depth* (*first-principles*, akar masalah, *trade-off*, risiko tersembunyi).
@@ -105,7 +105,8 @@ Referensi kanon karakter utama: [`Catatan-Karakter-Maou-Sylvaine.md`](../../Cata
 - [x] `Catatan-Karakter-Maou-Sylvaine.md` sudah terkonfirmasi ada di root workspace.
 - [x] Suite uji Fase 1: `tools/uji/asisten-v3-fase1.mjs` (Owner Bond PBKDF2, lintas sesi/restart, penonaktifan, *gesture* avatar, anti-impersonation, familiarity opt-in, isolasi memori & sesi 2-kompartemen, immutabilitas Maou, portabilitas `.hara-char.json`, UI netral).
 - [x] Suite uji Fase 2: `tools/uji/asisten-v3-fase2.mjs` (14 komponen `personaV3`, Dynamic Compiler KV-cache, filter `ex-` & `sasaran`, Auto-Mode Switcher 4 mode, 8-State Emotion + 8 sprite fallback 6 lama, Anti-Repetition Memory terisolasi, Expression Line Parser/Stripper/TTS/XSS, Natural Conversation Policy & kejujuran AI, Studio Pro 8 slot + UI chat netral).
-- [ ] Suite uji Fase 3–5 (Fuzzy Lorebook, Auto-Mirror Bahasa, Quiet Brilliance, Kanon Maou).
+- [x] Suite uji Fase 3: `tools/uji/asisten-v3-fase3.mjs` (Fuzzy Lorebook Damerau-Levenshtein + AND/NOT, Typo/Singkatan/Fragmen lintas giliran, Auto-Mirror ID/EN/JA/mixed/8 dialek Nusantara, cermin baris ekspresi EN/JA, guard aman GGUF, KV-cache `system[0]` identik, Inspektor + UI chat netral).
+- [ ] Suite uji Fase 4–5 (Quiet Brilliance, Kanon Maou Utuh).
 - [ ] Selalu jalankan `node tools/version.mjs` sebelum commit/push agar seluruh cap `?v=` sinkron.
 
 ---
