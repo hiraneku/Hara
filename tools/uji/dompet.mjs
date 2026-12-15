@@ -367,14 +367,26 @@ await uji('17. Batch 3: Multi-Mata Uang per Tx & Wizard Impor CSV Bank Fleksibel
   assert.equal(wiz.kandidat[0].pilih, false);
   assert.equal(wiz.kandidat[1].tx.tipe, 'masuk');
   assert.equal(wiz.kandidat[1].tx.nominal, 5000000);
+
+  // Regresi: tanda '+' di kolom nominal tunggal -> 'masuk', fallback debet/kredit saat nominal kosong, dan delimiter ';' tidak memecah koma
+  const signedCsv = 'Date;Description;Amount;Debit;Credit\n15/12/2026;Bonus, Akhir Tahun;+750000;;\n15/12/2026;\'=Refund;; ;25000';
+  const wiz2 = bangunPratinjauImporCsv(signedCsv, null, [], '2026-12-15', deteksiKategori, cariTransaksiDuplikat);
+  assert.equal(wiz2.kandidat.length, 2);
+  assert.equal(wiz2.kandidat[0].tx.judul, 'Bonus, Akhir Tahun');
+  assert.equal(wiz2.kandidat[0].tx.tipe, 'masuk');
+  assert.equal(wiz2.kandidat[0].tx.nominal, 750000);
+  assert.equal(wiz2.kandidat[1].tx.judul, '=Refund');
+  assert.equal(wiz2.kandidat[1].tx.tipe, 'masuk');
+  assert.equal(wiz2.kandidat[1].tx.nominal, 25000);
 });
 
 await uji('18. Batch 3: OCR Daftar Item, Ringkasan Markdown, Widget Bento & Asisten dompet_catat (#14)', async () => {
-  const ocr = 'KOPITIAM JAYA\nKopi Susu 2x 24.000\nRoti Bakar 18.000\nGRAND TOTAL Rp 42.000\n15/12/2026';
+  const ocr = 'KOPITIAM JAYA\nKopi Susu 2x 24.000\nRoti Bakar 18.000\nDates Syrup 15.000\nGRAND TOTAL Rp 57.000\n15/12/2026';
   const h = ekstrakStrukDariTeks(ocr, '2026-12-15');
-  assert.equal(h.nominal, 42000);
-  assert.equal(h.itemStruk.length, 2);
+  assert.equal(h.nominal, 57000);
+  assert.equal(h.itemStruk.length, 3);
   assert.equal(h.itemStruk[0].qty, 2);
+  assert.equal(h.itemStruk[2].nama, 'Dates Syrup');
 
   localStorage.clear();
   resetCacheDompetUntukUji();

@@ -4,7 +4,7 @@
    - #13 Markdown Weekly Summary & uraiCheckInCepat (Asisten ritme_catat)
    - #14 Impor CSV Ritme (aman dari formula injection) */
 
-import { normalisasiSyukur } from './fitur-b2.js?v=20261215142436';
+import { normalisasiSyukur } from './fitur-b2.js?v=20261215143431';
 
 function tanggalIsoDariMs(ms) {
   if (!Number.isFinite(ms)) return '';
@@ -20,9 +20,11 @@ export function hitungKorelasiLintasModul(dataRitme, ctx = {}) {
 
   // Hitung pengeluaran harian Dompet bila tidak terkunci
   const belanjaPerTgl = new Map();
+  const mataUangDp = dompetData?.mataUang || 'IDR';
+  const ambangBelanja = mataUangDp === 'IDR' ? 50000 : (mataUangDp === 'JPY' ? 500 : (mataUangDp === 'MYR' ? 30 : 10));
   if (!dompetTerkunci && dompetData?.transaksi) {
     for (const tx of dompetData.transaksi) {
-      if (tx.jenis !== 'keluar' || !tx.tanggal) continue;
+      if (tx.tipe !== 'keluar' || !tx.tanggal) continue;
       belanjaPerTgl.set(tx.tanggal, (belanjaPerTgl.get(tx.tanggal) || 0) + (Number(tx.nominal) || 0));
     }
   }
@@ -52,7 +54,7 @@ export function hitungKorelasiLintasModul(dataRitme, ctx = {}) {
 
     if (!dompetTerkunci && dompetData) {
       const sp = belanjaPerTgl.get(t) || 0;
-      if (sp >= 50000) moodBelanjaTinggi.push(skorMood);
+      if (sp >= ambangBelanja) moodBelanjaTinggi.push(skorMood);
       else moodBelanjaRendah.push(skorMood);
     }
     const tgCnt = tugasPerTgl.get(t) || 0;

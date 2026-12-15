@@ -45,7 +45,7 @@ export function bangunZipStored(files) {
     const lv = new DataView(lfh.buffer);
     tulisU32(lv, 0, 0x04034B50); // Local file header signature
     tulisU16(lv, 4, 20);         // version needed
-    tulisU16(lv, 6, 0);          // flags
+    tulisU16(lv, 6, 0x0800);     // UTF-8 filename flag
     tulisU16(lv, 8, 0);          // method = stored
     tulisU16(lv, 10, 0);         // mod time
     tulisU16(lv, 12, 0x5421);    // mod date
@@ -63,7 +63,7 @@ export function bangunZipStored(files) {
     tulisU32(cv, 0, 0x02014B50); // Central directory signature
     tulisU16(cv, 4, 20);
     tulisU16(cv, 6, 20);
-    tulisU16(cv, 8, 0);
+    tulisU16(cv, 8, 0x0800);     // UTF-8 filename flag
     tulisU16(cv, 10, 0);
     tulisU16(cv, 12, 0);
     tulisU16(cv, 14, 0x5421);

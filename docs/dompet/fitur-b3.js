@@ -43,7 +43,7 @@ export function konversiKeDasar(nominal, mataUangAsal, mataUangDasar, kursManual
 }
 
 /* ── #13 Wizard Impor CSV Fleksibel (bank / e-wallet / Hara) ── */
-function pecahBarisCsvWizard(baris) {
+function pecahBarisCsvWizard(baris, delim = ',') {
   const out = [];
   let isi = '', kutip = false;
   for (let i = 0; i < baris.length; i++) {
@@ -54,7 +54,7 @@ function pecahBarisCsvWizard(baris) {
       else isi += ch;
     } else {
       if (ch === '"') kutip = true;
-      else if (ch === ',' || ch === ';') { out.push(isi); isi = ''; }
+      else if (ch === delim) { out.push(isi); isi = ''; }
       else isi += ch;
     }
   }
@@ -68,11 +68,9 @@ export function parseTabelCsv(teksCsv) {
   if (baris.length < 2) return { header: [], rows: [] };
   const sepKoma = (baris[0].match(/,/g) || []).length;
   const sepTitikKoma = (baris[0].match(/;/g) || []).length;
-  const pecah = sepTitikKoma > sepKoma
-    ? (b) => pecahBarisCsvWizard(b.replace(/,/g, (m) => m))
-    : pecahBarisCsvWizard;
-  const header = pecah(baris[0]).map(h => h.trim());
-  const rows = baris.slice(1).map(b => pecah(b).map(c => c.trim()));
+  const delim = sepTitikKoma > sepKoma ? ';' : ',';
+  const header = pecahBarisCsvWizard(baris[0], delim).map(h => h.trim());
+  const rows = baris.slice(1).map(b => pecahBarisCsvWizard(b, delim).map(c => c.trim()));
   return { header, rows };
 }
 
@@ -123,6 +121,10 @@ function normalTanggalSel(raw, fallbackISO) {
   return fallbackISO;
 }
 
+function lepasFormulaCsv(s) {
+  return String(s || '').replace(/^'(?=[=+\-@\t\r])/, '');
+}
+
 export function bangunPratinjauImporCsv(teksCsv, peta, existingTx = [], hariIniISO = '', fnDeteksiKat = null, fnDup = null) {
   const { header, rows } = parseTabelCsv(teksCsv);
   if (!header.length || !rows.length) return { header, kandidat: [] };
@@ -134,13 +136,16 @@ export function bangunPratinjauImporCsv(teksCsv, peta, existingTx = [], hariIniI
     let nominal = NaN;
     let tipe = 'keluar';
 
-    if (pm.nominal >= 0) {
-      const n = uraiNominalSel(r[pm.nominal]);
+    if (pm.nominal >= 0 && String(r[pm.nominal] || '').trim()) {
+      const mentahNom = String(r[pm.nominal] || '').trim();
+      const n = uraiNominalSel(mentahNom);
       if (Number.isFinite(n)) {
         nominal = Math.abs(n);
         if (n < 0) tipe = 'keluar';
+        else if (/^\+/.test(mentahNom)) tipe = 'masuk';
       }
-    } else {
+    }
+    if (!Number.isFinite(nominal) || nominal <= 0) {
       const deb = pm.debet >= 0 ? uraiNominalSel(r[pm.debet]) : NaN;
       const kre = pm.kredit >= 0 ? uraiNominalSel(r[pm.kredit]) : NaN;
       if (Number.isFinite(kre) && Math.abs(kre) > 0) { nominal = Math.abs(kre); tipe = 'masuk'; }
@@ -155,7 +160,7 @@ export function bangunPratinjauImporCsv(teksCsv, peta, existingTx = [], hariIniI
       else if (/keluar|debit|db|out|expense/.test(tv)) tipe = 'keluar';
     }
 
-    const judul = (pm.judul >= 0 ? r[pm.judul] : '').replace(/^'/, '').trim().slice(0, 80) || 'Impor CSV';
+    const judul = lepasFormulaCsv(pm.judul >= 0 ? r[pm.judul] : '').trim().slice(0, 80) || 'Impor CSV';
     const tanggal = normalTanggalSel(pm.tanggal >= 0 ? r[pm.tanggal] : '', hariIniISO);
     const katRaw = (pm.kategori >= 0 ? r[pm.kategori] : '').trim().toLowerCase();
     const det = katRaw || (fnDeteksiKat ? fnDeteksiKat(judul, tipe === 'masuk' ? 'masuk' : 'keluar').kategori : (tipe === 'masuk' ? 'lainnya_masuk' : 'lainnya'));
@@ -167,8 +172,8 @@ export function bangunPratinjauImporCsv(teksCsv, peta, existingTx = [], hariIniI
       kategori: tipe === 'transfer' ? 'transfer' : det,
       akunId: pm.akun >= 0 ? (r[pm.akun] || '').trim() : '',
       akunTujuanId: pm.akunTujuan >= 0 ? (r[pm.akunTujuan] || '').trim() : '',
-      tags: pm.tag >= 0 ? (r[pm.tag] || '').replace(/^'/, '') : '',
-      catatan: pm.catatan >= 0 ? (r[pm.catatan] || '').replace(/^'/, '').trim() : '',
+      tags: pm.tag >= 0 ? lepasFormulaCsv(r[pm.tag]) : '',
+      catatan: lepasFormulaCsv(pm.catatan >= 0 ? r[pm.catatan] : '').trim(),
     };
     const duplikat = fnDup ? !!fnDup(existingTx, tx) : false;
     kandidat.push({ idx: i, tx, duplikat, pilih: !duplikat });
@@ -180,7 +185,7 @@ export function bangunPratinjauImporCsv(teksCsv, peta, existingTx = [], hariIniI
 export function ekstrakItemStrukDariTeks(teksOcr, fnUraiAngka) {
   const baris = String(teksOcr || '').split(/\r?\n/).map(b => b.trim()).filter(Boolean);
   const items = [];
-  const reSkip = /(grand\s*total|sub\s*total|total|tunai|cash|kembalian|change|ppn|tax|pajak|diskon|discount|terima\s*kasih|thank|no\.?\s*struk|kasir|tgl|date)/i;
+  const reSkip = /\b(grand\s*total|sub\s*total|total|tunai|cash|kembalian|change|ppn|tax|pajak|diskon|discount|terima\s*kasih|thank|no\.?\s*struk|kasir|tgl|date)\b/i;
   const reItem = /^(.{2,36}?)\s+(?:(\d{1,2})\s*[xX×]\s*)?(?:rp\.?|idr|\$|¥|€|rm)?\s*(\d[\d.,]{2,})\s*$/;
 
   for (const b of baris) {

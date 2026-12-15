@@ -7,20 +7,20 @@
    5. Saran Judul & #Tag Otomatis (memakai KLASTER_KONSEP semantik)
    6. Buat Flashcard / Kuis Hafalan otomatis dari definisi & sub-judul */
 
-import { state, save } from '../core/store.js?v=20261215142436';
-import { esc } from '../core/dom.js?v=20261215142436';
-import { toast } from '../core/toast.js?v=20261215142436';
-import { t as tr } from '../core/i18n.js?v=20261215142436';
-import { plainText, makeBlock, blockToHtml, touch } from './note-model.js?v=20261215142436';
-import { KLASTER_KONSEP, ekstrakToken } from './ai-semantik.js?v=20261215142436';
-import { openPop, closeAll, pop } from './menus/pop.js?v=20261215142436';
-import { docEl } from './editor/caret.js?v=20261215142436';
-import { snap } from './editor/history.js?v=20261215142436';
-import { refresh } from './editor/cleanup.js?v=20261215142436';
-import { pastikanKolomAkhir } from './editor/blocks.js?v=20261215142436';
-import { statusMesinLlm, jalankanInferensiLlm, pisahThinking } from '../asisten/mesin-llm.js?v=20261215142436';
-import { markdownKeBlokCatatan } from '../asisten/simpan-catatan.js?v=20261215142436';
-import { karakterAktif } from '../asisten/karakter.js?v=20261215142436';
+import { state, save } from '../core/store.js?v=20261215143431';
+import { esc } from '../core/dom.js?v=20261215143431';
+import { toast } from '../core/toast.js?v=20261215143431';
+import { t as tr } from '../core/i18n.js?v=20261215143431';
+import { plainText, makeBlock, blockToHtml, touch } from './note-model.js?v=20261215143431';
+import { KLASTER_KONSEP, ekstrakToken } from './ai-semantik.js?v=20261215143431';
+import { openPop, closeAll, pop } from './menus/pop.js?v=20261215143431';
+import { docEl } from './editor/caret.js?v=20261215143431';
+import { snap } from './editor/history.js?v=20261215143431';
+import { refresh } from './editor/cleanup.js?v=20261215143431';
+import { pastikanKolomAkhir } from './editor/blocks.js?v=20261215143431';
+import { statusMesinLlm, jalankanInferensiLlm, pisahThinking } from '../asisten/mesin-llm.js?v=20261215143431';
+import { markdownKeBlokCatatan } from '../asisten/simpan-catatan.js?v=20261215143431';
+import { karakterAktif } from '../asisten/karakter.js?v=20261215143431';
 
 const stripHtml = s => String(s || '')
   .replace(/<br\s*\/?>/gi, '\n')

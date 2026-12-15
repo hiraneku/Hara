@@ -94,6 +94,42 @@
   border-color: var(--accent);
   color: var(--accent);
 }
+.rt-tag-wrap {
+  height: 32px;
+  padding: 0 6px 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--sunken);
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.rt-tag-wrap.on {
+  background: var(--accent-weak);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.rt-tag-main {
+  font-size: 12px;
+  font-weight: 550;
+  color: inherit;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+}
+.rt-tag-del {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 1;
+  color: inherit;
+  opacity: .75;
+  display: inline-grid;
+  place-items: center;
+}
+.rt-tag-del:hover { opacity: 1; background: color-mix(in srgb, currentColor 14%, transparent); }
 
 /* ── Input & Tombol ── */
 .rt-input, .rt-select {

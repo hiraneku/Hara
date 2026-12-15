@@ -10,7 +10,7 @@ import {
   dataRitmeAwal, normalisasiRitmeData, normalisasiEntriMood, normalisasiHabit,
   tanggalHariIniISO, idAcakRitme, deteksiSlotSekarang, TAG_AKTIVITAS,
   habitDijadwalkanPada, ringkasRitmeUntukBeranda,
-} from './logika.js?v=20261215142436';
+} from './logika.js?v=20261215143431';
 
 const KUNCI_RITME = 'hara.v1.ritme';
 const KUNCI_ENC = 'hara.v1.ritme.enc';
@@ -23,6 +23,8 @@ let cacheRitme = null;
 let cacheFrasaAktif = '';
 let undoStack = [];
 let redoStack = [];
+let antrianEnkripsiRitme = Promise.resolve();
+let enkripsiEpochRitme = 0;
 let timerAutoLock = 0;
 
 function bacaLS(k) {
@@ -118,13 +120,18 @@ export function simpanRitme(dataBaru = cacheRitme) {
   const bersih = normalisasiRitmeData(dataBaru);
   cacheRitme = bersih;
   if (apakahRitmeTerenkripsi() && cacheFrasaAktif) {
-    // Sinkronkan enkripsi secara async di latar belakang + return data bersih segera
+    // Antrikan enkripsi secara berurutan agar edit cepat tidak saling menimpa
     const snapshot = JSON.stringify(bersih);
     const frasa = cacheFrasaAktif;
-    import('../core/enkripsi.js?v=20261215142436')
-      .then(({ enkripsiTeks }) => enkripsiTeks(snapshot, frasa))
-      .then(paket => { tulisLS(KUNCI_ENC, JSON.stringify(paket)); hapusLS(KUNCI_RITME); })
-      .catch(() => {});
+    const epochSaatIni = enkripsiEpochRitme;
+    antrianEnkripsiRitme = antrianEnkripsiRitme.then(async () => {
+      if (epochSaatIni !== enkripsiEpochRitme || !cacheFrasaAktif) return;
+      const { enkripsiTeks } = await import('../core/enkripsi.js?v=20261215143431');
+      const paket = await enkripsiTeks(snapshot, frasa);
+      if (epochSaatIni !== enkripsiEpochRitme || !cacheFrasaAktif) return;
+      tulisLS(KUNCI_ENC, JSON.stringify(paket));
+      hapusLS(KUNCI_RITME);
+    }).catch(() => {});
     return bersih;
   }
   tulisJson(KUNCI_RITME, bersih);
@@ -148,7 +155,7 @@ export function segarkanTimerAutoLockRitme(onKunci) {
 }
 
 export async function aktifkanKunciRitme(frasa) {
-  const { MIN_FRASA, enkripsiTeks } = await import('../core/enkripsi.js?v=20261215142436');
+  const { MIN_FRASA, enkripsiTeks } = await import('../core/enkripsi.js?v=20261215143431');
   if (typeof frasa !== 'string' || frasa.length < MIN_FRASA) throw new Error(`Frasa sandi minimal ${MIN_FRASA} karakter`);
   const aktif = muatRitme() || dataRitmeAwal();
   const paket = await enkripsiTeks(JSON.stringify(aktif), frasa);
@@ -162,7 +169,7 @@ export async function aktifkanKunciRitme(frasa) {
 export async function bukaKunciRitme(frasa) {
   const raw = bacaLS(KUNCI_ENC);
   if (!raw) return muatRitme();
-  const { dekripsiTeks } = await import('../core/enkripsi.js?v=20261215142436');
+  const { dekripsiTeks } = await import('../core/enkripsi.js?v=20261215143431');
   const plain = await dekripsiTeks(JSON.parse(raw), frasa);
   cacheRitme = normalisasiRitmeData(JSON.parse(plain));
   cacheFrasaAktif = frasa;
@@ -170,7 +177,7 @@ export async function bukaKunciRitme(frasa) {
 }
 
 export async function gantiFrasaKunciRitme(frasaLama, frasaBaru) {
-  const { MIN_FRASA, enkripsiTeks } = await import('../core/enkripsi.js?v=20261215142436');
+  const { MIN_FRASA, enkripsiTeks } = await import('../core/enkripsi.js?v=20261215143431');
   if (typeof frasaBaru !== 'string' || frasaBaru.length < MIN_FRASA) throw new Error(`Frasa sandi minimal ${MIN_FRASA} karakter`);
   const data = await bukaKunciRitme(frasaLama);
   const paket = await enkripsiTeks(JSON.stringify(data), frasaBaru);
@@ -184,6 +191,7 @@ export async function gantiFrasaKunciRitme(frasaLama, frasaBaru) {
 export function kunciUlangRitme() {
   hentikanAutoLockRitme();
   if (!apakahRitmeTerenkripsi()) return false;
+  enkripsiEpochRitme++;
   cacheRitme = null;
   cacheFrasaAktif = '';
   undoStack = [];
@@ -204,12 +212,12 @@ export async function nonaktifkanKunciRitme(frasa) {
 
 export async function eksporCadanganRitmeTerenkripsi(frasa) {
   const d = siapkan();
-  const { buatCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215142436');
+  const { buatCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215143431');
   return await buatCadanganTerenkripsi(JSON.stringify(d), frasa);
 }
 
 export async function pulihkanCadanganRitme(teks, frasa = '') {
-  const { adalahCadanganTerenkripsi, bukaCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215142436');
+  const { adalahCadanganTerenkripsi, bukaCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215143431');
   let raw = teks;
   if (adalahCadanganTerenkripsi(teks)) {
     if (!frasa) throw new Error('BUTUH_FRASA');
@@ -221,7 +229,7 @@ export async function pulihkanCadanganRitme(teks, frasa = '') {
 }
 
 export async function cekCadanganRitmeTerenkripsi(teks) {
-  const { adalahCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215142436');
+  const { adalahCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215143431');
   return adalahCadanganTerenkripsi(teks);
 }
 

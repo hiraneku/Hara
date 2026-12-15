@@ -222,6 +222,11 @@ await uji('15. Batch 3: Widget Lanjutkan Zine Beranda & round-trip JSON', () => 
   const cloned = normalisasiProyekZine(JSON.parse(JSON.stringify(p)));
   assert.equal(cloned.judul, 'Zine Beranda');
   assert.equal(cloned.v, 4);
+
+  // Regresi: flag UTF-8 (0x0800) pada arsip ZIP/.cbz LFH
+  const zip = bangunZipStored([{ name: 'halaman-1.jpg', bytes: new Uint8Array([0xFF, 0xD8, 0xFF, 0xD9]) }]);
+  const zView = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  assert.equal(zView.getUint16(6, true), 0x0800);
 });
 
 console.log(`Studio Zine & Komik: ${lolos}/${lolos} lulus.`);

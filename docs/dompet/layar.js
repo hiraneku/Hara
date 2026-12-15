@@ -6,11 +6,11 @@
    - #8 Deteksi "Bocor Halus", Anomali Kenaikan & Anti-Duplikat
    - #12 Brankas AES-256 Pro: Cadangan JSON terenkripsi, Auto-Lock, Ganti Frasa Sandi, Multi Undo/Redo + Toast Undo */
 
-import { esc } from '../core/dom.js?v=20261215142436';
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215142436';
-import { toast } from '../core/toast.js?v=20261215142436';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215142436';
-import { go } from '../core/router.js?v=20261215142436';
+import { esc } from '../core/dom.js?v=20261215143431';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215143431';
+import { toast } from '../core/toast.js?v=20261215143431';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215143431';
+import { go } from '../core/router.js?v=20261215143431';
 import {
   MATA_UANG_LIST, KATEGORI_KELUAR, KATEGORI_MASUK, JENIS_AKUN,
   infoKategori, daftarKategoriAktif, infoJenisAkun, tanggalHariIniISO, geserBulanYYYYMM, geserTanggalISO,
@@ -21,13 +21,13 @@ import {
   ambilChipFavorit, hitungSafeToSpend, deteksiWawasanCerdas, cariTransaksiDuplikat,
   daftarTagPopuler, normalisasiTags,
   normalisasiKursManual, konversiKeDasar, bangunPratinjauImporCsv, bangunRingkasanMarkdown,
-} from './logika.js?v=20261215142436';
+} from './logika.js?v=20261215143431';
 import {
   renderAnalitikB2, renderAlertTrial, renderRingkasanEvaluasiSub,
   renderKartuKategoriKustom, renderTargetTab, renderModalB2,
-} from './b2-ui.js?v=20261215142436';
-import { renderKartuPengaturanB3, renderModalB3 } from './b3-ui.js?v=20261215142436';
-import { kompresFotoStruk, simpanStrukTx, muatStrukTx, hapusStrukTx } from './struk-db.js?v=20261215142436';
+} from './b2-ui.js?v=20261215143431';
+import { renderKartuPengaturanB3, renderModalB3 } from './b3-ui.js?v=20261215143431';
+import { kompresFotoStruk, simpanStrukTx, muatStrukTx, hapusStrukTx } from './struk-db.js?v=20261215143431';
 import {
   muatDompet, simpanDompet, apakahDompetTerenkripsi, apakahDompetTerkunci,
   aktifkanKunciDompet, bukaKunciDompet, kunciUlangDompet, nonaktifkanKunciDompet,
@@ -41,9 +41,9 @@ import {
   tambahTargetTabungan, ubahTargetTabungan, hapusTargetTabungan, setorTargetTabungan,
   tambahUtangPiutang, ubahUtangPiutang, hapusUtangPiutang, bayarUtangPiutang,
   sinkronLanggananKeKalender, adaUndoDompet, adaRedoDompet, urungkanAksiDompet, ulangiAksiDompet,
-} from './simpan.js?v=20261215142436';
-import { state, save } from '../core/store.js?v=20261215142436';
-import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215142436';
+} from './simpan.js?v=20261215143431';
+import { state, save } from '../core/store.js?v=20261215143431';
+import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215143431';
 
 let tabAktif = 'ringkasan';
 let bulanAktif = tanggalHariIniISO().slice(0, 7);
@@ -806,7 +806,7 @@ function segarkan() {
 }
 
 export function tanganiKembaliDompet() {
-  if (modal) { modal = null; pesanErrorKunci = ''; segarkan(); return true; }
+  if (modal) { modal = null; pendingStrukDataUrl = ''; pesanErrorKunci = ''; segarkan(); return true; }
   return false;
 }
 
@@ -815,7 +815,7 @@ async function prosesOcrStruk(file) {
   statusOcr = tr('Memindai struk secara lokal…');
   segarkan();
   try {
-    const { kenali } = await import('../notes/ocr/mesin.js?v=20261215142436');
+    const { kenali } = await import('../notes/ocr/mesin.js?v=20261215143431');
     const url = URL.createObjectURL(file);
     try {
       const img = new Image();
@@ -1225,7 +1225,8 @@ export function pasangEventDompet() {
       const payload = {
         tipe,
         nominal: nomDasar,
-        ...(berbedaMu ? { mataUangAsal: muAsal, nominalAsal: rawNom } : {}),
+        mataUangAsal: berbedaMu ? muAsal : '',
+        nominalAsal: berbedaMu ? rawNom : 0,
         judul: form.judul.value,
         kategori: tipe === 'transfer' ? 'transfer' : form.kategori?.value,
         akunId: form.akunId?.value || d.akun[0]?.id,
@@ -1257,9 +1258,19 @@ export function pasangEventDompet() {
       const d = muatDompet();
       const terpilih = modal.kandidat.filter(x => x.pilih).map(x => x.tx);
       if (!terpilih.length) { toast(tr('Pilih minimal 1 baris untuk diimpor.')); return; }
+      const cariAkunId = raw => {
+        const s = String(raw || '').trim().toLowerCase();
+        if (!s) return d.akun[0]?.id || 'akun-tunai';
+        const hit = d.akun.find(a => a.id.toLowerCase() === s || a.nama.toLowerCase() === s);
+        return hit ? hit.id : (d.akun[0]?.id || 'akun-tunai');
+      };
       let jml = 0;
       for (const tx of terpilih) {
-        const r = await tambahTransaksi(tx);
+        const r = await tambahTransaksi({
+          ...tx,
+          akunId: cariAkunId(tx.akunId),
+          akunTujuanId: tx.tipe === 'transfer' ? cariAkunId(tx.akunTujuanId) : '',
+        });
         if (r) jml++;
       }
       modal = null; segarkan();

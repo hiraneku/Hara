@@ -24,8 +24,8 @@ function bukaDb() {
         if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
       };
       req.onsuccess = () => resolve(req.result);
-      req.onerror = () => resolve(null);
-    } catch { resolve(null); }
+      req.onerror = () => { dbPromise = null; resolve(null); };
+    } catch { dbPromise = null; resolve(null); }
   });
   return dbPromise;
 }
@@ -93,7 +93,7 @@ export async function kompresFotoStruk(file, maxSisi = 960, kualitas = 0.72) {
 export async function simpanStrukTx(txId, dataUrl, frasaAktif = '') {
   if (!txId || !dataUrl) return false;
   if (frasaAktif) {
-    const { enkripsiTeks } = await import('../core/enkripsi.js?v=20261215142436');
+    const { enkripsiTeks } = await import('../core/enkripsi.js?v=20261215143431');
     const paket = await enkripsiTeks(dataUrl, frasaAktif);
     return idbPut(txId, { enc: true, paket, ukuran: dataUrl.length, ts: Date.now() });
   }
@@ -106,7 +106,7 @@ export async function muatStrukTx(txId, frasaAktif = '') {
   if (!rec) return null;
   if (rec.enc) {
     if (!frasaAktif) return null;
-    const { dekripsiTeks } = await import('../core/enkripsi.js?v=20261215142436');
+    const { dekripsiTeks } = await import('../core/enkripsi.js?v=20261215143431');
     return await dekripsiTeks(rec.paket, frasaAktif);
   }
   return rec.dataUrl || null;

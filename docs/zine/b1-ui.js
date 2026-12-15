@@ -2,8 +2,8 @@
    - Rak / Switcher Proyek (buat baru, duplikat, ganti, hapus, cari)
    - Mode Baca Penuh (LTR / Manga RTL, Spread 2-Halaman, Webtoon Scroll) */
 
-import { esc } from '../core/dom.js?v=20261215142436';
-import { t as tr } from '../core/i18n.js?v=20261215142436';
+import { esc } from '../core/dom.js?v=20261215143431';
+import { t as tr } from '../core/i18n.js?v=20261215143431';
 
 const ico = (id, cls = 'ico') => `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
 

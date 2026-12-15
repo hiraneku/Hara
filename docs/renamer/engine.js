@@ -6,7 +6,7 @@
  * memvalidasi integritas sistem berkas OS, dan menyelesaikan tabrakan nama.
  */
 
-import { cocokGrupDanKondisi } from './lanjutan.js?v=20261215142436';
+import { cocokGrupDanKondisi } from './lanjutan.js?v=20261215143431';
 import {
   RULE_TYPES,
   FILE_STATUS,
@@ -14,7 +14,7 @@ import {
   parseFileName,
   sanitizeFileName,
   formatFileSize,
-} from './model.js?v=20261215142436';
+} from './model.js?v=20261215143431';
 import {
   formatAngkaPro,
   hashPendek,
@@ -28,8 +28,8 @@ import {
   terapkanPetaGanti,
   formatDurasiSingkat,
   segmenFolder,
-} from './mesin-pro.js?v=20261215142436';
-import { sanitasiJalurFolder } from './organisasi.js?v=20261215142436';
+} from './mesin-pro.js?v=20261215143431';
+import { sanitasiJalurFolder } from './organisasi.js?v=20261215143431';
 
 /**
  * Daftar nama terlarang yang diproteksi sistem operasi (Windows, DOS, FAT32):

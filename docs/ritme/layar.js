@@ -5,10 +5,10 @@
    - #4 Filter Heatmap per kebiasaan (26/52 mgg) & Year in Pixels (12×31)
    - #5 Brankas AES-GCM 256-bit (kunci, auto-lock, ganti frasa, cadangan terenkripsi), Pulihkan JSON & Undo/Redo */
 
-import { esc } from '../core/dom.js?v=20261215142436';
-import { t as tr } from '../core/i18n.js?v=20261215142436';
-import { toast } from '../core/toast.js?v=20261215142436';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215142436';
+import { esc } from '../core/dom.js?v=20261215143431';
+import { t as tr } from '../core/i18n.js?v=20261215143431';
+import { toast } from '../core/toast.js?v=20261215143431';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215143431';
 import {
   MOOD_RITME, TAG_AKTIVITAS, WARNA_HABIT, SLOT_WAKTU, TIPE_HABIT, HARI_MINGGU_LIST,
   infoMood, tanggalHariIniISO, geserTanggalISO, awalMingguSeninISO,
@@ -16,7 +16,7 @@ import {
   hitungStreakManusiawi, bangunHeatmapRitme, hitungWawasanRitme, eksporRitmeCsv,
   MODE_NAPAS, pilihPromptRefleksi, normalisasiSyukur, saringRiwayatRitme,
   hitungKorelasiLintasModul, eksporRingkasanMingguanMd, imporRitmeDariCsv,
-} from './logika.js?v=20261215142436';
+} from './logika.js?v=20261215143431';
 import {
   muatRitme, simpanRitme, apakahRitmeTerenkripsi, apakahRitmeTerkunci,
   aktifkanKunciRitme, bukaKunciRitme, kunciUlangRitme, nonaktifkanKunciRitme,
@@ -27,25 +27,26 @@ import {
   tambahTagKustom, hapusTagKustom, bacaFokusHariIni,
   adaUndoRitme, adaRedoRitme, urungkanAksiRitme, ulangiAksiRitme,
   imporEntriMoodBatch,
-} from './simpan.js?v=20261215142436';
+} from './simpan.js?v=20261215143431';
 import {
   renderKurvaMoodEnergi, renderPatternFinder, renderYearInPixels, renderKartuKeamananRitme,
-} from './b1-ui.js?v=20261215142436';
+} from './b1-ui.js?v=20261215143431';
 import {
   renderNudgeB2, renderWeeklyReviewDanMilestones, renderOnThisDay, renderModalNapas,
-} from './b2-ui.js?v=20261215142436';
-import { renderKartuLintasModul, renderAksiBatch3 } from './b3-ui.js?v=20261215142436';
-import { state, save } from '../core/store.js?v=20261215142436';
-import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215142436';
+} from './b2-ui.js?v=20261215143431';
+import { renderKartuLintasModul, renderAksiBatch3 } from './b3-ui.js?v=20261215143431';
+import { state, save } from '../core/store.js?v=20261215143431';
+import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215143431';
 
 let dompetKorCtx = { siap: false, terkunci: false, data: null };
 async function muatKonteksDompet() {
   try {
-    const dp = await import('../dompet/simpan.js?v=20261215142436');
+    const dp = await import('../dompet/simpan.js?v=20261215143431');
     if (dp.apakahDompetTerkunci()) {
       dompetKorCtx = { siap: true, terkunci: true, data: null };
     } else {
-      const ada = !!localStorage.getItem('hara.v1.dompet');
+      let ada = false;
+      try { ada = !!(localStorage.getItem('hara.v1.dompet') || dp.apakahDompetTerenkripsi()); } catch { ada = false; }
       dompetKorCtx = { siap: true, terkunci: false, data: ada ? dp.muatDompet() : null };
     }
   } catch {
@@ -86,7 +87,7 @@ function mulaiTimerNapas() {
   hentikanTimerNapas();
   if (!napasState || !napasState.berjalan) return;
   timerNapas = setInterval(() => {
-    if (!napasState || !napasState.berjalan) { hentikanTimerNapas(); return; }
+    if (!napasState || !napasState.berjalan || !document.getElementById('rt-root')) { hentikanTimerNapas(); return; }
     const mode = MODE_NAPAS[napasState.mode] || MODE_NAPAS.box;
     napasState.sisa--;
     if (napasState.sisa <= 0) {
@@ -486,9 +487,13 @@ export function renderRitme() {
       <div class="rt-tags">
         ${semuaTag.map(tg => {
           const isKustom = !TAG_AKTIVITAS.includes(tg);
-          return `<button type="button" class="rt-tag ${drafTags.includes(tg) ? 'on' : ''}" data-rt-tag="${esc(tg)}">
-            ${esc(isKustom ? tg : tr(tg))}${isKustom ? `<span class="rt-tag-del" data-rt-del-tag="${esc(tg)}" role="button" aria-label="${esc(tr('Hapus'))}">×</span>` : ''}
-          </button>`;
+          if (!isKustom) {
+            return `<button type="button" class="rt-tag ${drafTags.includes(tg) ? 'on' : ''}" data-rt-tag="${esc(tg)}">${esc(tr(tg))}</button>`;
+          }
+          return `<span class="rt-tag-wrap ${drafTags.includes(tg) ? 'on' : ''}">
+            <button type="button" class="rt-tag-main" data-rt-tag="${esc(tg)}">${esc(tg)}</button>
+            <button type="button" class="rt-tag-del" data-rt-del-tag="${esc(tg)}" aria-label="${esc(tr('Hapus'))}">×</button>
+          </span>`;
         }).join('')}
         <span class="rt-add-tag-row">
           <input type="text" class="rt-input" style="height:30px;width:110px;font-size:12px;border-radius:999px;padding:0 10px" data-rt-tag-baru value="${esc(tagBaruTeks)}" placeholder="+ ${esc(tr('Tag baru'))}" maxlength="24">
@@ -588,9 +593,13 @@ export function pasangEventRitme() {
     }
     if (e.target.matches('[data-rt-modal-tipe]') && modalHabit) {
       const form = e.target.closest('form');
-      modalHabit.nama = form?.nama?.value || modalHabit.nama;
-      modalHabit.slot = form?.slot?.value || modalHabit.slot;
-      modalHabit.targetMingguan = Number(form?.targetMingguan?.value) || modalHabit.targetMingguan;
+      if (form) {
+        modalHabit.nama = form.nama?.value ?? modalHabit.nama;
+        modalHabit.slot = form.slot?.value || modalHabit.slot;
+        modalHabit.targetMingguan = Number(form.targetMingguan?.value) || modalHabit.targetMingguan;
+        if (form.targetUkur) modalHabit.targetUkur = Number(form.targetUkur.value) || modalHabit.targetUkur;
+        if (form.satuan) modalHabit.satuan = form.satuan.value;
+      }
       modalHabit.tipe = e.target.value;
       segarkan(); return;
     }
@@ -637,7 +646,7 @@ export function pasangEventRitme() {
       segarkan(); return;
     }
     if (t.closest('[data-rt-napas-ambience]')) {
-      const { toggleAmbienceJenis } = await import('../notes/ambience-jembatan.js?v=20261215142436');
+      const { toggleAmbienceJenis } = await import('../notes/ambience-jembatan.js?v=20261215143431');
       toggleAmbienceJenis('cokelat');
       toast(tr('Suara hujan diaktifkan / dijeda.')); return;
     }
@@ -748,7 +757,13 @@ export function pasangEventRitme() {
     const hariPick = t.closest('[data-rt-hari-pick]');
     if (hariPick && modalHabit) {
       const form = hariPick.closest('form');
-      if (form) { modalHabit.nama = form.nama.value; modalHabit.slot = form.slot.value; modalHabit.targetMingguan = Number(form.targetMingguan.value); }
+      if (form) {
+        modalHabit.nama = form.nama.value;
+        modalHabit.slot = form.slot.value;
+        modalHabit.targetMingguan = Number(form.targetMingguan.value);
+        if (form.targetUkur) modalHabit.targetUkur = Number(form.targetUkur.value) || modalHabit.targetUkur;
+        if (form.satuan) modalHabit.satuan = form.satuan.value;
+      }
       const n = Number(hariPick.dataset.rtHariPick);
       const arr = modalHabit.hariAktif || [];
       const i = arr.indexOf(n);
@@ -759,7 +774,13 @@ export function pasangEventRitme() {
     const warnaBtn = t.closest('[data-rt-warna]');
     if (warnaBtn && modalHabit) {
       const form = warnaBtn.closest('form');
-      if (form) { modalHabit.nama = form.nama.value; modalHabit.slot = form.slot.value; modalHabit.targetMingguan = Number(form.targetMingguan.value); }
+      if (form) {
+        modalHabit.nama = form.nama.value;
+        modalHabit.slot = form.slot.value;
+        modalHabit.targetMingguan = Number(form.targetMingguan.value);
+        if (form.targetUkur) modalHabit.targetUkur = Number(form.targetUkur.value) || modalHabit.targetUkur;
+        if (form.satuan) modalHabit.satuan = form.satuan.value;
+      }
       modalHabit.warna = warnaBtn.dataset.rtWarna; segarkan(); return;
     }
     const hmBtn = t.closest('[data-rt-heat-mgg]');

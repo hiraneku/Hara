@@ -7,7 +7,7 @@
 import {
   infoRasio, infoKertas, infoLayout, hitungRectPanel, fontCanvasBalon,
   PRESET_RISO, hitungSlotMiniZineA4, bangunPdfDariJpegPages, bangunZipStored,
-} from './logika.js?v=20261215142436';
+} from './logika.js?v=20261215143431';
 
 const cacheImg = new Map();
 
@@ -30,10 +30,21 @@ export function muatGambarZine(src) {
 
 function terapkanFilterPanel(ctx, x, y, w, h, filter, intensitas = 1) {
   if (!filter || filter === 'asli') return;
+  const rx = Math.round(x), ry = Math.round(y), rw = Math.max(1, Math.round(w)), rh = Math.max(1, Math.round(h));
   let idata;
-  try { idata = ctx.getImageData(x, y, w, h); } catch { return; }
+  try { idata = ctx.getImageData(rx, ry, rw, rh); } catch { return; }
   const d = idata.data;
   const k = Math.min(1.8, Math.max(0.2, Number(intensitas) || 1));
+  const tulisMelaluiClip = (imgData) => {
+    // putImageData mengabaikan ctx.clip(); gambar melalui kanvas sementara agar panel diagonal tetap terpotong rapi.
+    if (typeof document === 'undefined') { ctx.putImageData(imgData, rx, ry); return; }
+    const tmp = document.createElement('canvas');
+    tmp.width = rw; tmp.height = rh;
+    const tctx = tmp.getContext('2d');
+    if (!tctx) { ctx.putImageData(imgData, rx, ry); return; }
+    tctx.putImageData(imgData, 0, 0);
+    ctx.drawImage(tmp, rx, ry);
+  };
   if (filter === 'bw' || filter === 'tinta' || filter === 'posterize') {
     for (let i = 0; i < d.length; i += 4) {
       let g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
@@ -48,7 +59,7 @@ function terapkanFilterPanel(ctx, x, y, w, h, filter, intensitas = 1) {
       }
       d[i] = d[i + 1] = d[i + 2] = g;
     }
-    ctx.putImageData(idata, x, y);
+    tulisMelaluiClip(idata);
     return;
   }
   if (filter === 'duotone') {
@@ -58,7 +69,7 @@ function terapkanFilterPanel(ctx, x, y, w, h, filter, intensitas = 1) {
       d[i + 1] = Math.round(78 + l * 96);
       d[i + 2] = Math.round(140 - l * 60);
     }
-    ctx.putImageData(idata, x, y);
+    tulisMelaluiClip(idata);
     return;
   }
   if (filter === 'sepia') {
@@ -68,18 +79,18 @@ function terapkanFilterPanel(ctx, x, y, w, h, filter, intensitas = 1) {
       d[i + 1] = Math.min(255, (r * 0.349 + g * 0.686 + b * 0.168) * k + g * (1 - k));
       d[i + 2] = Math.min(255, (r * 0.272 + g * 0.534 + b * 0.131) * k + b * (1 - k));
     }
-    ctx.putImageData(idata, x, y);
+    tulisMelaluiClip(idata);
     return;
   }
   if (filter === 'halftone' || filter === 'cmyk') {
-    const step = Math.max(6, Math.round(Math.min(w, h) / 62));
+    const step = Math.max(6, Math.round(Math.min(rw, rh) / 62));
     ctx.fillStyle = '#FAF5EA';
-    ctx.fillRect(x, y, w, h);
-    for (let py = 0; py < h; py += step) {
-      for (let px = 0; px < w; px += step) {
-        const sx = Math.min(w - 1, px + (step >> 1));
-        const sy = Math.min(h - 1, py + (step >> 1));
-        const idx = (sy * w + sx) * 4;
+    ctx.fillRect(rx, ry, rw, rh);
+    for (let py = 0; py < rh; py += step) {
+      for (let px = 0; px < rw; px += step) {
+        const sx = Math.min(rw - 1, px + (step >> 1));
+        const sy = Math.min(rh - 1, py + (step >> 1));
+        const idx = (sy * rw + sx) * 4;
         const r = d[idx] / 255, g = d[idx + 1] / 255, b = d[idx + 2] / 255;
         if (filter === 'halftone') {
           const luma = 0.299 * r + 0.587 * g + 0.114 * b;
@@ -87,7 +98,7 @@ function terapkanFilterPanel(ctx, x, y, w, h, filter, intensitas = 1) {
           if (rad < 0.7) continue;
           ctx.fillStyle = '#1B1A18';
           ctx.beginPath();
-          ctx.arc(x + px + step * 0.5, y + py + step * 0.5, rad, 0, Math.PI * 2);
+          ctx.arc(rx + px + step * 0.5, ry + py + step * 0.5, rad, 0, Math.PI * 2);
           ctx.fill();
         } else {
           // Simulasi halftone CMYK offset dot
@@ -100,7 +111,7 @@ function terapkanFilterPanel(ctx, x, y, w, h, filter, intensitas = 1) {
             if (rad < 0.7) continue;
             ctx.fillStyle = col;
             ctx.beginPath();
-            ctx.arc(x + px + step * 0.5 + ox, y + py + step * 0.5 + oy, rad, 0, Math.PI * 2);
+            ctx.arc(rx + px + step * 0.5 + ox, ry + py + step * 0.5 + oy, rad, 0, Math.PI * 2);
             ctx.fill();
           }
         }
@@ -308,49 +319,50 @@ function pecahBarisTeks(ctx, teks, maksLebar) {
   return baris.length ? baris : [''];
 }
 
-function gambarBalon(ctx, b, W, H, terpilih = false) {
+function gambarBalon(ctx, b, W, H, terpilih = false, skala = 1) {
   const cx = b.x * W;
   const cy = b.y * H;
   const maxW = b.lebar * W;
-  const fs = b.ukuranFont;
-  const lw = Number.isFinite(b.tebalGaris) ? b.tebalGaris : 3.2;
+  const fs = b.ukuranFont * skala;
+  const lw = (Number.isFinite(b.tebalGaris) ? b.tebalGaris : 3.2) * skala;
+  const rotRad = ((b.rotasi || 0) * Math.PI) / 180;
 
   ctx.save();
   ctx.translate(cx, cy);
-  if (b.rotasi) ctx.rotate((b.rotasi * Math.PI) / 180);
-  ctx.font = fontCanvasBalon(b);
+  if (rotRad) ctx.rotate(rotRad);
+  ctx.font = fontCanvasBalon({ ...b, ukuranFont: Math.max(8, Math.round(fs)) });
 
   if (b.jenis === 'sfx') {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = Math.max(3, lw * 2 || fs * 0.16);
+    ctx.lineWidth = Math.max(2 * skala, lw * 2 || fs * 0.16);
     ctx.strokeStyle = '#181816';
     const tw = ctx.measureText(b.teks).width;
     if (b.bayangan !== false) {
       ctx.fillStyle = '#181816';
-      ctx.fillText(b.teks, 4, 4);
+      ctx.fillText(b.teks, 4 * skala, 4 * skala);
     }
     if (lw > 0) ctx.strokeText(b.teks, 0, 0);
     ctx.fillStyle = b.warnaTeks || '#E63946';
     ctx.fillText(b.teks, 0, 0);
-    const halfW = tw / 2 + 14;
+    const halfW = tw / 2 + 14 * skala;
     const halfH = fs * 0.76;
     if (terpilih) {
       ctx.strokeStyle = '#3F6F5B';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([6, 4]);
+      ctx.lineWidth = Math.max(1.5, 2 * skala);
+      ctx.setLineDash([6 * skala, 4 * skala]);
       ctx.strokeRect(-halfW, -halfH, halfW * 2, halfH * 2);
     }
     ctx.restore();
-    return { id: b.id, cx, cy, halfW, halfH, tailTip: null };
+    return { id: b.id, cx, cy, halfW, halfH, tailTip: null, skala };
   }
 
-  const padX = b.jenis === 'narasi' ? 18 : 24;
-  const padY = b.jenis === 'narasi' ? 12 : 16;
-  const lines = pecahBarisTeks(ctx, b.teks, Math.max(60, maxW - padX * 2));
+  const padX = (b.jenis === 'narasi' ? 18 : 24) * skala;
+  const padY = (b.jenis === 'narasi' ? 12 : 16) * skala;
+  const lines = pecahBarisTeks(ctx, b.teks, Math.max(36 * skala, maxW - padX * 2));
   const lh = fs * 1.24;
-  let textW = 60;
+  let textW = 60 * skala;
   for (const l of lines) textW = Math.max(textW, ctx.measureText(l).width);
   const bw = textW + padX * 2;
   const bh = lines.length * lh + padY * 2;
@@ -360,10 +372,11 @@ function gambarBalon(ctx, b, W, H, terpilih = false) {
   ctx.lineWidth = lw;
 
   let tailTip = null;
+  let tailLocal = null;
   if (b.jenis === 'narasi') {
     if (b.bayangan !== false) {
       ctx.fillStyle = '#181816';
-      ctx.fillRect(-bw / 2 + 4, -bh / 2 + 4, bw, bh);
+      ctx.fillRect(-bw / 2 + 4 * skala, -bh / 2 + 4 * skala, bw, bh);
     }
     ctx.fillStyle = b.warnaBg || '#FFF6D6';
     ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
@@ -390,25 +403,28 @@ function gambarBalon(ctx, b, W, H, terpilih = false) {
     if (b.ekor !== 'tanpa') {
       const defDx = b.ekor === 'kiri' ? -bw * 0.22 : (b.ekor === 'kanan' ? bw * 0.22 : 0);
       const defTx = b.ekor === 'kiri' ? -bw * 0.34 : (b.ekor === 'kanan' ? bw * 0.34 : 0);
-      const tx = Number.isFinite(b.ekorX) ? b.ekorX : defTx;
-      const ty = Number.isFinite(b.ekorY) ? b.ekorY : bh * 0.82;
-      tailTip = { x: cx + tx, y: cy + ty };
+      const tx = Number.isFinite(b.ekorX) ? b.ekorX * skala : defTx;
+      const ty = Number.isFinite(b.ekorY) ? b.ekorY * skala : bh * 0.82;
+      tailLocal = { x: tx, y: ty };
+      const cosR = Math.cos(rotRad), sinR = Math.sin(rotRad);
+      tailTip = { x: cx + tx * cosR - ty * sinR, y: cy + tx * sinR + ty * cosR };
       if (b.jenis === 'dialog') {
+        const twBase = 11 * skala;
         ctx.beginPath();
-        ctx.moveTo(defDx - 11, bh * 0.44);
+        ctx.moveTo(defDx - twBase, bh * 0.44);
         ctx.lineTo(tx, ty);
-        ctx.lineTo(defDx + 11, bh * 0.44);
+        ctx.lineTo(defDx + twBase, bh * 0.44);
         ctx.closePath();
         ctx.fill();
         if (lw > 0) {
           ctx.beginPath();
-          ctx.moveTo(defDx - 11, bh * 0.47);
+          ctx.moveTo(defDx - twBase, bh * 0.47);
           ctx.lineTo(tx, ty);
-          ctx.lineTo(defDx + 11, bh * 0.47);
+          ctx.lineTo(defDx + twBase, bh * 0.47);
           ctx.stroke();
         }
       } else {
-        for (const [frac, rr] of [[0.65, 7], [0.95, 4.5]]) {
+        for (const [frac, rr] of [[0.65, 7 * skala], [0.95, 4.5 * skala]]) {
           ctx.beginPath();
           ctx.arc(defDx + (tx - defDx) * frac, bh * 0.46 + (ty - bh * 0.46) * frac, rr, 0, Math.PI * 2);
           ctx.fill();
@@ -428,22 +444,22 @@ function gambarBalon(ctx, b, W, H, terpilih = false) {
   const halfH = bh * 0.64;
   if (terpilih) {
     ctx.strokeStyle = '#3F6F5B';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([6, 4]);
+    ctx.lineWidth = Math.max(1.5, 2 * skala);
+    ctx.setLineDash([6 * skala, 4 * skala]);
     ctx.strokeRect(-halfW, -halfH, halfW * 2, halfH * 2);
-    if (tailTip) {
+    if (tailLocal) {
       ctx.setLineDash([]);
       ctx.fillStyle = '#3F6F5B';
       ctx.beginPath();
-      ctx.arc(tailTip.x - cx, tailTip.y - cy, 8, 0, Math.PI * 2);
+      ctx.arc(tailLocal.x, tailLocal.y, Math.max(6, 8 * skala), 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = Math.max(1.5, 2 * skala);
       ctx.stroke();
     }
   }
   ctx.restore();
-  return { id: b.id, cx, cy, halfW, halfH, tailTip };
+  return { id: b.id, cx, cy, halfW, halfH, tailTip, skala };
 }
 
 export async function renderHalamanZineKeKanvas(canvas, proyek, halamanIdx = 0, opsi = {}) {
@@ -570,7 +586,7 @@ export async function renderHalamanZineKeKanvas(canvas, proyek, halamanIdx = 0, 
   for (const st of hal.stiker || []) gambarStiker(ctx, st, W, H);
   const balonBoxes = [];
   for (const b of hal.balon || []) {
-    balonBoxes.push(gambarBalon(ctx, b, W, H, !opsi.untukEkspor && b.id === opsi.balonAktifId));
+    balonBoxes.push(gambarBalon(ctx, b, W, H, !opsi.untukEkspor && b.id === opsi.balonAktifId, skala));
   }
   if (proyek.presetRiso && proyek.presetRiso !== 'tidak') terapkanRiso(ctx, W, H, proyek.presetRiso);
   if (proyek.grainKertas > 0) terapkanGrainKertas(ctx, W, H, proyek.grainKertas);
@@ -677,6 +693,15 @@ function gambarCropMarks(ctx, W, H, len = 22) {
   ctx.restore();
 }
 
+function dataUrlKeJpegBytes(dataUrl) {
+  const bagian = String(dataUrl || '').split(',')[1];
+  if (!bagian) throw new Error('Kanvas gagal menghasilkan gambar JPEG');
+  const bin = atob(bagian);
+  const bytes = new Uint8Array(bin.length);
+  for (let j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
+  return bytes;
+}
+
 export async function eksporZinePdf(proyek, kualitasJpeg = 0.9, opsi = {}) {
   const temp = document.createElement('canvas');
   const pages = [];
@@ -687,10 +712,7 @@ export async function eksporZinePdf(proyek, kualitasJpeg = 0.9, opsi = {}) {
       if (ctx) gambarCropMarks(ctx, W, H);
     }
     const dataUrl = temp.toDataURL('image/jpeg', Math.min(0.98, Math.max(0.5, kualitasJpeg)));
-    const bin = atob(dataUrl.split(',')[1]);
-    const bytes = new Uint8Array(bin.length);
-    for (let j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
-    pages.push({ jpegBytes: bytes, width: W, height: H });
+    pages.push({ jpegBytes: dataUrlKeJpegBytes(dataUrl), width: W, height: H });
   }
   return bangunPdfDariJpegPages(pages);
 }
@@ -701,10 +723,7 @@ export async function eksporZineCbz(proyek, kualitasJpeg = 0.9) {
   for (let i = 0; i < proyek.halaman.length; i++) {
     await renderHalamanZineKeKanvas(temp, proyek, i, { untukEkspor: true });
     const dataUrl = temp.toDataURL('image/jpeg', Math.min(0.96, Math.max(0.6, kualitasJpeg)));
-    const bin = atob(dataUrl.split(',')[1]);
-    const bytes = new Uint8Array(bin.length);
-    for (let j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
-    files.push({ name: `${String(i + 1).padStart(3, '0')}.jpg`, bytes });
+    files.push({ name: `${String(i + 1).padStart(3, '0')}.jpg`, bytes: dataUrlKeJpegBytes(dataUrl) });
   }
   return bangunZipStored(files);
 }

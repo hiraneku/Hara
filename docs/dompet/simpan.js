@@ -8,16 +8,16 @@
    - Sinkronisasi langganan ke Kalender Hara selalu eksplisit, deterministik (`dompet-sub-{id}`),
      dan tidak pernah menimpa/menghapus acara pengguna lain. */
 
-import { state, save } from '../core/store.js?v=20261215142436';
-import { normalisasiAcara } from '../notes/kalender-acara-murni.js?v=20261215142436';
+import { state, save } from '../core/store.js?v=20261215143431';
+import { normalisasiAcara } from '../notes/kalender-acara-murni.js?v=20261215143431';
 import {
   dataDompetAwal, normalisasiDompetData, normalisasiTransaksi, normalisasiLangganan,
   normalisasiAkun, normalisasiKategoriKustom, normalisasiTargetTabungan, normalisasiUtangPiutang,
   tambahSiklusTanggal, bangunAcaraLangganan, tanggalHariIniISO,
   kunciPeriodeDariTanggal, rentangPeriode, hitungRingkasanBulan, hitungSafeToSpend,
   daftarLanggananMendatang, formatNominal,
-} from './logika.js?v=20261215142436';
-import { hapusStrukTx } from './struk-db.js?v=20261215142436';
+} from './logika.js?v=20261215143431';
+import { hapusStrukTx } from './struk-db.js?v=20261215143431';
 
 const KUNCI_DATA = 'hara.v1.dompet';
 const KUNCI_ENC = 'hara.v1.dompet.enc';
@@ -68,6 +68,8 @@ let cacheFrasaAktif = '';
 let undoStack = [];
 let redoStack = [];
 let timerAutoLock = 0;
+let antrianEnkripsi = Promise.resolve();
+let enkripsiEpoch = 0;
 
 function bacaLS(k) {
   try { return localStorage.getItem(k); } catch { return null; }
@@ -108,10 +110,18 @@ export async function simpanDompet(dataBaru = cacheData) {
   cacheData = bersih;
   const json = JSON.stringify(bersih);
   if (apakahDompetTerenkripsi() && cacheFrasaAktif) {
-    const { enkripsiTeks } = await import('../core/enkripsi.js?v=20261215142436');
-    const paket = await enkripsiTeks(json, cacheFrasaAktif);
-    tulisLS(KUNCI_ENC, JSON.stringify(paket));
-    hapusLS(KUNCI_DATA);
+    const frasa = cacheFrasaAktif;
+    const epochSaatIni = enkripsiEpoch;
+    const tugas = antrianEnkripsi.then(async () => {
+      if (epochSaatIni !== enkripsiEpoch || !cacheFrasaAktif) return;
+      const { enkripsiTeks } = await import('../core/enkripsi.js?v=20261215143431');
+      const paket = await enkripsiTeks(json, frasa);
+      if (epochSaatIni !== enkripsiEpoch || !cacheFrasaAktif) return;
+      tulisLS(KUNCI_ENC, JSON.stringify(paket));
+      hapusLS(KUNCI_DATA);
+    });
+    antrianEnkripsi = tugas.catch(() => {});
+    await tugas;
     return bersih;
   }
   tulisLS(KUNCI_DATA, json);
@@ -135,7 +145,7 @@ export function segarkanTimerAutoLock(onKunci) {
 }
 
 export async function aktifkanKunciDompet(frasa) {
-  const { MIN_FRASA, enkripsiTeks } = await import('../core/enkripsi.js?v=20261215142436');
+  const { MIN_FRASA, enkripsiTeks } = await import('../core/enkripsi.js?v=20261215143431');
   if (typeof frasa !== 'string' || frasa.length < MIN_FRASA) {
     throw new Error(`Frasa sandi minimal ${MIN_FRASA} karakter`);
   }
@@ -151,7 +161,7 @@ export async function aktifkanKunciDompet(frasa) {
 export async function bukaKunciDompet(frasa) {
   const raw = bacaLS(KUNCI_ENC);
   if (!raw) return muatDompet();
-  const { dekripsiTeks } = await import('../core/enkripsi.js?v=20261215142436');
+  const { dekripsiTeks } = await import('../core/enkripsi.js?v=20261215143431');
   const paket = JSON.parse(raw);
   const plain = await dekripsiTeks(paket, frasa);
   cacheData = normalisasiDompetData(JSON.parse(plain));
@@ -160,7 +170,7 @@ export async function bukaKunciDompet(frasa) {
 }
 
 export async function gantiFrasaKunciDompet(frasaLama, frasaBaru) {
-  const { MIN_FRASA, enkripsiTeks } = await import('../core/enkripsi.js?v=20261215142436');
+  const { MIN_FRASA, enkripsiTeks } = await import('../core/enkripsi.js?v=20261215143431');
   if (typeof frasaBaru !== 'string' || frasaBaru.length < MIN_FRASA) {
     throw new Error(`Frasa sandi minimal ${MIN_FRASA} karakter`);
   }
@@ -176,6 +186,7 @@ export async function gantiFrasaKunciDompet(frasaLama, frasaBaru) {
 export function kunciUlangDompet() {
   hentikanAutoLock();
   if (!apakahDompetTerenkripsi()) return false;
+  enkripsiEpoch++;
   cacheData = null;
   cacheFrasaAktif = '';
   undoStack = [];
@@ -196,12 +207,12 @@ export async function nonaktifkanKunciDompet(frasa) {
 /* ── Cadangan JSON Terenkripsi Portabel (#12) ── */
 export async function eksporCadanganTerenkripsi(frasa) {
   const d = siapkanAktif();
-  const { buatCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215142436');
+  const { buatCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215143431');
   return await buatCadanganTerenkripsi(JSON.stringify(d), frasa);
 }
 
 export async function pulihkanCadanganJsonAtauTerenkripsi(teks, frasa = '') {
-  const { adalahCadanganTerenkripsi, bukaCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215142436');
+  const { adalahCadanganTerenkripsi, bukaCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215143431');
   let rawJson = teks;
   if (adalahCadanganTerenkripsi(teks)) {
     if (!frasa) throw new Error('BUTUH_FRASA');
@@ -213,7 +224,7 @@ export async function pulihkanCadanganJsonAtauTerenkripsi(teks, frasa = '') {
 }
 
 export async function cekApakahCadanganTerenkripsi(teks) {
-  const { adalahCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215142436');
+  const { adalahCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215143431');
   return adalahCadanganTerenkripsi(teks);
 }
 

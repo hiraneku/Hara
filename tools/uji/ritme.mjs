@@ -209,13 +209,17 @@ await uji('13. Batch 3: Korelasi Lintas Modul (menghormati kunci AES-256 Dompet)
     '2026-12-15': { tanggal: '2026-12-15', mood: 'cerah', energi: 5, fokusMenit: 40, tags: [], waktu: 1 },
     '2026-12-14': { tanggal: '2026-12-14', mood: 'lelah', energi: 2, fokusMenit: 0, tags: [], waktu: 1 },
   };
-  const dp = { transaksi: [{ jenis: 'keluar', tanggal: '2026-12-15', nominal: 100000 }] };
+  const dp = { mataUang: 'IDR', transaksi: [{ tipe: 'keluar', tanggal: '2026-12-15', nominal: 100000 }] };
   const notes = [{ blocks: [{ type: 'todo', meta: { checked: true, done: Date.parse('2026-12-15T10:00:00Z') } }] }];
   const lock = hitungKorelasiLintasModul(d, { dompetTerkunci: true, dompetData: dp, notes, hariIniISO: '2026-12-15', fnGeser: geserTanggalISO, fnInfoMood: infoMood });
   assert.equal(lock.dompetBedaMood, null);
   const open = hitungKorelasiLintasModul(d, { dompetTerkunci: false, dompetData: dp, notes, hariIniISO: '2026-12-15', fnGeser: geserTanggalISO, fnInfoMood: infoMood });
   assert.equal(open.dompetBedaMood, 3);
   assert.equal(open.tugasTinggiEnergi, 1);
+
+  const dpUsd = { mataUang: 'USD', transaksi: [{ tipe: 'keluar', tanggal: '2026-12-15', nominal: 25 }] };
+  const openUsd = hitungKorelasiLintasModul(d, { dompetTerkunci: false, dompetData: dpUsd, notes, hariIniISO: '2026-12-15', fnGeser: geserTanggalISO, fnInfoMood: infoMood });
+  assert.equal(openUsd.dompetBedaMood, 3);
 });
 
 await uji('14. Batch 3: Widget Bento Ritme (+ quick ukur) & privasi saat terkunci', async () => {
