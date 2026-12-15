@@ -4,8 +4,8 @@
    - Disimpan permanen di IndexedDB terpisah (`hara-ai-models`) agar aman saat pembaruan OTA & 100% offline setelah unduhan pertama.
    - Manajemen RAM Android: maksimal 1 sesi inferensi ONNX aktif; otomatis dilepas (`release`) saat berpindah model. */
 
-import { t as tr } from '../core/i18n.js?v=20261215010110';
-import { toast as toastGlobal } from '../core/toast.js?v=20261215010110';
+import { t as tr } from '../core/i18n.js?v=20261215014313';
+import { toast as toastGlobal } from '../core/toast.js?v=20261215014313';
 
 const DB_NAMA = 'hara-ai-models';
 const DB_VERSI = 1;

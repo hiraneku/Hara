@@ -5,31 +5,31 @@
      Bank Contoh Dialog (Few-Shot), dan Persona Anchor + Pratinjau System Prompt.
    - Ekspor & Impor Character Card V2 JSON (kompatibel Hara V2 & standar komunitas). */
 
-import { esc } from '../core/dom.js?v=20261215010110';
-import { t as tr } from '../core/i18n.js?v=20261215010110';
-import { go } from '../core/router.js?v=20261215010110';
-import { toast } from '../core/toast.js?v=20261215010110';
-import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261215010110';
-import { daftarProyek as daftarProyekFoto } from '../foto/simpan.js?v=20261215010110';
+import { esc } from '../core/dom.js?v=20261215014313';
+import { t as tr } from '../core/i18n.js?v=20261215014313';
+import { go } from '../core/router.js?v=20261215014313';
+import { toast } from '../core/toast.js?v=20261215014313';
+import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261215014313';
+import { daftarProyek as daftarProyekFoto } from '../foto/simpan.js?v=20261215014313';
 import {
   daftarKarakter, karakterAktif, pilihKarakter, buatKarakter,
   simpanKarakter, duplikatKarakter, hapusKarakter, resetKarakterBawaan,
   WARNA_AKSEN_PRESET, IKON_AVATAR, DIMENSI_META,
   susunPersonaAnchor, susunSystemPrompt, estimasiTokenTeks,
   eksporCharacterCardV2, svgIkonAvatar,
-} from './karakter.js?v=20261215010110';
+} from './karakter.js?v=20261215014313';
 import {
   EKSPRESI_META, ambilSpriteEkspresi, hitungJumlahSprite,
-} from './ekspresi.js?v=20261215010110';
+} from './ekspresi.js?v=20261215014313';
 import {
   PREFIX_AVATAR_IDB, simpanAvatarMediaKarakter, ambilUrlAvatarTerCache, muatUrlAvatarMedia,
-} from './media-chat.js?v=20261215010110';
+} from './media-chat.js?v=20261215014313';
 import {
   eksporBundelKarakter, imporBundelKarakter,
-} from './bundel-karakter.js?v=20261215010110';
+} from './bundel-karakter.js?v=20261215014313';
 import {
   inspeksiPromptPenuh, jalankanConsistencyBench,
-} from './inspektor.js?v=20261215010110';
+} from './inspektor.js?v=20261215014313';
 
 let tabAktif = 'identitas'; /* identitas | kepribadian | gaya | dialog | anchor */
 let modalSumberTerbuka = ''; /* '' | 'piksel' | 'foto' */
@@ -47,8 +47,17 @@ export function hidrasiAvatarMediaDom(root = document) {
   imgs.forEach(img => {
     const ref = img.dataset.asAvatarRef || '';
     if (!ref.startsWith(PREFIX_AVATAR_IDB)) return;
+    const cached = ambilUrlAvatarTerCache(ref);
+    if (cached) {
+      if (img.getAttribute('src') !== cached) img.src = cached;
+      img.style.opacity = '';
+      return;
+    }
     muatUrlAvatarMedia(ref).then(url => {
-      if (url && img.dataset.asAvatarRef === ref) img.src = url;
+      if (url && img.dataset.asAvatarRef === ref) {
+        img.src = url;
+        img.style.opacity = '';
+      }
     }).catch(() => {});
   });
 }
@@ -64,7 +73,8 @@ export function htmlAvatarKarakter(karakter, kelas = 'as-av', ekspresi = null) {
     const crisp = (av.jenis === 'piksel' && !spriteUrl) ? ' as-av-crisp' : '';
     if (urlPakai.startsWith(PREFIX_AVATAR_IDB)) {
       const cached = ambilUrlAvatarTerCache(urlPakai);
-      return `<div class="${kelas} as-av-imgwrap" style="--as-ak:${esc(aksen)}" aria-hidden="true"><img src="${esc(cached)}" data-as-avatar-ref="${esc(urlPakai)}" alt="" class="as-av-img${crisp}"></div>`;
+      const srcAttr = cached ? ` src="${esc(cached)}"` : ' style="opacity:0"';
+      return `<div class="${kelas} as-av-imgwrap" style="--as-ak:${esc(aksen)}" aria-hidden="true"><img${srcAttr} data-as-avatar-ref="${esc(urlPakai)}" alt="" class="as-av-img${crisp}"></div>`;
     }
     return `<div class="${kelas} as-av-imgwrap" style="--as-ak:${esc(aksen)}" aria-hidden="true"><img src="${esc(urlPakai)}" alt="" class="as-av-img${crisp}"></div>`;
   }
@@ -117,7 +127,7 @@ function htmlTabIdentitas(k) {
           <button type="button" class="cs-btn-sec" data-cs="unggah-foto">${esc(tr('Unggah Foto'))}</button>
           <button type="button" class="cs-btn-sec" data-cs="ambil-piksel">${esc(tr('Dari Studio Piksel'))}</button>
           <button type="button" class="cs-btn-sec" data-cs="ambil-foto">${esc(tr('Dari Studio Foto'))}</button>
-          <input type="file" id="cs-file-avatar" accept="image/*" hidden>
+          <input type="file" id="cs-file-avatar" class="as-sr-file" accept="image/*,.gif">
         </div>
       </div>
       <div class="cs-ikon-grid">
@@ -131,9 +141,16 @@ function htmlTabIdentitas(k) {
       <div class="cs-sprite-grid">
         ${Object.values(EKSPRESI_META).map(em => {
           const url = k.avatar?.ekspresiSprites?.[em.id] || '';
+          const isIdb = url.startsWith(PREFIX_AVATAR_IDB);
+          const cached = isIdb ? ambilUrlAvatarTerCache(url) : url;
+          const imgHtml = url
+            ? (isIdb
+              ? `<img${cached ? ` src="${esc(cached)}"` : ' style="opacity:0"'} data-as-avatar-ref="${esc(url)}" alt="${esc(tr(em.label))}" class="as-av-img">`
+              : `<img src="${esc(url)}" alt="${esc(tr(em.label))}" class="as-av-img">`)
+            : `<span class="cs-sprite-ico">${esc(em.ikon)}</span>`;
           return `<div class="cs-sprite-card">
             <div class="cs-sprite-thumb" style="--as-ak:${esc(k.aksen)}">
-              ${url ? `<img src="${esc(url)}" alt="${esc(tr(em.label))}" class="as-av-img">` : `<span class="cs-sprite-ico">${esc(em.ikon)}</span>`}
+              ${imgHtml}
             </div>
             <div class="cs-sprite-info">
               <strong>${esc(tr(em.label))}</strong>
@@ -147,7 +164,7 @@ function htmlTabIdentitas(k) {
           </div>`;
         }).join('')}
       </div>
-      <input type="file" id="cs-file-sprite" accept="image/*" hidden>
+      <input type="file" id="cs-file-sprite" class="as-sr-file" accept="image/*,.gif">
     </div>
 
     <div class="as-field">
@@ -565,12 +582,12 @@ export function segarStudio() {
   pasangEventStudio();
 }
 
-function kompresGambarAvatar(file, karakterId = '') {
+function kompresGambarAvatar(file, karakterId = '', kunciKustom = '') {
   const tipe = String(file?.type || '').toLowerCase();
   const nama = String(file?.name || '').toLowerCase();
   /* GIF animasi disimpan sebagai Blob asli di IndexedDB agar animasinya tidak mati di canvas */
   if (tipe === 'image/gif' || nama.endsWith('.gif')) {
-    return simpanAvatarMediaKarakter(karakterId || karakterAktif().id, file).then(res => {
+    return simpanAvatarMediaKarakter(karakterId || karakterAktif().id, file, kunciKustom).then(res => {
       if (!res.ok) throw new Error(res.galat || 'gagal simpan gif');
       return res.ref;
     });
@@ -699,7 +716,8 @@ export function pasangEventStudio() {
 
     if (t.id === 'cs-file-sprite' && t.files?.[0] && targetSpriteEkspresi) {
       const exprId = targetSpriteEkspresi;
-      kompresGambarAvatar(t.files[0]).then(dataUrl => {
+      const kunciUnik = `av_${k.id}_sp_${exprId}`;
+      kompresGambarAvatar(t.files[0], k.id, kunciUnik).then(dataUrl => {
         simpanKarakter(k.id, { avatar: { ekspresiSprites: { [exprId]: dataUrl } } });
         targetSpriteEkspresi = '';
         toast(tr('Sprite ekspresi diperbarui'));
@@ -738,7 +756,9 @@ export function pasangEventStudio() {
     }
 
     if (t.id === 'cs-file-avatar' && t.files?.[0]) {
-      kompresGambarAvatar(t.files[0], k.id).then(dataUrl => {
+      const berkas = t.files[0];
+      t.value = '';
+      kompresGambarAvatar(berkas, k.id).then(dataUrl => {
         simpanKarakter(k.id, { avatar: { jenis: 'gambar', dataUrl } });
         toast(tr('Avatar diperbarui'));
         segarStudio();

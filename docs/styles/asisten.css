@@ -3164,7 +3164,7 @@
   backdrop-filter:blur(12px);
   border-color:color-mix(in srgb, var(--border) 70%, rgba(255,255,255,.22));
 }
-.as-page.as-has-bg.as-bg-kaca .as-row-u .as-bubble{
+.as-page.as-has-bg.as-bg-kaca .as-row-user .as-bubble{
   background:color-mix(in srgb, var(--as-ak, var(--accent)) 84%, transparent);
   backdrop-filter:blur(12px);
 }
@@ -3650,6 +3650,231 @@
   .as-row, .as-slash-pop{ animation:none !important; }
   .as-v2-card, .as-rutin-chip, .as-brain-pill, .as-trace-undo{ transition:none !important; }
 }
+
+/* ── PERBAIKAN LAYOUT MOBILE, BACKGROUND, & AKSI PESAN (v2.1) ── */
+
+/* Input file tersembunyi ramah Android WebView (tanpa display:none) */
+.as-sr-file{
+  position:fixed;
+  left:-9999px;
+  top:0;
+  width:1px;
+  height:1px;
+  opacity:0;
+  pointer-events:none;
+}
+
+/* Topbar selalu 1 baris ramping & nama/model ter-ellipsis rapi di HP */
+.as-id-btn{
+  flex:1;
+  min-width:0;
+  max-width:100%;
+}
+.as-id-txt{
+  flex:1;
+  min-width:0;
+  overflow:hidden;
+}
+.as-status{
+  min-width:0;
+  overflow:hidden;
+}
+.as-status > span:not(.as-dot-live){
+  min-width:0;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+/* Composer 2-Baris Modern (Textarea penuh lebar di atas, toolbar lega di bawah) */
+.as-composer{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:4px;
+  padding:8px 10px 7px 12px;
+  border-radius:20px;
+}
+.as-composer .as-input{
+  width:100%;
+  flex:0 0 auto;
+  min-height:36px;
+  max-height:132px;
+  padding:4px 2px;
+  font-size:14.5px;
+  line-height:1.45;
+  box-sizing:border-box;
+}
+.as-comp-bar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  padding-top:2px;
+}
+.as-comp-left,
+.as-comp-right{
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+.as-comp-btn{
+  width:34px;
+  height:34px;
+  border-radius:10px;
+}
+.as-composer .as-send{
+  width:36px;
+  height:36px;
+  margin-left:2px;
+}
+
+/* Menu Aksi Pesan AI Rapi (3 ikon utama + popover ⋯ kaca) */
+.as-bubble-meta-ai{
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:nowrap;
+  gap:8px;
+}
+.as-msg-tools{
+  width:auto;
+  flex-wrap:nowrap;
+  gap:2px;
+  flex-shrink:0;
+}
+.as-msg-more{
+  position:relative;
+  display:inline-flex;
+}
+.as-msg-more > summary{
+  list-style:none;
+}
+.as-msg-more > summary::-webkit-details-marker{
+  display:none;
+}
+.as-msg-more[open] > .as-more-btn{
+  background:var(--sunken);
+  color:var(--text);
+}
+.as-msg-more-pop{
+  position:absolute;
+  right:0;
+  bottom:calc(100% + 6px);
+  z-index:35;
+  min-width:178px;
+  padding:5px;
+  border-radius:14px;
+  border:1px solid color-mix(in srgb, var(--border) 72%, var(--as-ak, var(--accent)) 28%);
+  background:color-mix(in srgb, var(--surface) 96%, transparent);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  box-shadow:0 12px 32px rgba(0,0,0,.24);
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  animation:asPopIn .14s var(--ease) both;
+}
+.as-more-item{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  width:100%;
+  padding:8px 10px;
+  border:none;
+  border-radius:9px;
+  background:transparent;
+  color:var(--text);
+  font-size:12.5px;
+  font-weight:550;
+  text-align:left;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:background .12s var(--ease), color .12s var(--ease);
+}
+.as-more-item:hover{
+  background:var(--sunken);
+}
+.as-more-item.aktif{
+  color:var(--as-ak, var(--accent));
+  background:color-mix(in srgb, var(--as-ak, var(--accent)) 12%, transparent);
+}
+.as-more-item.as-more-del{
+  color:#d9534f;
+}
+.as-more-item.as-more-del:hover{
+  background:rgba(217, 83, 79, .12);
+}
+
+/* Background Chat AI selalu terlihat jelas (tidak ketutup .as-ambient / .as-composer-wrap) */
+.as-page.as-has-bg > .as-ambient{
+  display:none;
+}
+.as-page.as-has-bg > .as-composer-wrap{
+  background:linear-gradient(to top, color-mix(in srgb, var(--surface) 76%, transparent), transparent);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+.as-bg-preview{
+  position:relative;
+  height:76px;
+  border-radius:14px;
+  overflow:hidden;
+  border:1px solid var(--border);
+  margin:4px 0 8px;
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  padding:0 12px;
+}
+.as-bg-prev-img,
+.as-bg-prev-grad{
+  position:absolute;
+  inset:-10px;
+  width:calc(100% + 20px);
+  height:calc(100% + 20px);
+  object-fit:cover;
+  filter:blur(var(--as-bg-blur, 0px));
+}
+.as-bg-prev-scrim{
+  position:absolute;
+  inset:0;
+  background:rgba(12, 14, 18, var(--as-bg-scrim, 0.25));
+}
+.as-bg-prev-bub{
+  position:relative;
+  z-index:1;
+  padding:6px 11px;
+  border-radius:11px;
+  font-size:12px;
+  font-weight:600;
+  color:var(--text);
+  background:color-mix(in srgb, var(--surface) 78%, transparent);
+  border:1px solid color-mix(in srgb, var(--border) 68%, rgba(255,255,255,.24));
+  backdrop-filter:blur(10px);
+}
+
+/* Welcome Grid Kompak 2-Kolom (tidak lagi 6 kartu besar vertikal) */
+.as-welcome-grid{
+  display:grid !important;
+  grid-template-columns:repeat(2, minmax(0, 1fr)) !important;
+  gap:7px;
+  width:100%;
+}
+.as-welcome-grid .as-card-saran{
+  padding:9px 11px;
+  border-radius:13px;
+  min-height:0;
+}
+.as-welcome-grid .as-card-saran-top{
+  gap:6px;
+}
+.as-welcome-grid .as-card-saran-lbl{
+  font-size:12.5px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
 
 
 

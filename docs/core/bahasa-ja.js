@@ -6046,4 +6046,5 @@ export const JA = {
   "Analisa Vision": "ビジョン解析",
   "Kirim pesan ke {nama} atau ketik / …": "{nama} にメッセージ送信 または / を入力…",
   "Analisa gambar ini secara rinci dan bantu aku menindaklanjutinya.": "この画像を詳しく分析し、次のアクションを提案してください。",
+  "Aksi lainnya": "その他のアクション",
 };

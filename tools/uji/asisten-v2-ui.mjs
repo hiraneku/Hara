@@ -24,6 +24,10 @@ const V = fs.readFileSync('docs/app.js', 'utf8').match(/\?v=(\d+)/)?.[1] || '';
 assert.ok(V, 'Versi V di docs/app.js harus terbaca');
 
 const EFEK_MOD = await import(`../../docs/musik/efek.js?v=${V}`);
+const { karakterAktif, simpanKarakter } = await import(`../../docs/asisten/karakter.js?v=${V}`);
+const { ambilSpriteEkspresi } = await import(`../../docs/asisten/ekspresi.js?v=${V}`);
+const { htmlAvatarKarakter } = await import(`../../docs/asisten/karakter-layar.js?v=${V}`);
+const { simpanSetelanBgChat } = await import(`../../docs/asisten/media-chat.js?v=${V}`);
 const {
   renderAsisten, pasangAsistenSetelahRender, tanganiKlikAsisten,
   kirimPesanPengguna, SLASH_COMMANDS,
@@ -65,11 +69,44 @@ const undoBtn = wrap.querySelector('.as-trace-undo');
 tanganiKlikAsisten({ target: undoBtn });
 assert.equal(EFEK_MOD.ambilEfek().reverb.aktif, false, 'Klik Undo pada kartu timeline wajib mematikan efek reverb');
 
-/* 5. Audit CSS Flagship & prefers-reduced-motion */
+/* 5. Uji Composer 2-baris & Aksi Pesan AI Rapi (3 ikon + popover ⋯) */
+assert.ok(wrap.querySelector('.as-composer > #as-input'), 'Textarea wajib menjadi baris atas penuh di .as-composer');
+assert.ok(wrap.querySelector('.as-composer > .as-comp-bar .as-comp-left'), 'Toolbar bawah composer kiri wajib ada');
+assert.ok(wrap.querySelector('.as-composer > .as-comp-bar .as-comp-right'), 'Toolbar bawah composer kanan wajib ada');
+assert.equal(wrap.querySelectorAll('.as-row-ai .as-msg-tools > .as-tool-btn').length, 3, 'Hanya 3 tombol utama langsung di bawah balasan AI');
+assert.ok(wrap.querySelector('.as-row-ai .as-msg-tools > details.as-msg-more'), 'Aksi lanjutan balasan AI wajib dibungkus popover ⋯');
+
+/* 6. Uji Avatar GIF (idb-avatar:...) TIDAK reset ke ikon default */
+const kar = karakterAktif();
+const tersimpan = simpanKarakter(kar.id, {
+  avatar: {
+    jenis: 'gambar',
+    dataUrl: 'idb-avatar:av_hara_gif',
+    ekspresiSprites: { menyapa: 'idb-avatar:av_hara_sp_menyapa' },
+  },
+});
+assert.equal(tersimpan.avatar.jenis, 'gambar', 'Avatar GIF idb-avatar wajib tetap jenis=gambar (tidak reset ke ikon)');
+assert.equal(tersimpan.avatar.dataUrl, 'idb-avatar:av_hara_gif', 'Ref idb-avatar wajib tersimpan utuh');
+assert.equal(ambilSpriteEkspresi(tersimpan, 'menyapa'), 'idb-avatar:av_hara_sp_menyapa', 'Sprite ekspresi GIF wajib dikenali');
+assert.ok(htmlAvatarKarakter(tersimpan).includes('data-as-avatar-ref="idb-avatar:av_hara_gif"'), 'htmlAvatarKarakter wajib merender data-as-avatar-ref');
+
+/* 7. Uji Background Chat AI: Preset & Media tanpa bug src="" kosong */
+simpanSetelanBgChat({ mode: 'preset', presetId: 'midnight' });
+wrap.innerHTML = renderAsisten();
+assert.ok(wrap.querySelector('#as-page.as-has-bg .as-bg-grad'), 'Preset latar wajib merender .as-has-bg & .as-bg-grad');
+
+simpanSetelanBgChat({ mode: 'media', adaMedia: true });
+wrap.innerHTML = renderAsisten();
+const bgImg = wrap.querySelector('#as-bg-img');
+assert.ok(bgImg, 'Mode media wajib merender #as-bg-img');
+assert.equal(bgImg.getAttribute('src'), null, '#as-bg-img tidak boleh punya atribut src="" kosong yang memblokir hidrasi');
+assert.equal(bgImg.dataset.bgLoaded, '0', '#as-bg-img wajib menandai data-bg-loaded="0" sebelum hidrasi');
+
+/* 8. Audit CSS Flagship & prefers-reduced-motion */
 const css = fs.readFileSync('docs/styles/asisten.css', 'utf8');
-for (const sel of ['.as-brain-pill', '.as-welcome-hero', '.as-pulse-strip', '.as-rutin-chip', '.as-bento-v2', '.as-slash-pop', '.as-trace-undo', 'prefers-reduced-motion']) {
+for (const sel of ['.as-brain-pill', '.as-welcome-hero', '.as-pulse-strip', '.as-rutin-chip', '.as-bento-v2', '.as-slash-pop', '.as-trace-undo', '.as-comp-bar', '.as-msg-more-pop', '.as-bg-preview', '.as-sr-file', 'prefers-reduced-motion']) {
   assert.ok(css.includes(sel), `docs/styles/asisten.css harus memuat ${sel}`);
 }
 
-console.log('✓ Semua uji AI Hara v2 — Tampilan Flagship & Slash Command Palette LULUS');
+console.log('✓ Semua uji AI Hara v2 — Tampilan Flagship, Composer 2-Baris, GIF Avatar, Background, & Popover Aksi LULUS');
 process.exit(0);

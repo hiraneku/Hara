@@ -287,13 +287,18 @@ function normalisasiDialog(arr) {
 
 const KUNCI_EKSPRESI = ['menyapa', 'berpikir', 'senang', 'fokus', 'larut', 'musik'];
 
+function adalahUrlAvatarSah(v) {
+  if (typeof v !== 'string') return false;
+  return v.startsWith('data:image/') || /^idb-avatar:[a-zA-Z0-9_-]{2,80}$/.test(v);
+}
+
 function normalisasiEkspresiSprites(raw) {
   const src = raw && typeof raw === 'object' ? raw : {};
   const out = {};
   for (const k of KUNCI_EKSPRESI) {
     const v = src[k];
-    if (typeof v === 'string' && v.startsWith('data:image/')) {
-      out[k] = v.slice(0, 140000);
+    if (adalahUrlAvatarSah(v)) {
+      out[k] = v.startsWith('data:image/') ? v.slice(0, 140000) : v;
     } else {
       out[k] = '';
     }
@@ -336,8 +341,8 @@ function normalisasiAvatar(av) {
   const r = av && typeof av === 'object' ? av : {};
   const jenis = ['ikon', 'gambar', 'piksel'].includes(r.jenis) ? r.jenis : 'ikon';
   const ikonSah = IKON_AVATAR.some(x => x.id === r.ikon) ? r.ikon : 'hara';
-  const dataUrl = typeof r.dataUrl === 'string' && r.dataUrl.startsWith('data:image/')
-    ? r.dataUrl.slice(0, 220000)
+  const dataUrl = adalahUrlAvatarSah(r.dataUrl)
+    ? (r.dataUrl.startsWith('data:image/') ? r.dataUrl.slice(0, 220000) : r.dataUrl)
     : '';
   return {
     jenis: (jenis !== 'ikon' && !dataUrl) ? 'ikon' : jenis,

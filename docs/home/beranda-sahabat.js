@@ -7,24 +7,25 @@
    - Chip aksi cepat kontekstual 1-ketuk + kotak Tanya Kilat yang langsung mengirim
      pesan ke layar Asisten Hara. */
 
-import { esc } from '../core/dom.js?v=20261215010110';
-import { t as tr } from '../core/i18n.js?v=20261215010110';
-import { go, cur } from '../core/router.js?v=20261215010110';
-import { toast } from '../core/toast.js?v=20261215010110';
+import { esc } from '../core/dom.js?v=20261215014313';
+import { t as tr } from '../core/i18n.js?v=20261215014313';
+import { go, cur } from '../core/router.js?v=20261215014313';
+import { toast } from '../core/toast.js?v=20261215014313';
 import {
   karakterAktif, daftarKarakter, pilihKarakter, svgIkonAvatar,
-} from '../asisten/karakter.js?v=20261215010110';
+} from '../asisten/karakter.js?v=20261215014313';
 import {
   ambilPrefAsisten, pilihSesiUntukKarakter,
-} from '../asisten/simpan.js?v=20261215010110';
-import { kumpulkanLivingContext } from '../asisten/rag-lokal.js?v=20261215010110';
-import { buatSapaanKonteks } from '../asisten/otak-instan.js?v=20261215010110';
+} from '../asisten/simpan.js?v=20261215014313';
+import { kumpulkanLivingContext } from '../asisten/rag-lokal.js?v=20261215014313';
+import { buatSapaanKonteks } from '../asisten/otak-instan.js?v=20261215014313';
 import {
   tentukanEkspresiKarakter, ambilSpriteEkspresi, EKSPRESI_META,
-} from '../asisten/ekspresi.js?v=20261215010110';
-import { statusMesinLlm, bersihkanKvCacheLokal } from '../asisten/mesin-llm.js?v=20261215010110';
-import { bukaAsistenDenganPesan } from '../asisten/layar.js?v=20261215010110';
-import { namaSekarang } from './nama.js?v=20261215010110';
+} from '../asisten/ekspresi.js?v=20261215014313';
+import { statusMesinLlm, bersihkanKvCacheLokal } from '../asisten/mesin-llm.js?v=20261215014313';
+import { bukaAsistenDenganPesan } from '../asisten/layar.js?v=20261215014313';
+import { PREFIX_AVATAR_IDB, ambilUrlAvatarTerCache, muatUrlAvatarMedia } from '../asisten/media-chat.js?v=20261215014313';
+import { namaSekarang } from './nama.js?v=20261215014313';
 
 const ICO = Object.freeze({
   kirim: '<path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>',
@@ -111,9 +112,24 @@ function htmlAvatarSahabat(karakter, ekspresi) {
   const av = karakter?.avatar || { jenis: 'ikon', ikon: 'hara', dataUrl: '' };
   const url = sprite || ((av.jenis === 'gambar' || av.jenis === 'piksel') ? av.dataUrl : '');
   const crisp = (av.jenis === 'piksel' && !sprite) ? ' bh-crisp' : '';
-  const inner = url
-    ? `<img src="${esc(url)}" alt="${esc(karakter.nama)}" class="bh-comp-av-img${crisp}" decoding="async">`
-    : svgIkonAvatar(av.ikon);
+  let inner = svgIkonAvatar(av.ikon);
+  if (url) {
+    if (url.startsWith(PREFIX_AVATAR_IDB)) {
+      const cached = ambilUrlAvatarTerCache(url);
+      inner = `<img${cached ? ` src="${esc(cached)}"` : ' style="opacity:0"'} data-as-avatar-ref="${esc(url)}" alt="${esc(karakter.nama)}" class="bh-comp-av-img${crisp}" decoding="async">`;
+      if (!cached) {
+        muatUrlAvatarMedia(url).then(u => {
+          if (!u) return;
+          document.querySelectorAll(`#bh-sahabat-card img[data-as-avatar-ref="${url}"]`).forEach(im => {
+            im.src = u;
+            im.style.opacity = '';
+          });
+        }).catch(() => {});
+      }
+    } else {
+      inner = `<img src="${esc(url)}" alt="${esc(karakter.nama)}" class="bh-comp-av-img${crisp}" decoding="async">`;
+    }
+  }
   return `<div class="bh-comp-av-wrap bh-comp-expr-${esc(ekspresi.id)}">
     <div class="bh-comp-av">${inner}</div>
     <span class="bh-comp-expr-dot" title="${esc(tr(ekspresi.label))}" aria-label="${esc(tr(ekspresi.label))}">${esc(ekspresi.ikon)}</span>

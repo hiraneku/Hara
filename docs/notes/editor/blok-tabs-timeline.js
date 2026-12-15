@@ -1,8 +1,8 @@
 /* C3.18 · Blok Tab Bersarang (/tabs) & Timeline Kronologis (/timeline):
    Modul murni bebas siklus impor (hanya core/dom.js & core/i18n.js). */
 
-import { esc } from '../../core/dom.js?v=20261215010110';
-import { t as tr } from '../../core/i18n.js?v=20261215010110';
+import { esc } from '../../core/dom.js?v=20261215014313';
+import { t as tr } from '../../core/i18n.js?v=20261215014313';
 
 /* ───────── 1. Blok Tab Bersarang (/tabs) ───────── */
 

@@ -6,57 +6,57 @@
    - Progressive disclosure: Character Studio Pro (Fase 2) & Lab Latihan/Memori (Fase 3)
      tersedia secara opsional tanpa memenuhi layar chat utama. */
 
-import { esc } from '../core/dom.js?v=20261215010110';
-import { t as tr } from '../core/i18n.js?v=20261215010110';
-import { go } from '../core/router.js?v=20261215010110';
-import { toast } from '../core/toast.js?v=20261215010110';
-import { openNote } from '../notes/model.js?v=20261215010110';
-import * as A from '../musik/aksi.js?v=20261215010110';
+import { esc } from '../core/dom.js?v=20261215014313';
+import { t as tr } from '../core/i18n.js?v=20261215014313';
+import { go } from '../core/router.js?v=20261215014313';
+import { toast } from '../core/toast.js?v=20261215014313';
+import { openNote } from '../notes/model.js?v=20261215014313';
+import * as A from '../musik/aksi.js?v=20261215014313';
 import {
   sesiAktif, daftarSesi, buatSesiBaru, pilihSesi, pilihSesiUntukKarakter, hapusSesi,
   tambahPesan, perbaruiPesan, cariRiwayatSesi,
   tambahVarianPesan, pilihVarianPesan, lanjutkanIsiPesan,
   editPesanDanPotongSetelah, hapusPesan, ubahPengaturanSesi,
   ambilPrefAsisten, ubahPrefAsisten,
-} from './simpan.js?v=20261215010110';
+} from './simpan.js?v=20261215014313';
 import {
   karakterAktif, karakterById, daftarKarakter, pilihKarakter, simpanKarakter,
-} from './karakter.js?v=20261215010110';
-import { htmlAvatarKarakter, hidrasiAvatarMediaDom } from './karakter-layar.js?v=20261215010110';
+} from './karakter.js?v=20261215014313';
+import { htmlAvatarKarakter, hidrasiAvatarMediaDom } from './karakter-layar.js?v=20261215014313';
 import {
   PRESET_BG_CHAT, ambilSetelanBgChat, simpanSetelanBgChat,
-  simpanMediaBgChat, muatUrlBgChat, hapusMediaBgChat,
+  simpanMediaBgChat, ambilUrlBgTerCache, muatUrlBgChat, hapusMediaBgChat,
   simpanAvatarMediaKarakter, hapusAvatarMediaKarakter,
-} from './media-chat.js?v=20261215010110';
-import { kumpulkanLivingContext, teksCatatan } from './rag-lokal.js?v=20261215010110';
+} from './media-chat.js?v=20261215014313';
+import { kumpulkanLivingContext, teksCatatan } from './rag-lokal.js?v=20261215014313';
 import {
   buatSapaanKonteks, saranCepatKontekstual,
-} from './otak-instan.js?v=20261215010110';
-import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261215010110';
-import { statusMesinLlm, ambilSetelanLlm, bersihkanKvCacheLokal } from './mesin-llm.js?v=20261215010110';
-import { jalankanTool, adaUndoAgen, batalkanAksiAgenTerakhir } from './tools.js?v=20261215010110';
-import { daftarRutinitas } from './rutinitas.js?v=20261215010110';
-import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261215010110';
+} from './otak-instan.js?v=20261215014313';
+import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261215014313';
+import { statusMesinLlm, ambilSetelanLlm, bersihkanKvCacheLokal } from './mesin-llm.js?v=20261215014313';
+import { jalankanTool, adaUndoAgen, batalkanAksiAgenTerakhir } from './tools.js?v=20261215014313';
+import { daftarRutinitas } from './rutinitas.js?v=20261215014313';
+import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261215014313';
 import {
   simpanRingkasanSesi, daftarProfilUser, KATEGORI_MEMORI,
   ekstrakKandidatMemoriDariSesi, terapkanKandidatMemori,
-} from './memori.js?v=20261215010110';
-import { ambilSetelanWeb, simpanSetelanWeb } from './cari-web.js?v=20261215010110';
-import { tentukanEkspresiKarakter, htmlBadgeEkspresi } from './ekspresi.js?v=20261215010110';
+} from './memori.js?v=20261215014313';
+import { ambilSetelanWeb, simpanSetelanWeb } from './cari-web.js?v=20261215014313';
+import { tentukanEkspresiKarakter, htmlBadgeEkspresi } from './ekspresi.js?v=20261215014313';
 import {
   ambilSetelanSuara, simpanSetelanSuara, bacakanTeks, hentikanBicara,
   idPesanDibaca, mulaiDikteSuara, hentikanDikteSuara, sedangDikteSuara,
-} from './suara.js?v=20261215010110';
-import { bukaModeSuaraCompanion } from './suara-mode.js?v=20261215010110';
-import { ekstrakTeksGambarOffline, susunPromptDariOcr } from './gambar-ocr.js?v=20261215010110';
+} from './suara.js?v=20261215014313';
+import { bukaModeSuaraCompanion } from './suara-mode.js?v=20261215014313';
+import { ekstrakTeksGambarOffline, susunPromptDariOcr } from './gambar-ocr.js?v=20261215014313';
 import {
   ambilStateMultiKarakter, simpanStateMultiKarakter, eksekusiBalasanMultiKarakter,
   MIN_PESERTA_MULTI, MAKS_PESERTA_MULTI,
-} from './multi-karakter.js?v=20261215010110';
-import { renderMarkdownAsisten } from './markdown.js?v=20261215010110';
+} from './multi-karakter.js?v=20261215014313';
+import { renderMarkdownAsisten } from './markdown.js?v=20261215014313';
 import {
   simpanBalasanKeCatatan, saranJudulDariBalasan, daftarCatatanTujuan,
-} from './simpan-catatan.js?v=20261215010110';
+} from './simpan-catatan.js?v=20261215014313';
 
 /* Kumpulan ikon SVG vektor tajam (1.8px stroke) untuk tampilan chat flagship */
 const ICO = Object.freeze({
@@ -91,6 +91,7 @@ const ICO = Object.freeze({
   fokus:   '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/></svg>',
   desain:  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c3.31 0 6-2.69 6-6 0-4.96-4.49-9-10-9z"/></svg>',
   undo:    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>',
+  lainnya: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/></svg>',
 });
 
 /* Slash Command Palette (`/`) — akses instan ke seluruh kemampuan AI Hara v2 */
@@ -343,14 +344,19 @@ function htmlPesan(msg, karakter, { isTerakhirAi = false, ekspresi = null } = {}
             <time class="as-jam">${esc(formatJamPesan(msg.waktu))}</time>
           </div>
           <div class="as-msg-tools">
-            <button type="button" class="as-tool-btn" data-as="regen-pesan" data-msg="${esc(msg.id)}" title="${esc(tr('Buat ulang jawaban'))}" aria-label="${esc(tr('Buat ulang jawaban'))}">${ICO.ulang}</button>
-            ${isTerakhirAi ? `<button type="button" class="as-tool-btn" data-as="lanjut-pesan" data-msg="${esc(msg.id)}" title="${esc(tr('Lanjutkan jawaban'))}" aria-label="${esc(tr('Lanjutkan jawaban'))}">${ICO.lanjut}</button>` : ''}
-            <button type="button" class="as-tool-btn ${sedangDibaca ? 'aktif' : ''}" data-as="baca-tts" data-msg="${esc(msg.id)}" title="${esc(sedangDibaca ? tr('Hentikan suara') : tr('Bacakan balasan'))}" aria-label="${esc(sedangDibaca ? tr('Hentikan suara') : tr('Bacakan balasan'))}">${ICO.suara}</button>
-            <button type="button" class="as-tool-btn ${sudahSuka ? 'aktif' : ''}" data-as="nilai-bagus" data-msg="${esc(msg.id)}" title="${esc(tr('Tandai jawaban bagus'))}" aria-label="${esc(tr('Tandai jawaban bagus'))}">${ICO.suka}</button>
-            <button type="button" class="as-tool-btn ${sudahAjari ? 'aktif' : ''}" data-as="buka-ajari" data-msg="${esc(msg.id)}" title="${esc(tr('Perbaiki & Ajari'))}" aria-label="${esc(tr('Perbaiki & Ajari'))}">${ICO.ajari}<span>${esc(sudahAjari ? tr('Terlatih') : tr('Ajari'))}</span></button>
-            <button type="button" class="as-tool-btn" data-as="buka-simpan-catatan" data-msg="${esc(msg.id)}" title="${esc(tr('Simpan ke Catatan'))}" aria-label="${esc(tr('Simpan ke Catatan'))}">${ICO.catatan}</button>
             <button type="button" class="as-tool-btn" data-as="salin" data-msg="${esc(msg.id)}" title="${esc(tr('Salin balasan'))}" aria-label="${esc(tr('Salin balasan'))}">${ICO.salin}</button>
-            <button type="button" class="as-tool-btn" data-as="hapus-pesan" data-msg="${esc(msg.id)}" title="${esc(tr('Hapus pesan'))}" aria-label="${esc(tr('Hapus pesan'))}">${ICO.hapus}</button>
+            <button type="button" class="as-tool-btn" data-as="regen-pesan" data-msg="${esc(msg.id)}" title="${esc(tr('Buat ulang jawaban'))}" aria-label="${esc(tr('Buat ulang jawaban'))}">${ICO.ulang}</button>
+            <button type="button" class="as-tool-btn ${sedangDibaca ? 'aktif' : ''}" data-as="baca-tts" data-msg="${esc(msg.id)}" title="${esc(sedangDibaca ? tr('Hentikan suara') : tr('Bacakan balasan'))}" aria-label="${esc(sedangDibaca ? tr('Hentikan suara') : tr('Bacakan balasan'))}">${ICO.suara}</button>
+            <details class="as-msg-more">
+              <summary class="as-tool-btn as-more-btn" title="${esc(tr('Aksi lainnya'))}" aria-label="${esc(tr('Aksi lainnya'))}">${ICO.lainnya}</summary>
+              <div class="as-msg-more-pop" role="menu">
+                ${isTerakhirAi ? `<button type="button" class="as-more-item" role="menuitem" data-as="lanjut-pesan" data-msg="${esc(msg.id)}">${ICO.lanjut}<span>${esc(tr('Lanjutkan jawaban'))}</span></button>` : ''}
+                <button type="button" class="as-more-item ${sudahSuka ? 'aktif' : ''}" role="menuitem" data-as="nilai-bagus" data-msg="${esc(msg.id)}">${ICO.suka}<span>${esc(tr('Tandai jawaban bagus'))}</span></button>
+                <button type="button" class="as-more-item ${sudahAjari ? 'aktif' : ''}" role="menuitem" data-as="buka-ajari" data-msg="${esc(msg.id)}">${ICO.ajari}<span>${esc(sudahAjari ? tr('Terlatih') : tr('Perbaiki & Ajari'))}</span></button>
+                <button type="button" class="as-more-item" role="menuitem" data-as="buka-simpan-catatan" data-msg="${esc(msg.id)}">${ICO.catatan}<span>${esc(tr('Simpan ke Catatan'))}</span></button>
+                <button type="button" class="as-more-item as-more-del" role="menuitem" data-as="hapus-pesan" data-msg="${esc(msg.id)}">${ICO.hapus}<span>${esc(tr('Hapus pesan'))}</span></button>
+              </div>
+            </details>
           </div>
         ` : `
           <time class="as-jam">${esc(formatJamPesan(msg.waktu))}</time>
@@ -546,12 +552,11 @@ function htmlKosong(lc, pref, karakter, ekspresi) {
     </div>` : ''}
 
     <div class="as-welcome-grid">
-      ${saran.map(s => `<button type="button" class="as-card-saran" data-as="${s.isiSaja ? 'isi-input' : 'kirim-cepat'}" data-teks="${esc(s.teks)}">
+      ${saran.slice(0, 4).map(s => `<button type="button" class="as-card-saran" data-as="${s.isiSaja ? 'isi-input' : 'kirim-cepat'}" data-teks="${esc(s.teks)}">
         <span class="as-card-saran-top">
           <span class="as-card-saran-ico" aria-hidden="true">${ICO.kilau}</span>
           <span class="as-card-saran-lbl">${esc(s.label)}</span>
         </span>
-        <span class="as-card-saran-ex">${esc(s.teks)}</span>
       </button>`).join('')}
     </div>
   </section>`;
@@ -758,8 +763,21 @@ function htmlSetelan(pref, karakter) {
               <button type="button" class="as-btn-sek-pill" data-as="pilih-avatar-cepat">${esc(tr('Ganti Foto / GIF AI'))}</button>
               ${karakter.avatar?.dataUrl ? `<button type="button" class="as-btn-sek-pill" data-as="reset-avatar-cepat">${esc(tr('Reset'))}</button>` : ''}
             </div>
-            <input type="file" id="as-avatar-file" accept="image/*,.gif" hidden>
+            <input type="file" id="as-avatar-file" class="as-sr-file" accept="image/*,.gif">
           </div>
+          ${(() => {
+            const prObj = PRESET_BG_CHAT.find(p => p.id === stBg.presetId);
+            const urlBgCache = stBg.mode === 'media' ? ambilUrlBgTerCache() : '';
+            const adaPrev = (stBg.mode === 'media' && stBg.adaMedia) || (stBg.mode === 'preset' && prObj?.grad);
+            if (!adaPrev) return '';
+            return `<div class="as-bg-preview" style="--as-bg-blur:${stBg.blur}px;--as-bg-scrim:${(stBg.gelap / 100).toFixed(2)}">
+              ${stBg.mode === 'media'
+                ? `<img class="as-bg-prev-img" data-as-bg-img="1" data-bg-loaded="${urlBgCache ? '1' : '0'}"${urlBgCache ? ` src="${esc(urlBgCache)}"` : ' style="opacity:0"'} alt="">`
+                : `<div class="as-bg-prev-grad" style="background:${esc(prObj.grad)}"></div>`}
+              <div class="as-bg-prev-scrim"></div>
+              <span class="as-bg-prev-bub">${esc(karakter.nama)}</span>
+            </div>`;
+          })()}
           <div class="as-bg-presets" role="group" aria-label="${esc(tr('Preset latar chat'))}">
             ${PRESET_BG_CHAT.map(p => {
               const aktif = (stBg.mode === 'bawaan' && p.id === 'bawaan') || (stBg.mode === 'preset' && stBg.presetId === p.id);
@@ -769,7 +787,7 @@ function htmlSetelan(pref, karakter) {
           <div class="as-media-acts" style="margin-top:6px">
             <button type="button" class="as-btn-sek-pill" data-as="pilih-bg-file">${esc(tr('Pilih Foto / GIF Latar'))}</button>
             ${stBg.adaMedia ? `<button type="button" class="as-btn-sek-pill" data-as="hapus-bg-file">${esc(tr('Hapus Latar'))}</button>` : ''}
-            <input type="file" id="as-bg-file" accept="image/*,.gif" hidden>
+            <input type="file" id="as-bg-file" class="as-sr-file" accept="image/*,.gif">
           </div>
           ${stBg.mode !== 'bawaan' ? `
             <label class="as-slider-field">
@@ -1019,6 +1037,7 @@ export function renderAsisten() {
     : '';
   const stBg = ambilSetelanBgChat();
   const bgPresetObj = PRESET_BG_CHAT.find(p => p.id === stBg.presetId);
+  const urlBgCache = stBg.mode === 'media' ? ambilUrlBgTerCache() : '';
   const adaLatar = (stBg.mode === 'media' && stBg.adaMedia) || (stBg.mode === 'preset' && bgPresetObj?.grad);
   const clsPage = ['as-page'];
   if (adaLatar) clsPage.push('as-has-bg');
@@ -1029,7 +1048,7 @@ export function renderAsisten() {
     ${adaLatar ? `
       <div class="as-bg-layer" aria-hidden="true">
         ${stBg.mode === 'media'
-          ? '<img id="as-bg-img" class="as-bg-img" src="" alt="">'
+          ? `<img id="as-bg-img" class="as-bg-img" data-as-bg-img="1" data-bg-loaded="${urlBgCache ? '1' : '0'}"${urlBgCache ? ` src="${esc(urlBgCache)}"` : ' style="opacity:0"'} alt="">`
           : `<div class="as-bg-grad" style="background:${esc(bgPresetObj.grad)}"></div>`}
         <div class="as-bg-scrim"></div>
       </div>
@@ -1106,17 +1125,23 @@ export function renderAsisten() {
         </div>
       ` : ''}
       <div class="as-composer ${paksaWebAktif ? 'as-composer-web' : ''}">
-        <button type="button" class="as-comp-btn ${slashTerbuka ? 'on' : ''}" id="as-btn-slash" data-as="toggle-slash" title="${esc(tr('Perintah Cepat AI (/)'))}" aria-label="${esc(tr('Perintah Cepat AI (/)'))}" aria-pressed="${slashTerbuka ? 'true' : 'false'}">${ICO.slash}</button>
-        <button type="button" class="as-comp-btn ${paksaWebAktif ? 'on' : (stWeb.modeWeb !== 'offline' ? 'siap' : '')}" id="as-btn-web" data-as="toggle-web" title="${esc(paksaWebAktif ? tr('Cari Web aktif untuk pesan ini') : tr('Cari Web (Mode Online Opsional)'))}" aria-label="${esc(tr('Cari Web'))}" aria-pressed="${paksaWebAktif ? 'true' : 'false'}">${ICO.web}</button>
-        <button type="button" class="as-comp-btn ${lampiranOcrAktif ? 'on' : ''}" id="as-btn-ocr" data-as="pilih-gambar-ocr" title="${esc(tr('Lampirkan gambar & baca teks (OCR offline)'))}" aria-label="${esc(tr('Lampirkan gambar & baca teks'))}">${ICO.gambar}</button>
-        <button type="button" class="as-comp-btn ${stMulti.aktif ? 'on' : ''}" id="as-btn-multi" data-as="buka-multi-kar" title="${esc(tr('Ruang Multi-Karakter'))}" aria-label="${esc(tr('Ruang Multi-Karakter'))}" aria-pressed="${stMulti.aktif ? 'true' : 'false'}">${ICO.grup}</button>
-        <input type="file" accept="image/*" id="as-ocr-file" hidden>
         <textarea id="as-input" class="as-input" rows="1" placeholder="${esc(paksaWebAktif ? tr('Cari di web…') : (stMulti.aktif ? tr('Kirim ke grup (pakai @Nama untuk memanggil)…') : tr('Kirim pesan ke {nama} atau ketik / …', { nama: karakter.nama })))}" aria-label="${esc(tr('Tulis pesan untuk Asisten Hara'))}"></textarea>
-        <button type="button" class="as-comp-btn" id="as-btn-voice-mode" data-as="buka-mode-suara" title="${esc(tr('Mode Obrolan Suara'))}" aria-label="${esc(tr('Mode Obrolan Suara'))}">${ICO.suaraMode}</button>
-        <button type="button" class="as-comp-btn ${dikteAktif ? 'rec' : ''}" id="as-btn-mic" data-as="dikte-suara" title="${esc(dikteAktif ? tr('Hentikan rekaman suara') : tr('Dikte pesan dengan suara'))}" aria-label="${esc(tr('Dikte pesan dengan suara'))}" aria-pressed="${dikteAktif ? 'true' : 'false'}">${ICO.mic}</button>
-        ${sedangProses
-          ? `<button type="button" class="as-send as-send-stop" id="as-stop" data-as="stop-generasi" title="${esc(tr('Hentikan generasi'))}" aria-label="${esc(tr('Hentikan generasi'))}">${ICO.stop}</button>`
-          : `<button type="button" class="as-send" id="as-send" data-as="kirim" aria-label="${esc(tr('Kirim pesan'))}">${ICO.kirim}</button>`}
+        <div class="as-comp-bar">
+          <div class="as-comp-left">
+            <button type="button" class="as-comp-btn ${slashTerbuka ? 'on' : ''}" id="as-btn-slash" data-as="toggle-slash" title="${esc(tr('Perintah Cepat AI (/)'))}" aria-label="${esc(tr('Perintah Cepat AI (/)'))}" aria-pressed="${slashTerbuka ? 'true' : 'false'}">${ICO.slash}</button>
+            <button type="button" class="as-comp-btn ${paksaWebAktif ? 'on' : (stWeb.modeWeb !== 'offline' ? 'siap' : '')}" id="as-btn-web" data-as="toggle-web" title="${esc(paksaWebAktif ? tr('Cari Web aktif untuk pesan ini') : tr('Cari Web (Mode Online Opsional)'))}" aria-label="${esc(tr('Cari Web'))}" aria-pressed="${paksaWebAktif ? 'true' : 'false'}">${ICO.web}</button>
+            <button type="button" class="as-comp-btn ${lampiranOcrAktif ? 'on' : ''}" id="as-btn-ocr" data-as="pilih-gambar-ocr" title="${esc(tr('Lampirkan gambar & baca teks (OCR offline)'))}" aria-label="${esc(tr('Lampirkan gambar & baca teks'))}">${ICO.gambar}</button>
+            <button type="button" class="as-comp-btn ${stMulti.aktif ? 'on' : ''}" id="as-btn-multi" data-as="buka-multi-kar" title="${esc(tr('Ruang Multi-Karakter'))}" aria-label="${esc(tr('Ruang Multi-Karakter'))}" aria-pressed="${stMulti.aktif ? 'true' : 'false'}">${ICO.grup}</button>
+            <input type="file" accept="image/*" id="as-ocr-file" class="as-sr-file">
+          </div>
+          <div class="as-comp-right">
+            <button type="button" class="as-comp-btn" id="as-btn-voice-mode" data-as="buka-mode-suara" title="${esc(tr('Mode Obrolan Suara'))}" aria-label="${esc(tr('Mode Obrolan Suara'))}">${ICO.suaraMode}</button>
+            <button type="button" class="as-comp-btn ${dikteAktif ? 'rec' : ''}" id="as-btn-mic" data-as="dikte-suara" title="${esc(dikteAktif ? tr('Hentikan rekaman suara') : tr('Dikte pesan dengan suara'))}" aria-label="${esc(tr('Dikte pesan dengan suara'))}" aria-pressed="${dikteAktif ? 'true' : 'false'}">${ICO.mic}</button>
+            ${sedangProses
+              ? `<button type="button" class="as-send as-send-stop" id="as-stop" data-as="stop-generasi" title="${esc(tr('Hentikan generasi'))}" aria-label="${esc(tr('Hentikan generasi'))}">${ICO.stop}</button>`
+              : `<button type="button" class="as-send" id="as-send" data-as="kirim" aria-label="${esc(tr('Kirim pesan'))}">${ICO.kirim}</button>`}
+          </div>
+        </div>
       </div>
     </footer>
 
@@ -1140,12 +1165,18 @@ function hidrasiMediaChatDom() {
   const page = document.getElementById('as-page');
   if (!page) return;
   hidrasiAvatarMediaDom(page);
-  const bgImg = document.getElementById('as-bg-img');
-  if (bgImg && !bgImg.src) {
-    muatUrlBgChat().then(url => {
-      if (url && document.getElementById('as-bg-img') === bgImg) bgImg.src = url;
-    }).catch(() => {});
-  }
+  const bgImgs = page.querySelectorAll('img[data-as-bg-img="1"]');
+  if (!bgImgs.length) return;
+  const perluMuat = Array.from(bgImgs).some(im => im.dataset.bgLoaded !== '1');
+  if (!perluMuat) return;
+  muatUrlBgChat().then(url => {
+    if (!url) return;
+    document.querySelectorAll('#as-page img[data-as-bg-img="1"]').forEach(im => {
+      im.src = url;
+      im.dataset.bgLoaded = '1';
+      im.style.opacity = '';
+    });
+  }).catch(() => {});
 }
 
 export function segarLayarAsisten({ fokusInput = false } = {}) {
@@ -1153,12 +1184,16 @@ export function segarLayarAsisten({ fokusInput = false } = {}) {
   if (!w || !document.getElementById('as-page')) return;
   const inputLama = document.getElementById('as-input');
   const draf = inputLama ? inputLama.value : '';
+  const sheetBodyLama = document.querySelector('#as-page .as-sheet-body');
+  const scrollSheet = sheetBodyLama ? sheetBodyLama.scrollTop : 0;
   w.innerHTML = renderAsisten();
   const inputBaru = document.getElementById('as-input');
   if (inputBaru && draf) {
     inputBaru.value = draf;
     sesuaikanTinggiInput(inputBaru);
   }
+  const sheetBodyBaru = document.querySelector('#as-page .as-sheet-body');
+  if (sheetBodyBaru && scrollSheet > 0) sheetBodyBaru.scrollTop = scrollSheet;
   gulirKeBawah();
   pasangEventInput();
   hidrasiMediaChatDom();
@@ -1695,6 +1730,7 @@ function pasangEventInput() {
         if (el) el.textContent = `${v}px`;
         simpanSetelanBgChat({ blur: v });
         document.getElementById('as-page')?.style.setProperty('--as-bg-blur', `${v}px`);
+        document.querySelector('#as-page .as-bg-preview')?.style.setProperty('--as-bg-blur', `${v}px`);
       }
       if (e.target.id === 'as-bg-gelap') {
         const v = Number(e.target.value);
@@ -1702,6 +1738,7 @@ function pasangEventInput() {
         if (el) el.textContent = `${v}%`;
         simpanSetelanBgChat({ gelap: v });
         document.getElementById('as-page')?.style.setProperty('--as-bg-scrim', (v / 100).toFixed(2));
+        document.querySelector('#as-page .as-bg-preview')?.style.setProperty('--as-bg-scrim', (v / 100).toFixed(2));
       }
     });
     form.addEventListener('change', e => {
@@ -1722,15 +1759,19 @@ function pasangEventInput() {
         const file = avInp.files?.[0];
         avInp.value = '';
         if (!file) return;
-        const kar = karakterAktif();
-        const res = await simpanAvatarMediaKarakter(kar.id, file);
-        if (!res.ok) {
-          toast(res.galat || tr('Gagal menyimpan foto profil AI'));
-          return;
+        try {
+          const kar = karakterAktif();
+          const res = await simpanAvatarMediaKarakter(kar.id, file);
+          if (!res.ok) {
+            toast(res.galat || tr('Gagal menyimpan foto profil AI'));
+            return;
+          }
+          simpanKarakter(kar.id, { avatar: { jenis: 'gambar', dataUrl: res.ref } });
+          toast(tr('Foto profil AI diperbarui'));
+          segarLayarAsisten();
+        } catch {
+          toast(tr('Gagal menyimpan foto profil AI'));
         }
-        simpanKarakter(kar.id, { avatar: { jenis: 'gambar', dataUrl: res.ref } });
-        toast(tr('Foto profil AI diperbarui'));
-        segarLayarAsisten();
       });
     }
     const bgInp = document.getElementById('as-bg-file');
@@ -1739,13 +1780,17 @@ function pasangEventInput() {
         const file = bgInp.files?.[0];
         bgInp.value = '';
         if (!file) return;
-        const res = await simpanMediaBgChat(file);
-        if (!res.ok) {
-          toast(res.galat || tr('Gagal menyimpan latar chat'));
-          return;
+        try {
+          const res = await simpanMediaBgChat(file);
+          if (!res.ok) {
+            toast(res.galat || tr('Gagal menyimpan latar chat'));
+            return;
+          }
+          toast(tr('Latar chat AI diperbarui'));
+          segarLayarAsisten();
+        } catch {
+          toast(tr('Gagal menyimpan latar chat'));
         }
-        toast(tr('Latar chat AI diperbarui'));
-        segarLayarAsisten();
       });
     }
     form.addEventListener('submit', e => {
@@ -1904,8 +1949,15 @@ export function pasangAsistenSetelahRender() {
 }
 
 export function tanganiKlikAsisten(e) {
+  /* Tutup popover aksi pesan (⋯) bila user mengetuk di luar details-nya */
+  const insideMore = e.target.closest?.('.as-msg-more');
+  document.querySelectorAll('#as-page details.as-msg-more[open]').forEach(d => {
+    if (d !== insideMore) d.open = false;
+  });
+
   const el = e.target.closest('[data-as]');
   if (!el) return false;
+  if (insideMore && el.classList.contains('as-more-item')) insideMore.open = false;
   const aksi = el.dataset.as;
 
   if (aksi === 'tutup-overlay') {
@@ -2422,8 +2474,7 @@ export function tanganiKlikAsisten(e) {
   }
   if (aksi === 'reset-avatar-cepat') {
     const kar = karakterAktif();
-    const refLama = kar.avatar?.dataUrl || '';
-    if (refLama) hapusAvatarMediaKarakter(refLama);
+    hapusAvatarMediaKarakter(kar.avatar?.dataUrl || kar.id);
     simpanKarakter(kar.id, { avatar: { jenis: 'ikon', ikon: kar.avatar?.ikon || 'hara', dataUrl: '' } });
     toast(tr('Foto profil AI dikembalikan ke bawaan'));
     segarLayarAsisten();

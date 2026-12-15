@@ -6079,4 +6079,5 @@ export const EN = {
   "Analisa Vision": "Analyze Vision",
   "Kirim pesan ke {nama} atau ketik / …": "Message {nama} or type / …",
   "Analisa gambar ini secara rinci dan bantu aku menindaklanjutinya.": "Analyze this image in detail and help me act on it.",
+  "Aksi lainnya": "More actions",
 };

@@ -7,8 +7,8 @@
    - senang    (saat baru menerima 👍 atau mood Beranda senang)
    - menyapa   (default hangat) */
 
-import { esc } from '../core/dom.js?v=20261215010110';
-import { t as tr } from '../core/i18n.js?v=20261215010110';
+import { esc } from '../core/dom.js?v=20261215014313';
+import { t as tr } from '../core/i18n.js?v=20261215014313';
 
 export const EKSPRESI_META = Object.freeze({
   menyapa:  { id: 'menyapa',  label: 'Menyapa',            ikon: '✦' },
@@ -65,24 +65,28 @@ export function htmlBadgeEkspresi(ekspresi) {
 }
 
 /* Fase 6.5 — Avatar Ekspresi Kustom (Sprite Pack):
-   Mengembalikan dataUrl sprite untuk ekspresi tertentu bila karakter memilikinya,
-   dengan fallback otomatis ke avatar utama karakter (dataUrl). */
+   Mengembalikan dataUrl / ref idb-avatar sprite untuk ekspresi tertentu bila karakter memilikinya,
+   dengan fallback otomatis ke avatar utama karakter (termasuk GIF animasi). */
+function adalahRefGambarAvatar(v) {
+  return typeof v === 'string' && (v.startsWith('data:image/') || /^idb-avatar:[a-zA-Z0-9_-]{2,80}$/.test(v));
+}
+
 export function ambilSpriteEkspresi(karakter, ekspresi) {
   const id = typeof ekspresi === 'string' ? ekspresi : (ekspresi?.id || 'menyapa');
   const sprites = karakter?.avatar?.ekspresiSprites;
   if (sprites && typeof sprites === 'object') {
     const kustom = sprites[id];
-    if (typeof kustom === 'string' && kustom.startsWith('data:image/')) {
+    if (adalahRefGambarAvatar(kustom)) {
       return kustom;
     }
   }
   const utama = karakter?.avatar?.dataUrl;
-  return (typeof utama === 'string' && utama.startsWith('data:image/')) ? utama : '';
+  return adalahRefGambarAvatar(utama) ? utama : '';
 }
 
 export function hitungJumlahSprite(karakter) {
   const sprites = karakter?.avatar?.ekspresiSprites;
   if (!sprites || typeof sprites !== 'object') return 0;
-  return Object.keys(EKSPRESI_META).filter(k => typeof sprites[k] === 'string' && sprites[k].startsWith('data:image/')).length;
+  return Object.keys(EKSPRESI_META).filter(k => adalahRefGambarAvatar(sprites[k])).length;
 }
 

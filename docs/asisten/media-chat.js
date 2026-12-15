@@ -141,12 +141,47 @@ export function validasiBerkasMediaChat(file) {
 
 /* ── BACKGROUND CHAT AI (FOTO / GIF) ── */
 
+function bacaFileSebagaiDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    try {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result || ''));
+      fr.onerror = () => reject(new Error('Gagal membaca berkas'));
+      fr.readAsDataURL(file);
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
+
+function buatUrlMedia(blob) {
+  if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+    try { return URL.createObjectURL(blob); } catch {}
+  }
+  return '';
+}
+
+function bersihkanKunci(raw, fallback = 'hara') {
+  const s = String(raw || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
+  return s || fallback;
+}
+
+export function ambilUrlBgTerCache() {
+  return cacheUrl.get('bg_chat') || '';
+}
+
 export async function simpanMediaBgChat(file) {
   const cek = validasiBerkasMediaChat(file);
   if (!cek.ok) return cek;
-  await tulisBlob('bg_chat', file);
-  const url = URL.createObjectURL(file);
-  cacheUrl.set('bg_chat', url);
+  let url = buatUrlMedia(file);
+  try {
+    await tulisBlob('bg_chat', file);
+  } catch {
+    /* Fallback bila IndexedDB tidak tersedia: tetap tampil di sesi berjalan */
+    if (!url) url = await bacaFileSebagaiDataUrl(file).catch(() => '');
+  }
+  if (!url) url = await bacaFileSebagaiDataUrl(file).catch(() => '');
+  if (url) cacheUrl.set('bg_chat', url);
   simpanSetelanBgChat({ mode: 'media', adaMedia: true });
   return { ok: true, url, adalahGif: cek.adalahGif };
 }
@@ -156,8 +191,8 @@ export async function muatUrlBgChat() {
   try {
     const blob = await bacaBlob('bg_chat');
     if (!blob) return '';
-    const url = URL.createObjectURL(blob);
-    cacheUrl.set('bg_chat', url);
+    const url = buatUrlMedia(blob) || (await bacaFileSebagaiDataUrl(blob).catch(() => ''));
+    if (url) cacheUrl.set('bg_chat', url);
     return url;
   } catch {
     return '';
@@ -174,13 +209,33 @@ export async function hapusMediaBgChat() {
 
 export const PREFIX_AVATAR_IDB = 'idb-avatar:';
 
-export async function simpanAvatarMediaKarakter(karakterId, file) {
+export function adalahRefAvatarIdb(str = '') {
+  return typeof str === 'string' && /^idb-avatar:[a-zA-Z0-9_-]{2,80}$/.test(str);
+}
+
+export async function simpanAvatarMediaKarakter(karakterId, file, kunciKustom = '') {
   const cek = validasiBerkasMediaChat(file);
   if (!cek.ok) return cek;
-  const kunci = `av_${String(karakterId || 'hara')}`;
-  await tulisBlob(kunci, file);
-  const url = URL.createObjectURL(file);
-  cacheUrl.set(kunci, url);
+  const kunci = kunciKustom
+    ? bersihkanKunci(kunciKustom, 'av_hara')
+    : `av_${bersihkanKunci(karakterId, 'hara')}`;
+  let url = buatUrlMedia(file);
+  try {
+    await tulisBlob(kunci, file);
+  } catch {
+    /* Fallback: simpan sebagai data URL bila IndexedDB tak tersedia & ukuran wajar */
+    const dataUrl = await bacaFileSebagaiDataUrl(file).catch(() => '');
+    if (dataUrl) {
+      cacheUrl.set(kunci, dataUrl);
+      if (dataUrl.length <= 220000) {
+        return { ok: true, ref: dataUrl, url: dataUrl, adalahGif: cek.adalahGif };
+      }
+      return { ok: true, ref: `${PREFIX_AVATAR_IDB}${kunci}`, url: dataUrl, adalahGif: cek.adalahGif };
+    }
+    return { ok: false, galat: 'Gagal menyimpan foto/GIF ke penyimpanan lokal' };
+  }
+  if (!url) url = await bacaFileSebagaiDataUrl(file).catch(() => '');
+  if (url) cacheUrl.set(kunci, url);
   return { ok: true, ref: `${PREFIX_AVATAR_IDB}${kunci}`, url, adalahGif: cek.adalahGif };
 }
 
@@ -199,16 +254,19 @@ export async function muatUrlAvatarMedia(avatarStr = '') {
   try {
     const blob = await bacaBlob(kunci);
     if (!blob) return '';
-    const url = URL.createObjectURL(blob);
-    cacheUrl.set(kunci, url);
+    const url = buatUrlMedia(blob) || (await bacaFileSebagaiDataUrl(blob).catch(() => ''));
+    if (url) cacheUrl.set(kunci, url);
     return url;
   } catch {
     return '';
   }
 }
 
-export async function hapusAvatarMediaKarakter(karakterId) {
-  const kunci = `av_${String(karakterId || 'hara')}`;
+export async function hapusAvatarMediaKarakter(karakterIdAtauRef) {
+  const s = String(karakterIdAtauRef || '');
+  const kunci = s.startsWith(PREFIX_AVATAR_IDB)
+    ? s.slice(PREFIX_AVATAR_IDB.length)
+    : `av_${bersihkanKunci(s, 'hara')}`;
   try { await hapusBlob(kunci); } catch {}
   return true;
 }
