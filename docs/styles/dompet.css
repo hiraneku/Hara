@@ -669,3 +669,43 @@
 }
 .dp-goal-card.paused { opacity: 0.65; }
 .dp-price-up { color: var(--danger); font-weight: 600; font-size: 11px; }
+
+/* ── Batch 3: Kurs Offline, Wizard CSV, Lampiran Struk ── */
+.dp-kurs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+}
+.dp-csv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 46vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.dp-csv-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--sunken);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.dp-csv-row.dup { opacity: 0.68; border-style: dashed; }
+.dp-csv-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.dp-csv-info b { font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dp-csv-info small { font-size: 11.5px; color: var(--muted); }
+.dp-struk-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px dashed var(--border-strong);
+  background: var(--sunken);
+  font-size: 12.5px;
+}

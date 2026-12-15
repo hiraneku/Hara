@@ -26,7 +26,7 @@ Prinsip pengerjaan di setiap tahap:
 - [x] **#10 Target Tabungan (*Sinking Funds*)**: Kantong tujuan (Dana Darurat, HP, Liburan), setor 1 ketuk, progress bar, dan estimasi bulan tercapai.
 - [x] **#11 Cicilan, Utang & Piutang**: Catat sisa cicilan/pinjaman, tombol bayar 1×/lunas (otomatis buat transaksi), dan opsi sinkron pengingat ke Kalender Hara.
 
-## Batch 3 — Ekosistem Hara & Kemampuan Pro
-- [ ] **#5 Lampiran Foto Struk**: Simpan gambar struk terkompresi di IndexedDB (ikut terenkripsi saat Brankas aktif) dengan pratinjau ringan.
-- [ ] **#13 Multi-Mata Uang per Transaksi & Wizard Impor CSV Fleksibel**: Kurs manual offline per mata uang + pemetaan kolom otomatis dari mutasi bank/e-wallet + pratinjau anti-duplikat.
-- [ ] **#14 Widget Dompet di Beranda Bento, Asisten Catat Transaksi & Salin Ringkasan**: Kartu ringkas opsional di Beranda (*Safe-to-Spend*, H-3 langganan, sensor nominal), pencatatan transaksi lewat Asisten Hara dengan konfirmasi & undo, salin ringkasan rapi ke Catatan/Jurnal, dan peningkatan ekstraksi daftar item OCR struk.
+## Batch 3 — Ekosistem Hara & Kemampuan Pro (SELESAI)
+- [x] **#5 Lampiran Foto Struk**: Simpan gambar struk terkompresi di IndexedDB (`docs/dompet/struk-db.js`, ikut terenkripsi AES-GCM saat Brankas aktif) dengan pratinjau ringan & pembersihan otomatis saat transaksi dihapus.
+- [x] **#13 Multi-Mata Uang per Transaksi & Wizard Impor CSV Fleksibel**: Kurs manual offline per mata uang (`kursManual`) + pemetaan kolom otomatis dari mutasi bank/e-wallet (`debet`/`kredit`/`nominal`) + pratinjau anti-duplikat.
+- [x] **#14 Widget Dompet di Beranda Bento, Asisten Catat Transaksi & Salin Ringkasan**: Kartu ringkas opsional di Beranda (*Safe-to-Spend*, H-3 langganan, sensor nominal/status kunci), pencatatan transaksi lewat Asisten Hara (`dompet_catat`) dengan konfirmasi wajib & undo, salin ringkasan rapi ke papan klip/Catatan Hara, serta ekstraksi daftar item OCR struk.

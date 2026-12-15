@@ -1,6 +1,6 @@
 /* Sisipkan elemen inline (tag / wikilink) di posisi kursor. */
-import { ensureCaret, sel } from '../editor/caret.js?v=20261215135429';
-import { refresh } from '../editor/cleanup.js?v=20261215135429';
+import { ensureCaret, sel } from '../editor/caret.js?v=20261215135627';
+import { refresh } from '../editor/cleanup.js?v=20261215135627';
 
 export function insertInline(cls,text){
   const r=ensureCaret(); if(!r) return;

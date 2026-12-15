@@ -12,14 +12,14 @@
  *  - Prefiks CSS terisolasi `.bh-pb-*` / `data-pb`, validasi URL gambar ketat, & ringan 60fps.
  */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215135429';
-import { esc } from '../core/dom.js?v=20261215135429';
-import { go, cur } from '../core/router.js?v=20261215135429';
-import { toast } from '../core/toast.js?v=20261215135429';
-import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261215135429';
-import { antreBukaProyekPiksel } from '../pixel/layar.js?v=20261215135429';
-import { daftarProyek as daftarProyekFoto } from '../foto/simpan.js?v=20261215135429';
-import { bukaProyekFoto } from '../foto/layar.js?v=20261215135429';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215135627';
+import { esc } from '../core/dom.js?v=20261215135627';
+import { go, cur } from '../core/router.js?v=20261215135627';
+import { toast } from '../core/toast.js?v=20261215135627';
+import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261215135627';
+import { antreBukaProyekPiksel } from '../pixel/layar.js?v=20261215135627';
+import { daftarProyek as daftarProyekFoto } from '../foto/simpan.js?v=20261215135627';
+import { bukaProyekFoto } from '../foto/layar.js?v=20261215135627';
 
 const KUNCI_CFG = 'hara.beranda.kenangan.cfg.v1';
 const DB_NAMA = 'hara.beranda.kenangan.db.v1';

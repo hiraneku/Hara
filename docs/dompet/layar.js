@@ -6,30 +6,34 @@
    - #8 Deteksi "Bocor Halus", Anomali Kenaikan & Anti-Duplikat
    - #12 Brankas AES-256 Pro: Cadangan JSON terenkripsi, Auto-Lock, Ganti Frasa Sandi, Multi Undo/Redo + Toast Undo */
 
-import { esc } from '../core/dom.js?v=20261215135429';
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215135429';
-import { toast } from '../core/toast.js?v=20261215135429';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215135429';
-import { go } from '../core/router.js?v=20261215135429';
+import { esc } from '../core/dom.js?v=20261215135627';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215135627';
+import { toast } from '../core/toast.js?v=20261215135627';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215135627';
+import { go } from '../core/router.js?v=20261215135627';
 import {
   MATA_UANG_LIST, KATEGORI_KELUAR, KATEGORI_MASUK, JENIS_AKUN,
   infoKategori, daftarKategoriAktif, infoJenisAkun, tanggalHariIniISO, geserBulanYYYYMM, geserTanggalISO,
-  formatNominal, uraiInputCepat, hitungRingkasanBulan, seriArusKasHarian,
+  formatNominal, uraiInputCepat, deteksiKategori, hitungRingkasanBulan, seriArusKasHarian,
   totalLanggananBulanan, daftarLanggananMendatang, ekstrakStrukDariTeks,
-  eksporTransaksiCsv, imporTransaksiCsv,
+  eksporTransaksiCsv,
   hitungSaldoAkun, rentangPeriode, kunciPeriodeDariTanggal, dalamPeriode,
   ambilChipFavorit, hitungSafeToSpend, deteksiWawasanCerdas, cariTransaksiDuplikat,
   daftarTagPopuler, normalisasiTags,
-} from './logika.js?v=20261215135429';
+  normalisasiKursManual, konversiKeDasar, bangunPratinjauImporCsv, bangunRingkasanMarkdown,
+} from './logika.js?v=20261215135627';
 import {
   renderAnalitikB2, renderAlertTrial, renderRingkasanEvaluasiSub,
   renderKartuKategoriKustom, renderTargetTab, renderModalB2,
-} from './b2-ui.js?v=20261215135429';
+} from './b2-ui.js?v=20261215135627';
+import { renderKartuPengaturanB3, renderModalB3 } from './b3-ui.js?v=20261215135627';
+import { kompresFotoStruk, simpanStrukTx, muatStrukTx, hapusStrukTx } from './struk-db.js?v=20261215135627';
 import {
   muatDompet, simpanDompet, apakahDompetTerenkripsi, apakahDompetTerkunci,
   aktifkanKunciDompet, bukaKunciDompet, kunciUlangDompet, nonaktifkanKunciDompet,
   gantiFrasaKunciDompet, eksporCadanganTerenkripsi, pulihkanCadanganJsonAtauTerenkripsi,
   cekApakahCadanganTerenkripsi, segarkanTimerAutoLock,
+  ambilFrasaAktifUntukStruk, widgetDompetBerandaAktif, setWidgetBerandaDompet,
   tambahTransaksi, ubahTransaksi, hapusTransaksi,
   tambahAkun, ubahAkun, hapusAkun,
   tambahLangganan, ubahLangganan, hapusLangganan, bayarLangganan,
@@ -37,7 +41,9 @@ import {
   tambahTargetTabungan, ubahTargetTabungan, hapusTargetTabungan, setorTargetTabungan,
   tambahUtangPiutang, ubahUtangPiutang, hapusUtangPiutang, bayarUtangPiutang,
   sinkronLanggananKeKalender, adaUndoDompet, adaRedoDompet, urungkanAksiDompet, ulangiAksiDompet,
-} from './simpan.js?v=20261215135429';
+} from './simpan.js?v=20261215135627';
+import { state, save } from '../core/store.js?v=20261215135627';
+import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215135627';
 
 let tabAktif = 'ringkasan';
 let bulanAktif = tanggalHariIniISO().slice(0, 7);
@@ -53,6 +59,7 @@ let modal = null;
 let statusOcr = '';
 let pesanErrorKunci = '';
 let pendingImporJsonTeks = '';
+let pendingStrukDataUrl = '';
 let dipasang = false;
 
 const ico = (id, cls = 'ico') => `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
@@ -208,7 +215,9 @@ function renderBarisTx(tx, data, petaAkun) {
         <span>${tx.tipe === 'transfer' ? esc(`${namaAkun} → ${namaTujuan}`) : esc(kat.kustom ? kat.label : tr(kat.label))}</span>
         ${tx.tipe !== 'transfer' && namaAkun ? `<span>· ${esc(namaAkun)}</span>` : ''}
         <span>· ${esc(tx.tanggal)}</span>
+        ${tx.mataUangAsal && tx.nominalAsal ? `<span class="dp-chip" style="padding:1px 6px;font-size:10.5px">${esc(formatNominal(tx.nominalAsal, tx.mataUangAsal, s))}</span>` : ''}
         ${(tx.tags || []).map(tg => `<span class="dp-tag-pill">#${esc(tg)}</span>`).join('')}
+        ${tx.adaStruk ? `<button type="button" class="dp-chip" style="padding:1px 6px;font-size:10.5px" data-dp-lihat-struk="${esc(tx.id)}">${ico('i-receipt', 'ico-sm')} ${esc(tr('Struk'))}</button>` : ''}
         ${tx.sumberLanggananId ? `<span class="dp-chip warn" style="padding:1px 6px;font-size:10.5px">${ico('i-repeat', 'ico-sm')} ${esc(tr('Langganan'))}</span>` : ''}
       </div>
     </div>
@@ -506,6 +515,7 @@ function renderAnggaranTab(data, ring) {
       </div>
     </section>
     ${renderKartuKategoriKustom(data)}
+    ${renderKartuPengaturanB3(data, widgetDompetBerandaAktif())}
   </div>`;
 }
 
@@ -529,9 +539,14 @@ function renderModal(data) {
           <button type="button" class="${t.tipe === 'masuk' ? 'on' : ''}" data-dp-modal-tipe="masuk">${esc(tr('Pemasukan'))}</button>
           <button type="button" class="${isTrf ? 'on' : ''}" data-dp-modal-tipe="transfer">${esc(tr('Transfer'))}</button>
         </div>
-        <label class="dp-field">${esc(tr('Nominal'))}
-          <input type="number" step="any" min="0.01" class="dp-input" name="nominal" value="${esc(t.nominal)}" required>
-        </label>
+        <div class="dp-grid dp-grid-2">
+          <label class="dp-field">${esc(tr('Nominal'))}
+            <input type="number" step="any" min="0.01" class="dp-input" name="nominal" value="${esc(t.mataUangAsal && t.nominalAsal ? t.nominalAsal : t.nominal)}" required>
+          </label>
+          <label class="dp-field">${esc(tr('Mata uang'))}
+            <select class="dp-select" name="mataUangAsal">${MATA_UANG_LIST.map(m => `<option value="${m.kode}" ${(t.mataUangAsal || data.mataUang) === m.kode ? 'selected' : ''}>${m.kode}</option>`).join('')}</select>
+          </label>
+        </div>
         <label class="dp-field">${esc(tr('Judul'))}
           <input type="text" class="dp-input" name="judul" value="${esc(t.judul)}" maxlength="80" placeholder="${isTrf ? esc(tr('Transfer antar kantong')) : ''}" required>
         </label>
@@ -554,6 +569,13 @@ function renderModal(data) {
         <label class="dp-field">${esc(tr('Catatan (opsional)'))}
           <textarea class="dp-textarea" name="catatan" maxlength="280">${esc(t.catatan || '')}</textarea>
         </label>
+        <div class="dp-struk-box">
+          <span>${ico('i-receipt', 'ico-sm')} ${esc(pendingStrukDataUrl ? tr('Foto struk siap disimpan') : (t.adaStruk ? tr('Foto struk terlampir') : tr('Lampirkan foto struk (opsional)')))}</span>
+          <div class="dp-row-actions">
+            ${(pendingStrukDataUrl || t.adaStruk) && modal.id ? `<button type="button" class="dp-btn soft sm" data-dp-lihat-struk="${esc(modal.id)}">${esc(tr('Lihat'))}</button>` : ''}
+            <button type="button" class="dp-btn soft sm" data-dp-pilih-struk>${ico('i-camera')} ${esc(tr('Pilih'))}</button>
+          </div>
+        </div>
         ${modal.dupWarn ? `<div class="dp-dup-box">${esc(tr('Transaksi serupa (nominal, judul & tanggal sama) sudah tercatat. Tekan Simpan lagi bila memang sengaja mencatat dua kali.'))}</div>` : ''}
         <div class="dp-modal-foot">
           <button type="button" class="dp-btn soft" data-dp-tutup-btn>${esc(tr('Batal'))}</button>
@@ -683,7 +705,7 @@ function renderModal(data) {
       </form>
     </div>`;
   }
-  return renderModalB2(modal, data);
+  return renderModalB2(modal, data) || renderModalB3(modal, data);
 }
 
 export function renderDompet() {
@@ -760,6 +782,7 @@ export function renderDompet() {
       <input type="file" accept="image/*" class="dp-hidden-file" id="dp-file-ocr">
       <input type="file" accept=".csv,text/csv" class="dp-hidden-file" id="dp-file-csv">
       <input type="file" accept=".json,application/json" class="dp-hidden-file" id="dp-file-json">
+      <input type="file" accept="image/*" class="dp-hidden-file" id="dp-file-struk">
     </form>
 
     <nav class="dp-tabs" role="tablist" aria-label="${esc(tr('Navigasi Dompet'))}">
@@ -792,7 +815,7 @@ async function prosesOcrStruk(file) {
   statusOcr = tr('Memindai struk secara lokal…');
   segarkan();
   try {
-    const { kenali } = await import('../notes/ocr/mesin.js?v=20261215135429');
+    const { kenali } = await import('../notes/ocr/mesin.js?v=20261215135627');
     const url = URL.createObjectURL(file);
     try {
       const img = new Image();
@@ -807,6 +830,7 @@ async function prosesOcrStruk(file) {
       const hasil = ekstrakStrukDariTeks(res?.text || '');
       statusOcr = '';
       if (!hasil) { toast(tr('Nominal tidak terbaca dari struk. Coba foto yang lebih terang.')); segarkan(); return; }
+      try { pendingStrukDataUrl = await kompresFotoStruk(file); } catch { pendingStrukDataUrl = ''; }
       modal = { jenis: 'tx', data: { ...hasil, akunId: akunCepatId } };
       segarkan();
       toast(tr('Struk berhasil dibaca — silakan periksa sebelum menyimpan.'));
@@ -882,11 +906,31 @@ export function pasangEventDompet() {
     if (e.target.id === 'dp-file-csv') {
       const f = e.target.files?.[0]; e.target.value = '';
       if (!f) return;
-      const daftar = imporTransaksiCsv(await f.text());
-      if (!daftar.length) { toast(tr('Tidak ada transaksi valid di berkas CSV.')); return; }
-      d.transaksi = [...daftar, ...d.transaksi];
-      await simpanDompet(d); segarkan();
-      toast(tr('{n} transaksi berhasil diimpor.', { n: daftar.length }));
+      const teks = await f.text();
+      const wiz = bangunPratinjauImporCsv(teks, null, d.transaksi, tanggalHariIniISO(), deteksiKategori, cariTransaksiDuplikat);
+      if (!wiz.kandidat.length) { toast(tr('Tidak ada transaksi valid di berkas CSV.')); return; }
+      modal = { jenis: 'csv-wizard', kandidat: wiz.kandidat };
+      segarkan();
+      return;
+    }
+    if (e.target.id === 'dp-file-struk') {
+      const f = e.target.files?.[0]; e.target.value = '';
+      if (!f) return;
+      try {
+        pendingStrukDataUrl = await kompresFotoStruk(f);
+        segarkan();
+        toast(tr('Foto struk dikompresi & siap dilampirkan.'));
+      } catch { toast(tr('Gagal membaca foto struk.')); }
+      return;
+    }
+    if (e.target.matches('[data-dp-csv-pick]') && modal?.jenis === 'csv-wizard') {
+      const idx = Number(e.target.dataset.dpCsvPick);
+      if (modal.kandidat[idx]) { modal.kandidat[idx].pilih = e.target.checked; segarkan(); }
+      return;
+    }
+    if (e.target.matches('[data-dp-toggle-widget]')) {
+      setWidgetBerandaDompet(e.target.checked);
+      toast(e.target.checked ? tr('Kartu Dompet ditampilkan di Beranda.') : tr('Kartu Dompet disembunyikan dari Beranda.'));
       return;
     }
     if (e.target.id === 'dp-file-json') {
@@ -915,7 +959,7 @@ export function pasangEventDompet() {
     const t = e.target;
 
     if (t.matches('[data-dp-tutup-modal]') || t.closest('[data-dp-tutup-btn]')) {
-      modal = null; pesanErrorKunci = ''; pendingImporJsonTeks = ''; segarkan(); return;
+      modal = null; pesanErrorKunci = ''; pendingImporJsonTeks = ''; pendingStrukDataUrl = ''; segarkan(); return;
     }
     const tabBtn = t.closest('[data-dp-tab]');
     if (tabBtn) { tabAktif = tabBtn.dataset.dpTab; segarkan(); return; }
@@ -929,6 +973,32 @@ export function pasangEventDompet() {
     }
     if (t.closest('[data-dp-kunci-sekarang]')) { kunciUlangDompet(); pesanErrorKunci = ''; segarkan(); toast(tr('Dompet dikunci.')); return; }
     if (t.closest('[data-dp-scan-btn]')) { document.getElementById('dp-file-ocr')?.click(); return; }
+    if (t.closest('[data-dp-pilih-struk]')) { document.getElementById('dp-file-struk')?.click(); return; }
+    const lihatStruk = t.closest('[data-dp-lihat-struk]');
+    if (lihatStruk) {
+      const txId = lihatStruk.dataset.dpLihatStruk;
+      const dataUrl = await muatStrukTx(txId, ambilFrasaAktifUntukStruk()) || pendingStrukDataUrl;
+      modal = { jenis: 'struk-view', dataUrl };
+      segarkan(); return;
+    }
+    if (t.closest('[data-dp-salin-ringkasan]') || t.closest('[data-dp-simpan-catatan]')) {
+      const d = muatDompet();
+      const per = rentangPeriode(bulanAktif, d.hariGajian);
+      const ring = hitungRingkasanBulan(d, bulanAktif);
+      const sts = hitungSafeToSpend(d, ring, per, tanggalHariIniISO());
+      const md = bangunRingkasanMarkdown(d, ring, per, sts, n => formatNominal(n, d.mataUang, d.sembunyiNominal));
+      if (t.closest('[data-dp-simpan-catatan]')) {
+        const note = makeNote(`Ringkasan Dompet ${bulanAktif}`);
+        note.blocks = md.split('\n').filter(Boolean).map(b => makeBlock(b.startsWith('#') ? 'h2' : 'p', b.replace(/^#+\s*/, '')));
+        state.notes.unshift(note);
+        save();
+        toast(tr('Ringkasan Dompet disimpan ke Catatan Hara.'));
+      } else {
+        try { await navigator.clipboard.writeText(md); toast(tr('Ringkasan bulanan disalin ke papan klip.')); }
+        catch { toast(tr('Tidak dapat mengakses papan klip di peramban ini.')); }
+      }
+      return;
+    }
     if (t.closest('[data-dp-impor-csv-btn]')) { document.getElementById('dp-file-csv')?.click(); return; }
     if (t.closest('[data-dp-impor-json-btn]')) { document.getElementById('dp-file-json')?.click(); return; }
 
@@ -1148,9 +1218,14 @@ export function pasangEventDompet() {
     if (jenis === 'tx') {
       const d = muatDompet();
       const tipe = modal?.data?.tipe || 'keluar';
+      const rawNom = Number(form.nominal.value);
+      const muAsal = String(form.mataUangAsal?.value || d.mataUang).toUpperCase();
+      const berbedaMu = muAsal !== d.mataUang;
+      const nomDasar = berbedaMu ? konversiKeDasar(rawNom, muAsal, d.mataUang, d.kursManual) : rawNom;
       const payload = {
         tipe,
-        nominal: Number(form.nominal.value),
+        nominal: nomDasar,
+        ...(berbedaMu ? { mataUangAsal: muAsal, nominalAsal: rawNom } : {}),
         judul: form.judul.value,
         kategori: tipe === 'transfer' ? 'transfer' : form.kategori?.value,
         akunId: form.akunId?.value || d.akun[0]?.id,
@@ -1158,6 +1233,8 @@ export function pasangEventDompet() {
         tanggal: form.tanggal.value,
         tags: normalisasiTags(form.tags?.value || ''),
         catatan: form.catatan.value,
+        itemStruk: modal?.data?.itemStruk || [],
+        adaStruk: !!(modal?.data?.adaStruk || pendingStrukDataUrl),
       };
       if (tipe === 'transfer' && payload.akunId === payload.akunTujuanId) {
         toast(tr('Pilih kantong asal dan tujuan yang berbeda.')); return;
@@ -1166,11 +1243,41 @@ export function pasangEventDompet() {
         modal = { ...modal, dupWarn: true, data: payload };
         segarkan(); return;
       }
-      if (modal?.id) await ubahTransaksi(modal.id, payload);
-      else await tambahTransaksi(payload);
+      const resTx = modal?.id ? await ubahTransaksi(modal.id, payload) : await tambahTransaksi(payload);
+      if (resTx && pendingStrukDataUrl) {
+        await simpanStrukTx(resTx.id, pendingStrukDataUrl, ambilFrasaAktifUntukStruk());
+      }
+      pendingStrukDataUrl = '';
       bulanAktif = kunciPeriodeDariTanggal(payload.tanggal, d.hariGajian);
       modal = null; segarkan();
       toastDenganUndo(tr('Transaksi disimpan.'));
+      return;
+    }
+    if (jenis === 'csv-wizard' && modal?.jenis === 'csv-wizard') {
+      const d = muatDompet();
+      const terpilih = modal.kandidat.filter(x => x.pilih).map(x => x.tx);
+      if (!terpilih.length) { toast(tr('Pilih minimal 1 baris untuk diimpor.')); return; }
+      let jml = 0;
+      for (const tx of terpilih) {
+        const r = await tambahTransaksi(tx);
+        if (r) jml++;
+      }
+      modal = null; segarkan();
+      toastDenganUndo(tr('{n} transaksi berhasil diimpor.', { n: jml }));
+      return;
+    }
+    if (jenis === 'kurs') {
+      const d = muatDompet();
+      const baru = { IDR: 1 };
+      for (const m of MATA_UANG_LIST) {
+        if (m.kode === 'IDR') continue;
+        const v = Number(form[`kurs_${m.kode}`]?.value);
+        if (Number.isFinite(v) && v > 0) baru[m.kode] = v;
+      }
+      d.kursManual = normalisasiKursManual(baru);
+      await simpanDompet(d);
+      segarkan();
+      toast(tr('Kurs offline diperbarui.'));
       return;
     }
     if (jenis === 'akun') {

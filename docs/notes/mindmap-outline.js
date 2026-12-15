@@ -4,11 +4,11 @@
    - Mendukung lipat/buka cabang 1-ketuk, zoom & geser (pan + pinch), klik ganda /
      tombol lompat langsung ke blok di editor, serta ekspor SVG & PNG offline. */
 
-import { state } from '../core/store.js?v=20261215135429';
-import { esc } from '../core/dom.js?v=20261215135429';
-import { toast } from '../core/toast.js?v=20261215135429';
-import { t as tr } from '../core/i18n.js?v=20261215135429';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215135429';
+import { state } from '../core/store.js?v=20261215135627';
+import { esc } from '../core/dom.js?v=20261215135627';
+import { toast } from '../core/toast.js?v=20261215135627';
+import { t as tr } from '../core/i18n.js?v=20261215135627';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215135627';
 
 const PALET = ['#0A84FF', '#30D158', '#FF9F0A', '#BF5AF2', '#FF375F', '#5E5CE6', '#00B8D9'];
 
@@ -306,7 +306,7 @@ export function bukaMindmapCatatan(note = null) {
     if (e.target.closest('#mm-lompat') && terpilihBid) {
       const bid = terpilihBid;
       overlay.remove();
-      import('./lompat-tautan.js?v=20261215135429').then(({ lompatKe }) => lompatKe(n.id, bid)).catch(() => {});
+      import('./lompat-tautan.js?v=20261215135627').then(({ lompatKe }) => lompatKe(n.id, bid)).catch(() => {});
       return;
     }
     if (e.target.closest('#mm-zout')) { zoom = Math.max(0.4, +(zoom - 0.2).toFixed(2)); terapkanTf(); }

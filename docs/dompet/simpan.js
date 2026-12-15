@@ -8,17 +8,60 @@
    - Sinkronisasi langganan ke Kalender Hara selalu eksplisit, deterministik (`dompet-sub-{id}`),
      dan tidak pernah menimpa/menghapus acara pengguna lain. */
 
-import { state, save } from '../core/store.js?v=20261215135429';
-import { normalisasiAcara } from '../notes/kalender-acara-murni.js?v=20261215135429';
+import { state, save } from '../core/store.js?v=20261215135627';
+import { normalisasiAcara } from '../notes/kalender-acara-murni.js?v=20261215135627';
 import {
   dataDompetAwal, normalisasiDompetData, normalisasiTransaksi, normalisasiLangganan,
   normalisasiAkun, normalisasiKategoriKustom, normalisasiTargetTabungan, normalisasiUtangPiutang,
   tambahSiklusTanggal, bangunAcaraLangganan, tanggalHariIniISO,
-} from './logika.js?v=20261215135429';
+  kunciPeriodeDariTanggal, rentangPeriode, hitungRingkasanBulan, hitungSafeToSpend,
+  daftarLanggananMendatang, formatNominal,
+} from './logika.js?v=20261215135627';
+import { hapusStrukTx } from './struk-db.js?v=20261215135627';
 
 const KUNCI_DATA = 'hara.v1.dompet';
 const KUNCI_ENC = 'hara.v1.dompet.enc';
+const KUNCI_WIDGET = 'hara.v1.dompet.widget';
 const MAKS_UNDO = 20;
+
+export function ambilFrasaAktifUntukStruk() {
+  return apakahDompetTerenkripsi() ? cacheFrasaAktif : '';
+}
+
+export function widgetDompetBerandaAktif() {
+  return bacaLS(KUNCI_WIDGET) !== '0';
+}
+
+export function setWidgetBerandaDompet(aktif) {
+  tulisLS(KUNCI_WIDGET, aktif ? '1' : '0');
+}
+
+export function ringkasUntukBerandaBento(hariIniISO = tanggalHariIniISO()) {
+  if (!widgetDompetBerandaAktif()) return null;
+  if (apakahDompetTerkunci()) {
+    return { ada: true, terkunci: true };
+  }
+  const hasAny = !!bacaLS(KUNCI_DATA) || !!cacheData;
+  if (!hasAny) return null;
+  const d = muatDompet();
+  if (!d || (!d.transaksi.length && !d.langganan.length && !d.anggaranTotal)) return null;
+  const bln = kunciPeriodeDariTanggal(hariIniISO, d.hariGajian);
+  const per = rentangPeriode(bln, d.hariGajian);
+  const ring = hitungRingkasanBulan(d, bln);
+  const sts = hitungSafeToSpend(d, ring, per, hariIniISO);
+  const mendesak = daftarLanggananMendatang(d.langganan, hariIniISO, 3).length;
+  return {
+    ada: true,
+    terkunci: false,
+    sembunyi: !!d.sembunyiNominal,
+    saldoTeks: formatNominal(ring.saldo, d.mataUang, d.sembunyiNominal, { tampilkanPlus: ring.saldo > 0 }),
+    stsTersedia: sts.tersedia,
+    stsTeks: sts.tersedia ? formatNominal(Math.max(0, sts.perHari), d.mataUang, d.sembunyiNominal) : '',
+    stsDefisit: sts.tersedia && sts.perHari < 0,
+    sisaHari: sts.sisaHari,
+    mendesak,
+  };
+}
 
 let cacheData = null;
 let cacheFrasaAktif = '';
@@ -65,7 +108,7 @@ export async function simpanDompet(dataBaru = cacheData) {
   cacheData = bersih;
   const json = JSON.stringify(bersih);
   if (apakahDompetTerenkripsi() && cacheFrasaAktif) {
-    const { enkripsiTeks } = await import('../core/enkripsi.js?v=20261215135429');
+    const { enkripsiTeks } = await import('../core/enkripsi.js?v=20261215135627');
     const paket = await enkripsiTeks(json, cacheFrasaAktif);
     tulisLS(KUNCI_ENC, JSON.stringify(paket));
     hapusLS(KUNCI_DATA);
@@ -92,7 +135,7 @@ export function segarkanTimerAutoLock(onKunci) {
 }
 
 export async function aktifkanKunciDompet(frasa) {
-  const { MIN_FRASA, enkripsiTeks } = await import('../core/enkripsi.js?v=20261215135429');
+  const { MIN_FRASA, enkripsiTeks } = await import('../core/enkripsi.js?v=20261215135627');
   if (typeof frasa !== 'string' || frasa.length < MIN_FRASA) {
     throw new Error(`Frasa sandi minimal ${MIN_FRASA} karakter`);
   }
@@ -108,7 +151,7 @@ export async function aktifkanKunciDompet(frasa) {
 export async function bukaKunciDompet(frasa) {
   const raw = bacaLS(KUNCI_ENC);
   if (!raw) return muatDompet();
-  const { dekripsiTeks } = await import('../core/enkripsi.js?v=20261215135429');
+  const { dekripsiTeks } = await import('../core/enkripsi.js?v=20261215135627');
   const paket = JSON.parse(raw);
   const plain = await dekripsiTeks(paket, frasa);
   cacheData = normalisasiDompetData(JSON.parse(plain));
@@ -117,7 +160,7 @@ export async function bukaKunciDompet(frasa) {
 }
 
 export async function gantiFrasaKunciDompet(frasaLama, frasaBaru) {
-  const { MIN_FRASA, enkripsiTeks } = await import('../core/enkripsi.js?v=20261215135429');
+  const { MIN_FRASA, enkripsiTeks } = await import('../core/enkripsi.js?v=20261215135627');
   if (typeof frasaBaru !== 'string' || frasaBaru.length < MIN_FRASA) {
     throw new Error(`Frasa sandi minimal ${MIN_FRASA} karakter`);
   }
@@ -153,12 +196,12 @@ export async function nonaktifkanKunciDompet(frasa) {
 /* ── Cadangan JSON Terenkripsi Portabel (#12) ── */
 export async function eksporCadanganTerenkripsi(frasa) {
   const d = siapkanAktif();
-  const { buatCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215135429');
+  const { buatCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215135627');
   return await buatCadanganTerenkripsi(JSON.stringify(d), frasa);
 }
 
 export async function pulihkanCadanganJsonAtauTerenkripsi(teks, frasa = '') {
-  const { adalahCadanganTerenkripsi, bukaCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215135429');
+  const { adalahCadanganTerenkripsi, bukaCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215135627');
   let rawJson = teks;
   if (adalahCadanganTerenkripsi(teks)) {
     if (!frasa) throw new Error('BUTUH_FRASA');
@@ -170,7 +213,7 @@ export async function pulihkanCadanganJsonAtauTerenkripsi(teks, frasa = '') {
 }
 
 export async function cekApakahCadanganTerenkripsi(teks) {
-  const { adalahCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215135429');
+  const { adalahCadanganTerenkripsi } = await import('../core/enkripsi.js?v=20261215135627');
   return adalahCadanganTerenkripsi(teks);
 }
 
@@ -246,6 +289,7 @@ export async function hapusTransaksi(id) {
   catatUndo(`Hapus ${terhapus.judul}`, d);
   d.transaksi.splice(i, 1);
   await simpanDompet(d);
+  if (terhapus.adaStruk) hapusStrukTx(terhapus.id).catch(() => {});
   return terhapus;
 }
 

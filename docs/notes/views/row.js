@@ -19,14 +19,14 @@
    tanpa judul asli / cuplikan / tag / thumbnail — hanya penanda gembok.
    excerptOf hanya dipanggil untuk catatan yang boleh dilihat, supaya
    isi tidak bocor lewat teks tersembunyi di DOM. */
-import { esc, stamp } from '../../core/dom.js?v=20261215135429';
-import { excerptOf } from '../note-model.js?v=20261215135429';
-import { tandaUntukCatatan, chipTag } from '../label.js?v=20261215135429';
-import { tagUntukTampil } from '../tags.js?v=20261215135429';
-import { terlihat } from '../kunci.js?v=20261215135429';
-import { sorotHtml } from '../cari.js?v=20261215135429';
-import { namaRuangUntuk } from '../ruang.js?v=20261215135429';
-import { t as tr } from '../../core/i18n.js?v=20261215135429';
+import { esc, stamp } from '../../core/dom.js?v=20261215135627';
+import { excerptOf } from '../note-model.js?v=20261215135627';
+import { tandaUntukCatatan, chipTag } from '../label.js?v=20261215135627';
+import { tagUntukTampil } from '../tags.js?v=20261215135627';
+import { terlihat } from '../kunci.js?v=20261215135627';
+import { sorotHtml } from '../cari.js?v=20261215135627';
+import { namaRuangUntuk } from '../ruang.js?v=20261215135627';
+import { t as tr } from '../../core/i18n.js?v=20261215135627';
 
 /* Miniatur gambar pertama milik catatan; kosong bila tak ada gambar. */
 const thumbOf = n => {

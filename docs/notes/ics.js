@@ -10,8 +10,8 @@
 
    Murni: tidak menyentuh state. Penyimpanan ada di tugas.js. */
 
-import { tenggatTodo } from './pengingat.js?v=20261215135429';
-import { normalisasiAcara, timestampDariDinding } from './kalender-acara-murni.js?v=20261215135429';
+import { tenggatTodo } from './pengingat.js?v=20261215135627';
+import { normalisasiAcara, timestampDariDinding } from './kalender-acara-murni.js?v=20261215135627';
 
 const pad = n => String(n).padStart(2, '0');
 const tglIso = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;

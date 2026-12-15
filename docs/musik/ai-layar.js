@@ -3,16 +3,16 @@
    - Pemisah Vokal & Instrumen AI (Mode Karaoke / Acapella) dengan pratinjau audio langsung & Simpan WAV
    - Akses cepat ke Pusat Model AI Lokal (`hara-ai-models`) */
 
-import { cur, go } from '../core/router.js?v=20261215135429';
-import { t as tr } from '../core/i18n.js?v=20261215135429';
-import { toast } from '../core/toast.js?v=20261215135429';
-import { esc } from '../core/dom.js?v=20261215135429';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215135429';
-import * as M from './mesin.js?v=20261215135429';
-import * as S from './simpan.js?v=20261215135429';
-import { ikon } from './ikon.js?v=20261215135429';
-import { NAMA_NADA, analisisMusikBlob, pisahkanVokalAi } from './ai-musik.js?v=20261215135429';
-import { bukaDialogPusatAi, buatOverlayProgresAi } from '../foto/ai-manajer.js?v=20261215135429';
+import { cur, go } from '../core/router.js?v=20261215135627';
+import { t as tr } from '../core/i18n.js?v=20261215135627';
+import { toast } from '../core/toast.js?v=20261215135627';
+import { esc } from '../core/dom.js?v=20261215135627';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215135627';
+import * as M from './mesin.js?v=20261215135627';
+import * as S from './simpan.js?v=20261215135627';
+import { ikon } from './ikon.js?v=20261215135627';
+import { NAMA_NADA, analisisMusikBlob, pisahkanVokalAi } from './ai-musik.js?v=20261215135627';
+import { bukaDialogPusatAi, buatOverlayProgresAi } from '../foto/ai-manajer.js?v=20261215135627';
 
 const st = {
   laguId: null,

@@ -8,14 +8,14 @@
 
 import {
   karakterAktif, normalisasiKarakter, estimasiTokenTeks,
-} from './karakter.js?v=20261215135429';
-import { rakitKonteksOptimal, batasKonteksAktif } from './konteks.js?v=20261215135429';
-import { daftarLorebook, picuLorebook } from './latihan.js?v=20261215135429';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215135429';
-import { ambilPrefAsisten } from './simpan.js?v=20261215135429';
-import { prosesPesanInstan } from './otak-instan.js?v=20261215135429';
-import { hitungJumlahSprite, hitungJumlahSpriteEmosi } from './ekspresi.js?v=20261215135429';
-import { pembicaraAktifSekarang, saringPanggilanUser } from './owner-bond.js?v=20261215135429';
+} from './karakter.js?v=20261215135627';
+import { rakitKonteksOptimal, batasKonteksAktif } from './konteks.js?v=20261215135627';
+import { daftarLorebook, picuLorebook } from './latihan.js?v=20261215135627';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215135627';
+import { ambilPrefAsisten } from './simpan.js?v=20261215135627';
+import { prosesPesanInstan } from './otak-instan.js?v=20261215135627';
+import { hitungJumlahSprite, hitungJumlahSpriteEmosi } from './ekspresi.js?v=20261215135627';
+import { pembicaraAktifSekarang, saringPanggilanUser } from './owner-bond.js?v=20261215135627';
 
 /* Susun pratinjau payload prompt aktual persis seperti jalur inferensi LLM lokal. */
 export function inspeksiPromptPenuh(karakter = null, {

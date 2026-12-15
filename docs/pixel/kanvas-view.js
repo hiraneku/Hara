@@ -13,34 +13,34 @@ import {
   ambilCelAktif, ambilBufferReferensi, buatPatchDiff, buatSnapshotStruktur, resolveKunciCel,
   tulisKuas, titikGaris, filterPixelPerfect,
   titikPersegi, titikElips, titikPoligon, floodFill, gantiWarnaCel, komposisiFrame,
-} from './mesin.js?v=20261215135429';
+} from './mesin.js?v=20261215135627';
 import {
   seleksiKotak, seleksiElips, seleksiLasso, seleksiMagicWand, seleksiSemua,
   gabungMask, inversiMask, hitungBboxMask, ekstrakTepiMask,
   salinFragmen, hapusAreaMask, tempelFragmen,
   geserBuffer, balikHorizontal, balikVertikal, putar90, rotSprite, skalaNearest,
-} from './seleksi-transform.js?v=20261215135429';
+} from './seleksi-transform.js?v=20261215135627';
 import {
   hitungTitikSimetri, tulisKuasDither, gambarGradienDither,
   tulisKuasShading, tulisStamp,
   efekAutoOutline, efekDropShadow, efekColorSwap, efekHSB, efekInvert, efekDesaturate,
-} from './artistik.js?v=20261215135429';
-import { daftarFrameOnion, buatBufferOnionTint } from './animasi.js?v=20261215135429';
-import { stempelTileKeBuffer, hapusTileDiBuffer } from './tilemap.js?v=20261215135429';
+} from './artistik.js?v=20261215135627';
+import { daftarFrameOnion, buatBufferOnionTint } from './animasi.js?v=20261215135627';
+import { stempelTileKeBuffer, hapusTileDiBuffer } from './tilemap.js?v=20261215135627';
 import {
   deteksiCleanUp, ubahBufferGrayscaleCek, ubahBufferSiluetCek,
-} from './finishing.js?v=20261215135429';
+} from './finishing.js?v=20261215135627';
 import {
   hasilkanNormalMap, pratinjauCahayaNormal, NORMAL_8_ARAH,
-} from './gamedev.js?v=20261215135429';
+} from './gamedev.js?v=20261215135627';
 import {
   floodFillCerdas, titikBezierKuadrat, tulisKuasSpray, tulisKuasSmudge,
   hitungLazyMouse, titikBentukGeometri,
-} from './alat-lanjut.js?v=20261215135429';
-import { hitungShakeOffset } from './pro-animasi.js?v=20261215135429';
-import { simulasiButaWarna } from './pro-pipeline.js?v=20261215135429';
-import { terapkanCycleKeBuffer } from './motion-magic.js?v=20261215135429';
-import { u32KeHex } from './warna.js?v=20261215135429';
+} from './alat-lanjut.js?v=20261215135627';
+import { hitungShakeOffset } from './pro-animasi.js?v=20261215135627';
+import { simulasiButaWarna } from './pro-pipeline.js?v=20261215135627';
+import { terapkanCycleKeBuffer } from './motion-magic.js?v=20261215135627';
+import { u32KeHex } from './warna.js?v=20261215135627';
 
 const ALAT_SELEKSI = new Set(['sel-kotak', 'sel-elips', 'sel-lasso', 'sel-wand']);
 

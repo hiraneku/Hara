@@ -11,7 +11,7 @@ import {
   JENIS_AKUN, akunBawaanDompet, infoJenisAkun, normalisasiAkun, hitungSaldoAkun,
   rentangPeriode, kunciPeriodeDariTanggal, dalamPeriode,
   ambilChipFavorit, hitungSafeToSpend, deteksiWawasanCerdas, cariTransaksiDuplikat,
-} from './fitur-b1.js?v=20261215135429';
+} from './fitur-b1.js?v=20261215135627';
 import {
   IKON_KUSTOM_PILIHAN, WARNA_KUSTOM_PILIHAN,
   normalisasiKategoriKustom, normalisasiTags, ekstrakTagDariTeks, daftarTagPopuler,
@@ -19,7 +19,12 @@ import {
   normalisasiRiwayatHarga, daftarTrialMendatang, hitungEvaluasiLangganan,
   normalisasiTargetTabungan, hitungProgresTarget,
   normalisasiUtangPiutang, ringkasUtangPiutang,
-} from './fitur-b2.js?v=20261215135429';
+} from './fitur-b2.js?v=20261215135627';
+import {
+  KURS_BAWAAN_IDR, normalisasiKursManual, konversiKeDasar,
+  parseTabelCsv, deteksiPemetaanCsv, bangunPratinjauImporCsv,
+  ekstrakItemStrukDariTeks, bangunRingkasanMarkdown,
+} from './fitur-b3.js?v=20261215135627';
 
 export {
   JENIS_AKUN, akunBawaanDompet, infoJenisAkun, normalisasiAkun, hitungSaldoAkun,
@@ -31,9 +36,12 @@ export {
   normalisasiRiwayatHarga, daftarTrialMendatang, hitungEvaluasiLangganan,
   normalisasiTargetTabungan, hitungProgresTarget,
   normalisasiUtangPiutang, ringkasUtangPiutang,
+  KURS_BAWAAN_IDR, normalisasiKursManual, konversiKeDasar,
+  parseTabelCsv, deteksiPemetaanCsv, bangunPratinjauImporCsv,
+  ekstrakItemStrukDariTeks, bangunRingkasanMarkdown,
 };
 
-export const VERSI_SKEMA_DOMPET = 3;
+export const VERSI_SKEMA_DOMPET = 4;
 
 export const MATA_UANG_LIST = Object.freeze([
   { kode: 'IDR', simbol: 'Rp', desimal: 0, locale: 'id-ID', nama: 'Rupiah (IDR)' },
@@ -359,6 +367,19 @@ export function normalisasiTransaksi(item, sekarang = Date.now(), idsKustomSah =
     ? item.akunTujuanId.trim().slice(0, 64)
     : '';
   const tags = normalisasiTags(item.tags || item.tag || []);
+  const mataUangAsal = KODE_MU.has(String(item.mataUangAsal || '').toUpperCase())
+    ? String(item.mataUangAsal).toUpperCase()
+    : '';
+  const nominalAsal = Number.isFinite(Number(item.nominalAsal)) && Number(item.nominalAsal) > 0
+    ? Math.round(Number(item.nominalAsal) * 100) / 100
+    : 0;
+  const itemStruk = Array.isArray(item.itemStruk)
+    ? item.itemStruk.slice(0, 20).map(it => ({
+      nama: String(it?.nama || '').trim().slice(0, 48),
+      qty: Math.max(1, Number(it?.qty) || 1),
+      harga: Math.max(0, Number(it?.harga) || 0),
+    })).filter(it => it.nama && it.harga > 0)
+    : [];
   return {
     id: String(item.id || idAcak('tx')).slice(0, 80),
     tipe,
@@ -368,6 +389,9 @@ export function normalisasiTransaksi(item, sekarang = Date.now(), idsKustomSah =
     tanggal,
     catatan: String(item.catatan || '').trim().slice(0, 280),
     ...(tags.length ? { tags } : {}),
+    ...(mataUangAsal && nominalAsal > 0 ? { mataUangAsal, nominalAsal } : {}),
+    ...(item.adaStruk ? { adaStruk: true } : {}),
+    ...(itemStruk.length ? { itemStruk } : {}),
     ...(akunId ? { akunId } : {}),
     ...(akunTujuanId ? { akunTujuanId } : {}),
     ...(item.sumberLanggananId ? { sumberLanggananId: String(item.sumberLanggananId).slice(0, 80) } : {}),
@@ -466,12 +490,16 @@ export function normalisasiDompetData(mentah) {
   if (!akun.length) akun.push(...akunBawaanDompet());
   const hariGajian = Math.min(28, Math.max(1, Math.floor(Number(src.hariGajian) || 1)));
   const autoLockMenit = [0, 5, 15, 30].includes(Number(src.autoLockMenit)) ? Number(src.autoLockMenit) : 0;
+  const kursManual = normalisasiKursManual(src.kursManual);
+  const tampilkanDiBeranda = src.tampilkanDiBeranda !== false;
   return {
     v: VERSI_SKEMA_DOMPET,
     mataUang,
     sembunyiNominal: src.sembunyiNominal === true,
     hariGajian,
     autoLockMenit,
+    tampilkanDiBeranda,
+    kursManual,
     anggaranTotal,
     anggaranKategori,
     kategoriKustom,
@@ -685,13 +713,18 @@ export function ekstrakStrukDariTeks(teksOcr, hariIniISO = tanggalHariIniISO()) 
   }
 
   const deteksi = deteksiKategori(`${merchant} ${teks.slice(0, 400)}`, 'keluar');
+  const itemStruk = ekstrakItemStrukDariTeks(teks, uraiAngkaMentah);
+  const catatanItem = itemStruk.length
+    ? `OCR struk · ${itemStruk.slice(0, 5).map(it => `${it.nama}${it.qty > 1 ? ` x${it.qty}` : ''}`).join(', ')}`
+    : 'OCR struk';
   return {
     tipe: 'keluar',
     nominal,
     kategori: deteksi.kategori,
     judul: merchant ? merchant.slice(0, 60) : infoKategori(deteksi.kategori, 'keluar').label,
     tanggal,
-    catatan: 'OCR struk',
+    itemStruk,
+    catatan: catatanItem.slice(0, 280),
   };
 }
 

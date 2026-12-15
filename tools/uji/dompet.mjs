@@ -20,6 +20,7 @@ const {
   ambilChipFavorit, hitungSafeToSpend, deteksiWawasanCerdas, cariTransaksiDuplikat,
   infoKategori, hitungSavingsRate, hitungNoSpendPeriode, seriTrenBulanan,
   daftarTrialMendatang, hitungEvaluasiLangganan, hitungProgresTarget, ringkasUtangPiutang,
+  konversiKeDasar, bangunPratinjauImporCsv, deteksiKategori, bangunRingkasanMarkdown,
 } = await import(`../../docs/dompet/logika.js${q}`);
 const {
   muatDompet, simpanDompet, aktifkanKunciDompet, bukaKunciDompet, kunciUlangDompet,
@@ -30,7 +31,12 @@ const {
   tambahKategoriKustom, tambahTargetTabungan, setorTargetTabungan,
   tambahUtangPiutang, bayarUtangPiutang,
   sinkronLanggananKeKalender, resetCacheDompetUntukUji,
+  ringkasUntukBerandaBento, setWidgetBerandaDompet,
 } = await import(`../../docs/dompet/simpan.js${q}`);
+const {
+  simpanStrukTx, muatStrukTx, hapusStrukTx, resetStrukMemUntukUji,
+} = await import(`../../docs/dompet/struk-db.js${q}`);
+const { jalankanTool } = await import(`../../docs/asisten/tools.js${q}`);
 const { renderDompet } = await import(`../../docs/dompet/layar.js${q}`);
 const { state } = await import(`../../docs/core/store.js${q}`);
 const { normalisasiAcara } = await import(`../../docs/notes/kalender-acara-murni.js${q}`);
@@ -335,6 +341,60 @@ await uji('15. Batch 2: Evaluasi Langganan, Trial H-1, Riwayat Harga, Target & U
   await bayarUtangPiutang(u.id, 500000, 'akun-bank', '2026-12-15');
   assert.equal(muatDompet().utangPiutang[0].lunas, true);
   assert.ok(renderDompet().includes('dp-cal-grid'));
+});
+
+await uji('16. Batch 3: Lampiran Struk Terenkripsi AES-GCM (#5) & pembersihan saat hapus', async () => {
+  resetStrukMemUntukUji();
+  const sample = 'data:image/jpeg;base64,ABC123';
+  await simpanStrukTx('tx-struk-1', sample, 'SandiStruk#99');
+  assert.equal(await muatStrukTx('tx-struk-1', ''), null);
+  assert.equal(await muatStrukTx('tx-struk-1', 'SandiStruk#99'), sample);
+  await hapusStrukTx('tx-struk-1');
+  assert.equal(await muatStrukTx('tx-struk-1', 'SandiStruk#99'), null);
+});
+
+await uji('17. Batch 3: Multi-Mata Uang per Tx & Wizard Impor CSV Bank Fleksibel (#13)', () => {
+  const idr = konversiKeDasar(10, 'USD', 'IDR', { USD: 16500 });
+  assert.equal(idr, 165000);
+  const usd = konversiKeDasar(165000, 'IDR', 'USD', { USD: 16500 });
+  assert.equal(usd, 10);
+
+  const bankCsv = 'Date;Description;Debit;Credit\n15/12/2026;Kopi Kenangan;25.000;\n15/12/2026;Gaji Bulanan;;5.000.000';
+  const existing = [{ tipe: 'keluar', nominal: 25000, judul: 'Kopi Kenangan', tanggal: '2026-12-15' }];
+  const wiz = bangunPratinjauImporCsv(bankCsv, null, existing, '2026-12-15', deteksiKategori, cariTransaksiDuplikat);
+  assert.equal(wiz.kandidat.length, 2);
+  assert.equal(wiz.kandidat[0].duplikat, true);
+  assert.equal(wiz.kandidat[0].pilih, false);
+  assert.equal(wiz.kandidat[1].tx.tipe, 'masuk');
+  assert.equal(wiz.kandidat[1].tx.nominal, 5000000);
+});
+
+await uji('18. Batch 3: OCR Daftar Item, Ringkasan Markdown, Widget Bento & Asisten dompet_catat (#14)', async () => {
+  const ocr = 'KOPITIAM JAYA\nKopi Susu 2x 24.000\nRoti Bakar 18.000\nGRAND TOTAL Rp 42.000\n15/12/2026';
+  const h = ekstrakStrukDariTeks(ocr, '2026-12-15');
+  assert.equal(h.nominal, 42000);
+  assert.equal(h.itemStruk.length, 2);
+  assert.equal(h.itemStruk[0].qty, 2);
+
+  localStorage.clear();
+  resetCacheDompetUntukUji();
+  setWidgetBerandaDompet(true);
+  const resKonf = await jalankanTool('dompet_catat', { teks: 'sarapan 18rb' });
+  assert.equal(resKonf.butuhKonfirmasi, true);
+  const resOk = await jalankanTool('dompet_catat', { teks: 'sarapan 18rb' }, { sudahKonfirmasi: true });
+  assert.equal(resOk.ok, true);
+  assert.equal(muatDompet().transaksi.length, 1);
+
+  const bento = ringkasUntukBerandaBento('2026-12-15');
+  assert.ok(bento && bento.ada && !bento.terkunci);
+  setWidgetBerandaDompet(false);
+  assert.equal(ringkasUntukBerandaBento('2026-12-15'), null);
+  setWidgetBerandaDompet(true);
+
+  const d = muatDompet();
+  const ring = hitungRingkasanBulan(d, '2026-12');
+  const md = bangunRingkasanMarkdown(d, ring, rentangPeriode('2026-12', 1), null, n => formatNominal(n, 'IDR', false));
+  assert.ok(md.includes('# Ringkasan Dompet') && md.includes('18.000'));
 });
 
 console.log(`Dompet: ${lolos}/${lolos} lulus.`);

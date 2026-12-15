@@ -10,16 +10,17 @@
       • Tab Countdown: hitung mundur ke momen penting + progress bar tipis + switcher
         multi-target + Mini Modal Liquid Glass untuk tambah/edit/hapus countdown. */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215135429';
-import { esc } from '../core/dom.js?v=20261215135429';
-import { go, cur } from '../core/router.js?v=20261215135429';
-import { toast } from '../core/toast.js?v=20261215135429';
-import { state } from '../core/store.js?v=20261215135429';
-import { terlihat } from '../notes/kunci.js?v=20261215135429';
-import { tenggatBlok } from '../notes/pengingat.js?v=20261215135429';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215135627';
+import { esc } from '../core/dom.js?v=20261215135627';
+import { go, cur } from '../core/router.js?v=20261215135627';
+import { toast } from '../core/toast.js?v=20261215135627';
+import { state } from '../core/store.js?v=20261215135627';
+import { terlihat } from '../notes/kunci.js?v=20261215135627';
+import { tenggatBlok } from '../notes/pengingat.js?v=20261215135627';
 import {
   ambienceKeadaan, toggleAmbienceJenis, bukaAmbience, onAmbienceUbah,
-} from '../notes/ambience-jembatan.js?v=20261215135429';
+} from '../notes/ambience-jembatan.js?v=20261215135627';
+import { ringkasUntukBerandaBento } from '../dompet/simpan.js?v=20261215135627';
 
 const KUNCI_FOKUS = 'hara.beranda.bento.fokus.v1';
 const KUNCI_MOOD = 'hara.beranda.bento.mood.v1';
@@ -626,11 +627,34 @@ function kartuKananHtml() {
   </article>`;
 }
 
+function kartuDompetRingkasHtml() {
+  let info = null;
+  try { info = ringkasUntukBerandaBento(); } catch { return ''; }
+  if (!info || !info.ada) return '';
+  if (info.terkunci) {
+    return `<button type="button" class="bh-kartu bh-bn-card bh-bn-dompet" data-bn="buka-dompet" aria-label="${esc(tr('Buka Dompet'))}">
+      <span class="bh-bn-dp-l"><strong>${esc(tr('Dompet'))}</strong><small>${esc(tr('Terkunci dengan AES-256'))}</small></span>
+      <span class="bh-bn-dp-r"><span class="bh-bn-dp-pill">${esc(tr('Buka'))}</span></span>
+    </button>`;
+  }
+  const subTxt = info.stsTersedia
+    ? `${esc(tr('Aman belanja hari ini'))}: ${esc(info.stsTeks)}${info.stsDefisit ? ` (${esc(tr('Defisit'))})` : ''}`
+    : `${esc(tr('Saldo Bersih Bulan Ini'))}: ${esc(info.saldoTeks)}`;
+  return `<button type="button" class="bh-kartu bh-bn-card bh-bn-dompet" data-bn="buka-dompet" aria-label="${esc(tr('Buka Dompet'))}">
+    <span class="bh-bn-dp-l"><strong>${esc(tr('Dompet'))}</strong><small>${subTxt}</small></span>
+    <span class="bh-bn-dp-r">
+      ${info.mendesak > 0 ? `<span class="bh-bn-dp-pill warn">${esc(tr('{n} langganan H-3', { n: info.mendesak }))}</span>` : ''}
+      <b class="bh-bn-dp-val">${esc(info.saldoTeks)}</b>
+    </span>
+  </button>`;
+}
+
 export function bentoDeckHtml(tema) {
   if (tema?.kartu?.bento === false) return '';
   return `<section class="bh-bento" id="bh-bento" aria-label="${esc(tr('Ringkasan Fokus & Progres'))}">
     ${kartuFokusHtml()}
     ${kartuKananHtml()}
+    ${kartuDompetRingkasHtml()}
   </section>`;
 }
 
@@ -874,6 +898,7 @@ export function pasangBentoBeranda() {
     else if (cmd === 'toggle-mode') toggleModeFokus();
     else if (cmd === 'amb-atur') bukaAmbience();
     else if (cmd === 'buka-tugas') go('task');
+    else if (cmd === 'buka-dompet') go('dompet');
     else if (cmd === 'cd-tambah' || cmd === 'cd-atur') bukaModalCountdown();
     else if (cmd === 'cd-next' && stCountdown.daftar.length > 1) {
       stCountdown.aktifIdx = (stCountdown.aktifIdx + 1) % stCountdown.daftar.length;
