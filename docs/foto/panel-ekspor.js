@@ -1,19 +1,19 @@
 /* Dialog Ekspor Resolusi Penuh & Dialog Simpan Preset Kustom untuk Studio Foto. */
 
-import { esc } from '../core/dom.js?v=20261215004203';
-import { t as tr } from '../core/i18n.js?v=20261215004203';
-import { toast } from '../core/toast.js?v=20261215004203';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215004203';
-import { dimensiOutput, namaBerkasEkspor, resepAwal } from './logika.js?v=20261215004203';
-import { eksporGambar, renderKeKanvas } from './mesin.js?v=20261215004203';
+import { esc } from '../core/dom.js?v=20261215004824';
+import { t as tr } from '../core/i18n.js?v=20261215004824';
+import { toast } from '../core/toast.js?v=20261215004824';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215004824';
+import { dimensiOutput, namaBerkasEkspor, resepAwal } from './logika.js?v=20261215004824';
+import { eksporGambar, renderKeKanvas } from './mesin.js?v=20261215004824';
 import {
   bangunTeksCubeLut, renderBeforeAfterKeKanvas, bukaDialogPdfMultiHalaman,
-} from './produksi-pro.js?v=20261215004203';
+} from './produksi-pro.js?v=20261215004824';
 import {
   muatPreferensiExif, simpanPreferensiExif, terapkanPrivasiExifJpegBlob,
-} from './produksi-cetak.js?v=20261215004203';
-import { simpanPresetKustom } from './preset.js?v=20261215004203';
-import { ikon } from './ikon.js?v=20261215004203';
+} from './produksi-cetak.js?v=20261215004824';
+import { simpanPresetKustom } from './preset.js?v=20261215004824';
+import { ikon } from './ikon.js?v=20261215004824';
 
 const UKURAN_OPSI = [
   { nilai: 0,    label: 'Asli' },
@@ -196,7 +196,7 @@ export function bukaDialogEkspor({ sumberAsli, lebarAsli, tinggiAsli, nama, rese
 
       if (tujuan === 'beranda-atas' || tujuan === 'beranda-latar' || tujuan === 'beranda-bawah') {
         const slot = tujuan === 'beranda-atas' ? 'atas' : tujuan === 'beranda-latar' ? 'latar' : 'bawah';
-        const { pasangMediaKeBeranda } = await import('../home/beranda-tema.js?v=20261215004203');
+        const { pasangMediaKeBeranda } = await import('../home/beranda-tema.js?v=20261215004824');
         await pasangMediaKeBeranda(slot, hasil.blob, { pixelArt: false });
         toast(slot === 'atas'
           ? tr('Foto dipasang ke Beranda Atas')

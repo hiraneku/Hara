@@ -6,24 +6,24 @@
      Fase 2 (Persona & Anchor) & Fase 3 (Memori 3-Lapis, Lorebook, Exemplar, Playbooks, RAG)
      + JSON Tool Calling ke seluruh Tool Registry Hara dengan guard destruktif 1-ketuk. */
 
-import { t as tr } from '../core/i18n.js?v=20261215004203';
-import { ambilPrefAsisten } from './simpan.js?v=20261215004203';
-import { karakterAktif } from './karakter.js?v=20261215004203';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215004203';
-import { rakitKonteksOptimal } from './konteks.js?v=20261215004203';
+import { t as tr } from '../core/i18n.js?v=20261215004824';
+import { ambilPrefAsisten } from './simpan.js?v=20261215004824';
+import { karakterAktif } from './karakter.js?v=20261215004824';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215004824';
+import { rakitKonteksOptimal } from './konteks.js?v=20261215004824';
 import {
   daftarSkemaTools, daftarToolsOpenAi, adalahToolObservasi, jalankanTool,
   mulaiBatchUndoAgen, selesaiBatchUndoAgen, pilihKategoriToolRelevan,
-} from './tools.js?v=20261215004203';
+} from './tools.js?v=20261215004824';
 import {
   analisisIntent, prosesPesanInstan, hiasBalasanKarakter,
-} from './otak-instan.js?v=20261215004203';
+} from './otak-instan.js?v=20261215004824';
 import {
   ambilSetelanLlm, statusMesinLlm, jalankanInferensiLlm, hentikanInferensiLlm, pisahThinking,
-} from './mesin-llm.js?v=20261215004203';
+} from './mesin-llm.js?v=20261215004824';
 import {
   ambilSetelanWeb, deteksiKueriWeb, cariWebPublik, formatKonteksWebUntukLlm,
-} from './cari-web.js?v=20261215004203';
+} from './cari-web.js?v=20261215004824';
 
 /* Deteksi apakah pesan berpotensi meminta aksi pada alat aplikasi Hara (Catatan, Kalender,
    Tugas, Musik/DSP, Beranda, Studio Kreatif, Tema, Navigasi, Memori, Kalkulator, Fitur Hara, atau Cari Web).
@@ -163,6 +163,7 @@ export async function prosesPesanHybrid(masukan, {
   variasiKe = 0,
   authorsNoteSesi = null,
   moodSesi = '',
+  gambarUrls = null,
 } = {}) {
   const pref = prefOpsi || ambilPrefAsisten();
   const karakter = karOpsi || karakterAktif();
@@ -278,7 +279,8 @@ export async function prosesPesanHybrid(masukan, {
 
   const keputusan = putuskanRuteOtak(masukan, { sekarang, setelan: st });
 
-  if (keputusan.rute === 'instan' && !sumberWebKonteks.length && !catatanKonteks) {
+  const adaGambarLampiran = Array.isArray(gambarUrls) ? gambarUrls.length > 0 : !!gambarUrls;
+  if (keputusan.rute === 'instan' && !sumberWebKonteks.length && !catatanKonteks && !adaGambarLampiran) {
     const resInstan = await prosesPesanInstan(masukan, { sekarang, pref, karakter });
     if (mode === 'regenerate' && resInstan?.teks && resInstan.sumber !== 'aksi') {
       const pembukaAlt = [
@@ -376,6 +378,7 @@ export async function prosesPesanHybrid(masukan, {
       pesan: pesanLoop,
       setelan: stEfektif,
       tools: nativeTools,
+      gambarUrls: langkah === 0 ? gambarUrls : null,
       onStatus,
       onToken: chunk => {
         akumulasi += chunk;

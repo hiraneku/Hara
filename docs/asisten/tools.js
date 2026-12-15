@@ -4,54 +4,65 @@
    - Siap dipakai oleh Otak Instan 0 MB (Fase 1) maupun JSON Tool Calling `Qwen3.5 2B` (Fase 4).
    - Aksi destruktif (`destruktif: true`) WAJIB melewati konfirmasi 1-ketuk sebelum dijalankan. */
 
-import { state, save } from '../core/store.js?v=20261215004203';
-import { go } from '../core/router.js?v=20261215004203';
-import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261215004203';
-import { modeSekarang, toggle as toggleTema, terapkan as terapkanTema } from '../core/theme.js?v=20261215004203';
-import { esc } from '../core/dom.js?v=20261215004203';
-import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215004203';
-import { openNote, findNote, hapusNoteDariList } from '../notes/model.js?v=20261215004203';
+import { state, save } from '../core/store.js?v=20261215004824';
+import { go } from '../core/router.js?v=20261215004824';
+import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261215004824';
+import { modeSekarang, toggle as toggleTema, terapkan as terapkanTema } from '../core/theme.js?v=20261215004824';
+import { esc } from '../core/dom.js?v=20261215004824';
+import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215004824';
+import { openNote, findNote, hapusNoteDariList } from '../notes/model.js?v=20261215004824';
 import {
   normalisasiAcara, timestampDariDinding,
-} from '../notes/kalender-acara-murni.js?v=20261215004203';
-import { jadwalkan as jadwalkanPengingatKalender } from '../notes/kalender-pengingat.js?v=20261215004203';
-import * as M from '../musik/mesin.js?v=20261215004203';
-import * as S from '../musik/simpan.js?v=20261215004203';
-import * as A from '../musik/aksi.js?v=20261215004203';
-import * as T from '../musik/tidur.js?v=20261215004203';
-import * as EQ from '../musik/eq.js?v=20261215004203';
-import * as EFEK_MOD from '../musik/efek.js?v=20261215004203';
-import * as DAFTAR from '../musik/daftar.js?v=20261215004203';
+} from '../notes/kalender-acara-murni.js?v=20261215004824';
+import { jadwalkan as jadwalkanPengingatKalender } from '../notes/kalender-pengingat.js?v=20261215004824';
+import * as M from '../musik/mesin.js?v=20261215004824';
+import * as S from '../musik/simpan.js?v=20261215004824';
+import * as A from '../musik/aksi.js?v=20261215004824';
+import * as T from '../musik/tidur.js?v=20261215004824';
+import * as EQ from '../musik/eq.js?v=20261215004824';
+import * as EFEK_MOD from '../musik/efek.js?v=20261215004824';
+import * as DAFTAR from '../musik/daftar.js?v=20261215004824';
 import {
   PRESET_EQ, NAMA_PRESET_EQ, klampTempo, klampPitch, klampEq, formatWaktu,
-} from '../musik/logika.js?v=20261215004203';
-import { parseLrc, barisLirikPolos } from '../musik/lirik.js?v=20261215004203';
-import { catatMomenLagu } from '../musik/momen-catatan.js?v=20261215004203';
+} from '../musik/logika.js?v=20261215004824';
+import { parseLrc, barisLirikPolos } from '../musik/lirik.js?v=20261215004824';
+import { catatMomenLagu } from '../musik/momen-catatan.js?v=20261215004824';
 import {
   cariVaultLokal, catatanTerlihat, ringkasTeksCatatan, agendaPadaTanggal,
   daftarTugasTerbuka, kumpulkanLivingContext, isoDariDate, zonaLokal, teksCatatan,
-} from './rag-lokal.js?v=20261215004203';
-import { cariWebPublik, bacaHalamanWeb } from './cari-web.js?v=20261215004203';
+} from './rag-lokal.js?v=20261215004824';
+import { cariWebPublik, bacaHalamanWeb } from './cari-web.js?v=20261215004824';
 import {
   markdownKeBlokCatatan, BLOK_TERLINDUNGI, klonBlokCatatan, ringkasStrukturBlokCatatan,
-} from './simpan-catatan.js?v=20261215004203';
-import { hitungWrappedMini } from '../musik/wrapped.js?v=20261215004203';
+} from './simpan-catatan.js?v=20261215004824';
+import { hitungWrappedMini } from '../musik/wrapped.js?v=20261215004824';
 import {
   terapkanTemaKurasi, ubahTemaBeranda, ambilTemaBeranda, simpanTemaBeranda,
-} from '../home/beranda-tema.js?v=20261215004203';
-import { bukaStandBy, bukaRuangFokus } from '../home/beranda-standby.js?v=20261215004203';
+} from '../home/beranda-tema.js?v=20261215004824';
+import { bukaStandBy, bukaRuangFokus } from '../home/beranda-standby.js?v=20261215004824';
 import {
   ambilDaftarHabit, tambahHabitBaru, toggleHabitHariIni, hapusHabitById,
   ambilCoretan, simpanCoretan, hitungStreakHabit,
-} from '../home/beranda-widget-ekstra.js?v=20261215004203';
-import { bukaAmbience, ambienceKeadaan } from '../notes/ambience.js?v=20261215004203';
+} from '../home/beranda-widget-ekstra.js?v=20261215004824';
+import { bukaAmbience, ambienceKeadaan } from '../notes/ambience.js?v=20261215004824';
 import {
   bersihkanCacheAman, bukaModalVaultTerpadu, formatUkuranByte,
-} from '../core/vault-terpadu.js?v=20261215004203';
-import { tambahFaktaUser, daftarProfilUser } from './memori.js?v=20261215004203';
-import { cariPetaFiturHara } from './peta-hara.js?v=20261215004203';
-import { buatProyekBaru, kunciCel } from '../pixel/mesin.js?v=20261215004203';
-import { simpanProyek as simpanProyekPiksel } from '../pixel/simpan.js?v=20261215004203';
+} from '../core/vault-terpadu.js?v=20261215004824';
+import { tambahFaktaUser, daftarProfilUser } from './memori.js?v=20261215004824';
+import { cariPetaFiturHara } from './peta-hara.js?v=20261215004824';
+import {
+  daftarRutinitas, cariRutinitas, simpanRutinitasKustom, hapusRutinitasKustom,
+} from './rutinitas.js?v=20261215004824';
+import {
+  simpanPresetKustom as simpanPresetFotoKustom,
+  hapusPresetKustom as hapusPresetFotoKustom,
+  salinResep as salinResepFoto,
+} from '../foto/preset.js?v=20261215004824';
+import { buatProyekBaru, kunciCel, tambahLayer as tambahLayerPiksel } from '../pixel/mesin.js?v=20261215004824';
+import { simpanProyek as simpanProyekPiksel, daftarProyek as daftarProyekPiksel, muatProyek as muatProyekPiksel } from '../pixel/simpan.js?v=20261215004824';
+import {
+  buatSlugPro, keAsciiBersih, formatAngkaPro, ekstrakTanggalDariNama, transliterasiRomaji,
+} from '../renamer/mesin-pro.js?v=20261215004824';
 
 /* Stack Undo 1-Ketuk untuk aksi mutasi Agen AI (maks 12 entri/batch terakhir). */
 const STACK_UNDO_AGEN = [];
@@ -3045,6 +3056,274 @@ daftar({
 });
 
 daftar({
+  id: 'foto_preset_simpan',
+  nama: 'Simpan Preset Darkroom Studio Foto',
+  kategori: 'kreatif',
+  deskripsi: 'Membuat & menyimpan preset Darkroom kustom nyata ke Studio Foto Hara (langsung muncul di daftar Preset Kustom & siap tempel). Bisa memakai gaya bawaan atau parameter exposure/contrast/warmth/saturation/fade/grain/vignette.',
+  destruktif: false,
+  params: {
+    nama: 'string',
+    gaya: 'sinematik|kodak|fuji|hitam_putih|hangat|dingin|pastel|dramatis?',
+    exposure: 'number?',
+    contrast: 'number?',
+    warmth: 'number?',
+    saturation: 'number?',
+    fade: 'number?',
+    grain: 'number?',
+    vignette: 'number?',
+  },
+  async jalankan({
+    nama = '', gaya = '', exposure = null, contrast = null, warmth = null,
+    saturation = null, fade = null, grain = null, vignette = null,
+  } = {}) {
+    const label = String(nama || '').trim() || tr('Preset AI');
+    const baseGaya = gaya && RESEP_FOTO_PRESET[String(gaya).toLowerCase()]
+      ? RESEP_FOTO_PRESET[String(gaya).toLowerCase()]
+      : null;
+    const resep = {
+      exposure: typeof exposure === 'number' ? exposure : (baseGaya?.eksposur ?? 0),
+      contrast: typeof contrast === 'number' ? contrast : (baseGaya?.kontras ?? 0),
+      warmth: typeof warmth === 'number' ? warmth : (baseGaya?.suhu ?? 0),
+      saturation: typeof saturation === 'number' ? saturation : (baseGaya?.saturasi ?? 0),
+      fade: typeof fade === 'number' ? fade : 0,
+      grain: typeof grain === 'number' ? grain : (gaya === 'kodak' ? 18 : 0),
+      vignette: typeof vignette === 'number' ? vignette : (baseGaya?.vignette ?? 0),
+    };
+    const resSimpan = simpanPresetFotoKustom(label, resep);
+    if (!resSimpan?.ok || !resSimpan?.preset) {
+      return { ok: false, teks: tr('Gagal menyimpan preset foto (daftar penuh atau nama kosong).') };
+    }
+    const tersimpan = resSimpan.preset;
+    try { salinResepFoto(tersimpan.nilai || resep); } catch { /* abaikan */ }
+    catatUndoAgen(tr('Simpan preset foto "{nama}"', { nama: tersimpan.nama }), () => {
+      hapusPresetFotoKustom(tersimpan.id);
+      return true;
+    });
+    return {
+      ok: true,
+      teks: tr('Preset Darkroom "{nama}" disimpan ke Studio Foto & siap ditempel.', { nama: tersimpan.nama }),
+      data: { id: tersimpan.id, nama: tersimpan.nama },
+      aksi: [{ jenis: 'buka-layar', target: 'foto', label: tr('Buka Studio Foto') }],
+    };
+  },
+});
+
+daftar({
+  id: 'piksel_proyek_lanjut',
+  nama: 'Co-Pilot Studio Piksel Multi-Layer & Remap Palet',
+  kategori: 'kreatif',
+  deskripsi: 'Membuat proyek Studio Piksel multi-layer ukuran fleksibel (16/24/32/48/64) dengan daftar layer kustom (mis. "Latar,Garis,Warna"), atau melakukan remap warna palet pada proyek piksel yang sudah ada.',
+  destruktif: false,
+  params: {
+    aksi: 'buat_multilayer|remap_palet',
+    nama: 'string?',
+    ukuran: 'number?',
+    layers: 'string?',
+    warnaDari: 'string?',
+    warnaKe: 'string?',
+    proyekId: 'string?',
+  },
+  async jalankan({
+    aksi = 'buat_multilayer', nama = '', ukuran = 32, layers = 'Latar,Garis,Warna',
+    warnaDari = '', warnaKe = '', proyekId = '',
+  } = {}) {
+    const mode = String(aksi || 'buat_multilayer').toLowerCase().trim();
+    if (mode === 'buat_multilayer') {
+      const uk = [16, 24, 32, 48, 64].includes(Number(ukuran)) ? Number(ukuran) : 32;
+      const judul = String(nama || '').trim() || `Kanvas AI ${uk}×${uk}`;
+      const namaLayers = String(layers || 'Latar,Garis,Warna')
+        .split(/[,;]+/).map(x => x.trim()).filter(Boolean).slice(0, 6);
+      const proyek = buatProyekBaru({ nama: judul, lebar: uk, tinggi: uk });
+      if (namaLayers[0] && proyek.layer?.[0]) proyek.layer[0].nama = namaLayers[0];
+      for (let i = 1; i < namaLayers.length; i++) {
+        tambahLayerPiksel(proyek, namaLayers[i]);
+      }
+      try { await simpanProyekPiksel(proyek); } catch { /* abaikan di headless tanpa IndexedDB */ }
+      return {
+        ok: true,
+        teks: tr('Proyek Studio Piksel "{nama}" ({uk}×{uk}, {n} layer: {daftar}) dibuat.', {
+          nama: judul, uk, n: proyek.layer.length, daftar: proyek.layer.map(l => l.nama).join(', '),
+        }),
+        data: { id: proyek.id, ukuran: uk, layers: proyek.layer.map(l => l.nama) },
+        aksi: [{ jenis: 'buka-layar', target: 'pixel', label: tr('Buka Studio Piksel') }],
+      };
+    }
+
+    if (mode === 'remap_palet') {
+      const dari = String(warnaDari || '').trim().toUpperCase();
+      const ke = String(warnaKe || '').trim().toUpperCase();
+      if (!/^#[0-9A-F]{6}$/.test(dari) || !/^#[0-9A-F]{6}$/.test(ke)) {
+        return { ok: false, teks: tr('Berikan warnaDari dan warnaKe dalam format hex #RRGGBB.') };
+      }
+      let target = null;
+      try {
+        if (proyekId) target = await muatProyekPiksel(proyekId);
+        if (!target) {
+          const semua = await daftarProyekPiksel();
+          if (semua?.[0]?.id) target = await muatProyekPiksel(semua[0].id);
+        }
+      } catch { /* abaikan */ }
+      if (!target) {
+        return { ok: false, teks: tr('Belum ada proyek Studio Piksel yang tersimpan untuk di-remap.') };
+      }
+      const hexKeAbgr = h => {
+        const r = parseInt(h.slice(1, 3), 16);
+        const g = parseInt(h.slice(3, 5), 16);
+        const b = parseInt(h.slice(5, 7), 16);
+        return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+      };
+      const u1 = hexKeAbgr(dari);
+      const u2 = hexKeAbgr(ke);
+      let diubah = 0;
+      for (const buf of Object.values(target.cels || {})) {
+        if (!(buf instanceof Uint32Array)) continue;
+        for (let i = 0; i < buf.length; i++) {
+          if (buf[i] === u1) {
+            buf[i] = u2;
+            diubah++;
+          }
+        }
+      }
+      try { await simpanProyekPiksel(target); } catch { /* abaikan */ }
+      return {
+        ok: true,
+        teks: tr('Palet proyek "{nama}" di-remap dari {dari} ke {ke} ({n} piksel diperbarui).', {
+          nama: target.nama, dari, ke, n: diubah,
+        }),
+        aksi: [{ jenis: 'buka-layar', target: 'pixel', label: tr('Buka Studio Piksel') }],
+      };
+    }
+    return { ok: false, teks: tr('Aksi "{aksi}" tidak dikenal.', { aksi: mode }) };
+  },
+});
+
+daftar({
+  id: 'renamer_pipeline_pro',
+  nama: 'Simulasi Pipeline Renamer Pro (Diff)',
+  kategori: 'kreatif',
+  deskripsi: 'Menjalankan pipeline transformasi Renamer Pro nyata (slug, ascii, romaji, nomor urut arabic/romawi/alfabet, ekstrak tanggal, awalan/akhiran, ganti kata) pada daftar nama berkas dan menghasilkan pratinjau diff sebelum -> sesudah.',
+  destruktif: false,
+  params: {
+    daftarNama: 'string',
+    awalan: 'string?',
+    akhiran: 'string?',
+    gayaNomor: 'none|arabic|roman|alpha?',
+    slug: 'boolean?',
+    romaji: 'boolean?',
+    cari: 'string?',
+    ganti: 'string?',
+    tanggalPola: 'boolean?',
+  },
+  async jalankan({
+    daftarNama = '', awalan = '', akhiran = '', gayaNomor = 'none',
+    slug = false, romaji = false, cari = '', ganti = '', tanggalPola = false,
+  } = {}) {
+    const items = String(daftarNama || '').split(/[\n,;]+/).map(x => x.trim()).filter(Boolean).slice(0, 30);
+    if (!items.length) {
+      return { ok: false, teks: tr('Berikan daftarNama berkas (pisahkan dengan koma atau baris baru).') };
+    }
+    const diff = items.map((namaAsli, idx) => {
+      const titik = namaAsli.lastIndexOf('.');
+      const base = titik > 0 ? namaAsli.slice(0, titik) : namaAsli;
+      const ext = titik > 0 ? namaAsli.slice(titik) : '';
+      let hasil = base;
+      if (romaji) hasil = transliterasiRomaji(hasil);
+      if (cari) hasil = hasil.split(String(cari)).join(String(ganti || ''));
+      if (tanggalPola) {
+        const dt = ekstrakTanggalDariNama(hasil);
+        if (dt) {
+          const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+          hasil = `${iso}_${hasil}`;
+        }
+      }
+      if (slug) hasil = buatSlugPro(keAsciiBersih(hasil), '-');
+      const num = gayaNomor && gayaNomor !== 'none'
+        ? `${formatAngkaPro(idx + 1, { style: gayaNomor, digits: 2 })}_`
+        : '';
+      const baru = `${String(awalan || '')}${num}${hasil}${String(akhiran || '')}${ext}`;
+      return { sebelum: namaAsli, sesudah: baru };
+    });
+    const teksDiff = diff.map(d => `• ${d.sebelum} → **${d.sesudah}**`).join('\n');
+    return {
+      ok: true,
+      teks: `${tr('Pratinjau Diff Renamer Pro ({n} berkas):', { n: diff.length })}\n${teksDiff}`,
+      data: { diff },
+      aksi: [{ jenis: 'buka-layar', target: 'renamer', label: tr('Buka Renamer') }],
+    };
+  },
+});
+
+daftar({
+  id: 'rutinitas_kelola',
+  nama: 'AI Routines — Makro 1-Perintah',
+  kategori: 'sistem',
+  deskripsi: 'Melihat daftar AI Routines (aksi="daftar"), menjalankan rutinitas multi-langkah 1-ketuk ("jalankan" dengan nama: ritual_pagi, mode_belajar, tutup_hari, atau kustom), membuat rutinitas baru ("buat" dengan nama & langkahJson), atau menghapus rutinitas kustom ("hapus").',
+  destruktif: false,
+  params: {
+    aksi: 'daftar|jalankan|buat|hapus',
+    nama: 'string?',
+    deskripsi: 'string?',
+    langkahJson: 'string?',
+  },
+  async jalankan({ aksi = 'daftar', nama = '', deskripsi = '', langkahJson = '' } = {}) {
+    const mode = String(aksi || 'daftar').toLowerCase().trim();
+    if (mode === 'daftar') {
+      const semua = daftarRutinitas();
+      const baris = semua.map((r, i) => `${i + 1}. **${r.nama}** (${r.id})${r.bawaan ? ' [Bawaan]' : ''} — ${r.deskripsi || `${r.langkah.length} langkah`}`).join('\n');
+      return { ok: true, teks: `${tr('Daftar AI Routines Hara:')}\n${baris}` };
+    }
+    if (mode === 'buat') {
+      let langkah = [];
+      try {
+        langkah = JSON.parse(String(langkahJson || '[]'));
+      } catch {
+        return { ok: false, teks: tr('langkahJson harus berupa JSON array, misal [{"tool":"fokus_mulai","args":{"menit":30}}].') };
+      }
+      const baru = simpanRutinitasKustom({ nama, deskripsi, langkah });
+      if (!baru) return { ok: false, teks: tr('Gagal membuat rutinitas — pastikan nama dan langkah valid.') };
+      catatUndoAgen(tr('Buat rutinitas "{nama}"', { nama: baru.nama }), () => {
+        hapusRutinitasKustom(baru.id);
+        return true;
+      });
+      return {
+        ok: true,
+        teks: tr('AI Routine "{nama}" disimpan ({n} langkah).', { nama: baru.nama, n: baru.langkah.length }),
+        data: { id: baru.id, nama: baru.nama },
+      };
+    }
+    if (mode === 'hapus') {
+      const target = cariRutinitas(nama);
+      if (!target || target.bawaan) {
+        return { ok: false, teks: tr('Rutinitas kustom "{nama}" tidak ditemukan atau merupakan bawaan.', { nama }) };
+      }
+      hapusRutinitasKustom(target.id);
+      return { ok: true, teks: tr('Rutinitas "{nama}" dihapus.', { nama: target.nama }) };
+    }
+    if (mode === 'jalankan') {
+      const target = cariRutinitas(nama);
+      if (!target) {
+        return { ok: false, teks: tr('Rutinitas "{nama}" tidak ditemukan. Panggil aksi="daftar" untuk melihat daftar.', { nama }) };
+      }
+      const laporan = [];
+      for (const step of target.langkah) {
+        const toolObj = REGISTRY.get(step.tool);
+        if (!toolObj || toolObj.destruktif) {
+          laporan.push(`• ${step.tool}: ${tr('dilewati (tidak tersedia/destruktif)')}`);
+          continue;
+        }
+        const res = await jalankanTool(step.tool, step.args || {}, { konfirmasiDestruktif: true });
+        laporan.push(`• ${toolObj.nama}: ${res?.teks || tr('Selesai')}`);
+      }
+      return {
+        ok: true,
+        teks: `${tr('AI Routine "{nama}" dijalankan:', { nama: target.nama })}\n${laporan.join('\n')}`,
+      };
+    }
+    return { ok: false, teks: tr('Aksi "{aksi}" tidak dikenal.', { aksi: mode }) };
+  },
+});
+
+daftar({
   id: 'memori_ingat_otomatis',
   nama: 'Simpan Fakta ke Memori Cerdas',
   kategori: 'memori',
@@ -3102,6 +3381,7 @@ const TOOL_OBSERVASI = new Set([
   'musik_wrapped',
   'musik_status_audio',
   'renamer_pratinjau',
+  'renamer_pipeline_pro',
   'hara_bantuan_fitur',
 ]);
 

@@ -14,25 +14,25 @@
  *  - Prefiks CSS terisolasi `.bh-rg-*` / `data-rg` (ringan 60fps).
  */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215004203';
-import { esc } from '../core/dom.js?v=20261215004203';
-import { cur } from '../core/router.js?v=20261215004203';
-import { toast } from '../core/toast.js?v=20261215004203';
-import { state, save } from '../core/store.js?v=20261215004203';
-import { terlihat } from '../notes/kunci.js?v=20261215004203';
-import { makeNote } from '../notes/note-model.js?v=20261215004203';
-import { openNote, findNote } from '../notes/model.js?v=20261215004203';
-import { markdownKeBlokCatatan } from '../asisten/simpan-catatan.js?v=20261215004203';
-import { bukaAsistenDenganPesan } from '../asisten/layar.js?v=20261215004203';
-import { statusMesinLlm, jalankanInferensiLlm, pisahThinking } from '../asisten/mesin-llm.js?v=20261215004203';
-import { karakterAktif } from '../asisten/karakter.js?v=20261215004203';
-import { ambilRingkasanCuaca } from './beranda-cuaca.js?v=20261215004203';
-import { dataRingkasanKalender } from './kalender-ringkas.js?v=20261215004203';
-import { hitungProgresTugas, DAFTAR_MOOD } from './beranda-bento.js?v=20261215004203';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215004824';
+import { esc } from '../core/dom.js?v=20261215004824';
+import { cur } from '../core/router.js?v=20261215004824';
+import { toast } from '../core/toast.js?v=20261215004824';
+import { state, save } from '../core/store.js?v=20261215004824';
+import { terlihat } from '../notes/kunci.js?v=20261215004824';
+import { makeNote } from '../notes/note-model.js?v=20261215004824';
+import { openNote, findNote } from '../notes/model.js?v=20261215004824';
+import { markdownKeBlokCatatan } from '../asisten/simpan-catatan.js?v=20261215004824';
+import { bukaAsistenDenganPesan } from '../asisten/layar.js?v=20261215004824';
+import { statusMesinLlm, jalankanInferensiLlm, pisahThinking } from '../asisten/mesin-llm.js?v=20261215004824';
+import { karakterAktif } from '../asisten/karakter.js?v=20261215004824';
+import { ambilRingkasanCuaca } from './beranda-cuaca.js?v=20261215004824';
+import { dataRingkasanKalender } from './kalender-ringkas.js?v=20261215004824';
+import { hitungProgresTugas, DAFTAR_MOOD } from './beranda-bento.js?v=20261215004824';
 import {
   isoHariFokus, ambilSlotFokus, ringkasProgresFokus, cariCarryOverFokus,
-} from './beranda-fokus.js?v=20261215004203';
-import { ambilDaftarHabit } from './beranda-widget-ekstra.js?v=20261215004203';
+} from './beranda-fokus.js?v=20261215004824';
+import { ambilDaftarHabit } from './beranda-widget-ekstra.js?v=20261215004824';
 
 const KUNCI_RINGKAS = 'hara.beranda.ringkas.v1';
 const KUNCI_BENTO_FOKUS = 'hara.beranda.bento.fokus.v1';

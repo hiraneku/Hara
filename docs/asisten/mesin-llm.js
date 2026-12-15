@@ -6,8 +6,8 @@
    - Klien Universal OpenAI-Compatible API (xAI Grok, Cerebras, NaraRouter, OpenRouter, Groq, OpenAI,
      Google Gemini, DeepSeek, Ollama, LM Studio, & endpoint OpenAI-compatible kustom apa pun). */
 
-import { t as tr } from '../core/i18n.js?v=20261215004203';
-import { aturBatasKonteks, PRESET_KONTEKS } from './konteks.js?v=20261215004203';
+import { t as tr } from '../core/i18n.js?v=20261215004824';
+import { aturBatasKonteks, PRESET_KONTEKS } from './konteks.js?v=20261215004824';
 
 const KUNCI_LLM = 'hara.v4.asisten.llm';
 const KUNCI_PROFIL_API = 'hara.v4.asisten.apiProfil';
@@ -809,6 +809,40 @@ function normalisasiToolCallsApi(rawList = []) {
   return out;
 }
 
+/* Validasi ketat Data URL gambar untuk Multimodal Cloud Vision (hanya data:image base64 lokal). */
+export function validasiDataUrlGambar(url = '') {
+  const s = String(url || '').trim();
+  if (!/^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(s)) return '';
+  if (s.length > 8 * 1024 * 1024) return '';
+  return s;
+}
+
+/* Lampirkan gambar Data URL ke pesan user terakhir dalam format OpenAI Vision (`image_url`). */
+export function lampirkanGambarKePesanVision(pesan = [], gambarUrls = []) {
+  const valid = (Array.isArray(gambarUrls) ? gambarUrls : [gambarUrls])
+    .map(validasiDataUrlGambar)
+    .filter(Boolean)
+    .slice(0, 3);
+  if (!valid.length || !Array.isArray(pesan) || !pesan.length) {
+    return { pesan, adaGambar: false };
+  }
+  const salin = pesan.map(m => ({ ...m }));
+  let idxUser = -1;
+  for (let i = salin.length - 1; i >= 0; i--) {
+    if (salin[i].role === 'user') { idxUser = i; break; }
+  }
+  if (idxUser < 0) return { pesan: salin, adaGambar: false };
+  const teksAsli = String(salin[idxUser].content || '');
+  salin[idxUser] = {
+    role: 'user',
+    content: [
+      { type: 'text', text: teksAsli || 'Analisa gambar ini.' },
+      ...valid.map(url => ({ type: 'image_url', image_url: { url } })),
+    ],
+  };
+  return { pesan: salin, adaGambar: true };
+}
+
 /* Jalankan inferensi LLM streaming melalui Native Android (llama.cpp) atau Ollama/OpenAI-Compatible. */
 export async function jalankanInferensiLlm({
   pesan = [],
@@ -816,6 +850,7 @@ export async function jalankanInferensiLlm({
   onStatus = null,
   setelan: opsiSetelan = null,
   tools = null,
+  gambarUrls = null,
 } = {}) {
   const st = opsiSetelan ? normalisasiSetelanLlm(opsiSetelan) : ambilSetelanLlm();
   const status = statusMesinLlm();
@@ -830,9 +865,12 @@ export async function jalankanInferensiLlm({
      Cerebras, NaraRouter, OpenRouter, Gemini, DeepSeek, Groq, OpenAI, dll.
      Hanya sisipkan tag /no_think atau /think bila model adalah Qwen3/Qwen3.5! */
   const pesanApiKompat = siapkanPesanKompatibelApi(pesanBersih);
-  const pesanSiapEndpoint = modelDukungTagQwenThink(st.endpointModel)
+  const pesanTeksEndpoint = modelDukungTagQwenThink(st.endpointModel)
     ? siapkanPesanDenganThinking(pesanApiKompat, st.thinkingMode)
     : pesanApiKompat;
+  const { pesan: pesanSiapEndpoint, adaGambar: adaGambarVision } = gambarUrls
+    ? lampirkanGambarKePesanVision(pesanTeksEndpoint, gambarUrls)
+    : { pesan: pesanTeksEndpoint, adaGambar: false };
 
   /* Jalur 1: Native Android llama.cpp
      Kirim pesan bersih (tanpa menodai pesan user dengan /no_think) agar KV-Cache Prefix Reuse
@@ -976,6 +1014,16 @@ export async function jalankanInferensiLlm({
     if (!resp.ok && payloadObj.tools && (resp.status === 400 || resp.status === 422)) {
       delete payloadObj.tools;
       delete payloadObj.tool_choice;
+      resp = await fetch(urlTarget, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payloadObj),
+        signal: ctrl.signal,
+      });
+    }
+    /* Auto-retry fallback Vision -> teks biasa bila model cloud belum mendukung multimodal image_url */
+    if (!resp.ok && adaGambarVision && (resp.status === 400 || resp.status === 422)) {
+      payloadObj.messages = pesanTeksEndpoint;
       resp = await fetch(urlTarget, {
         method: 'POST',
         headers,

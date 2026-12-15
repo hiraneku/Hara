@@ -7,7 +7,7 @@ export const PETA_FITUR_HARA = Object.freeze({
   beranda: {
     nama: 'Beranda & Dasbor Fokus',
     ringkas: 'Dasbor harian personal dengan 8 tema kurasi, 5 gaya jam (tipis, editorial, mono, analog, flip), partikel atmosfer, Liquid Glass Rim, Spotlight (/), Top 3 Fokus, Mood Harian, Habit Tracker, Countdown, Coretan Cepat, Briefing AI 1-ketuk, & Mode StandBy.',
-    kemampuanAi: ['beranda_fokus_atur', 'beranda_mood_atur', 'beranda_tema_atur', 'beranda_desain_atur', 'ringkasan_hari'],
+    kemampuanAi: ['beranda_fokus_atur', 'beranda_mood_atur', 'beranda_tema_atur', 'beranda_desain_atur', 'beranda_habit_atur', 'beranda_coretan_atur', 'ringkasan_hari'],
   },
   catatan: {
     nama: 'Catatan Kompleks & Knowledge Graph',
@@ -22,17 +22,17 @@ export const PETA_FITUR_HARA = Object.freeze({
   kalender: {
     nama: 'Kalender, Tugas, & Deep Work',
     ringkas: 'Kalender agenda harian/mingguan/bulanan dengan pengingat, pencarian slot kosong otomatis, Auto Time-Blocking, Pomodoro Fokus, Ambience suara latar, dan sinkronisasi tugas lintas catatan.',
-    kemampuanAi: ['kalender_tambah', 'kalender_lihat', 'kalender_cari_slot', 'kalender_ubah_agenda', 'kalender_hapus_agenda', 'tugas_tambah', 'tugas_selesai', 'fokus_pomodoro', 'fokus_ambience'],
+    kemampuanAi: ['kalender_tambah', 'kalender_lihat', 'kalender_cari_slot', 'kalender_time_block', 'kalender_ubah_agenda', 'kalender_hapus_agenda', 'tugas_tambah', 'tugas_selesai', 'fokus_mulai', 'fokus_ritual_deep_work', 'ambience_atur'],
   },
   studio: {
     nama: 'Studio Kreatif (Foto, Piksel, & Renamer)',
     ringkas: 'Studio Foto (Darkroom, LUT, Film Emulation, Blur, Frame, Kolase, Batch), Studio Piksel (Kanvas fleksibel, Multi-layer, Animasi & Onion Skinning, Dither, Palet Remap, Ekspor Sprite), dan Renamer Pro (Batch rename, pola EXIF/ID3, Regex, Pratinjau Diff, Undo).',
-    kemampuanAi: ['foto_preset_rekomendasi', 'piksel_palet_buat', 'piksel_sprite_buat', 'renamer_pola_buat', 'renamer_pratinjau'],
+    kemampuanAi: ['foto_preset_rekomendasi', 'foto_preset_simpan', 'piksel_palet_buat', 'piksel_sprite_buat', 'piksel_proyek_lanjut', 'renamer_pola_buat', 'renamer_pratinjau', 'renamer_pipeline_pro'],
   },
   asisten: {
     nama: 'Asisten Karakter & Mesin AI Universal',
-    ringkas: '3 sumber otak (Otak Instan 0 MB, Offline GGUF native llama.cpp, & API Key Cloud OpenAI-compatible dengan Profil Tersimpan), Character Studio Pro, Lorebook, Memori 3-Lapis, Ruang Multi-Karakter, Voice Companion, OCR Offline, Media Guard, & Undo Agen 1-Ketuk.',
-    kemampuanAi: ['memori_ingat_otomatis', 'hara_bantuan_fitur', 'web_search', 'baca_halaman'],
+    ringkas: '3 sumber otak (Otak Instan 0 MB, Offline GGUF native llama.cpp, & API Key Cloud OpenAI-compatible dengan Profil Tersimpan + Multimodal Cloud Vision), Character Studio Pro, Lorebook, Memori 3-Lapis, Ruang Multi-Karakter, Voice Companion, OCR Offline, AI Routines, Media Guard, & Batch Undo 1-Ketuk.',
+    kemampuanAi: ['memori_ingat_otomatis', 'hara_bantuan_fitur', 'rutinitas_kelola', 'web_search', 'baca_halaman'],
   },
   privasi: {
     nama: 'Privasi & Keamanan Local-First',
