@@ -9,7 +9,7 @@
 
 import {
   normalisasiTeksCari, deteksiBahasaDanDialek, susunInstruksiCerminBahasa,
-} from './bahasa-cermin.js?v=20261215051021';
+} from './bahasa-cermin.js?v=20261215051645';
 
 const KUNCI_ANTI_REP = 'hara.v3.asisten.antiRep';
 export const MAKS_RIWAYAT_ANTI_REP = 4;

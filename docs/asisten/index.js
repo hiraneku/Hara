@@ -2,21 +2,21 @@
    Mendaftarkan layar 'asisten', 'asisten-studio', 'asisten-lab', dan 'asisten-mesin', menangani klik global &
    tombol kembali perangkat, serta mengekspor API lintas modul. */
 
-import { registerViews, onAfterRender, onBeforeLeave, daftarkanPenanganKembali, cur } from '../core/router.js?v=20261215051021';
+import { registerViews, onAfterRender, onBeforeLeave, daftarkanPenanganKembali, cur } from '../core/router.js?v=20261215051645';
 import {
   renderAsisten, pasangAsistenSetelahRender, tanganiKlikAsisten,
   tutupOverlayAsisten, kirimPesanPengguna, bukaAsistenDenganCatatan,
-} from './layar.js?v=20261215051021';
-import { hentikanBicara, hentikanDikteSuara } from './suara.js?v=20261215051021';
+} from './layar.js?v=20261215051645';
+import { hentikanBicara, hentikanDikteSuara } from './suara.js?v=20261215051645';
 import {
   renderCharacterStudio, pasangEventStudio, tanganiKlikStudio, tutupOverlayStudio,
-} from './karakter-layar.js?v=20261215051021';
+} from './karakter-layar.js?v=20261215051645';
 import {
   render as renderLatihanLab, onAfterRender as pasangEventLab,
-} from './latihan-layar.js?v=20261215051021';
+} from './latihan-layar.js?v=20261215051645';
 import {
   renderMesinLlm, pasangEventMesinLlm,
-} from './mesin-layar.js?v=20261215051021';
+} from './mesin-layar.js?v=20261215051645';
 
 let terpasang = false;
 

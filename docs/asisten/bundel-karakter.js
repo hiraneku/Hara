@@ -8,19 +8,19 @@
 import {
   karakterById, karakterAktif, eksporCharacterCardV2, imporCharacterCardV2,
   simpanKarakter, hapusKarakter, adalahKarakterKhusus,
-} from './karakter.js?v=20261215051021';
+} from './karakter.js?v=20261215051645';
 import {
   eksporDataLatihanKarakter, imporDataLatihanKarakter,
-} from './latihan.js?v=20261215051021';
+} from './latihan.js?v=20261215051645';
 import {
   daftarEpisodik, tambahEpisodikManual, daftarProfilUser, tambahFaktaUser,
   normalisasiKompartemen,
-} from './memori.js?v=20261215051021';
+} from './memori.js?v=20261215051645';
 import {
   ambilSetelanSuara, simpanSetelanSuara,
-} from './suara.js?v=20261215051021';
-import { hitungJumlahSprite } from './ekspresi.js?v=20261215051021';
-import { eksporOwnerBond, imporOwnerBond } from './owner-bond.js?v=20261215051021';
+} from './suara.js?v=20261215051645';
+import { hitungJumlahSprite } from './ekspresi.js?v=20261215051645';
+import { eksporOwnerBond, imporOwnerBond } from './owner-bond.js?v=20261215051645';
 
 export const BUNDEL_SPEC = 'hara_character_bundle_v1';
 

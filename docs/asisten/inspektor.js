@@ -8,14 +8,14 @@
 
 import {
   karakterAktif, normalisasiKarakter, estimasiTokenTeks,
-} from './karakter.js?v=20261215051021';
-import { rakitKonteksOptimal, batasKonteksAktif } from './konteks.js?v=20261215051021';
-import { daftarLorebook, picuLorebook } from './latihan.js?v=20261215051021';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215051021';
-import { ambilPrefAsisten } from './simpan.js?v=20261215051021';
-import { prosesPesanInstan } from './otak-instan.js?v=20261215051021';
-import { hitungJumlahSprite } from './ekspresi.js?v=20261215051021';
-import { pembicaraAktifSekarang, saringPanggilanUser } from './owner-bond.js?v=20261215051021';
+} from './karakter.js?v=20261215051645';
+import { rakitKonteksOptimal, batasKonteksAktif } from './konteks.js?v=20261215051645';
+import { daftarLorebook, picuLorebook } from './latihan.js?v=20261215051645';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215051645';
+import { ambilPrefAsisten } from './simpan.js?v=20261215051645';
+import { prosesPesanInstan } from './otak-instan.js?v=20261215051645';
+import { hitungJumlahSprite } from './ekspresi.js?v=20261215051645';
+import { pembicaraAktifSekarang, saringPanggilanUser } from './owner-bond.js?v=20261215051645';
 
 /* Susun pratinjau payload prompt aktual persis seperti jalur inferensi LLM lokal. */
 export function inspeksiPromptPenuh(karakter = null, {
@@ -76,9 +76,11 @@ export function inspeksiPromptPenuh(karakter = null, {
           ? 'Owner Bond & Speaker Policy'
           : (m.role === 'system' && m.content.startsWith('[Runtime Karakter:')
             ? 'Runtime Mode & 8-State Emosi (v3)'
-            : (m.role === 'system'
-              ? 'Persona Anchor'
-              : (m.role === 'user' ? 'Pengguna' : k.nama))))),
+            : (m.role === 'system' && m.content.startsWith('[Quiet Brilliance]')
+              ? 'Quiet Brilliance (v3 Fase 4)'
+              : (m.role === 'system'
+                ? 'Persona Anchor'
+                : (m.role === 'user' ? 'Pengguna' : k.nama)))))),
   }));
 
   return {

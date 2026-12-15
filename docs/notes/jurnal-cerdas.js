@@ -4,15 +4,15 @@
    - "On This Day": kilas balik catatan pada tanggal yang sama di tahun/bulan sebelumnya.
    Menghormati privasi catatan terkunci (terlihat(n)). */
 
-import { state, save } from '../core/store.js?v=20261215051021';
-import { esc } from '../core/dom.js?v=20261215051021';
-import { toast } from '../core/toast.js?v=20261215051021';
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215051021';
-import { terlihat } from './kunci.js?v=20261215051021';
-import { tanggalDariJudul } from './jurnal-tanggal.js?v=20261215051021';
-import { makeBlock, plainText, touch } from './note-model.js?v=20261215051021';
-import { openNote } from './model.js?v=20261215051021';
-import { openPop, closeAll } from './menus/pop.js?v=20261215051021';
+import { state, save } from '../core/store.js?v=20261215051645';
+import { esc } from '../core/dom.js?v=20261215051645';
+import { toast } from '../core/toast.js?v=20261215051645';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215051645';
+import { terlihat } from './kunci.js?v=20261215051645';
+import { tanggalDariJudul } from './jurnal-tanggal.js?v=20261215051645';
+import { makeBlock, plainText, touch } from './note-model.js?v=20261215051645';
+import { openNote } from './model.js?v=20261215051645';
+import { openPop, closeAll } from './menus/pop.js?v=20261215051645';
 
 const ic = id => `<svg class="ico-sm" aria-hidden="true"><use href="#${id}"/></svg>`;
 

@@ -85,14 +85,14 @@ Referensi kanon karakter utama: [`Catatan-Karakter-Maou-Sylvaine.md`](../../Cata
 - [x] **Typo & Messy-Context Resilience** (ekspansi singkatan gaul Indonesia untuk pencocokan internal `contohDialog`/emosi/mode/retrieval, perluasan kueri lintas giliran saat pesan terpotong seperti `"yg itu"` / `"terus?"`, deteksi *code-switching* tanpa mengoreksi ejaan pengguna).
 - [x] **Dynamic Language & Dialect Mirroring** (*Cermin Bahasa & Dialek Otomatis* untuk `id`/`en`/`ja`/`mixed`, register formal/santai, pewarisan bahasa pada pesan simbol-saja, 8 dialek Nusantara: Jawa, Sunda, Betawi, Banjar, Minang, Bali, Makassar, Melayu; termasuk baris ekspresi pertama EN/JA/ID; ditaruh di Layer 2 agar prefix KV-cache `system[0]` tetap identik; **guard aman untuk model lokal kecil `GGUF`** agar tidak mengarang kosakata dialek langka).
 
-### Fase 4 — *Quiet Brilliance Engine* (7 Pilar) *(Berikutnya)*
-- [ ] *Adaptive Cognitive Depth* (*first-principles*, akar masalah, *trade-off*, risiko tersembunyi).
-- [ ] *Proactive Intent & Subtext Reading* (menangkap maksud tersirat & *blind spot* dengan tenang).
-- [ ] *Multi-Domain Mastery* (5 ranah *Playbooks*: Teknis, Strategi, Riset/*Librarian*, Kreativitas, High EQ).
-- [ ] *Smart Auto-Memory* terisolasi 2-kompartemen dengan penyaring *anti-noise* & *semantic/fuzzy recall*.
-- [ ] *Smart Multi-Step Tool Orchestration* (memadukan 64+ tool Hara + Mode Online Opsional).
-- [ ] *Self-Verification & Honest Epistemics* (cek logika deterministik + anti-halusinasi).
-- [ ] *Socratic & Adaptive Teaching*.
+### Fase 4 — *Quiet Brilliance Engine* (7 Pilar) *(Selesai)*
+- [x] *Adaptive Cognitive Depth* (`ringkas` | `sedang` | `mendalam`: *first-principles*, akar masalah, *trade-off*, risiko tersembunyi) di `docs/asisten/brilliance.js`.
+- [x] *Proactive Intent & Subtext Reading* (deteksi keputusan berisiko/sulit dibalik, kelelahan tersembunyi, multi-tujuan ambigu, *XY problem*, & butuh ruang tenang lintas giliran).
+- [x] *Multi-Domain Mastery* (5 ranah *Playbooks*: Teknis & Debugging, Strategi & Keputusan, Riset/*Librarian*, Kreativitas & Narasi, High EQ & Pendamping).
+- [x] *Smart Auto-Memory* terisolasi 2-kompartemen di `docs/asisten/memori.js` dengan penyaring *anti-noise* (tolak keadaan fana, hipotesis, tes, & potensi kredensial/API key) serta *fuzzy/normalized recall*.
+- [x] *Smart Multi-Step Tool Orchestration* (`rencanakanLangkahTool()` memadukan tool Hara + Mode Online Opsional di `brilliance.js` & `router-otak.js`).
+- [x] *Self-Verification & Honest Epistemics* (cek aritmetika deterministik, koreksi klaim aksi tool palsu saat `adaTool === false`, & pengingat jujur info terkini tanpa data web).
+- [x] *Socratic & Adaptive Teaching* (panduan belajar bertahap lewat intuisi & 1 pertanyaan pemandu tanpa langsung menyuapi jawaban akhir).
 
 ### Fase 5 — *Paket Kanon Utuh Maou Sylvaine & Poles UI Estetik* *(Berikutnya)*
 - [ ] **9 Kartu Lorebook Terpartisi** (Clan Sylvaine, Keluarga, *The Ghost of Sylvaine*, Kota Manusia, Pertemuan Perpustakaan Kampus, Penampilan Fisik & Telinga, Kesukaan/Ketidaksukaan/Ketakutan *Abandonment*, Relasi Hira & Status Kanon *Belum Berpacaran*, serta Batas *Ordinary User*).
@@ -106,7 +106,8 @@ Referensi kanon karakter utama: [`Catatan-Karakter-Maou-Sylvaine.md`](../../Cata
 - [x] Suite uji Fase 1: `tools/uji/asisten-v3-fase1.mjs` (Owner Bond PBKDF2, lintas sesi/restart, penonaktifan, *gesture* avatar, anti-impersonation, familiarity opt-in, isolasi memori & sesi 2-kompartemen, immutabilitas Maou, portabilitas `.hara-char.json`, UI netral).
 - [x] Suite uji Fase 2: `tools/uji/asisten-v3-fase2.mjs` (14 komponen `personaV3`, Dynamic Compiler KV-cache, filter `ex-` & `sasaran`, Auto-Mode Switcher 4 mode, 8-State Emotion + 8 sprite fallback 6 lama, Anti-Repetition Memory terisolasi, Expression Line Parser/Stripper/TTS/XSS, Natural Conversation Policy & kejujuran AI, Studio Pro 8 slot + UI chat netral).
 - [x] Suite uji Fase 3: `tools/uji/asisten-v3-fase3.mjs` (Fuzzy Lorebook Damerau-Levenshtein + AND/NOT, Typo/Singkatan/Fragmen lintas giliran, Auto-Mirror ID/EN/JA/mixed/8 dialek Nusantara, cermin baris ekspresi EN/JA, guard aman GGUF, KV-cache `system[0]` identik, Inspektor + UI chat netral).
-- [ ] Suite uji Fase 4–5 (Quiet Brilliance, Kanon Maou Utuh).
+- [x] Suite uji Fase 4: `tools/uji/asisten-v3-fase4.mjs` (7 pilar *Quiet Brilliance*: depth, subtext, 5 domain, anti-noise + secret filter + fuzzy recall 2-kompartemen, multi-step tool planner, self-verification aritmetika & klaim tool palsu, Socratic mode, KV-cache `system[0]` identik, Inspektor & UI chat netral).
+- [ ] Suite uji Fase 5 (Kanon Maou Utuh & Poles UI).
 - [ ] Selalu jalankan `node tools/version.mjs` sebelum commit/push agar seluruh cap `?v=` sinkron.
 
 ---

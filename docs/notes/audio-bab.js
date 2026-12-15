@@ -3,12 +3,12 @@
    - Menghormati privasi catatan terkunci (terlihat(n)).
    - Klik hasil langsung membuka catatan & melompat ke detik audio yang tepat. */
 
-import { state } from '../core/store.js?v=20261215051021';
-import { esc } from '../core/dom.js?v=20261215051021';
-import { t as tr } from '../core/i18n.js?v=20261215051021';
-import { terlihat } from './kunci.js?v=20261215051021';
-import { openNote } from './model.js?v=20261215051021';
-import { openPop, closeAll } from './menus/pop.js?v=20261215051021';
+import { state } from '../core/store.js?v=20261215051645';
+import { esc } from '../core/dom.js?v=20261215051645';
+import { t as tr } from '../core/i18n.js?v=20261215051645';
+import { terlihat } from './kunci.js?v=20261215051645';
+import { openNote } from './model.js?v=20261215051645';
+import { openPop, closeAll } from './menus/pop.js?v=20261215051645';
 
 export function formatDetikBab(detik) {
   const s = Math.max(0, Math.floor(Number(detik) || 0));

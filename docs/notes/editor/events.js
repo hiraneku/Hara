@@ -1,27 +1,27 @@
 /* Semua penangan kejadian editor: mengetik, tombol papan ketik, seleksi. */
-import { docEl, sel, curBlock, caretEnd, bukaKeyboard, nearestEditable, seleksiDiEditor } from './caret.js?v=20261215051021';
-import { setBlock, indent } from './blocks.js?v=20261215051021';
-import { pending, sticky, mati, flushPending, wrapTypedPending, markAround, markPerluKeluar, keluarDariMark, bungkusMarkLekat, toggleMark, wrapMarkKomposisi } from './marks.js?v=20261215051021';
-import { autoFormat, autoTagDalam, cobaTagUjungEnter, cobaPembatasAkhir, tutupTagSebelum, tagUjungCaret, keluarDariUjungTag, tagCaretDalam, pecahSetelahTag } from './markdown.js?v=20261215051021';
-import { refresh, updateCount, syncBtns, saveNow } from './cleanup.js?v=20261215051021';
-import { setKomposisi, sedangKomposisi } from '../label-tag.js?v=20261215051021';
-import { slashAktif, bukaSlash, perbaruiSlash, tutupSlash, geserPilihan, pilihanSlash, garingLayak } from '../menus/slash-trigger.js?v=20261215051021';
-import { onTitle } from '../model.js?v=20261215051021';
-import { tanganiPaste } from './paste.js?v=20261215051021';
-import { modeTempel } from './tempel-mode.js?v=20261215051021';
-import { kandidatTugas, saranTugasAktif } from './auto-tugas.js?v=20261215051021';
-import { cocokJudulDiAkhir, jadikanWikilink } from './saran-wikilink.js?v=20261215051021';
-import { state } from '../../core/store.js?v=20261215051021';
-import { bungkusFontPending, fontPerluBungkus } from './font.js?v=20261215051021';
-import { bungkusWarnaPending, warnaPerluBungkus, warnaIkutUjung, bungkusWarnaKomposisi, warnaUntukKomposisi } from './warna.js?v=20261215051021';
-import { bungkusSorotanPending, sorotPerluBungkus, sorotIkutUjung, bungkusSorotKomposisi } from './sorotan.js?v=20261215051021';
-import { record, snap, undo, redo, isReplaying } from './history.js?v=20261215051021';
-import { panjangTeks, posisiKaret, rentangPosisi } from './komposisi.js?v=20261215051021';
-import { pengaturanPasangan, kategoriPasangan, tutupPasangan } from './pasangan.js?v=20261215051021';
-import { ulangSetelahCentang } from '../pengingat.js?v=20261215051021';
-import { cobaHitungInlineSekarang } from './hitung-inline.js?v=20261215051021';
-import { toast } from '../../core/toast.js?v=20261215051021';
-import { t as tr } from '../../core/i18n.js?v=20261215051021';
+import { docEl, sel, curBlock, caretEnd, bukaKeyboard, nearestEditable, seleksiDiEditor } from './caret.js?v=20261215051645';
+import { setBlock, indent } from './blocks.js?v=20261215051645';
+import { pending, sticky, mati, flushPending, wrapTypedPending, markAround, markPerluKeluar, keluarDariMark, bungkusMarkLekat, toggleMark, wrapMarkKomposisi } from './marks.js?v=20261215051645';
+import { autoFormat, autoTagDalam, cobaTagUjungEnter, cobaPembatasAkhir, tutupTagSebelum, tagUjungCaret, keluarDariUjungTag, tagCaretDalam, pecahSetelahTag } from './markdown.js?v=20261215051645';
+import { refresh, updateCount, syncBtns, saveNow } from './cleanup.js?v=20261215051645';
+import { setKomposisi, sedangKomposisi } from '../label-tag.js?v=20261215051645';
+import { slashAktif, bukaSlash, perbaruiSlash, tutupSlash, geserPilihan, pilihanSlash, garingLayak } from '../menus/slash-trigger.js?v=20261215051645';
+import { onTitle } from '../model.js?v=20261215051645';
+import { tanganiPaste } from './paste.js?v=20261215051645';
+import { modeTempel } from './tempel-mode.js?v=20261215051645';
+import { kandidatTugas, saranTugasAktif } from './auto-tugas.js?v=20261215051645';
+import { cocokJudulDiAkhir, jadikanWikilink } from './saran-wikilink.js?v=20261215051645';
+import { state } from '../../core/store.js?v=20261215051645';
+import { bungkusFontPending, fontPerluBungkus } from './font.js?v=20261215051645';
+import { bungkusWarnaPending, warnaPerluBungkus, warnaIkutUjung, bungkusWarnaKomposisi, warnaUntukKomposisi } from './warna.js?v=20261215051645';
+import { bungkusSorotanPending, sorotPerluBungkus, sorotIkutUjung, bungkusSorotKomposisi } from './sorotan.js?v=20261215051645';
+import { record, snap, undo, redo, isReplaying } from './history.js?v=20261215051645';
+import { panjangTeks, posisiKaret, rentangPosisi } from './komposisi.js?v=20261215051645';
+import { pengaturanPasangan, kategoriPasangan, tutupPasangan } from './pasangan.js?v=20261215051645';
+import { ulangSetelahCentang } from '../pengingat.js?v=20261215051645';
+import { cobaHitungInlineSekarang } from './hitung-inline.js?v=20261215051645';
+import { toast } from '../../core/toast.js?v=20261215051645';
+import { t as tr } from '../../core/i18n.js?v=20261215051645';
 
 /* Terapkan format yang sedang aktif (pending sekali-pakai + sticky yang
    melekat) ke karakter yang baru saja diketik. Dipakai dua jalur:

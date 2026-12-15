@@ -2,7 +2,7 @@
    Gaya Bicara & Aturan, Bank Contoh Dialog (Few-Shot), Persona Anchor,
    System Prompt Compiler, dan Ekspor/Impor Character Card V2 JSON. */
 
-import { KUNCI_EKSPRESI_EMOSI, susunBlokPersonaStatis } from './persona-runtime.js?v=20261215051021';
+import { KUNCI_EKSPRESI_EMOSI, susunBlokPersonaStatis } from './persona-runtime.js?v=20261215051645';
 
 const KUNCI_DAFTAR = 'hara.v2.asisten.karakter';
 const KUNCI_AKTIF = 'hara.v2.asisten.karakterAktif';

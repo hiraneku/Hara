@@ -5,34 +5,34 @@
      Bank Contoh Dialog (Few-Shot), dan Persona Anchor + Pratinjau System Prompt.
    - Ekspor & Impor Character Card V2 JSON (kompatibel Hara V2 & standar komunitas). */
 
-import { esc } from '../core/dom.js?v=20261215051021';
-import { t as tr } from '../core/i18n.js?v=20261215051021';
-import { go } from '../core/router.js?v=20261215051021';
-import { toast } from '../core/toast.js?v=20261215051021';
-import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261215051021';
-import { daftarProyek as daftarProyekFoto } from '../foto/simpan.js?v=20261215051021';
+import { esc } from '../core/dom.js?v=20261215051645';
+import { t as tr } from '../core/i18n.js?v=20261215051645';
+import { go } from '../core/router.js?v=20261215051645';
+import { toast } from '../core/toast.js?v=20261215051645';
+import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261215051645';
+import { daftarProyek as daftarProyekFoto } from '../foto/simpan.js?v=20261215051645';
 import {
   daftarKarakter, karakterAktif, pilihKarakter, buatKarakter,
   simpanKarakter, duplikatKarakter, hapusKarakter, resetKarakterBawaan,
   WARNA_AKSEN_PRESET, IKON_AVATAR, DIMENSI_META,
   susunPersonaAnchor, susunSystemPrompt, estimasiTokenTeks,
   eksporCharacterCardV2, svgIkonAvatar, adalahKarakterKhusus, punyaOwnerBond,
-} from './karakter.js?v=20261215051021';
+} from './karakter.js?v=20261215051645';
 import {
   ambilStatusOwnerBond, aturKunciOwner, aturFamiliarity, resetFamiliarity,
-} from './owner-bond.js?v=20261215051021';
+} from './owner-bond.js?v=20261215051645';
 import {
   EKSPRESI_META, EMOSI_8_META, ambilSpriteEkspresi, hitungJumlahSprite, hitungJumlahSpriteEmosi,
-} from './ekspresi.js?v=20261215051021';
+} from './ekspresi.js?v=20261215051645';
 import {
   PREFIX_AVATAR_IDB, simpanAvatarMediaKarakter, ambilUrlAvatarTerCache, muatUrlAvatarMedia,
-} from './media-chat.js?v=20261215051021';
+} from './media-chat.js?v=20261215051645';
 import {
   eksporBundelKarakter, imporBundelKarakter,
-} from './bundel-karakter.js?v=20261215051021';
+} from './bundel-karakter.js?v=20261215051645';
 import {
   inspeksiPromptPenuh, jalankanConsistencyBench,
-} from './inspektor.js?v=20261215051021';
+} from './inspektor.js?v=20261215051645';
 
 let tabAktif = 'identitas'; /* identitas | kepribadian | gaya | dialog | anchor */
 let modalSumberTerbuka = ''; /* '' | 'piksel' | 'foto' */
@@ -479,6 +479,8 @@ function htmlPanelInspektorDanBench(k) {
         ${insp.dipicu.emosiAktif ? `<span>${esc(tr('Emosi'))}: <strong>${esc(insp.dipicu.emosiAktif)}</strong></span>` : ''}
         ${insp.dipicu.bahasaTerdeteksi ? `<span>${esc(tr('Bahasa'))}: <strong>${esc(insp.dipicu.bahasaTerdeteksi)}</strong></span>` : ''}
         ${insp.dipicu.dialekTerdeteksi ? `<span>${esc(tr('Dialek'))}: <strong>${esc(insp.dipicu.dialekTerdeteksi)}</strong></span>` : ''}
+        ${insp.dipicu.kedalamanKognitif ? `<span>${esc(tr('Kedalaman'))}: <strong>${esc(insp.dipicu.kedalamanKognitif)}</strong></span>` : ''}
+        ${insp.dipicu.domainKeahlian ? `<span>${esc(tr('Ranah'))}: <strong>${esc(insp.dipicu.domainKeahlian)}</strong></span>` : ''}
       </div>
       <div class="cs-add-row" style="margin-top:8px">
         <input type="text" id="cs-insp-kueri" value="${esc(pesanUjiInspektor)}" maxlength="240" placeholder="${esc(tr('Ketik pesan uji untuk mengecek pemicu lore & prompt…'))}">
