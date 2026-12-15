@@ -1031,7 +1031,7 @@ body.layar-beranda .page { padding: 0; max-width: none; background: transparent;
   border: 1px solid rgba(var(--bh-aksen-rgb, 169, 207, 166), .36);
   background: rgba(var(--bh-aksen-rgb, 169, 207, 166), .14);
   color: inherit;
-  font: 600 12px/1 var(--font, inherit);
+  font: 600 12px/1 var(--sans, inherit);
   display: inline-flex;
   align-items: center;
   gap: 5px;

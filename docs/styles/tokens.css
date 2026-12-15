@@ -2,7 +2,7 @@
   --bg:#FBFAF8; --surface:#FFFFFF; --sunken:#F3F1ED;
   --border:#E6E2DB; --border-strong:#D4CFC5;
   --text:#1C1B18; --muted:#6B675F; --faint:#9A958B;
-  --accent:#3F6F5B; --accent-weak:#E8F0EB; --danger:#A34434;
+  --accent:#3F6F5B; --accent-weak:#E8F0EB; --on-accent:#FFFFFF; --danger:#A34434;
   --link:#2F6E8F; --link-dead:#B0715E;
   --m-notes:#3F6F5B; --m-rem:#B5723A; --m-task:#4A6B8A;
   --tsx:1;   /* skala ukuran teks bacaan — diubah A−/A+ (baca-plus.js) */

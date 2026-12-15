@@ -249,11 +249,11 @@ console.log('── Bagian 3 (#12–#14): Fokus Menulis, Progres/Scroll/Sampul, 
   await pasangKunci(nRahasia.id, '9999');
   resetSesi(nRahasia.id);
 
-  bukaGrafInteraktif();
+  await bukaGrafInteraktif();
   const grafModal = document.getElementById('graf-modal');
   cek('#14 Peta Jaringan Interaktif tampil penuh & menjaga privasi catatan terkunci PIN',
     !!grafModal && !grafModal.innerHTML.includes('Catatan Rahasia Graf') && grafModal.innerHTML.includes('Anggaran Belanja'));
-  document.getElementById('gf-tutup').click();
+  grafModal?.querySelector('#gf-tutup')?.click();
 }
 
 console.log(`\nTotal: ${lulus + gagal} pengujian · Lulus: ${lulus} · Gagal: ${gagal}`);

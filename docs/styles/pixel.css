@@ -22,7 +22,7 @@
               radial-gradient(900px 480px at 90% 0%, rgba(129, 140, 248, 0.06), transparent 58%),
               var(--px-bg);
   color: var(--px-fg);
-  font-family: var(--font, system-ui, -apple-system, sans-serif);
+  font-family: var(--sans, system-ui, -apple-system, sans-serif);
   overflow-x: clip;
 }
 
@@ -595,6 +595,9 @@
   background: #34d399;
   box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
 }
+#px-st-xy,
+#px-st-dim,
+#px-st-zoom {
   font-family: var(--mono, monospace);
   color: var(--px-mut);
 }

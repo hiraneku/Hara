@@ -41,6 +41,10 @@ for (const p of berkas('docs')) {
   s = s.replace(/(new\s+URL\(\s*['"])(\.[^'"]+?\.js)(\?v=[^'"]*)?(['"]\s*,\s*import\.meta\.url\s*\))/g,
                 (_, a, jalur, __, z) => a + jalur + '?v=' + VER + z);
 
+  /* importScripts('../vendor/lamejs/lame.min.js') di dalam Web Worker */
+  s = s.replace(/(importScripts\(\s*['"])(\.[^'"]+?\.js)(\?v=[^'"]*)?(['"]\s*\))/g,
+                (_, a, jalur, __, z) => a + jalur + '?v=' + VER + z);
+
   /* <script src> dan <link href> lokal */
   s = s.replace(/(<script[^>]+src=")(\.[^"]+?\.js)(\?v=[^"]*)?(")/g,
                 (_, a, jalur, __, z) => a + jalur + '?v=' + VER + z);

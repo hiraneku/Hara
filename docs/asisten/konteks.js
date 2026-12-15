@@ -6,24 +6,24 @@
 
 import {
   susunSystemPrompt, susunPersonaAnchor, estimasiTokenTeks, karakterAktif,
-} from './karakter.js?v=20261215103057';
+} from './karakter.js?v=20261215105158';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261215103057';
+} from './latihan.js?v=20261215105158';
 import {
   cariProfilRelevan, cariEpisodikRelevan,
-} from './memori.js?v=20261215103057';
+} from './memori.js?v=20261215105158';
 import {
   pembicaraAktifSekarang, ambilFamiliarity, saringPanggilanUser, susunInstruksiOwnerBond,
-} from './owner-bond.js?v=20261215103057';
+} from './owner-bond.js?v=20261215105158';
 import {
   deteksiModeRespons, tentukanEmosiKarakter, susunBlokRuntimeDinamis, ambilRiwayatEkspresi,
-} from './persona-runtime.js?v=20261215103057';
+} from './persona-runtime.js?v=20261215105158';
 import {
   deteksiBahasaDanDialek, perkayaKueriLintasGiliran,
-} from './bahasa-cermin.js?v=20261215103057';
-import { susunBlokBrillianceDinamis } from './brilliance.js?v=20261215103057';
-import { cariVaultLokal } from './rag-lokal.js?v=20261215103057';
+} from './bahasa-cermin.js?v=20261215105158';
+import { susunBlokBrillianceDinamis } from './brilliance.js?v=20261215105158';
+import { cariVaultLokal } from './rag-lokal.js?v=20261215105158';
 
 export const PRESET_KONTEKS = Object.freeze([2048, 4096, 8192]);
 const KUNCI_BUDGET = 'hara.v3.asisten.konteksBatas';

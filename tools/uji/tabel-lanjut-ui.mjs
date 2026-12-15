@@ -87,7 +87,10 @@ oke('MB2o mengetik nilai mengubah rumus yang merujuknya (budi: 14)', barisBudi &
 const formulaSel=cell(2,2);
 formulaSel.textContent='=A1';
 tbl().dispatchEvent(new w.Event('input',{bubbles:true}));
-oke('MB2p rumus merujuk judul kolom (teks) → #NILAI!', formulaSel.getAttribute('data-hasil')==='#NILAI!', formulaSel.getAttribute('data-hasil'));
+oke('MB2p1 rumus merujuk judul kolom (teks) mengembalikan teksnya', formulaSel.getAttribute('data-hasil')==='Nama', formulaSel.getAttribute('data-hasil'));
+formulaSel.textContent='=A1+1';
+tbl().dispatchEvent(new w.Event('input',{bubbles:true}));
+oke('MB2p2 aritmatika pada teks → #NILAI!', formulaSel.getAttribute('data-hasil')==='#NILAI!', formulaSel.getAttribute('data-hasil'));
 
 /* mode baca: toolbar urut & saring tetap terlihat */
 const mb=d.getElementById('mode');

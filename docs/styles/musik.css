@@ -432,11 +432,11 @@
 .mus-multi-daftar { display:inline-flex; align-items:center; gap:6px; }
 .mus-multi-daftar select {
   padding:5px 8px; border-radius:10px; border:1px solid var(--mus-garis);
-  background:var(--mus-permukaan); color:var(--mus-teks); font-size:12.5px; max-width:160px;
+  background:var(--mus-permukaan-btn); color:var(--mus-teks); font-size:12.5px; max-width:160px;
 }
 .mus-multi-cek {
   flex:none; width:20px; height:20px; border-radius:6px; border:1.6px solid var(--mus-garis);
-  display:inline-flex; align-items:center; justify-content:center; background:var(--mus-permukaan);
+  display:inline-flex; align-items:center; justify-content:center; background:var(--mus-permukaan-btn);
   color:#fff; transition:background .12s, border-color .12s;
 }
 .mus-multi-cek.on { background:var(--mus-aksen); border-color:var(--mus-aksen); }
