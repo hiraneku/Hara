@@ -12,15 +12,15 @@
    aman: teks di dalam <span class="wl">/…tg…> tidak pernah dianggap
    mention, dan pembungkusan mention memakai simpul teks asli. */
 
-import { state, save } from '../core/store.js?v=20261215101129';
-import { cur } from '../core/router.js?v=20261215101129';
-import { touch, plainText } from './note-model.js?v=20261215101129';
-import { terlihat } from './kunci.js?v=20261215101129';
-import { t as tr } from '../core/i18n.js?v=20261215101129';
-import { rujukanCatatan, catatanYatim } from './transklusi.js?v=20261215101129';
-import { pisahTautan } from './wikilink.js?v=20261215101129';
-import { rekomendasiCatatanTerkait } from './ai-semantik.js?v=20261215101129';
-import { hitungRollupCatatan } from './relasi-rollup.js?v=20261215101129';
+import { state, save } from '../core/store.js?v=20261215101522';
+import { cur } from '../core/router.js?v=20261215101522';
+import { touch, plainText } from './note-model.js?v=20261215101522';
+import { terlihat } from './kunci.js?v=20261215101522';
+import { t as tr } from '../core/i18n.js?v=20261215101522';
+import { rujukanCatatan, catatanYatim } from './transklusi.js?v=20261215101522';
+import { pisahTautan } from './wikilink.js?v=20261215101522';
+import { rekomendasiCatatanTerkait } from './ai-semantik.js?v=20261215101522';
+import { hitungRollupCatatan } from './relasi-rollup.js?v=20261215101522';
 
 const esc = s => String(s ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

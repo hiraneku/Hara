@@ -224,5 +224,20 @@ Tujuh efek visual non-destruktif 100% offline (`docs/foto/optik-bioskop.js`) yan
 | **F9.6** | **Orton Glow** | Pendar mimpi khas lanskap/potret melalui perpaduan *lift + box blur + screen blend*. |
 | **F9.7** | **Thermal FLIR & Cyan Blueprint** | Peta panas *ironbow* inframerah dan mode cetak biru arsitektur ber-grid + garis tepi putih-sian. |
 
+---
+
+## Fase 10 — Cinema Scopes, Automation & Print Pro *(Selesai)*
+
+Alat analisis sinema, aksesibilitas, otomasi makro, cetak proof sheet, panorama, & asisten caption/alt-text (`docs/foto/studio-pro-f10.js` & `docs/foto/panel-pro-f10.js`).
+
+| Kode | Fitur | Lingkup & Kriteria Selesai |
+|---|---|---|
+| **F10.1** | **Vectorscope (+ Skin-Tone Line) & False Color Meter** | Terintegrasi di panel grafik Studio Foto 5-mode (`Histogram / RGB Parade / Waveform / Vectorscope / False Color`) dengan garis acuan warna kulit `123°` BT.709 dan peta IRE kamera bioskop. |
+| **F10.2** | **Colorblindness Preview & WCAG 2.1 Contrast Checker** | Simulasi langsung `Normal / Protanopia / Deuteranopia / Tritanopia` + kalkulator rasio kontras tipografi `AA Large / AA / AAA`. |
+| **F10.3** | **Macro / Action Recorder & Replay** | Rekam rangkaian parameter edit menjadi makro permanen (`localStorage`, maks 20 makro) dan putar ulang 1-ketuk pada foto mana pun. |
+| **F10.4** | **Contact Sheet / Proof Sheet Generator** | Susun banyak foto proyek/perangkat jadi lembar *proof sheet* bertema gelap/terang lengkap nomor frame (`#01`), nama berkas, & dimensi (ekspor PNG). |
+| **F10.5** | **Panorama Stitcher Sederhana** | Sambung 2–5 foto berdampingan dengan penyamaan kecerahan otomatis di pita tumpang-tindih & *cosine feather seam blending*. |
+| **F10.6** | **AI Caption, Alt-Text & Palet Cerita** | Ekstraksi 5 warna palet cerita + draf caption & alt-text offline (`analisisSemantikDariRgba`) + penyempurnaan opsional lewat `docs/asisten/router-otak.js`. |
+
 
 

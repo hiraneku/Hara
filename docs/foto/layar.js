@@ -9,12 +9,12 @@
    - Undo/Redo 60 langkah, Salin/Tempel Resep, Reset, Ekspor Resolusi Penuh,
      & Integrasi 2-Arah dengan Catatan. */
 
-import { esc } from '../core/dom.js?v=20261215101129';
-import { t as tr } from '../core/i18n.js?v=20261215101129';
-import { toast } from '../core/toast.js?v=20261215101129';
-import { cur, kembali } from '../core/router.js?v=20261215101129';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215101129';
-import { simpanBlob } from '../core/blobs.js?v=20261215101129';
+import { esc } from '../core/dom.js?v=20261215101522';
+import { t as tr } from '../core/i18n.js?v=20261215101522';
+import { toast } from '../core/toast.js?v=20261215101522';
+import { cur, kembali } from '../core/router.js?v=20261215101522';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215101522';
+import { simpanBlob } from '../core/blobs.js?v=20261215101522';
 import {
   resepAwal, normalisasiResep, klonResep, adaPerubahanResep,
   keystoneAwal, adaKeystoneAktif, kalibrasiAwal, bwAwal, KALIBRASI_PRESET,
@@ -26,63 +26,65 @@ import {
   buatLapisanOverlay, buatAdjustmentLayer, buatMasker, buatGoresanRetouch, buatGoresanLiquify, pilihOffsetHealOtomatis, ringkasResep,
   tabAktifBerisiEdit, resetBagianResep, hitungWhiteBalanceDariRgb,
   buatPointColor, MAKS_POINT_COLOR,
-} from './logika.js?v=20261215101129';
-import { ambilStikerDenganId } from './stiker.js?v=20261215101129';
+} from './logika.js?v=20261215101522';
+import { ambilStikerDenganId } from './stiker.js?v=20261215101522';
 import {
   GRUP_PRESET, semuaPreset, hapusPresetKustom,
   daftarFavoritPreset, toggleFavoritPreset,
   salinResep, ambilResepTersalin, adaResepTersalin,
   eksporPresetKustomJson, imporPresetKustomJson,
-} from './preset.js?v=20261215101129';
-import { daftarLut, simpanLutDariTeks, hapusLut } from './lut.js?v=20261215101129';
+} from './preset.js?v=20261215101522';
+import { daftarLut, simpanLutDariTeks, hapusLut } from './lut.js?v=20261215101522';
 import {
   muatGambarDariBlob, buatSumberPreview, renderKeKanvas, buatThumbDataUrl,
   ambilHistogramDariKanvas, muatOverlayDataUrl, hitungKotakItem, ambilSampelRgbDasar,
   hitungStatistikReferensiDariBlob, deteksiWarnaLatarDariKanvas,
-} from './mesin.js?v=20261215101129';
-import { bukaDialogPasFoto, bukaDialogCarousel } from './alat-cerdas.js?v=20261215101129';
-import { hitungParadeDanWaveform, rgbKeInfoWarna } from './darkroom-pro.js?v=20261215101129';
+} from './mesin.js?v=20261215101522';
+import { bukaDialogPasFoto, bukaDialogCarousel } from './alat-cerdas.js?v=20261215101522';
+import { hitungParadeDanWaveform, rgbKeInfoWarna } from './darkroom-pro.js?v=20261215101522';
 import {
   kanvasKeLokalLapisan, buatDataUrlBentukVektor, buatDataUrlQrCode,
   inisialisasiFontKustom, simpanFontKustom, ratakanItem6Arah, hitungSnapPosisi,
   adalahJenisMockup,
-} from './desain-pro.js?v=20261215101129';
+} from './desain-pro.js?v=20261215101522';
 import {
   nomorLangkahBerikutnya, deteksiSudutHorizon,
   bukaDialogStitcher, bukaDialogRiwayatSnapshot,
-} from './produksi-pro.js?v=20261215101129';
-import { bukaDialogPusatAi, buatOverlayProgresAi } from './ai-manajer.js?v=20261215101129';
-import { deteksiSubjekCerdas } from './ai-subjek.js?v=20261215101129';
+} from './produksi-pro.js?v=20261215101522';
+import { bukaDialogPusatAi, buatOverlayProgresAi } from './ai-manajer.js?v=20261215101522';
+import { deteksiSubjekCerdas } from './ai-subjek.js?v=20261215101522';
 import {
   deteksiWajahDanPotret, buatGoresanSensorWajah, deteksiTitikRedEyePadaWajah,
   deteksiObjekDanSmartCrop,
-} from './ai-wajah-objek.js?v=20261215101129';
-import { prosesMagicEraserAi, perbesarGambarAi } from './ai-restorasi.js?v=20261215101129';
-import { deteksiDepth3d, deteksiLangitAi } from './ai-kreatif.js?v=20261215101129';
-import { bukaDialogMultiFrame } from './multi-frame.js?v=20261215101129';
-import { EKSTENSI_PRO_ACCEPT, muatGambarFormatPro } from './format-pro.js?v=20261215101129';
+} from './ai-wajah-objek.js?v=20261215101522';
+import { prosesMagicEraserAi, perbesarGambarAi } from './ai-restorasi.js?v=20261215101522';
+import { deteksiDepth3d, deteksiLangitAi } from './ai-kreatif.js?v=20261215101522';
+import { bukaDialogMultiFrame } from './multi-frame.js?v=20261215101522';
+import { EKSTENSI_PRO_ACCEPT, muatGambarFormatPro } from './format-pro.js?v=20261215101522';
 import {
   hitungMaskerMagicWandLab, hitungMaskerLassoPoligon, perbaikiMaskerSeleksi,
   potongKeLayerBaru, GAYA_STIKER_PRESET, gayaLayerAwal, WARP_PRESET,
-} from './komposit-pro.js?v=20261215101129';
-import { RELIGHT_PRESET } from './ai-lanjut.js?v=20261215101129';
-import { FILTER_CEPAT_GALERI, analisisSemantikFoto, cariProyekSemantik } from './ai-cari-galeri.js?v=20261215101129';
-import { PROFIL_CETAK_CMYK, ambilProfilCmyk } from './produksi-cetak.js?v=20261215101129';
-import { bacaExifDariBlob } from './exif.js?v=20261215101129';
-import * as P from './simpan.js?v=20261215101129';
-import { bukaDialogEkspor, bukaDialogSimpanPreset, tutupDialogFoto } from './panel-ekspor.js?v=20261215101129';
+} from './komposit-pro.js?v=20261215101522';
+import { RELIGHT_PRESET } from './ai-lanjut.js?v=20261215101522';
+import { FILTER_CEPAT_GALERI, analisisSemantikFoto, cariProyekSemantik } from './ai-cari-galeri.js?v=20261215101522';
+import { PROFIL_CETAK_CMYK, ambilProfilCmyk } from './produksi-cetak.js?v=20261215101522';
+import { bacaExifDariBlob } from './exif.js?v=20261215101522';
+import * as P from './simpan.js?v=20261215101522';
+import { bukaDialogEkspor, bukaDialogSimpanPreset, tutupDialogFoto } from './panel-ekspor.js?v=20261215101522';
 import {
   renderPanelHsl, renderPanelKurva, bangunPathKurvaSvg,
   renderPanelTeks, renderPanelCoret, renderPanelBingkai,
-} from './panel-pro.js?v=20261215101129';
+} from './panel-pro.js?v=20261215101522';
 import {
   renderPanelLapisan, renderPanelMasker, renderPanelRetouch,
-} from './panel-fase3.js?v=20261215101129';
-import { renderPanelEfek, bukaDialogInfoFoto } from './panel-fase4.js?v=20261215101129';
-import { bukaDialogKolase } from './kolase.js?v=20261215101129';
-import { bukaDialogBatch } from './batch.js?v=20261215101129';
-import { bukaDialogMotionLab } from './panel-motion.js?v=20261215101129';
-import { ikon } from './ikon.js?v=20261215101129';
+} from './panel-fase3.js?v=20261215101522';
+import { renderPanelEfek, bukaDialogInfoFoto } from './panel-fase4.js?v=20261215101522';
+import { bukaDialogKolase } from './kolase.js?v=20261215101522';
+import { bukaDialogBatch } from './batch.js?v=20261215101522';
+import { bukaDialogMotionLab } from './panel-motion.js?v=20261215101522';
+import { gambarVectorscopeKeKanvas, gambarFalseColorKeKanvas } from './studio-pro-f10.js?v=20261215101522';
+import { bukaDialogStudioProF10 } from './panel-pro-f10.js?v=20261215101522';
+import { ikon } from './ikon.js?v=20261215101522';
 
 /* 14 Tab Alat (Fase 1 + Fase 2 + Fase 3 + Fase 4) */
 const TAB_ALAT = [
@@ -479,12 +481,20 @@ function gambarHistogram(hist) {
   ctx.stroke();
 }
 
-/* F6.6: Scope Analisis 3-Mode (Histogram / RGB Parade / Luma Waveform) */
+/* F6.6 + F10.1: Scope Analisis 5-Mode (Histogram / RGB Parade / Waveform / Vectorscope / False Color) */
 function gambarScopeAnalisis(kanvasSumber) {
   const c = document.getElementById('ft-hist');
   if (!c || !tampilHistogram || !kanvasSumber) return;
   if (uiPro.scopeMode === 'hist') {
     gambarHistogram(ambilHistogramDariKanvas(kanvasSumber, 64));
+    return;
+  }
+  if (uiPro.scopeMode === 'vectorscope') {
+    gambarVectorscopeKeKanvas(c, kanvasSumber);
+    return;
+  }
+  if (uiPro.scopeMode === 'falsecolor') {
+    gambarFalseColorKeKanvas(c, kanvasSumber);
     return;
   }
   const ctx = c.getContext('2d');
@@ -1057,6 +1067,9 @@ function renderBerandaHtml() {
         <button type="button" class="ft-btn-sekunder ft-btn-besar" data-ft-aksi="motion-lab">
           ${ikon('gerak')} ${tr('Motion & 3D Lab')}
         </button>
+        <button type="button" class="ft-btn-sekunder ft-btn-besar" data-ft-aksi="studio-pro-f10">
+          ${ikon('inspektor')} ${tr('Studio Pro Lab')}
+        </button>
         <button type="button" class="ft-btn-sekunder ft-btn-besar" data-ft-aksi="pusat-ai">
           ${ikon('efek')} ${tr('Pusat Model AI')}
         </button>
@@ -1447,6 +1460,7 @@ function renderEditorHtml() {
             <button type="button" role="menuitem" data-ft-aksi="carousel">${ikon('kolase')} ${tr('Pemecah Carousel')}</button>
             <button type="button" role="menuitem" data-ft-aksi="stitcher">${ikon('kolase')} ${tr('Gabung Panjang')}</button>
             <button type="button" role="menuitem" data-ft-aksi="motion-lab">${ikon('gerak')} ${tr('Motion & 3D Lab')}</button>
+            <button type="button" role="menuitem" data-ft-aksi="studio-pro-f10">${ikon('inspektor')} ${tr('Studio Pro Lab')}</button>
             <button type="button" role="menuitem" data-ft-aksi="pusat-ai">${ikon('efek')} ${tr('Pusat Model AI')}</button>
             ${!sesi.modeCatatan ? `<button type="button" role="menuitem" data-ft-aksi="kirim-catatan">${ikon('catatan')} ${tr('Kirim ke Catatan')}</button>` : ''}
             <button type="button" role="menuitem" data-ft-aksi="batch">${ikon('batch')} ${tr('Batch Edit')}</button>
@@ -1467,7 +1481,12 @@ function renderEditorHtml() {
     <div class="ft-kanvas-area${sedangGambar ? ' mode-coret' : ''}${sedangTeks ? ' mode-teks' : ''}${(tabAktif === 'warna' && (uiPro.pipetWbAktif || uiPro.pcPipet)) || uiPro.inspektorAktif || (tabAktif === 'masker' && uiPro.maskerPipetWarna) ? ' mode-pipet' : ''}" id="ft-viewport">
       ${tampilHistogram ? `<div class="ft-scope-wrap" id="ft-scope-wrap">
         <div class="ft-scope-head">
-          <button type="button" class="ft-scope-mode-btn" data-ft-aksi="scope-mode" title="${tr('Ketuk untuk ganti mode grafik')}">${tr(uiPro.scopeMode === 'parade' ? 'RGB Parade' : (uiPro.scopeMode === 'waveform' ? 'Waveform' : 'Histogram'))}</button>
+          <button type="button" class="ft-scope-mode-btn" data-ft-aksi="scope-mode" title="${tr('Ketuk untuk ganti mode grafik')}">${tr(
+            uiPro.scopeMode === 'parade' ? 'RGB Parade'
+              : (uiPro.scopeMode === 'waveform' ? 'Waveform'
+                : (uiPro.scopeMode === 'vectorscope' ? 'Vectorscope'
+                  : (uiPro.scopeMode === 'falsecolor' ? 'False Color' : 'Histogram')))
+          )}</button>
         </div>
         <canvas id="ft-hist" class="ft-hist" data-ft-aksi="scope-mode" width="168" height="68" aria-label="${tr('Histogram RGB')}"></canvas>
       </div>` : ''}
@@ -1726,10 +1745,10 @@ async function simpanKeCatatanBaru(blob, namaFile) {
   try {
     const idBlob = 'ftimg_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
     await simpanBlob(idBlob, blob);
-    const { newNote, openNote } = await import('../notes/model.js?v=20261215101129');
-    const { state } = await import('../core/store.js?v=20261215101129');
-    const { save } = await import('../core/autosave.js?v=20261215101129');
-    const { makeBlock } = await import('../notes/note-model.js?v=20261215101129');
+    const { newNote, openNote } = await import('../notes/model.js?v=20261215101522');
+    const { state } = await import('../core/store.js?v=20261215101522');
+    const { save } = await import('../core/autosave.js?v=20261215101522');
+    const { makeBlock } = await import('../notes/note-model.js?v=20261215101522');
     const note = newNote();
     const n = state.notes.find(x => x.id === (note?.id || state.openId));
     if (n) {
@@ -3603,6 +3622,31 @@ function onClick(e) {
     });
     return;
   }
+  if (k === 'studio-pro-f10') {
+    menuAksiTerbuka = false;
+    let sumberCanvas = null;
+    if (sesi) {
+      const c = document.createElement('canvas');
+      renderKeKanvas(sesi.preview || sesi.asli, sesi.resep, c, { daftarPreset: semuaPreset() });
+      sumberCanvas = c;
+    }
+    bukaDialogStudioProF10({
+      sumberCanvas,
+      resep: sesi?.resep || null,
+      nama: sesi?.nama || 'hara-foto',
+      onTerapkanResep: rBaru => {
+        if (!sesi) return;
+        sesi.resep = normalisasiResep(rBaru);
+        komitResep();
+        gambarUlangLayar();
+      },
+      onBukaBlob: async (blob, nm) => {
+        await bukaBlobKeStudio(blob, { nama: nm });
+      },
+      onToast: toast,
+    });
+    return;
+  }
   if (k === 'stitcher') {
     menuAksiTerbuka = false;
     let gambarAwal = null;
@@ -3759,7 +3803,7 @@ function onClick(e) {
     return;
   }
   if (k === 'scope-mode') {
-    const urutan = ['hist', 'parade', 'waveform'];
+    const urutan = ['hist', 'parade', 'waveform', 'vectorscope', 'falsecolor'];
     uiPro.scopeMode = urutan[(urutan.indexOf(uiPro.scopeMode) + 1) % urutan.length];
     gambarUlangLayar();
     return;

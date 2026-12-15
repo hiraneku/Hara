@@ -2,8 +2,8 @@
    Modul murni bebas siklus impor (hanya core/dom.js & core/i18n.js).
    Sanitasi ketat menghapus <script>, <iframe>, <object>, <embed>, handler on*, & javascript: URL. */
 
-import { esc } from '../../core/dom.js?v=20261215101129';
-import { t as tr } from '../../core/i18n.js?v=20261215101129';
+import { esc } from '../../core/dom.js?v=20261215101522';
+import { t as tr } from '../../core/i18n.js?v=20261215101522';
 
 export const MODE_SANDBOX = ['preview', 'json', 'diff'];
 
