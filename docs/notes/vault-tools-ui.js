@@ -1,13 +1,13 @@
 /* Dialogs for vault health and local attachment inventory. All operations
    are previews/reports; destructive orphan cleanup needs a second explicit click. */
-import { state } from '../core/store.js?v=20261214233112';
-import { openPop, closeAll } from './menus/pop.js?v=20261214233112';
-import { periksaVault, inventarisLampiran } from './vault-quality.js?v=20261214233112';
-import { ambilBlob, hapusBlob, ukuranTerbaca } from '../core/blobs.js?v=20261214233112';
-import { t as tr } from '../core/i18n.js?v=20261214233112';
-import { toast } from '../core/toast.js?v=20261214233112';
-import { esc } from '../core/dom.js?v=20261214233112';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261214233112';
+import { state } from '../core/store.js?v=20261215002824';
+import { openPop, closeAll } from './menus/pop.js?v=20261215002824';
+import { periksaVault, inventarisLampiran } from './vault-quality.js?v=20261215002824';
+import { ambilBlob, hapusBlob, ukuranTerbaca } from '../core/blobs.js?v=20261215002824';
+import { t as tr } from '../core/i18n.js?v=20261215002824';
+import { toast } from '../core/toast.js?v=20261215002824';
+import { esc } from '../core/dom.js?v=20261215002824';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215002824';
 
 const popShell = (title, body) => `<section class="rn-modal-box vq-dialog" role="dialog" aria-modal="true" aria-labelledby="vq-title" tabindex="-1" style="max-width:600px;max-height:82vh;overflow:auto">
   <h2 class="rn-modal-title" id="vq-title">${title}</h2>${body}

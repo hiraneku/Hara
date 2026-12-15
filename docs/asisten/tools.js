@@ -4,38 +4,40 @@
    - Siap dipakai oleh Otak Instan 0 MB (Fase 1) maupun JSON Tool Calling `Qwen3.5 2B` (Fase 4).
    - Aksi destruktif (`destruktif: true`) WAJIB melewati konfirmasi 1-ketuk sebelum dijalankan. */
 
-import { state, save } from '../core/store.js?v=20261214233112';
-import { go } from '../core/router.js?v=20261214233112';
-import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261214233112';
-import { modeSekarang, toggle as toggleTema, terapkan as terapkanTema } from '../core/theme.js?v=20261214233112';
-import { esc } from '../core/dom.js?v=20261214233112';
-import { makeNote, makeBlock } from '../notes/note-model.js?v=20261214233112';
-import { openNote, findNote, hapusNoteDariList } from '../notes/model.js?v=20261214233112';
+import { state, save } from '../core/store.js?v=20261215002824';
+import { go } from '../core/router.js?v=20261215002824';
+import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261215002824';
+import { modeSekarang, toggle as toggleTema, terapkan as terapkanTema } from '../core/theme.js?v=20261215002824';
+import { esc } from '../core/dom.js?v=20261215002824';
+import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215002824';
+import { openNote, findNote, hapusNoteDariList } from '../notes/model.js?v=20261215002824';
 import {
   normalisasiAcara, timestampDariDinding,
-} from '../notes/kalender-acara-murni.js?v=20261214233112';
-import { jadwalkan as jadwalkanPengingatKalender } from '../notes/kalender-pengingat.js?v=20261214233112';
-import * as M from '../musik/mesin.js?v=20261214233112';
-import * as S from '../musik/simpan.js?v=20261214233112';
-import * as A from '../musik/aksi.js?v=20261214233112';
-import * as T from '../musik/tidur.js?v=20261214233112';
-import * as EQ from '../musik/eq.js?v=20261214233112';
-import { PRESET_EQ, NAMA_PRESET_EQ } from '../musik/logika.js?v=20261214233112';
+} from '../notes/kalender-acara-murni.js?v=20261215002824';
+import { jadwalkan as jadwalkanPengingatKalender } from '../notes/kalender-pengingat.js?v=20261215002824';
+import * as M from '../musik/mesin.js?v=20261215002824';
+import * as S from '../musik/simpan.js?v=20261215002824';
+import * as A from '../musik/aksi.js?v=20261215002824';
+import * as T from '../musik/tidur.js?v=20261215002824';
+import * as EQ from '../musik/eq.js?v=20261215002824';
+import { PRESET_EQ, NAMA_PRESET_EQ } from '../musik/logika.js?v=20261215002824';
 import {
   cariVaultLokal, catatanTerlihat, ringkasTeksCatatan, agendaPadaTanggal,
   daftarTugasTerbuka, kumpulkanLivingContext, isoDariDate, zonaLokal, teksCatatan,
-} from './rag-lokal.js?v=20261214233112';
-import { cariWebPublik, bacaHalamanWeb } from './cari-web.js?v=20261214233112';
-import { markdownKeBlokCatatan } from './simpan-catatan.js?v=20261214233112';
-import { hitungWrappedMini } from '../musik/wrapped.js?v=20261214233112';
-import { terapkanTemaKurasi, ubahTemaBeranda } from '../home/beranda-tema.js?v=20261214233112';
-import { bukaAmbience, ambienceKeadaan } from '../notes/ambience.js?v=20261214233112';
+} from './rag-lokal.js?v=20261215002824';
+import { cariWebPublik, bacaHalamanWeb } from './cari-web.js?v=20261215002824';
+import {
+  markdownKeBlokCatatan, BLOK_TERLINDUNGI, klonBlokCatatan, ringkasStrukturBlokCatatan,
+} from './simpan-catatan.js?v=20261215002824';
+import { hitungWrappedMini } from '../musik/wrapped.js?v=20261215002824';
+import { terapkanTemaKurasi, ubahTemaBeranda } from '../home/beranda-tema.js?v=20261215002824';
+import { bukaAmbience, ambienceKeadaan } from '../notes/ambience.js?v=20261215002824';
 import {
   bersihkanCacheAman, bukaModalVaultTerpadu, formatUkuranByte,
-} from '../core/vault-terpadu.js?v=20261214233112';
-import { tambahFaktaUser, daftarProfilUser } from './memori.js?v=20261214233112';
-import { buatProyekBaru, kunciCel } from '../pixel/mesin.js?v=20261214233112';
-import { simpanProyek as simpanProyekPiksel } from '../pixel/simpan.js?v=20261214233112';
+} from '../core/vault-terpadu.js?v=20261215002824';
+import { tambahFaktaUser, daftarProfilUser } from './memori.js?v=20261215002824';
+import { buatProyekBaru, kunciCel } from '../pixel/mesin.js?v=20261215002824';
+import { simpanProyek as simpanProyekPiksel } from '../pixel/simpan.js?v=20261215002824';
 
 /* Stack Undo 1-Ketuk untuk aksi mutasi Agen AI (maks 12 langkah terakhir). */
 const STACK_UNDO_AGEN = [];
@@ -979,32 +981,454 @@ daftar({
   id: 'catatan_edit',
   nama: 'Edit / Sisip Blok Catatan',
   kategori: 'catatan',
-  deskripsi: 'Mengubah judul catatan atau menyisipkan isi Markdown terstruktur (heading, todo, list, kode) ke catatan yang sudah ada.',
+  deskripsi: 'Mengubah judul catatan atau menyisipkan isi Markdown kaya (heading, todo, list, tabel, callout, toggle, math, chart, diagram) ke catatan yang sudah ada. Dilengkapi Media Guard (blok gambar/audio/file/tabel/diagram terlindungi) & Undo 1-ketuk.',
   destruktif: false,
-  params: { kueri: 'string', judulBaru: 'string?', isiMarkdown: 'string?', mode: 'tambah|ganti?', noteId: 'string?' },
-  async jalankan({ kueri = '', judulBaru = '', isiMarkdown = '', mode = 'tambah', noteId = '' }) {
-    let target = noteId ? findNote(noteId) : null;
-    if (!target && kueri) {
+  params: {
+    kueri: 'string?',
+    judulBaru: 'string?',
+    isiMarkdown: 'string?',
+    mode: 'tambah|ganti?',
+    noteId: 'string?',
+    timpaMedia: 'boolean?',
+  },
+  async jalankan({ kueri = '', judulBaru = '', isiMarkdown = '', mode = 'tambah', noteId = '', timpaMedia = false }) {
+    let target = noteId ? findNote(noteId) : (state.activeNoteId ? findNote(state.activeNoteId) : null);
+    if ((!target || !catatanTerlihat(target)) && kueri) {
+      const hasil = cariVaultLokal(kueri, { batasCatatan: 1, batasAgenda: 0, batasTugas: 0, batasLagu: 0 });
+      if (hasil.catatan[0]) target = findNote(hasil.catatan[0].id);
+    } else if (kueri && !noteId) {
       const hasil = cariVaultLokal(kueri, { batasCatatan: 1, batasAgenda: 0, batasTugas: 0, batasLagu: 0 });
       if (hasil.catatan[0]) target = findNote(hasil.catatan[0].id);
     }
     if (!target || !catatanTerlihat(target)) {
       return { ok: false, teks: tr('Catatan yang ingin diedit tidak ditemukan atau sedang terkunci.') };
     }
+    const snapJudul = target.title;
+    const snapBlok = klonBlokCatatan(target.blocks);
+    const snapWaktu = target.updatedAt;
+    const targetId = target.id;
+    let jumlahMediaDijaga = 0;
+
     if (judulBaru && String(judulBaru).trim()) {
       target.title = String(judulBaru).trim().slice(0, 120);
     }
     if (isiMarkdown && String(isiMarkdown).trim()) {
       const blokBaru = markdownKeBlokCatatan(String(isiMarkdown));
-      if (mode === 'ganti') target.blocks = blokBaru.length ? blokBaru : target.blocks;
-      else target.blocks.push(...blokBaru);
+      if (mode === 'ganti') {
+        const mediaLama = !timpaMedia
+          ? (target.blocks || []).filter(b => BLOK_TERLINDUNGI.has(b?.type))
+          : [];
+        jumlahMediaDijaga = mediaLama.length;
+        target.blocks = blokBaru.length ? [...blokBaru, ...mediaLama] : target.blocks;
+      } else {
+        target.blocks.push(...blokBaru);
+      }
     }
     target.updatedAt = Date.now();
     save();
     const judul = target.title || tr('Tanpa judul');
+    catatUndoAgen(tr('Edit catatan "{judul}"', { judul }), () => {
+      const n = findNote(targetId);
+      if (!n) return false;
+      n.title = snapJudul;
+      n.blocks = snapBlok;
+      n.updatedAt = snapWaktu;
+      save();
+      return true;
+    });
+    const infoGuard = jumlahMediaDijaga > 0
+      ? ` ${tr('({n} blok media/kaya tetap dilindungi).', { n: jumlahMediaDijaga })}`
+      : '';
     return {
       ok: true,
-      teks: tr('Catatan "{judul}" berhasil diperbarui.', { judul }),
+      teks: `${tr('Catatan "{judul}" berhasil diperbarui.', { judul })}${infoGuard}`,
+      aksi: [{ jenis: 'buka-catatan', target: target.id, label: tr('Buka "{judul}"', { judul }) }],
+    };
+  },
+});
+
+daftar({
+  id: 'catatan_baca_struktur',
+  nama: 'Baca Struktur Blok Catatan',
+  kategori: 'catatan',
+  deskripsi: 'Membaca peta bernomor seluruh blok catatan (heading, paragraf, todo, tabel, gambar, audio, file, callout, diagram, dll.) dengan paginasi. Gunakan ini sebelum melakukan edit bedah per-blok pada catatan panjang atau kompleks.',
+  destruktif: false,
+  params: { kueri: 'string?', noteId: 'string?', mulai: 'number?', batas: 'number?' },
+  async jalankan({ kueri = '', noteId = '', mulai = 0, batas = 40 } = {}) {
+    let target = noteId ? findNote(noteId) : null;
+    if (!target && kueri) {
+      const hasil = cariVaultLokal(kueri, { batasCatatan: 1, batasAgenda: 0, batasTugas: 0, batasLagu: 0 });
+      if (hasil.catatan[0]) target = findNote(hasil.catatan[0].id);
+    }
+    if (!target && state.activeNoteId) target = findNote(state.activeNoteId);
+    if (!target || !catatanTerlihat(target)) {
+      return { ok: false, teks: tr('Catatan tidak ditemukan atau sedang terkunci.') };
+    }
+    const peta = ringkasStrukturBlokCatatan(target, { mulai, batas });
+    const judul = target.title || tr('Tanpa judul');
+    const tajuk = tr('Struktur "{judul}" ({total} blok · {terlindungi} blok media/kaya dilindungi · menampilkan #{mulai}–#{akhir}):', {
+      judul,
+      total: peta.totalBlok,
+      terlindungi: peta.jumlahTerlindungi,
+      mulai: peta.mulai,
+      akhir: Math.max(peta.mulai, peta.akhir - 1),
+    });
+    const lanjut = peta.masihAda
+      ? `\n\n${tr('Masih ada blok berikutnya — panggil lagi dengan mulai={n}.', { n: peta.akhir })}`
+      : '';
+    return {
+      ok: true,
+      teks: `${tajuk}\n${peta.baris.join('\n')}${lanjut}`,
+      data: { noteId: target.id, ...peta },
+      aksi: [{ jenis: 'buka-catatan', target: target.id, label: tr('Buka "{judul}"', { judul }) }],
+    };
+  },
+});
+
+daftar({
+  id: 'catatan_edit_blok',
+  nama: 'Edit Bedah Per-Blok Catatan',
+  kategori: 'catatan',
+  deskripsi: 'Operasi presisi pada blok catatan tanpa menyentuh blok lain atau gambar/audio/tabel. Aksi: "ubah" (ganti blok indeks), "sisip_setelah" (sisipkan blok kaya setelah indeks, -1 untuk paling atas), "hapus", "pindah" (indeks -> indeksTujuan), "rapikan_todo" (deduplikasi & urutkan belum selesai di atas).',
+  destruktif: false,
+  params: {
+    kueri: 'string?',
+    noteId: 'string?',
+    aksi: 'ubah|sisip_setelah|hapus|pindah|rapikan_todo',
+    indeks: 'number?',
+    indeksTujuan: 'number?',
+    isiMarkdown: 'string?',
+    paksa: 'boolean?',
+  },
+  async jalankan({
+    kueri = '', noteId = '', aksi = 'sisip_setelah',
+    indeks = 0, indeksTujuan = 0, isiMarkdown = '', paksa = false,
+  } = {}) {
+    let target = noteId ? findNote(noteId) : null;
+    if (!target && kueri) {
+      const hasil = cariVaultLokal(kueri, { batasCatatan: 1, batasAgenda: 0, batasTugas: 0, batasLagu: 0 });
+      if (hasil.catatan[0]) target = findNote(hasil.catatan[0].id);
+    }
+    if (!target && state.activeNoteId) target = findNote(state.activeNoteId);
+    if (!target || !catatanTerlihat(target)) {
+      return { ok: false, teks: tr('Catatan tidak ditemukan atau sedang terkunci.') };
+    }
+    if (!Array.isArray(target.blocks)) target.blocks = [];
+    const judul = target.title || tr('Tanpa judul');
+    const snapBlok = klonBlokCatatan(target.blocks);
+    const snapWaktu = target.updatedAt;
+    const targetId = target.id;
+    const mode = String(aksi || '').toLowerCase().trim();
+    const idx = Number(indeks);
+
+    const simpanUndo = (ket) => {
+      target.updatedAt = Date.now();
+      save();
+      catatUndoAgen(ket, () => {
+        const n = findNote(targetId);
+        if (!n) return false;
+        n.blocks = snapBlok;
+        n.updatedAt = snapWaktu;
+        save();
+        return true;
+      });
+    };
+
+    if (mode === 'rapikan_todo') {
+      const lihat = new Set();
+      const todoBelum = [];
+      const todoSelesai = [];
+      const lainnya = [];
+      let dihapusDup = 0;
+      for (const b of target.blocks) {
+        if (b?.type === 'todo') {
+          const kunci = String(b.content || '').replace(/<[^>]*>/g, '').trim().toLowerCase();
+          if (kunci && lihat.has(kunci)) {
+            dihapusDup++;
+            continue;
+          }
+          if (kunci) lihat.add(kunci);
+          if (b.meta?.checked) todoSelesai.push(b);
+          else todoBelum.push(b);
+        } else {
+          lainnya.push(b);
+        }
+      }
+      if (!todoBelum.length && !todoSelesai.length) {
+        return { ok: false, teks: tr('Catatan "{judul}" tidak memiliki blok to-do untuk dirapikan.', { judul }) };
+      }
+      target.blocks = [...lainnya, ...todoBelum, ...todoSelesai];
+      simpanUndo(tr('Rapikan to-do "{judul}"', { judul }));
+      return {
+        ok: true,
+        teks: tr('To-do pada "{judul}" dirapikan: {belum} belum selesai di atas, {selesai} selesai di bawah, {dup} duplikat dihapus. Semua blok media & teks lain utuh.', {
+          judul, belum: todoBelum.length, selesai: todoSelesai.length, dup: dihapusDup,
+        }),
+        aksi: [{ jenis: 'buka-catatan', target: target.id, label: tr('Buka "{judul}"', { judul }) }],
+      };
+    }
+
+    if (mode === 'sisip_setelah') {
+      const blokBaru = markdownKeBlokCatatan(String(isiMarkdown || ''));
+      if (!blokBaru.length) {
+        return { ok: false, teks: tr('Berikan isiMarkdown yang ingin disisipkan.') };
+      }
+      const pos = Number.isFinite(idx)
+        ? Math.max(0, Math.min(target.blocks.length, idx + 1))
+        : target.blocks.length;
+      target.blocks.splice(pos, 0, ...blokBaru);
+      simpanUndo(tr('Sisip blok ke "{judul}"', { judul }));
+      return {
+        ok: true,
+        teks: tr('{n} blok baru disisipkan ke "{judul}" pada posisi #{pos}.', {
+          n: blokBaru.length, judul, pos,
+        }),
+        aksi: [{ jenis: 'buka-catatan', target: target.id, label: tr('Buka "{judul}"', { judul }) }],
+      };
+    }
+
+    if (!Number.isInteger(idx) || idx < 0 || idx >= target.blocks.length) {
+      return {
+        ok: false,
+        teks: tr('Indeks blok #{idx} di luar jangkauan (catatan memiliki {n} blok, 0–{maks}).', {
+          idx: Number.isFinite(idx) ? idx : '?',
+          n: target.blocks.length,
+          maks: Math.max(0, target.blocks.length - 1),
+        }),
+      };
+    }
+
+    const blokSasaran = target.blocks[idx];
+    if ((mode === 'ubah' || mode === 'hapus') && BLOK_TERLINDUNGI.has(blokSasaran?.type) && !paksa) {
+      return {
+        ok: false,
+        teks: tr('Media Guard: blok #{idx} bertipe "{tipe}" dilindungi agar aset media/kaya tidak hilang. Konfirmasi dengan paksa=true jika benar-benar ingin mengubahnya.', {
+          idx, tipe: blokSasaran.type,
+        }),
+      };
+    }
+
+    if (mode === 'ubah') {
+      const blokBaru = markdownKeBlokCatatan(String(isiMarkdown || ''));
+      if (!blokBaru.length) {
+        return { ok: false, teks: tr('Berikan isiMarkdown pengganti untuk blok #{idx}.', { idx }) };
+      }
+      target.blocks.splice(idx, 1, ...blokBaru);
+      simpanUndo(tr('Ubah blok #{idx} "{judul}"', { idx, judul }));
+      return {
+        ok: true,
+        teks: tr('Blok #{idx} pada "{judul}" berhasil diperbarui ({n} blok).', { idx, judul, n: blokBaru.length }),
+        aksi: [{ jenis: 'buka-catatan', target: target.id, label: tr('Buka "{judul}"', { judul }) }],
+      };
+    }
+
+    if (mode === 'hapus') {
+      target.blocks.splice(idx, 1);
+      simpanUndo(tr('Hapus blok #{idx} "{judul}"', { idx, judul }));
+      return {
+        ok: true,
+        teks: tr('Blok #{idx} pada "{judul}" telah dihapus (bisa dibatalkan 1-ketuk).', { idx, judul }),
+        aksi: [{ jenis: 'buka-catatan', target: target.id, label: tr('Buka "{judul}"', { judul }) }],
+      };
+    }
+
+    if (mode === 'pindah') {
+      const tIdx = Math.max(0, Math.min(target.blocks.length - 1, Number(indeksTujuan) || 0));
+      const [diambil] = target.blocks.splice(idx, 1);
+      target.blocks.splice(tIdx, 0, diambil);
+      simpanUndo(tr('Pindah blok #{idx} "{judul}"', { idx, judul }));
+      return {
+        ok: true,
+        teks: tr('Blok #{idx} pada "{judul}" dipindahkan ke posisi #{tujuan}.', { idx, judul, tujuan: tIdx }),
+        aksi: [{ jenis: 'buka-catatan', target: target.id, label: tr('Buka "{judul}"', { judul }) }],
+      };
+    }
+
+    return { ok: false, teks: tr('Aksi blok "{aksi}" tidak dikenal.', { aksi: mode }) };
+  },
+});
+
+daftar({
+  id: 'catatan_tautkan_wikilink',
+  nama: 'Tautkan Wikilink Graf Cerdas',
+  kategori: 'catatan',
+  deskripsi: 'Mencari catatan lain di Vault yang saling terkait (berdasarkan kata kunci/tag) dan menyisipkan tautan [[Judul Catatan]] ke catatan sasaran agar Graf Pengetahuan Hara saling terhubung.',
+  destruktif: false,
+  params: { kueri: 'string?', noteId: 'string?', batas: 'number?' },
+  async jalankan({ kueri = '', noteId = '', batas = 3 } = {}) {
+    let target = noteId ? findNote(noteId) : null;
+    if (!target && kueri) {
+      const hasil = cariVaultLokal(kueri, { batasCatatan: 1, batasAgenda: 0, batasTugas: 0, batasLagu: 0 });
+      if (hasil.catatan[0]) target = findNote(hasil.catatan[0].id);
+    }
+    if (!target && state.activeNoteId) target = findNote(state.activeNoteId);
+    if (!target || !catatanTerlihat(target)) {
+      return { ok: false, teks: tr('Catatan sasaran tidak ditemukan atau terkunci.') };
+    }
+    const teksTarget = `${target.title || ''} ${teksCatatan(target)}`.toLowerCase();
+    const kataTarget = new Set(
+      teksTarget.replace(/[^a-z0-9\u00c0-\u024f\u3040-\u30ff\u4e00-\u9faf\s]/gi, ' ')
+        .split(/\s+/).filter(w => w.length >= 4)
+    );
+    const tagTarget = new Set((target.tags || []).map(x => String(x).toLowerCase()));
+    const kandidat = (state.notes || [])
+      .filter(n => n && n.id !== target.id && catatanTerlihat(n) && (n.title || '').trim())
+      .map(n => {
+        let skor = 0;
+        for (const tg of (n.tags || [])) {
+          if (tagTarget.has(String(tg).toLowerCase())) skor += 5;
+        }
+        const kataLain = `${n.title} ${teksCatatan(n).slice(0, 400)}`.toLowerCase()
+          .replace(/[^a-z0-9\u00c0-\u024f\u3040-\u30ff\u4e00-\u9faf\s]/gi, ' ')
+          .split(/\s+/).filter(w => w.length >= 4);
+        const unik = new Set(kataLain);
+        for (const w of unik) if (kataTarget.has(w)) skor += 1;
+        return { n, skor };
+      })
+      .filter(x => x.skor >= 2 && !teksTarget.includes(`[[${x.n.title.toLowerCase()}]]`))
+      .sort((a, b) => b.skor - a.skor)
+      .slice(0, Math.max(1, Math.min(6, Number(batas) || 3)));
+
+    const judul = target.title || tr('Tanpa judul');
+    if (!kandidat.length) {
+      return { ok: true, teks: tr('Belum ditemukan catatan terkait baru untuk ditautkan ke "{judul}".', { judul }) };
+    }
+
+    const snapBlok = klonBlokCatatan(target.blocks);
+    const snapWaktu = target.updatedAt;
+    const targetId = target.id;
+    const mdTautan = `### ${tr('Tautan Terkait')}\n` + kandidat.map(x => `- [[${x.n.title}]]`).join('\n');
+    target.blocks.push(...markdownKeBlokCatatan(mdTautan));
+    target.updatedAt = Date.now();
+    save();
+    catatUndoAgen(tr('Tautkan wikilink ke "{judul}"', { judul }), () => {
+      const n = findNote(targetId);
+      if (!n) return false;
+      n.blocks = snapBlok;
+      n.updatedAt = snapWaktu;
+      save();
+      return true;
+    });
+    const daftarJudul = kandidat.map(x => `[[${x.n.title}]]`).join(', ');
+    return {
+      ok: true,
+      teks: tr('{n} tautan Graf Pengetahuan ditambahkan ke "{judul}": {daftar}.', {
+        n: kandidat.length, judul, daftar: daftarJudul,
+      }),
+      aksi: [{ jenis: 'buka-catatan', target: target.id, label: tr('Buka "{judul}"', { judul }) }],
+    };
+  },
+});
+
+daftar({
+  id: 'catatan_triage_inbox',
+  nama: 'Rapikan Inbox Cerdas Catatan',
+  kategori: 'catatan',
+  deskripsi: 'Merapikan catatan yang masih berada di Inbox Cerdas (keluarkan dari inbox, tambahkan tag/ruang bila diberikan, atau beri laporan catatan Inbox).',
+  destruktif: false,
+  params: { aksi: 'daftar|rapikan?', tagDefault: 'string?', ruangId: 'string?' },
+  async jalankan({ aksi = 'rapikan', tagDefault = '', ruangId = '' } = {}) {
+    const inbox = (state.notes || []).filter(n => n && n.inbox && catatanTerlihat(n));
+    if (!inbox.length) {
+      return { ok: true, teks: tr('Inbox Cerdas sudah bersih — tidak ada catatan menunggu.') };
+    }
+    if (String(aksi).toLowerCase() === 'daftar') {
+      const list = inbox.slice(0, 15).map((n, i) => `${i + 1}. ${n.title || tr('Tanpa judul')}`).join('\n');
+      return {
+        ok: true,
+        teks: `${tr('Ada {n} catatan di Inbox Cerdas:', { n: inbox.length })}\n${list}`,
+      };
+    }
+    const snap = inbox.map(n => ({
+      id: n.id,
+      inbox: !!n.inbox,
+      tags: [...(n.tags || [])],
+      tagsManual: [...(n.tagsManual || [])],
+      spaceId: n.spaceId,
+    }));
+    const tBersih = String(tagDefault || '').replace(/^#+/, '').trim().toLowerCase().slice(0, 32);
+    for (const n of inbox) {
+      n.inbox = false;
+      if (tBersih) {
+        n.tags = Array.isArray(n.tags) ? n.tags : [];
+        n.tagsManual = Array.isArray(n.tagsManual) ? n.tagsManual : [];
+        if (!n.tags.includes(tBersih)) n.tags.push(tBersih);
+        if (!n.tagsManual.includes(tBersih)) n.tagsManual.push(tBersih);
+      }
+      if (ruangId && String(ruangId).trim()) n.spaceId = String(ruangId).trim();
+      n.updatedAt = Date.now();
+    }
+    save();
+    catatUndoAgen(tr('Rapikan {n} catatan Inbox', { n: inbox.length }), () => {
+      for (const s of snap) {
+        const n = findNote(s.id);
+        if (!n) continue;
+        n.inbox = s.inbox;
+        n.tags = s.tags;
+        n.tagsManual = s.tagsManual;
+        n.spaceId = s.spaceId;
+      }
+      save();
+      return true;
+    });
+    return {
+      ok: true,
+      teks: tr('{n} catatan di Inbox Cerdas selesai ditriage{ket}.', {
+        n: inbox.length,
+        ket: tBersih ? ` (#${tBersih})` : '',
+      }),
+    };
+  },
+});
+
+daftar({
+  id: 'catatan_pin_arsip',
+  nama: 'Sematkan / Arsipkan Catatan',
+  kategori: 'catatan',
+  deskripsi: 'Menyematkan (pin), melepas sematan (unpin), mengarsipkan (arsip), atau memulihkan dari arsip (pulihkan) sebuah catatan.',
+  destruktif: false,
+  params: { kueri: 'string?', noteId: 'string?', aksi: 'pin|unpin|arsip|pulihkan' },
+  async jalankan({ kueri = '', noteId = '', aksi = 'pin' } = {}) {
+    let target = noteId ? findNote(noteId) : null;
+    if (!target && kueri) {
+      const hasil = cariVaultLokal(kueri, { batasCatatan: 1, batasAgenda: 0, batasTugas: 0, batasLagu: 0 });
+      if (hasil.catatan[0]) target = findNote(hasil.catatan[0].id);
+    }
+    if (!target && state.activeNoteId) target = findNote(state.activeNoteId);
+    if (!target || !catatanTerlihat(target)) {
+      return { ok: false, teks: tr('Catatan tidak ditemukan atau terkunci.') };
+    }
+    const mode = String(aksi || 'pin').toLowerCase().trim();
+    const prevPinned = !!target.pinned;
+    const prevArchived = !!target.archived;
+    const targetId = target.id;
+    const judul = target.title || tr('Tanpa judul');
+
+    if (mode === 'pin') target.pinned = true;
+    else if (mode === 'unpin') target.pinned = false;
+    else if (mode === 'arsip') target.archived = true;
+    else if (mode === 'pulihkan') target.archived = false;
+    else return { ok: false, teks: tr('Aksi "{aksi}" tidak dikenal.', { aksi: mode }) };
+
+    target.updatedAt = Date.now();
+    save();
+    catatUndoAgen(tr('Ubah status "{judul}"', { judul }), () => {
+      const n = findNote(targetId);
+      if (!n) return false;
+      n.pinned = prevPinned;
+      n.archived = prevArchived;
+      save();
+      return true;
+    });
+    const pesanMap = {
+      pin: tr('Catatan "{judul}" disematkan di atas.', { judul }),
+      unpin: tr('Sematan catatan "{judul}" dilepas.', { judul }),
+      arsip: tr('Catatan "{judul}" dipindahkan ke Arsip.', { judul }),
+      pulihkan: tr('Catatan "{judul}" dipulihkan dari Arsip.', { judul }),
+    };
+    return {
+      ok: true,
+      teks: pesanMap[mode],
       aksi: [{ jenis: 'buka-catatan', target: target.id, label: tr('Buka "{judul}"', { judul }) }],
     };
   },
@@ -1770,6 +2194,7 @@ const TOOL_OBSERVASI = new Set([
   'catatan_cari',
   'catatan_ringkas',
   'catatan_baca',
+  'catatan_baca_struktur',
   'kalender_lihat',
   'kalender_cari_slot',
   'ringkasan_hari',

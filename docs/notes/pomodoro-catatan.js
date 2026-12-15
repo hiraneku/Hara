@@ -3,14 +3,14 @@
    - Mencatat jam kerja aktual ke `note.sesiFokus = [{ at, menit, label }]`.
    - Terintegrasi dengan suara latar `ambience.js` & pil mini melayang saat berjalan. */
 
-import { state, save } from '../core/store.js?v=20261214233112';
-import { esc, stamp } from '../core/dom.js?v=20261214233112';
-import { toast } from '../core/toast.js?v=20261214233112';
-import { t as tr } from '../core/i18n.js?v=20261214233112';
-import { terlihat } from './kunci.js?v=20261214233112';
-import { touch } from './note-model.js?v=20261214233112';
-import { muatAmbience } from './lazy-loader.js?v=20261214233112';
-import { openPop } from './menus/pop.js?v=20261214233112';
+import { state, save } from '../core/store.js?v=20261215002824';
+import { esc, stamp } from '../core/dom.js?v=20261215002824';
+import { toast } from '../core/toast.js?v=20261215002824';
+import { t as tr } from '../core/i18n.js?v=20261215002824';
+import { terlihat } from './kunci.js?v=20261215002824';
+import { touch } from './note-model.js?v=20261215002824';
+import { muatAmbience } from './lazy-loader.js?v=20261215002824';
+import { openPop } from './menus/pop.js?v=20261215002824';
 
 export const PRESET_POMO = Object.freeze([
   { id: '25-5', label: '25 / 5', fokus: 25, rehat: 5 },

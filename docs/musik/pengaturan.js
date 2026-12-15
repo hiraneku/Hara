@@ -3,18 +3,18 @@
    - Crossfade (saklar dan durasi 1–10 detik).
    Pengaturan disimpan lewat set.js; keadaan sleep timer hanya di memori (tidur.js). */
 
-import { cur, go } from '../core/router.js?v=20261214233112';
-import { esc } from '../core/dom.js?v=20261214233112';
-import { t as tr } from '../core/i18n.js?v=20261214233112';
-import { toast } from '../core/toast.js?v=20261214233112';
-import * as M from './mesin.js?v=20261214233112';
-import * as A from './aksi.js?v=20261214233112';
-import * as S from './simpan.js?v=20261214233112';
-import * as T from './tidur.js?v=20261214233112';
-import { ambilSet, ubahSet } from './set.js?v=20261214233112';
-import { ikon } from './ikon.js?v=20261214233112';
-import { unduhCadanganMusik, pulihkanCadangan } from './cadangan.js?v=20261214233112';
-import { TIDUR_MODE, TIDUR_PRESET, TIDUR_MENIT_MAKS, CROSSFADE_MIN, CROSSFADE_MAKS, FILTER_DURASI_PRESET } from './logika.js?v=20261214233112';
+import { cur, go } from '../core/router.js?v=20261215002824';
+import { esc } from '../core/dom.js?v=20261215002824';
+import { t as tr } from '../core/i18n.js?v=20261215002824';
+import { toast } from '../core/toast.js?v=20261215002824';
+import * as M from './mesin.js?v=20261215002824';
+import * as A from './aksi.js?v=20261215002824';
+import * as S from './simpan.js?v=20261215002824';
+import * as T from './tidur.js?v=20261215002824';
+import { ambilSet, ubahSet } from './set.js?v=20261215002824';
+import { ikon } from './ikon.js?v=20261215002824';
+import { unduhCadanganMusik, pulihkanCadangan } from './cadangan.js?v=20261215002824';
+import { TIDUR_MODE, TIDUR_PRESET, TIDUR_MENIT_MAKS, CROSSFADE_MIN, CROSSFADE_MAKS, FILTER_DURASI_PRESET } from './logika.js?v=20261215002824';
 
 /* Label singkat agar muat dalam tiga kolom pada layar kecil. */
 const LABEL_TIDUR = { waktu: 'Waktu', lagu: 'Lagu ini', daftar: 'Daftar habis' };

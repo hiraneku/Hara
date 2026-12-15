@@ -2,11 +2,11 @@
    Diekstrak dari alat-cerdas.js (Gelombang 2) agar editor/events.js tidak menarik
    alat-cerdas.js, data-io.js, atau hamoji.js saat cold start. */
 
-import { curBlock, caretEnd } from './caret.js?v=20261214233112';
-import { refresh } from './cleanup.js?v=20261214233112';
-import { snap } from './history.js?v=20261214233112';
-import { toast } from '../../core/toast.js?v=20261214233112';
-import { t as tr, LOKALE } from '../../core/i18n.js?v=20261214233112';
+import { curBlock, caretEnd } from './caret.js?v=20261215002824';
+import { refresh } from './cleanup.js?v=20261215002824';
+import { snap } from './history.js?v=20261215002824';
+import { toast } from '../../core/toast.js?v=20261215002824';
+import { t as tr, LOKALE } from '../../core/i18n.js?v=20261215002824';
 
 export function normalisasiAngkaToken(s) {
   /* Contoh: 125.000 -> 125000 (pemisah ribuan Indonesia), sedangkan 12.5 tetap 12.5 */
