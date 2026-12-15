@@ -19,10 +19,12 @@ const {
   fontCanvasBalon, tukarPanelHalaman, geserUrutanHalaman,
   duplikatBalonHalaman, geserLayerBalon, hitungBoxBalonNorm, buatPoolUndoZine,
   buatProyekDariTemplate, buatStikerKomik, hitungSlotMiniZineA4,
-  normalisasiSketsaPanel,
+  normalisasiSketsaPanel, hitungCrc32, bangunZipStored,
+  bangunStoryboardDariTeks, jawabTanyaZine,
 } = await import(`../../docs/zine/logika.js${q}`);
 const {
-  simpanProyekZine, muatProyekZineAktif, duplikatProyekZine, daftarProyekZineAsync, hapusProyekZine,
+  simpanProyekZine, muatProyekZineAktif, duplikatProyekZine, daftarProyekZineAsync,
+  hapusProyekZine, ringkasZineUntukBeranda,
 } = await import(`../../docs/zine/simpan.js${q}`);
 const { renderZine } = await import(`../../docs/zine/layar.js${q}`);
 
@@ -184,6 +186,42 @@ await uji('12. Batch 2: Imposition Mini-Zine 8-Hal A4 & Template Edisi', () => {
   const tpl = buatProyekDariTemplate('yonkoma');
   assert.equal(tpl.halaman[0].layoutId, 'yonkoma');
   assert.ok(tpl.halaman[0].balon.length === 4);
+});
+
+await uji('13. Batch 3: Storyboard otomatis dari teks/catatan & Asisten summary', () => {
+  const hals = bangunStoryboardDariTeks('Sore di Kota', 'Matahari mulai turun. "Mau kopi?" Awas hujan turun!', buatHalamanZine, buatBalon);
+  assert.equal(hals[0].jenis, 'sampul');
+  assert.equal(hals[0].judulCover, 'Sore di Kota');
+  assert.ok(hals[1].balon.some(b => b.jenis === 'dialog'));
+  const p = proyekZineBaru('Ringkas Uji');
+  p.halaman = hals;
+  assert.match(jawabTanyaZine(p), /Ringkas Uji/);
+});
+
+await uji('14. Batch 3: Generator ZIP Stored (.cbz) valid magic PK, CRC32 & EOCD', () => {
+  const payload = new TextEncoder().encode('123456789');
+  assert.equal(hitungCrc32(payload), 0xCBF43926); // vektor uji IEEE 802.3 resmi
+  const zip = bangunZipStored([
+    { name: '001.jpg', bytes: new Uint8Array([0xFF, 0xD8, 0xFF, 0xD9]) },
+    { name: '002.jpg', bytes: new Uint8Array([0xFF, 0xD8, 0x00, 0xD9]) },
+  ]);
+  const dv = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  assert.equal(dv.getUint32(0, true), 0x04034B50); // Local File Header
+  assert.equal(dv.getUint32(zip.length - 22, true), 0x06054B50); // EOCD
+  assert.equal(dv.getUint16(zip.length - 12, true), 2); // total entries
+});
+
+await uji('15. Batch 3: Widget Lanjutkan Zine Beranda & round-trip JSON', () => {
+  localStorage.clear();
+  const p = proyekZineBaru('Zine Beranda');
+  p.edisi = 'Vol. 7';
+  simpanProyekZine(p);
+  const r = ringkasZineUntukBeranda();
+  assert.equal(r.judul, 'Zine Beranda');
+  assert.equal(r.edisi, 'Vol. 7');
+  const cloned = normalisasiProyekZine(JSON.parse(JSON.stringify(p)));
+  assert.equal(cloned.judul, 'Zine Beranda');
+  assert.equal(cloned.v, 4);
 });
 
 console.log(`Studio Zine & Komik: ${lolos}/${lolos} lulus.`);

@@ -7,12 +7,15 @@ import {
   TATA_LETAK_B1, GAYA_BINGKAI, FONT_BALON, JENIS_HALAMAN_ZINE, ARAH_BACA_ZINE,
   infoFontBalon, fontCanvasBalon, tukarPanelHalaman, geserUrutanHalaman,
   duplikatBalonHalaman, geserLayerBalon, hitungBoxBalonNorm, buatPoolUndoZine,
-} from './fitur-b1.js?v=20261215142330';
+} from './fitur-b1.js?v=20261215142436';
 import {
   FILTER_EKSTRA_B2, PRESET_SPEEDLINE, PRESET_RISO, STIKER_KOMIK,
   PETA_LIPAT_MINIZINE, TEMPLATE_ZINE,
   buatStikerKomik, normalisasiStiker, normalisasiSketsaPanel, hitungSlotMiniZineA4,
-} from './fitur-b2.js?v=20261215142330';
+} from './fitur-b2.js?v=20261215142436';
+import {
+  hitungCrc32, bangunZipStored, bangunStoryboardDariTeks, jawabTanyaZine,
+} from './fitur-b3.js?v=20261215142436';
 
 export {
   GAYA_BINGKAI, FONT_BALON, JENIS_HALAMAN_ZINE, ARAH_BACA_ZINE,
@@ -21,9 +24,10 @@ export {
   FILTER_EKSTRA_B2, PRESET_SPEEDLINE, PRESET_RISO, STIKER_KOMIK,
   PETA_LIPAT_MINIZINE, TEMPLATE_ZINE,
   buatStikerKomik, normalisasiStiker, normalisasiSketsaPanel, hitungSlotMiniZineA4,
+  hitungCrc32, bangunZipStored, bangunStoryboardDariTeks, jawabTanyaZine,
 };
 
-export const VERSI_SKEMA_ZINE = 3;
+export const VERSI_SKEMA_ZINE = 4;
 
 export const RASIO_ZINE = Object.freeze([
   { id: '4:5',  label: 'Zine 4:5',     w: 800,  h: 1000 },

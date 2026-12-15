@@ -25,8 +25,8 @@ Peta jalan pengembangan bertahap untuk **Studio Zine & Komik** (`docs/zine/`) di
 - [x] **#9 Imposition Lipat *Mini-Zine 8 Halaman* (1 Lembar A4)**: susun 8 halaman otomatis ke 1 lembar A4 siap cetak, gunting tengah, dan lipat jadi buku saku, lengkap dengan garis lipat, *crop marks*, & rotasi 180°.
 - [x] **#10 Template Narasi & Preset Edisi Siap Pakai**: *Daily Diary Zine*, *Trip Photo Zine*, *Komik 4-Koma*, *Review Kafe/Buku*, dan *Manifesto Mini*.
 
-## Batch 3 — Ekosistem Hara, Asisten Storyboard & Ekspor Pro
-- [ ] **#11 Jembatan Catatan / Ritme → Storyboard Komik**: pecah teks Catatan Hara atau refleksi Ritme Harian menjadi draf halaman + panel + balon narasi/dialog.
-- [ ] **#12 Asisten Hara (`zine_ringkas` & `zine_buat_skrip`)**: ringkas proyek zine aktif & rancang alur 4–8 panel / draf dialog (konfirmasi 1 ketuk & Undo).
-- [ ] **#13 Ekspor Pro (`.cbz`/ZIP, JSON Cadangan, Cetak PDF + *Crop Marks*)**: generator ZIP *stored* murni untuk `.cbz`, ekspor/pulihkan proyek `.json`, opsi DPI/kualitas PDF + *crop marks* & *bleed*, serta kirim sampul ke Catatan Hara.
-- [ ] **#14 Widget Beranda, Aksesibilitas & Audit Akhir**: pintasan **Lanjutkan Zine** di Beranda Bento, audit ikon sprite & i18n EN/JA simetris, `prefers-reduced-motion`, dan upgrade penuh `tools/uji/zine.mjs` (loader `?v=` + uji komprehensif).
+## Batch 3 — Ekosistem Hara, Asisten Storyboard & Ekspor Pro (SELESAI)
+- [x] **#11 Jembatan Catatan / Ritme → Storyboard Komik**: pecah teks Catatan Hara atau refleksi Ritme Harian menjadi draf halaman + panel + balon narasi/dialog.
+- [x] **#12 Asisten Hara (`zine_ringkas` & `zine_buat_skrip`)**: ringkas proyek zine aktif & rancang alur 4–8 panel / draf dialog (konfirmasi 1 ketuk & Undo).
+- [x] **#13 Ekspor Pro (`.cbz`/ZIP, JSON Cadangan, Cetak PDF + *Crop Marks*)**: generator ZIP *stored* murni untuk `.cbz`, ekspor/pulihkan proyek `.json`, opsi DPI/kualitas PDF + *crop marks* & *bleed*, serta kirim sampul ke Catatan Hara.
+- [x] **#14 Widget Beranda, Aksesibilitas & Audit Akhir**: pintasan **Lanjutkan Zine** di Beranda Bento, audit ikon sprite & i18n EN/JA simetris, `prefers-reduced-motion`, dan upgrade penuh `tools/uji/zine.mjs` (loader `?v=` + uji komprehensif).

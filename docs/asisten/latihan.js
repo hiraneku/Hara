@@ -4,16 +4,16 @@
    3. Kurikulum & Bahan Belajar (Knowledge Binding ke Catatan/Tag Hara + Dokumen Materi).
    4. Skill Playbooks (resep prosedur/format keahlian bawaan & kustom). */
 
-import { state } from '../core/store.js?v=20261215142330';
+import { state } from '../core/store.js?v=20261215142436';
 import {
   catatanTerlihat, teksCatatan, skorCocokTeks, cuplikanRelevan, tokenisasi,
-} from './rag-lokal.js?v=20261215142330';
+} from './rag-lokal.js?v=20261215142436';
 import {
   cocokKataKunciFuzzy,
-} from './bahasa-cermin.js?v=20261215142330';
+} from './bahasa-cermin.js?v=20261215142436';
 import {
   MAOU_LOREBOOK_KANON,
-} from './maou-kanon.js?v=20261215142330';
+} from './maou-kanon.js?v=20261215142436';
 
 const KUNCI_LATIHAN = 'hara.v3.asisten.latihan';
 

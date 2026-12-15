@@ -5,29 +5,33 @@
    - Manajemen halaman (urut ←/→, Sampul/Isi/Penutup, nomor halaman otomatis)
    - Mode Baca Penuh (LTR/Manga RTL, Spread 2-Hal, Webtoon) + pintasan keyboard + Undo/Redo hemat RAM */
 
-import { esc } from '../core/dom.js?v=20261215142330';
-import { t as tr } from '../core/i18n.js?v=20261215142330';
-import { toast } from '../core/toast.js?v=20261215142330';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215142330';
+import { esc } from '../core/dom.js?v=20261215142436';
+import { t as tr } from '../core/i18n.js?v=20261215142436';
+import { toast } from '../core/toast.js?v=20261215142436';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215142436';
 import {
   RASIO_ZINE, KERTAS_ZINE, FILTER_PANEL, JENIS_BALON, TATA_LETAK_ZINE,
   GAYA_BINGKAI, FONT_BALON, JENIS_HALAMAN_ZINE, ARAH_BACA_ZINE,
   PRESET_SPEEDLINE, PRESET_RISO, STIKER_KOMIK, buatStikerKomik, buatProyekDariTemplate,
-  proyekZineBaru, buatHalamanZine, buatBalon, gantiLayoutHalaman, hitungRectPanel,
+  proyekZineBaru, normalisasiProyekZine, buatHalamanZine, buatBalon, gantiLayoutHalaman, hitungRectPanel,
   idAcakZine, tukarPanelHalaman, geserUrutanHalaman, duplikatBalonHalaman,
   geserLayerBalon, hitungBoxBalonNorm, buatPoolUndoZine,
-} from './logika.js?v=20261215142330';
+  bangunStoryboardDariTeks, jawabTanyaZine,
+} from './logika.js?v=20261215142436';
 import {
   muatProyekZineAktif, simpanProyekZine, daftarProyekZineAsync, duplikatProyekZine, hapusProyekZine,
   daftarAsetStudioFoto, ambilDataUrlFoto, daftarAsetStudioPiksel,
-} from './simpan.js?v=20261215142330';
-import { kompresGambarDataUrl } from './aset-db.js?v=20261215142330';
+} from './simpan.js?v=20261215142436';
+import { kompresGambarDataUrl } from './aset-db.js?v=20261215142436';
 import {
   renderHalamanZineKeKanvas, eksporHalamanPng, eksporWebtoonPng, eksporZinePdf,
-  renderMiniZineA4KeKanvas, eksporMiniZineA4Png,
-} from './render.js?v=20261215142330';
-import { renderModalRakProyek, renderModalBaca } from './b1-ui.js?v=20261215142330';
-import { renderModalTemplateZine, renderModalMiniZine } from './b2-ui.js?v=20261215142330';
+  renderMiniZineA4KeKanvas, eksporMiniZineA4Png, eksporZineCbz,
+} from './render.js?v=20261215142436';
+import { renderModalRakProyek, renderModalBaca } from './b1-ui.js?v=20261215142436';
+import { renderModalTemplateZine, renderModalMiniZine } from './b2-ui.js?v=20261215142436';
+import { renderModalEksporPro } from './b3-ui.js?v=20261215142436';
+import { state, save } from '../core/store.js?v=20261215142436';
+import { makeNote, makeBlock, plainText } from '../notes/note-model.js?v=20261215142436';
 
 let proyek = null;
 let halIdx = 0;
@@ -44,6 +48,7 @@ let modalRak = null;
 let modalBaca = null;
 let modalTemplate = false;
 let modalMiniZine = false;
+let modalEksporPro = null; // null | { tab, kualitasPdf, cropMarks }
 const undoPool = buatPoolUndoZine(25);
 let lastRects = [];
 let lastBalonBoxes = [];
@@ -316,7 +321,7 @@ export function renderZine() {
         <button type="button" class="zn-btn soft" data-zn-buka-baca>${ico('i-eye')} ${esc(tr('Baca'))}</button>
         <button type="button" class="zn-btn soft" data-zn-ekspor-png>${ico('i-dl')} PNG</button>
         <button type="button" class="zn-btn soft" data-zn-ekspor-wt>${ico('i-img')} ${esc(tr('Webtoon'))}</button>
-        <button type="button" class="zn-btn primary" data-zn-ekspor-pdf>${ico('i-print')} PDF</button>
+        <button type="button" class="zn-btn primary" data-zn-buka-ekspor>${ico('i-print')} ${esc(tr('Ekspor / Story'))}</button>
       </div>
     </div>
 
@@ -347,6 +352,7 @@ export function renderZine() {
     ${renderModalBaca(modalBaca, p)}
     ${renderModalTemplateZine(modalTemplate)}
     ${renderModalMiniZine(modalMiniZine)}
+    ${renderModalEksporPro(modalEksporPro, (state.notes || []).filter(n => n && !n.deletedAt && !n.archived))}
   </div>`;
 }
 
@@ -358,8 +364,8 @@ function segarkan() {
 }
 
 export function tanganiKembaliZine() {
-  if (modalMiniZine || modalTemplate || modalBaca || modalRak || modalAset) {
-    modalMiniZine = false; modalTemplate = false; modalBaca = null; modalRak = null; modalAset = null; segarkan(); return true;
+  if (modalEksporPro || modalMiniZine || modalTemplate || modalBaca || modalRak || modalAset) {
+    modalEksporPro = null; modalMiniZine = false; modalTemplate = false; modalBaca = null; modalRak = null; modalAset = null; segarkan(); return true;
   }
   return false;
 }
@@ -517,6 +523,12 @@ export function pasangEventZine() {
       jadwalkanRenderKanvas(); return;
     }
     if (t.matches('[data-zn-warna-sketsa]')) { warnaSketsa = t.value; return; }
+    if (t.matches('[data-zn-pdf-q]') && modalEksporPro) {
+      modalEksporPro.kualitasPdf = Number(t.value) || 0.9;
+      const lbl = t.closest('label')?.querySelector('b');
+      if (lbl) lbl.textContent = `${Math.round(modalEksporPro.kualitasPdf * 100)}%`;
+      return;
+    }
     if (t.matches('[data-zn-bprop]')) {
       const k = t.dataset.znBprop;
       const b = halAktif().balon.find(x => x.id === balonAktifId);
@@ -545,6 +557,22 @@ export function pasangEventZine() {
       segarkan();
       return;
     }
+    if (t.matches('[data-zn-pdf-crop]') && modalEksporPro) {
+      modalEksporPro.cropMarks = t.checked; return;
+    }
+    if (t.id === 'zn-file-json') {
+      const f = t.files?.[0];
+      t.value = '';
+      if (!f) return;
+      try {
+        const obj = JSON.parse(await f.text());
+        const pulih = normalisasiProyekZine(obj);
+        simpanProyekZine(pulih);
+        proyek = pulih; halIdx = 0; panelAktif = 0; balonAktifId = ''; undoPool.reset(); modalEksporPro = null;
+        segarkan(); toast(tr('Proyek Zine berhasil dipulihkan dari JSON.'));
+      } catch { toast(tr('Berkas JSON proyek Zine tidak valid.')); }
+      return;
+    }
     if (t.matches('[data-zn-no-hal]')) {
       catatUndo(); pastikanProyek().tampilNoHal = t.checked; simpanOtomatis(); jadwalkanRenderKanvas(); return;
     }
@@ -571,7 +599,67 @@ export function pasangEventZine() {
     const t = e.target;
 
     if (t.matches('[data-zn-tutup-modal]') || t.closest('[data-zn-tutup-btn]')) {
-      modalAset = null; modalRak = null; modalBaca = null; modalTemplate = false; modalMiniZine = false; segarkan(); return;
+      modalAset = null; modalRak = null; modalBaca = null; modalTemplate = false; modalMiniZine = false; modalEksporPro = null; segarkan(); return;
+    }
+    if (t.closest('[data-zn-buka-ekspor]')) {
+      modalEksporPro = { tab: 'ekspor', kualitasPdf: 0.9, cropMarks: false }; segarkan(); return;
+    }
+    const epTab = t.closest('[data-zn-ep-tab]');
+    if (epTab && modalEksporPro) { modalEksporPro.tab = epTab.dataset.znEpTab; segarkan(); return; }
+    if (t.closest('[data-zn-dl-pdf-pro]') && modalEksporPro) {
+      try {
+        const bytes = await eksporZinePdf(pastikanProyek(), modalEksporPro.kualitasPdf, { cropMarks: modalEksporPro.cropMarks });
+        await simpanBerkasPerangkat(`${pastikanProyek().judul.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'zine'}.pdf`, bytes, 'application/pdf');
+        toast(tr('PDF cetak berhasil diekspor.'));
+      } catch { toast(tr('Gagal membuat PDF di perangkat ini.')); }
+      return;
+    }
+    if (t.closest('[data-zn-dl-cbz]')) {
+      try {
+        const bytes = await eksporZineCbz(pastikanProyek(), modalEksporPro?.kualitasPdf || 0.9);
+        await simpanBerkasPerangkat(`${pastikanProyek().judul.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'zine'}.cbz`, bytes, 'application/x-cbz');
+        toast(tr('Arsip komik .CBZ berhasil diekspor.'));
+      } catch { toast(tr('Gagal membuat berkas .CBZ di perangkat ini.')); }
+      return;
+    }
+    if (t.closest('[data-zn-dl-json]')) {
+      const json = JSON.stringify(pastikanProyek(), null, 2);
+      await simpanBerkasPerangkat(`${pastikanProyek().judul.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'zine'}.json`, new Blob([json], { type: 'application/json' }), 'application/json');
+      toast(tr('Cadangan proyek .JSON diunduh.')); return;
+    }
+    if (t.closest('[data-zn-impor-json-btn]')) { document.getElementById('zn-file-json')?.click(); return; }
+    if (t.closest('[data-zn-ke-catatan]')) {
+      const ringkas = jawabTanyaZine(pastikanProyek());
+      state.notes.unshift(makeNote({
+        title: `Zine · ${pastikanProyek().judul}`,
+        blocks: [makeBlock({ type: 'paragraph', content: ringkas })],
+        tagsManual: ['zine'],
+      }));
+      save();
+      toast(tr('Ringkasan Zine dikirim ke Catatan Hara.')); return;
+    }
+    if (t.closest('[data-zn-sb-ritme]')) {
+      const [{ apakahRitmeTerkunci, muatRitme }, { eksporRingkasanMingguanMd, tanggalHariIniISO, geserTanggalISO, infoMood }] = await Promise.all([
+        import('../ritme/simpan.js?v=20261215142436'),
+        import('../ritme/logika.js?v=20261215142436'),
+      ]);
+      if (apakahRitmeTerkunci()) { toast(tr('Buka kunci Ritme Harian terlebih dulu.')); return; }
+      const md = eksporRingkasanMingguanMd(muatRitme(), tanggalHariIniISO(), geserTanggalISO, infoMood);
+      const baru = proyekZineBaru(`Zine Ritme · ${tanggalHariIniISO()}`);
+      baru.halaman = bangunStoryboardDariTeks(baru.judul, md.replace(/[#*]/g, ''), buatHalamanZine, buatBalon);
+      simpanProyekZine(baru);
+      proyek = baru; halIdx = 0; panelAktif = 0; balonAktifId = ''; undoPool.reset(); modalEksporPro = null;
+      segarkan(); toast(tr('Storyboard dibuat dari refleksi Ritme!')); return;
+    }
+    const sbNote = t.closest('[data-zn-sb-note]');
+    if (sbNote) {
+      const n = (state.notes || []).find(x => x.id === sbNote.dataset.znSbNote);
+      if (!n) return;
+      const baru = proyekZineBaru(n.title || 'Zine Catatan');
+      baru.halaman = bangunStoryboardDariTeks(baru.judul, plainText(n), buatHalamanZine, buatBalon);
+      simpanProyekZine(baru);
+      proyek = baru; halIdx = 0; panelAktif = 0; balonAktifId = ''; undoPool.reset(); modalEksporPro = null;
+      segarkan(); toast(tr('Storyboard dibuat dari Catatan Hara!')); return;
     }
     if (t.closest('[data-zn-buka-tpl]')) { modalTemplate = true; segarkan(); return; }
     const pakaiTpl = t.closest('[data-zn-pakai-tpl]');
@@ -799,6 +887,19 @@ export function pasangEventZine() {
         toast(tr('PDF multi-halaman berhasil diekspor.'));
       } catch { toast(tr('Gagal membuat PDF di perangkat ini.')); }
     }
+  });
+
+  document.addEventListener('submit', e => {
+    const form = e.target?.closest?.('[data-zn-form-sb]');
+    if (!form) return;
+    e.preventDefault();
+    const judul = form.judul?.value || 'Storyboard Baru';
+    const teks = form.teks?.value || '';
+    const baru = proyekZineBaru(judul);
+    baru.halaman = bangunStoryboardDariTeks(baru.judul, teks, buatHalamanZine, buatBalon);
+    simpanProyekZine(baru);
+    proyek = baru; halIdx = 0; panelAktif = 0; balonAktifId = ''; undoPool.reset(); modalEksporPro = null;
+    segarkan(); toast(tr('Storyboard berhasil dibuat!'));
   });
 
   /* Batch 1 #5: Pintasan Keyboard (←/→ halaman, Ctrl+Z/Y, Delete balon, panah geser balon) */

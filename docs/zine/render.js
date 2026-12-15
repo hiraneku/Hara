@@ -6,8 +6,8 @@
 
 import {
   infoRasio, infoKertas, infoLayout, hitungRectPanel, fontCanvasBalon,
-  PRESET_RISO, hitungSlotMiniZineA4, bangunPdfDariJpegPages,
-} from './logika.js?v=20261215142330';
+  PRESET_RISO, hitungSlotMiniZineA4, bangunPdfDariJpegPages, bangunZipStored,
+} from './logika.js?v=20261215142436';
 
 const cacheImg = new Map();
 
@@ -665,11 +665,27 @@ export async function eksporWebtoonPng(proyek) {
   return await new Promise(res => gabung.toBlob(res, 'image/png'));
 }
 
-export async function eksporZinePdf(proyek, kualitasJpeg = 0.9) {
+function gambarCropMarks(ctx, W, H, len = 22) {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(24,24,22,0.8)';
+  ctx.lineWidth = 1.5;
+  const off = 10;
+  for (const [cx, cy, sx, sy] of [[off, off, 1, 1], [W - off, off, -1, 1], [off, H - off, 1, -1], [W - off, H - off, -1, -1]]) {
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + sx * len, cy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy + sy * len); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+export async function eksporZinePdf(proyek, kualitasJpeg = 0.9, opsi = {}) {
   const temp = document.createElement('canvas');
   const pages = [];
   for (let i = 0; i < proyek.halaman.length; i++) {
     const { W, H } = await renderHalamanZineKeKanvas(temp, proyek, i, { untukEkspor: true });
+    if (opsi.cropMarks) {
+      const ctx = temp.getContext('2d');
+      if (ctx) gambarCropMarks(ctx, W, H);
+    }
     const dataUrl = temp.toDataURL('image/jpeg', Math.min(0.98, Math.max(0.5, kualitasJpeg)));
     const bin = atob(dataUrl.split(',')[1]);
     const bytes = new Uint8Array(bin.length);
@@ -677,4 +693,18 @@ export async function eksporZinePdf(proyek, kualitasJpeg = 0.9) {
     pages.push({ jpegBytes: bytes, width: W, height: H });
   }
   return bangunPdfDariJpegPages(pages);
+}
+
+export async function eksporZineCbz(proyek, kualitasJpeg = 0.9) {
+  const temp = document.createElement('canvas');
+  const files = [];
+  for (let i = 0; i < proyek.halaman.length; i++) {
+    await renderHalamanZineKeKanvas(temp, proyek, i, { untukEkspor: true });
+    const dataUrl = temp.toDataURL('image/jpeg', Math.min(0.96, Math.max(0.6, kualitasJpeg)));
+    const bin = atob(dataUrl.split(',')[1]);
+    const bytes = new Uint8Array(bin.length);
+    for (let j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
+    files.push({ name: `${String(i + 1).padStart(3, '0')}.jpg`, bytes });
+  }
+  return bangunZipStored(files);
 }

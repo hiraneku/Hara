@@ -4,7 +4,7 @@
    - #13 Markdown Weekly Summary & uraiCheckInCepat (Asisten ritme_catat)
    - #14 Impor CSV Ritme (aman dari formula injection) */
 
-import { normalisasiSyukur } from './fitur-b2.js?v=20261215142330';
+import { normalisasiSyukur } from './fitur-b2.js?v=20261215142436';
 
 function tanggalIsoDariMs(ms) {
   if (!Number.isFinite(ms)) return '';
