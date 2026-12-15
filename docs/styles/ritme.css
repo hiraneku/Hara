@@ -1,0 +1,284 @@
+/* Ritme Harian (Kebiasaan & Jurnal Mood) — prefiks terisolasi .rt-* */
+.rt-root {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 12px 14px 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ── Kartu Check-in 5 Detik ── */
+.rt-hero {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: var(--shadow-pop);
+}
+.rt-hero-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.rt-title { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+.rt-sub { font-size: 13px; color: var(--muted); }
+.rt-mood-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.rt-mood-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 4px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--sunken);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  transition: transform var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.rt-mood-btn .ico { width: 22px; height: 22px; }
+.rt-mood-btn:hover { transform: translateY(-1px); border-color: var(--border-strong); color: var(--text); }
+.rt-mood-btn.on {
+  border-color: var(--mood-c, var(--accent));
+  background: color-mix(in srgb, var(--mood-c, var(--accent)) 18%, var(--surface));
+  color: var(--text);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--mood-c, var(--accent)) 25%, transparent);
+}
+.rt-mood-btn.on .ico { color: var(--mood-c, var(--accent)); }
+
+/* ── Energi 1-5 ── */
+.rt-energy-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rt-energy-label { font-size: 12.5px; font-weight: 600; color: var(--muted); min-width: 68px; }
+.rt-energy-pills { display: flex; gap: 6px; }
+.rt-energy-pill {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--sunken);
+  font-size: 13px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.rt-energy-pill.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+
+/* ── Tag aktivitas ── */
+.rt-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.rt-tag {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--sunken);
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+}
+.rt-tag.on {
+  background: var(--accent-weak);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ── Input & Tombol ── */
+.rt-input, .rt-select {
+  height: 40px;
+  border: 1px solid var(--border-strong);
+  background: var(--sunken);
+  border-radius: 10px;
+  padding: 0 12px;
+  font-size: 13.5px;
+  color: var(--text);
+  min-width: 0;
+}
+.rt-input:focus, .rt-select:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+.rt-btn {
+  height: 38px;
+  padding: 0 13px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.rt-btn.primary { background: var(--accent); color: var(--on-accent); }
+.rt-btn.soft { background: var(--sunken); color: var(--text); border: 1px solid var(--border); }
+.rt-btn.rest-on {
+  background: color-mix(in srgb, #6A8EC2 18%, var(--surface));
+  border: 1px solid #6A8EC2;
+  color: #3B5F96;
+}
+[data-theme=dark] .rt-btn.rest-on { color: #A6C6F4; }
+.rt-btn.sm { height: 34px; padding: 0 10px; font-size: 12.5px; border-radius: 8px; }
+.rt-btn .ico, .rt-icon-btn .ico { width: 16px; height: 16px; }
+.rt-icon-btn {
+  width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--sunken); color: var(--text); flex: none;
+}
+.rt-icon-btn.del:hover { color: var(--danger); border-color: var(--danger); }
+
+/* ── Tabs ── */
+.rt-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--sunken);
+  border: 1px solid var(--border);
+}
+.rt-tab {
+  min-height: 38px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: center;
+}
+.rt-tab.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08); }
+
+/* ── Kartu ── */
+.rt-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.rt-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.rt-card-title { font-size: 14.5px; font-weight: 700; }
+.rt-grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 720px) { .rt-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ── Habit Row ── */
+.rt-habit-list { display: flex; flex-direction: column; gap: 8px; }
+.rt-habit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.rt-check {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 2px solid var(--h-c, var(--accent));
+  display: grid;
+  place-items: center;
+  color: transparent;
+  flex: none;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.rt-check.on { background: var(--h-c, var(--accent)); color: #fff; }
+.rt-check .ico { width: 17px; height: 17px; stroke-width: 2.3; }
+.rt-habit-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rt-habit-name { font-size: 14px; font-weight: 650; }
+.rt-habit-meta { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rt-week-dots { display: flex; gap: 4px; margin-top: 2px; }
+.rt-dot {
+  width: 10px; height: 10px; border-radius: 3px; background: var(--sunken); border: 1px solid var(--border);
+}
+.rt-dot.on { background: var(--h-c, var(--accent)); border-color: transparent; }
+.rt-dot.rest { background: color-mix(in srgb, #6A8EC2 45%, var(--sunken)); border-color: transparent; }
+.rt-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--sunken);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.rt-streak.hot { background: color-mix(in srgb, #C46D3B 15%, var(--surface)); color: #9E4E1F; }
+[data-theme=dark] .rt-streak.hot { color: #F0B48A; }
+
+/* ── Heatmap SVG ── */
+.rt-heat-wrap { overflow-x: auto; padding-bottom: 4px; }
+.rt-heat-svg { display: block; width: 100%; min-width: 390px; height: auto; }
+.rt-heat-legend { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 11.5px; color: var(--muted); }
+.rt-swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+/* ── KPI & Wawasan ── */
+.rt-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 600px) { .rt-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.rt-kpi {
+  background: var(--sunken);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rt-kpi span { font-size: 11.5px; color: var(--muted); }
+.rt-kpi b { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rt-insight {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--accent-weak);
+  color: var(--text);
+  font-size: 13.5px;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.rt-insight .ico { color: var(--accent); margin-top: 2px; }
+.rt-dist-row { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.rt-dist-bar { flex: 1; height: 8px; border-radius: 999px; background: var(--sunken); overflow: hidden; }
+.rt-dist-fill { height: 100%; border-radius: 999px; }
+
+/* ── Riwayat ── */
+.rt-log-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.rt-log-item:last-child { border-bottom: none; padding-bottom: 0; }
+.rt-log-ico {
+  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none;
+}
+.rt-log-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rt-empty { text-align: center; padding: 24px 12px; color: var(--muted); font-size: 13.5px; }
+
+/* ── Modal ── */
+.rt-modal-bg {
+  position: fixed; inset: 0; z-index: 620; background: rgba(15, 14, 12, 0.48);
+  backdrop-filter: blur(4px); display: flex; align-items: flex-end; justify-content: center; padding: 12px;
+}
+@media (min-width: 640px) { .rt-modal-bg { align-items: center; } }
+.rt-modal {
+  width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 18px; box-shadow: var(--shadow-modal); padding: 18px; display: flex; flex-direction: column; gap: 12px;
+}
+.rt-field { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.rt-swatches { display: flex; gap: 8px; }
+.rt-color-btn { width: 30px; height: 30px; border-radius: 999px; border: 2px solid transparent; }
+.rt-color-btn.on { border-color: var(--text); transform: scale(1.08); }
+.rt-modal-foot { display: flex; justify-content: flex-end; gap: 8px; }

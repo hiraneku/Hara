@@ -1,0 +1,210 @@
+/* Studio Zine & Komik — prefiks terisolasi .zn-* */
+.zn-root {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 10px 12px 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.zn-topbar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.zn-title-input {
+  flex: 1;
+  min-width: 140px;
+  height: 36px;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 8px;
+  padding: 0 8px;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.zn-title-input:focus { outline: none; border-color: var(--accent); background: var(--sunken); }
+.zn-bar-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+/* ── Ruang Kerja Responsif ── */
+.zn-workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  align-items: start;
+}
+@media (min-width: 860px) {
+  .zn-workspace { grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.9fr); }
+}
+
+.zn-stage {
+  background: var(--sunken);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.zn-canvas-wrap {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  justify-content: center;
+  position: relative;
+}
+.zn-canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+  touch-action: none;
+  cursor: pointer;
+  background: #fff;
+}
+.zn-stage-hint { font-size: 12px; color: var(--muted); text-align: center; }
+
+/* ── Strip Halaman ── */
+.zn-pages {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.zn-page-pill {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+}
+.zn-page-pill.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+
+/* ── Panel Inspektor ── */
+.zn-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.zn-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  background: var(--sunken);
+  border-radius: 10px;
+}
+.zn-tab {
+  min-height: 34px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: center;
+}
+.zn-tab.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08); }
+
+.zn-section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.zn-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.zn-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.zn-chip {
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--sunken);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.zn-chip.on { background: var(--accent-weak); border-color: var(--accent); color: var(--accent); }
+.zn-paper-dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border-strong); flex: none; }
+
+.zn-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.zn-field-row { display: flex; justify-content: space-between; align-items: center; }
+.zn-range { width: 100%; accent-color: var(--accent); }
+.zn-input, .zn-select, .zn-textarea {
+  height: 38px; border: 1px solid var(--border-strong); background: var(--sunken);
+  border-radius: 9px; padding: 0 10px; font-size: 13px; color: var(--text); min-width: 0;
+}
+.zn-textarea { height: auto; min-height: 60px; padding: 8px 10px; resize: vertical; }
+
+.zn-btn {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.zn-btn.primary { background: var(--accent); color: var(--on-accent); }
+.zn-btn.soft { background: var(--sunken); color: var(--text); border: 1px solid var(--border); }
+.zn-btn.danger { background: color-mix(in srgb, var(--danger) 14%, var(--surface)); color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 28%, var(--border)); }
+.zn-btn .ico, .zn-icon-btn .ico { width: 15px; height: 15px; }
+.zn-icon-btn {
+  width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center;
+  border: 1px solid var(--border); background: var(--sunken); color: var(--text); flex: none;
+}
+
+/* ── Modal Pemilih Aset ── */
+.zn-modal-bg {
+  position: fixed; inset: 0; z-index: 620; background: rgba(15, 14, 12, 0.5);
+  backdrop-filter: blur(4px); display: flex; align-items: flex-end; justify-content: center; padding: 12px;
+}
+@media (min-width: 640px) { .zn-modal-bg { align-items: center; } }
+.zn-modal {
+  width: 100%; max-width: 520px; max-height: 86vh; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+  box-shadow: var(--shadow-modal); padding: 16px; display: flex; flex-direction: column; gap: 12px;
+}
+.zn-asset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.zn-asset {
+  border: 1px solid var(--border);
+  background: var(--sunken);
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+}
+.zn-asset img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  display: block;
+}
+.zn-asset.pixel img { image-rendering: pixelated; object-fit: contain; padding: 4px; background: var(--surface); }
+.zn-asset span { font-size: 11px; padding: 4px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zn-hidden-file { display: none; }
+.zn-empty { text-align: center; padding: 18px 10px; font-size: 13px; color: var(--muted); }

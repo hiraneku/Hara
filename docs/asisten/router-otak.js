@@ -6,32 +6,32 @@
      Fase 2 (Persona & Anchor) & Fase 3 (Memori 3-Lapis, Lorebook, Exemplar, Playbooks, RAG)
      + JSON Tool Calling ke seluruh Tool Registry Hara dengan guard destruktif 1-ketuk. */
 
-import { t as tr } from '../core/i18n.js?v=20261215114400';
-import { ambilPrefAsisten } from './simpan.js?v=20261215114400';
-import { karakterAktif } from './karakter.js?v=20261215114400';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215114400';
-import { rakitKonteksOptimal } from './konteks.js?v=20261215114400';
+import { t as tr } from '../core/i18n.js?v=20261215134451';
+import { ambilPrefAsisten } from './simpan.js?v=20261215134451';
+import { karakterAktif } from './karakter.js?v=20261215134451';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215134451';
+import { rakitKonteksOptimal } from './konteks.js?v=20261215134451';
 import {
   daftarSkemaTools, daftarToolsOpenAi, adalahToolObservasi, jalankanTool,
   mulaiBatchUndoAgen, selesaiBatchUndoAgen, pilihKategoriToolRelevan,
-} from './tools.js?v=20261215114400';
+} from './tools.js?v=20261215134451';
 import {
   analisisIntent, prosesPesanInstan, hiasBalasanKarakter,
-} from './otak-instan.js?v=20261215114400';
+} from './otak-instan.js?v=20261215134451';
 import {
   ambilSetelanLlm, statusMesinLlm, jalankanInferensiLlm, hentikanInferensiLlm, pisahThinking,
-} from './mesin-llm.js?v=20261215114400';
+} from './mesin-llm.js?v=20261215134451';
 import {
   ambilSetelanWeb, deteksiKueriWeb, cariWebPublik, formatKonteksWebUntukLlm,
-} from './cari-web.js?v=20261215114400';
+} from './cari-web.js?v=20261215134451';
 import {
   pembicaraAktifSekarang, ambilFamiliarity, saringPanggilanUser,
-} from './owner-bond.js?v=20261215114400';
+} from './owner-bond.js?v=20261215134451';
 import {
   deteksiModeRespons, tentukanEmosiKarakter, normalisasiBalasanMode,
-} from './persona-runtime.js?v=20261215114400';
-import { deteksiBahasaDanDialek } from './bahasa-cermin.js?v=20261215114400';
-import { verifikasiJawabanMandiri } from './brilliance.js?v=20261215114400';
+} from './persona-runtime.js?v=20261215134451';
+import { deteksiBahasaDanDialek } from './bahasa-cermin.js?v=20261215134451';
+import { verifikasiJawabanMandiri } from './brilliance.js?v=20261215134451';
 
 /* Deteksi apakah pesan berpotensi meminta aksi pada alat aplikasi Hara (Catatan, Kalender,
    Tugas, Musik/DSP, Beranda, Studio Kreatif, Tema, Navigasi, Memori, Kalkulator, Fitur Hara, atau Cari Web).

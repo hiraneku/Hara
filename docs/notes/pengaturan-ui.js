@@ -2,27 +2,27 @@
    Diekstrak dari docs/notes/index.js (Gelombang 2); modul berat (data-io.js,
    fitur-lanjutan-ui.js, sinkronisasi-ui.js) dimuat on-demand lewat lazy-loader. */
 
-import { cur, go } from '../core/router.js?v=20261215114400';
-import { state, sinkronWelcome } from '../core/store.js?v=20261215114400';
-import { esc } from '../core/dom.js?v=20261215114400';
-import { toast } from '../core/toast.js?v=20261215114400';
-import { pakaiRuang, ukuranTerbaca } from '../core/blobs.js?v=20261215114400';
-import { labelMode, toggle as toggleTema, setAk } from '../core/theme.js?v=20261215114400';
-import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261215114400';
-import { BISA_SEMBUNYI, MAKS_SEMATAN, prefs, tersembunyi, tersemat, toggleTampil, toggleSematan, setGetar } from './bar/prefs.js?v=20261215114400';
-import { renderBar as gambarBar } from './bar/render.js?v=20261215114400';
-import { bukaJendelaLog, setLogAktif, logAktif } from './log-ketik.js?v=20261215114400';
-import { aturPasangan } from './editor/pasangan.js?v=20261215114400';
-import { aturModeTempel } from './editor/tempel-mode.js?v=20261215114400';
-import { aturSaranTugas } from './editor/auto-tugas.js?v=20261215114400';
-import { aturMutu, opsiMutu } from './mutu-gambar.js?v=20261215114400';
-import { muatMutuGambar } from './views/misc.js?v=20261215114400';
-import { openPop, closeAll } from './menus/pop.js?v=20261215114400';
-import { punyaKunci, terlihat as catatanTerlihat, setPengaturanAutoLock, pengaturanAutoLock } from './kunci.js?v=20261215114400';
-import { bukaPemeriksaanVault, bukaPusatLampiran } from './vault-tools-ui.js?v=20261215114400';
-import { namaBerkasAman, unduh } from './berkas-unduh.js?v=20261215114400';
-import { muatDataIo, muatFiturLanjutan, muatSinkronisasi } from './lazy-loader.js?v=20261215114400';
-import { versiLokal } from '../core/pembaruan.js?v=20261215114400';
+import { cur, go } from '../core/router.js?v=20261215134451';
+import { state, sinkronWelcome } from '../core/store.js?v=20261215134451';
+import { esc } from '../core/dom.js?v=20261215134451';
+import { toast } from '../core/toast.js?v=20261215134451';
+import { pakaiRuang, ukuranTerbaca } from '../core/blobs.js?v=20261215134451';
+import { labelMode, toggle as toggleTema, setAk } from '../core/theme.js?v=20261215134451';
+import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261215134451';
+import { BISA_SEMBUNYI, MAKS_SEMATAN, prefs, tersembunyi, tersemat, toggleTampil, toggleSematan, setGetar } from './bar/prefs.js?v=20261215134451';
+import { renderBar as gambarBar } from './bar/render.js?v=20261215134451';
+import { bukaJendelaLog, setLogAktif, logAktif } from './log-ketik.js?v=20261215134451';
+import { aturPasangan } from './editor/pasangan.js?v=20261215134451';
+import { aturModeTempel } from './editor/tempel-mode.js?v=20261215134451';
+import { aturSaranTugas } from './editor/auto-tugas.js?v=20261215134451';
+import { aturMutu, opsiMutu } from './mutu-gambar.js?v=20261215134451';
+import { muatMutuGambar } from './views/misc.js?v=20261215134451';
+import { openPop, closeAll } from './menus/pop.js?v=20261215134451';
+import { punyaKunci, terlihat as catatanTerlihat, setPengaturanAutoLock, pengaturanAutoLock } from './kunci.js?v=20261215134451';
+import { bukaPemeriksaanVault, bukaPusatLampiran } from './vault-tools-ui.js?v=20261215134451';
+import { namaBerkasAman, unduh } from './berkas-unduh.js?v=20261215134451';
+import { muatDataIo, muatFiturLanjutan, muatSinkronisasi } from './lazy-loader.js?v=20261215134451';
+import { versiLokal } from '../core/pembaruan.js?v=20261215134451';
 
 /* Halaman Pengaturan: daftar kontrol bar + saklar getar + ruang terpakai. */
 export function isiPengaturan() {
@@ -289,11 +289,11 @@ export function bindPengaturanDanData() {
     }
 
     if (e.target.closest('[data-vault-terpadu]')) {
-      import('../core/vault-terpadu.js?v=20261215114400').then(m => m.bukaModalVaultTerpadu());
+      import('../core/vault-terpadu.js?v=20261215134451').then(m => m.bukaModalVaultTerpadu());
       return;
     }
     if (e.target.closest('[data-storage-health]')) {
-      import('../core/vault-terpadu.js?v=20261215114400').then(m => m.bukaModalKesehatanPenyimpanan());
+      import('../core/vault-terpadu.js?v=20261215134451').then(m => m.bukaModalKesehatanPenyimpanan());
       return;
     }
     if (e.target.closest('[data-vault-health]')) { bukaPemeriksaanVault(); return; }

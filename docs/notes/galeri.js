@@ -5,13 +5,13 @@
    SAMA disisipkan ke editor (tidak disalin — berbagi berkas). Gambar
    ditampilkan sebagai thumbnail kecil (dibuat sekali per sesi). */
 
-import { state } from '../core/store.js?v=20261215114400';
-import { esc } from '../core/dom.js?v=20261215114400';
-import { openPop, closeAll } from './menus/pop.js?v=20261215114400';
-import { toast } from '../core/toast.js?v=20261215114400';
-import { ambilBlob } from '../core/blobs.js?v=20261215114400';
-import { terlihat } from './kunci.js?v=20261215114400';
-import { t as tr } from '../core/i18n.js?v=20261215114400';
+import { state } from '../core/store.js?v=20261215134451';
+import { esc } from '../core/dom.js?v=20261215134451';
+import { openPop, closeAll } from './menus/pop.js?v=20261215134451';
+import { toast } from '../core/toast.js?v=20261215134451';
+import { ambilBlob } from '../core/blobs.js?v=20261215134451';
+import { terlihat } from './kunci.js?v=20261215134451';
+import { t as tr } from '../core/i18n.js?v=20261215134451';
 
 const MAKS_TAMPIL = 120;   /* popup kecil — cukup yang terbaru */
 
@@ -129,7 +129,7 @@ export function bindGaleri() {
     const id = g.getAttribute('data-gal');
     if (!id) return;
     closeAll();
-    import('./editor/image.js?v=20261215114400')
+    import('./editor/image.js?v=20261215134451')
       .then(async m => {
         const asal = catatanPemakai(id);
         const x = gambarDariCatatan().find(y => y.id === id);

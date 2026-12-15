@@ -1,8 +1,8 @@
 /* Perpindahan layar + tumpukan riwayat navigasi + tombol Back perangkat (Android & PWA).
    Modul mendaftarkan view-nya lewat registerViews(). */
-import { t as tr } from './i18n.js?v=20261215114400';
-import { aturGulir } from './scroll.js?v=20261215114400';
-import { toast } from './toast.js?v=20261215114400';
+import { t as tr } from './i18n.js?v=20261215134451';
+import { aturGulir } from './scroll.js?v=20261215134451';
+import { toast } from './toast.js?v=20261215134451';
 
 const views  = {};
 const titles = {};
@@ -61,6 +61,7 @@ const FOTO_LAYAR = ['foto'];
 /* Persiapan ujian (C8): tiga layar dengan tombol kembali, tanpa navigasi bawah. */
 const UJIAN_LAYAR = ['ujian', 'ujian-ruang', 'ujian-latihan'];
 const ASISTEN_LAYAR = ['asisten', 'asisten-studio', 'asisten-lab', 'asisten-mesin'];
+const KREATIF_UTIL_LAYAR = ['dompet', 'ritme', 'zine'];
 
 const akar = v => { while (induk[v]) v = induk[v]; return v; };
 const saudara = (a, b) => akar(a) === akar(b);
@@ -69,7 +70,7 @@ const saudara = (a, b) => akar(a) === akar(b);
 export const adaInduk = () => !!(induk[cur] && views[induk[cur]]);
 
 const LAYAR_DETAIL = new Set(['editor', 'kunci']);
-const LAYAR_ALAT = new Set(['set', 'musik', 'foto', 'renamer', 'ujian', 'dashboard', 'asisten']);
+const LAYAR_ALAT = new Set(['set', 'musik', 'foto', 'renamer', 'ujian', 'dashboard', 'asisten', 'dompet', 'ritme', 'zine']);
 const TR_KELAS = ['tr-maju', 'tr-balik', 'tr-tab'];
 
 let sudahRenderPertama = false;
@@ -198,7 +199,7 @@ export function go(v, opsi = {}) {
   const isEd = v === 'editor';
   /* layar kunci (D19) tampil seperti editor: tanpa nav bawah & fab,
      dengan panah kembali — jalannya cuma dua: buka PIN atau kembali */
-  const pakaiEd = isEd || v === 'kunci' || MUSIK_LAYAR.includes(v) || FOTO_LAYAR.includes(v) || UJIAN_LAYAR.includes(v) || ASISTEN_LAYAR.includes(v);
+  const pakaiEd = isEd || v === 'kunci' || MUSIK_LAYAR.includes(v) || FOTO_LAYAR.includes(v) || UJIAN_LAYAR.includes(v) || ASISTEN_LAYAR.includes(v) || KREATIF_UTIL_LAYAR.includes(v);
   /* panah kembali ikut tampil di halaman yang tidak ada di nav bawah
      (Pengaturan) supaya selalu ada jalan keluar */
   const pakaiBack = pakaiEd || v === 'set';

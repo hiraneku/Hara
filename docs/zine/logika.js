@@ -1,0 +1,296 @@
+/* Studio Zine & Komik — Logika Murni & Generator PDF Multi-Halaman (0 DOM, 100% offline).
+   - 6 tata letak panel komik/zine, 4 rasio halaman, 4 nada kertas, 5 filter komik
+   - 5 jenis balon & teks: dialog, teriak, pikiran, narasi, SFX
+   - Generator PDF-1.4 murni dari daftar JPEG (valid xref & byte offset, 0 library luar) */
+
+export const VERSI_SKEMA_ZINE = 1;
+
+export const RASIO_ZINE = Object.freeze([
+  { id: '4:5',  label: 'Zine 4:5',     w: 800,  h: 1000 },
+  { id: '9:16', label: 'Webtoon 9:16', w: 720,  h: 1280 },
+  { id: '1:1',  label: 'Persegi 1:1',  w: 900,  h: 900 },
+  { id: 'a4',   label: 'A4 Cetak',     w: 840,  h: 1188 },
+]);
+
+export const KERTAS_ZINE = Object.freeze([
+  { id: 'putih',     label: 'Putih',     bg: '#FFFFFF', tinta: '#181816' },
+  { id: 'hangat',    label: 'Hangat',    bg: '#F8F2E4', tinta: '#24201A' },
+  { id: 'newsprint', label: 'Koran',     bg: '#EAE4D5', tinta: '#1E1D1B' },
+  { id: 'gelap',     label: 'Noir',      bg: '#16161A', tinta: '#F2F0EC' },
+]);
+
+export const FILTER_PANEL = Object.freeze([
+  { id: 'asli',     label: 'Asli' },
+  { id: 'bw',       label: 'Hitam-Putih' },
+  { id: 'halftone', label: 'Halftone' },
+  { id: 'sepia',    label: 'Sepia' },
+  { id: 'tinta',    label: 'Tinta' },
+]);
+
+export const JENIS_BALON = Object.freeze([
+  { id: 'dialog',  label: 'Dialog' },
+  { id: 'teriak',  label: 'Teriak' },
+  { id: 'pikiran', label: 'Pikiran' },
+  { id: 'narasi',  label: 'Narasi' },
+  { id: 'sfx',     label: 'SFX' },
+]);
+
+/* Setiap slot didefinisikan sebagai fraksi ternormalisasi [x, y, w, h] pada area isi halaman. */
+export const TATA_LETAK_ZINE = Object.freeze([
+  { id: 'penuh', label: '1 Penuh', slots: [
+    [0, 0, 1, 1],
+  ] },
+  { id: 'duav', label: '2 Atas-Bawah', slots: [
+    [0, 0, 1, 0.5],
+    [0, 0.5, 1, 0.5],
+  ] },
+  { id: 'duah', label: '2 Kiri-Kanan', slots: [
+    [0, 0, 0.5, 1],
+    [0.5, 0, 0.5, 1],
+  ] },
+  { id: 'tiga', label: '3 Strip', slots: [
+    [0, 0, 1, 0.44],
+    [0, 0.44, 0.5, 0.56],
+    [0.5, 0.44, 0.5, 0.56],
+  ] },
+  { id: 'empat', label: '4 Grid', slots: [
+    [0, 0, 0.5, 0.5],
+    [0.5, 0, 0.5, 0.5],
+    [0, 0.5, 0.5, 0.5],
+    [0.5, 0.5, 0.5, 0.5],
+  ] },
+  { id: 'enam', label: '6 Manga', slots: [
+    [0, 0, 0.58, 0.34],
+    [0.58, 0, 0.42, 0.34],
+    [0, 0.34, 1, 0.30],
+    [0, 0.64, 0.34, 0.36],
+    [0.34, 0.64, 0.33, 0.36],
+    [0.67, 0.64, 0.33, 0.36],
+  ] },
+]);
+
+const PETA_RASIO = new Map(RASIO_ZINE.map(r => [r.id, r]));
+const PETA_KERTAS = new Map(KERTAS_ZINE.map(k => [k.id, k]));
+const PETA_LAYOUT = new Map(TATA_LETAK_ZINE.map(l => [l.id, l]));
+const SET_FILTER = new Set(FILTER_PANEL.map(f => f.id));
+const SET_BALON = new Set(JENIS_BALON.map(b => b.id));
+const SET_EKOR = new Set(['kiri', 'kanan', 'tengah', 'tanpa']);
+
+export const infoRasio = id => PETA_RASIO.get(id) || RASIO_ZINE[0];
+export const infoKertas = id => PETA_KERTAS.get(id) || KERTAS_ZINE[1];
+export const infoLayout = id => PETA_LAYOUT.get(id) || TATA_LETAK_ZINE[3];
+
+export function idAcakZine(prefiks = 'z') {
+  const r = globalThis.crypto?.randomUUID?.()?.slice(0, 10)
+    || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  return `${prefiks}-${r}`;
+}
+
+export function buatPanelKosong() {
+  return {
+    src: '',
+    sumber: 'upload', // 'upload' | 'foto' | 'pixel'
+    label: '',
+    zoom: 1,
+    panX: 0,
+    panY: 0,
+    filter: 'asli',
+  };
+}
+
+export function buatBalon(jenis = 'dialog', patch = {}) {
+  const j = SET_BALON.has(jenis) ? jenis : 'dialog';
+  const defaultTeks = j === 'sfx' ? 'POW!' : (j === 'narasi' ? 'Suatu sore…' : (j === 'teriak' ? 'HEY!' : 'Halo!'));
+  return {
+    id: idAcakZine('b'),
+    jenis: j,
+    teks: String(patch.teks ?? defaultTeks).slice(0, 160),
+    x: Math.min(0.95, Math.max(0.05, Number(patch.x ?? 0.5))),
+    y: Math.min(0.95, Math.max(0.05, Number(patch.y ?? (j === 'narasi' ? 0.14 : 0.3)))),
+    lebar: Math.min(0.86, Math.max(0.16, Number(patch.lebar ?? (j === 'narasi' ? 0.52 : (j === 'sfx' ? 0.34 : 0.38))))),
+    ukuranFont: Math.min(64, Math.max(14, Number(patch.ukuranFont ?? (j === 'sfx' ? 42 : 24)))),
+    ekor: SET_EKOR.has(patch.ekor) ? patch.ekor : (j === 'narasi' || j === 'sfx' ? 'tanpa' : 'kiri'),
+    rotasi: Math.min(45, Math.max(-45, Number(patch.rotasi ?? (j === 'sfx' ? -10 : 0)))),
+    warnaBg: typeof patch.warnaBg === 'string' && /^#[0-9a-fA-F]{6}$/.test(patch.warnaBg) ? patch.warnaBg : (j === 'narasi' ? '#FFF6D6' : '#FFFFFF'),
+    warnaTeks: typeof patch.warnaTeks === 'string' && /^#[0-9a-fA-F]{6}$/.test(patch.warnaTeks) ? patch.warnaTeks : (j === 'sfx' ? '#E63946' : '#181816'),
+  };
+}
+
+export function buatHalamanZine(layoutId = 'tiga') {
+  const lay = infoLayout(layoutId);
+  return {
+    id: idAcakZine('p'),
+    layoutId: lay.id,
+    panel: lay.slots.map(() => buatPanelKosong()),
+    balon: [],
+  };
+}
+
+export function normalisasiPanel(p) {
+  if (!p || typeof p !== 'object') return buatPanelKosong();
+  const src = typeof p.src === 'string' && /^(data:image\/|blob:|https?:)/.test(p.src) ? p.src : '';
+  return {
+    src,
+    sumber: p.sumber === 'pixel' || p.sumber === 'foto' ? p.sumber : 'upload',
+    label: String(p.label || '').slice(0, 60),
+    zoom: Math.min(4, Math.max(1, Number(p.zoom) || 1)),
+    panX: Math.min(1, Math.max(-1, Number(p.panX) || 0)),
+    panY: Math.min(1, Math.max(-1, Number(p.panY) || 0)),
+    filter: SET_FILTER.has(p.filter) ? p.filter : 'asli',
+  };
+}
+
+export function normalisasiBalon(b) {
+  if (!b || typeof b !== 'object') return null;
+  const base = buatBalon(b.jenis, b);
+  return { ...base, id: String(b.id || base.id).slice(0, 64) };
+}
+
+export function normalisasiHalamanZine(h) {
+  if (!h || typeof h !== 'object') return buatHalamanZine('tiga');
+  const lay = infoLayout(h.layoutId);
+  const srcPanel = Array.isArray(h.panel) ? h.panel : [];
+  const panel = lay.slots.map((_, i) => normalisasiPanel(srcPanel[i]));
+  const balon = (Array.isArray(h.balon) ? h.balon : []).map(normalisasiBalon).filter(Boolean).slice(0, 40);
+  return {
+    id: String(h.id || idAcakZine('p')).slice(0, 64),
+    layoutId: lay.id,
+    panel,
+    balon,
+  };
+}
+
+export function proyekZineBaru(judul = 'Zine Tanpa Judul') {
+  return {
+    v: VERSI_SKEMA_ZINE,
+    id: idAcakZine('zn'),
+    judul: String(judul).trim().slice(0, 80) || 'Zine Tanpa Judul',
+    rasio: '4:5',
+    kertas: 'hangat',
+    gutter: 16,
+    border: 4,
+    radius: 8,
+    halaman: [buatHalamanZine('tiga')],
+    diubah: Date.now(),
+  };
+}
+
+export function normalisasiProyekZine(raw) {
+  if (!raw || typeof raw !== 'object') return proyekZineBaru();
+  const rasio = infoRasio(raw.rasio).id;
+  const kertas = infoKertas(raw.kertas).id;
+  const halaman = (Array.isArray(raw.halaman) ? raw.halaman : []).slice(0, 24).map(normalisasiHalamanZine);
+  return {
+    v: VERSI_SKEMA_ZINE,
+    id: String(raw.id || idAcakZine('zn')).slice(0, 64),
+    judul: String(raw.judul || 'Zine Tanpa Judul').trim().slice(0, 80) || 'Zine Tanpa Judul',
+    rasio,
+    kertas,
+    gutter: Math.min(48, Math.max(0, Math.round(Number(raw.gutter ?? 16)))),
+    border: Math.min(14, Math.max(0, Math.round(Number(raw.border ?? 4)))),
+    radius: Math.min(28, Math.max(0, Math.round(Number(raw.radius ?? 8)))),
+    halaman: halaman.length ? halaman : [buatHalamanZine('tiga')],
+    diubah: Number.isFinite(raw.diubah) ? raw.diubah : Date.now(),
+  };
+}
+
+/** Hitung persegi piksel setiap panel pada kanvas berukuran (W × H). */
+export function hitungRectPanel(layoutId, W, H, gutter = 16, pad = 28) {
+  const lay = infoLayout(layoutId);
+  const availW = Math.max(40, W - pad * 2);
+  const availH = Math.max(40, H - pad * 2);
+  const halfG = gutter / 2;
+  return lay.slots.map(([fx, fy, fw, fh]) => {
+    const leftInset = fx > 0.001 ? halfG : 0;
+    const rightInset = fx + fw < 0.999 ? halfG : 0;
+    const topInset = fy > 0.001 ? halfG : 0;
+    const bottomInset = fy + fh < 0.999 ? halfG : 0;
+    return {
+      x: Math.round(pad + fx * availW + leftInset),
+      y: Math.round(pad + fy * availH + topInset),
+      w: Math.max(10, Math.round(fw * availW - leftInset - rightInset)),
+      h: Math.max(10, Math.round(fh * availH - topInset - bottomInset)),
+    };
+  });
+}
+
+/** Ubah tata letak halaman sambil mempertahankan gambar yang sudah dipasang! */
+export function gantiLayoutHalaman(halaman, layoutBaruId) {
+  const lay = infoLayout(layoutBaruId);
+  const lama = Array.isArray(halaman?.panel) ? halaman.panel : [];
+  return {
+    ...halaman,
+    layoutId: lay.id,
+    panel: lay.slots.map((_, i) => (lama[i] ? { ...lama[i] } : buatPanelKosong())),
+  };
+}
+
+/**
+ * Generator PDF-1.4 murni dari array halaman `{ jpegBytes: Uint8Array, width: number, height: number }`.
+ * Menghasilkan Uint8Array PDF multi-halaman valid tanpa pustaka eksternal.
+ */
+export function bangunPdfDariJpegPages(pages) {
+  const valid = (Array.isArray(pages) ? pages : []).filter(p => p?.jpegBytes instanceof Uint8Array && p.jpegBytes.length > 0 && p.width > 0 && p.height > 0);
+  if (!valid.length) throw new Error('Tidak ada halaman PDF');
+
+  const enc = new TextEncoder();
+  const chunks = [];
+  let panjang = 0;
+  const tulisStr = s => { const b = enc.encode(s); chunks.push(b); panjang += b.length; };
+  const tulisBytes = b => { chunks.push(b); panjang += b.length; };
+
+  tulisStr('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+
+  const offsets = [0]; // indeks 0 = dummy
+  const mulaiObj = () => { offsets.push(panjang); tulisStr(`${offsets.length - 1} 0 obj\n`); return offsets.length - 1; };
+  const akhirObj = () => tulisStr('\nendobj\n');
+
+  // Alokasi ID deterministik:
+  // 1 = Catalog, 2 = Pages, lalu per halaman: imgObj, contentObj, pageObj
+  offsets.push(0, 0); // placeholder 1 & 2
+  const idHalaman = [];
+
+  for (let i = 0; i < valid.length; i++) {
+    const p = valid[i];
+    const wPx = Math.round(p.width);
+    const hPx = Math.round(p.height);
+    // Ukuran PDF dalam poin (1/72 inci): lebar standar ~595 pt (A4)
+    const ptW = 595;
+    const ptH = Math.round((ptW * hPx) / wPx);
+
+    const imgId = offsets.length;
+    offsets.push(panjang);
+    tulisStr(`${imgId} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${wPx} /Height ${hPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpegBytes.length} >>\nstream\n`);
+    tulisBytes(p.jpegBytes);
+    tulisStr('\nendstream\nendobj\n');
+
+    const isi = `q ${ptW} 0 0 ${ptH} 0 0 cm /Im${i} Do Q`;
+    const cId = offsets.length;
+    offsets.push(panjang);
+    tulisStr(`${cId} 0 obj\n<< /Length ${isi.length} >>\nstream\n${isi}\nendstream\nendobj\n`);
+
+    const pgId = offsets.length;
+    offsets.push(panjang);
+    tulisStr(`${pgId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${ptW} ${ptH}] /Resources << /XObject << /Im${i} ${imgId} 0 R >> >> /Contents ${cId} 0 R >>\nendobj\n`);
+    idHalaman.push(pgId);
+  }
+
+  // Isi objek 1 (Catalog) dan 2 (Pages) di akhir tetapi catat byte offset akuratnya
+  offsets[1] = panjang;
+  tulisStr(`1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n`);
+  offsets[2] = panjang;
+  tulisStr(`2 0 obj\n<< /Type /Pages /Kids [${idHalaman.map(id => `${id} 0 R`).join(' ')}] /Count ${idHalaman.length} >>\nendobj\n`);
+
+  const xrefPos = panjang;
+  tulisStr(`xref\n0 ${offsets.length}\n`);
+  tulisStr('0000000000 65535 f \n');
+  for (let i = 1; i < offsets.length; i++) {
+    tulisStr(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+  }
+  tulisStr(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF\n`);
+
+  const hasil = new Uint8Array(panjang);
+  let pos = 0;
+  for (const c of chunks) { hasil.set(c, pos); pos += c.length; }
+  return hasil;
+}

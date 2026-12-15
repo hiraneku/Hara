@@ -1,22 +1,22 @@
 /* Kebersihan DOM + hitungan huruf/kata + status tombol + autosave. */
-import { docEl, sel, curBlock } from './caret.js?v=20261215114400';
-import { renumber, pastikanKolomAkhir } from './blocks.js?v=20261215114400';
-import { seimbangkanGagangGambar } from '../tata-gambar.js?v=20261215114400';
-import { MARKSEL, markActive, pending } from './marks.js?v=20261215114400';
-import { state, save, simpanTahan } from '../../core/store.js?v=20261215114400';
-import { findNote } from '../model.js?v=20261215114400';
-import { domToBlocks, touch, pastikanBlockId, pastikanGandel } from '../note-model.js?v=20261215114400';
-import { sinkronTag } from '../tags.js?v=20261215114400';
-import { tandaiTautan } from '../wikilink.js?v=20261215114400';
-import { tandaiBerubah, flush } from '../../core/autosave.js?v=20261215114400';
-import { cur } from '../../core/router.js?v=20261215114400';
-import { canUndo, canRedo, record, isReplaying } from './history.js?v=20261215114400';
-import { GROUPS } from '../bar/config.js?v=20261215114400';
-import { warnaSekarang, warnaPending } from './warna.js?v=20261215114400';
-import { sorotSekarang, sorotPending } from './sorotan.js?v=20261215114400';
-import { rekamVersiCatatan } from '../ruang.js?v=20261215114400';
-import { teksProgresTargetKata } from '../navigasi-fokus.js?v=20261215114400';
-import { t as tr, LOKALE } from '../../core/i18n.js?v=20261215114400';
+import { docEl, sel, curBlock } from './caret.js?v=20261215134451';
+import { renumber, pastikanKolomAkhir } from './blocks.js?v=20261215134451';
+import { seimbangkanGagangGambar } from '../tata-gambar.js?v=20261215134451';
+import { MARKSEL, markActive, pending } from './marks.js?v=20261215134451';
+import { state, save, simpanTahan } from '../../core/store.js?v=20261215134451';
+import { findNote } from '../model.js?v=20261215134451';
+import { domToBlocks, touch, pastikanBlockId, pastikanGandel } from '../note-model.js?v=20261215134451';
+import { sinkronTag } from '../tags.js?v=20261215134451';
+import { tandaiTautan } from '../wikilink.js?v=20261215134451';
+import { tandaiBerubah, flush } from '../../core/autosave.js?v=20261215134451';
+import { cur } from '../../core/router.js?v=20261215134451';
+import { canUndo, canRedo, record, isReplaying } from './history.js?v=20261215134451';
+import { GROUPS } from '../bar/config.js?v=20261215134451';
+import { warnaSekarang, warnaPending } from './warna.js?v=20261215134451';
+import { sorotSekarang, sorotPending } from './sorotan.js?v=20261215134451';
+import { rekamVersiCatatan } from '../ruang.js?v=20261215134451';
+import { teksProgresTargetKata } from '../navigasi-fokus.js?v=20261215134451';
+import { t as tr, LOKALE } from '../../core/i18n.js?v=20261215134451';
 
 export function cleanup(){
   const d=docEl(); if(!d) return;
