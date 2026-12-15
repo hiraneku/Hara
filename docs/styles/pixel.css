@@ -2103,5 +2103,86 @@ body.px-ws-aktif .bnav { display: none !important; }
   .px-f11-prev { width: 84px; height: 84px; }
 }
 
+/* ══════════════ FASE 12: PRO RIG & LIVE ENGINE ══════════════ */
+.px-f12-modal { max-width: 580px; }
+.px-f12-bones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.px-f12-bone {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--px-bg);
+  border: 1px solid var(--px-bd);
+  font-size: 11px;
+  color: var(--px-mut);
+}
+.px-f12-bone span { display: flex; justify-content: space-between; color: var(--px-fg); }
+.px-f12-bone input[type="range"] { width: 100%; accent-color: var(--px-acc); }
+.px-f12-stage-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--px-bd);
+  background: #070a12;
+  margin-bottom: 12px;
+}
+.px-f12-stage {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 360 / 192;
+  border-radius: 8px;
+  border: 1px solid var(--px-bd-s);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: #090d1b;
+}
+.px-f12-pad {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.px-f12-dpad { display: inline-flex; gap: 6px; }
+.px-f12-dpad .px-btn { min-width: 44px; touch-action: manipulation; user-select: none; }
+.px-f12-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
+  gap: 6px;
+}
+.px-f12-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--px-bg);
+  border: 1px solid var(--px-bd);
+  font-size: 10px;
+  font-family: var(--mono, monospace);
+  color: var(--px-mut);
+  cursor: pointer;
+}
+.px-f12-slot input[type="color"] {
+  width: 100%;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+}
+@media (max-width: 600px) {
+  .px-f12-bones { grid-template-columns: 1fr; }
+}
+
 
 

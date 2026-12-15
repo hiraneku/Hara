@@ -6,11 +6,11 @@
    • Buka semua / Tutup semua mengubah semua tape di catatan itu.
    Logika DOM ada di tape-murni.js. */
 
-import { docEl, sel } from './caret.js?v=20261215083656';
-import { refresh } from './cleanup.js?v=20261215083656';
-import { toast } from '../../core/toast.js?v=20261215083656';
-import { t as tr } from '../../core/i18n.js?v=20261215083656';
-import { bungkusRange, gantiStatus, setSemua } from './tape-murni.js?v=20261215083656';
+import { docEl, sel } from './caret.js?v=20261215084641';
+import { refresh } from './cleanup.js?v=20261215084641';
+import { toast } from '../../core/toast.js?v=20261215084641';
+import { t as tr } from '../../core/i18n.js?v=20261215084641';
+import { bungkusRange, gantiStatus, setSemua } from './tape-murni.js?v=20261215084641';
 
 const PESAN = {
   kosong: 'Sorot teks dulu, lalu pilih Tape.',

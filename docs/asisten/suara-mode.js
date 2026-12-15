@@ -7,14 +7,14 @@
  * - Saklar Auto-Lanjut (hands-free) untuk langsung mendengar lagi setelah balasan selesai.
  */
 
-import { t as tr } from '../core/i18n.js?v=20261215083656';
-import { esc } from '../core/dom.js?v=20261215083656';
-import { ambilSpriteEkspresi, EKSPRESI_META } from './ekspresi.js?v=20261215083656';
-import { PREFIX_AVATAR_IDB, ambilUrlAvatarTerCache } from './media-chat.js?v=20261215083656';
+import { t as tr } from '../core/i18n.js?v=20261215084641';
+import { esc } from '../core/dom.js?v=20261215084641';
+import { ambilSpriteEkspresi, EKSPRESI_META } from './ekspresi.js?v=20261215084641';
+import { PREFIX_AVATAR_IDB, ambilUrlAvatarTerCache } from './media-chat.js?v=20261215084641';
 import {
   mulaiDikteSuara, hentikanDikteSuara, bacakanTeks, hentikanBicara,
   dukunganDikteSuara,
-} from './suara.js?v=20261215083656';
+} from './suara.js?v=20261215084641';
 
 let overlaySuara = null;
 let statusAktif = 'siap'; // 'siap' | 'mendengar' | 'berpikir' | 'berbicara'

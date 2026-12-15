@@ -1,7 +1,7 @@
 /* Studio Piksel Hara — Penyimpanan Proyek Offline (IndexedDB + Fallback Memori)
    Menyimpan proyek pixel art lengkap dengan seluruh cel Uint32Array & thumbnail tajam. */
 
-import { buatProyekBaru, buatProyekStarter, renderKeKanvas, kunciCel, normalisasiLayer } from './mesin.js?v=20261215083656';
+import { buatProyekBaru, buatProyekStarter, renderKeKanvas, kunciCel, normalisasiLayer } from './mesin.js?v=20261215084641';
 
 const DB_NAMA = 'hara.pixel.v1';
 const DB_VERSI = 1;
@@ -64,6 +64,8 @@ export function serialisasiProyek(proyek) {
     pivot: proyek.pivot ? { ...proyek.pivot } : undefined,
     hitboxes: Array.isArray(proyek.hitboxes) ? proyek.hitboxes.map(h => ({ ...h })) : undefined,
     nineSlice: proyek.nineSlice ? { ...proyek.nineSlice } : undefined,
+    rig: proyek.rig ? JSON.parse(JSON.stringify(proyek.rig)) : undefined,
+    indeks: proyek.indeks ? JSON.parse(JSON.stringify(proyek.indeks)) : undefined,
     cels,
     thumb,
   };
@@ -90,6 +92,8 @@ export function deserialisasiProyek(raw) {
   if (raw.pivot && typeof raw.pivot === 'object') p.pivot = { ...raw.pivot };
   if (Array.isArray(raw.hitboxes)) p.hitboxes = raw.hitboxes.map(h => ({ ...h }));
   if (raw.nineSlice && typeof raw.nineSlice === 'object') p.nineSlice = { ...raw.nineSlice };
+  if (raw.rig && typeof raw.rig === 'object') p.rig = JSON.parse(JSON.stringify(raw.rig));
+  if (raw.indeks && typeof raw.indeks === 'object') p.indeks = JSON.parse(JSON.stringify(raw.indeks));
   p.layerAktif = Math.min(p.layer.length - 1, Math.max(0, raw.layerAktif || 0));
   p.frameAktif = Math.min(p.frame.length - 1, Math.max(0, raw.frameAktif || 0));
   p.cels = {};

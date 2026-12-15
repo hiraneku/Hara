@@ -1,4 +1,4 @@
-# Roadmap Studio Piksel Hara (Fase 1 – Fase 11)
+# Roadmap Studio Piksel Hara (Fase 1 – Fase 12)
 
 Studio Pixel Art offline-first bergaya modern khas Hara (*Zen Canvas First*) yang nyaman digunakan baik di layar sentuh HP (Direct Touch + *Precision Cursor / Loupe Mode*) maupun Desktop (pintasan keyboard penuh ala Aseprite).
 
@@ -107,11 +107,11 @@ Studio Pixel Art offline-first bergaya modern khas Hara (*Zen Canvas First*) yan
 
 ---
 
-## Fase 12 — Pro Rig & Live Engine *(Rencana)*
+## Fase 12 — Pro Rig & Live Engine *(Selesai)*
 
-- [ ] `P12.1` **Pixel Bone Rigging 2D (Sendi + FK Mini) & RotSprite Bake**.
-- [ ] `P12.2` **Live Parallax Stage & Playtest Mini (WASD / Sentuh)**.
-- [ ] `P12.3` **True Live Indexed-Color Mode** (ubah 1 swatch → seluruh frame ikut berubah real-time).
+- [x] `P12.1` **Pixel Bone Rigging 2D (Sendi + FK Mini) & RotSprite Bake** (`docs/pixel/rig-engine.js`, `docs/pixel/panel-fase12.js`): auto-rig multi-layer maupun humanoid 1-layer (6 wilayah), solver Forward Kinematics hierarkis dengan pelindung *cycle*, pratinjau pose **RotSprite** bebas blur + overlay garis tulang, 3 preset gerak prosedural (`Idle`, `Walk`, `Attack`), slider sudut per sendi, persistensi `proyek.rig`, serta **Bake ke Timeline** pada layer baru.
+- [x] `P12.2` **Live Parallax Stage & Playtest Mini (WASD / Sentuh)** (`docs/pixel/rig-engine.js`, `docs/pixel/panel-fase12.js`, `docs/pixel/layar.js`): panggung *side-scrolling* 60 FPS dengan fisika gravitasi, *coyote jump*, kamera *follow*, lapisan *parallax* langit/bukit jauh/tengah/lantai tileset, kontrol **WASD / Arrow / Space** + tombol sentuh HP, serta pengaturan skala, kecepatan & laju parallax live.
+- [x] `P12.3` **True Live Indexed-Color Mode** (`docs/pixel/rig-engine.js`, `docs/pixel/panel-fase12.js`, `docs/pixel/simpan.js`): mengikat setiap piksel di seluruh layer & frame ke nomor slot palet (`celsB64`), ubah 1 swatch langsung memperbarui seluruh proyek secara *real-time* (tetap menjaga alpha asli & memisahkan slot meski berwarna sama), 5 preset varian musuh/tema (`Api`, `Es`, `Racun`, `Emas`, `Bayangan`), `Reset Asli`, & `Kunci ke RGBA`.
 
 ---
 

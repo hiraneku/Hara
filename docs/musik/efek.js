@@ -1,8 +1,8 @@
 /* Pengaturan efek pemutar: disimpan di localStorage (global, satu set untuk semua lagu)
    dan diterapkan ke mesin lewat aturEfek(). Mendukung preset, reset per-efek, & master bypass (B9). */
 
-import { normalisasiEfek, ubahEfekPure, resetSatuEfekPure, terapkanPresetEfekPure } from './efek-data.js?v=20261215083656';
-import { aturEfek } from './mesin.js?v=20261215083656';
+import { normalisasiEfek, ubahEfekPure, resetSatuEfekPure, terapkanPresetEfekPure } from './efek-data.js?v=20261215084641';
+import { aturEfek } from './mesin.js?v=20261215084641';
 
 const KUNCI = 'hara.v2.musik.efek';
 const KUNCI_BYPASS = 'hara.v2.musik.efek.bypass';

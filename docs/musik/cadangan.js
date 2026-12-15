@@ -3,18 +3,18 @@
    tempo, pitch, loop), daftar putar, EQ & preset kustom, efek, pengaturan, & riwayat
    tanpa menyertakan blob audio agar ukuran berkas tetap sangat ringan. */
 
-import * as S from './simpan.js?v=20261215083656';
-import * as D from './daftar.js?v=20261215083656';
-import * as EQ from './eq.js?v=20261215083656';
-import * as EF from './efek.js?v=20261215083656';
-import * as R from './riwayat.js?v=20261215083656';
-import * as M from './mesin.js?v=20261215083656';
-import { ambilSet, ubahSet } from './set.js?v=20261215083656';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215083656';
+import * as S from './simpan.js?v=20261215084641';
+import * as D from './daftar.js?v=20261215084641';
+import * as EQ from './eq.js?v=20261215084641';
+import * as EF from './efek.js?v=20261215084641';
+import * as R from './riwayat.js?v=20261215084641';
+import * as M from './mesin.js?v=20261215084641';
+import { ambilSet, ubahSet } from './set.js?v=20261215084641';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215084641';
 import {
   normalisasiAtur, normalisasiSegmenLoop, klampOffsetLirik,
   normalisasiEq, EQ_KUSTOM_MAKS, PENANDA_MAKS, SEGMEN_LOOP_MAKS,
-} from './logika.js?v=20261215083656';
+} from './logika.js?v=20261215084641';
 
 export const CADANGAN_JENIS = 'hara-musik-cadangan';
 export const CADANGAN_VERSI = 1;

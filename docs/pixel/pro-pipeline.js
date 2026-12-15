@@ -4,8 +4,8 @@
    Command Palette Registry (Ctrl+K), Custom Bitmap Font Designer (BMFont JSON),
    & Pemetaan 8-State Sprite Pack Asisten Hara. */
 
-import { buatSnapshotStruktur } from './mesin.js?v=20261215083656';
-import { u32KeHex } from './warna.js?v=20261215083656';
+import { buatSnapshotStruktur } from './mesin.js?v=20261215084641';
+import { u32KeHex } from './warna.js?v=20261215084641';
 
 const getR = u => u & 255;
 const getG = u => (u >>> 8) & 255;
@@ -243,6 +243,10 @@ export const DAFTAR_PERINTAH_PX = Object.freeze([
   { id: 'modal:gamedev', label: 'Buka: Game-Dev & Relighting / PBR (Fase 8)', kat: 'Panel' },
   { id: 'modal:pro', label: 'Buka: Pro Pipeline, APNG & Ekosistem (Fase 9)', kat: 'Panel' },
   { id: 'modal:f11', label: 'Buka: Motion & Magic — VFX, Cycle & Time-Lapse (Fase 11)', kat: 'Panel' },
+  { id: 'modal:f12', label: 'Buka: Pro Rig & Live Engine (Fase 12)', kat: 'Panel' },
+  { id: 'f12:rig-walk', label: 'Rig: Bake Walk Cycle (RotSprite FK)', kat: 'Animasi' },
+  { id: 'f12:playtest', label: 'Stage: Buka Live Parallax Playtest', kat: 'Pipeline' },
+  { id: 'f12:indeks-on', label: 'Indexed Live: Aktifkan Binding Slot Palet', kat: 'Pipeline' },
   { id: 'f11:vfx-api', label: 'VFX: Bake Partikel Api ke Layer Baru', kat: 'Animasi' },
   { id: 'f11:cycle-toggle', label: 'Palette Cycling: Mulai/Henti Pratinjau Live', kat: 'Animasi' },
   { id: 'f11:tl-gif', label: 'Time-Lapse: Ekspor Speedpaint GIF', kat: 'Pipeline' },
