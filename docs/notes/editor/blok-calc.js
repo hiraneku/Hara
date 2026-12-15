@@ -7,8 +7,8 @@
    - Konversi satuan: panjang (km/m/cm/mm/mil/ft/in), berat (kg/g/mg/lb/oz),
      suhu (C/F/K), data (TB/GB/MB/KB), waktu (hari/jam/mnt/dtk), & mata uang lokal. */
 
-import { esc } from '../../core/dom.js?v=20261215070127';
-import { t as tr } from '../../core/i18n.js?v=20261215070127';
+import { esc } from '../../core/dom.js?v=20261215073714';
+import { t as tr } from '../../core/i18n.js?v=20261215073714';
 
 /* Faktor konversi terhadap satuan dasar per kategori */
 const SATUAN = {

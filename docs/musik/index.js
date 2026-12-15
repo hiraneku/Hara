@@ -2,52 +2,52 @@
    menghubungkan event mesin ke penyimpanan dan layar, serta memasang kontrol
    layar kunci. Dipasang dari app.js seperti modul lain. */
 
-import { registerViews, cur, go, onAfterRender } from '../core/router.js?v=20261215070127';
-import { t as tr } from '../core/i18n.js?v=20261215070127';
-import * as M from './mesin.js?v=20261215070127';
-import * as A from './aksi.js?v=20261215070127';
-import { musikView, pasangLayar, segarkanLayar } from './layar.js?v=20261215070127';
-import { pengaturanView, pasangPengaturan } from './pengaturan.js?v=20261215070127';
-import { daftarView, pasangDaftar } from './daftar-layar.js?v=20261215070127';
-import { eqView, pasangEq, terapkanEqTersimpan } from './eq-layar.js?v=20261215070127';
-import { efekView, effectView, pasangEfek } from './efek-layar.js?v=20261215070127';
-import { terapkanEfekTersimpan } from './efek.js?v=20261215070127';
-import { pustakaView, pasangPustakaLagu } from './pustaka-layar.js?v=20261215070127';
-import { pasangKontrolNotifikasi, sinkronkanKontrolNotifikasi } from './kontrol-notif.js?v=20261215070127';
-import * as S from './simpan.js?v=20261215070127';
-import { ambilSet } from './set.js?v=20261215070127';
-import { segarkanKartuMusik } from './kartu.js?v=20261215070127';
-import { pasangMiniPlayer, segarkanMiniPlayer } from './mini-player.js?v=20261215070127';
-import { pasangLirikPenuh, segarkanLirikPenuh } from './lirik-penuh.js?v=20261215070127';
-import { pasangTautanMomenMusik } from './momen-catatan.js?v=20261215070127';
-import { segarSampul } from './sampul-dom.js?v=20261215070127';
-import * as R from './riwayat.js?v=20261215070127';
+import { registerViews, cur, go, onAfterRender } from '../core/router.js?v=20261215073714';
+import { t as tr } from '../core/i18n.js?v=20261215073714';
+import * as M from './mesin.js?v=20261215073714';
+import * as A from './aksi.js?v=20261215073714';
+import { musikView, pasangLayar, segarkanLayar } from './layar.js?v=20261215073714';
+import { pengaturanView, pasangPengaturan } from './pengaturan.js?v=20261215073714';
+import { daftarView, pasangDaftar } from './daftar-layar.js?v=20261215073714';
+import { eqView, pasangEq, terapkanEqTersimpan } from './eq-layar.js?v=20261215073714';
+import { efekView, effectView, pasangEfek } from './efek-layar.js?v=20261215073714';
+import { terapkanEfekTersimpan } from './efek.js?v=20261215073714';
+import { pustakaView, pasangPustakaLagu } from './pustaka-layar.js?v=20261215073714';
+import { pasangKontrolNotifikasi, sinkronkanKontrolNotifikasi } from './kontrol-notif.js?v=20261215073714';
+import * as S from './simpan.js?v=20261215073714';
+import { ambilSet } from './set.js?v=20261215073714';
+import { segarkanKartuMusik } from './kartu.js?v=20261215073714';
+import { pasangMiniPlayer, segarkanMiniPlayer } from './mini-player.js?v=20261215073714';
+import { pasangLirikPenuh, segarkanLirikPenuh } from './lirik-penuh.js?v=20261215073714';
+import { pasangTautanMomenMusik } from './momen-catatan.js?v=20261215073714';
+import { segarSampul } from './sampul-dom.js?v=20261215073714';
+import * as R from './riwayat.js?v=20261215073714';
 
 /* B15: Lazy-load sub-layar sekunder Musik agar cold start aplikasi tetap ringan.
    Modul baru dimuat on-demand saat layar pertama kali dibuka lalu di-cache di memori. */
 const LAZY_SUBLAYAR = {
   'musik-visual': {
-    muat: () => import('./visual-layar.js?v=20261215070127'),
+    muat: () => import('./visual-layar.js?v=20261215073714'),
     view: 'visualView',
     pasang: 'pasangVisual',
   },
   'musik-antrean': {
-    muat: () => import('./antrean-layar.js?v=20261215070127'),
+    muat: () => import('./antrean-layar.js?v=20261215073714'),
     view: 'antreanView',
     pasang: 'pasangAntrean',
   },
   'musik-pintar': {
-    muat: () => import('./pintar-layar.js?v=20261215070127'),
+    muat: () => import('./pintar-layar.js?v=20261215073714'),
     view: 'pintarView',
     pasang: 'pasangPintar',
   },
   'musik-riwayat': {
-    muat: () => import('./riwayat-layar.js?v=20261215070127'),
+    muat: () => import('./riwayat-layar.js?v=20261215073714'),
     view: 'riwayatView',
     pasang: 'pasangRiwayat',
   },
   'musik-ai': {
-    muat: () => import('./ai-layar.js?v=20261215070127'),
+    muat: () => import('./ai-layar.js?v=20261215073714'),
     view: 'aiMusikView',
     pasang: 'pasangAiMusik',
   },

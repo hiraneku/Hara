@@ -59,3 +59,31 @@ Studio Pixel Art offline-first bergaya modern khas Hara (*Zen Canvas First*) yan
 - [x] `P6.4` **Animasi Lanjutan (Tween, Motion Trail, Speed & WebM/WebP)** (`docs/pixel/animasi-lanjut.js`, `docs/pixel/animasi.js`, `docs/pixel/panel-timeline.js`): generator **Tween / In-Between** otomatis (geser X/Y, rotasi **RotSprite**, fade opacity, 5 kurva easing `Linear`, `Ease-In`, `Ease-Out`, `Ease-In-Out`, `Bounce`), **Motion Trail / Ghost Echo** (`0–4` frame + tint warna opsional), kontrol **Kecepatan Putar** (`0.25×`–`2×`), serta ekspor **Stiker WebP** & **Video WebM** 100% offline.
 - [x] `P6.5` **UX & Ergonomi Mobile Pro** (`docs/pixel/kanvas-view.js`, `docs/pixel/panel-fase6.js`, `docs/styles/pixel.css`): gestur **2-Jari Tap = Undo** & **3-Jari Tap = Redo** dengan pengaman anti-bentrok pinch/pan, serta **Menu Cepat Ujung Jempol (Quick Thumb Menu)** (`Tab` / tombol mengambang) untuk akses 1-ketuk Pensil, Hapus, Pipet, Ember, Teks, Tilemap, Remap, Tukar Warna, Presisi, Pas Layar, Undo & Redo.
 
+---
+
+## Fase 7 — Finishing Touches & Color Mastering *(Selesai)*
+
+- [x] `P7.1` **Finishing Touches Khas Pixel Art** (`docs/pixel/finishing.js`, `docs/pixel/panel-fase7.js`): **Smart Auto-Anti-Aliasing (AA)**, **Sel-Out (*Selective Outlining*)** berbasis sudut cahaya & hue-shift, **Auto-Highlight / Rim Light 1px**, **Double-Outline (Stiker/UI)**, **Colored Inner-Line (Inline)**, **Bevel / Emboss 3D Retro** (timbul/cekung), serta **Inner Glow & Inner Shadow** berbasis peta jarak tepi.
+- [x] `P7.2` **Color Mastering & Post-Processing Palette-Aware** (`docs/pixel/finishing.js`, `docs/pixel/panel-fase7.js`): **Levels** (Black/Gamma/White/Out per channel `RGB/R/G/B/A`) + **Histogram SVG Live**, **Curves** (spline nada + 6 preset + editor kurva live), **Color Balance** (*Shadows / Midtones / Highlights*), **Gradient Map** (6 mood ramp + Bayer 4×4 Dither), **Posterize & Threshold 1-Bit + Dither**, **Pixel Bloom / Glow**, **Chromatic Aberration (RGB Split)**, **Vignette Piksel / Dithered**, **Sharpen**, serta saklar universal **`Kunci ke Palet Proyek` (Palette-Lock)** & cakupan batch (*Cel Aktif / Semua Frame / Frame Tag*).
+- [x] `P7.3` **Clean-Up Suite & Mode Inspeksi Visual Non-Destruktif** (`docs/pixel/finishing.js`, `docs/pixel/kanvas-view.js`): detektor **Jaggies**, **Doubles / L-Corner**, **Orphan / Stray Pixels**, **Banding**, & **Pillow-Shading Check** lengkap dengan **overlay sorotan berwarna live** di kanvas, perbaikan otomatis 1-ketuk (**Hapus Doubles** & **Hapus Orphan** dengan Undo penuh), serta mode pratinjau non-destruktif **Grayscale Value-Check (Rec.709)** & **Silhouette Readability Check**.
+
+---
+
+## Fase 8 — Game-Dev & Smart Assistive Engines *(Rencana)*
+
+- [ ] `P8.1` **Auto-Shading (Directional Relighting 360°)**: kalkulasi bayangan & highlight otomatis berbasis *silhouette height map* dengan opsi hue-shift & dithering.
+- [ ] `P8.2` **Normal (`_n.png`), Height/Bump, Emission & Specular Map Generator**: plus kuas *hand-paint normal* 8-arah & *Live Light Preview* interaktif di viewport.
+- [ ] `P8.3` **Seamless Tile Edge Blender & Offset `W/2, H/2`**: geser ubin setengah ukuran + pencampur tepi mulus & generator **Autotile / Wang Tile 16 & 47-Blob**.
+- [ ] `P8.4` **Smart Bucket & Kurva Presisi**: *Reference Layer* (lineart di atas, isi di bawah), *Gap-Closing Fill 1px*, **Kurva Bézier / Spline Pixel-Perfect**, *Fill-Behind Mode*, *Pattern Fill*, *Spray/Airbrush*, *Smudge/Dither-Mix*, *Lazy Mouse Stabilizer*, & generator bentuk isometrik/geometri (kubus, tangga, bintang, gear, kapsul).
+- [ ] `P8.5` **Layer Groups, Non-Destructive FX Stack & Adjustment Layers**: folder layer, live Outline/Shadow/Glow non-destruktif, serta blend mode lanjutan (*Soft/Hard Light, Color Dodge/Burn, Subtract, Difference, Hue/Sat/Color/Luminosity*).
+- [ ] `P8.6` **Panduan Komposisi & Anatomi + Auto-Background Removal**: *Rule of Thirds, Golden Ratio, Perspective 1/2/3 Titik, Head-Proportion Guide, Safe Area*, serta hapus latar belakang *edge-flood + de-fringe*.
+
+---
+
+## Fase 9 — Pro Pipeline, Animasi Lanjutan & Ekosistem Hara *(Rencana)*
+
+- [ ] `P9.1` **Secondary Motion, Idle Bounce & Smear Frames**: ayunan rambut/jubah/ekor *phase-lag loop*, *idle breathing + kedip mata*, *squash & stretch*, *impact flash frame*, & *camera shake preview*.
+- [ ] `P9.2` **Multi-Frame Edit, Pivot, Hitbox/Hurtbox & Audio Sync**: geser sprite lintas frame, editor titik jangkar kaki & kotak *collision*/socket JSON, serta sinkronisasi timeline dengan beat lagu dari **Musik Hara**.
+- [ ] `P9.3` **Ekspor Industri & Shader Baked**: **APNG** (24-bit + alpha penuh), **Scale2x/3x, Eagle, HQ2x/4x & xBR Upscaler**, *baked* **CRT/Scanline/Phosphor Overlay**, **Tight Packing MaxRects + 9-Slice Editor**, impor/ekspor `.ase`/`.tsx`, & template Godot `.tres`/Unity/Phaser/CSS/SVG.
+- [ ] `P9.4` **Colorblindness Simulator, Color Usage Audit, Macro Recorder & Snapshots**: simulasi *Protanopia/Deuteranopia/Tritanopia*, heatmap frekuensi warna, rekam & putar ulang *macro* FX 1-ketuk, *version snapshots*, & *Command Palette* internal (`Ctrl+K`).
+- [ ] `P9.5` **Integrasi 8-State Sprite Pack Asisten Hara & Pixel Font Designer**: kirim karya langsung ke slot ekspresi **Maou / karakter kustom** di Asisten Hara, serta editor font bitmap kustom (ekspor BMFont/JSON & pakai langsung di Alat Teks Piksel).

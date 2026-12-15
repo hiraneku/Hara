@@ -10,23 +10,27 @@
    - Mini Live Preview 1× / 2× / 4× real-time */
 
 import {
-  ambilCelAktif, buatPatchDiff, tulisKuas, titikGaris, filterPixelPerfect,
+  ambilCelAktif, buatPatchDiff, buatSnapshotStruktur, resolveKunciCel,
+  tulisKuas, titikGaris, filterPixelPerfect,
   titikPersegi, titikElips, titikPoligon, floodFill, gantiWarnaCel, komposisiFrame,
-} from './mesin.js?v=20261215070127';
+} from './mesin.js?v=20261215073714';
 import {
   seleksiKotak, seleksiElips, seleksiLasso, seleksiMagicWand, seleksiSemua,
   gabungMask, inversiMask, hitungBboxMask, ekstrakTepiMask,
   salinFragmen, hapusAreaMask, tempelFragmen,
   geserBuffer, balikHorizontal, balikVertikal, putar90, rotSprite, skalaNearest,
-} from './seleksi-transform.js?v=20261215070127';
+} from './seleksi-transform.js?v=20261215073714';
 import {
   hitungTitikSimetri, tulisKuasDither, gambarGradienDither,
   tulisKuasShading, tulisStamp,
   efekAutoOutline, efekDropShadow, efekColorSwap, efekHSB, efekInvert, efekDesaturate,
-} from './artistik.js?v=20261215070127';
-import { daftarFrameOnion, buatBufferOnionTint } from './animasi.js?v=20261215070127';
-import { stempelTileKeBuffer, hapusTileDiBuffer } from './tilemap.js?v=20261215070127';
-import { u32KeHex } from './warna.js?v=20261215070127';
+} from './artistik.js?v=20261215073714';
+import { daftarFrameOnion, buatBufferOnionTint } from './animasi.js?v=20261215073714';
+import { stempelTileKeBuffer, hapusTileDiBuffer } from './tilemap.js?v=20261215073714';
+import {
+  deteksiCleanUp, ubahBufferGrayscaleCek, ubahBufferSiluetCek,
+} from './finishing.js?v=20261215073714';
+import { u32KeHex } from './warna.js?v=20261215073714';
 
 const ALAT_SELEKSI = new Set(['sel-kotak', 'sel-elips', 'sel-lasso', 'sel-wand']);
 
@@ -102,6 +106,8 @@ export function buatKontrolKanvas({
   let stampAktif = null;
   let refImg = null;
   let abstainSetelahPinch = false;
+  let versiRender = 0;
+  let diagCache = null;
 
   let rafId = 0;
   let skalaMini = 2;
@@ -763,6 +769,7 @@ export function buatKontrolKanvas({
   function selesaiOperasi(sebelum) {
     const p = getProyek();
     if (!p) return;
+    versiRender++;
     const { kunci, buf } = ambilCelAktif(p);
     const patch = buatPatchDiff(kunci, sebelum, buf);
     if (patch) {
@@ -1061,6 +1068,75 @@ export function buatKontrolKanvas({
     return berubah > 0;
   }
 
+  /** Jalankan operasi piksel Fase 7 pada Cel Aktif (diff Undo) atau batch Frame/Tag (snapshot Undo atomik). */
+  function terapkanOperasiBatch(fn, { cakupan = 'cel', tagAktifId = '' } = {}) {
+    const p = getProyek();
+    if (!p || typeof fn !== 'function') return { ok: false, berubah: 0, frameCount: 0 };
+    komitFloating({ pertahankanSeleksi: true });
+    const layer = p.layer[p.layerAktif];
+    if (!layer || layer.kunci) return { ok: false, berubah: 0, frameCount: 0, terkunci: true };
+
+    /* Jika ada seleksi aktif atau cakupan 'cel', jalankan pada cel aktif memakai diff patch hemat RAM */
+    if (seleksiMask || cakupan === 'cel') {
+      const { buf } = ambilCelAktif(p);
+      const sebelum = buf.slice();
+      const berubah = Number(fn(buf, p.lebar, p.tinggi, { mask: seleksiMask, proyek: p })) || 0;
+      if (berubah > 0) selesaiOperasi(sebelum);
+      return { ok: berubah > 0, berubah, frameCount: berubah > 0 ? 1 : 0 };
+    }
+
+    /* Tentukan daftar indeks frame target untuk batch 'semua' atau 'tag' */
+    let idxFrames = [];
+    if (cakupan === 'tag' && tagAktifId) {
+      const tag = (p.tags || []).find(t => t.id === tagAktifId);
+      if (tag) {
+        const d = Math.max(0, Math.min(p.frame.length - 1, tag.dari));
+        const s = Math.max(d, Math.min(p.frame.length - 1, tag.sampai));
+        for (let i = d; i <= s; i++) idxFrames.push(i);
+      }
+    }
+    if (!idxFrames.length) {
+      for (let i = 0; i < p.frame.length; i++) idxFrames.push(i);
+    }
+
+    /* Deduplikasi kunci cel yang tertaut (Linked Cels) agar tidak terproses dua kali! */
+    const kunciTerproses = new Set();
+    const targetBufs = [];
+    for (const fi of idxFrames) {
+      const f = p.frame[fi];
+      if (!f) continue;
+      const kRes = resolveKunciCel(p, layer.id, f.id);
+      if (kunciTerproses.has(kRes)) continue;
+      const buf = p.cels[kRes];
+      if (buf instanceof Uint32Array) {
+        kunciTerproses.add(kRes);
+        targetBufs.push(buf);
+      }
+    }
+    if (!targetBufs.length) return { ok: false, berubah: 0, frameCount: 0 };
+
+    const sebelumSnap = buatSnapshotStruktur(p);
+    let totalBerubah = 0;
+    for (const buf of targetBufs) {
+      totalBerubah += Number(fn(buf, p.lebar, p.tinggi, { mask: null, proyek: p })) || 0;
+    }
+    if (totalBerubah > 0) {
+      versiRender++;
+      p.diubah = Date.now();
+      riwayat.dorongStruktur(sebelumSnap, buatSnapshotStruktur(p));
+      if (typeof onMutasi === 'function') onMutasi();
+      jadwalRender();
+    }
+    return { ok: totalBerubah > 0, berubah: totalBerubah, frameCount: targetBufs.length };
+  }
+
+  function ambilDiagCleanUp() {
+    const p = getProyek();
+    if (!p) return null;
+    const komp = komposisiFrame(p, p.frameAktif);
+    return deteksiCleanUp(komp, p.lebar, p.tinggi, { mask: seleksiMask });
+  }
+
   /* ── Render utama 60 FPS ── */
   function render() {
     const p = getProyek();
@@ -1068,7 +1144,10 @@ export function buatKontrolKanvas({
     if (!p || !imgData) return;
 
     const komp = komposisiFrame(p, p.frameAktif, { sisipFloating: pratinjauTransform || floating });
-    new Uint32Array(imgData.data.buffer).set(komp);
+    const kompTampil = (o.cekSiluet || o.cekGrayscale) ? komp.slice() : komp;
+    if (o.cekSiluet) ubahBufferSiluetCek(kompTampil, 0xffdce4e8);
+    else if (o.cekGrayscale) ubahBufferGrayscaleCek(kompTampil);
+    new Uint32Array(imgData.data.buffer).set(kompTampil);
     offCtx.putImageData(imgData, 0, 0);
 
     ctx.save();
@@ -1154,6 +1233,39 @@ export function buatKontrolKanvas({
     /* Blit kanvas piksel tajam */
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(offCv, panX, panY, cw, ch);
+
+    /* Fase 7: Overlay Diagnostik Clean-Up Live (Jaggies, Doubles, Orphans, Banding) */
+    if (o.cekCleanUp) {
+      const ck = `${versiRender}:${p.frameAktif}:${p.lebar}x${p.tinggi}`;
+      if (!diagCache || diagCache.kunci !== ck) {
+        diagCache = { kunci: ck, data: deteksiCleanUp(komp, p.lebar, p.tinggi) };
+      }
+      const dg = diagCache.data;
+      const lw = Math.max(1, Math.min(2, zoom * 0.14));
+      ctx.save();
+      ctx.lineWidth = lw;
+      if (dg.banding.length) {
+        ctx.fillStyle = 'rgba(167, 139, 250, 0.34)';
+        for (const pt of dg.banding) ctx.fillRect(panX + pt.x * zoom, panY + pt.y * zoom, zoom, zoom);
+      }
+      if (dg.jaggies.length) {
+        ctx.strokeStyle = 'rgba(244, 114, 182, 0.92)';
+        for (const pt of dg.jaggies) ctx.strokeRect(panX + pt.x * zoom + 0.5, panY + pt.y * zoom + 0.5, Math.max(1, zoom - 1), Math.max(1, zoom - 1));
+      }
+      if (dg.doubles.length) {
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.96)';
+        for (const pt of dg.doubles) ctx.strokeRect(panX + pt.x * zoom + 0.5, panY + pt.y * zoom + 0.5, Math.max(1, zoom - 1), Math.max(1, zoom - 1));
+      }
+      if (dg.orphans.length) {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.48)';
+        ctx.strokeStyle = '#38bdf8';
+        for (const pt of dg.orphans) {
+          ctx.fillRect(panX + pt.x * zoom, panY + pt.y * zoom, zoom, zoom);
+          ctx.strokeRect(panX + pt.x * zoom + 0.5, panY + pt.y * zoom + 0.5, Math.max(1, zoom - 1), Math.max(1, zoom - 1));
+        }
+      }
+      ctx.restore();
+    }
 
     if (o.onionDiAtas) gambarOnion();
 
@@ -1678,7 +1790,7 @@ export function buatKontrolKanvas({
 
   return {
     fitLayar,
-    segarkan() { muatUlangUkuranOffscreen(); jadwalRender(); },
+    segarkan() { versiRender++; muatUlangUkuranOffscreen(); jadwalRender(); },
     zoomIn() { aturZoom(zoom * 1.25); },
     zoomOut() { aturZoom(zoom / 1.25); },
     zoom100() { aturZoom(4); },
@@ -1733,6 +1845,10 @@ export function buatKontrolKanvas({
     setGambarReferensi(img) { refImg = img || null; jadwalRender(); },
     adaReferensi: () => !!refImg,
     terapkanEfek,
+    /* API Finishing & Color Mastering Fase 7 */
+    getSeleksiMask: () => (seleksiMask ? new Uint8Array(seleksiMask) : null),
+    ambilDiagCleanUp,
+    terapkanOperasiBatch,
     hancurkan() {
       if (rafId) cancelAnimationFrame(rafId);
       if (antsTimer) clearInterval(antsTimer);
