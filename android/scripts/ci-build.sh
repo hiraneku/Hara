@@ -199,7 +199,8 @@ if [ -x "$AAPT2" ]; then
 fi
 
 if [ -x "$APKSIGNER" ]; then
-  "$APKSIGNER" verify --verbose --print-certs --min-sdk-version 24 "$OUT/Hara.apk" > "$OUT/verifikasi.txt" 2>&1
+  # Pakai --min-sdk-version 21 saat verify agar skema v1 (JAR), v2, dan v3 semuanya ikut diverifikasi.
+  "$APKSIGNER" verify --verbose --print-certs --min-sdk-version 21 "$OUT/Hara.apk" > "$OUT/verifikasi.txt" 2>&1
   RCV=$?
   cat "$OUT/verifikasi.txt" | tee -a "$LOG"
   DET="$(head -30 "$OUT/verifikasi.txt" | tr -d '\r' | sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
