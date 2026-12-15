@@ -15,9 +15,9 @@
 
    Di web (GitHub Pages / browser) plugin tidak ada, jadi pengecekan OTA dilewati. */
 
-import { toast } from './toast.js?v=20261215054346';
-import { t as tr } from './i18n.js?v=20261215054346';
-import { cur } from './router.js?v=20261215054346';
+import { toast } from './toast.js?v=20261215070127';
+import { t as tr } from './i18n.js?v=20261215070127';
+import { cur } from './router.js?v=20261215070127';
 
 const RILIS = 'https://github.com/hiraneku/Hara/releases/download/web-latest';
 const URL_VERSI = RILIS + '/version.json';

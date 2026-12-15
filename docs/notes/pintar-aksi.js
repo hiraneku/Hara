@@ -8,19 +8,19 @@
    • Ringkasan TIDAK dibuat dari catatan terkunci, karena hasilnya menjadi catatan baru
      yang tidak terkunci — isi catatan terkunci akan bocor. */
 
-import { state, save } from '../core/store.js?v=20261215054346';
-import { makeNote, makeBlock, plainText } from './note-model.js?v=20261215054346';
-import { toast } from '../core/toast.js?v=20261215054346';
-import { go } from '../core/router.js?v=20261215054346';
-import { flush } from '../core/autosave.js?v=20261215054346';
-import { esc } from '../core/dom.js?v=20261215054346';
-import { t as tr } from '../core/i18n.js?v=20261215054346';
-import { terlihat, punyaKunci } from './kunci.js?v=20261215054346';
-import { findNote, openNote } from './model.js?v=20261215054346';
-import { sinkronTag, semuaTag } from './tags.js?v=20261215054346';
-import { catatanSerupa, saranTag, ringkasan, tinjauanMingguan } from './pintar.js?v=20261215054346';
-import { uraiTugas } from './pengingat.js?v=20261215054346';
-import { inputSheet } from './sheet.js?v=20261215054346';
+import { state, save } from '../core/store.js?v=20261215070127';
+import { makeNote, makeBlock, plainText } from './note-model.js?v=20261215070127';
+import { toast } from '../core/toast.js?v=20261215070127';
+import { go } from '../core/router.js?v=20261215070127';
+import { flush } from '../core/autosave.js?v=20261215070127';
+import { esc } from '../core/dom.js?v=20261215070127';
+import { t as tr } from '../core/i18n.js?v=20261215070127';
+import { terlihat, punyaKunci } from './kunci.js?v=20261215070127';
+import { findNote, openNote } from './model.js?v=20261215070127';
+import { sinkronTag, semuaTag } from './tags.js?v=20261215070127';
+import { catatanSerupa, saranTag, ringkasan, tinjauanMingguan } from './pintar.js?v=20261215070127';
+import { uraiTugas } from './pengingat.js?v=20261215070127';
+import { inputSheet } from './sheet.js?v=20261215070127';
 
 /* Catatan yang boleh dipakai fitur pintar: aktif, tidak diarsip, tidak di sampah,
    dan terlihat (tidak terkunci, atau sudah dibuka di sesi ini). */

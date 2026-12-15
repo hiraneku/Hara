@@ -3207,6 +3207,7 @@ button.uj-baris-item:hover{background:var(--sunken)}
 /* ── Dialog lembar mandiri (.sh-dlg-wrap) — di atas PDF viewer & popup ── */
 .sh-dlg-wrap{position:fixed;inset:0;z-index:320;display:flex;align-items:flex-end;justify-content:center;
   padding:0;pointer-events:auto}
+@keyframes scrim-masuk{from{opacity:0}to{opacity:1}}
 .sh-dlg-scrim{position:fixed;inset:0;background:rgba(16,15,12,.42);
   backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
   animation:scrim-masuk .18s var(--ease-out) both}

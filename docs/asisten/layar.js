@@ -6,68 +6,68 @@
    - Progressive disclosure: Character Studio Pro (Fase 2) & Lab Latihan/Memori (Fase 3)
      tersedia secara opsional tanpa memenuhi layar chat utama. */
 
-import { esc } from '../core/dom.js?v=20261215054346';
-import { t as tr } from '../core/i18n.js?v=20261215054346';
-import { go } from '../core/router.js?v=20261215054346';
-import { toast } from '../core/toast.js?v=20261215054346';
-import { openNote } from '../notes/model.js?v=20261215054346';
-import * as A from '../musik/aksi.js?v=20261215054346';
+import { esc } from '../core/dom.js?v=20261215070127';
+import { t as tr } from '../core/i18n.js?v=20261215070127';
+import { go } from '../core/router.js?v=20261215070127';
+import { toast } from '../core/toast.js?v=20261215070127';
+import { openNote } from '../notes/model.js?v=20261215070127';
+import * as A from '../musik/aksi.js?v=20261215070127';
 import {
   sesiAktif, daftarSesi, buatSesiBaru, pilihSesi, pilihSesiUntukKarakter, hapusSesi,
   tambahPesan, perbaruiPesan, cariRiwayatSesi,
   tambahVarianPesan, pilihVarianPesan, lanjutkanIsiPesan,
   editPesanDanPotongSetelah, hapusPesan, ubahPengaturanSesi,
   ambilPrefAsisten, ubahPrefAsisten,
-} from './simpan.js?v=20261215054346';
+} from './simpan.js?v=20261215070127';
 import {
   karakterAktif, karakterById, daftarKarakter, pilihKarakter, simpanKarakter,
   adalahKarakterKhusus,
-} from './karakter.js?v=20261215054346';
+} from './karakter.js?v=20261215070127';
 import {
   pembicaraAktifSekarang, periksaPesanKataKunci, aksiGestureAvatar,
   verifikasiAktivasiManual, aturKunciOwner, catatInteraksiFamiliarity,
   saringPanggilanUser,
-} from './owner-bond.js?v=20261215054346';
-import { htmlAvatarKarakter, hidrasiAvatarMediaDom } from './karakter-layar.js?v=20261215054346';
+} from './owner-bond.js?v=20261215070127';
+import { htmlAvatarKarakter, hidrasiAvatarMediaDom } from './karakter-layar.js?v=20261215070127';
 import {
   PRESET_BG_CHAT, ambilSetelanBgChat, simpanSetelanBgChat,
   simpanMediaBgChat, ambilUrlBgTerCache, muatUrlBgChat, hapusMediaBgChat,
   simpanAvatarMediaKarakter, hapusAvatarMediaKarakter,
-} from './media-chat.js?v=20261215054346';
-import { kumpulkanLivingContext, teksCatatan } from './rag-lokal.js?v=20261215054346';
+} from './media-chat.js?v=20261215070127';
+import { kumpulkanLivingContext, teksCatatan } from './rag-lokal.js?v=20261215070127';
 import {
   buatSapaanKonteks, saranCepatKontekstual,
-} from './otak-instan.js?v=20261215054346';
-import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261215054346';
-import { statusMesinLlm, ambilSetelanLlm, bersihkanKvCacheLokal } from './mesin-llm.js?v=20261215054346';
-import { jalankanTool, adaUndoAgen, batalkanAksiAgenTerakhir } from './tools.js?v=20261215054346';
-import { daftarRutinitas } from './rutinitas.js?v=20261215054346';
-import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261215054346';
+} from './otak-instan.js?v=20261215070127';
+import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261215070127';
+import { statusMesinLlm, ambilSetelanLlm, bersihkanKvCacheLokal } from './mesin-llm.js?v=20261215070127';
+import { jalankanTool, adaUndoAgen, batalkanAksiAgenTerakhir } from './tools.js?v=20261215070127';
+import { daftarRutinitas } from './rutinitas.js?v=20261215070127';
+import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261215070127';
 import {
   simpanRingkasanSesi, daftarProfilUser, KATEGORI_MEMORI,
   ekstrakKandidatMemoriDariSesi, terapkanKandidatMemori,
-} from './memori.js?v=20261215054346';
-import { ambilSetelanWeb, simpanSetelanWeb } from './cari-web.js?v=20261215054346';
-import { tentukanEkspresiKarakter, htmlBadgeEkspresi } from './ekspresi.js?v=20261215054346';
+} from './memori.js?v=20261215070127';
+import { ambilSetelanWeb, simpanSetelanWeb } from './cari-web.js?v=20261215070127';
+import { tentukanEkspresiKarakter, htmlBadgeEkspresi } from './ekspresi.js?v=20261215070127';
 import {
   ambilSetelanSuara, simpanSetelanSuara, bacakanTeks, hentikanBicara,
   idPesanDibaca, mulaiDikteSuara, hentikanDikteSuara, sedangDikteSuara,
-} from './suara.js?v=20261215054346';
-import { bukaModeSuaraCompanion } from './suara-mode.js?v=20261215054346';
-import { ekstrakTeksGambarOffline, susunPromptDariOcr } from './gambar-ocr.js?v=20261215054346';
+} from './suara.js?v=20261215070127';
+import { bukaModeSuaraCompanion } from './suara-mode.js?v=20261215070127';
+import { ekstrakTeksGambarOffline, susunPromptDariOcr } from './gambar-ocr.js?v=20261215070127';
 import {
   ambilStateMultiKarakter, simpanStateMultiKarakter, eksekusiBalasanMultiKarakter,
   MIN_PESERTA_MULTI, MAKS_PESERTA_MULTI,
-} from './multi-karakter.js?v=20261215054346';
-import { renderMarkdownAsisten } from './markdown.js?v=20261215054346';
+} from './multi-karakter.js?v=20261215070127';
+import { renderMarkdownAsisten } from './markdown.js?v=20261215070127';
 import {
   buatPengontrolReveal, apakahKurangiAnimasiGerak, normalisasiModeAnimasi,
   pecahGrafemSederhana,
-} from './animasi-teks.js?v=20261215054346';
-import { stripBarisEkspresi } from './persona-runtime.js?v=20261215054346';
+} from './animasi-teks.js?v=20261215070127';
+import { stripBarisEkspresi } from './persona-runtime.js?v=20261215070127';
 import {
   simpanBalasanKeCatatan, saranJudulDariBalasan, daftarCatatanTujuan,
-} from './simpan-catatan.js?v=20261215054346';
+} from './simpan-catatan.js?v=20261215070127';
 
 /* Kumpulan ikon SVG vektor tajam (1.8px stroke) untuk tampilan chat flagship */
 const ICO = Object.freeze({
@@ -169,6 +169,8 @@ let catatanKonteksAktif = null; /* { id, judul, isi } dari tombol "Tanya [Karakt
 let pesanTertundaDariLuar = ''; /* pesan dari widget Sahabat Hara di Beranda */
 
 export function bukaAsistenDenganCatatan(note) {
+  hentikanSemuaReveal({ selesaikan: true });
+  autoScrollLengket = true;
   if (note && note.id) {
     catatanKonteksAktif = {
       id: note.id,
@@ -182,6 +184,8 @@ export function bukaAsistenDenganCatatan(note) {
 }
 
 export function bukaAsistenDenganPesan(teks = '', { karakterId = '' } = {}) {
+  hentikanSemuaReveal({ selesaikan: true });
+  autoScrollLengket = true;
   const bersih = String(teks || '').trim();
   if (karakterId && karakterId !== karakterAktif().id) {
     const baru = pilihKarakter(karakterId);
@@ -835,14 +839,17 @@ function htmlSetelan(pref, karakter) {
           </div>
           ${(() => {
             const prObj = PRESET_BG_CHAT.find(p => p.id === stBg.presetId);
+            const latarKarPrev = stBg.mode === 'bawaan' ? String(karakter.latarBawaan || '') : '';
             const urlBgCache = stBg.mode === 'media' ? ambilUrlBgTerCache() : '';
-            const adaPrev = (stBg.mode === 'media' && stBg.adaMedia) || (stBg.mode === 'preset' && prObj?.grad);
+            const adaPrev = Boolean(latarKarPrev || (stBg.mode === 'media' && stBg.adaMedia) || (stBg.mode === 'preset' && prObj?.grad));
             if (!adaPrev) return '';
-            return `<div class="as-bg-preview" style="--as-bg-blur:${stBg.blur}px;--as-bg-scrim:${(stBg.gelap / 100).toFixed(2)}">
-              ${stBg.mode === 'media'
-                ? `<img class="as-bg-prev-img" data-as-bg-img="1" data-bg-loaded="${urlBgCache ? '1' : '0'}"${urlBgCache ? ` src="${esc(urlBgCache)}"` : ' style="opacity:0"'} alt="">`
-                : `<div class="as-bg-prev-grad" style="background:${esc(prObj.grad)}"></div>`}
-              <div class="as-bg-prev-scrim"></div>
+            return `<div class="as-bg-preview" style="${latarKarPrev ? '--as-bg-blur:0px' : `--as-bg-blur:${stBg.blur}px;--as-bg-scrim:${(stBg.gelap / 100).toFixed(2)}`}">
+              ${latarKarPrev
+                ? `<img class="as-bg-prev-img as-bg-kar" src="${esc(latarKarPrev)}" alt="">`
+                : (stBg.mode === 'media'
+                  ? `<img class="as-bg-prev-img" data-as-bg-img="1" data-bg-loaded="${urlBgCache ? '1' : '0'}"${urlBgCache ? ` src="${esc(urlBgCache)}"` : ' style="opacity:0"'} alt="">`
+                  : `<div class="as-bg-prev-grad" style="background:${esc(prObj.grad)}"></div>`)}
+              <div class="as-bg-prev-scrim${latarKarPrev ? ' as-bg-scrim-kar' : ''}"></div>
               <span class="as-bg-prev-bub">${esc(karakter.nama)}</span>
             </div>`;
           })()}
@@ -854,7 +861,7 @@ function htmlSetelan(pref, karakter) {
           </div>
           <div class="as-media-acts" style="margin-top:6px">
             <button type="button" class="as-btn-sek-pill" data-as="pilih-bg-file">${esc(tr('Pilih Foto / GIF Latar'))}</button>
-            ${stBg.adaMedia ? `<button type="button" class="as-btn-sek-pill" data-as="hapus-bg-file">${esc(tr('Hapus Latar'))}</button>` : ''}
+            ${stBg.adaMedia ? `<button type="button" class="as-btn-sek-pill" data-as="hapus-bg-file">${esc(tr('Hapus Latar Chat'))}</button>` : ''}
             <input type="file" id="as-bg-file" class="as-sr-file" accept="image/*,.gif">
           </div>
           ${stBg.mode !== 'bawaan' ? `
@@ -1143,20 +1150,30 @@ export function renderAsisten() {
     : '';
   const stBg = ambilSetelanBgChat();
   const bgPresetObj = PRESET_BG_CHAT.find(p => p.id === stBg.presetId);
+  const latarKarBawaan = stBg.mode === 'bawaan' ? String(karakter.latarBawaan || '') : '';
   const urlBgCache = stBg.mode === 'media' ? ambilUrlBgTerCache() : '';
-  const adaLatar = (stBg.mode === 'media' && stBg.adaMedia) || (stBg.mode === 'preset' && bgPresetObj?.grad);
+  const adaLatar = Boolean(
+    latarKarBawaan
+    || (stBg.mode === 'media' && stBg.adaMedia)
+    || (stBg.mode === 'preset' && bgPresetObj?.grad),
+  );
   const clsPage = ['as-page'];
   if (adaLatar) clsPage.push('as-has-bg');
-  if (adaLatar && stBg.gelembungKaca) clsPage.push('as-bg-kaca');
-  const styleLatar = `--as-ak:${esc(karakter.aksen)};--as-bg-blur:${stBg.blur}px;--as-bg-scrim:${(stBg.gelap / 100).toFixed(2)}`;
+  if (latarKarBawaan) clsPage.push('as-has-kar-bg');
+  if (adaLatar && (latarKarBawaan || stBg.gelembungKaca)) clsPage.push('as-bg-kaca');
+  const styleLatar = latarKarBawaan
+    ? `--as-ak:${esc(karakter.aksen)};--as-bg-blur:0px`
+    : `--as-ak:${esc(karakter.aksen)};--as-bg-blur:${stBg.blur}px;--as-bg-scrim:${(stBg.gelap / 100).toFixed(2)}`;
 
   return `<div class="${clsPage.join(' ')}" id="as-page" style="${styleLatar}">
     ${adaLatar ? `
       <div class="as-bg-layer" aria-hidden="true">
-        ${stBg.mode === 'media'
-          ? `<img id="as-bg-img" class="as-bg-img" data-as-bg-img="1" data-bg-loaded="${urlBgCache ? '1' : '0'}"${urlBgCache ? ` src="${esc(urlBgCache)}"` : ' style="opacity:0"'} alt="">`
-          : `<div class="as-bg-grad" style="background:${esc(bgPresetObj.grad)}"></div>`}
-        <div class="as-bg-scrim"></div>
+        ${latarKarBawaan
+          ? `<img id="as-bg-img" class="as-bg-img as-bg-kar" src="${esc(latarKarBawaan)}" alt="" decoding="async">`
+          : (stBg.mode === 'media'
+            ? `<img id="as-bg-img" class="as-bg-img" data-as-bg-img="1" data-bg-loaded="${urlBgCache ? '1' : '0'}"${urlBgCache ? ` src="${esc(urlBgCache)}"` : ' style="opacity:0"'} alt="">`
+            : `<div class="as-bg-grad" style="background:${esc(bgPresetObj.grad)}"></div>`)}
+        <div class="as-bg-scrim${latarKarBawaan ? ' as-bg-scrim-kar' : ''}"></div>
       </div>
     ` : ''}
     <div class="as-ambient" aria-hidden="true"></div>
@@ -1284,10 +1301,15 @@ function hentikanSemuaReveal({ selesaikan = false } = {}) {
   pendingRevealMsg = null;
 }
 
-function gulirKeBawah({ paksa = false } = {}) {
+function gulirKeBawah({ paksa = false, halus = false } = {}) {
   if (!paksa && !autoScrollLengket) return;
   const feed = document.getElementById('as-feed');
-  if (feed) feed.scrollTop = feed.scrollHeight;
+  if (!feed) return;
+  const target = feed.scrollHeight;
+  if (halus && typeof feed.scrollTo === 'function') {
+    try { feed.scrollTo({ top: target, behavior: 'smooth' }); return; } catch {}
+  }
+  feed.scrollTop = target;
 }
 
 function hidrasiMediaChatDom() {
@@ -1315,6 +1337,14 @@ export function segarLayarAsisten({ fokusInput = false } = {}) {
   const draf = inputLama ? inputLama.value : '';
   const sheetBodyLama = document.querySelector('#as-page .as-sheet-body');
   const scrollSheet = sheetBodyLama ? sheetBodyLama.scrollTop : 0;
+  /* Rekam posisi gulir #as-feed sebelum DOM dibangun ulang agar tidak melompat ke atas (0) lalu turun lagi */
+  const feedLama = document.getElementById('as-feed');
+  const scrollFeedLama = feedLama ? feedLama.scrollTop : 0;
+  const sedangDiBawah = feedLama
+    ? (feedLama.scrollHeight - feedLama.scrollTop - feedLama.clientHeight) < 84
+    : autoScrollLengket;
+  if (feedLama && !sedangProses) autoScrollLengket = sedangDiBawah;
+
   w.innerHTML = renderAsisten();
   userEnterMsgId = '';
   const inputBaru = document.getElementById('as-input');
@@ -1324,6 +1354,12 @@ export function segarLayarAsisten({ fokusInput = false } = {}) {
   }
   const sheetBodyBaru = document.querySelector('#as-page .as-sheet-body');
   if (sheetBodyBaru && scrollSheet > 0) sheetBodyBaru.scrollTop = scrollSheet;
+
+  /* Pulihkan posisi gulir secara instan SEBELUM frame pertama dicat (tanpa lompat ke atas) */
+  const feedBaru = document.getElementById('as-feed');
+  if (feedBaru) {
+    feedBaru.scrollTop = autoScrollLengket ? feedBaru.scrollHeight : scrollFeedLama;
+  }
 
   /* Transisi crossfade halus pada avatar header saat karakter / ekspresi berganti */
   const avHdr = document.querySelector('#as-page .as-hd .as-av-expr-wrap');
@@ -1458,14 +1494,17 @@ async function eksekusiSlashCommand(cmdObj) {
     return kirimPesanPengguna(cmdObj.prompt);
   }
   const sesi = sesiAktifKomp();
-  tambahPesan(sesi.id, { peran: 'user', teks: `${cmdObj.cmd} — ${tr(cmdObj.label)}` });
+  hentikanSemuaReveal({ selesaikan: true });
+  autoScrollLengket = true;
+  const msgUserCmd = tambahPesan(sesi.id, { peran: 'user', teks: `${cmdObj.cmd} — ${tr(cmdObj.label)}` });
+  userEnterMsgId = msgUserCmd?.id || '';
   const inputEl = document.getElementById('as-input');
   if (inputEl) inputEl.value = '';
   const res = await jalankanTool(cmdObj.tool, cmdObj.args || {}, {
     konfirmasiDestruktif: ambilPrefAsisten().konfirmasiDestruktif !== false,
     ctx: { pembicara: kompartemenAktif() },
   });
-  tambahPesan(sesi.id, {
+  const msgAiCmd = tambahPesan(sesi.id, {
     peran: 'assistant',
     teks: res?.teks || tr('Selesai dijalankan.'),
     sumber: 'aksi',
@@ -1474,6 +1513,9 @@ async function eksekusiSlashCommand(cmdObj) {
     aksi: res?.aksi || [],
     konfirmasi: res?.konfirmasi || null,
   });
+  if (msgAiCmd && msgAiCmd.teks && apakahSilkAktif(ambilPrefAsisten())) {
+    pendingRevealMsg = { id: msgAiCmd.id, teks: msgAiCmd.teks, sudahTampil: 0 };
+  }
   segarLayarAsisten();
   return res?.teks || '';
 }
@@ -1661,17 +1703,24 @@ export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false, gambarUr
     segarLayarAsisten();
   }
 
-  /* Auto-bacakan suara lokal bila diaktifkan untuk karakter ini */
+  /* Auto-bacakan suara lokal bila diaktifkan untuk karakter ini — perbarui ikon tombol
+     bicara tanpa me-render ulang seluruh DOM agar animasi reveal pesan terbaru tidak terputus */
   if (pesanBaru && pesanBaru.teks) {
     const kar = karakterAktif();
     const stSuara = ambilSetelanSuara(kar.id);
     if (stSuara.autoBacakan) {
+      const tandaiTombolSuara = aktif => {
+        document.querySelectorAll(`[data-as="baca-pesan"][data-msg="${pesanBaru.id}"]`).forEach(btn => {
+          btn.classList.toggle('on', !!aktif);
+          btn.setAttribute('aria-pressed', aktif ? 'true' : 'false');
+        });
+      };
+      tandaiTombolSuara(true);
       bacakanTeks(pesanBaru.teks, {
         karakterId: kar.id,
         msgId: pesanBaru.id,
-        onSelesai: () => segarLayarAsisten(),
-      }).catch(() => {});
-      segarLayarAsisten();
+        onSelesai: () => tandaiTombolSuara(false),
+      }).catch(() => tandaiTombolSuara(false));
     }
   }
   return pesanBaru?.teks || '';
@@ -1698,6 +1747,8 @@ export async function regenerasiPesanAi(msgId) {
   const riwayatSebelum = idxUser >= 0 ? sesi.pesan.slice(0, idxUser) : sesi.pesan.slice(0, idx);
   const variasiKe = Array.isArray(msg.varians) ? msg.varians.length : 1;
 
+  hentikanSemuaReveal({ selesaikan: true });
+  autoScrollLengket = true;
   sedangProses = true;
   drafStream = { teks: '', pemikiran: '', sedangBerpikir: false };
   segarLayarAsisten();
@@ -1759,6 +1810,8 @@ export async function lanjutkanPesanAi(msgId) {
   const pertanyaan = idxUser >= 0 ? sesi.pesan[idxUser].teks : '';
   const riwayatSebelum = idxUser >= 0 ? sesi.pesan.slice(0, idxUser) : sesi.pesan.slice(0, idx);
 
+  hentikanSemuaReveal({ selesaikan: true });
+  autoScrollLengket = true;
   sedangProses = true;
   drafStream = { teks: '', pemikiran: '', sedangBerpikir: false };
   segarLayarAsisten();
@@ -1861,6 +1914,8 @@ async function tanganiKonfirmasi(msgId, setuju) {
     return;
   }
 
+  hentikanSemuaReveal({ selesaikan: true });
+  autoScrollLengket = true;
   const res = await jalankanTool(msg.konfirmasi.tool, msg.konfirmasi.args, {
     sudahKonfirmasi: true,
     ctx: { pembicara: kompartemenAktif() },
@@ -1868,13 +1923,16 @@ async function tanganiKonfirmasi(msgId, setuju) {
   perbaruiPesan(sesi.id, msgId, {
     konfirmasi: { ...msg.konfirmasi, status: 'disetujui' },
   });
-  tambahPesan(sesi.id, {
+  const msgAiKonf = tambahPesan(sesi.id, {
     peran: 'assistant',
     teks: res.teks,
     sumber: 'aksi',
     toolDipakai: msg.konfirmasi.tool,
     aksi: res.aksi || [],
   });
+  if (msgAiKonf && msgAiKonf.teks && apakahSilkAktif(ambilPrefAsisten())) {
+    pendingRevealMsg = { id: msgAiKonf.id, teks: msgAiKonf.teks, sudahTampil: 0 };
+  }
   segarLayarAsisten();
 }
 
@@ -1920,7 +1978,7 @@ function pasangEventInput() {
     feed.dataset.scrollBound = '1';
     feed.addEventListener('scroll', () => {
       const sisaBawah = feed.scrollHeight - feed.scrollTop - feed.clientHeight;
-      autoScrollLengket = sisaBawah < 72;
+      autoScrollLengket = sisaBawah < 84;
     }, { passive: true });
   }
   const input = document.getElementById('as-input');

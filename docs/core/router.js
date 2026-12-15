@@ -1,8 +1,8 @@
 /* Perpindahan layar + tumpukan riwayat navigasi + tombol Back perangkat (Android & PWA).
    Modul mendaftarkan view-nya lewat registerViews(). */
-import { t as tr } from './i18n.js?v=20261215054346';
-import { aturGulir } from './scroll.js?v=20261215054346';
-import { toast } from './toast.js?v=20261215054346';
+import { t as tr } from './i18n.js?v=20261215070127';
+import { aturGulir } from './scroll.js?v=20261215070127';
+import { toast } from './toast.js?v=20261215070127';
 
 const views  = {};
 const titles = {};
@@ -154,15 +154,31 @@ export function go(v, opsi = {}) {
 
   if (!opsi.segar) {
     beforeLeave.forEach(fn => { try { fn(cur, v); } catch (e) {} });
-    if (v !== cur && !saudara(v, cur)) sebelumnya = cur;
     if (v !== cur && !opsi.dariRiwayat) {
+      if (!saudara(v, cur)) sebelumnya = cur;
       if (v === 'home') {
         riwayatLayar = [];
+        sebelumnya = 'home';
       } else if (sudahRenderPertama) {
         if (riwayatLayar[riwayatLayar.length - 1] !== dari) {
           riwayatLayar.push(dari);
           if (riwayatLayar.length > MAKS_RIWAYAT) riwayatLayar.shift();
         }
+      }
+      waktuKonfirmasiKeluar = 0;
+    } else if (v !== cur && opsi.dariRiwayat) {
+      if (v === 'home') {
+        riwayatLayar = [];
+        sebelumnya = 'home';
+      } else {
+        /* Saat mundur dari riwayat/tombol Kembali, jangan timpa 'sebelumnya' dengan layar
+           yang baru saja ditinggalkan — cegah loop ping-pong (mis. asisten <-> musik). */
+        let calon = 'home';
+        for (let i = riwayatLayar.length - 1; i >= 0; i--) {
+          const r = riwayatLayar[i];
+          if (r && r !== v && !saudara(r, v) && views[r]) { calon = r; break; }
+        }
+        sebelumnya = calon;
       }
       waktuKonfirmasiKeluar = 0;
     }
@@ -202,15 +218,22 @@ export function go(v, opsi = {}) {
   afterRender.forEach(fn => { try { fn(v); } catch (e) {} });
 }
 
-/* Pulang ke layar sebelum layar sekarang (dipakai tombol Kembali di header). */
+/* Pulang ke layar sebelum layar sekarang (dipakai tombol Kembali di header).
+   Selalu mengurai tumpukan riwayat agar perpindahan antar alat (mis. asisten -> musik)
+   selalu dapat pulang tuntas ke Beranda tanpa berputar loop. */
 export function kembali() {
   if (adaInduk()) {
     const tujuan = induk[cur];
     if (riwayatLayar[riwayatLayar.length - 1] === tujuan) riwayatLayar.pop();
     return go(tujuan, { arah: 'balik', dariRiwayat: true });
   }
-  const tujuan = sebelumnya && views[sebelumnya] ? sebelumnya : 'home';
-  if (riwayatLayar[riwayatLayar.length - 1] === tujuan) riwayatLayar.pop();
+  while (riwayatLayar.length > 0) {
+    const tujuan = riwayatLayar.pop();
+    if (tujuan && tujuan !== cur && views[tujuan]) {
+      return go(tujuan, { arah: 'balik', dariRiwayat: true });
+    }
+  }
+  const tujuan = sebelumnya && sebelumnya !== cur && views[sebelumnya] ? sebelumnya : 'home';
   go(tujuan, { arah: 'balik', dariRiwayat: true });
 }
 

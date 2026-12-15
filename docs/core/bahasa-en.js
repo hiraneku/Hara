@@ -5760,7 +5760,7 @@ export const EN = {
   "Preset latar chat": "Chat background presets",
   "Bawaan Tema": "Theme Default",
   "Pilih Foto / GIF Latar": "Choose Background Photo / GIF",
-  "Hapus Latar": "Remove Background",
+  "Hapus Latar Chat": "Remove Wallpaper",
   "Blur latar": "Background blur",
   "Kegelapan latar": "Background dim",
   "Gelembung chat kaca transparan": "Translucent glass chat bubbles",

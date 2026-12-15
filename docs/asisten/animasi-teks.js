@@ -11,15 +11,15 @@
 export const PRESET_ANIMASI_TEKS = Object.freeze({
   halus: Object.freeze({
     id: 'halus',
-    baseMs: 22,
-    jedaKomaMs: 52,
-    jedaTitikDuaMs: 68,
-    jedaAkhirKalimatMs: 118,
-    jedaElipsisMs: 152,
-    jedaBarisBaruMs: 96,
-    jedaEkspresiMs: 230,
+    baseMs: 24,
+    jedaKomaMs: 56,
+    jedaTitikDuaMs: 74,
+    jedaAkhirKalimatMs: 128,
+    jedaElipsisMs: 168,
+    jedaBarisBaruMs: 108,
+    jedaEkspresiMs: 250,
     maksKarakterKodePerFrame: 6,
-    ambangKejar: 90,
+    ambangKejar: 130,
   }),
   cepat: Object.freeze({
     id: 'cepat',
@@ -299,36 +299,41 @@ export function buatPengontrolReveal({
     modeHtmlPolosSiap = true;
   }
 
-  function appendKarakterSilk(ch) {
-    if (!elemen) return false;
-    if (!modeHtmlPolosSiap || !adalahKarakterPolosAman(ch)) return false;
+  function appendBatchKarakterSilk(chars) {
+    if (!elemen || !Array.isArray(chars) || !chars.length) return false;
+    if (!modeHtmlPolosSiap || chars.some(c => !adalahKarakterPolosAman(c))) return false;
     const doc = elemen.ownerDocument;
     if (!doc) return false;
     const pList = elemen.querySelectorAll(':scope > p.as-md-p');
     const pAkhir = pList.length ? pList[pList.length - 1] : null;
     /* Hanya append ke paragraf terakhir jika tidak ada elemen blok lain sesudahnya (mis. list/codeblock/quote) */
     if (!pAkhir || elemen.lastElementChild !== pAkhir) return false;
-    /* Bila paragraf berakhir dengan <strong>, <em>, <code>, atau .as-dialog, render ulang agar tidak keluar dari span inline */
+    /* Bila paragraf berakhir dengan elemen inline non-silk (mis. <strong>, <em>, <code>, .as-dialog), render ulang agar aman */
     const lastEl = pAkhir.lastElementChild;
-    const caret = pAkhir.querySelector(':scope > .as-silk-caret');
+    let caret = pAkhir.querySelector(':scope > .as-silk-caret');
     if (lastEl && lastEl !== caret && !lastEl.classList?.contains('as-silk-ch')) {
-      /* Cek apakah ada elemen selain caret/silk-ch tepat di sebelum caret */
       const prevNode = caret ? caret.previousSibling : pAkhir.lastChild;
       if (prevNode && prevNode.nodeType === 1 && !prevNode.classList?.contains('as-silk-ch')) {
         return false;
       }
     }
 
-    const sp = doc.createElement('span');
-    sp.className = 'as-silk-ch';
-    sp.appendChild(doc.createTextNode(ch));
-    if (caret) pAkhir.insertBefore(sp, caret);
-    else {
-      pAkhir.appendChild(sp);
-      pasangCaretDiAkhir(elemen);
+    for (let i = 0; i < chars.length; i++) {
+      const ch = chars[i];
+      const sp = doc.createElement('span');
+      sp.className = 'as-silk-ch';
+      if (i > 0) sp.style.animationDelay = `${Math.min(48, i * 14)}ms`;
+      sp.appendChild(doc.createTextNode(ch));
+      if (caret) {
+        pAkhir.insertBefore(sp, caret);
+      } else {
+        pAkhir.appendChild(sp);
+        pasangCaretDiAkhir(elemen);
+        caret = pAkhir.querySelector(':scope > .as-silk-caret');
+      }
+      teksRendered += ch;
     }
     rapikanSpanEkor(pAkhir, 18);
-    teksRendered += ch;
     return true;
   }
 
@@ -415,11 +420,28 @@ export function buatPengontrolReveal({
       const mulaiDialogBaru = infoExpr.status === 'lengkap' && !dialogSudahMulai;
       if (mulaiDialogBaru) dialogSudahMulai = true;
 
-      if (diKode || mulaiDialogBaru || charsBaru.length > 1 || !adalahKarakterPolosAman(chAkhir) || !appendKarakterSilk(chAkhir)) {
+      if (diKode || mulaiDialogBaru || !appendBatchKarakterSilk(charsBaru)) {
         perluRenderPenuh = true;
       }
       if (perluRenderPenuh) {
         renderPenuhPrefix(teksBaru, { animasiEkspresi: false });
+        /* Pastikan huruf pembuka setelah jeda ekspresi / render ulang tetap terasa hidup */
+        if (mulaiDialogBaru && charsBaru.length && adalahKarakterPolosAman(charsBaru[0])) {
+          const pList = elemen.querySelectorAll(':scope > p.as-md-p');
+          const pAkhir = pList.length ? pList[pList.length - 1] : null;
+          const tn = pAkhir?.firstChild;
+          if (tn && tn.nodeType === 3 && tn.nodeValue?.length) {
+            const doc = elemen.ownerDocument;
+            const head = tn.nodeValue.slice(0, charsBaru[0].length);
+            const rest = tn.nodeValue.slice(charsBaru[0].length);
+            const sp = doc.createElement('span');
+            sp.className = 'as-silk-ch';
+            sp.appendChild(doc.createTextNode(head));
+            if (rest) tn.nodeValue = rest;
+            else tn.remove();
+            pAkhir.insertBefore(sp, pAkhir.firstChild);
+          }
+        }
       }
       if (typeof onTickScroll === 'function') onTickScroll();
 

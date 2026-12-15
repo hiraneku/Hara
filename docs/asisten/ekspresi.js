@@ -7,11 +7,11 @@
    - senang    (saat baru menerima 👍 atau mood Beranda senang)
    - menyapa   (default hangat) */
 
-import { esc } from '../core/dom.js?v=20261215054346';
-import { t as tr } from '../core/i18n.js?v=20261215054346';
+import { esc } from '../core/dom.js?v=20261215070127';
+import { t as tr } from '../core/i18n.js?v=20261215070127';
 import {
   EMOSI_8_META, PETA_EMOSI_KE_LAMA, KUNCI_EKSPRESI_EMOSI, tentukanEmosiKarakter,
-} from './persona-runtime.js?v=20261215054346';
+} from './persona-runtime.js?v=20261215070127';
 
 export { EMOSI_8_META, PETA_EMOSI_KE_LAMA, KUNCI_EKSPRESI_EMOSI, tentukanEmosiKarakter };
 
@@ -73,7 +73,10 @@ export function htmlBadgeEkspresi(ekspresi) {
    Mengembalikan dataUrl / ref idb-avatar sprite untuk ekspresi tertentu bila karakter memilikinya,
    dengan fallback otomatis ke avatar utama karakter (termasuk GIF animasi). */
 function adalahRefGambarAvatar(v) {
-  return typeof v === 'string' && (v.startsWith('data:image/') || /^idb-avatar:[a-zA-Z0-9_-]{2,80}$/.test(v));
+  if (typeof v !== 'string') return false;
+  return v.startsWith('data:image/')
+    || /^idb-avatar:[a-zA-Z0-9_-]{2,80}$/.test(v)
+    || (/^asisten\/aset\/[a-z0-9._-]+\.(?:jpg|jpeg|png|webp)$/i.test(v) && !v.includes('..'));
 }
 
 export function ambilSpriteEkspresi(karakter, ekspresi) {

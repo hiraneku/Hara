@@ -5727,7 +5727,7 @@ export const JA = {
   "Preset latar chat": "チャット背景プリセット",
   "Bawaan Tema": "テーマ既定",
   "Pilih Foto / GIF Latar": "背景写真 / GIF を選択",
-  "Hapus Latar": "背景を削除",
+  "Hapus Latar Chat": "背景を削除",
   "Blur latar": "背景ぼかし",
   "Kegelapan latar": "背景の暗さ",
   "Gelembung chat kaca transparan": "半透明ガラスの吹き出し",

@@ -15,10 +15,10 @@
      plus Lipat semua / Buka semua;
    - di Mode Baca, mengetuk area chevron di kiri heading juga melipat. */
 
-import { state } from '../core/store.js?v=20261215054346';
-import { onAfterRender, cur } from '../core/router.js?v=20261215054346';
-import { docEl } from './editor/caret.js?v=20261215054346';
-import { modeBacaBerlaku } from './mode-baca.js?v=20261215054346';
+import { state } from '../core/store.js?v=20261215070127';
+import { onAfterRender, cur } from '../core/router.js?v=20261215070127';
+import { docEl } from './editor/caret.js?v=20261215070127';
+import { modeBacaBerlaku } from './mode-baca.js?v=20261215070127';
 
 const KUNCI = 'hara.lipat.v1';
 const MAKS_CATATAN = 300;

@@ -30,10 +30,12 @@ export function toast(msg, aksi, lama = 2000) {
   }, lama);
 }
 
-/* Tombol aksi dalam toast — dipasang sekali. */
-document.addEventListener('click', e => {
-  if (!e.target.closest || !e.target.closest('.toast-a')) return;
-  const fn = aksiTerakhir;
-  aksiTerakhir = null;
-  if (fn) { try { fn(); } catch (err) {} }
-});
+/* Tombol aksi dalam toast — dipasang sekali (aman bila diimpor di luar DOM). */
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', e => {
+    if (!e.target.closest || !e.target.closest('.toast-a')) return;
+    const fn = aksiTerakhir;
+    aksiTerakhir = null;
+    if (fn) { try { fn(); } catch (err) {} }
+  });
+}

@@ -7,13 +7,14 @@
  * - Saklar Auto-Lanjut (hands-free) untuk langsung mendengar lagi setelah balasan selesai.
  */
 
-import { t as tr } from '../core/i18n.js?v=20261215054346';
-import { esc } from '../core/dom.js?v=20261215054346';
-import { ambilSpriteEkspresi, EKSPRESI_META } from './ekspresi.js?v=20261215054346';
+import { t as tr } from '../core/i18n.js?v=20261215070127';
+import { esc } from '../core/dom.js?v=20261215070127';
+import { ambilSpriteEkspresi, EKSPRESI_META } from './ekspresi.js?v=20261215070127';
+import { PREFIX_AVATAR_IDB, ambilUrlAvatarTerCache } from './media-chat.js?v=20261215070127';
 import {
   mulaiDikteSuara, hentikanDikteSuara, bacakanTeks, hentikanBicara,
   dukunganDikteSuara,
-} from './suara.js?v=20261215054346';
+} from './suara.js?v=20261215070127';
 
 let overlaySuara = null;
 let statusAktif = 'siap'; // 'siap' | 'mendengar' | 'berpikir' | 'berbicara'
@@ -41,8 +42,8 @@ export function statusModeSuaraCompanion() {
 function ekspresiDariStatus(st) {
   if (st === 'mendengar') return 'fokus';
   if (st === 'berpikir') return 'berpikir';
-  if (st === 'berbicara') return 'ceria';
-  return 'tenang';
+  if (st === 'berbicara') return 'senang';
+  return 'menyapa';
 }
 
 function labelStatus(st) {
@@ -71,9 +72,10 @@ export function bukaModeSuaraCompanion({
   const avatarHtml = st => {
     const eksp = ekspresiDariStatus(st);
     const sprite = ambilSpriteEkspresi(kar, eksp);
-    const meta = EKSPRESI_META[eksp] || EKSPRESI_META.tenang || { ikon: '✦' };
-    if (sprite) {
-      return `<img class="as-vc-av-img" src="${esc(sprite)}" alt="${esc(kar.nama)}">`;
+    const url = sprite && sprite.startsWith(PREFIX_AVATAR_IDB) ? ambilUrlAvatarTerCache(sprite) : sprite;
+    const meta = EKSPRESI_META[eksp] || EKSPRESI_META.menyapa || { ikon: '✦' };
+    if (url) {
+      return `<img class="as-vc-av-img" src="${esc(url)}" alt="${esc(kar.nama)}">`;
     }
     return `<span class="as-vc-av-txt">${esc((kar.nama || 'H').slice(0, 2).toUpperCase())}</span><em class="as-vc-av-em">${meta.ikon || '✦'}</em>`;
   };

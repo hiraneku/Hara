@@ -1,15 +1,15 @@
 /* Pembantu serialisasi blok V3 (Bagian 1, 3, & 4) agar note-model.js tetap ramping (< 1.000 LOC):
    calc · chart · diagram · columns · query · habit · progress · tabs · timeline · richcard · sandbox. */
 
-import { renderHtmlBlokCalc, evaluasiDokumenCalc } from './blok-calc.js?v=20261215054346';
-import { renderHtmlBlokChart } from './blok-chart.js?v=20261215054346';
-import { renderHtmlBlokDiagram } from './blok-diagram.js?v=20261215054346';
-import { renderHtmlBlokKolom, normalRasioKolom } from './blok-kolom.js?v=20261215054346';
-import { renderHtmlBlokQuery, normalMetaQuery } from './blok-query.js?v=20261215054346';
-import { renderHtmlBlokHabit, normalMetaHabit, renderHtmlBlokProgress, normalMetaProgress } from './blok-habit-progress.js?v=20261215054346';
-import { renderHtmlBlokTabs, normalMetaTabs, renderHtmlBlokTimeline, normalMetaTimeline } from './blok-tabs-timeline.js?v=20261215054346';
-import { renderHtmlBlokKartu, normalMetaKartu } from './blok-kartu-kaya.js?v=20261215054346';
-import { renderHtmlBlokSandbox, normalMetaSandbox } from './blok-sandbox.js?v=20261215054346';
+import { renderHtmlBlokCalc, evaluasiDokumenCalc } from './blok-calc.js?v=20261215070127';
+import { renderHtmlBlokChart } from './blok-chart.js?v=20261215070127';
+import { renderHtmlBlokDiagram } from './blok-diagram.js?v=20261215070127';
+import { renderHtmlBlokKolom, normalRasioKolom } from './blok-kolom.js?v=20261215070127';
+import { renderHtmlBlokQuery, normalMetaQuery } from './blok-query.js?v=20261215070127';
+import { renderHtmlBlokHabit, normalMetaHabit, renderHtmlBlokProgress, normalMetaProgress } from './blok-habit-progress.js?v=20261215070127';
+import { renderHtmlBlokTabs, normalMetaTabs, renderHtmlBlokTimeline, normalMetaTimeline } from './blok-tabs-timeline.js?v=20261215070127';
+import { renderHtmlBlokKartu, normalMetaKartu } from './blok-kartu-kaya.js?v=20261215070127';
+import { renderHtmlBlokSandbox, normalMetaSandbox } from './blok-sandbox.js?v=20261215070127';
 
 const escAttr = s => String(s ?? '').replace(/"/g, '&quot;');
 const stripHtml = s => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();

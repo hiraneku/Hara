@@ -5,8 +5,8 @@
    - Timeline: "2026-01: Riset awal" / "Tahap 1: Desain"
    - Sequence: "User -> App: Kirim pesan" / "App --> User: Terkirim" */
 
-import { esc } from '../../core/dom.js?v=20261215054346';
-import { t as tr } from '../../core/i18n.js?v=20261215054346';
+import { esc } from '../../core/dom.js?v=20261215070127';
+import { t as tr } from '../../core/i18n.js?v=20261215070127';
 
 export const TIPE_DIAGRAM = Object.freeze(['flowchart', 'mindmap', 'timeline', 'sequence']);
 

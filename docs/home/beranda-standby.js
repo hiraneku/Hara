@@ -6,18 +6,18 @@
  * - Mode Redup Malam (AMOLED Dim), auto-hide top bar, Wake Lock API opsional, & Android Back
  */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215054346';
-import { esc } from '../core/dom.js?v=20261215054346';
-import { toast } from '../core/toast.js?v=20261215054346';
-import { ambilTemaBeranda, warnaAksenAktif, hexKeRgbTriplet, muatUrlMediaBeranda } from './beranda-tema.js?v=20261215054346';
-import { ambilRingkasanCuaca } from './beranda-cuaca.js?v=20261215054346';
-import { ambilStatusFokus, toggleMulaiFokus, aturPresetFokus, resetFokus, toggleModeFokus } from './beranda-bento.js?v=20261215054346';
-import { ambilSlotFokus, toggleSlotFokus, segarkanFokusDOM } from './beranda-fokus.js?v=20261215054346';
-import { ambienceKeadaan, toggleAmbienceJenis } from '../notes/ambience.js?v=20261215054346';
-import * as M from '../musik/mesin.js?v=20261215054346';
-import * as S from '../musik/simpan.js?v=20261215054346';
-import { laguTerakhir } from '../musik/logika.js?v=20261215054346';
-import { togglePutarMusik, prevLaguMusik, nextLaguMusik } from '../musik/index.js?v=20261215054346';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215070127';
+import { esc } from '../core/dom.js?v=20261215070127';
+import { toast } from '../core/toast.js?v=20261215070127';
+import { ambilTemaBeranda, warnaAksenAktif, hexKeRgbTriplet, muatUrlMediaBeranda } from './beranda-tema.js?v=20261215070127';
+import { ambilRingkasanCuaca } from './beranda-cuaca.js?v=20261215070127';
+import { ambilStatusFokus, toggleMulaiFokus, aturPresetFokus, resetFokus, toggleModeFokus } from './beranda-bento.js?v=20261215070127';
+import { ambilSlotFokus, toggleSlotFokus, segarkanFokusDOM } from './beranda-fokus.js?v=20261215070127';
+import { ambienceKeadaan, toggleAmbienceJenis } from '../notes/ambience.js?v=20261215070127';
+import * as M from '../musik/mesin.js?v=20261215070127';
+import * as S from '../musik/simpan.js?v=20261215070127';
+import { laguTerakhir } from '../musik/logika.js?v=20261215070127';
+import { togglePutarMusik, prevLaguMusik, nextLaguMusik } from '../musik/index.js?v=20261215070127';
 
 const KUNCI_STANDBY = 'hara.beranda.standby.v1';
 const WALLPAPER_BAWAAN = 'home/aset/wallpaper-hero.jpg';

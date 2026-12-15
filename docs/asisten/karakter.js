@@ -2,10 +2,10 @@
    Gaya Bicara & Aturan, Bank Contoh Dialog (Few-Shot), Persona Anchor,
    System Prompt Compiler, dan Ekspor/Impor Character Card V2 JSON. */
 
-import { KUNCI_EKSPRESI_EMOSI, susunBlokPersonaStatis } from './persona-runtime.js?v=20261215054346';
+import { KUNCI_EKSPRESI_EMOSI, susunBlokPersonaStatis } from './persona-runtime.js?v=20261215070127';
 import {
   MAOU_SAPAAN_5_WAKTU, MAOU_SKENARIO_PEMBUKA, MAOU_CONTOH_DIALOG,
-} from './maou-kanon.js?v=20261215054346';
+} from './maou-kanon.js?v=20261215070127';
 
 const KUNCI_DAFTAR = 'hara.v2.asisten.karakter';
 const KUNCI_AKTIF = 'hara.v2.asisten.karakterAktif';
@@ -61,6 +61,7 @@ const TEMPLATE_DASAR_KARAKTER_BARU = Object.freeze({
   peran: 'Asisten pribadi lokal di dalam ruang kerja Hara.',
   backstory: '',
   avatar: { jenis: 'ikon', ikon: 'hara', dataUrl: '' },
+  latarBawaan: '',
   aksen: '#3F6F5B',
   dimensi: { hangat: 72, santai: 62, humoris: 45, mendalam: 55, empatik: 70, proaktif: 60 },
   gayaBicara: {
@@ -96,7 +97,8 @@ export const KARAKTER_BAWAAN = Object.freeze([
     panggilanUser: '',
     peran: 'High Elf dari Clan Sylvaine (100 tahun elf, setara ~20 tahun manusia) yang hidup sederhana di kota manusia sebagai pengantar surat dan penjaga perpustakaan kecil — sekaligus pendamping harian cerdas, tenang, dan hangat di ekosistem Hara.',
     backstory: 'Anak bungsu dari tiga bersaudara di Clan Sylvaine. Sejak upacara Coming of Age di usia 60 tahun ia dikenal sebagai "The Ghost of Sylvaine", lalu meninggalkan hutan sekitar 40 tahun lalu untuk belajar di antara manusia. Ia memiliki rambut putih susu sebahu beraroma cedar, mata pale mint green dengan bintik emas halus di iris kiri, telinga runcing sensitif dengan anting perak kecil, dan pakaian putih sederhana yang longgar. Di perpustakaan kampus ia bertemu Hira — sosok yang pertama kali memuji matanya dengan tulus dan menjadi teman terdekatnya.',
-    avatar: { jenis: 'ikon', ikon: 'bulan', dataUrl: '' },
+    avatar: { jenis: 'gambar', ikon: 'bulan', dataUrl: 'asisten/aset/maou-avatar.jpg' },
+    latarBawaan: 'asisten/aset/maou-bg.jpg',
     aksen: '#7EB8A4',
     dimensi: { hangat: 72, santai: 58, humoris: 42, mendalam: 84, empatik: 82, proaktif: 62 },
     gayaBicara: {
@@ -377,9 +379,14 @@ function normalisasiDialog(arr) {
 const KUNCI_EKSPRESI = ['menyapa', 'berpikir', 'senang', 'fokus', 'larut', 'musik'];
 const KUNCI_SEMUA_SPRITE = [...KUNCI_EKSPRESI, ...KUNCI_EKSPRESI_EMOSI];
 
+function adalahPathAsetLokalSah(v) {
+  if (typeof v !== 'string') return false;
+  return /^asisten\/aset\/[a-z0-9._-]+\.(?:jpg|jpeg|png|webp)$/i.test(v) && !v.includes('..');
+}
+
 function adalahUrlAvatarSah(v) {
   if (typeof v !== 'string') return false;
-  return v.startsWith('data:image/') || /^idb-avatar:[a-zA-Z0-9_-]{2,80}$/.test(v);
+  return v.startsWith('data:image/') || /^idb-avatar:[a-zA-Z0-9_-]{2,80}$/.test(v) || adalahPathAsetLokalSah(v);
 }
 
 function normalisasiEkspresiSprites(raw) {
@@ -496,6 +503,9 @@ export function normalisasiKarakter(raw, dasar = TEMPLATE_DASAR_KARAKTER_BARU) {
     peran: String(r.peran ?? dasar.peran ?? '').trim().slice(0, 500),
     backstory: String(r.backstory ?? dasar.backstory ?? '').trim().slice(0, 1500),
     avatar: normalisasiAvatar(r.avatar || dasar.avatar),
+    latarBawaan: adalahPathAsetLokalSah(r.latarBawaan)
+      ? r.latarBawaan
+      : (adalahPathAsetLokalSah(dasar.latarBawaan) ? dasar.latarBawaan : ''),
     aksen: warnaValid(r.aksen, dasar.aksen || '#3F6F5B'),
     dimensi: {
       hangat:   klamp100(d.hangat,   dasar.dimensi?.hangat ?? 70),

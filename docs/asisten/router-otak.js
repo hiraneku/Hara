@@ -6,32 +6,32 @@
      Fase 2 (Persona & Anchor) & Fase 3 (Memori 3-Lapis, Lorebook, Exemplar, Playbooks, RAG)
      + JSON Tool Calling ke seluruh Tool Registry Hara dengan guard destruktif 1-ketuk. */
 
-import { t as tr } from '../core/i18n.js?v=20261215054346';
-import { ambilPrefAsisten } from './simpan.js?v=20261215054346';
-import { karakterAktif } from './karakter.js?v=20261215054346';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215054346';
-import { rakitKonteksOptimal } from './konteks.js?v=20261215054346';
+import { t as tr } from '../core/i18n.js?v=20261215070127';
+import { ambilPrefAsisten } from './simpan.js?v=20261215070127';
+import { karakterAktif } from './karakter.js?v=20261215070127';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215070127';
+import { rakitKonteksOptimal } from './konteks.js?v=20261215070127';
 import {
   daftarSkemaTools, daftarToolsOpenAi, adalahToolObservasi, jalankanTool,
   mulaiBatchUndoAgen, selesaiBatchUndoAgen, pilihKategoriToolRelevan,
-} from './tools.js?v=20261215054346';
+} from './tools.js?v=20261215070127';
 import {
   analisisIntent, prosesPesanInstan, hiasBalasanKarakter,
-} from './otak-instan.js?v=20261215054346';
+} from './otak-instan.js?v=20261215070127';
 import {
   ambilSetelanLlm, statusMesinLlm, jalankanInferensiLlm, hentikanInferensiLlm, pisahThinking,
-} from './mesin-llm.js?v=20261215054346';
+} from './mesin-llm.js?v=20261215070127';
 import {
   ambilSetelanWeb, deteksiKueriWeb, cariWebPublik, formatKonteksWebUntukLlm,
-} from './cari-web.js?v=20261215054346';
+} from './cari-web.js?v=20261215070127';
 import {
   pembicaraAktifSekarang, ambilFamiliarity, saringPanggilanUser,
-} from './owner-bond.js?v=20261215054346';
+} from './owner-bond.js?v=20261215070127';
 import {
   deteksiModeRespons, tentukanEmosiKarakter, normalisasiBalasanMode,
-} from './persona-runtime.js?v=20261215054346';
-import { deteksiBahasaDanDialek } from './bahasa-cermin.js?v=20261215054346';
-import { verifikasiJawabanMandiri } from './brilliance.js?v=20261215054346';
+} from './persona-runtime.js?v=20261215070127';
+import { deteksiBahasaDanDialek } from './bahasa-cermin.js?v=20261215070127';
+import { verifikasiJawabanMandiri } from './brilliance.js?v=20261215070127';
 
 /* Deteksi apakah pesan berpotensi meminta aksi pada alat aplikasi Hara (Catatan, Kalender,
    Tugas, Musik/DSP, Beranda, Studio Kreatif, Tema, Navigasi, Memori, Kalkulator, Fitur Hara, atau Cari Web).
@@ -372,13 +372,17 @@ export async function prosesPesanHybrid(masukan, {
   if (teksKonteksWeb) {
     tambahanSys.push(teksKonteksWeb);
   }
-  const pesanLlmAwal = tambahanSys.length
-    ? konteks.pesan.map((m, idx) => (
-      idx === 0 && m.role === 'system'
-        ? { role: 'system', content: `${m.content}\n\n${tambahanSys.join('\n\n')}` }
-        : { ...m }
-    ))
-    : konteks.pesan;
+  /* Sisipkan tambahan dinamis (tool schema, catatan aktif, konteks web) sebagai blok system
+     dinamis Layer 2 tepat sebelum giliran user terbaru — JANGAN mutasi system[0] agar
+     prefix KV-cache karakter & lore umum tetap identik byte-per-byte antar giliran! */
+  let pesanLlmAwal = konteks.pesan.map(m => ({ ...m }));
+  if (tambahanSys.length) {
+    const blokDinamis = { role: 'system', content: tambahanSys.join('\n\n') };
+    let idxSisip = pesanLlmAwal.length - 1;
+    while (idxSisip > 0 && pesanLlmAwal[idxSisip].role !== 'user') idxSisip--;
+    if (idxSisip > 0) pesanLlmAwal.splice(idxSisip, 0, blokDinamis);
+    else pesanLlmAwal.push(blokDinamis);
+  }
 
   const stEfektif = mode === 'regenerate'
     ? { ...st, temperature: Math.min(1.15, Math.max(0.5, Number(st.temperature || 0.7) + 0.12)) }
