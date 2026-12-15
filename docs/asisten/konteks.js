@@ -6,14 +6,14 @@
 
 import {
   susunSystemPrompt, susunPersonaAnchor, estimasiTokenTeks, karakterAktif,
-} from './karakter.js?v=20261215003320';
+} from './karakter.js?v=20261215003845';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261215003320';
+} from './latihan.js?v=20261215003845';
 import {
   cariProfilRelevan, cariEpisodikRelevan,
-} from './memori.js?v=20261215003320';
-import { cariVaultLokal } from './rag-lokal.js?v=20261215003320';
+} from './memori.js?v=20261215003845';
+import { cariVaultLokal } from './rag-lokal.js?v=20261215003845';
 
 export const PRESET_KONTEKS = Object.freeze([2048, 4096, 8192]);
 const KUNCI_BUDGET = 'hara.v3.asisten.konteksBatas';
@@ -158,11 +158,25 @@ export function rakitKonteksOptimal({
   const bagianKnow = [];
   if (penuh && livingContext) {
     const barisLive = [];
+    if (livingContext.layarAktif) {
+      barisLive.push(`Layar aktif saat ini: ${livingContext.layarAktif}`);
+    }
     if (Array.isArray(livingContext.top3Fokus) && livingContext.top3Fokus.length) {
       barisLive.push('Top 3 Fokus Hari Ini: ' + livingContext.top3Fokus.map(f => `${f.slot}. [${f.selesai ? 'x' : ' '}] ${f.teks}`).join(' | '));
     }
     if (livingContext.catatanTerbuka?.judul) {
-      barisLive.push(`Catatan aktif terakhir dibuka: "${livingContext.catatanTerbuka.judul}"`);
+      const ct = livingContext.catatanTerbuka;
+      const metaBlok = Number.isFinite(ct.totalBlok)
+        ? ` (${ct.totalBlok} blok${ct.jumlahMediaTerlindungi ? `, ${ct.jumlahMediaTerlindungi} blok media/kaya DILINDUNGI` : ''}${ct.todoTerbuka ? `, ${ct.todoTerbuka} to-do terbuka` : ''})`
+        : '';
+      barisLive.push(`Catatan aktif terakhir dibuka: "${ct.judul}"${metaBlok}`);
+    }
+    if (livingContext.musikAktif?.judul) {
+      const mk = livingContext.musikAktif;
+      const dsp = Array.isArray(livingContext.audioEfekAktif) && livingContext.audioEfekAktif.length
+        ? `, DSP: ${livingContext.audioEfekAktif.join('+')}`
+        : '';
+      barisLive.push(`Audio aktif: "${mk.judul}" (${mk.bermain ? 'diputar' : 'dijeda'}, tempo ${Math.round((mk.tempo || 1) * 100)}%, pitch ${mk.pitch || 0}${dsp})`);
     }
     if (Array.isArray(livingContext.catatanTerbaru) && livingContext.catatanTerbaru.length) {
       barisLive.push('Catatan terbaru: ' + livingContext.catatanTerbaru.map(c => `"${c.judul}"`).join(', '));

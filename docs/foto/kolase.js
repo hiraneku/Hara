@@ -3,13 +3,13 @@
    rasio output (1:1, 4:5, 3:4, 16:9, 9:16), jarak celah, sudut melengkung,
    warna latar, tukar posisi, lalu unduh langsung atau lanjut edit di Studio Foto! */
 
-import { esc } from '../core/dom.js?v=20261215003320';
-import { t as tr } from '../core/i18n.js?v=20261215003320';
-import { toast } from '../core/toast.js?v=20261215003320';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215003320';
-import { daftarTataLetakKolase } from './logika.js?v=20261215003320';
-import { muatGambarDariBlob, renderKolaseKeKanvas, renderPhotoboothKeKanvas, renderScrapbookKeKanvas } from './mesin.js?v=20261215003320';
-import { ikon } from './ikon.js?v=20261215003320';
+import { esc } from '../core/dom.js?v=20261215003845';
+import { t as tr } from '../core/i18n.js?v=20261215003845';
+import { toast } from '../core/toast.js?v=20261215003845';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215003845';
+import { daftarTataLetakKolase } from './logika.js?v=20261215003845';
+import { muatGambarDariBlob, renderKolaseKeKanvas, renderPhotoboothKeKanvas, renderScrapbookKeKanvas } from './mesin.js?v=20261215003845';
+import { ikon } from './ikon.js?v=20261215003845';
 
 const MODE_KOLASE = [
   { id: 'grid',       label: 'Grid' },

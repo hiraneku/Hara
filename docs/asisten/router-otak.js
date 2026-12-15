@@ -6,39 +6,51 @@
      Fase 2 (Persona & Anchor) & Fase 3 (Memori 3-Lapis, Lorebook, Exemplar, Playbooks, RAG)
      + JSON Tool Calling ke seluruh Tool Registry Hara dengan guard destruktif 1-ketuk. */
 
-import { t as tr } from '../core/i18n.js?v=20261215003320';
-import { ambilPrefAsisten } from './simpan.js?v=20261215003320';
-import { karakterAktif } from './karakter.js?v=20261215003320';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215003320';
-import { rakitKonteksOptimal } from './konteks.js?v=20261215003320';
+import { t as tr } from '../core/i18n.js?v=20261215003845';
+import { ambilPrefAsisten } from './simpan.js?v=20261215003845';
+import { karakterAktif } from './karakter.js?v=20261215003845';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215003845';
+import { rakitKonteksOptimal } from './konteks.js?v=20261215003845';
 import {
   daftarSkemaTools, daftarToolsOpenAi, adalahToolObservasi, jalankanTool,
-} from './tools.js?v=20261215003320';
+  mulaiBatchUndoAgen, selesaiBatchUndoAgen, pilihKategoriToolRelevan,
+} from './tools.js?v=20261215003845';
 import {
   analisisIntent, prosesPesanInstan, hiasBalasanKarakter,
-} from './otak-instan.js?v=20261215003320';
+} from './otak-instan.js?v=20261215003845';
 import {
   ambilSetelanLlm, statusMesinLlm, jalankanInferensiLlm, hentikanInferensiLlm, pisahThinking,
-} from './mesin-llm.js?v=20261215003320';
+} from './mesin-llm.js?v=20261215003845';
 import {
   ambilSetelanWeb, deteksiKueriWeb, cariWebPublik, formatKonteksWebUntukLlm,
-} from './cari-web.js?v=20261215003320';
+} from './cari-web.js?v=20261215003845';
 
 /* Deteksi apakah pesan berpotensi meminta aksi pada alat aplikasi Hara (Catatan, Kalender,
-   Tugas, Musik, Tema, Navigasi, Memori, Kalkulator, atau Cari Web).
-   Jika hanya sapaan / obrolan biasa ("Halo", "Apa kabar?"), tidak perlu menyisipkan ~900 token
-   skema 22 tool sehingga prefill Qwen3.5 2B di Android jauh lebih cepat (~3× lebih ringan). */
+   Tugas, Musik/DSP, Beranda, Studio Kreatif, Tema, Navigasi, Memori, Kalkulator, Fitur Hara, atau Cari Web).
+   Jika hanya sapaan / obrolan biasa ("Halo", "Apa kabar?"), tidak perlu menyisipkan skema tool
+   sehingga prefill LLM jauh lebih cepat & hemat token. */
 export function perluSkemaToolLlm(masukan = '', { catatanKonteks = null } = {}) {
   const s = String(masukan || '').trim();
   if (!s) return false;
   if (catatanKonteks) return true;
   if (/\b(?:lalu|kemudian|setelah\s+itu|habis\s+itu|and\s+then)\b|それから|そして/i.test(s)) return true;
-  return /\b(?:catatan|catat|tulis(?:kan)?|ringkas(?:kan)?|baca(?:kan)?\s+(?:catatan|isi|halaman)|cari\s+(?:catatan|file|web|berita|info|slot)|hapus|arsip|agenda|jadwal|kalender|acara|meeting|rapat|slot\s+kosong|kosong|ingatkan|pengingat|tugas|todo|to-do|checklist|centang|selesai(?:kan)?|musik|lagu|putar|play|pause|jeda|skip|eq|equalizer|bass|sleep\s*timer|timer\s*tidur|wrapped|dj|mood|fokus|top\s*3|prioritas|pomodoro|ambience|hujan|kafe|jurnal|diary|tema|gelap|terang|dark|light|jam\s+beranda|buka\s+(?:layar|halaman|beranda|catatan|musik|kalender|studio|renamer|pengaturan|vault|piksel|foto)|pindah\s+ke|hitung|kalkulator|ingat\s+bahwa|memori|rangkuman\s+hari|ringkasan\s+harian|briefing|penyimpanan|storage|cache|vault|cadangkan|backup|renamer|rename|piksel|pixel|palet|sprite|studio\s+foto|preset|filter|note|notes|calendar|schedule|task|music|theme|open\s+|navigate|delete|create|add\s+(?:note|task|event)|summarize|focus|journal)\b|メモ|ノート|予定|カレンダー|タスク|音楽|再生|テーマ|開いて|削除|作成|覚えて|計算|集中|日記/i.test(s);
+  return /\b(?:catatan|catat|tulis(?:kan)?|ringkas(?:kan)?|baca(?:kan)?\s+(?:catatan|isi|halaman|lirik|struktur)|cari\s+(?:catatan|file|web|berita|info|slot)|hapus|arsip|pin|sematkan|rapikan|sisip|tabel|callout|toggle|diagram|wikilink|graf|inbox|triage|agenda|jadwal|kalender|acara|meeting|rapat|slot\s+kosong|time.?block|kosong|ingatkan|pengingat|tugas|todo|to-do|checklist|centang|selesai(?:kan)?|musik|lagu|putar|play|pause|jeda|skip|tempo|pitch|semitone|slowed|reverb|nightcore|8d|lofi|lo-?fi|echo|delay|spasial|spatial|dsp|konvolusi|eq|equalizer|ekualiser|bass|treble|antrean|queue|shuffle|repeat|playlist|lirik|loop|seek|momen|sleep\s*timer|timer\s*tidur|wrapped|dj|mood|fokus|deep\s*work|ritual|top\s*3|prioritas|pomodoro|ambience|hujan|kafe|jurnal|diary|tema|gelap|terang|dark|light|beranda|jam\s+beranda|font|partikel|glass|widget|cuaca|standby|habit|kebiasaan|countdown|hitung\s*mundur|coretan|buka\s+(?:layar|halaman|beranda|catatan|musik|kalender|studio|renamer|pengaturan|vault|piksel|foto|standby)|pindah\s+ke|hitung|kalkulator|ingat\s+bahwa|memori|rangkuman\s+hari|ringkasan\s+harian|briefing|penyimpanan|storage|cache|vault|cadangkan|backup|renamer|rename|exif|id3|regex|piksel|pixel|palet|sprite|layer|animasi|studio\s+foto|darkroom|lut|kolase|preset|filter|fitur\s+hara|kemampuan\s+hara|rutinitas|routine|makro|note|notes|calendar|schedule|task|music|theme|open\s+|navigate|delete|create|add\s+(?:note|task|event)|summarize|focus|journal)\b|メモ|ノート|予定|カレンダー|タスク|音楽|再生|テーマ|開いて|削除|作成|覚えて|計算|集中|日記/i.test(s);
 }
 
-/* Susun panduan singkat JSON Tool Calling agar Qwen3.5 2B dapat memanggil alat Hara secara hemat token. */
-export function susunInstruksiToolCalling() {
-  const skema = daftarSkemaTools();
+/* Susun panduan singkat JSON Tool Calling agar Qwen3.5 2B dapat memanggil alat Hara secara hemat token.
+   Menggunakan Dynamic Tool Router bila `pesan` diberikan. */
+export function susunInstruksiToolCalling({ pesan = '', layarAktif = '' } = {}) {
+  const semua = daftarSkemaTools();
+  let skema = semua;
+  if (pesan && String(pesan).trim()) {
+    const kat = pilihKategoriToolRelevan(pesan, layarAktif);
+    if (kat.size > 0) {
+      skema = semua.filter(s => kat.has(s.kategori) || s.id === 'hara_bantuan_fitur' || s.id === 'sistem_navigasi' || s.id === 'ringkasan_hari');
+      if (skema.length > 26) skema = skema.slice(0, 26);
+    } else if (semua.length > 26) {
+      skema = semua.slice(0, 26);
+    }
+  }
   const ringkas = skema.map(s => {
     const keys = s.params ? Object.keys(s.params) : [];
     const p = keys.length ? `(${keys.join(',')})` : '()';
@@ -315,7 +327,7 @@ export async function prosesPesanHybrid(masukan, {
   const butuhTools = perluSkemaToolLlm(masukan, { catatanKonteks });
   const tambahanSys = [];
   if (butuhTools) {
-    tambahanSys.push(susunInstruksiToolCalling());
+    tambahanSys.push(susunInstruksiToolCalling({ pesan: masukan, layarAktif: lc.layarAktif }));
   }
   if (catatanKonteks && catatanKonteks.judul) {
     tambahanSys.push(`Catatan Hara yang sedang dibuka pengguna ("${catatanKonteks.judul}"):\n${String(catatanKonteks.isi || '').slice(0, 1400)}`);
@@ -335,7 +347,11 @@ export async function prosesPesanHybrid(masukan, {
     ? { ...st, temperature: Math.min(1.15, Math.max(0.5, Number(st.temperature || 0.7) + 0.12)) }
     : st;
   const nativeTools = (statusAktif.jenis === 'endpoint' && butuhTools)
-    ? daftarToolsOpenAi({ izinkanWeb: stWeb.modeWeb !== 'offline' })
+    ? daftarToolsOpenAi({
+        izinkanWeb: stWeb.modeWeb !== 'offline',
+        pesan: masukan,
+        layarAktif: lc.layarAktif,
+      })
     : null;
   const maksLangkah = (st.modeAgen === 'cepat' || !butuhTools) ? 1 : 4;
   const skemaIds = new Set(daftarSkemaTools().map(s => s.id));
@@ -352,6 +368,8 @@ export async function prosesPesanHybrid(masukan, {
   let hasilLlmTerakhir = null;
   let adaToolDipanggil = false;
 
+  mulaiBatchUndoAgen();
+  try {
   for (let langkah = 0; langkah < maksLangkah; langkah++) {
     let akumulasi = '';
     const hasilLlm = await jalankanInferensiLlm({
@@ -483,6 +501,9 @@ export async function prosesPesanHybrid(masukan, {
     if (hasilToolTeks.length) bagian.push(hasilToolTeks.join('\n'));
     teksFinalLoop = bagian.join('\n\n').trim() || jawaban;
     break;
+  }
+  } finally {
+    selesaiBatchUndoAgen();
   }
 
   const teksFinal = hiasBalasanKarakter(teksFinalLoop || tr('Selesai dijalankan.'), pref, {

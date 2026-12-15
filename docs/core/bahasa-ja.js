@@ -5941,4 +5941,6 @@ export const JA = {
   "Antrean": "キュー",
   "lagu": "曲",
   "Pustaka": "ライブラリ",
+  "{n} aksi agen ({daftar})": "エージェント操作{n}件（{daftar}）",
+  "Peta Fitur Nyata Aplikasi Hara:": "Haraアプリの実際の機能マップ:",
 };

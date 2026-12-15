@@ -3,15 +3,15 @@
    - Word-level diff (sorotan hijau <ins> untuk ditambah, merah <del> untuk dihapus).
    - Pulihkan 1 blok tertentu secara selektif ke catatan aktif tanpa menimpa blok lain. */
 
-import { state, save } from '../core/store.js?v=20261215003320';
-import { esc, stamp } from '../core/dom.js?v=20261215003320';
-import { flush } from '../core/autosave.js?v=20261215003320';
-import { toast } from '../core/toast.js?v=20261215003320';
-import { t as tr } from '../core/i18n.js?v=20261215003320';
-import { ambilVersiCatatan, pulihkanVersiCatatan } from './ruang.js?v=20261215003320';
-import { makeBlock, touch, plainText } from './note-model.js?v=20261215003320';
-import { openNote } from './model.js?v=20261215003320';
-import { openPop, closeAll } from './menus/pop.js?v=20261215003320';
+import { state, save } from '../core/store.js?v=20261215003845';
+import { esc, stamp } from '../core/dom.js?v=20261215003845';
+import { flush } from '../core/autosave.js?v=20261215003845';
+import { toast } from '../core/toast.js?v=20261215003845';
+import { t as tr } from '../core/i18n.js?v=20261215003845';
+import { ambilVersiCatatan, pulihkanVersiCatatan } from './ruang.js?v=20261215003845';
+import { makeBlock, touch, plainText } from './note-model.js?v=20261215003845';
+import { openNote } from './model.js?v=20261215003845';
+import { openPop, closeAll } from './menus/pop.js?v=20261215003845';
 
 const blockToPlain = b => plainText({ title: '', blocks: b ? [b] : [] });
 

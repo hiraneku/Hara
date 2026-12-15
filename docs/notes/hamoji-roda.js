@@ -1,7 +1,7 @@
 /* Roda warna HSL untuk panel Hamoji (diekstrak dari hamoji.js — Gelombang 7). */
 
-import { hslKeRgb, normalizeWarna } from './editor/warna.js?v=20261215003320';
-import { hexKeHsl, hslKeHex } from './menus/warna.js?v=20261215003320';
+import { hslKeRgb, normalizeWarna } from './editor/warna.js?v=20261215003845';
+import { hexKeHsl, hslKeHex } from './menus/warna.js?v=20261215003845';
 
 const RODA_PX = 148;
 let hRodaH = 0, hRodaS = 0, hRodaL = 0.55;

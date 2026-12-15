@@ -5974,4 +5974,6 @@ export const EN = {
   "Antrean": "Queue",
   "lagu": "tracks",
   "Pustaka": "Library",
+  "{n} aksi agen ({daftar})": "{n} agent actions ({daftar})",
+  "Peta Fitur Nyata Aplikasi Hara:": "Real Hara App Feature Map:",
 };

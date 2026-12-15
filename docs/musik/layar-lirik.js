@@ -2,11 +2,11 @@
    Mencakup cache parseLrc (A1.3), lirik interaktif (B3), offset ±0,2s (C5),
    segmen latihan A–B (C6), tombol layar penuh (C8), & tab alat sekunder (B2). */
 
-import { esc } from '../core/dom.js?v=20261215003320';
-import { t as tr } from '../core/i18n.js?v=20261215003320';
-import * as L from './logika.js?v=20261215003320';
-import { ikon } from './ikon.js?v=20261215003320';
-import { parseLrc, barisLirikPolos, lirikAktif } from './lirik.js?v=20261215003320';
+import { esc } from '../core/dom.js?v=20261215003845';
+import { t as tr } from '../core/i18n.js?v=20261215003845';
+import * as L from './logika.js?v=20261215003845';
+import { ikon } from './ikon.js?v=20261215003845';
+import { parseLrc, barisLirikPolos, lirikAktif } from './lirik.js?v=20261215003845';
 
 let lrcCache = { id: '', raw: '', baris: [] };
 let lirikIndeksTerakhir = -2;

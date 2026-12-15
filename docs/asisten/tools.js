@@ -4,53 +4,88 @@
    - Siap dipakai oleh Otak Instan 0 MB (Fase 1) maupun JSON Tool Calling `Qwen3.5 2B` (Fase 4).
    - Aksi destruktif (`destruktif: true`) WAJIB melewati konfirmasi 1-ketuk sebelum dijalankan. */
 
-import { state, save } from '../core/store.js?v=20261215003320';
-import { go } from '../core/router.js?v=20261215003320';
-import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261215003320';
-import { modeSekarang, toggle as toggleTema, terapkan as terapkanTema } from '../core/theme.js?v=20261215003320';
-import { esc } from '../core/dom.js?v=20261215003320';
-import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215003320';
-import { openNote, findNote, hapusNoteDariList } from '../notes/model.js?v=20261215003320';
+import { state, save } from '../core/store.js?v=20261215003845';
+import { go } from '../core/router.js?v=20261215003845';
+import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261215003845';
+import { modeSekarang, toggle as toggleTema, terapkan as terapkanTema } from '../core/theme.js?v=20261215003845';
+import { esc } from '../core/dom.js?v=20261215003845';
+import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215003845';
+import { openNote, findNote, hapusNoteDariList } from '../notes/model.js?v=20261215003845';
 import {
   normalisasiAcara, timestampDariDinding,
-} from '../notes/kalender-acara-murni.js?v=20261215003320';
-import { jadwalkan as jadwalkanPengingatKalender } from '../notes/kalender-pengingat.js?v=20261215003320';
-import * as M from '../musik/mesin.js?v=20261215003320';
-import * as S from '../musik/simpan.js?v=20261215003320';
-import * as A from '../musik/aksi.js?v=20261215003320';
-import * as T from '../musik/tidur.js?v=20261215003320';
-import * as EQ from '../musik/eq.js?v=20261215003320';
-import * as EFEK_MOD from '../musik/efek.js?v=20261215003320';
-import * as DAFTAR from '../musik/daftar.js?v=20261215003320';
+} from '../notes/kalender-acara-murni.js?v=20261215003845';
+import { jadwalkan as jadwalkanPengingatKalender } from '../notes/kalender-pengingat.js?v=20261215003845';
+import * as M from '../musik/mesin.js?v=20261215003845';
+import * as S from '../musik/simpan.js?v=20261215003845';
+import * as A from '../musik/aksi.js?v=20261215003845';
+import * as T from '../musik/tidur.js?v=20261215003845';
+import * as EQ from '../musik/eq.js?v=20261215003845';
+import * as EFEK_MOD from '../musik/efek.js?v=20261215003845';
+import * as DAFTAR from '../musik/daftar.js?v=20261215003845';
 import {
   PRESET_EQ, NAMA_PRESET_EQ, klampTempo, klampPitch, klampEq, formatWaktu,
-} from '../musik/logika.js?v=20261215003320';
-import { parseLrc, barisLirikPolos } from '../musik/lirik.js?v=20261215003320';
-import { catatMomenLagu } from '../musik/momen-catatan.js?v=20261215003320';
+} from '../musik/logika.js?v=20261215003845';
+import { parseLrc, barisLirikPolos } from '../musik/lirik.js?v=20261215003845';
+import { catatMomenLagu } from '../musik/momen-catatan.js?v=20261215003845';
 import {
   cariVaultLokal, catatanTerlihat, ringkasTeksCatatan, agendaPadaTanggal,
   daftarTugasTerbuka, kumpulkanLivingContext, isoDariDate, zonaLokal, teksCatatan,
-} from './rag-lokal.js?v=20261215003320';
-import { cariWebPublik, bacaHalamanWeb } from './cari-web.js?v=20261215003320';
+} from './rag-lokal.js?v=20261215003845';
+import { cariWebPublik, bacaHalamanWeb } from './cari-web.js?v=20261215003845';
 import {
   markdownKeBlokCatatan, BLOK_TERLINDUNGI, klonBlokCatatan, ringkasStrukturBlokCatatan,
-} from './simpan-catatan.js?v=20261215003320';
-import { hitungWrappedMini } from '../musik/wrapped.js?v=20261215003320';
-import { terapkanTemaKurasi, ubahTemaBeranda } from '../home/beranda-tema.js?v=20261215003320';
-import { bukaAmbience, ambienceKeadaan } from '../notes/ambience.js?v=20261215003320';
+} from './simpan-catatan.js?v=20261215003845';
+import { hitungWrappedMini } from '../musik/wrapped.js?v=20261215003845';
+import { terapkanTemaKurasi, ubahTemaBeranda } from '../home/beranda-tema.js?v=20261215003845';
+import { bukaAmbience, ambienceKeadaan } from '../notes/ambience.js?v=20261215003845';
 import {
   bersihkanCacheAman, bukaModalVaultTerpadu, formatUkuranByte,
-} from '../core/vault-terpadu.js?v=20261215003320';
-import { tambahFaktaUser, daftarProfilUser } from './memori.js?v=20261215003320';
-import { buatProyekBaru, kunciCel } from '../pixel/mesin.js?v=20261215003320';
-import { simpanProyek as simpanProyekPiksel } from '../pixel/simpan.js?v=20261215003320';
+} from '../core/vault-terpadu.js?v=20261215003845';
+import { tambahFaktaUser, daftarProfilUser } from './memori.js?v=20261215003845';
+import { cariPetaFiturHara } from './peta-hara.js?v=20261215003845';
+import { buatProyekBaru, kunciCel } from '../pixel/mesin.js?v=20261215003845';
+import { simpanProyek as simpanProyekPiksel } from '../pixel/simpan.js?v=20261215003845';
 
-/* Stack Undo 1-Ketuk untuk aksi mutasi Agen AI (maks 12 langkah terakhir). */
+/* Stack Undo 1-Ketuk untuk aksi mutasi Agen AI (maks 12 entri/batch terakhir). */
 const STACK_UNDO_AGEN = [];
+let batchUndoAktif = null;
+
+export function mulaiBatchUndoAgen() {
+  batchUndoAktif = [];
+}
+
+export function selesaiBatchUndoAgen(labelBatch = '') {
+  const langkah = batchUndoAktif;
+  batchUndoAktif = null;
+  if (!Array.isArray(langkah) || !langkah.length) return;
+  if (langkah.length === 1) {
+    STACK_UNDO_AGEN.push(langkah[0]);
+  } else {
+    const label = String(labelBatch || '').trim()
+      || tr('{n} aksi agen ({daftar})', { n: langkah.length, daftar: langkah.map(x => x.label).join(' → ') });
+    STACK_UNDO_AGEN.push({
+      id: `uab_${Date.now().toString(36)}`,
+      label,
+      jumlahLangkah: langkah.length,
+      fnPulih: () => {
+        for (let i = langkah.length - 1; i >= 0; i--) {
+          try { langkah[i].fnPulih(); } catch { /* lanjutkan langkah sebelumnya */ }
+        }
+        return true;
+      },
+    });
+  }
+  if (STACK_UNDO_AGEN.length > 12) STACK_UNDO_AGEN.shift();
+}
 
 export function catatUndoAgen(label, fnPulih) {
   if (typeof fnPulih !== 'function') return;
-  STACK_UNDO_AGEN.push({ id: `ua_${Date.now().toString(36)}`, label: String(label || ''), fnPulih });
+  const entri = { id: `ua_${Date.now().toString(36)}`, label: String(label || ''), fnPulih };
+  if (Array.isArray(batchUndoAktif)) {
+    batchUndoAktif.push(entri);
+    return;
+  }
+  STACK_UNDO_AGEN.push(entri);
   if (STACK_UNDO_AGEN.length > 12) STACK_UNDO_AGEN.shift();
 }
 
@@ -2652,6 +2687,22 @@ daftar({
   },
 });
 
+daftar({
+  id: 'hara_bantuan_fitur',
+  nama: 'Peta Pengetahuan Fitur Hara',
+  kategori: 'sistem',
+  deskripsi: 'Membaca peta pengetahuan resmi tentang fitur nyata aplikasi Hara (beranda, catatan, musik, kalender, studio, asisten, privasi) dan daftar kemampuannya. Panggil saat pengguna bertanya tentang fitur, cara pakai, atau kemampuan Hara.',
+  destruktif: false,
+  params: { topik: 'beranda|catatan|musik|kalender|studio|asisten|privasi|semua?' },
+  async jalankan({ topik = 'semua' } = {}) {
+    const teks = cariPetaFiturHara(topik);
+    return {
+      ok: true,
+      teks: `${tr('Peta Fitur Nyata Aplikasi Hara:')}\n\n${teks}`,
+    };
+  },
+});
+
 /* ── API PUBLIK TOOL REGISTRY ───────────────────────────────────────────── */
 
 /* Tool bertipe observasi/baca: hasil teksnya dikembalikan ke Agentic Loop agar AI dapat
@@ -2671,7 +2722,43 @@ const TOOL_OBSERVASI = new Set([
   'musik_wrapped',
   'musik_status_audio',
   'renamer_pratinjau',
+  'hara_bantuan_fitur',
 ]);
+
+/* Dynamic Tool Router (AI Hara v2 — Fase C):
+   Memetakan pesan & layar aktif ke klaster domain relevan agar payload Native Function Calling
+   tetap ramping (< ~28–32 tool) dan hemat token meskipun Registry terus berkembang (>60 tool). */
+const POLA_DOMAIN_TOOL = [
+  { kat: 'musik', re: /\b(musik|music|lagu|song|track|putar|play|pause|jeda|skip|next|prev|tempo|pitch|semitone|slowed|reverb|nightcore|8d|lofi|lo-?fi|echo|delay|spasial|spatial|dsp|konvolusi|eq|equalizer|ekualiser|bass|treble|antrean|queue|shuffle|repeat|playlist|lirik|lyrics|loop|seek|sleep\s*timer|wrapped|dj|momen|audio|suara)\b/i },
+  { kat: 'catatan', re: /\b(catatan|note|notes|vault|blok|block|tabel|table|callout|toggle|math|chart|diagram|mermaid|gambar|image|wikilink|graf|graph|inbox|triage|tag|pin|arsip|archive|jurnal|journal|rapikan|rangkum|ringkas|todo|to-?do|tulis|edit|sisip|hapus)\b/i },
+  { kat: 'kalender', re: /\b(kalender|calendar|jadwal|schedule|agenda|event|acara|rapat|meeting|slot|kosong|time.?block|tugas|task|deadline|besok|lusa|minggu|hari\s+ini|pomodoro|fokus|focus|ambience|hujan|deep\s*work)\b/i },
+  { kat: 'beranda', re: /\b(beranda|home|tema|theme|jam|clock|font|partikel|glass|widget|cuaca|weather|standby|mood|habit|kebiasaan|countdown|hitung\s*mundur|coretan|prioritas|top\s*3|briefing|rekap)\b/i },
+  { kat: 'kreatif', re: /\b(foto|photo|darkroom|lut|film|filter|preset|kolase|collage|piksel|pixel|sprite|palet|palette|kanvas|canvas|layer|animasi|renamer|rename|ganti\s*nama|berkas|file|exif|id3|regex|pola)\b/i },
+  { kat: 'sistem', re: /\b(bantuan|help|fitur|feature|cara|bagaimana|buka|layar|screen|navigasi|gelap|terang|dark|light|bahasa|language|hitung|kalkulator|cache|penyimpanan|storage|vault|rutinitas|routine|makro|ingat|memori|memory)\b/i },
+  { kat: 'web', re: /\b(cari\s+web|google|internet|berita|news|online|url|https?:\/\/|halaman\s+web|cuaca\s+terkini|harga|kurs|terbaru)\b/i },
+];
+
+const TOOL_INTI_SELALU = new Set([
+  'hara_bantuan_fitur',
+  'ringkasan_hari',
+  'sistem_navigasi',
+  'memori_ingat_otomatis',
+]);
+
+export function pilihKategoriToolRelevan(pesan = '', layarAktif = '') {
+  const teks = String(pesan || '').trim();
+  const dipilih = new Set();
+  for (const p of POLA_DOMAIN_TOOL) {
+    if (p.re.test(teks)) dipilih.add(p.kat);
+  }
+  const layar = String(layarAktif || '').toLowerCase();
+  if (layar.includes('musik')) dipilih.add('musik');
+  else if (layar.includes('note') || layar.includes('catatan')) dipilih.add('catatan');
+  else if (layar.includes('kalender')) dipilih.add('kalender');
+  else if (layar.includes('foto') || layar.includes('pixel') || layar.includes('renamer')) dipilih.add('kreatif');
+  else if (layar === 'home' || layar === 'beranda') dipilih.add('beranda');
+  return dipilih;
+}
 
 export function adalahToolObservasi(id) {
   return TOOL_OBSERVASI.has(String(id || ''));
@@ -2707,11 +2794,39 @@ function konversiParamKeJsonSchema(rawSpec = '') {
   return { schema: { type: 'string', description: bersih || 'string' }, opsional };
 }
 
-/* Daftar tool dalam format Native OpenAI Function Calling (`tools` payload). */
-export function daftarToolsOpenAi({ izinkanWeb = false } = {}) {
+/* Daftar tool dalam format Native OpenAI Function Calling (`tools` payload).
+   Jika `pesan` diberikan, Dynamic Tool Router hanya mengirimkan klaster domain yang relevan
+   agar hemat token & akurasi pemilihan tool tetap maksimal. */
+export function daftarToolsOpenAi({ izinkanWeb = false, pesan = '', layarAktif = '', maks = 30 } = {}) {
+  const pakaiRouter = !!String(pesan || '').trim();
+  const katAktif = pakaiRouter ? pilihKategoriToolRelevan(pesan, layarAktif) : null;
+  const semua = [...REGISTRY.values()].filter(t => izinkanWeb || t.kategori !== 'web');
+
+  let terpilih = semua;
+  if (pakaiRouter && katAktif && katAktif.size > 0) {
+    const prioritas = [];
+    const cadangan = [];
+    for (const t of semua) {
+      if (TOOL_INTI_SELALU.has(t.id) || katAktif.has(t.kategori)) prioritas.push(t);
+      else cadangan.push(t);
+    }
+    terpilih = prioritas.slice(0, Math.max(12, Number(maks) || 30));
+    if (terpilih.length < 14) {
+      for (const c of cadangan) {
+        if (terpilih.length >= 18) break;
+        terpilih.push(c);
+      }
+    }
+  } else if (pakaiRouter && semua.length > (Number(maks) || 30)) {
+    /* Prompt sangat umum tanpa domain spesifik: ambil representasi seimbang semua kategori. */
+    const batas = Math.max(16, Number(maks) || 30);
+    const inti = semua.filter(t => TOOL_INTI_SELALU.has(t.id));
+    const sisa = semua.filter(t => !TOOL_INTI_SELALU.has(t.id));
+    terpilih = [...inti, ...sisa].slice(0, batas);
+  }
+
   const out = [];
-  for (const t of REGISTRY.values()) {
-    if (!izinkanWeb && t.kategori === 'web') continue;
+  for (const t of terpilih) {
     const properties = {};
     const required = [];
     const params = t.params && typeof t.params === 'object' ? t.params : {};
