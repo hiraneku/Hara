@@ -71,6 +71,8 @@ const P = {
   /* Fase 6 Gelombang 1: Darkroom Pro */
   zebra:        '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m7 20 8-16M12 20l7-14M3 15l5-11"/>',
   inspektor:    '<circle cx="11" cy="11" r="6.5"/><path d="M11 7.5v7M7.5 11h7"/><path d="m16 16 4.5 4.5"/>',
+  /* Fase 8: Motion & 3D Depth Lab */
+  gerak:        '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m10 9.5 5 2.5-5 2.5v-5z" fill="currentColor"/><path d="M6 3h12M6 21h12" stroke-dasharray="2 2"/>',
 };
 
 export function ikon(nama, kelas = '') {

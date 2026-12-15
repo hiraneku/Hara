@@ -196,5 +196,17 @@ Seluruh fitur Fase 7 berjalan **100% lokal di perangkat** (DSP/GPU 0 MB atau ONN
 | **F7.16** | **Soft Proofing CMYK & Out-of-Gamut Warning** | Simulasi warna cetak CMYK dan penanda warna di luar gamut printer untuk desain cetak. |
 | **F7.17** | **Selective EXIF / IPTC Privacy Editor** | Hapus GPS saja sambil mempertahankan data kamera/lensa, atau sematkan hak cipta fotografer saat ekspor. |
 
+---
+
+## Fase 8 — Motion & 3D Depth Lab *(Selesai)*
+
+Menghidupkan foto diam menjadi animasi **100% offline** (tanpa server berbayar) dengan memanfaatkan Peta Depth 3D (`ai-kreatif.js`) dan Segmentasi Subjek (`ai-subjek.js`).
+
+| Kode | Fitur | Lingkup & Kriteria Selesai |
+|---|---|---|
+| **F8.1** | **3D Depth Parallax Photo** | Gerakan kamera virtual 3D (`Orbit`, `Ayun`, `Napas`, `Dolly Zoom`, `Focus Rack`) dengan *2-step iterative inverse depth warp*, kabut kedalaman, deteksi depth ulang AI/lokal, dan loop eksak `t = 0 === t = 1`. |
+| **F8.2** | **Cinemagraph & Atmosfer Hidup** | Partikel *seeded seamless loop* (**Hujan**, **Salju**, **Kunang-Kunang**, **Bokeh Cahaya**, **Kabut & Asap**) lengkap dengan opsi **Di Belakang Subjek AI** (`aiSubjekMask`). |
+| **F8.3** | **Ken Burns Slideshow & Ekspor GIF/WebM** | Gabung 2–8 foto dari proyek/perangkat dengan transisi `Crossfade`, `Geser`, `Zoom Halus` + *caption pil* opsional, lalu ekspor ke **GIF89a Foto** (*Median-Cut 256 warna + Bayer 4×4 + LZW*) atau **WebM** (`MediaRecorder` bila didukung). |
+
 
 

@@ -7,19 +7,19 @@
 
    Logika data ada di ujian-murni.js. Tindakan hapus memakai Urungkan di toast, tanpa dialog konfirmasi. */
 
-import { state, save } from '../core/store.js?v=20261215084955';
-import { go, cur } from '../core/router.js?v=20261215084955';
-import { t as tr } from '../core/i18n.js?v=20261215084955';
-import { toast } from '../core/toast.js?v=20261215084955';
-import { esc } from '../core/dom.js?v=20261215084955';
-import { openPop, closeAll } from './menus/pop.js?v=20261215084955';
-import { sheet } from './sheet.js?v=20261215084955';
-import { bukaFokus } from './fokus.js?v=20261215084955';
+import { state, save } from '../core/store.js?v=20261215100515';
+import { go, cur } from '../core/router.js?v=20261215100515';
+import { t as tr } from '../core/i18n.js?v=20261215100515';
+import { toast } from '../core/toast.js?v=20261215100515';
+import { esc } from '../core/dom.js?v=20261215100515';
+import { openPop, closeAll } from './menus/pop.js?v=20261215100515';
+import { sheet } from './sheet.js?v=20261215100515';
+import { bukaFokus } from './fokus.js?v=20261215100515';
 import {
   buatRuang, tambahMateri, keluarkanMateri, tambahSoal, hapusSoal,
   catatNilaiSoalSrs, antrianLatihan, antrianLatihanSrs, langkahAntrean,
   ringkasSesi, statistikRuang, statistikSrsRuang, labelIntervalSrs, soalJatuhTempo,
-} from './ujian-murni.js?v=20261215084955';
+} from './ujian-murni.js?v=20261215100515';
 
 /* Keadaan layar (hanya di memori). */
 let aktifId = null;     /* ruang yang dibuka */

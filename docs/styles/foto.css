@@ -2402,3 +2402,102 @@
 .ft-kanvas-panggung { will-change: transform; }
 .ft-kuas-preview, .ft-sel-box { will-change: transform, left, top; contain: layout style; }
 
+/* ── Fase 8: Motion & 3D Depth Lab ── */
+.ft-motion-kartu { max-width: 560px; }
+.ft-motion-badan { display: flex; flex-direction: column; gap: 10px; }
+.ft-motion-tabs { justify-content: flex-start; }
+.ft-motion-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 190px;
+  max-height: 300px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, rgba(56, 189, 248, 0.08), rgba(6, 10, 20, 0.94));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+.ft-motion-canvas {
+  max-width: 100%;
+  max-height: 290px;
+  width: auto;
+  height: auto;
+  display: block;
+  border-radius: 10px;
+}
+.ft-motion-play {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(9, 14, 24, 0.72);
+  color: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+.ft-motion-kosong {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(7, 10, 18, 0.56);
+}
+.ft-motion-chips { gap: 6px; flex-wrap: wrap; }
+.ft-motion-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+.ft-motion-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  color: #cbd5e1;
+}
+.ft-motion-field span {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.ft-motion-field b { color: #93c5fd; font-weight: 600; }
+.ft-motion-field input[type="range"] { width: 100%; accent-color: #60a5fa; }
+.ft-motion-aksi-baris { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ft-motion-slides {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+.ft-motion-slide-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+}
+.ft-motion-slide-item > span { color: #93c5fd; font-weight: 700; min-width: 24px; }
+.ft-motion-slide-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  color: #f1f5f9;
+  font-size: 12px;
+  outline: none;
+}
+.ft-motion-kaki { flex-wrap: wrap; }
+@media (max-width: 480px) {
+  .ft-motion-grid { grid-template-columns: 1fr; }
+}
+
