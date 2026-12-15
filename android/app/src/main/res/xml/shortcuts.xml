@@ -39,4 +39,17 @@
             <extra android:name="hara_aksi" android:value="dompet" />
         </intent>
     </shortcut>
+    <shortcut
+        android:shortcutId="hara_scan_qr"
+        android:enabled="true"
+        android:icon="@drawable/ic_tile_qr"
+        android:shortcutShortLabel="@string/shortcut_qr_short"
+        android:shortcutLongLabel="@string/shortcut_qr_long">
+        <intent
+            android:action="id.hara.app.ACTION_QR_SCAN"
+            android:targetPackage="id.hara.app"
+            android:targetClass="id.hara.app.MainActivity">
+            <extra android:name="hara_aksi" android:value="qr-scan" />
+        </intent>
+    </shortcut>
 </shortcuts>

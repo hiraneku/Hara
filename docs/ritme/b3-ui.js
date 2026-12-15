@@ -2,8 +2,8 @@
    - #11 Kartu Korelasi Lintas Modul Hara (Dompet opt-in/terkunci-aman, Tugas, Fokus)
    - #13 & #14 Aksi Salin Markdown Mingguan, Kirim ke Catatan & Impor CSV */
 
-import { esc } from '../core/dom.js?v=20261215162703';
-import { t as tr } from '../core/i18n.js?v=20261215162703';
+import { esc } from '../core/dom.js?v=20261215164910';
+import { t as tr } from '../core/i18n.js?v=20261215164910';
 
 const ico = (id, cls = 'ico') => `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
 

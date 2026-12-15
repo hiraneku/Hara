@@ -5,10 +5,10 @@
    - #4 Filter Heatmap per kebiasaan (26/52 mgg) & Year in Pixels (12×31)
    - #5 Brankas AES-GCM 256-bit (kunci, auto-lock, ganti frasa, cadangan terenkripsi), Pulihkan JSON & Undo/Redo */
 
-import { esc } from '../core/dom.js?v=20261215162703';
-import { t as tr } from '../core/i18n.js?v=20261215162703';
-import { toast } from '../core/toast.js?v=20261215162703';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215162703';
+import { esc } from '../core/dom.js?v=20261215164910';
+import { t as tr } from '../core/i18n.js?v=20261215164910';
+import { toast } from '../core/toast.js?v=20261215164910';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215164910';
 import {
   MOOD_RITME, TAG_AKTIVITAS, WARNA_HABIT, SLOT_WAKTU, TIPE_HABIT, HARI_MINGGU_LIST,
   infoMood, tanggalHariIniISO, geserTanggalISO, awalMingguSeninISO,
@@ -16,7 +16,7 @@ import {
   hitungStreakManusiawi, bangunHeatmapRitme, hitungWawasanRitme, eksporRitmeCsv,
   MODE_NAPAS, pilihPromptRefleksi, normalisasiSyukur, saringRiwayatRitme,
   hitungKorelasiLintasModul, eksporRingkasanMingguanMd, imporRitmeDariCsv,
-} from './logika.js?v=20261215162703';
+} from './logika.js?v=20261215164910';
 import {
   muatRitme, simpanRitme, apakahRitmeTerenkripsi, apakahRitmeTerkunci,
   aktifkanKunciRitme, bukaKunciRitme, kunciUlangRitme, nonaktifkanKunciRitme,
@@ -27,21 +27,21 @@ import {
   tambahTagKustom, hapusTagKustom, bacaFokusHariIni,
   adaUndoRitme, adaRedoRitme, urungkanAksiRitme, ulangiAksiRitme,
   imporEntriMoodBatch,
-} from './simpan.js?v=20261215162703';
+} from './simpan.js?v=20261215164910';
 import {
   renderKurvaMoodEnergi, renderPatternFinder, renderYearInPixels, renderKartuKeamananRitme,
-} from './b1-ui.js?v=20261215162703';
+} from './b1-ui.js?v=20261215164910';
 import {
   renderNudgeB2, renderWeeklyReviewDanMilestones, renderOnThisDay, renderModalNapas,
-} from './b2-ui.js?v=20261215162703';
-import { renderKartuLintasModul, renderAksiBatch3 } from './b3-ui.js?v=20261215162703';
-import { state, save } from '../core/store.js?v=20261215162703';
-import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215162703';
+} from './b2-ui.js?v=20261215164910';
+import { renderKartuLintasModul, renderAksiBatch3 } from './b3-ui.js?v=20261215164910';
+import { state, save } from '../core/store.js?v=20261215164910';
+import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215164910';
 
 let dompetKorCtx = { siap: false, terkunci: false, data: null };
 async function muatKonteksDompet() {
   try {
-    const dp = await import('../dompet/simpan.js?v=20261215162703');
+    const dp = await import('../dompet/simpan.js?v=20261215164910');
     if (dp.apakahDompetTerkunci()) {
       dompetKorCtx = { siap: true, terkunci: true, data: null };
     } else {
@@ -681,7 +681,7 @@ export function pasangEventRitme() {
       segarkan(); return;
     }
     if (t.closest('[data-rt-napas-ambience]')) {
-      const { toggleAmbienceJenis } = await import('../notes/ambience-jembatan.js?v=20261215162703');
+      const { toggleAmbienceJenis } = await import('../notes/ambience-jembatan.js?v=20261215164910');
       toggleAmbienceJenis('cokelat');
       toast(tr('Suara hujan diaktifkan / dijeda.')); return;
     }

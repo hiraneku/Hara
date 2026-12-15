@@ -1,12 +1,12 @@
 /* Mesin render kanvas/SVG sketsa & Filter Pindai Dokumen (diekstrak dari sketsa.js — Gelombang 6). */
 
-import { simpanBlob, ambilBlob } from '../../core/blobs.js?v=20261215162703';
-import { toast } from '../../core/toast.js?v=20261215162703';
-import { t as tr } from '../../core/i18n.js?v=20261215162703';
-import { refresh } from './cleanup.js?v=20261215162703';
-import { snap } from './history.js?v=20261215162703';
-import { pasangGambar } from './image.js?v=20261215162703';
-import { faktorGaya, lebarDenganTekanan } from './goresan.js?v=20261215162703';
+import { simpanBlob, ambilBlob } from '../../core/blobs.js?v=20261215164910';
+import { toast } from '../../core/toast.js?v=20261215164910';
+import { t as tr } from '../../core/i18n.js?v=20261215164910';
+import { refresh } from './cleanup.js?v=20261215164910';
+import { snap } from './history.js?v=20261215164910';
+import { pasangGambar } from './image.js?v=20261215164910';
+import { faktorGaya, lebarDenganTekanan } from './goresan.js?v=20261215164910';
 
 export const LEBAR = 720;
 export const TINGGI = 460;

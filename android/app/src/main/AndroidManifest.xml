@@ -40,6 +40,18 @@
             </intent-filter>
         </service>
 
+        <!-- QR & Barcode Toolkit: Android Quick Settings Tile Scan QR -->
+        <service
+            android:name=".QrScanTileService"
+            android:label="Scan QR"
+            android:icon="@drawable/ic_tile_qr"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- C3.36: Android Home Screen Widget Tangkap Cepat -->
         <receiver
             android:name=".QuickCaptureWidgetProvider"
@@ -119,6 +131,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- Audio MediaStore: Android 13+, izin granular pustaka audio. -->

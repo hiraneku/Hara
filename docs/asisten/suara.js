@@ -4,9 +4,9 @@
    - Kecepatan (rate: 0.6–1.6) & Nada (pitch: 0.6–1.5) dapat disimpan per karakter.
    - Input suara: memakai SpeechRecognition / webkitSpeechRecognition mengikuti bahasa aktif ID/EN/JA. */
 
-import { bahasaSekarang } from '../core/i18n.js?v=20261215162703';
-import { pluginNativeLlm } from './mesin-llm.js?v=20261215162703';
-import { stripBarisEkspresi } from './persona-runtime.js?v=20261215162703';
+import { bahasaSekarang } from '../core/i18n.js?v=20261215164910';
+import { pluginNativeLlm } from './mesin-llm.js?v=20261215164910';
+import { stripBarisEkspresi } from './persona-runtime.js?v=20261215164910';
 
 const KUNCI_SUARA = 'hara.v5.asisten.suara';
 

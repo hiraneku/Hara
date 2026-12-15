@@ -8,7 +8,8 @@
    100% Offline — Tanpa dependensi eksternal.
    ════════════════════════════════════════════════════════════════ */
 
-import { jepit } from './logika.js?v=20261215162703';
+import { jepit } from './logika.js?v=20261215164910';
+import { buatMatriksQr as buatMatriksQrBaru, buatDataUrlQrCodeSederhana } from '../qr/qr-gen.js?v=20261215164910';
 
 /* ── Konstanta Gelombang 3 ── */
 export const LAYER_MASK_JENIS = Object.freeze([
@@ -858,35 +859,18 @@ export function buatMatriksQr(teks) {
 }
 
 export function buatDataUrlQrCode(teks, opsi = {}) {
-  const mat = buatMatriksQr(teks);
-  const N = mat.length;
-  const margin = jepit(opsi.margin ?? 3, 1, 6);
-  const warnaDepan = opsi.warnaDepan || '#111827';
-  const warnaLatar = opsi.warnaLatar || '#ffffff';
-  const bulat = !!opsi.bulat;
-  const total = N + margin * 2;
-  const sel = 10;
-  const ukuran = total * sel;
+  return buatDataUrlQrCodeSederhana(teks, {
+    ecc: opsi.ecc || 'M',
+    margin: jepit(opsi.margin ?? 3, 1, 6),
+    warnaDepan: opsi.warnaDepan || '#111827',
+    warnaLatar: opsi.warnaLatar || '#ffffff',
+    bulat: !!opsi.bulat,
+  });
+}
 
-  const bentuk = [];
-  for (let r = 0; r < N; r++) {
-    for (let c = 0; c < N; c++) {
-      if (!mat[r][c]) continue;
-      const x = (c + margin) * sel;
-      const y = (r + margin) * sel;
-      if (bulat) {
-        bentuk.push(`<rect x="${x + 0.6}" y="${y + 0.6}" width="${sel - 1.2}" height="${sel - 1.2}" rx="3.2" fill="${warnaDepan}"/>`);
-      } else {
-        bentuk.push(`<rect x="${x}" y="${y}" width="${sel}" height="${sel}" fill="${warnaDepan}"/>`);
-      }
-    }
-  }
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ukuran} ${ukuran}" width="${ukuran}" height="${ukuran}">`
-    + `<rect width="${ukuran}" height="${ukuran}" rx="${Math.round(sel * 1.4)}" fill="${warnaLatar}"/>`
-    + bentuk.join('')
-    + `</svg>`;
-  return { dataUrl: svgKeDataUrl(svg), ukuranModul: N };
+/* Re-export matriks QR v1–40 (ECC L/M/Q/H, UTF-8 penuh) dari mesin QR bersama Hara */
+export function buatMatriksQrLanjut(teks, opsi = {}) {
+  return buatMatriksQrBaru(teks, opsi);
 }
 
 /* ════════════════════════════════════════════════════════════════

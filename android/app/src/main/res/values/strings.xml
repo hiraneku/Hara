@@ -10,4 +10,6 @@
     <string name="shortcut_suara_long">Bicara langsung ke Asisten Hara</string>
     <string name="shortcut_dompet_short">Catat Dompet</string>
     <string name="shortcut_dompet_long">Buka Dompet Pribadi Hara</string>
+    <string name="shortcut_qr_short">Scan QR</string>
+    <string name="shortcut_qr_long">Buka Pemindai QR &amp; Barcode Hara</string>
 </resources>

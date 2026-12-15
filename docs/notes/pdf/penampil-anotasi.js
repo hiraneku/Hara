@@ -1,15 +1,15 @@
 /* Mesin lapisan anotasi SVG & ekspor PDF hasil anotasi (diekstrak dari pdf/penampil.js — Gelombang 7). */
 
-import { t as tr } from '../../core/i18n.js?v=20261215162703';
-import { simpanBerkasPerangkat } from '../../core/unduh-berkas.js?v=20261215162703';
-import { inputSheet, infoSheet } from '../sheet.js?v=20261215162703';
+import { t as tr } from '../../core/i18n.js?v=20261215164910';
+import { simpanBerkasPerangkat } from '../../core/unduh-berkas.js?v=20261215164910';
+import { inputSheet, infoSheet } from '../sheet.js?v=20261215164910';
 import {
   WARNA_ANOT, MAKS_TEKS_KOMENTAR, buatAnotasi, tambahAnotasi,
   anotasiHalaman, batalTerakhirHalaman, titikTernormal,
-} from './anotasi.js?v=20261215162703';
-import { simpanAnotasi } from './anotasi-simpan.js?v=20261215162703';
-import { tulisPdfGambar, gambarAnotasiKanvas } from './ekspor-pdf.js?v=20261215162703';
-import { srcDi, srcTerdekat } from './susunan.js?v=20261215162703';
+} from './anotasi.js?v=20261215164910';
+import { simpanAnotasi } from './anotasi-simpan.js?v=20261215164910';
+import { tulisPdfGambar, gambarAnotasiKanvas } from './ekspor-pdf.js?v=20261215164910';
+import { srcDi, srcTerdekat } from './susunan.js?v=20261215164910';
 
 const NS_SVG = 'http://www.w3.org/2000/svg';
 
