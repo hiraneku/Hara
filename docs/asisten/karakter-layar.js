@@ -5,31 +5,34 @@
      Bank Contoh Dialog (Few-Shot), dan Persona Anchor + Pratinjau System Prompt.
    - Ekspor & Impor Character Card V2 JSON (kompatibel Hara V2 & standar komunitas). */
 
-import { esc } from '../core/dom.js?v=20261215014313';
-import { t as tr } from '../core/i18n.js?v=20261215014313';
-import { go } from '../core/router.js?v=20261215014313';
-import { toast } from '../core/toast.js?v=20261215014313';
-import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261215014313';
-import { daftarProyek as daftarProyekFoto } from '../foto/simpan.js?v=20261215014313';
+import { esc } from '../core/dom.js?v=20261215045449';
+import { t as tr } from '../core/i18n.js?v=20261215045449';
+import { go } from '../core/router.js?v=20261215045449';
+import { toast } from '../core/toast.js?v=20261215045449';
+import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261215045449';
+import { daftarProyek as daftarProyekFoto } from '../foto/simpan.js?v=20261215045449';
 import {
   daftarKarakter, karakterAktif, pilihKarakter, buatKarakter,
   simpanKarakter, duplikatKarakter, hapusKarakter, resetKarakterBawaan,
   WARNA_AKSEN_PRESET, IKON_AVATAR, DIMENSI_META,
   susunPersonaAnchor, susunSystemPrompt, estimasiTokenTeks,
-  eksporCharacterCardV2, svgIkonAvatar,
-} from './karakter.js?v=20261215014313';
+  eksporCharacterCardV2, svgIkonAvatar, adalahKarakterKhusus, punyaOwnerBond,
+} from './karakter.js?v=20261215045449';
+import {
+  ambilStatusOwnerBond, aturKunciOwner, aturFamiliarity, resetFamiliarity,
+} from './owner-bond.js?v=20261215045449';
 import {
   EKSPRESI_META, ambilSpriteEkspresi, hitungJumlahSprite,
-} from './ekspresi.js?v=20261215014313';
+} from './ekspresi.js?v=20261215045449';
 import {
   PREFIX_AVATAR_IDB, simpanAvatarMediaKarakter, ambilUrlAvatarTerCache, muatUrlAvatarMedia,
-} from './media-chat.js?v=20261215014313';
+} from './media-chat.js?v=20261215045449';
 import {
   eksporBundelKarakter, imporBundelKarakter,
-} from './bundel-karakter.js?v=20261215014313';
+} from './bundel-karakter.js?v=20261215045449';
 import {
   inspeksiPromptPenuh, jalankanConsistencyBench,
-} from './inspektor.js?v=20261215014313';
+} from './inspektor.js?v=20261215045449';
 
 let tabAktif = 'identitas'; /* identitas | kepribadian | gaya | dialog | anchor */
 let modalSumberTerbuka = ''; /* '' | 'piksel' | 'foto' */
@@ -39,6 +42,7 @@ let cacheProyekFoto = [];
 let pesanUjiInspektor = '';
 let hasilBenchTerakhir = null;
 let hasilBenchKarId = '';
+let sertakanKunciEkspor = false;
 
 /* Hidrasi elemen <img data-as-avatar-ref="idb-avatar:..."> dari IndexedDB Blob (mendukung GIF animasi penuh). */
 export function hidrasiAvatarMediaDom(root = document) {
@@ -355,6 +359,7 @@ function htmlTabAnchor(k) {
     .replace(/\{user\}/gi, k.panggilanUser ? `, ${k.panggilanUser}` : '');
 
   return `<div class="cs-section">
+    <fieldset class="cs-readonly-fs" ${adalahKarakterKhusus(k) ? 'disabled' : ''}>
     <div class="cs-preview-box" style="--as-ak:${esc(k.aksen)}">
       <div class="cs-preview-lbl">${esc(tr('Pratinjau langsung obrolan'))}</div>
       <div class="as-row as-row-ai">
@@ -394,6 +399,7 @@ function htmlTabAnchor(k) {
         <textarea rows="3" data-cs-input="anTeks" maxlength="500" placeholder="${esc(tr('Mis. Gunakan gaya narasi *miring* untuk aksi & kalimat dialog yang hangat.'))}">${esc(k.authorsNote?.teks || '')}</textarea>
       </label>
     </div>
+    </fieldset>
 
     <div class="cs-code-box">
       <div class="cs-code-hd">
@@ -518,9 +524,66 @@ function htmlModalSumberGambar() {
   </div>`;
 }
 
+function htmlKartuOwnerBond(k) {
+  if (!punyaOwnerBond(k)) return '';
+  const st = ambilStatusOwnerBond(k.id);
+  const labelTingkat = st.familiarity.tingkat === 'friend'
+    ? tr('Teman (Platonis)')
+    : (st.familiarity.tingkat === 'stranger' ? tr('Baru kenal') : tr('Kenalan'));
+  return `<section class="cs-owner-bond-card" aria-label="${esc(tr('Verifikasi Lokal & Kedekatan'))}">
+    <div class="cs-ob-hd">
+      <strong>${esc(tr('Verifikasi Lokal & Kedekatan'))}</strong>
+      <span class="cs-ob-chip">${esc(st.punyaKunciAktivasi ? tr('Frasa aktif') : tr('Belum diatur'))}</span>
+    </div>
+    <p class="as-st-bantuan">${esc(tr('Kredensial disimpan terpisah dari DNA karakter memakai PBKDF2-SHA256 + salt acak (tidak pernah menyimpan teks asli). Perubahan tetap aman walau karakter ini bersifat khusus.'))}</p>
+    <form class="cs-ob-form" id="cs-form-owner-bond" autocomplete="off">
+      ${st.punyaKunciAktivasi ? `
+        <label class="as-field">
+          <span>${esc(tr('Frasa aktivasi saat ini'))}</span>
+          <input type="password" name="kunciSaatIni" maxlength="80" autocomplete="off" placeholder="${esc(tr('Diperlukan untuk ubah / hapus'))}">
+        </label>
+      ` : ''}
+      <div class="cs-grid-2">
+        <label class="as-field">
+          <span>${esc(st.punyaKunciAktivasi ? tr('Frasa aktivasi baru') : tr('Frasa aktivasi'))}</span>
+          <input type="password" name="aktivasi" maxlength="80" autocomplete="new-password" placeholder="${esc(tr('Minimal 3 karakter'))}">
+        </label>
+        <label class="as-field">
+          <span>${esc(tr('Frasa penonaktifan (opsional)'))}</span>
+          <input type="password" name="nonaktif" maxlength="80" autocomplete="new-password" placeholder="${esc(tr('Berbeda dari aktivasi'))}">
+        </label>
+      </div>
+      <div class="cs-ob-acts">
+        <button type="submit" class="cs-tool-btn cs-tool-primary">${esc(tr('Simpan Frasa Lokal'))}</button>
+        ${st.punyaKunciAktivasi ? `<button type="button" class="cs-tool-btn cs-tool-danger" data-cs="ob-hapus-kunci">${esc(tr('Hapus Frasa'))}</button>` : ''}
+      </div>
+    </form>
+    <div class="cs-ob-sep"></div>
+    <div class="cs-ob-row">
+      <div>
+        <div class="cs-ob-sub">${esc(tr('Progresi kedekatan platonis (opt-in)'))}</div>
+        <small class="as-st-bantuan">${esc(tr('Tahap saat ini: {tahap} · {n} interaksi (metadata saja)', { tahap: labelTingkat, n: st.familiarity.jumlahGiliran }))}</small>
+      </div>
+      <div class="cs-ob-acts">
+        <label class="cs-ob-toggle">
+          <input type="checkbox" id="cs-ob-fam-aktif" ${st.familiarity.aktif ? 'checked' : ''}>
+          <span>${esc(tr('Aktif'))}</span>
+        </label>
+        <button type="button" class="cs-tool-btn" data-cs="ob-fam-reset">${esc(tr('Reset'))}</button>
+      </div>
+    </div>
+    <div class="cs-ob-sep"></div>
+    <label class="cs-ob-toggle">
+      <input type="checkbox" id="cs-ob-sertakan-kunci" ${sertakanKunciEkspor ? 'checked' : ''}>
+      <span>${esc(tr('Sertakan hash frasa & seluruh kompartemen saat Ekspor Bundel (untuk pindah perangkat)'))}</span>
+    </label>
+  </section>`;
+}
+
 export function renderCharacterStudio() {
   const daftar = daftarKarakter();
   const aktif = karakterAktif();
+  const khusus = adalahKarakterKhusus(aktif);
   const tabs = [
     { id: 'identitas',   label: tr('Identitas') },
     { id: 'kepribadian', label: tr('Kepribadian') },
@@ -546,13 +609,15 @@ export function renderCharacterStudio() {
         <button type="button" class="cs-kar-pill cs-kar-add" data-cs="kar-baru">＋ ${esc(tr('Baru'))}</button>
       </div>
       <div class="cs-toolbar">
-        <button type="button" class="cs-tool-btn" data-cs="duplikat">${esc(tr('Duplikat'))}</button>
+        ${khusus ? '' : `<button type="button" class="cs-tool-btn" data-cs="duplikat">${esc(tr('Duplikat'))}</button>`}
         <button type="button" class="cs-tool-btn" data-cs="impor-json">${esc(tr('Impor JSON'))}</button>
         <button type="button" class="cs-tool-btn" data-cs="ekspor-json">${esc(tr('Ekspor JSON'))}</button>
         <button type="button" class="cs-tool-btn" data-cs="ekspor-bundel" title="${esc(tr('Ekspor karakter + Lorebook + Latihan + Suara + Memori dalam 1 berkas'))}">${esc(tr('Ekspor Bundel'))}</button>
-        ${aktif.bawaan
-          ? `<button type="button" class="cs-tool-btn" data-cs="reset-bawaan">${esc(tr('Reset Bawaan'))}</button>`
-          : `<button type="button" class="cs-tool-btn cs-tool-danger" data-cs="hapus-kar">${esc(tr('Hapus'))}</button>`}
+        ${khusus
+          ? ''
+          : (aktif.bawaan
+            ? `<button type="button" class="cs-tool-btn" data-cs="reset-bawaan">${esc(tr('Reset Bawaan'))}</button>`
+            : `<button type="button" class="cs-tool-btn cs-tool-danger" data-cs="hapus-kar">${esc(tr('Hapus'))}</button>`)}
         <button type="button" class="cs-tool-btn cs-tool-primary" data-cs="mulai-chat">${esc(tr('Pakai & Chat'))}</button>
         <input type="file" id="cs-file-json" accept=".json,.hara-char.json,application/json" hidden>
       </div>
@@ -563,7 +628,11 @@ export function renderCharacterStudio() {
     </nav>
 
     <main class="cs-body" id="cs-body">
-      ${kontenTab}
+      ${khusus ? `<div class="cs-readonly-note" role="note">${esc(tr('Karakter khusus bawaan — DNA karakter tidak dapat diubah lewat aplikasi.'))}</div>` : ''}
+      ${tabAktif === 'anchor'
+        ? kontenTab
+        : `<fieldset class="cs-readonly-fs" ${khusus ? 'disabled' : ''}>${kontenTab}</fieldset>`}
+      ${htmlKartuOwnerBond(aktif)}
     </main>
 
     ${htmlModalSumberGambar()}
@@ -646,7 +715,11 @@ function unduhJsonKarakter(karakter) {
 }
 
 function unduhBundelKarakter(karakter) {
-  const bundel = eksporBundelKarakter(karakter.id, { sertakanMemoriEpisodik: true, sertakanProfilUser: false });
+  const bundel = eksporBundelKarakter(karakter.id, {
+    sertakanMemoriEpisodik: true,
+    sertakanProfilUser: sertakanKunciEkspor,
+    sertakanOwnerBond: sertakanKunciEkspor,
+  });
   const json = JSON.stringify(bundel, null, 2);
   const slug = String(karakter.nama || 'hara').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'karakter';
   const namaBerkas = `${slug}.hara-char.json`;
@@ -672,12 +745,52 @@ export function pasangEventStudio() {
   root.dataset.bound = '1';
   hidrasiAvatarMediaDom(root);
 
+  /* Form Owner Bond lokal (terpisah dari DNA karakter khusus) */
+  const formOb = document.getElementById('cs-form-owner-bond');
+  if (formOb && !formOb.dataset.bound) {
+    formOb.dataset.bound = '1';
+    formOb.addEventListener('submit', async e => {
+      e.preventDefault();
+      const k = karakterAktif();
+      const fd = new FormData(formOb);
+      const aktivasi = String(fd.get('aktivasi') || '');
+      const nonaktif = String(fd.get('nonaktif') || '');
+      const kunciSaatIni = String(fd.get('kunciSaatIni') || '');
+      const patch = { kunciSaatIni };
+      if (aktivasi.trim()) patch.aktivasi = aktivasi;
+      if (nonaktif.trim()) patch.nonaktif = nonaktif;
+      if (!patch.aktivasi && !patch.nonaktif) {
+        toast(tr('Isi frasa aktivasi atau penonaktifan baru terlebih dahulu.'));
+        return;
+      }
+      const res = await aturKunciOwner(k.id, patch);
+      if (!res.ok) {
+        toast(tr(res.galat || 'Gagal menyimpan frasa lokal.'));
+        return;
+      }
+      toast(tr('Frasa verifikasi lokal diperbarui'));
+      segarStudio();
+    });
+  }
+
   /* Input teks / textarea / select */
   root.addEventListener('change', e => {
     const t = e.target;
     const k = karakterAktif();
 
+    if (t.id === 'cs-ob-fam-aktif') {
+      aturFamiliarity(k.id, { aktif: !!t.checked });
+      toast(t.checked ? tr('Progresi kedekatan diaktifkan') : tr('Progresi kedekatan dijeda'));
+      segarStudio();
+      return;
+    }
+    if (t.id === 'cs-ob-sertakan-kunci') {
+      sertakanKunciEkspor = !!t.checked;
+      return;
+    }
+
     if (t.matches('[data-cs-input]')) {
+      if (adalahKarakterKhusus(k)) return;
       const f = t.dataset.csInput;
       if (f === 'nama' || f === 'panggilanUser' || f === 'tagline' || f === 'peran' || f === 'backstory') {
         simpanKarakter(k.id, { [f]: t.value });
@@ -694,11 +807,13 @@ export function pasangEventStudio() {
     }
 
     if (t.matches('[data-cs-rel]')) {
+      if (adalahKarakterKhusus(k)) return;
       simpanKarakter(k.id, { relasi: { [t.dataset.csRel]: t.value } });
       return;
     }
 
     if (t.matches('[data-cs-alt-j], [data-cs-alt-t]')) {
+      if (adalahKarakterKhusus(k)) return;
       const list = (k.sapaanAlternatif || []).map(x => ({ ...x }));
       const idx = Number(t.dataset.csAltJ ?? t.dataset.csAltT);
       if (list[idx]) {
@@ -710,11 +825,13 @@ export function pasangEventStudio() {
     }
 
     if (t.id === 'cs-an-aktif') {
+      if (adalahKarakterKhusus(k)) return;
       simpanKarakter(k.id, { authorsNote: { aktif: !!t.checked } });
       return;
     }
 
     if (t.id === 'cs-file-sprite' && t.files?.[0] && targetSpriteEkspresi) {
+      if (adalahKarakterKhusus(k)) { t.value = ''; return; }
       const exprId = targetSpriteEkspresi;
       const kunciUnik = `av_${k.id}_sp_${exprId}`;
       kompresGambarAvatar(t.files[0], k.id, kunciUnik).then(dataUrl => {
@@ -728,11 +845,13 @@ export function pasangEventStudio() {
     }
 
     if (t.matches('[data-cs-sapa]')) {
+      if (adalahKarakterKhusus(k)) return;
       simpanKarakter(k.id, { gayaBicara: { sapaan: { [t.dataset.csSapa]: t.value } } });
       return;
     }
 
     if (t.matches('[data-cs-dialog-u], [data-cs-dialog-a]')) {
+      if (adalahKarakterKhusus(k)) return;
       const list = (k.contohDialog || []).slice();
       const idx = Number(t.dataset.csDialogU ?? t.dataset.csDialogA);
       if (list[idx]) {
@@ -744,12 +863,14 @@ export function pasangEventStudio() {
     }
 
     if (t.id === 'cs-anchor-aktif') {
+      if (adalahKarakterKhusus(k)) return;
       simpanKarakter(k.id, { personaAnchor: { aktif: !!t.checked } });
       segarStudio();
       return;
     }
 
     if (t.id === 'cs-warna-kustom') {
+      if (adalahKarakterKhusus(k)) return;
       simpanKarakter(k.id, { aksen: t.value });
       segarStudio();
       return;
@@ -758,6 +879,7 @@ export function pasangEventStudio() {
     if (t.id === 'cs-file-avatar' && t.files?.[0]) {
       const berkas = t.files[0];
       t.value = '';
+      if (adalahKarakterKhusus(k)) return;
       kompresGambarAvatar(berkas, k.id).then(dataUrl => {
         simpanKarakter(k.id, { avatar: { jenis: 'gambar', dataUrl } });
         toast(tr('Avatar diperbarui'));
@@ -770,9 +892,13 @@ export function pasangEventStudio() {
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const res = imporBundelKarakter(String(reader.result || ''));
+          const res = imporBundelKarakter(String(reader.result || ''), { sertakanOwnerBond: true });
           if (res.ok) {
-            if (res.formatBundel) {
+            if (res.khususTerlindungi) {
+              toast(res.statistik?.ownerBondDiimpor
+                ? tr('Konfigurasi lokal untuk "{nama}" dipulihkan (DNA tetap terlindungi)', { nama: res.karakter.nama })
+                : tr('Karakter khusus "{nama}" tidak dapat ditimpa lewat impor', { nama: res.karakter.nama }));
+            } else if (res.formatBundel) {
               const s = res.statistik;
               toast(tr('Bundel "{nama}" diimpor ({lore} lore · {ex} pelajaran · {ep} memori)', {
                 nama: res.karakter.nama, lore: s.lorebook, ex: s.exemplar, ep: s.episodik,
@@ -797,6 +923,7 @@ export function pasangEventStudio() {
   root.addEventListener('input', e => {
     const t = e.target;
     const k = karakterAktif();
+    if (adalahKarakterKhusus(k)) return;
     if (t.matches('[data-cs-dim]')) {
       const dimId = t.dataset.csDim;
       const val = Number(t.value);
@@ -855,7 +982,29 @@ export async function tanganiKlikStudio(e) {
     }
     return true;
   }
+  if (aksi === 'ob-hapus-kunci') {
+    const formOb = document.getElementById('cs-form-owner-bond');
+    const kunciSaatIni = String(formOb?.querySelector('[name="kunciSaatIni"]')?.value || '');
+    const res = await aturKunciOwner(k.id, { aktivasi: null, nonaktif: null, kunciSaatIni });
+    if (!res.ok) {
+      toast(tr(res.galat || 'Kata kunci saat ini tidak sesuai.'));
+      return true;
+    }
+    toast(tr('Frasa verifikasi lokal dihapus'));
+    segarStudio();
+    return true;
+  }
+  if (aksi === 'ob-fam-reset') {
+    resetFamiliarity(k.id, k.ownerBond?.ordinaryDefault || 'acquaintance');
+    toast(tr('Progresi kedekatan direset'));
+    segarStudio();
+    return true;
+  }
   if (aksi === 'duplikat') {
+    if (adalahKarakterKhusus(k)) {
+      toast(tr('Karakter khusus tidak dapat diubah atau diduplikasi.'));
+      return true;
+    }
     const salin = duplikatKarakter(k.id);
     if (salin) {
       toast(tr('Karakter diduplikat: {nama}', { nama: salin.nama }));
@@ -864,6 +1013,10 @@ export async function tanganiKlikStudio(e) {
     return true;
   }
   if (aksi === 'hapus-kar') {
+    if (adalahKarakterKhusus(k)) {
+      toast(tr('Karakter khusus tidak dapat dihapus.'));
+      return true;
+    }
     if (hapusKarakter(k.id)) {
       toast(tr('Karakter "{nama}" dihapus', { nama: k.nama }));
       segarStudio();
@@ -871,6 +1024,7 @@ export async function tanganiKlikStudio(e) {
     return true;
   }
   if (aksi === 'reset-bawaan') {
+    if (adalahKarakterKhusus(k)) return true;
     resetKarakterBawaan(k.id);
     toast(tr('Karakter "{nama}" dikembalikan ke bawaan', { nama: k.nama }));
     segarStudio();
@@ -891,6 +1045,24 @@ export async function tanganiKlikStudio(e) {
   if (aksi === 'mulai-chat') {
     go('asisten');
     return true;
+  }
+  if (aksi === 'jalankan-inspeksi') {
+    const inp = document.getElementById('cs-insp-kueri');
+    pesanUjiInspektor = inp ? inp.value.trim() : '';
+    segarStudio();
+    return true;
+  }
+  if (aksi === 'jalankan-bench') {
+    const inp = document.getElementById('cs-insp-kueri');
+    pesanUjiInspektor = inp ? inp.value.trim() : pesanUjiInspektor;
+    hasilBenchTerakhir = await jalankanConsistencyBench(k, { pesanKustom: pesanUjiInspektor });
+    hasilBenchKarId = k.id;
+    toast(tr('Tes konsistensi selesai: skor {skor}/100', { skor: hasilBenchTerakhir.skor }));
+    segarStudio();
+    return true;
+  }
+  if (adalahKarakterKhusus(k)) {
+    return true; /* Blokir semua aksi mutasi DNA pada karakter khusus */
   }
   if (aksi === 'pilih-ikon') {
     simpanKarakter(k.id, { avatar: { jenis: 'ikon', ikon: el.dataset.ikon, dataUrl: '' } });
@@ -967,21 +1139,6 @@ export async function tanganiKlikStudio(e) {
     const idx = Number(el.dataset.idx);
     const list = (k.sapaanAlternatif || []).filter((_, i) => i !== idx);
     simpanKarakter(k.id, { sapaanAlternatif: list });
-    segarStudio();
-    return true;
-  }
-  if (aksi === 'jalankan-inspeksi') {
-    const inp = document.getElementById('cs-insp-kueri');
-    pesanUjiInspektor = inp ? inp.value.trim() : '';
-    segarStudio();
-    return true;
-  }
-  if (aksi === 'jalankan-bench') {
-    const inp = document.getElementById('cs-insp-kueri');
-    pesanUjiInspektor = inp ? inp.value.trim() : pesanUjiInspektor;
-    hasilBenchTerakhir = await jalankanConsistencyBench(k, { pesanKustom: pesanUjiInspektor });
-    hasilBenchKarId = k.id;
-    toast(tr('Tes konsistensi selesai: skor {skor}/100', { skor: hasilBenchTerakhir.skor }));
     segarStudio();
     return true;
   }

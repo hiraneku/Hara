@@ -10,7 +10,7 @@ export const MAKS_SESI = 40;
 export const MAKS_PESAN_SESI = 120;
 
 export const PREF_AWAL = Object.freeze({
-  namaKarakter: 'Hara',
+  namaKarakter: 'Maou Sylvaine',
   panggilanUser: '',
   gaya: 'hangat',             /* hangat | santai | ringkas | profesional */
   izinKonteksHidup: true,
@@ -19,6 +19,10 @@ export const PREF_AWAL = Object.freeze({
   izinMood: true,
   konfirmasiDestruktif: true,
 });
+
+function normKompartemen(komp) {
+  return komp === 'owner' ? 'owner' : 'ordinary';
+}
 
 function bacaJson(kunci, fallback) {
   try {
@@ -195,7 +199,8 @@ function normalisasiSesi(s) {
     : [];
   const out = {
     id: String(s.id),
-    karakterId: String(s.karakterId || 'hara').trim() || 'hara',
+    karakterId: String(s.karakterId || 'maou-sylvaine').trim() || 'maou-sylvaine',
+    kompartemen: normKompartemen(s.kompartemen),
     judul: String(s.judul || '').trim().slice(0, 72) || 'Obrolan baru',
     dibuat: Number(s.dibuat) || Date.now(),
     diubah: Number(s.diubah) || Number(s.dibuat) || Date.now(),
@@ -244,7 +249,9 @@ function muatSesi() {
 function simpanSesi() {
   if (!cacheSesi) return;
   cacheSesi.sort((a, b) => b.diubah - a.diubah);
-  if (cacheSesi.length > MAKS_SESI) cacheSesi = cacheSesi.slice(0, MAKS_SESI);
+  const ord = cacheSesi.filter(s => normKompartemen(s.kompartemen) === 'ordinary').slice(0, MAKS_SESI);
+  const own = cacheSesi.filter(s => normKompartemen(s.kompartemen) === 'owner').slice(0, MAKS_SESI);
+  cacheSesi = [...own, ...ord].sort((a, b) => b.diubah - a.diubah);
   tulisJson(KUNCI_SESI, cacheSesi);
   if (cacheAktif) tulisJson(KUNCI_AKTIF, cacheAktif);
 }
@@ -255,11 +262,17 @@ export function resetCacheAsisten() {
   cachePref = null;
 }
 
-export function daftarSesi(karakterId = '') {
+export function daftarSesi(karakterId = '', { kompartemen = null } = {}) {
   const kid = String(karakterId || '').trim();
+  const saringKomp = kompartemen !== null && kompartemen !== undefined;
+  const k = saringKomp ? normKompartemen(kompartemen) : '';
   return muatSesi()
-    .filter(s => !kid || s.karakterId === kid)
-    .map(s => ({ ...s, pesan: s.pesan.slice() }));
+    .filter(s => {
+      if (kid && s.karakterId !== kid) return false;
+      if (saringKomp && normKompartemen(s.kompartemen) !== k) return false;
+      return true;
+    })
+    .map(s => ({ ...s, kompartemen: normKompartemen(s.kompartemen), pesan: s.pesan.slice() }));
 }
 
 export function sesiById(id) {
@@ -271,10 +284,12 @@ export function buatSesiBaru(judulAtauOpsi = '', karakterIdParam = '') {
   const kini = Date.now();
   const isObj = judulAtauOpsi && typeof judulAtauOpsi === 'object';
   const judul = isObj ? judulAtauOpsi.judul : judulAtauOpsi;
-  const karakterId = String((isObj ? judulAtauOpsi.karakterId : karakterIdParam) || 'hara').trim() || 'hara';
+  const karakterId = String((isObj ? judulAtauOpsi.karakterId : karakterIdParam) || 'maou-sylvaine').trim() || 'maou-sylvaine';
+  const kompartemen = normKompartemen(isObj ? judulAtauOpsi.kompartemen : 'ordinary');
   const s = {
     id: idUnik('sesi'),
     karakterId,
+    kompartemen,
     judul: String(judul || '').trim().slice(0, 72) || 'Obrolan baru',
     dibuat: kini,
     diubah: kini,
@@ -286,20 +301,30 @@ export function buatSesiBaru(judulAtauOpsi = '', karakterIdParam = '') {
   return s;
 }
 
-export function pilihSesiUntukKarakter(karakterId = 'hara') {
-  const kid = String(karakterId || 'hara').trim() || 'hara';
+export function pilihSesiUntukKarakter(karakterId = 'maou-sylvaine', { kompartemen = 'ordinary' } = {}) {
+  const kid = String(karakterId || 'maou-sylvaine').trim() || 'maou-sylvaine';
+  const k = normKompartemen(kompartemen);
   const arr = muatSesi();
-  const cocok = arr.find(s => s.karakterId === kid);
+  const cocok = arr.find(s => s.karakterId === kid && normKompartemen(s.kompartemen) === k);
   if (cocok) {
     cacheAktif = cocok.id;
     tulisJson(KUNCI_AKTIF, cacheAktif);
     return cocok;
   }
-  return buatSesiBaru({ karakterId: kid });
+  return buatSesiBaru({ karakterId: kid, kompartemen: k });
 }
 
-export function sesiAktif() {
+export function sesiAktif(opsi = null) {
   const arr = muatSesi();
+  if (opsi && typeof opsi === 'object' && opsi.kompartemen) {
+    const k = normKompartemen(opsi.kompartemen);
+    const kid = String(opsi.karakterId || '').trim();
+    let s = cacheAktif ? arr.find(x => x.id === cacheAktif && normKompartemen(x.kompartemen) === k && (!kid || x.karakterId === kid)) : null;
+    if (!s) s = arr.find(x => normKompartemen(x.kompartemen) === k && (!kid || x.karakterId === kid)) || buatSesiBaru({ karakterId: kid || 'maou-sylvaine', kompartemen: k });
+    cacheAktif = s.id;
+    tulisJson(KUNCI_AKTIF, cacheAktif);
+    return s;
+  }
   let s = cacheAktif ? arr.find(x => x.id === cacheAktif) : null;
   if (!s) s = arr[0] || buatSesiBaru();
   cacheAktif = s.id;
@@ -307,9 +332,12 @@ export function sesiAktif() {
   return s;
 }
 
-export function pilihSesi(id) {
+export function pilihSesi(id, { kompartemen = null } = {}) {
   const s = sesiById(id);
   if (!s) return sesiAktif();
+  if (kompartemen !== null && normKompartemen(s.kompartemen) !== normKompartemen(kompartemen)) {
+    return sesiAktif({ karakterId: s.karakterId, kompartemen });
+  }
   cacheAktif = s.id;
   tulisJson(KUNCI_AKTIF, cacheAktif);
   return s;
@@ -476,9 +504,9 @@ export function hapusPesan(sesiId, msgId) {
   return true;
 }
 
-export function cariRiwayatSesi(kueri, karakterId = '') {
+export function cariRiwayatSesi(kueri, karakterId = '', { kompartemen = null } = {}) {
   const q = String(kueri || '').trim().toLowerCase();
-  const arr = daftarSesi(karakterId);
+  const arr = daftarSesi(karakterId, { kompartemen });
   if (!q) return arr;
   return arr.filter(s => {
     if (s.judul.toLowerCase().includes(q)) return true;

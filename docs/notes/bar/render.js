@@ -1,21 +1,21 @@
 /* Gambar bar dari config + pasang penangan klik. */
-import { BAR, GROUPS } from './config.js?v=20261215014313';
-import { ACTIONS, TANPA_SNAP } from './actions.js?v=20261215014313';
-import { docEl, ensureCaret, curBlock, kunciKeyboard } from '../editor/caret.js?v=20261215014313';
-import { openPop, closeAll, setPopIsi } from '../menus/pop.js?v=20261215014313';
-import { slashMenu } from '../menus/slash.js?v=20261215014313';
-import { wlMenu }    from '../menus/wikilink.js?v=20261215014313';
-import { tagMenu }   from '../menus/tag.js?v=20261215014313';
-import { linkMenu }  from '../menus/link.js?v=20261215014313';
-import { fontMenu } from '../menus/font.js?v=20261215014313';
-import { warnaMenu } from '../menus/warna.js?v=20261215014313';
-import { calloutMenu } from '../menus/callout.js?v=20261215014313';
-import { snap } from '../editor/history.js?v=20261215014313';
-import { ketikaFontMuat, fontMasihMuat } from '../editor/font.js?v=20261215014313';
-import { prefs, tersembunyi, tersemat, getar } from './prefs.js?v=20261215014313';
-import { HELP, HELP_GRUP } from './help.js?v=20261215014313';
-import { t as tr } from '../../core/i18n.js?v=20261215014313';
-import { kartuBuatMenu, bukaLatihan } from '../kartu.js?v=20261215014313';
+import { BAR, GROUPS } from './config.js?v=20261215045449';
+import { ACTIONS, TANPA_SNAP } from './actions.js?v=20261215045449';
+import { docEl, ensureCaret, curBlock, kunciKeyboard } from '../editor/caret.js?v=20261215045449';
+import { openPop, closeAll, setPopIsi } from '../menus/pop.js?v=20261215045449';
+import { slashMenu } from '../menus/slash.js?v=20261215045449';
+import { wlMenu }    from '../menus/wikilink.js?v=20261215045449';
+import { tagMenu }   from '../menus/tag.js?v=20261215045449';
+import { linkMenu }  from '../menus/link.js?v=20261215045449';
+import { fontMenu } from '../menus/font.js?v=20261215045449';
+import { warnaMenu } from '../menus/warna.js?v=20261215045449';
+import { calloutMenu } from '../menus/callout.js?v=20261215045449';
+import { snap } from '../editor/history.js?v=20261215045449';
+import { ketikaFontMuat, fontMasihMuat } from '../editor/font.js?v=20261215045449';
+import { prefs, tersembunyi, tersemat, getar } from './prefs.js?v=20261215045449';
+import { HELP, HELP_GRUP } from './help.js?v=20261215045449';
+import { t as tr } from '../../core/i18n.js?v=20261215045449';
+import { kartuBuatMenu, bukaLatihan } from '../kartu.js?v=20261215045449';
 
 const CHEV = '<svg class="chev"><use href="#i-chev"/></svg>';
 
@@ -164,10 +164,10 @@ function jalankan(m, btn) {
   if (m === 'slash') return openPop(slashMenu(), btn);
   if (m === 'wl')    return openPop(wlMenu(),    btn);
   if (m === 'tag')   return openPop(tagMenu(),   btn);
-  if (m === 'tagwarna') { import('../tagwarna.js?v=20261215014313').then(({panelTag}) => panelTag(btn)); return; }
+  if (m === 'tagwarna') { import('../tagwarna.js?v=20261215045449').then(({panelTag}) => panelTag(btn)); return; }
   if (m === 'gal') {
     const mb = document.querySelector('.mb-g.open');
-    import('../galeri.js?v=20261215014313').then(({bukaGaleri}) => bukaGaleri(mb || document.querySelector('.ed-doc')));
+    import('../galeri.js?v=20261215045449').then(({bukaGaleri}) => bukaGaleri(mb || document.querySelector('.ed-doc')));
     return;
   }
   if (m === 'link')  return openPop(linkMenu(),  btn);

@@ -8,13 +8,14 @@
 
 import {
   karakterAktif, normalisasiKarakter, estimasiTokenTeks,
-} from './karakter.js?v=20261215014313';
-import { rakitKonteksOptimal, batasKonteksAktif } from './konteks.js?v=20261215014313';
-import { daftarLorebook, picuLorebook } from './latihan.js?v=20261215014313';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215014313';
-import { ambilPrefAsisten } from './simpan.js?v=20261215014313';
-import { prosesPesanInstan } from './otak-instan.js?v=20261215014313';
-import { hitungJumlahSprite } from './ekspresi.js?v=20261215014313';
+} from './karakter.js?v=20261215045449';
+import { rakitKonteksOptimal, batasKonteksAktif } from './konteks.js?v=20261215045449';
+import { daftarLorebook, picuLorebook } from './latihan.js?v=20261215045449';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215045449';
+import { ambilPrefAsisten } from './simpan.js?v=20261215045449';
+import { prosesPesanInstan } from './otak-instan.js?v=20261215045449';
+import { hitungJumlahSprite } from './ekspresi.js?v=20261215045449';
+import { pembicaraAktifSekarang, saringPanggilanUser } from './owner-bond.js?v=20261215045449';
 
 /* Susun pratinjau payload prompt aktual persis seperti jalur inferensi LLM lokal. */
 export function inspeksiPromptPenuh(karakter = null, {
@@ -23,11 +24,23 @@ export function inspeksiPromptPenuh(karakter = null, {
   batasToken = batasKonteksAktif(),
   sertakanKonteksHidup = true,
   sertakanRag = false,
+  pembicara = null,
 } = {}) {
-  const k = normalisasiKarakter(karakter || karakterAktif());
+  const k = normalisasiKarakter(karakter || karakterAktif(), karakter || karakterAktif());
+  const sp = k.ownerBond?.aktif
+    ? (pembicara === 'owner' ? 'owner' : (pembicara === 'ordinary' ? 'ordinary' : pembicaraAktifSekarang(k)))
+    : 'ordinary';
   const pref = ambilPrefAsisten();
+  const panggilanAman = k.ownerBond?.aktif
+    ? saringPanggilanUser(k.panggilanUser || pref.panggilanUser, { pembicara: sp, ownerNama: k.ownerBond.ownerNama })
+    : (k.panggilanUser || pref.panggilanUser);
   const lc = sertakanKonteksHidup
-    ? kumpulkanLivingContext(new Date(), { ...pref, panggilanUser: k.panggilanUser || pref.panggilanUser })
+    ? kumpulkanLivingContext(new Date(), {
+        ...pref,
+        panggilanUser: panggilanAman,
+        pembicara: sp,
+        ownerNama: k.ownerBond?.aktif ? k.ownerBond.ownerNama : '',
+      })
     : null;
 
   /* Simulasikan riwayat 2 giliran agar posisi Author's Note at Depth tampak jelas */
@@ -35,7 +48,7 @@ export function inspeksiPromptPenuh(karakter = null, {
     ? riwayatUji
     : [
         { peran: 'user', teks: 'Halo!' },
-        { peran: 'assistant', teks: (k.gayaBicara?.sapaan?.pagi || `Halo! Aku ${k.nama}.`).replace(/\{user\}/gi, k.panggilanUser ? `, ${k.panggilanUser}` : '') },
+        { peran: 'assistant', teks: (k.gayaBicara?.sapaan?.pagi || `Halo! Aku ${k.nama}.`).replace(/\{user\}/gi, panggilanAman ? `, ${panggilanAman}` : '') },
       ];
 
   const hasil = rakitKonteksOptimal({
@@ -45,6 +58,7 @@ export function inspeksiPromptPenuh(karakter = null, {
     livingContext: lc,
     batasToken,
     sertakanRag,
+    pembicara: sp,
   });
 
   const pesanDetail = hasil.pesan.map((m, idx) => ({
@@ -56,9 +70,11 @@ export function inspeksiPromptPenuh(karakter = null, {
       ? 'System Prompt + Memori + Lorebook'
       : (m.role === 'system' && m.content.startsWith("[Author's Note]")
         ? `Author's Note (kedalaman ${hasil.dipicu.authorsNoteKedalaman})`
-        : (m.role === 'system'
-          ? 'Persona Anchor'
-          : (m.role === 'user' ? 'Pengguna' : k.nama))),
+        : (m.role === 'system' && m.content.startsWith('[Konteks Lawan Bicara:')
+          ? 'Owner Bond & Speaker Policy'
+          : (m.role === 'system'
+            ? 'Persona Anchor'
+            : (m.role === 'user' ? 'Pengguna' : k.nama)))),
   }));
 
   return {

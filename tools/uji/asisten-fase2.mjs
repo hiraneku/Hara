@@ -79,10 +79,13 @@ await uji('5 Preset bawaan tersedia & CRUD multi-karakter (buat, edit, duplikat,
   resetCacheKarakter();
   const awal = daftarKarakter();
   assert.equal(awal.length, 5);
-  assert.equal(karakterAktif().id, 'hara');
+  assert.equal(karakterAktif().id, 'maou-sylvaine');
+  assert.equal(karakterAktif().tidakBisaDiubah, true);
 
-  /* Hara bawaan terlindungi dari hapus permanen */
-  assert.equal(hapusKarakter('hara'), false);
+  /* Karakter khusus Maou Sylvaine terlindungi dari hapus & ubah permanen */
+  assert.equal(hapusKarakter('maou-sylvaine'), false);
+  assert.equal(simpanKarakter('maou-sylvaine', { nama: 'Diubah' }), null);
+  assert.equal(karakterAktif().nama, 'Maou Sylvaine');
 
   /* Buat karakter kustom */
   const kustom = buatKarakter({
@@ -106,12 +109,12 @@ await uji('5 Preset bawaan tersedia & CRUD multi-karakter (buat, edit, duplikat,
   assert.equal(hapusKarakter(kustom.id), true);
   assert.equal(daftarKarakter().length, 5);
 
-  /* Edit & reset bawaan */
-  simpanKarakter('hara', { nama: 'Hara Modif', dimensi: { hangat: 10 } });
-  assert.equal(daftarKarakter().find(x => x.id === 'hara').nama, 'Hara Modif');
-  resetKarakterBawaan('hara');
-  assert.equal(daftarKarakter().find(x => x.id === 'hara').nama, 'Hara');
-  assert.equal(daftarKarakter().find(x => x.id === 'hara').dimensi.hangat, 82);
+  /* Edit & reset preset bawaan biasa (Sora) */
+  simpanKarakter('preset-teman', { nama: 'Sora Modif', dimensi: { hangat: 10 } });
+  assert.equal(daftarKarakter().find(x => x.id === 'preset-teman').nama, 'Sora Modif');
+  resetKarakterBawaan('preset-teman');
+  assert.equal(daftarKarakter().find(x => x.id === 'preset-teman').nama, 'Sora');
+  assert.equal(daftarKarakter().find(x => x.id === 'preset-teman').dimensi.hangat, 92);
 });
 
 await uji('6 Dimensi Kepribadian, System Prompt Compiler, & Persona Anchor menjelang pesan terakhir', () => {
@@ -215,15 +218,16 @@ await uji('Ekspor & Impor Character Card V2 JSON (round-trip Hara V2 & kompatibi
 });
 
 await uji('Otak Instan 0 MB: ganti karakter via chat, sapaan kustom {user}, Few-Shot, & filter larangan', async () => {
-  pilihKarakter('hara');
-  simpanKarakter('hara', { panggilanUser: 'Neko' });
+  pilihKarakter('preset-teman');
+  simpanKarakter('preset-teman', { panggilanUser: 'Neko' });
   const sapa = buatSapaanKonteks({ faseWaktu: 'pagi', agendaHariIni: [], tugasAktif: [] });
   assert.ok(sapa.judul.includes('Neko'));
 
-  /* Few-Shot Dialog Bank cocok langsung di mode 0 MB */
+  /* Few-Shot Dialog Bank cocok langsung di mode 0 MB pada Maou Sylvaine */
+  pilihKarakter('maou-sylvaine');
   const rFew = await prosesPesanInstan('Aku lagi capek banget hari ini');
   assert.equal(rFew.sumber, 'persona');
-  assert.ok(rFew.teks.includes('Istirahat dulu'));
+  assert.ok(rFew.teks.includes('tarik napas'));
 
   /* Filter larangan kata terlarang */
   const kLarang = buatKarakter({
@@ -244,8 +248,8 @@ await uji('Otak Instan 0 MB: ganti karakter via chat, sapaan kustom {user}, Few-
   assert.equal(rStudio.toolDipakai, 'navigasi_buka');
   assert.equal(router.cur, 'asisten-studio');
 
-  resetKarakterBawaan('hara');
-  pilihKarakter('hara');
+  resetKarakterBawaan('preset-teman');
+  pilihKarakter('maou-sylvaine');
 });
 
 await uji('UI JSDOM: Quick Character Switcher di Chat & 5 Tab penuh di Character Studio Pro', () => {
@@ -299,7 +303,7 @@ await uji('UI JSDOM: Quick Character Switcher di Chat & 5 Tab penuh di Character
   assert.equal(router.cur, 'asisten');
 
   resetKarakterBawaan('preset-coach');
-  pilihKarakter('hara');
+  pilihKarakter('maou-sylvaine');
 });
 
 await uji('Paritas i18n 100%: seluruh kunci Fase 1 & Fase 2 ada di EN & JA', () => {

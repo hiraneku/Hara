@@ -6,32 +6,33 @@
    4. Skill Playbooks (preset & kustom)
    5. Memori 3-Lapis (Profil User + Memori Episodik) & Meteran Context Budget */
 
-import { esc } from '../core/dom.js?v=20261215014313';
-import { t } from '../core/i18n.js?v=20261215014313';
-import { go } from '../core/router.js?v=20261215014313';
-import { toast } from '../core/toast.js?v=20261215014313';
-import { state } from '../core/store.js?v=20261215014313';
-import { catatanTerlihat } from './rag-lokal.js?v=20261215014313';
+import { esc } from '../core/dom.js?v=20261215045449';
+import { t } from '../core/i18n.js?v=20261215045449';
+import { go } from '../core/router.js?v=20261215045449';
+import { toast } from '../core/toast.js?v=20261215045449';
+import { state } from '../core/store.js?v=20261215045449';
+import { catatanTerlihat } from './rag-lokal.js?v=20261215045449';
 
 const $ = sel => document.querySelector(sel);
-import { karakterAktif } from './karakter.js?v=20261215014313';
-import { htmlAvatarKarakter } from './karakter-layar.js?v=20261215014313';
-import { sesiAktif } from './simpan.js?v=20261215014313';
+import { karakterAktif } from './karakter.js?v=20261215045449';
+import { htmlAvatarKarakter } from './karakter-layar.js?v=20261215045449';
+import { sesiAktif } from './simpan.js?v=20261215045449';
 import {
   daftarExemplar, tambahExemplar, hapusExemplar,
   daftarLorebook, tambahLorebook, hapusLorebook, picuLorebook, KATEGORI_LORE,
   ambilKurikulum, toggleCatatanKurikulum, tambahTagKurikulum, hapusTagKurikulum,
   tambahDokumenKurikulum, hapusDokumenKurikulum, buatKuisKurikulum,
   daftarPlaybook, togglePlaybook, tambahPlaybookKustom, hapusPlaybookKustom,
-} from './latihan.js?v=20261215014313';
+} from './latihan.js?v=20261215045449';
 import {
   daftarProfilUser, tambahFaktaUser, ubahFaktaUser, hapusFaktaUser,
   daftarEpisodik, tambahEpisodikManual, ubahEpisodik, hapusEpisodik,
   simpanRingkasanSesi, KATEGORI_MEMORI,
-} from './memori.js?v=20261215014313';
+} from './memori.js?v=20261215045449';
 import {
   rakitKonteksOptimal, PRESET_KONTEKS, batasKonteksAktif, aturBatasKonteks,
-} from './konteks.js?v=20261215014313';
+} from './konteks.js?v=20261215045449';
+import { pembicaraAktifSekarang } from './owner-bond.js?v=20261215045449';
 
 const TAB_LAB = Object.freeze([
   { id: 'exemplar',  label: 'Ajari' },
@@ -338,9 +339,10 @@ function htmlTabPlaybook(k) {
 /* ── TAB 5: MEMORI 3-LAPIS & CONTEXT BUDGET METER ───────────────────────── */
 
 function htmlTabMemori(k) {
-  const profil = daftarProfilUser();
-  const episodik = daftarEpisodik(k.id);
-  const sesi = sesiAktif();
+  const kompartemen = k?.ownerBond?.aktif ? pembicaraAktifSekarang(k) : 'ordinary';
+  const profil = daftarProfilUser({ kompartemen });
+  const episodik = daftarEpisodik(k.id, { kompartemen });
+  const sesi = sesiAktif({ karakterId: k.id, kompartemen });
   const batas = batasKonteksAktif();
   const hasilKonteks = rakitKonteksOptimal({
     karakter: k,
@@ -348,6 +350,7 @@ function htmlTabMemori(k) {
     pesanTerbaru: '',
     batasToken: batas,
     sertakanRag: false,
+    pembicara: kompartemen,
   });
   const ag = hasilKonteks.anggaran;
 
@@ -616,27 +619,31 @@ export function onAfterRender() {
         toast(t('Tulis fakta memori terlebih dahulu'));
         return;
       }
-      tambahFaktaUser({ kategori, isi });
+      const komp = k?.ownerBond?.aktif ? pembicaraAktifSekarang(k) : 'ordinary';
+      tambahFaktaUser({ kategori, isi, kompartemen: komp });
       toast(t('Disimpan ke Profil User'));
       segarkanIsi();
       return;
     }
     const pinPr = e.target.closest('[data-pin-profil]');
     if (pinPr) {
-      const item = daftarProfilUser().find(x => x.id === pinPr.dataset.pinProfil);
-      if (item) ubahFaktaUser(item.id, { terkunci: !item.terkunci });
+      const komp = k?.ownerBond?.aktif ? pembicaraAktifSekarang(k) : 'ordinary';
+      const item = daftarProfilUser({ kompartemen: komp }).find(x => x.id === pinPr.dataset.pinProfil);
+      if (item) ubahFaktaUser(item.id, { terkunci: !item.terkunci }, { kompartemen: komp });
       segarkanIsi();
       return;
     }
     const delPr = e.target.closest('[data-hapus-profil]');
     if (delPr) {
-      hapusFaktaUser(delPr.dataset.hapusProfil);
+      const komp = k?.ownerBond?.aktif ? pembicaraAktifSekarang(k) : 'ordinary';
+      hapusFaktaUser(delPr.dataset.hapusProfil, { kompartemen: komp });
       segarkanIsi();
       return;
     }
     if (e.target.closest('#as-epi-ringkas-sesi')) {
-      const sesi = sesiAktif();
-      const res = simpanRingkasanSesi(sesi, k.id);
+      const komp = k?.ownerBond?.aktif ? pembicaraAktifSekarang(k) : 'ordinary';
+      const sesi = sesiAktif({ karakterId: k.id, kompartemen: komp });
+      const res = simpanRingkasanSesi(sesi, k.id, { kompartemen: komp });
       toast(res ? t('Ringkasan sesi disimpan ke Memori Episodik') : t('Sesi belum memiliki cukup percakapan untuk diringkas'));
       segarkanIsi();
       return;
@@ -648,21 +655,24 @@ export function onAfterRender() {
         toast(t('Isi ringkasan memori terlebih dahulu'));
         return;
       }
-      tambahEpisodikManual({ judul, ringkasan, karakterId: k.id });
+      const komp = k?.ownerBond?.aktif ? pembicaraAktifSekarang(k) : 'ordinary';
+      tambahEpisodikManual({ judul, ringkasan, karakterId: k.id, kompartemen: komp });
       toast(t('Memori Episodik ditambahkan'));
       segarkanIsi();
       return;
     }
     const pinEp = e.target.closest('[data-pin-epi]');
     if (pinEp) {
-      const item = daftarEpisodik(k.id).find(x => x.id === pinEp.dataset.pinEpi);
-      if (item) ubahEpisodik(item.id, { terkunci: !item.terkunci });
+      const komp = k?.ownerBond?.aktif ? pembicaraAktifSekarang(k) : 'ordinary';
+      const item = daftarEpisodik(k.id, { kompartemen: komp }).find(x => x.id === pinEp.dataset.pinEpi);
+      if (item) ubahEpisodik(item.id, { terkunci: !item.terkunci }, { kompartemen: komp });
       segarkanIsi();
       return;
     }
     const delEp = e.target.closest('[data-hapus-epi]');
     if (delEp) {
-      hapusEpisodik(delEp.dataset.hapusEpi);
+      const komp = k?.ownerBond?.aktif ? pembicaraAktifSekarang(k) : 'ordinary';
+      hapusEpisodik(delEp.dataset.hapusEpi, { kompartemen: komp });
       segarkanIsi();
     }
   });

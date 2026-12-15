@@ -4,13 +4,13 @@
    menjadi blok). Satu ketukan melompat ke heading itu; blok tujuan
    berkedip memakai animasi .blk-lompat yang sudah ada. */
 
-import { esc } from '../core/dom.js?v=20261215014313';
-import { toast } from '../core/toast.js?v=20261215014313';
-import { docEl } from './editor/caret.js?v=20261215014313';
-import { openPop, closeAll } from './menus/pop.js?v=20261215014313';
-import { t as tr } from '../core/i18n.js?v=20261215014313';
+import { esc } from '../core/dom.js?v=20261215045449';
+import { toast } from '../core/toast.js?v=20261215045449';
+import { docEl } from './editor/caret.js?v=20261215045449';
+import { openPop, closeAll } from './menus/pop.js?v=20261215045449';
+import { t as tr } from '../core/i18n.js?v=20261215045449';
 import { bisaLipat, daftarLipat, toggleLipatHeading, lipatSemua, bukaSemuaLipat, terapkanLipatan }
-  from './lipat-bagian.js?v=20261215014313';
+  from './lipat-bagian.js?v=20261215045449';
 
 /* Snapshot elemen heading saat menu dibuka — isi catatan yang berubah
    setelahnya tidak membuat menu salah arah. */

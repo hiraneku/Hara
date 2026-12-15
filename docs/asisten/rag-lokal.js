@@ -3,12 +3,13 @@
      Kalender (`state.acaraKalender`), Tugas (`todo`), Pustaka Musik, dan Mood Beranda.
    - Menggunakan tokenisasi multilingual (ID/EN/JA) + pembobotan TF + bonus judul/tag/frasa. */
 
-import { state } from '../core/store.js?v=20261215014313';
-import { terlihat } from '../notes/kunci.js?v=20261215014313';
-import { plainText } from '../notes/note-model.js?v=20261215014313';
+import { state } from '../core/store.js?v=20261215045449';
+import { terlihat } from '../notes/kunci.js?v=20261215045449';
+import { plainText } from '../notes/note-model.js?v=20261215045449';
 import {
   kejadianAcaraPadaTanggal, labelWaktuAcara,
-} from '../notes/kalender-acara-murni.js?v=20261215014313';
+} from '../notes/kalender-acara-murni.js?v=20261215045449';
+import { saringPanggilanUser } from './owner-bond.js?v=20261215045449';
 
 export function isoDariDate(d = new Date()) {
   const th = d.getFullYear();
@@ -24,10 +25,10 @@ export function zonaLokal() {
     return 'UTC';
   }
 }
-import { tenggatBlok } from '../notes/pengingat.js?v=20261215014313';
-import * as M from '../musik/mesin.js?v=20261215014313';
-import * as S from '../musik/simpan.js?v=20261215014313';
-import * as D from '../musik/daftar.js?v=20261215014313';
+import { tenggatBlok } from '../notes/pengingat.js?v=20261215045449';
+import * as M from '../musik/mesin.js?v=20261215045449';
+import * as S from '../musik/simpan.js?v=20261215045449';
+import * as D from '../musik/daftar.js?v=20261215045449';
 
 const STOPWORDS = new Set([
   /* Indonesia */
@@ -372,7 +373,10 @@ export function kumpulkanLivingContext(sekarang = new Date(), pref = {}) {
   const isoBesok = isoDariDate(besok);
 
   const izin = pref.izinKonteksHidup !== false;
-  const namaUser = pref.panggilanUser || bacaNamaBeranda();
+  const namaMentah = pref.panggilanUser || bacaNamaBeranda();
+  const namaUser = pref.ownerNama
+    ? saringPanggilanUser(namaMentah, { pembicara: pref.pembicara || 'ordinary', ownerNama: pref.ownerNama })
+    : namaMentah;
 
   let musikAktif = null;
   if (izin && pref.izinMusik !== false) {

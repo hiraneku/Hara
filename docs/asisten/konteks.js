@@ -6,14 +6,17 @@
 
 import {
   susunSystemPrompt, susunPersonaAnchor, estimasiTokenTeks, karakterAktif,
-} from './karakter.js?v=20261215014313';
+} from './karakter.js?v=20261215045449';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261215014313';
+} from './latihan.js?v=20261215045449';
 import {
   cariProfilRelevan, cariEpisodikRelevan,
-} from './memori.js?v=20261215014313';
-import { cariVaultLokal } from './rag-lokal.js?v=20261215014313';
+} from './memori.js?v=20261215045449';
+import {
+  pembicaraAktifSekarang, ambilFamiliarity, saringPanggilanUser, susunInstruksiOwnerBond,
+} from './owner-bond.js?v=20261215045449';
+import { cariVaultLokal } from './rag-lokal.js?v=20261215045449';
 
 export const PRESET_KONTEKS = Object.freeze([2048, 4096, 8192]);
 const KUNCI_BUDGET = 'hara.v3.asisten.konteksBatas';
@@ -66,8 +69,17 @@ export function rakitKonteksOptimal({
   authorsNoteSesi = null,
   moodSesi = '',
   modePrompt = 'padat', /* 'padat' (GGUF 1B-4B lokal) | 'penuh' (Cloud/API seperti Grok, Cerebras, NaraRouter) */
+  pembicara = null,   /* 'owner' | 'ordinary' | null (otomatis dari owner-bond.js) */
+  familiarity = null,
 } = {}) {
   const k = karakter || karakterAktif();
+  const speaker = k.ownerBond?.aktif
+    ? (pembicara === 'owner' ? 'owner' : (pembicara === 'ordinary' ? 'ordinary' : pembicaraAktifSekarang(k)))
+    : 'ordinary';
+  const famAktif = k.ownerBond?.aktif ? (familiarity || ambilFamiliarity(k.id)) : null;
+  const panggilanAman = k.ownerBond?.aktif
+    ? saringPanggilanUser(k.panggilanUser, { pembicara: speaker, ownerNama: k.ownerBond.ownerNama })
+    : k.panggilanUser;
   const penuh = modePrompt === 'penuh';
   const batas = Math.max(penuh ? 8192 : 1024, Number(batasToken) || 4096);
   const ruangInput = Math.max(512, batas - Math.min(cadanganJawaban, Math.floor(batas * 0.25)));
@@ -92,22 +104,31 @@ export function rakitKonteksOptimal({
         - 'padat': hemat token untuk GGUF 1B–4B lokal Android
         - 'penuh': persona lengkap + contoh dialog few-shot untuk API Key (Grok, Cerebras, NaraRouter, dll.) */
   const rasioPersona = penuh ? 0.42 : 0.34;
-  const personaTeks = potongKeToken(susunSystemPrompt(k, { livingContext, padat: !penuh }), Math.floor(ruangInput * rasioPersona));
+  const personaTeks = potongKeToken(
+    susunSystemPrompt(k, { livingContext, padat: !penuh, panggilanUserOverride: panggilanAman }),
+    Math.floor(ruangInput * rasioPersona),
+  );
   const tokPersona = estimasiTokenTeks(personaTeks);
 
   /* 2. Persona Anchor (wajib — disisipkan menjelang pesan terakhir) */
-  const anchorTeks = potongKeToken(susunPersonaAnchor(k), Math.floor(ruangInput * 0.10));
+  const anchorTeks = potongKeToken(susunPersonaAnchor(k, { panggilanUserOverride: panggilanAman }), Math.floor(ruangInput * 0.10));
   const tokAnchor = estimasiTokenTeks(anchorTeks);
+
+  /* 2b. Instruksi Owner Bond dinamis (di akhir agar prefix statis KV-cache tetap awet) */
+  const bondTeks = k.ownerBond?.aktif
+    ? potongKeToken(susunInstruksiOwnerBond(k, { pembicara: speaker, familiarity: famAktif }), Math.floor(ruangInput * 0.12))
+    : '';
+  const tokBond = estimasiTokenTeks(bondTeks);
 
   /* 3. Pesan terbaru pengguna (wajib) */
   const tokTerbaru = estimasiTokenTeks(kueri);
 
-  let sisa = Math.max(0, ruangInput - tokPersona - tokAnchor - tokAuthorsNote - tokTerbaru);
+  let sisa = Math.max(0, ruangInput - tokPersona - tokAnchor - tokBond - tokAuthorsNote - tokTerbaru);
 
-  /* 4. Memori Bertingkat (Profil User + Memori Episodik) */
+  /* 4. Memori Bertingkat (Profil User + Memori Episodik) — TERISOLASI 2-KOMPARTEMEN */
   const jatahMemori = Math.min(sisa, Math.floor(ruangInput * 0.14));
-  const profil = cariProfilRelevan(kueri, 8);
-  const episodik = cariEpisodikRelevan(kueri, k.id, 3);
+  const profil = cariProfilRelevan(kueri, 8, { kompartemen: speaker });
+  const episodik = cariEpisodikRelevan(kueri, k.id, 3, { kompartemen: speaker });
   const bagianMem = [];
   if (profil.length) {
     bagianMem.push('Profil Pengguna:\n' + profil.map(p => `- [${p.kategori}] ${p.isi}`).join('\n'));
@@ -195,13 +216,17 @@ export function rakitKonteksOptimal({
   const tokPengetahuan = estimasiTokenTeks(pengetahuanTeks);
   sisa = Math.max(0, sisa - tokPengetahuan);
 
-  /* 8. Riwayat Chat — ambil dari pesan terbaru mundur selama sisa token mencukupi */
+  /* 8. Riwayat Chat — ambil dari pesan terbaru mundur selama sisa token mencukupi,
+        serta saring defensif bila pesan membawa tag kompartemen berbeda. */
   const riwayatTerpilih = [];
   let tokRiwayat = 0;
-  const daftarRiwayat = Array.isArray(riwayatPesan) ? riwayatPesan : [];
+  const daftarRiwayat = (Array.isArray(riwayatPesan) ? riwayatPesan : []).filter(m => {
+    if (!m || !m.teks) return false;
+    if (k.ownerBond?.aktif && m.kompartemen && m.kompartemen !== speaker) return false;
+    return true;
+  });
   for (let i = daftarRiwayat.length - 1; i >= 0; i--) {
     const m = daftarRiwayat[i];
-    if (!m || !m.teks) continue;
     const t = estimasiTokenTeks(m.teks) + 4;
     if (tokRiwayat + t > sisa) break;
     tokRiwayat += t;
@@ -214,7 +239,8 @@ export function rakitKonteksOptimal({
   /* Susun array final pesan dengan urutan optimal.
      Pada percakapan pendek (<6 pesan), Persona utama sudah tepat di atas pesan pertama sehingga
      menghindari pesan system berpindah yang mematahkan KV-Cache Prefix Reuse (terutama Qwen3.5).
-     Pada percakapan panjang (>=6 pesan), sisipkan Persona Anchor tepat menjelang pesan terbaru. */
+     Pada percakapan panjang (>=6 pesan), sisipkan Persona Anchor tepat menjelang pesan terbaru.
+     Instruksi dinamis Owner Bond selalu disisipkan menjelang pesan terakhir agar prefix statis awet. */
   const systemGabung = [personaTeks, memoriTeks, loreTeks, latihanTeks, pengetahuanTeks]
     .filter(Boolean)
     .join('\n\n');
@@ -223,6 +249,7 @@ export function rakitKonteksOptimal({
   for (const r of riwayatTerpilih) pesan.push(r);
   const pakaiAnchorAkhir = Boolean(anchorTeks && riwayatTerpilih.length >= 6);
   if (pakaiAnchorAkhir) pesan.push({ role: 'system', content: anchorTeks });
+  if (bondTeks) pesan.push({ role: 'system', content: bondTeks });
   if (kueri) pesan.push({ role: 'user', content: kueri });
 
   /* Sisipkan Author's Note tepat pada kedalaman `anKedalaman` dari ujung akhir percakapan
@@ -232,7 +259,7 @@ export function rakitKonteksOptimal({
     pesan.splice(idxSisip, 0, { role: 'system', content: authorsNoteGabung });
   }
 
-  const totalTerpakai = tokPersona + (pakaiAnchorAkhir ? tokAnchor : 0) + tokAuthorsNote + tokMemori + tokLore + tokLatihan + tokPengetahuan + tokRiwayat + tokTerbaru;
+  const totalTerpakai = tokPersona + (pakaiAnchorAkhir ? tokAnchor : 0) + tokBond + tokAuthorsNote + tokMemori + tokLore + tokLatihan + tokPengetahuan + tokRiwayat + tokTerbaru;
 
   return {
     pesan,
@@ -245,6 +272,8 @@ export function rakitKonteksOptimal({
       kurikulum: materiKur,
       authorsNote: Boolean(authorsNoteGabung),
       authorsNoteKedalaman: authorsNoteGabung ? anKedalaman : 0,
+      ownerBond: Boolean(bondTeks),
+      pembicara: speaker,
     },
     anggaran: {
       batas,
@@ -252,6 +281,7 @@ export function rakitKonteksOptimal({
       cadanganJawaban,
       persona: tokPersona,
       anchor: tokAnchor,
+      ownerBond: tokBond,
       authorsNote: tokAuthorsNote,
       memori: tokMemori,
       lorebook: tokLore,

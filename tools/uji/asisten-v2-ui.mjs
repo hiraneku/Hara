@@ -24,7 +24,7 @@ const V = fs.readFileSync('docs/app.js', 'utf8').match(/\?v=(\d+)/)?.[1] || '';
 assert.ok(V, 'Versi V di docs/app.js harus terbaca');
 
 const EFEK_MOD = await import(`../../docs/musik/efek.js?v=${V}`);
-const { karakterAktif, simpanKarakter } = await import(`../../docs/asisten/karakter.js?v=${V}`);
+const { karakterAktif, pilihKarakter, simpanKarakter } = await import(`../../docs/asisten/karakter.js?v=${V}`);
 const { ambilSpriteEkspresi } = await import(`../../docs/asisten/ekspresi.js?v=${V}`);
 const { htmlAvatarKarakter } = await import(`../../docs/asisten/karakter-layar.js?v=${V}`);
 const { simpanSetelanBgChat } = await import(`../../docs/asisten/media-chat.js?v=${V}`);
@@ -76,8 +76,8 @@ assert.ok(wrap.querySelector('.as-composer > .as-comp-bar .as-comp-right'), 'Too
 assert.equal(wrap.querySelectorAll('.as-row-ai .as-msg-tools > .as-tool-btn').length, 3, 'Hanya 3 tombol utama langsung di bawah balasan AI');
 assert.ok(wrap.querySelector('.as-row-ai .as-msg-tools > details.as-msg-more'), 'Aksi lanjutan balasan AI wajib dibungkus popover ⋯');
 
-/* 6. Uji Avatar GIF (idb-avatar:...) TIDAK reset ke ikon default */
-const kar = karakterAktif();
+/* 6. Uji Avatar GIF (idb-avatar:...) TIDAK reset ke ikon default pada preset editable */
+const kar = pilihKarakter('preset-teman');
 const tersimpan = simpanKarakter(kar.id, {
   avatar: {
     jenis: 'gambar',

@@ -4,13 +4,17 @@
    - Lapis 3: Konteks Sesi Aktif (dikelola otomatis oleh Context Budget Manager di konteks.js).
    Pengguna bisa melihat, mengedit, mengunci (pin), atau menghapus setiap butir memori. */
 
-import { skorCocokTeks, tokenisasi } from './rag-lokal.js?v=20261215014313';
+import { skorCocokTeks, tokenisasi } from './rag-lokal.js?v=20261215045449';
 
 const KUNCI_PROFIL = 'hara.v3.asisten.memori.profil';
 const KUNCI_EPISODIK = 'hara.v3.asisten.memori.episodik';
 
 export const MAKS_PROFIL = 60;
 export const MAKS_EPISODIK = 80;
+
+export function normalisasiKompartemen(komp) {
+  return komp === 'owner' ? 'owner' : 'ordinary';
+}
 
 export const KATEGORI_MEMORI = Object.freeze([
   { id: 'identitas',  label: 'Identitas' },
@@ -50,7 +54,9 @@ let cacheEpisodik = null;
 function muatProfil() {
   if (!cacheProfil) {
     const raw = bacaJson(KUNCI_PROFIL, []);
-    cacheProfil = Array.isArray(raw) ? raw.filter(x => x && x.id && x.isi) : [];
+    cacheProfil = Array.isArray(raw)
+      ? raw.filter(x => x && x.id && x.isi).map(x => ({ ...x, kompartemen: normalisasiKompartemen(x.kompartemen) }))
+      : [];
   }
   return cacheProfil;
 }
@@ -58,29 +64,34 @@ function muatProfil() {
 function muatEpisodik() {
   if (!cacheEpisodik) {
     const raw = bacaJson(KUNCI_EPISODIK, []);
-    cacheEpisodik = Array.isArray(raw) ? raw.filter(x => x && x.id && x.ringkasan) : [];
+    cacheEpisodik = Array.isArray(raw)
+      ? raw.filter(x => x && x.id && x.ringkasan).map(x => ({ ...x, kompartemen: normalisasiKompartemen(x.kompartemen) }))
+      : [];
   }
   return cacheEpisodik;
 }
 
+function pangkasPerKompartemen(arr, maks) {
+  const ord = arr.filter(x => normalisasiKompartemen(x.kompartemen) === 'ordinary');
+  const own = arr.filter(x => normalisasiKompartemen(x.kompartemen) === 'owner');
+  const pangkas = sub => {
+    if (sub.length <= maks) return sub;
+    const kunci = sub.filter(x => x.terkunci);
+    const biasa = sub.filter(x => !x.terkunci);
+    return [...kunci, ...biasa].slice(0, maks);
+  };
+  return [...pangkas(own), ...pangkas(ord)];
+}
+
 function simpanProfil() {
   if (!cacheProfil) return;
-  if (cacheProfil.length > MAKS_PROFIL) {
-    /* Pertahankan memori yang dikunci lebih dulu */
-    const kunci = cacheProfil.filter(x => x.terkunci);
-    const biasa = cacheProfil.filter(x => !x.terkunci);
-    cacheProfil = [...kunci, ...biasa].slice(0, MAKS_PROFIL);
-  }
+  cacheProfil = pangkasPerKompartemen(cacheProfil, MAKS_PROFIL);
   tulisJson(KUNCI_PROFIL, cacheProfil);
 }
 
 function simpanEpisodik() {
   if (!cacheEpisodik) return;
-  if (cacheEpisodik.length > MAKS_EPISODIK) {
-    const kunci = cacheEpisodik.filter(x => x.terkunci);
-    const biasa = cacheEpisodik.filter(x => !x.terkunci);
-    cacheEpisodik = [...kunci, ...biasa].slice(0, MAKS_EPISODIK);
-  }
+  cacheEpisodik = pangkasPerKompartemen(cacheEpisodik, MAKS_EPISODIK);
   tulisJson(KUNCI_EPISODIK, cacheEpisodik);
 }
 
@@ -89,32 +100,37 @@ export function resetCacheMemori() {
   cacheEpisodik = null;
 }
 
-/* ── LAPIS 1: PROFIL USER ───────────────────────────────────────────────── */
+/* ── LAPIS 1: PROFIL USER (TERISOLASI 2-KOMPARTEMEN) ────────────────────── */
 
-export function daftarProfilUser() {
+export function daftarProfilUser({ kompartemen = 'ordinary', semua = false } = {}) {
+  const k = normalisasiKompartemen(kompartemen);
   return muatProfil()
+    .filter(x => semua || normalisasiKompartemen(x.kompartemen) === k)
     .slice()
     .sort((a, b) => Number(!!b.terkunci) - Number(!!a.terkunci) || (b.diubah || 0) - (a.diubah || 0))
-    .map(x => ({ ...x }));
+    .map(x => ({ ...x, kompartemen: normalisasiKompartemen(x.kompartemen) }));
 }
 
-export function tambahFaktaUser({ kategori = 'preferensi', isi = '', terkunci = false } = {}) {
+export function tambahFaktaUser({ kategori = 'preferensi', isi = '', terkunci = false, kompartemen = 'ordinary' } = {}) {
   const teks = String(isi || '').replace(/\s+/g, ' ').trim().slice(0, 240);
   if (!teks) return null;
+  const k = normalisasiKompartemen(kompartemen);
   const arr = muatProfil();
-  const duplikat = arr.find(x => x.isi.toLowerCase() === teks.toLowerCase());
+  /* Deduplikasi wajib per kompartemen agar Ordinary tidak pernah mendeteksi fakta Owner */
+  const duplikat = arr.find(x => normalisasiKompartemen(x.kompartemen) === k && x.isi.toLowerCase() === teks.toLowerCase());
   if (duplikat) {
     duplikat.diubah = Date.now();
     if (terkunci) duplikat.terkunci = true;
     simpanProfil();
     return { ...duplikat };
   }
-  const kat = KATEGORI_MEMORI.some(k => k.id === kategori) ? kategori : 'lainnya';
+  const kat = KATEGORI_MEMORI.some(c => c.id === kategori) ? kategori : 'lainnya';
   const item = {
     id: idUnik('usr'),
     kategori: kat,
     isi: teks,
     terkunci: !!terkunci,
+    kompartemen: k,
     dibuat: Date.now(),
     diubah: Date.now(),
   };
@@ -123,26 +139,33 @@ export function tambahFaktaUser({ kategori = 'preferensi', isi = '', terkunci = 
   return { ...item };
 }
 
-export function ubahFaktaUser(id, patch = {}) {
+export function ubahFaktaUser(id, patch = {}, { kompartemen = null } = {}) {
   const arr = muatProfil();
   const idx = arr.findIndex(x => x.id === id);
   if (idx < 0) return null;
   const lama = arr[idx];
+  if (kompartemen !== null && normalisasiKompartemen(lama.kompartemen) !== normalisasiKompartemen(kompartemen)) {
+    return null;
+  }
   arr[idx] = {
     ...lama,
     kategori: KATEGORI_MEMORI.some(k => k.id === patch.kategori) ? patch.kategori : lama.kategori,
     isi: patch.isi !== undefined ? String(patch.isi).replace(/\s+/g, ' ').trim().slice(0, 240) || lama.isi : lama.isi,
     terkunci: typeof patch.terkunci === 'boolean' ? patch.terkunci : lama.terkunci,
+    kompartemen: normalisasiKompartemen(lama.kompartemen),
     diubah: Date.now(),
   };
   simpanProfil();
   return { ...arr[idx] };
 }
 
-export function hapusFaktaUser(id) {
+export function hapusFaktaUser(id, { kompartemen = null } = {}) {
   const arr = muatProfil();
   const idx = arr.findIndex(x => x.id === id);
   if (idx < 0) return false;
+  if (kompartemen !== null && normalisasiKompartemen(arr[idx].kompartemen) !== normalisasiKompartemen(kompartemen)) {
+    return false;
+  }
   arr.splice(idx, 1);
   simpanProfil();
   return true;
@@ -164,22 +187,27 @@ export function deteksiPerintahIngat(teks) {
   return { kategori, isi: fakta };
 }
 
-/* ── LAPIS 2: MEMORI EPISODIK (LINTAS SESI) ─────────────────────────────── */
+/* ── LAPIS 2: MEMORI EPISODIK (LINTAS SESI, TERISOLASI 2-KOMPARTEMEN) ──── */
 
-export function daftarEpisodik(karakterId = '') {
+export function daftarEpisodik(karakterId = '', { kompartemen = 'ordinary', semua = false } = {}) {
+  const k = normalisasiKompartemen(kompartemen);
   const arr = muatEpisodik().slice();
-  const tersaring = karakterId ? arr.filter(x => !x.karakterId || x.karakterId === karakterId) : arr;
+  const tersaring = arr.filter(x => {
+    if (!semua && normalisasiKompartemen(x.kompartemen) !== k) return false;
+    return karakterId ? (!x.karakterId || x.karakterId === karakterId) : true;
+  });
   return tersaring
     .sort((a, b) => Number(!!b.terkunci) - Number(!!a.terkunci) || (b.waktu || 0) - (a.waktu || 0))
-    .map(x => ({ ...x, kataKunci: [...(x.kataKunci || [])] }));
+    .map(x => ({ ...x, kompartemen: normalisasiKompartemen(x.kompartemen), kataKunci: [...(x.kataKunci || [])] }));
 }
 
 /* Ringkas sebuah sesi percakapan menjadi 1 entri Memori Episodik padat (100% offline 0 MB). */
-export function simpanRingkasanSesi(sesi, karakterId = 'hara') {
+export function simpanRingkasanSesi(sesi, karakterId = 'maou-sylvaine', { kompartemen = null } = {}) {
   if (!sesi || !Array.isArray(sesi.pesan) || sesi.pesan.length < 2) return null;
   const pesanUser = sesi.pesan.filter(p => p.peran === 'user').map(p => p.teks.trim()).filter(Boolean);
   if (!pesanUser.length) return null;
 
+  const k = normalisasiKompartemen(kompartemen ?? sesi.kompartemen ?? 'ordinary');
   const judul = String(sesi.judul || pesanUser[0]).slice(0, 72);
   const cuplikan = pesanUser.slice(0, 4).map(t => t.slice(0, 90)).join(' · ');
   const ringkasan = `Topik: ${judul}. Poin obrolan: ${cuplikan}`.slice(0, 420);
@@ -194,11 +222,12 @@ export function simpanRingkasanSesi(sesi, karakterId = 'hara') {
     .map(([w]) => w);
 
   const arr = muatEpisodik();
-  const idx = arr.findIndex(x => x.sesiId === sesi.id);
+  const idx = arr.findIndex(x => x.sesiId === sesi.id && normalisasiKompartemen(x.kompartemen) === k);
   const item = {
     id: idx >= 0 ? arr[idx].id : idUnik('epi'),
     sesiId: sesi.id,
-    karakterId: String(karakterId || 'hara'),
+    karakterId: String(karakterId || 'maou-sylvaine'),
+    kompartemen: k,
     judul,
     ringkasan,
     kataKunci,
@@ -211,15 +240,17 @@ export function simpanRingkasanSesi(sesi, karakterId = 'hara') {
   return { ...item, kataKunci: [...item.kataKunci] };
 }
 
-export function tambahEpisodikManual({ judul = '', ringkasan = '', karakterId = 'hara', terkunci = false } = {}) {
+export function tambahEpisodikManual({ judul = '', ringkasan = '', karakterId = 'maou-sylvaine', terkunci = false, kompartemen = 'ordinary' } = {}) {
   const r = String(ringkasan || '').trim().slice(0, 420);
   if (!r) return null;
   const j = String(judul || '').trim().slice(0, 72) || r.slice(0, 48);
+  const k = normalisasiKompartemen(kompartemen);
   const arr = muatEpisodik();
   const item = {
     id: idUnik('epi'),
     sesiId: '',
-    karakterId: String(karakterId || 'hara'),
+    karakterId: String(karakterId || 'maou-sylvaine'),
+    kompartemen: k,
     judul: j,
     ringkasan: r,
     kataKunci: [...new Set(tokenisasi(`${j} ${r}`))].slice(0, 8),
@@ -231,11 +262,14 @@ export function tambahEpisodikManual({ judul = '', ringkasan = '', karakterId = 
   return { ...item, kataKunci: [...item.kataKunci] };
 }
 
-export function ubahEpisodik(id, patch = {}) {
+export function ubahEpisodik(id, patch = {}, { kompartemen = null } = {}) {
   const arr = muatEpisodik();
   const idx = arr.findIndex(x => x.id === id);
   if (idx < 0) return null;
   const lama = arr[idx];
+  if (kompartemen !== null && normalisasiKompartemen(lama.kompartemen) !== normalisasiKompartemen(kompartemen)) {
+    return null;
+  }
   const rBaru = patch.ringkasan !== undefined ? String(patch.ringkasan).trim().slice(0, 420) || lama.ringkasan : lama.ringkasan;
   const jBaru = patch.judul !== undefined ? String(patch.judul).trim().slice(0, 72) || lama.judul : lama.judul;
   arr[idx] = {
@@ -244,24 +278,28 @@ export function ubahEpisodik(id, patch = {}) {
     ringkasan: rBaru,
     kataKunci: [...new Set(tokenisasi(`${jBaru} ${rBaru}`))].slice(0, 8),
     terkunci: typeof patch.terkunci === 'boolean' ? patch.terkunci : lama.terkunci,
+    kompartemen: normalisasiKompartemen(lama.kompartemen),
     waktu: Date.now(),
   };
   simpanEpisodik();
   return { ...arr[idx] };
 }
 
-export function hapusEpisodik(id) {
+export function hapusEpisodik(id, { kompartemen = null } = {}) {
   const arr = muatEpisodik();
   const idx = arr.findIndex(x => x.id === id);
   if (idx < 0) return false;
+  if (kompartemen !== null && normalisasiKompartemen(arr[idx].kompartemen) !== normalisasiKompartemen(kompartemen)) {
+    return false;
+  }
   arr.splice(idx, 1);
   simpanEpisodik();
   return true;
 }
 
-export function cariEpisodikRelevan(kueri = '', karakterId = '', batas = 3) {
+export function cariEpisodikRelevan(kueri = '', karakterId = '', batas = 3, { kompartemen = 'ordinary' } = {}) {
   const q = String(kueri || '').trim();
-  const daftar = daftarEpisodik(karakterId);
+  const daftar = daftarEpisodik(karakterId, { kompartemen });
   if (!q) return daftar.filter(x => x.terkunci).slice(0, batas);
   const hasil = [];
   for (const ep of daftar) {
@@ -279,8 +317,8 @@ export function cariEpisodikRelevan(kueri = '', karakterId = '', batas = 3) {
 }
 
 /* Ambil fakta Profil User relevan (yang dikunci selalu diprioritaskan). */
-export function cariProfilRelevan(kueri = '', batas = 8) {
-  const semua = daftarProfilUser();
+export function cariProfilRelevan(kueri = '', batas = 8, { kompartemen = 'ordinary' } = {}) {
+  const semua = daftarProfilUser({ kompartemen });
   if (!kueri || semua.length <= batas) return semua.slice(0, batas);
   const terkunci = semua.filter(x => x.terkunci);
   const lain = semua.filter(x => !x.terkunci).map(x => ({
@@ -316,12 +354,13 @@ const POLA_FAKTA_AUTO = [
   { kategori: 'preferensi', re: /(?:i\s+prefer|please\s+always)\s+([^.!?\n;]{3,100})/i, fmt: m => `Preferensi: ${m[1].trim()}` },
 ];
 
-export function ekstrakKandidatMemoriDariSesi(sesi, { karakterId = '' } = {}) {
+export function ekstrakKandidatMemoriDariSesi(sesi, { karakterId = '', kompartemen = null } = {}) {
   if (!sesi || !Array.isArray(sesi.pesan) || !sesi.pesan.length) {
     return { fakta: [], episodik: null };
   }
-  const kid = String(karakterId || sesi.karakterId || 'hara');
-  const profilLama = daftarProfilUser().map(p => p.isi.toLowerCase());
+  const kid = String(karakterId || sesi.karakterId || 'maou-sylvaine');
+  const k = normalisasiKompartemen(kompartemen ?? sesi.kompartemen ?? 'ordinary');
+  const profilLama = daftarProfilUser({ kompartemen: k }).map(p => p.isi.toLowerCase());
   const dilihat = new Set();
   const fakta = [];
 
@@ -329,8 +368,8 @@ export function ekstrakKandidatMemoriDariSesi(sesi, { karakterId = '' } = {}) {
 
   for (const msg of pesanUser) {
     const kalimat = String(msg.teks).split(/(?<=[.!?\n])\s+/);
-    for (const k of kalimat) {
-      const s = k.trim();
+    for (const kKal of kalimat) {
+      const s = kKal.trim();
       if (s.length < 6) continue;
       for (const aturan of POLA_FAKTA_AUTO) {
         const m = s.match(aturan.re);
@@ -367,6 +406,7 @@ export function ekstrakKandidatMemoriDariSesi(sesi, { karakterId = '' } = {}) {
     episodik = {
       sesiId: sesi.id,
       karakterId: kid,
+      kompartemen: k,
       judul,
       ringkasan,
       dipilih: pesanUser.length >= 2,
@@ -376,7 +416,8 @@ export function ekstrakKandidatMemoriDariSesi(sesi, { karakterId = '' } = {}) {
   return { fakta, episodik };
 }
 
-export function terapkanKandidatMemori({ fakta = [], episodik = null, karakterId = 'hara', sesiId = '' } = {}) {
+export function terapkanKandidatMemori({ fakta = [], episodik = null, karakterId = 'maou-sylvaine', sesiId = '', kompartemen = 'ordinary' } = {}) {
+  const k = normalisasiKompartemen(kompartemen);
   let tersimpanProfil = 0;
   let tersimpanEpisodik = 0;
 
@@ -387,6 +428,7 @@ export function terapkanKandidatMemori({ fakta = [], episodik = null, karakterId
         kategori: item.kategori || 'preferensi',
         isi: item.isi || '',
         terkunci: !!item.terkunci,
+        kompartemen: k,
       });
       if (res) tersimpanProfil++;
     }
@@ -395,15 +437,16 @@ export function terapkanKandidatMemori({ fakta = [], episodik = null, karakterId
   if (episodik && episodik.dipilih !== false && String(episodik.ringkasan || '').trim()) {
     const j = String(episodik.judul || '').trim().slice(0, 72);
     const r = String(episodik.ringkasan || '').trim().slice(0, 420);
-    const kid = String(episodik.karakterId || karakterId || 'hara');
+    const kid = String(episodik.karakterId || karakterId || 'maou-sylvaine');
     const sid = String(episodik.sesiId || sesiId || '');
     if (sid) {
       const arr = muatEpisodik();
-      const idx = arr.findIndex(x => x.sesiId === sid);
+      const idx = arr.findIndex(x => x.sesiId === sid && normalisasiKompartemen(x.kompartemen) === k);
       const item = {
         id: idx >= 0 ? arr[idx].id : idUnik('epi'),
         sesiId: sid,
         karakterId: kid,
+        kompartemen: k,
         judul: j || r.slice(0, 48),
         ringkasan: r,
         kataKunci: [...new Set(tokenisasi(`${j} ${r}`))].slice(0, 8),
@@ -415,7 +458,7 @@ export function terapkanKandidatMemori({ fakta = [], episodik = null, karakterId
       simpanEpisodik();
       tersimpanEpisodik = 1;
     } else {
-      const res = tambahEpisodikManual({ judul: j, ringkasan: r, karakterId: kid });
+      const res = tambahEpisodikManual({ judul: j, ringkasan: r, karakterId: kid, kompartemen: k });
       if (res) tersimpanEpisodik = 1;
     }
   }

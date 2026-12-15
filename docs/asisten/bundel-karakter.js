@@ -7,44 +7,54 @@
 
 import {
   karakterById, karakterAktif, eksporCharacterCardV2, imporCharacterCardV2,
-  simpanKarakter, hapusKarakter,
-} from './karakter.js?v=20261215014313';
+  simpanKarakter, hapusKarakter, adalahKarakterKhusus,
+} from './karakter.js?v=20261215045449';
 import {
   eksporDataLatihanKarakter, imporDataLatihanKarakter,
-} from './latihan.js?v=20261215014313';
+} from './latihan.js?v=20261215045449';
 import {
   daftarEpisodik, tambahEpisodikManual, daftarProfilUser, tambahFaktaUser,
-} from './memori.js?v=20261215014313';
+  normalisasiKompartemen,
+} from './memori.js?v=20261215045449';
 import {
   ambilSetelanSuara, simpanSetelanSuara,
-} from './suara.js?v=20261215014313';
-import { hitungJumlahSprite } from './ekspresi.js?v=20261215014313';
+} from './suara.js?v=20261215045449';
+import { hitungJumlahSprite } from './ekspresi.js?v=20261215045449';
+import { eksporOwnerBond, imporOwnerBond } from './owner-bond.js?v=20261215045449';
 
 export const BUNDEL_SPEC = 'hara_character_bundle_v1';
 
 export function eksporBundelKarakter(karakterId = '', {
   sertakanMemoriEpisodik = true,
   sertakanProfilUser = false,
+  sertakanOwnerBond = false,
 } = {}) {
   const k = karakterId ? karakterById(karakterId) : karakterAktif();
   const cardV2 = eksporCharacterCardV2(k);
   const latihan = eksporDataLatihanKarakter(k.id);
   const suara = ambilSetelanSuara(k.id);
+  /* Demi privasi, ekspor berbagi (sertakanOwnerBond=false) hanya membawa kompartemen 'ordinary' */
+  const semuaKomp = !!sertakanOwnerBond;
   const episodik = sertakanMemoriEpisodik
-    ? daftarEpisodik(k.id).map(e => ({
+    ? daftarEpisodik(k.id, { kompartemen: 'ordinary', semua: semuaKomp }).map(e => ({
         judul: e.judul,
         ringkasan: e.ringkasan,
         terkunci: Boolean(e.terkunci),
-        dibuat: e.dibuat,
+        kompartemen: semuaKomp ? normalisasiKompartemen(e.kompartemen) : 'ordinary',
+        dibuat: e.dibuat || e.waktu,
       }))
     : [];
   const profilUser = sertakanProfilUser
-    ? daftarProfilUser().map(p => ({
+    ? daftarProfilUser({ kompartemen: 'ordinary', semua: semuaKomp }).map(p => ({
         kategori: p.kategori,
         isi: p.isi,
         terkunci: Boolean(p.terkunci),
+        kompartemen: semuaKomp ? normalisasiKompartemen(p.kompartemen) : 'ordinary',
       }))
     : [];
+  const ownerBond = k.ownerBond?.aktif
+    ? eksporOwnerBond(k.id, { sertakanHashKunci: Boolean(sertakanOwnerBond) })
+    : null;
 
   return {
     /* Kompatibel dengan pembaca Character Card V2 sekaligus membawa paket lengkap Hara */
@@ -56,6 +66,7 @@ export function eksporBundelKarakter(karakterId = '', {
       suara,
       episodik,
       profilUser,
+      ...(ownerBond ? { ownerBond } : {}),
       statistik: {
         exemplar: latihan.exemplar.length,
         lorebook: latihan.lorebook.length,
@@ -65,6 +76,8 @@ export function eksporBundelKarakter(karakterId = '', {
         profilUser: profilUser.length,
         sprite: hitungJumlahSprite(k),
         sapaanAlternatif: (k.sapaanAlternatif || []).length,
+        ownerBond: Boolean(ownerBond),
+        ownerBondDenganKunci: Boolean(ownerBond?.kunciAktivasi),
       },
     },
   };
@@ -73,6 +86,7 @@ export function eksporBundelKarakter(karakterId = '', {
 export function imporBundelKarakter(input, {
   sertakanMemori = true,
   sertakanProfilUser = false,
+  sertakanOwnerBond = true,
   targetKarakterId = '',
 } = {}) {
   let obj = input;
@@ -83,33 +97,44 @@ export function imporBundelKarakter(input, {
     throw new Error('Berkas bundel karakter tidak valid.');
   }
 
-  /* 1. Impor definisi karakter (baik buat baru atau timpa karakter tujuan) */
-  const resKar = imporCharacterCardV2(obj);
-  if (!resKar?.ok || !resKar.karakter) {
-    return { ok: false, galat: resKar?.galat || 'Gagal mengimpor karakter.' };
-  }
-  let karakter = resKar.karakter;
-  if (targetKarakterId && targetKarakterId !== karakter.id) {
-    const tmp = karakter;
-    const hasilTimpa = simpanKarakter(targetKarakterId, {
-      nama: tmp.nama,
-      tagline: tmp.tagline,
-      peran: tmp.peran,
-      backstory: tmp.backstory,
-      aksen: tmp.aksen,
-      avatar: tmp.avatar,
-      dimensi: tmp.dimensi,
-      panggilanUser: tmp.panggilanUser,
-      gayaBicara: tmp.gayaBicara,
-      contohDialog: tmp.contohDialog,
-      personaAnchor: tmp.personaAnchor,
-      authorsNote: tmp.authorsNote,
-      relasi: tmp.relasi,
-      sapaanAlternatif: tmp.sapaanAlternatif,
-    });
-    if (hasilTimpa) {
-      hapusKarakter(tmp.id);
-      karakter = hasilTimpa;
+  /* 1. Impor definisi karakter (karakter khusus terlindungi dari penimpaan DNA) */
+  const targetKhusus = targetKarakterId && adalahKarakterKhusus(targetKarakterId);
+  let karakter = null;
+  let khususTerlindungi = false;
+
+  if (targetKhusus) {
+    karakter = karakterById(targetKarakterId);
+    khususTerlindungi = true;
+    if (!karakter) return { ok: false, galat: 'Karakter tujuan tidak ditemukan.' };
+  } else {
+    const resKar = imporCharacterCardV2(obj);
+    if (!resKar?.ok || !resKar.karakter) {
+      return { ok: false, galat: resKar?.galat || 'Gagal mengimpor karakter.' };
+    }
+    karakter = resKar.karakter;
+    khususTerlindungi = Boolean(resKar.khususTerlindungi);
+    if (targetKarakterId && !khususTerlindungi && targetKarakterId !== karakter.id) {
+      const tmp = karakter;
+      const hasilTimpa = simpanKarakter(targetKarakterId, {
+        nama: tmp.nama,
+        tagline: tmp.tagline,
+        peran: tmp.peran,
+        backstory: tmp.backstory,
+        aksen: tmp.aksen,
+        avatar: tmp.avatar,
+        dimensi: tmp.dimensi,
+        panggilanUser: tmp.panggilanUser,
+        gayaBicara: tmp.gayaBicara,
+        contohDialog: tmp.contohDialog,
+        personaAnchor: tmp.personaAnchor,
+        authorsNote: tmp.authorsNote,
+        relasi: tmp.relasi,
+        sapaanAlternatif: tmp.sapaanAlternatif,
+      });
+      if (hasilTimpa) {
+        hapusKarakter(tmp.id);
+        karakter = hasilTimpa;
+      }
     }
   }
 
@@ -121,12 +146,13 @@ export function imporBundelKarakter(input, {
     playbook: 0,
     episodik: 0,
     profilUser: 0,
+    ownerBondDiimpor: false,
   };
 
   if (bundle) {
     /* 2. Impor Training Lab (Exemplar, Lorebook Multi-Turn, Kurikulum, Playbook) */
     if (bundle.latihan && typeof bundle.latihan === 'object') {
-      const sLat = imporDataLatihanKarakter(karakter.id, bundle.latihan, { timpa: Boolean(targetKarakterId) });
+      const sLat = imporDataLatihanKarakter(karakter.id, bundle.latihan, { timpa: Boolean(targetKarakterId) && !khususTerlindungi });
       stats.exemplar = sLat.exemplar;
       stats.lorebook = sLat.lorebook;
       stats.dokumen = sLat.dokumen;
@@ -142,28 +168,38 @@ export function imporBundelKarakter(input, {
       });
     }
 
-    /* 4. Impor Memori Episodik (opsional) */
+    /* 4. Impor Owner Bond (hash PBKDF2-SHA256 & preferensi familiarity opt-in) */
+    if (sertakanOwnerBond && bundle.ownerBond && typeof bundle.ownerBond === 'object') {
+      const resOb = imporOwnerBond(karakter.id, bundle.ownerBond, { sertakanHashKunci: true });
+      stats.ownerBondDiimpor = Boolean(resOb.diimpor);
+    }
+
+    /* 5. Impor Memori Episodik (menjaga pemisahan kompartemen) */
     if (sertakanMemori && Array.isArray(bundle.episodik)) {
       for (const ep of bundle.episodik.slice(0, 60)) {
         if (!ep || typeof ep !== 'object' || !ep.ringkasan) continue;
+        const komp = sertakanOwnerBond ? normalisasiKompartemen(ep.kompartemen) : 'ordinary';
         const ok = tambahEpisodikManual({
           judul: String(ep.judul || 'Memori'),
           ringkasan: String(ep.ringkasan),
           karakterId: karakter.id,
           terkunci: Boolean(ep.terkunci),
+          kompartemen: komp,
         });
         if (ok) stats.episodik++;
       }
     }
 
-    /* 5. Impor Profil User (hanya jika diminta eksplisit saat pemulihan cadangan pribadi) */
+    /* 6. Impor Profil User (hanya jika diminta eksplisit saat pemulihan cadangan pribadi) */
     if (sertakanProfilUser && Array.isArray(bundle.profilUser)) {
       for (const pf of bundle.profilUser.slice(0, 60)) {
         if (!pf || typeof pf !== 'object' || !pf.isi) continue;
+        const komp = sertakanOwnerBond ? normalisasiKompartemen(pf.kompartemen) : 'ordinary';
         const ok = tambahFaktaUser({
           kategori: pf.kategori || 'preferensi',
           isi: String(pf.isi),
           terkunci: Boolean(pf.terkunci),
+          kompartemen: komp,
         });
         if (ok) stats.profilUser++;
       }
@@ -173,6 +209,7 @@ export function imporBundelKarakter(input, {
   return {
     ok: true,
     formatBundel: Boolean(bundle && obj.haraBundleSpec === BUNDEL_SPEC),
+    khususTerlindungi,
     karakter,
     statistik: stats,
   };

@@ -7,25 +7,26 @@
    - Chip aksi cepat kontekstual 1-ketuk + kotak Tanya Kilat yang langsung mengirim
      pesan ke layar Asisten Hara. */
 
-import { esc } from '../core/dom.js?v=20261215014313';
-import { t as tr } from '../core/i18n.js?v=20261215014313';
-import { go, cur } from '../core/router.js?v=20261215014313';
-import { toast } from '../core/toast.js?v=20261215014313';
+import { esc } from '../core/dom.js?v=20261215045449';
+import { t as tr } from '../core/i18n.js?v=20261215045449';
+import { go, cur } from '../core/router.js?v=20261215045449';
+import { toast } from '../core/toast.js?v=20261215045449';
 import {
   karakterAktif, daftarKarakter, pilihKarakter, svgIkonAvatar,
-} from '../asisten/karakter.js?v=20261215014313';
+} from '../asisten/karakter.js?v=20261215045449';
 import {
   ambilPrefAsisten, pilihSesiUntukKarakter,
-} from '../asisten/simpan.js?v=20261215014313';
-import { kumpulkanLivingContext } from '../asisten/rag-lokal.js?v=20261215014313';
-import { buatSapaanKonteks } from '../asisten/otak-instan.js?v=20261215014313';
+} from '../asisten/simpan.js?v=20261215045449';
+import { kumpulkanLivingContext } from '../asisten/rag-lokal.js?v=20261215045449';
+import { buatSapaanKonteks } from '../asisten/otak-instan.js?v=20261215045449';
 import {
   tentukanEkspresiKarakter, ambilSpriteEkspresi, EKSPRESI_META,
-} from '../asisten/ekspresi.js?v=20261215014313';
-import { statusMesinLlm, bersihkanKvCacheLokal } from '../asisten/mesin-llm.js?v=20261215014313';
-import { bukaAsistenDenganPesan } from '../asisten/layar.js?v=20261215014313';
-import { PREFIX_AVATAR_IDB, ambilUrlAvatarTerCache, muatUrlAvatarMedia } from '../asisten/media-chat.js?v=20261215014313';
-import { namaSekarang } from './nama.js?v=20261215014313';
+} from '../asisten/ekspresi.js?v=20261215045449';
+import { statusMesinLlm, bersihkanKvCacheLokal } from '../asisten/mesin-llm.js?v=20261215045449';
+import { bukaAsistenDenganPesan } from '../asisten/layar.js?v=20261215045449';
+import { PREFIX_AVATAR_IDB, ambilUrlAvatarTerCache, muatUrlAvatarMedia } from '../asisten/media-chat.js?v=20261215045449';
+import { namaSekarang } from './nama.js?v=20261215045449';
+import { pembicaraAktifSekarang, saringPanggilanUser } from '../asisten/owner-bond.js?v=20261215045449';
 
 const ICO = Object.freeze({
   kirim: '<path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>',
@@ -141,8 +142,16 @@ export function sahabatWidgetHtml(_tema, sekarang = new Date()) {
   const kar = karakterAktif();
   const semuaKar = daftarKarakter();
   const pref = ambilPrefAsisten();
-  const panggilan = kar.panggilanUser || pref.panggilanUser || namaSekarang() || '';
-  const lc = kumpulkanLivingContext(sekarang, { ...pref, panggilanUser: panggilan });
+  const panggilanMentah = kar.panggilanUser || pref.panggilanUser || namaSekarang() || '';
+  const panggilan = kar.ownerBond?.aktif
+    ? saringPanggilanUser(panggilanMentah, { pembicara: pembicaraAktifSekarang(kar), ownerNama: kar.ownerBond.ownerNama })
+    : panggilanMentah;
+  const lc = kumpulkanLivingContext(sekarang, {
+    ...pref,
+    panggilanUser: panggilan,
+    pembicara: kar.ownerBond?.aktif ? pembicaraAktifSekarang(kar) : 'ordinary',
+    ownerNama: kar.ownerBond?.aktif ? kar.ownerBond.ownerNama : '',
+  });
   const ekspresi = tentukanEkspresiKarakter({ lc, jam: sekarang.getHours() });
   const sapa = buatSapaanKonteks(lc, { ...pref, panggilanUser: panggilan }, kar);
   const suasana = ringkasSuasanaSahabat(lc, ekspresi);

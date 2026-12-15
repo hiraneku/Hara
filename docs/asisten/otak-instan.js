@@ -4,19 +4,22 @@
    - Fallback RAG lokal (mencari di Catatan, Agenda, Tugas, & Musik tanpa membocorkan catatan terkunci).
    - Gaya karakter personal + sapaan Living Context. */
 
-import { t as tr } from '../core/i18n.js?v=20261215014313';
-import { ambilPrefAsisten } from './simpan.js?v=20261215014313';
+import { t as tr } from '../core/i18n.js?v=20261215045449';
+import { ambilPrefAsisten } from './simpan.js?v=20261215045449';
 import {
   karakterAktif, daftarKarakter, pilihKarakter,
-} from './karakter.js?v=20261215014313';
+} from './karakter.js?v=20261215045449';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261215014313';
+} from './latihan.js?v=20261215045449';
 import {
   deteksiPerintahIngat, tambahFaktaUser, daftarProfilUser, cariEpisodikRelevan,
-} from './memori.js?v=20261215014313';
-import { cariVaultLokal, kumpulkanLivingContext, isoDariDate, skorCocokTeks } from './rag-lokal.js?v=20261215014313';
-import { jalankanTool, hitungEkspresiAman } from './tools.js?v=20261215014313';
+} from './memori.js?v=20261215045449';
+import {
+  pembicaraAktifSekarang, saringPanggilanUser, deteksiKlaimOwnerAtauRomansa,
+} from './owner-bond.js?v=20261215045449';
+import { cariVaultLokal, kumpulkanLivingContext, isoDariDate, skorCocokTeks } from './rag-lokal.js?v=20261215045449';
+import { jalankanTool, hitungEkspresiAman } from './tools.js?v=20261215045449';
 
 const NAMA_HARI_MAP = Object.freeze({
   minggu: 0, ahad: 0, sunday: 0, sun: 0, 日曜: 0,
@@ -148,9 +151,16 @@ export function uraiTanggalJamAlami(teks, dasar = new Date()) {
   return { tanggalIso, jam, sisa };
 }
 
+function panggilanAmanKarakter(karakter, pref, lc = null, pembicara = null) {
+  const mentah = karakter?.panggilanUser || pref?.panggilanUser || lc?.namaUser || '';
+  if (!karakter?.ownerBond?.aktif) return mentah;
+  const sp = pembicara || pembicaraAktifSekarang(karakter);
+  return saringPanggilanUser(mentah, { pembicara: sp, ownerNama: karakter.ownerBond.ownerNama });
+}
+
 /* Sapaan awal karakter yang adaptif terhadap Living Context & sapaan kustom per waktu. */
-export function buatSapaanKonteks(lc, pref = ambilPrefAsisten(), karakter = karakterAktif()) {
-  const panggilan = karakter?.panggilanUser || pref?.panggilanUser || lc?.namaUser || '';
+export function buatSapaanKonteks(lc, pref = ambilPrefAsisten(), karakter = karakterAktif(), pembicara = null) {
+  const panggilan = panggilanAmanKarakter(karakter, pref, lc, pembicara);
   const nama = panggilan ? `, ${panggilan}` : '';
   const fase = lc?.faseWaktu || 'pagi';
   const kustom = karakter?.gayaBicara?.sapaan?.[fase];
@@ -209,12 +219,12 @@ export function saranCepatKontekstual(lc) {
 }
 
 /* Bungkus balasan agar membawa sentuhan 6 Dimensi Kepribadian + Kata Khas + Filter Larangan. */
-export function hiasBalasanKarakter(teks, pref = ambilPrefAsisten(), { sapa = false, karakter = null } = {}) {
+export function hiasBalasanKarakter(teks, pref = ambilPrefAsisten(), { sapa = false, karakter = null, pembicara = null } = {}) {
   let isi = String(teks || '').trim();
   if (!isi) return '';
   const k = karakter || karakterAktif();
   const dim = k?.dimensi || { hangat: 70, santai: 60, humoris: 45, mendalam: 55, empatik: 70, proaktif: 60 };
-  const panggilan = k?.panggilanUser || pref?.panggilanUser || '';
+  const panggilan = panggilanAmanKarakter(k, pref, null, pembicara);
   const p = panggilan ? ` ${panggilan}` : '';
 
   /* Terapkan filter larangan ringan (bila pengguna menulis frasa terlarang eksplisit dalam tanda kutip) */
@@ -522,12 +532,18 @@ export function analisisIntent(masukan, dasar = new Date()) {
 }
 
 /* Proses satu pesan pengguna dan kembalikan objek respons asisten yang siap dirender. */
-export async function prosesPesanInstan(masukan, { sekarang = new Date(), pref: prefOpsi = null, karakter: karOpsi = null } = {}) {
+export async function prosesPesanInstan(masukan, { sekarang = new Date(), pref: prefOpsi = null, karakter: karOpsi = null, pembicara: pembicaraOpsi = null } = {}) {
   const pref = prefOpsi || ambilPrefAsisten();
   const karakter = karOpsi || karakterAktif();
+  const pembicara = karakter?.ownerBond?.aktif
+    ? (pembicaraOpsi === 'owner' ? 'owner' : (pembicaraOpsi === 'ordinary' ? 'ordinary' : pembicaraAktifSekarang(karakter)))
+    : 'ordinary';
+  const panggilanAman = panggilanAmanKarakter(karakter, pref, null, pembicara);
   const lc = kumpulkanLivingContext(sekarang, {
     ...pref,
-    panggilanUser: karakter.panggilanUser || pref.panggilanUser,
+    panggilanUser: panggilanAman,
+    pembicara,
+    ownerNama: karakter?.ownerBond?.aktif ? karakter.ownerBond.ownerNama : '',
   });
   const intent = analisisIntent(masukan, sekarang);
 
@@ -535,8 +551,35 @@ export async function prosesPesanInstan(masukan, { sekarang = new Date(), pref: 
     return { teks: '', sumber: 'instan', aksi: [] };
   }
 
+  /* Guard anti-impersonation & batas platonis offline untuk karakter dengan Owner Bond */
+  if (karakter?.ownerBond?.aktif && pembicara !== 'owner') {
+    const cek = deteksiKlaimOwnerAtauRomansa(masukan, karakter.ownerBond.ownerNama);
+    if (cek.jenis === 'klaim_owner') {
+      return {
+        teks: tr('Aku mendengar ucapanmu, namun aku tidak menganggap klaim teks begitu saja sebagai pengenalan khusus. Kita tetap bisa mengobrol dengan tenang atau memakai fitur Hara seperti biasa ya.'),
+        sumber: 'persona',
+        aksi: [],
+      };
+    }
+    if (cek.jenis === 'romansa_biasa') {
+      return {
+        teks: tr('Terima kasih sudah jujur menyampaikan perasaanmu. Aku lebih nyaman menjaga hubungan kita tetap hangat dan platonis sebagai teman bicara yang tenang.'),
+        sumber: 'persona',
+        aksi: [],
+      };
+    }
+    if (cek.jenis === 'tanya_owner') {
+      const namaO = karakter.ownerBond.ownerNama || 'Hira';
+      return {
+        teks: tr('{nama} adalah teman terdekat dan sosok penting yang merancang ruang ini. Aku senang bisa mengenal {nama}, tapi tentu aku tidak membagikan hal-hal pribadi di sini. Ada hal lain yang ingin kita bahas?', { nama: namaO }),
+        sumber: 'persona',
+        aksi: [],
+      };
+    }
+  }
+
   if (intent.jenis === 'ingat_fakta') {
-    const tersimpan = tambahFaktaUser(intent.fakta);
+    const tersimpan = tambahFaktaUser({ ...intent.fakta, kompartemen: pembicara });
     if (!tersimpan) {
       return { teks: tr('Maaf, teks memori terlalu singkat untuk disimpan.'), sumber: 'instan', aksi: [] };
     }
@@ -547,7 +590,7 @@ export async function prosesPesanInstan(masukan, { sekarang = new Date(), pref: 
           isi: tersimpan.isi,
         }),
         pref,
-        { sapa: true, karakter },
+        { sapa: true, karakter, pembicara },
       ),
       sumber: 'memori',
       aksi: [{ jenis: 'buka-layar', target: 'asisten-lab', label: tr('Kelola Memori') }],
@@ -555,8 +598,8 @@ export async function prosesPesanInstan(masukan, { sekarang = new Date(), pref: 
   }
 
   if (intent.jenis === 'lihat_memori') {
-    const profil = daftarProfilUser();
-    const epi = cariEpisodikRelevan('', karakter.id, 4);
+    const profil = daftarProfilUser({ kompartemen: pembicara });
+    const epi = cariEpisodikRelevan('', karakter.id, 4, { kompartemen: pembicara });
     if (!profil.length && !epi.length) {
       return {
         teks: tr('Saat ini aku belum menyimpan fakta memori khusus tentangmu. Kamu bisa mengetik **"Ingat bahwa ..."** kapan saja, atau membukanya di Lab Latihan & Memori.'),
@@ -612,10 +655,10 @@ export async function prosesPesanInstan(masukan, { sekarang = new Date(), pref: 
   if (intent.jenis === 'tool') {
     const res = await jalankanTool(intent.tool, intent.args, {
       konfirmasiDestruktif: pref.konfirmasiDestruktif !== false,
-      ctx: { livingContext: lc, pref, karakter, sekarang },
+      ctx: { livingContext: lc, pref, karakter, sekarang, pembicara },
     });
     return {
-      teks: hiasBalasanKarakter(res.teks, pref, { sapa: !res.butuhKonfirmasi && res.ok, karakter }),
+      teks: hiasBalasanKarakter(res.teks, pref, { sapa: !res.butuhKonfirmasi && res.ok, karakter, pembicara }),
       sumber: 'aksi',
       toolDipakai: intent.tool,
       aksi: res.aksi || [],
@@ -661,8 +704,7 @@ export async function prosesPesanInstan(masukan, { sekarang = new Date(), pref: 
   }
 
   if (intent.jenis === 'terima_kasih') {
-    const panggilan = karakter.panggilanUser || pref.panggilanUser;
-    const p = panggilan ? `, ${panggilan}` : '';
+    const p = panggilanAman ? `, ${panggilanAman}` : '';
     return {
       teks: tr('Sama-sama{p}! Kalau ada yang mau dicatat, dijadwalkan, atau diputar lagi, tinggal bilang ya.', { p }),
       sumber: 'instan',
@@ -692,10 +734,9 @@ export async function prosesPesanInstan(masukan, { sekarang = new Date(), pref: 
   /* 1. Cek Exemplar Bank (Correct & Teach) — koreksi eksplisit dari pengguna adalah prioritas tertinggi */
   const exCocok = cariExemplarRelevan(karakter.id, intent.kueri, 1);
   if (exCocok.length && exCocok[0].skor >= 12 && exCocok[0].jawabanIdeal) {
-    const panggilan = karakter.panggilanUser || pref.panggilanUser || '';
-    const balasan = exCocok[0].jawabanIdeal.replace(/\{user\}/gi, panggilan ? `, ${panggilan}` : '');
+    const balasan = exCocok[0].jawabanIdeal.replace(/\{user\}/gi, panggilanAman ? `, ${panggilanAman}` : '');
     return {
-      teks: hiasBalasanKarakter(balasan, pref, { sapa: false, karakter }),
+      teks: hiasBalasanKarakter(balasan, pref, { sapa: false, karakter, pembicara }),
       sumber: 'latihan',
       aksi: [],
     };
@@ -704,10 +745,9 @@ export async function prosesPesanInstan(masukan, { sekarang = new Date(), pref: 
   /* 2. Cek kecocokan Bank Contoh Dialog (Few-Shot) karakter aktif */
   const contoh = cariContohDialogCocok(intent.kueri, karakter);
   if (contoh) {
-    const panggilan = karakter.panggilanUser || pref.panggilanUser || '';
-    const balasan = contoh.asisten.replace(/\{user\}/gi, panggilan ? `, ${panggilan}` : '');
+    const balasan = contoh.asisten.replace(/\{user\}/gi, panggilanAman ? `, ${panggilanAman}` : '');
     return {
-      teks: hiasBalasanKarakter(balasan, pref, { sapa: false, karakter }),
+      teks: hiasBalasanKarakter(balasan, pref, { sapa: false, karakter, pembicara }),
       sumber: 'persona',
       aksi: [],
     };
@@ -716,7 +756,7 @@ export async function prosesPesanInstan(masukan, { sekarang = new Date(), pref: 
   /* 3. Gabungkan Lorebook Dinamis, Kurikulum Karakter, Memori Episodik, Skill Playbook, & RAG Vault */
   const loreTerpicu = picuLorebook(karakter.id, intent.kueri, 3);
   const kurCocok = cariMateriKurikulum(karakter.id, intent.kueri, 2);
-  const epiCocok = cariEpisodikRelevan(intent.kueri, karakter.id, 2).filter(e => e.skor > 18);
+  const epiCocok = cariEpisodikRelevan(intent.kueri, karakter.id, 2, { kompartemen: pembicara }).filter(e => e.skor > 18);
   const pbAktif = cocokkanPlaybookAktif(karakter.id, intent.kueri);
   const rag = cariVaultLokal(intent.kueri, { batasCatatan: 3, batasAgenda: 3, batasTugas: 3, batasLagu: 3 });
 

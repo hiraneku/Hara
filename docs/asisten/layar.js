@@ -6,57 +6,63 @@
    - Progressive disclosure: Character Studio Pro (Fase 2) & Lab Latihan/Memori (Fase 3)
      tersedia secara opsional tanpa memenuhi layar chat utama. */
 
-import { esc } from '../core/dom.js?v=20261215014313';
-import { t as tr } from '../core/i18n.js?v=20261215014313';
-import { go } from '../core/router.js?v=20261215014313';
-import { toast } from '../core/toast.js?v=20261215014313';
-import { openNote } from '../notes/model.js?v=20261215014313';
-import * as A from '../musik/aksi.js?v=20261215014313';
+import { esc } from '../core/dom.js?v=20261215045449';
+import { t as tr } from '../core/i18n.js?v=20261215045449';
+import { go } from '../core/router.js?v=20261215045449';
+import { toast } from '../core/toast.js?v=20261215045449';
+import { openNote } from '../notes/model.js?v=20261215045449';
+import * as A from '../musik/aksi.js?v=20261215045449';
 import {
   sesiAktif, daftarSesi, buatSesiBaru, pilihSesi, pilihSesiUntukKarakter, hapusSesi,
   tambahPesan, perbaruiPesan, cariRiwayatSesi,
   tambahVarianPesan, pilihVarianPesan, lanjutkanIsiPesan,
   editPesanDanPotongSetelah, hapusPesan, ubahPengaturanSesi,
   ambilPrefAsisten, ubahPrefAsisten,
-} from './simpan.js?v=20261215014313';
+} from './simpan.js?v=20261215045449';
 import {
   karakterAktif, karakterById, daftarKarakter, pilihKarakter, simpanKarakter,
-} from './karakter.js?v=20261215014313';
-import { htmlAvatarKarakter, hidrasiAvatarMediaDom } from './karakter-layar.js?v=20261215014313';
+  adalahKarakterKhusus,
+} from './karakter.js?v=20261215045449';
+import {
+  pembicaraAktifSekarang, periksaPesanKataKunci, aksiGestureAvatar,
+  verifikasiAktivasiManual, aturKunciOwner, catatInteraksiFamiliarity,
+  saringPanggilanUser,
+} from './owner-bond.js?v=20261215045449';
+import { htmlAvatarKarakter, hidrasiAvatarMediaDom } from './karakter-layar.js?v=20261215045449';
 import {
   PRESET_BG_CHAT, ambilSetelanBgChat, simpanSetelanBgChat,
   simpanMediaBgChat, ambilUrlBgTerCache, muatUrlBgChat, hapusMediaBgChat,
   simpanAvatarMediaKarakter, hapusAvatarMediaKarakter,
-} from './media-chat.js?v=20261215014313';
-import { kumpulkanLivingContext, teksCatatan } from './rag-lokal.js?v=20261215014313';
+} from './media-chat.js?v=20261215045449';
+import { kumpulkanLivingContext, teksCatatan } from './rag-lokal.js?v=20261215045449';
 import {
   buatSapaanKonteks, saranCepatKontekstual,
-} from './otak-instan.js?v=20261215014313';
-import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261215014313';
-import { statusMesinLlm, ambilSetelanLlm, bersihkanKvCacheLokal } from './mesin-llm.js?v=20261215014313';
-import { jalankanTool, adaUndoAgen, batalkanAksiAgenTerakhir } from './tools.js?v=20261215014313';
-import { daftarRutinitas } from './rutinitas.js?v=20261215014313';
-import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261215014313';
+} from './otak-instan.js?v=20261215045449';
+import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261215045449';
+import { statusMesinLlm, ambilSetelanLlm, bersihkanKvCacheLokal } from './mesin-llm.js?v=20261215045449';
+import { jalankanTool, adaUndoAgen, batalkanAksiAgenTerakhir } from './tools.js?v=20261215045449';
+import { daftarRutinitas } from './rutinitas.js?v=20261215045449';
+import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261215045449';
 import {
   simpanRingkasanSesi, daftarProfilUser, KATEGORI_MEMORI,
   ekstrakKandidatMemoriDariSesi, terapkanKandidatMemori,
-} from './memori.js?v=20261215014313';
-import { ambilSetelanWeb, simpanSetelanWeb } from './cari-web.js?v=20261215014313';
-import { tentukanEkspresiKarakter, htmlBadgeEkspresi } from './ekspresi.js?v=20261215014313';
+} from './memori.js?v=20261215045449';
+import { ambilSetelanWeb, simpanSetelanWeb } from './cari-web.js?v=20261215045449';
+import { tentukanEkspresiKarakter, htmlBadgeEkspresi } from './ekspresi.js?v=20261215045449';
 import {
   ambilSetelanSuara, simpanSetelanSuara, bacakanTeks, hentikanBicara,
   idPesanDibaca, mulaiDikteSuara, hentikanDikteSuara, sedangDikteSuara,
-} from './suara.js?v=20261215014313';
-import { bukaModeSuaraCompanion } from './suara-mode.js?v=20261215014313';
-import { ekstrakTeksGambarOffline, susunPromptDariOcr } from './gambar-ocr.js?v=20261215014313';
+} from './suara.js?v=20261215045449';
+import { bukaModeSuaraCompanion } from './suara-mode.js?v=20261215045449';
+import { ekstrakTeksGambarOffline, susunPromptDariOcr } from './gambar-ocr.js?v=20261215045449';
 import {
   ambilStateMultiKarakter, simpanStateMultiKarakter, eksekusiBalasanMultiKarakter,
   MIN_PESERTA_MULTI, MAKS_PESERTA_MULTI,
-} from './multi-karakter.js?v=20261215014313';
-import { renderMarkdownAsisten } from './markdown.js?v=20261215014313';
+} from './multi-karakter.js?v=20261215045449';
+import { renderMarkdownAsisten } from './markdown.js?v=20261215045449';
 import {
   simpanBalasanKeCatatan, saranJudulDariBalasan, daftarCatatanTujuan,
-} from './simpan-catatan.js?v=20261215014313';
+} from './simpan-catatan.js?v=20261215045449';
 
 /* Kumpulan ikon SVG vektor tajam (1.8px stroke) untuk tampilan chat flagship */
 const ICO = Object.freeze({
@@ -117,6 +123,27 @@ let slashTerbuka = false;
 let slashFilter = '';
 let lampiranOcrAktif = null; /* { namaBerkas, teks, jumlahKata, pratinjauUrl, sedangBaca } */
 let anModalTerbuka = false;
+let verifikasiModalMode = ''; /* '' | 'verify' | 'setup' — sheet netral tanpa label mode */
+let verifikasiGalat = '';
+let blokKlikPemilihSampai = 0;
+let timerBukaPemilihAvatar = 0;
+
+function kompartemenAktif(karakter = karakterAktif()) {
+  return karakter?.ownerBond?.aktif ? pembicaraAktifSekarang(karakter) : 'ordinary';
+}
+
+function sesiAktifKomp(karakter = karakterAktif()) {
+  return sesiAktif({ karakterId: '', kompartemen: kompartemenAktif(karakter) });
+}
+
+function panggilanUserAmanUi(karakter, pref) {
+  const mentah = karakter?.panggilanUser || pref?.panggilanUser || '';
+  if (!karakter?.ownerBond?.aktif) return mentah;
+  return saringPanggilanUser(mentah, {
+    pembicara: kompartemenAktif(karakter),
+    ownerNama: karakter.ownerBond.ownerNama,
+  });
+}
 let autoMemKandidat = null; /* { fakta: [...], episodik: {...} | null } */
 let simpanCatatanMsgId = '';
 let ajariMsgId = '';
@@ -147,7 +174,7 @@ export function bukaAsistenDenganPesan(teks = '', { karakterId = '' } = {}) {
   const bersih = String(teks || '').trim();
   if (karakterId && karakterId !== karakterAktif().id) {
     const baru = pilihKarakter(karakterId);
-    pilihSesiUntukKarakter(baru.id);
+    pilihSesiUntukKarakter(baru.id, { kompartemen: kompartemenAktif(baru) });
     bersihkanKvCacheLokal();
   }
   pesanTertundaDariLuar = bersih;
@@ -591,7 +618,7 @@ function htmlPemilihKarakter(aktif) {
 
 function htmlDaftarSesiDrawer(sesiSekarang, karakter) {
   const kidFilter = filterSesiKar === 'aktif' ? karakter.id : '';
-  const daftar = cariRiwayatSesi(cariSesiQ, kidFilter);
+  const daftar = cariRiwayatSesi(cariSesiQ, kidFilter, { kompartemen: kompartemenAktif(karakter) });
   if (!daftar.length) return `<p class="as-drawer-kosong">${esc(tr('Belum ada riwayat yang cocok.'))}</p>`;
   return daftar.map(s => {
     const namaKar = filterSesiKar === 'semua' ? (karakterById(s.karakterId)?.nama || '') : '';
@@ -690,7 +717,7 @@ function htmlSetelan(pref, karakter) {
       <form class="as-form" id="as-form-pref">
         <label class="as-field">
           <span>${esc(tr('Panggilan untukmu'))}</span>
-          <input type="text" name="panggilanUser" maxlength="32" value="${esc(karakter.panggilanUser || pref.panggilanUser)}" placeholder="${esc(tr('Opsional, misal namamu'))}">
+          <input type="text" name="panggilanUser" maxlength="32" value="${esc(panggilanUserAmanUi(karakter, pref))}" placeholder="${esc(tr('Opsional, misal namamu'))}">
         </label>
 
         <div class="as-pref-sec">
@@ -760,10 +787,12 @@ function htmlSetelan(pref, karakter) {
           <div class="as-media-row">
             ${htmlAvatarKarakter(karakter, 'as-av')}
             <div class="as-media-acts">
-              <button type="button" class="as-btn-sek-pill" data-as="pilih-avatar-cepat">${esc(tr('Ganti Foto / GIF AI'))}</button>
-              ${karakter.avatar?.dataUrl ? `<button type="button" class="as-btn-sek-pill" data-as="reset-avatar-cepat">${esc(tr('Reset'))}</button>` : ''}
+              ${adalahKarakterKhusus(karakter)
+                ? `<span class="as-st-bantuan">${esc(tr('Avatar karakter khusus tidak dapat diubah.'))}</span>`
+                : `<button type="button" class="as-btn-sek-pill" data-as="pilih-avatar-cepat">${esc(tr('Ganti Foto / GIF AI'))}</button>
+                   ${karakter.avatar?.dataUrl ? `<button type="button" class="as-btn-sek-pill" data-as="reset-avatar-cepat">${esc(tr('Reset'))}</button>` : ''}`}
             </div>
-            <input type="file" id="as-avatar-file" class="as-sr-file" accept="image/*,.gif">
+            ${adalahKarakterKhusus(karakter) ? '' : '<input type="file" id="as-avatar-file" class="as-sr-file" accept="image/*,.gif">'}
           </div>
           ${(() => {
             const prObj = PRESET_BG_CHAT.find(p => p.id === stBg.presetId);
@@ -1013,15 +1042,53 @@ function htmlModalMultiKarakter(semuaKar, stMulti) {
   </div>`;
 }
 
+function htmlModalVerifikasiNetral() {
+  if (!verifikasiModalMode) return '';
+  const modeSetup = verifikasiModalMode === 'setup';
+  return `<div class="as-overlay" data-as="tutup-overlay">
+    <section class="as-modal as-verif-modal" role="dialog" aria-label="${esc(modeSetup ? tr('Pengaturan Frasa') : tr('Masukkan Frasa'))}">
+      <header class="as-modal-hd">
+        <h3>${esc(modeSetup ? tr('Pengaturan Frasa') : tr('Masukkan Frasa'))}</h3>
+        <button type="button" class="as-ico-btn" data-as="tutup-overlay" aria-label="${esc(tr('Tutup'))}">${ICO.tutup}</button>
+      </header>
+      <form class="as-form" id="as-form-verif" autocomplete="off">
+        ${modeSetup ? `
+          <p class="as-st-bantuan">${esc(tr('Atur frasa aktivasi dan penonaktifan lokal (disimpan sebagai hash PBKDF2-SHA256).'))}</p>
+          <label class="as-field">
+            <span>${esc(tr('Frasa pertama'))}</span>
+            <input type="password" name="aktivasi" required minlength="3" maxlength="80" autocomplete="new-password" placeholder="${esc(tr('Minimal 3 karakter'))}">
+          </label>
+          <label class="as-field">
+            <span>${esc(tr('Frasa kembali (opsional)'))}</span>
+            <input type="password" name="nonaktif" minlength="3" maxlength="80" autocomplete="new-password" placeholder="${esc(tr('Berbeda dari frasa pertama'))}">
+          </label>
+        ` : `
+          <label class="as-field">
+            <span>${esc(tr('Frasa'))}</span>
+            <input type="password" name="frasa" required maxlength="80" autocomplete="off" autofocus placeholder="…">
+          </label>
+        `}
+        ${verifikasiGalat ? `<p class="as-verif-galat" role="alert">${esc(verifikasiGalat)}</p>` : ''}
+        <div class="as-modal-acts">
+          <button type="button" class="as-btn-sek-pill" data-as="tutup-overlay">${esc(tr('Batal'))}</button>
+          <button type="submit" class="as-btn-utama">${esc(modeSetup ? tr('Simpan') : tr('Lanjut'))}</button>
+        </div>
+      </form>
+    </section>
+  </div>`;
+}
+
 export function renderAsisten() {
-  const sesi = sesiAktif();
-  const pref = ambilPrefAsisten();
   const karakter = karakterAktif();
+  const sesi = sesiAktifKomp(karakter);
+  const pref = ambilPrefAsisten();
   const stMesin = statusMesinLlm();
   const stWeb = ambilSetelanWeb();
   const lc = kumpulkanLivingContext(new Date(), {
     ...pref,
-    panggilanUser: karakter.panggilanUser || pref.panggilanUser,
+    panggilanUser: panggilanUserAmanUi(karakter, pref),
+    pembicara: kompartemenAktif(karakter),
+    ownerNama: karakter?.ownerBond?.aktif ? karakter.ownerBond.ownerNama : '',
   });
   const saran = saranCepatKontekstual(lc);
   const ekspresi = tentukanEkspresiKarakter({
@@ -1153,6 +1220,7 @@ export function renderAsisten() {
     ${htmlModalAuthorsNoteSesi(sesi, karakter)}
     ${htmlModalAutoMemory()}
     ${htmlModalSimpanCatatan(sesi, karakter)}
+    ${htmlModalVerifikasiNetral()}
   </div>`;
 }
 
@@ -1196,6 +1264,7 @@ export function segarLayarAsisten({ fokusInput = false } = {}) {
   if (sheetBodyBaru && scrollSheet > 0) sheetBodyBaru.scrollTop = scrollSheet;
   gulirKeBawah();
   pasangEventInput();
+  pasangGestureAvatarUtama();
   hidrasiMediaChatDom();
   if (fokusInput && inputBaru) inputBaru.focus();
 }
@@ -1260,12 +1329,13 @@ async function eksekusiSlashCommand(cmdObj) {
   if (cmdObj.prompt) {
     return kirimPesanPengguna(cmdObj.prompt);
   }
-  const sesi = sesiAktif();
+  const sesi = sesiAktifKomp();
   tambahPesan(sesi.id, { peran: 'user', teks: `${cmdObj.cmd} — ${tr(cmdObj.label)}` });
   const inputEl = document.getElementById('as-input');
   if (inputEl) inputEl.value = '';
   const res = await jalankanTool(cmdObj.tool, cmdObj.args || {}, {
     konfirmasiDestruktif: ambilPrefAsisten().konfirmasiDestruktif !== false,
+    ctx: { pembicara: kompartemenAktif() },
   });
   tambahPesan(sesi.id, {
     peran: 'assistant',
@@ -1284,6 +1354,36 @@ export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false, gambarUr
   let teks = String(teksMasuk || '').trim();
   slashTerbuka = false;
   slashFilter = '';
+
+  const karAktif = karakterAktif();
+  /* Pencegatan kata kunci Owner Bond paling awal:
+     wajib dijalankan SEBELUM slash command, lampiran OCR, simpan riwayat,
+     ekstraksi memori, Lorebook, pencarian web, maupun payload LLM. */
+  if (teks && !gambarUrls && karAktif.ownerBond?.aktif && !sedangProses) {
+    const cekRahasia = await periksaPesanKataKunci(karAktif.id, teks);
+    if (cekRahasia.cocok) {
+      const inp = document.getElementById('as-input');
+      if (inp) { inp.value = ''; sesuaikanTinggiInput(inp); }
+      if (cekRahasia.aksi === 'aktivasi' || cekRahasia.aksi === 'aktivasi_ulang') {
+        const sesiOwner = pilihSesiUntukKarakter(karAktif.id, { kompartemen: 'owner' });
+        bersihkanKvCacheLokal();
+        if (cekRahasia.aksi === 'aktivasi') {
+          tambahPesan(sesiOwner.id, {
+            peran: 'assistant',
+            teks: tr('...Ya, aku mendengarmu. Pelan-pelan saja — ada yang ingin kita bahas?'),
+            sumber: 'persona',
+          });
+        }
+        segarLayarAsisten({ fokusInput: true });
+      } else if (cekRahasia.aksi === 'nonaktif') {
+        pilihSesiUntukKarakter(karAktif.id, { kompartemen: 'ordinary' });
+        bersihkanKvCacheLokal();
+        segarLayarAsisten({ fokusInput: true });
+      }
+      /* 'nonaktif_diam': kosongkan input tanpa memberi sinyal apa pun */
+      return '';
+    }
+  }
 
   /* Deteksi Slash Command (/pagi, /slowed, /8d, /timeblock, dll.) */
   if (teks.startsWith('/')) {
@@ -1306,9 +1406,14 @@ export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false, gambarUr
   const ctxCatatan = catatanKonteksAktif ? { ...catatanKonteksAktif } : null;
   paksaWebAktif = false;
 
+  const komp = kompartemenAktif(karAktif);
+  if (karAktif.ownerBond?.aktif && komp === 'ordinary') {
+    catatInteraksiFamiliarity(karAktif.id);
+  }
+
   sedangProses = true;
   drafStream = { teks: '', pemikiran: '', sedangBerpikir: false, fase: '' };
-  const sesi = sesiAktif();
+  const sesi = sesiAktifKomp(karAktif);
   const riwayatSebelum = sesi.pesan.slice();
   tambahPesan(sesi.id, { peran: 'user', teks });
   const inputEl = document.getElementById('as-input');
@@ -1337,6 +1442,7 @@ export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false, gambarUr
               authorsNoteSesi: sesi.authorsNoteSesi || null,
               moodSesi: sesi.moodSesi || '',
               gambarUrls: lampiranVision,
+              pembicara: kompartemenAktif(kar),
             });
             if (h.teks) {
               pesanBaru = tambahPesan(sesi.id, {
@@ -1365,6 +1471,7 @@ export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false, gambarUr
       authorsNoteSesi: sesi.authorsNoteSesi || null,
       moodSesi: sesi.moodSesi || '',
       gambarUrls: lampiranVision,
+      pembicara: komp,
       onStatus: (fase, info) => {
         const labelFase = fase === 'agen' && info?.tool
           ? tr('Langkah {n} · Menjalankan {tool}…', { n: info.langkah || 1, tool: info.tool })
@@ -1426,7 +1533,9 @@ export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false, gambarUr
 /* Fase 6.2 — Regenerate jawaban AI menjadi varian baru (Swipe ◀ 1/N ▶) */
 export async function regenerasiPesanAi(msgId) {
   if (sedangProses) return;
-  const sesi = sesiAktif();
+  const karAktif = karakterAktif();
+  const komp = kompartemenAktif(karAktif);
+  const sesi = sesiAktifKomp(karAktif);
   const idx = sesi.pesan.findIndex(m => m.id === msgId);
   if (idx < 0) return;
   const msg = sesi.pesan[idx];
@@ -1454,6 +1563,7 @@ export async function regenerasiPesanAi(msgId) {
       moodSesi: sesi.moodSesi || '',
       mode: 'regenerate',
       variasiKe,
+      pembicara: komp,
       onStream: ev => {
         drafStream = ev;
         jadwalkanPerbaruiStreamDom();
@@ -1481,7 +1591,9 @@ export async function regenerasiPesanAi(msgId) {
 /* Fase 6.2 — Continue (Lanjutkan jawaban AI terakhir) */
 export async function lanjutkanPesanAi(msgId) {
   if (sedangProses) return;
-  const sesi = sesiAktif();
+  const karAktif = karakterAktif();
+  const komp = kompartemenAktif(karAktif);
+  const sesi = sesiAktifKomp(karAktif);
   const idx = sesi.pesan.findIndex(m => m.id === msgId);
   if (idx < 0) return;
   const msg = sesi.pesan[idx];
@@ -1505,6 +1617,7 @@ export async function lanjutkanPesanAi(msgId) {
       moodSesi: sesi.moodSesi || '',
       mode: 'continue',
       teksSebelum: msg.teks,
+      pembicara: komp,
       onStream: ev => {
         drafStream = ev;
         jadwalkanPerbaruiStreamDom();
@@ -1525,7 +1638,9 @@ export async function simpanEditPesanUser(msgId, teksBaru) {
   if (sedangProses) return;
   const bersih = String(teksBaru || '').trim();
   if (!bersih) return;
-  const sesi = sesiAktif();
+  const karAktif = karakterAktif();
+  const komp = kompartemenAktif(karAktif);
+  const sesi = sesiAktifKomp(karAktif);
   const edited = editPesanDanPotongSetelah(sesi.id, msgId, bersih);
   editMsgId = '';
   if (!edited) {
@@ -1544,6 +1659,7 @@ export async function simpanEditPesanUser(msgId, teksBaru) {
       catatanKonteks: catatanKonteksAktif ? { ...catatanKonteksAktif } : null,
       authorsNoteSesi: sesi.authorsNoteSesi || null,
       moodSesi: sesi.moodSesi || '',
+      pembicara: komp,
       onStream: ev => {
         drafStream = ev;
         jadwalkanPerbaruiStreamDom();
@@ -1570,7 +1686,7 @@ export async function simpanEditPesanUser(msgId, teksBaru) {
 }
 
 async function tanganiKonfirmasi(msgId, setuju) {
-  const sesi = sesiAktif();
+  const sesi = sesiAktifKomp();
   const msg = sesi.pesan.find(m => m.id === msgId);
   if (!msg || !msg.konfirmasi || msg.konfirmasi.status !== 'menunggu') return;
 
@@ -1587,7 +1703,10 @@ async function tanganiKonfirmasi(msgId, setuju) {
     return;
   }
 
-  const res = await jalankanTool(msg.konfirmasi.tool, msg.konfirmasi.args, { sudahKonfirmasi: true });
+  const res = await jalankanTool(msg.konfirmasi.tool, msg.konfirmasi.args, {
+    sudahKonfirmasi: true,
+    ctx: { pembicara: kompartemenAktif() },
+  });
   perbaruiPesan(sesi.id, msgId, {
     konfirmasi: { ...msg.konfirmasi, status: 'disetujui' },
   });
@@ -1675,7 +1794,8 @@ function pasangEventInput() {
       cariSesiQ = cari.value;
       const listEl = document.querySelector('.as-drawer-list');
       if (listEl) {
-        listEl.innerHTML = htmlDaftarSesiDrawer(sesiAktif(), karakterAktif());
+        const kar = karakterAktif();
+        listEl.innerHTML = htmlDaftarSesiDrawer(sesiAktifKomp(kar), kar);
       }
     });
   }
@@ -1761,6 +1881,10 @@ function pasangEventInput() {
         if (!file) return;
         try {
           const kar = karakterAktif();
+          if (adalahKarakterKhusus(kar)) {
+            toast(tr('Avatar karakter khusus tidak dapat diubah.'));
+            return;
+          }
           const res = await simpanAvatarMediaKarakter(kar.id, file);
           if (!res.ok) {
             toast(res.galat || tr('Gagal menyimpan foto profil AI'));
@@ -1814,7 +1938,9 @@ function pasangEventInput() {
         rate: Number(fd.get('suaraRate') || 1),
         pitch: Number(fd.get('suaraPitch') || 1),
       });
-      simpanKarakter(k.id, { panggilanUser: panggilan });
+      if (!adalahKarakterKhusus(k)) {
+        simpanKarakter(k.id, { panggilanUser: panggilan });
+      }
       setelanTerbuka = false;
       toast(tr('Pengaturan karakter & privasi disimpan'));
       segarLayarAsisten();
@@ -1832,7 +1958,7 @@ function pasangEventInput() {
         toast(tr('Isi jawaban ideal atau aturan singkat terlebih dahulu'));
         return;
       }
-      const sesi = sesiAktif();
+      const sesi = sesiAktifKomp();
       const msg = sesi.pesan.find(m => m.id === ajariMsgId);
       const pertanyaan = cariPertanyaanSebelum(sesi, ajariMsgId);
       tambahExemplar(karakterAktif().id, {
@@ -1855,7 +1981,7 @@ function pasangEventInput() {
     formAnSesi.addEventListener('submit', e => {
       e.preventDefault();
       const fd = new FormData(formAnSesi);
-      const sesi = sesiAktif();
+      const sesi = sesiAktifKomp();
       ubahPengaturanSesi(sesi.id, {
         authorsNoteSesi: {
           aktif: !!fd.get('aktif'),
@@ -1888,12 +2014,15 @@ function pasangEventInput() {
         judul: String(fd.get('epi_judul') || '').trim(),
         ringkasan: String(fd.get('epi_ringkasan') || '').trim(),
       } : null;
-      const sesi = sesiAktif();
+      const kar = karakterAktif();
+      const komp = kompartemenAktif(kar);
+      const sesi = sesiAktifKomp(kar);
       const res = terapkanKandidatMemori({
         fakta,
         episodik,
-        karakterId: karakterAktif().id,
+        karakterId: kar.id,
         sesiId: sesi.id,
+        kompartemen: komp,
       });
       autoMemKandidat = null;
       if (res.tersimpanProfil || res.tersimpanEpisodik) {
@@ -1910,7 +2039,7 @@ function pasangEventInput() {
     formSimpanCatatan.dataset.bound = '1';
     formSimpanCatatan.addEventListener('submit', e => {
       e.preventDefault();
-      const sesi = sesiAktif();
+      const sesi = sesiAktifKomp();
       const msg = sesi.pesan.find(m => m.id === simpanCatatanMsgId);
       if (!msg) return;
       const fd = new FormData(formSimpanCatatan);
@@ -1935,11 +2064,159 @@ function pasangEventInput() {
       segarLayarAsisten();
     });
   }
+
+  const formVerif = document.getElementById('as-form-verif');
+  if (formVerif && !formVerif.dataset.bound) {
+    formVerif.dataset.bound = '1';
+    formVerif.addEventListener('submit', async e => {
+      e.preventDefault();
+      const kar = karakterAktif();
+      const fd = new FormData(formVerif);
+      if (verifikasiModalMode === 'setup') {
+        const aktivasi = String(fd.get('aktivasi') || '');
+        const nonaktif = String(fd.get('nonaktif') || '');
+        const res = await aturKunciOwner(kar.id, {
+          aktivasi,
+          nonaktif: nonaktif.trim() ? nonaktif : null,
+          aktifkanSekarang: true,
+        });
+        if (!res.ok) {
+          verifikasiGalat = tr(res.galat || 'Gagal menyimpan frasa.');
+          segarLayarAsisten();
+          return;
+        }
+        verifikasiModalMode = '';
+        verifikasiGalat = '';
+        pilihSesiUntukKarakter(kar.id, { kompartemen: 'owner' });
+        bersihkanKvCacheLokal();
+        segarLayarAsisten({ fokusInput: true });
+        return;
+      }
+      const frasa = String(fd.get('frasa') || '');
+      const res = await verifikasiAktivasiManual(kar.id, frasa);
+      if (!res.ok) {
+        verifikasiGalat = res.ditunda
+          ? tr('Coba lagi dalam {n} detik.', { n: res.sisaDetik || 15 })
+          : tr('Frasa tidak sesuai.');
+        segarLayarAsisten();
+        return;
+      }
+      verifikasiModalMode = '';
+      verifikasiGalat = '';
+      const sesiOwner = pilihSesiUntukKarakter(kar.id, { kompartemen: 'owner' });
+      bersihkanKvCacheLokal();
+      if (!sesiOwner.pesan.length) {
+        tambahPesan(sesiOwner.id, {
+          peran: 'assistant',
+          teks: tr('...Ya, aku mendengarmu. Pelan-pelan saja — ada yang ingin kita bahas?'),
+          sumber: 'persona',
+        });
+      }
+      segarLayarAsisten({ fokusInput: true });
+    });
+  }
+}
+
+/* Secret Gesture (ketuk cepat 3x atau tekan-tahan ±650 ms dengan contextmenu dicegah).
+   HANYA terpasang pada avatar utama header (.as-av-expr-wrap) & welcome (.as-welcome-aura),
+   BUKAN pada avatar mini di gelembung chat (.as-av-mini). */
+function jalankanGestureAvatar() {
+  const kar = karakterAktif();
+  if (!kar?.ownerBond?.aktif) return;
+  if (timerBukaPemilihAvatar) { clearTimeout(timerBukaPemilihAvatar); timerBukaPemilihAvatar = 0; }
+  blokKlikPemilihSampai = Date.now() + 600;
+  const res = aksiGestureAvatar(kar.id);
+  if (res.aksi === 'nonaktif') {
+    pilihSesiUntukKarakter(kar.id, { kompartemen: 'ordinary' });
+    bersihkanKvCacheLokal();
+    segarLayarAsisten({ fokusInput: true });
+  } else if (res.aksi === 'perlu_verifikasi') {
+    verifikasiModalMode = 'verify';
+    verifikasiGalat = '';
+    segarLayarAsisten();
+  } else if (res.aksi === 'perlu_setup') {
+    verifikasiModalMode = 'setup';
+    verifikasiGalat = '';
+    segarLayarAsisten();
+  }
+}
+
+function pasangGestureAvatarUtama() {
+  const targets = document.querySelectorAll('#as-page .as-av-expr-wrap, #as-page .as-welcome-aura');
+  targets.forEach(el => {
+    if (el.dataset.gestureBound) return;
+    el.dataset.gestureBound = '1';
+    let tapCount = 0;
+    let tapResetTimer = 0;
+    let holdTimer = 0;
+    let startX = 0;
+    let startY = 0;
+    let holdFired = false;
+
+    const clearHold = () => {
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; }
+    };
+
+    el.addEventListener('contextmenu', e => {
+      if (karakterAktif()?.ownerBond?.aktif) e.preventDefault();
+    });
+
+    el.addEventListener('pointerdown', e => {
+      if (!karakterAktif()?.ownerBond?.aktif) return;
+      if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+      holdFired = false;
+      startX = e.clientX || 0;
+      startY = e.clientY || 0;
+      clearHold();
+      holdTimer = setTimeout(() => {
+        holdFired = true;
+        tapCount = 0;
+        clearTimeout(tapResetTimer);
+        jalankanGestureAvatar();
+      }, 650);
+    });
+
+    el.addEventListener('pointermove', e => {
+      if (!holdTimer) return;
+      const dx = (e.clientX || 0) - startX;
+      const dy = (e.clientY || 0) - startY;
+      if (Math.hypot(dx, dy) > 10) clearHold();
+    });
+
+    el.addEventListener('pointercancel', clearHold);
+    el.addEventListener('pointerleave', clearHold);
+
+    el.addEventListener('pointerup', e => {
+      clearHold();
+      if (!karakterAktif()?.ownerBond?.aktif) return;
+      if (holdFired) {
+        holdFired = false;
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      tapCount += 1;
+      clearTimeout(tapResetTimer);
+      if (tapCount >= 2 && timerBukaPemilihAvatar) {
+        clearTimeout(timerBukaPemilihAvatar);
+        timerBukaPemilihAvatar = 0;
+      }
+      if (tapCount >= 3) {
+        tapCount = 0;
+        e.preventDefault();
+        e.stopPropagation();
+        jalankanGestureAvatar();
+        return;
+      }
+      tapResetTimer = setTimeout(() => { tapCount = 0; }, 650);
+    });
+  });
 }
 
 export function pasangAsistenSetelahRender() {
   gulirKeBawah();
   pasangEventInput();
+  pasangGestureAvatarUtama();
   hidrasiMediaChatDom();
   if (pesanTertundaDariLuar && !sedangProses) {
     const q = pesanTertundaDariLuar;
@@ -1970,6 +2247,8 @@ export function tanganiKlikAsisten(e) {
     autoMemKandidat = null;
     simpanCatatanMsgId = '';
     ajariMsgId = '';
+    verifikasiModalMode = '';
+    verifikasiGalat = '';
     segarLayarAsisten();
     return true;
   }
@@ -2101,7 +2380,7 @@ export function tanganiKlikAsisten(e) {
     return true;
   }
   if (aksi === 'tempel-catatan-konteks' || aksi === 'simpan-tempel-pilih') {
-    const sesi = sesiAktif();
+    const sesi = sesiAktifKomp();
     const msgId = aksi === 'tempel-catatan-konteks' ? (el.dataset.msg || simpanCatatanMsgId) : simpanCatatanMsgId;
     const msg = sesi.pesan.find(m => m.id === msgId);
     const noteId = aksi === 'tempel-catatan-konteks'
@@ -2141,7 +2420,7 @@ export function tanganiKlikAsisten(e) {
     return true;
   }
   if (aksi === 'reset-an-sesi') {
-    const sesi = sesiAktif();
+    const sesi = sesiAktifKomp();
     ubahPengaturanSesi(sesi.id, { authorsNoteSesi: null, moodSesi: '' });
     anModalTerbuka = false;
     toast(tr('Mengikuti setelan bawaan karakter'));
@@ -2149,8 +2428,10 @@ export function tanganiKlikAsisten(e) {
     return true;
   }
   if (aksi === 'buka-automem') {
-    const sesi = sesiAktif();
-    autoMemKandidat = ekstrakKandidatMemoriDariSesi(sesi, { karakterId: karakterAktif().id });
+    const kar = karakterAktif();
+    const komp = kompartemenAktif(kar);
+    const sesi = sesiAktifKomp(kar);
+    autoMemKandidat = ekstrakKandidatMemoriDariSesi(sesi, { karakterId: kar.id, kompartemen: komp });
     setelanTerbuka = false;
     drawerTerbuka = false;
     pemilihKarTerbuka = false;
@@ -2164,8 +2445,9 @@ export function tanganiKlikAsisten(e) {
     const kar = karakterAktif();
     const alt = kar.sapaanAlternatif?.[idx];
     if (alt && alt.teks) {
-      const sesi = sesiAktif();
-      const teksSapa = alt.teks.replace(/\{user\}/gi, kar.panggilanUser || ambilPrefAsisten().panggilanUser || '');
+      const sesi = sesiAktifKomp(kar);
+      const panggilan = panggilanUserAmanUi(kar, ambilPrefAsisten());
+      const teksSapa = alt.teks.replace(/\{user\}/gi, panggilan);
       tambahPesan(sesi.id, {
         peran: 'assistant',
         teks: teksSapa,
@@ -2187,6 +2469,23 @@ export function tanganiKlikAsisten(e) {
     return true;
   }
   if (aksi === 'buka-pemilih-kar') {
+    /* Cegah pembukaan pemilih karakter tepat saat Secret Gesture avatar header terpicu */
+    if (Date.now() < blokKlikPemilihSampai) return true;
+    const kar = karakterAktif();
+    const dariAvatar = !!e?.target?.closest?.('.as-av-expr-wrap');
+    if (dariAvatar && kar?.ownerBond?.aktif) {
+      if (timerBukaPemilihAvatar) clearTimeout(timerBukaPemilihAvatar);
+      timerBukaPemilihAvatar = setTimeout(() => {
+        timerBukaPemilihAvatar = 0;
+        if (Date.now() < blokKlikPemilihSampai) return;
+        pemilihKarTerbuka = true;
+        drawerTerbuka = false;
+        setelanTerbuka = false;
+        ajariMsgId = '';
+        segarLayarAsisten();
+      }, 320);
+      return true;
+    }
     pemilihKarTerbuka = true;
     drawerTerbuka = false;
     setelanTerbuka = false;
@@ -2196,7 +2495,7 @@ export function tanganiKlikAsisten(e) {
   }
   if (aksi === 'ganti-kar') {
     const baru = pilihKarakter(el.dataset.id);
-    pilihSesiUntukKarakter(baru.id);
+    pilihSesiUntukKarakter(baru.id, { kompartemen: kompartemenAktif(baru) });
     bersihkanKvCacheLokal();
     pemilihKarTerbuka = false;
     editMsgId = '';
@@ -2251,12 +2550,13 @@ export function tanganiKlikAsisten(e) {
   }
   if (aksi === 'sesi-baru') {
     /* Simpan otomatis ringkasan sesi sebelumnya ke Memori Episodik bila cukup panjang */
-    const lama = sesiAktif();
     const kar = karakterAktif();
+    const komp = kompartemenAktif(kar);
+    const lama = sesiAktifKomp(kar);
     if (lama && lama.pesan.length >= 4) {
-      simpanRingkasanSesi(lama, kar.id);
+      simpanRingkasanSesi(lama, kar.id, { kompartemen: komp });
     }
-    buatSesiBaru({ karakterId: kar.id });
+    buatSesiBaru({ karakterId: kar.id, kompartemen: komp });
     bersihkanKvCacheLokal();
     drawerTerbuka = false;
     editMsgId = '';
@@ -2269,12 +2569,15 @@ export function tanganiKlikAsisten(e) {
     return true;
   }
   if (aksi === 'ringkas-sesi') {
-    const res = simpanRingkasanSesi(sesiAktif(), karakterAktif().id);
+    const kar = karakterAktif();
+    const komp = kompartemenAktif(kar);
+    const res = simpanRingkasanSesi(sesiAktifKomp(kar), kar.id, { kompartemen: komp });
     toast(res ? tr('Ringkasan sesi disimpan ke Memori Episodik') : tr('Sesi belum memiliki cukup percakapan untuk diringkas'));
     return true;
   }
   if (aksi === 'pilih-sesi') {
-    const s = pilihSesi(el.dataset.id);
+    const komp = kompartemenAktif();
+    const s = pilihSesi(el.dataset.id, { kompartemen: komp });
     /* Jika sesi yang dibuka berasal dari karakter lain, sinkronkan karakter aktif otomatis */
     if (s && s.karakterId && s.karakterId !== karakterAktif().id) {
       pilihKarakter(s.karakterId);
@@ -2286,9 +2589,11 @@ export function tanganiKlikAsisten(e) {
     return true;
   }
   if (aksi === 'hapus-sesi') {
+    const kar = karakterAktif();
+    const komp = kompartemenAktif(kar);
     const id = el.dataset.id;
     hapusSesi(id);
-    if (!daftarSesi().length) buatSesiBaru({ karakterId: karakterAktif().id });
+    if (!daftarSesi('', { kompartemen: komp }).length) buatSesiBaru({ karakterId: kar.id, kompartemen: komp });
     segarLayarAsisten();
     return true;
   }
@@ -2328,7 +2633,7 @@ export function tanganiKlikAsisten(e) {
     return true;
   }
   if (aksi === 'nilai-bagus') {
-    const sesi = sesiAktif();
+    const sesi = sesiAktifKomp();
     const msg = sesi.pesan.find(m => m.id === el.dataset.msg);
     if (msg) {
       const pertanyaan = cariPertanyaanSebelum(sesi, msg.id);
@@ -2352,7 +2657,7 @@ export function tanganiKlikAsisten(e) {
     return true;
   }
   if (aksi === 'salin') {
-    const msg = sesiAktif().pesan.find(m => m.id === el.dataset.msg);
+    const msg = sesiAktifKomp().pesan.find(m => m.id === el.dataset.msg);
     if (msg && navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(msg.teks).then(() => toast(tr('Disalin ke papan klip'))).catch(() => {});
     }
@@ -2405,7 +2710,7 @@ export function tanganiKlikAsisten(e) {
       hentikanBicara().finally(() => segarLayarAsisten());
       return true;
     }
-    const msg = sesiAktif().pesan.find(m => m.id === msgId);
+    const msg = sesiAktifKomp().pesan.find(m => m.id === msgId);
     if (msg) {
       bacakanTeks(msg.teks, {
         karakterId: karakterAktif().id,
@@ -2447,7 +2752,7 @@ export function tanganiKlikAsisten(e) {
     return true;
   }
   if (aksi === 'swipe-prev' || aksi === 'swipe-next') {
-    const sesi = sesiAktif();
+    const sesi = sesiAktifKomp();
     const msg = sesi.pesan.find(m => m.id === el.dataset.msg);
     if (msg && Array.isArray(msg.varians) && msg.varians.length > 1) {
       const curIdx = Number(msg.varianAktif) || 0;
@@ -2469,11 +2774,19 @@ export function tanganiKlikAsisten(e) {
     return true;
   }
   if (aksi === 'pilih-avatar-cepat') {
+    if (adalahKarakterKhusus(karakterAktif())) {
+      toast(tr('Avatar karakter khusus tidak dapat diubah.'));
+      return true;
+    }
     document.getElementById('as-avatar-file')?.click();
     return true;
   }
   if (aksi === 'reset-avatar-cepat') {
     const kar = karakterAktif();
+    if (adalahKarakterKhusus(kar)) {
+      toast(tr('Avatar karakter khusus tidak dapat diubah.'));
+      return true;
+    }
     hapusAvatarMediaKarakter(kar.avatar?.dataUrl || kar.id);
     simpanKarakter(kar.id, { avatar: { jenis: 'ikon', ikon: kar.avatar?.ikon || 'hara', dataUrl: '' } });
     toast(tr('Foto profil AI dikembalikan ke bawaan'));
@@ -2505,7 +2818,7 @@ export function tanganiKlikAsisten(e) {
   }
   if (aksi === 'hapus-pesan') {
     if (sedangProses) return true;
-    const sesi = sesiAktif();
+    const sesi = sesiAktifKomp();
     if (hapusPesan(sesi.id, el.dataset.msg)) {
       if (editMsgId === el.dataset.msg) editMsgId = '';
       toast(tr('Pesan dihapus'));
