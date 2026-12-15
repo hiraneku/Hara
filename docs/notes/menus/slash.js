@@ -3,8 +3,8 @@
    Hanya blok dasar; command lanjutan sengaja tidak dimasukkan.
    Bisa difilter dengan mengetik, dipilih lewat sentuh maupun papan ketik. */
 
-import { esc } from '../../core/dom.js?v=20261215004824';
-import { t as tr } from '../../core/i18n.js?v=20261215004824';
+import { esc } from '../../core/dom.js?v=20261215010110';
+import { t as tr } from '../../core/i18n.js?v=20261215010110';
 
 /* [ikon, nama, pintasan markdown, aksi, kata kunci pencarian] */
 export const SLASH = [

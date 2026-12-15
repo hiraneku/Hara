@@ -5,14 +5,14 @@
    - Kontrol lengkap 1-ketuk: Prev · Play/Pause · Next langsung dari Beranda
    - Pembaruan in-place saat ganti lagu (tanpa reload seluruh Beranda -> bebas lag/kedip) */
 
-import { esc } from '../core/dom.js?v=20261215004824';
-import { t as tr } from '../core/i18n.js?v=20261215004824';
-import * as M from './mesin.js?v=20261215004824';
-import * as S from './simpan.js?v=20261215004824';
-import { formatWaktu, laguTerakhir, hueDariId } from './logika.js?v=20261215004824';
-import { ikon } from './ikon.js?v=20261215004824';
-import { pustakaPerangkatTersedia } from './perangkat.js?v=20261215004824';
-import { warnaAtmosferSampul, segarSampul } from './sampul-dom.js?v=20261215004824';
+import { esc } from '../core/dom.js?v=20261215010110';
+import { t as tr } from '../core/i18n.js?v=20261215010110';
+import * as M from './mesin.js?v=20261215010110';
+import * as S from './simpan.js?v=20261215010110';
+import { formatWaktu, laguTerakhir, hueDariId } from './logika.js?v=20261215010110';
+import { ikon } from './ikon.js?v=20261215010110';
+import { pustakaPerangkatTersedia } from './perangkat.js?v=20261215010110';
+import { warnaAtmosferSampul, segarSampul } from './sampul-dom.js?v=20261215010110';
 
 /* Lagu yang ditampilkan: yang sedang aktif di mesin, yang terakhir diputar, atau yang terakhir diimpor. */
 function laguKartu() {

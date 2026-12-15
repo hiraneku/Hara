@@ -14,24 +14,24 @@
         • Tugas (checklist dengan tenggat cepat Hari ini / Besok / Jam → otomatis muncul di Agenda)
         • Agenda Kalender (Hari ini / Besok + jam opsional → langsung refresh Agenda Beranda) */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215004824';
-import { esc } from '../core/dom.js?v=20261215004824';
-import { go, cur } from '../core/router.js?v=20261215004824';
-import { toast } from '../core/toast.js?v=20261215004824';
-import { state, save } from '../core/store.js?v=20261215004824';
-import { ambilGrupFitur } from '../core/menu-fitur.js?v=20261215004824';
-import { openNote, newNote } from '../notes/model.js?v=20261215004824';
-import { terlihat } from '../notes/kunci.js?v=20261215004824';
-import { tangkapCepat } from '../notes/inbox-cerdas.js?v=20261215004824';
-import { normalisasiAcara, timestampDariDinding } from '../notes/kalender-acara-murni.js?v=20261215004824';
-import * as MusikSimpan from '../musik/simpan.js?v=20261215004824';
-import { mainkanLagu } from '../musik/aksi.js?v=20261215004824';
-import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261215004824';
-import { antreBukaProyekPiksel } from '../pixel/layar.js?v=20261215004824';
-import { bukaAturBeranda } from './beranda-atur.js?v=20261215004824';
-import { karakterAktif } from '../asisten/karakter.js?v=20261215004824';
-import { bukaAsistenDenganPesan } from '../asisten/layar.js?v=20261215004824';
-import { perluSkemaToolLlm } from '../asisten/router-otak.js?v=20261215004824';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261215010110';
+import { esc } from '../core/dom.js?v=20261215010110';
+import { go, cur } from '../core/router.js?v=20261215010110';
+import { toast } from '../core/toast.js?v=20261215010110';
+import { state, save } from '../core/store.js?v=20261215010110';
+import { ambilGrupFitur } from '../core/menu-fitur.js?v=20261215010110';
+import { openNote, newNote } from '../notes/model.js?v=20261215010110';
+import { terlihat } from '../notes/kunci.js?v=20261215010110';
+import { tangkapCepat } from '../notes/inbox-cerdas.js?v=20261215010110';
+import { normalisasiAcara, timestampDariDinding } from '../notes/kalender-acara-murni.js?v=20261215010110';
+import * as MusikSimpan from '../musik/simpan.js?v=20261215010110';
+import { mainkanLagu } from '../musik/aksi.js?v=20261215010110';
+import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261215010110';
+import { antreBukaProyekPiksel } from '../pixel/layar.js?v=20261215010110';
+import { bukaAturBeranda } from './beranda-atur.js?v=20261215010110';
+import { karakterAktif } from '../asisten/karakter.js?v=20261215010110';
+import { bukaAsistenDenganPesan } from '../asisten/layar.js?v=20261215010110';
+import { perluSkemaToolLlm } from '../asisten/router-otak.js?v=20261215010110';
 
 const KUNCI_RIWAYAT = 'hara.beranda.spotlight.riwayat.v1';
 const MAKS_RIWAYAT = 5;

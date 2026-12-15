@@ -3,9 +3,9 @@
    - Kontrol Layer Aktif: 7 Blend Modes, Opacity 0–100%, Alpha Lock, & Clipping Mask
    - Daftar tumpukan atas-ke-bawah dengan thumbnail tajam per layer, mata, & kunci */
 
-import { esc } from '../core/dom.js?v=20261215004824';
-import { t as tr } from '../core/i18n.js?v=20261215004824';
-import { BLEND_MODES, MAKS_LAYER, renderThumbLayer } from './mesin.js?v=20261215004824';
+import { esc } from '../core/dom.js?v=20261215010110';
+import { t as tr } from '../core/i18n.js?v=20261215010110';
+import { BLEND_MODES, MAKS_LAYER, renderThumbLayer } from './mesin.js?v=20261215010110';
 
 const ic = id => `<svg class="px-ico-sm" aria-hidden="true"><use href="#${id}"/></svg>`;
 

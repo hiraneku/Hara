@@ -1,36 +1,36 @@
 /* Delegasi interaksi daftar catatan, pencarian, templat (lazy), sampah,
    dan layar Tugas / Kalender. Diekstrak dari docs/notes/index.js (Gelombang 2). */
 
-import { cur, go } from '../core/router.js?v=20261215004824';
-import { toast } from '../core/toast.js?v=20261215004824';
-import { t as tr } from '../core/i18n.js?v=20261215004824';
-import { pasangMuatLebih, tambahBatasDaftar, setKueriDaftar, renderIsiDaftarNotes, toggleTodoDaftar } from './views/list.js?v=20261215004824';
-import { pasangDaftarVirtual } from './daftar-virtual.js?v=20261215004824';
-import { renderHasilCari, daftarTagHtml, setSaringTag, setKueriCari, toggleOperatorKueri } from './views/misc.js?v=20261215004824';
+import { cur, go } from '../core/router.js?v=20261215010110';
+import { toast } from '../core/toast.js?v=20261215010110';
+import { t as tr } from '../core/i18n.js?v=20261215010110';
+import { pasangMuatLebih, tambahBatasDaftar, setKueriDaftar, renderIsiDaftarNotes, toggleTodoDaftar } from './views/list.js?v=20261215010110';
+import { pasangDaftarVirtual } from './daftar-virtual.js?v=20261215010110';
+import { renderHasilCari, daftarTagHtml, setSaringTag, setKueriCari, toggleOperatorKueri } from './views/misc.js?v=20261215010110';
 import {
   tundaTodo, geserKalender, unduhIcs, imporIcs, bukaPratinjauImporIcs, bukaDialogEksporIcs, toggleTodoDariDaftar,
   ubahLapisanKalender, ubahTampilanKalender, cariKalender, pilihBulanKalender, pilihTanggalTahun,
   bukaEditAcara, hapusAcaraKalender, simpanAcaraKalender, pindahAcaraKalender, isiPratinjauAcaraCepat,
   simpanBlokJadwal, hapusBlokJadwal, kecualikanKejadianKalender, terapkanTemplatAcara,
-} from './views/tugas.js?v=20261215004824';
-import { togglePengingatKalender, setPengingatDariKontrol, tanganiAksiBanner } from './kalender-pengingat.js?v=20261215004824';
-import { openPop, closeAll } from './menus/pop.js?v=20261215004824';
-import { pasangThumbDaftar } from './editor/image.js?v=20261215004824';
-import { pulihkanSampah, hapusPermanen, openNote, sematDariList, hapusNoteDariList, arsipNoteId } from './model.js?v=20261215004824';
-import { setUrut, menuUrut, namaUrut } from './urut.js?v=20261215004824';
-import { bukaJurnalHari, bukaJurnalTanggal, navigasiJurnal } from './harian.js?v=20261215004824';
+} from './views/tugas.js?v=20261215010110';
+import { togglePengingatKalender, setPengingatDariKontrol, tanganiAksiBanner } from './kalender-pengingat.js?v=20261215010110';
+import { openPop, closeAll } from './menus/pop.js?v=20261215010110';
+import { pasangThumbDaftar } from './editor/image.js?v=20261215010110';
+import { pulihkanSampah, hapusPermanen, openNote, sematDariList, hapusNoteDariList, arsipNoteId } from './model.js?v=20261215010110';
+import { setUrut, menuUrut, namaUrut } from './urut.js?v=20261215010110';
+import { bukaJurnalHari, bukaJurnalTanggal, navigasiJurnal } from './harian.js?v=20261215010110';
 import {
   setRuangAktif, ruangAktif, tambahRuang, hapusRuang, toggleModeTampilDaftar,
   pohonRuang, ubahNamaRuang, ubahIndukRuang,
-} from './ruang.js?v=20261215004824';
-import { gantiNamaTagMassal, gabungTagMassal, hapusTagMassal } from './tags.js?v=20261215004824';
-import { inputSheet, konfirmasiSheet } from './sheet.js?v=20261215004824';
-import { esc } from '../core/dom.js?v=20261215004824';
-import { setTag, stt } from './views/data.js?v=20261215004824';
-import { simpanRiwayat, hapusRiwayat } from './cari.js?v=20261215004824';
-import { lompatKe } from './lompat-tautan.js?v=20261215004824';
-import { muatFiturLanjutan, muatStatistik, muatTemplat, muatTanyaVault, muatInboxCerdas, muatKanvasSpasial } from './lazy-loader.js?v=20261215004824';
-import { bacaGulir, aturGulir } from '../core/scroll.js?v=20261215004824';
+} from './ruang.js?v=20261215010110';
+import { gantiNamaTagMassal, gabungTagMassal, hapusTagMassal } from './tags.js?v=20261215010110';
+import { inputSheet, konfirmasiSheet } from './sheet.js?v=20261215010110';
+import { esc } from '../core/dom.js?v=20261215010110';
+import { setTag, stt } from './views/data.js?v=20261215010110';
+import { simpanRiwayat, hapusRiwayat } from './cari.js?v=20261215010110';
+import { lompatKe } from './lompat-tautan.js?v=20261215010110';
+import { muatFiturLanjutan, muatStatistik, muatTemplat, muatTanyaVault, muatInboxCerdas, muatKanvasSpasial } from './lazy-loader.js?v=20261215010110';
+import { bacaGulir, aturGulir } from '../core/scroll.js?v=20261215010110';
 
 let tambatTpl = null;
 let timerYakin = null;

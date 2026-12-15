@@ -1,8 +1,8 @@
 /* Menu "#" — daftar tag sungguhan (agregat dari isi catatan). */
-import { semuaTag } from '../tags.js?v=20261215004824';
-import { esc } from '../../core/dom.js?v=20261215004824';
-import { tandaTag, WARNA_TAG } from '../label.js?v=20261215004824';
-import { t as tr } from '../../core/i18n.js?v=20261215004824';
+import { semuaTag } from '../tags.js?v=20261215010110';
+import { esc } from '../../core/dom.js?v=20261215010110';
+import { tandaTag, WARNA_TAG } from '../label.js?v=20261215010110';
+import { t as tr } from '../../core/i18n.js?v=20261215010110';
 
 export const tagMenu = () => {
   const sem = semuaTag();
