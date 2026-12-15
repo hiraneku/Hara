@@ -1,10 +1,10 @@
 /* Studio Piksel Hara — Modal Fase 9 (P9.1–P9.5) + Command Palette (Ctrl+K).
    5 Tab: Anim Pro | Ekspor Pro | Analisis & Snap | Font Piksel | Asisten Hara. */
 
-import { esc } from '../core/dom.js?v=20261215084641';
-import { t as tr } from '../core/i18n.js?v=20261215084641';
-import { normalisasiMetaProyek } from './pro-animasi.js?v=20261215084641';
-import { SLOT_EKSPRESI_8, daftarFontKustom, cariPerintah } from './pro-pipeline.js?v=20261215084641';
+import { esc } from '../core/dom.js?v=20261215084955';
+import { t as tr } from '../core/i18n.js?v=20261215084955';
+import { normalisasiMetaProyek } from './pro-animasi.js?v=20261215084955';
+import { SLOT_EKSPRESI_8, daftarFontKustom, cariPerintah } from './pro-pipeline.js?v=20261215084955';
 
 function ico(id) {
   return `<svg class="ico" aria-hidden="true"><use href="#${id}"/></svg>`;

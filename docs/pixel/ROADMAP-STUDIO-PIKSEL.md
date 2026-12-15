@@ -1,4 +1,4 @@
-# Roadmap Studio Piksel Hara (Fase 1 – Fase 12)
+# Roadmap Studio Piksel Hara (Fase 1 – Fase 13)
 
 Studio Pixel Art offline-first bergaya modern khas Hara (*Zen Canvas First*) yang nyaman digunakan baik di layar sentuh HP (Direct Touch + *Precision Cursor / Loupe Mode*) maupun Desktop (pintasan keyboard penuh ala Aseprite).
 
@@ -115,8 +115,8 @@ Studio Pixel Art offline-first bergaya modern khas Hara (*Zen Canvas First*) yan
 
 ---
 
-## Fase 13 — Texture & World + AI *(Rencana)*
+## Fase 13 — Texture & World + AI *(Selesai)*
 
-- [ ] `P13.1` **Procedural Texture Generator & Isometric 2:1 Cube Mapper**.
-- [ ] `P13.2` **Split-View 1:1 / Zoom & Floating Reference Inspector**.
-- [ ] `P13.3` **Asisten Studio Piksel Berbasis AI Hara** (palet mood, prompt latihan, auto-nama & kritik karya).
+- [x] `P13.1` **Procedural Texture Generator & Isometric 2:1 Cube Mapper** (`docs/pixel/world-ai.js`, `docs/pixel/panel-fase13.js`): 6 generator tekstur *seamless* periodik (`Batu / fBM`, `Voronoi / Retak`, `Serat Kayu`, `Riak Air`, `Awan`, `Tembok Bata`) + 6 palet biome & opsi *Bayer Dither* / *Pakai Palet Proyek*, serta pemeta **Kubus Isometrik 2:1** bershading 3 sisi langsung ke layer baru (Undo/Redo struktural penuh).
+- [x] `P13.2` **Split-View 1:1 / Zoom & Floating Reference Inspector** (`docs/pixel/panel-fase13.js`, `docs/pixel/layar.js`, `docs/styles/pixel.css`): panel *frosted-glass* melayang yang dapat diseret bebas di dalam viewport (`#px-insp`), menampilkan pratinjau **1:1–4×** *real-time* sekaligus gambar referensi mandiri (zoom, grayscale, & ketuk langsung sebagai **pipet warna**).
+- [x] `P13.3` **Asisten Studio Piksel Berbasis AI Hara** (`docs/pixel/world-ai.js`, `docs/pixel/panel-fase13.js`): generator **Palet Mood** 6 warna (*kurasi + hue-shift generatif*), **Prompt Latihan Harian** (16 tantangan terkurasi), **Auto-Nama Layer & Tag** berbasis analisis piksel, **Kritik Siluet & Kontras** (rasio isi, kontras Rec.709, jumlah warna, deteksi *orphan/doubles* & skor 0–100), serta integrasi *lazy-import* ke `docs/asisten/router-otak.js` dengan *fallback offline* aman.

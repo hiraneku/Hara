@@ -2,16 +2,16 @@
    dimuat (atau terakhir dimainkan) sebagai WAV atau MP3, dengan pilihan tempo/nada
    dan ekualiser. Proses berat ada di ekspor.js dan worker-nya. */
 
-import { cur, go } from '../core/router.js?v=20261215084641';
-import { t as tr } from '../core/i18n.js?v=20261215084641';
-import { toast } from '../core/toast.js?v=20261215084641';
-import { esc } from '../core/dom.js?v=20261215084641';
-import * as M from './mesin.js?v=20261215084641';
-import * as S from './simpan.js?v=20261215084641';
-import * as E from './eq.js?v=20261215084641';
-import { persenTempo, labelPitch, formatUkuran } from './logika.js?v=20261215084641';
-import { ikon } from './ikon.js?v=20261215084641';
-import { eksporLagu, simpanBerkas, KBPS_PILIHAN, FORMAT_PILIHAN } from './ekspor.js?v=20261215084641';
+import { cur, go } from '../core/router.js?v=20261215084955';
+import { t as tr } from '../core/i18n.js?v=20261215084955';
+import { toast } from '../core/toast.js?v=20261215084955';
+import { esc } from '../core/dom.js?v=20261215084955';
+import * as M from './mesin.js?v=20261215084955';
+import * as S from './simpan.js?v=20261215084955';
+import * as E from './eq.js?v=20261215084955';
+import { persenTempo, labelPitch, formatUkuran } from './logika.js?v=20261215084955';
+import { ikon } from './ikon.js?v=20261215084955';
+import { eksporLagu, simpanBerkas, KBPS_PILIHAN, FORMAT_PILIHAN } from './ekspor.js?v=20261215084955';
 
 const LABEL_TAHAP = {
   dekode: 'Membaca berkas',
