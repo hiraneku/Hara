@@ -3,13 +3,13 @@
      Kalender (`state.acaraKalender`), Tugas (`todo`), Pustaka Musik, dan Mood Beranda.
    - Menggunakan tokenisasi multilingual (ID/EN/JA) + pembobotan TF + bonus judul/tag/frasa. */
 
-import { state } from '../core/store.js?v=20261215151046';
-import { terlihat } from '../notes/kunci.js?v=20261215151046';
-import { plainText } from '../notes/note-model.js?v=20261215151046';
+import { state } from '../core/store.js?v=20261215152734';
+import { terlihat } from '../notes/kunci.js?v=20261215152734';
+import { plainText } from '../notes/note-model.js?v=20261215152734';
 import {
   kejadianAcaraPadaTanggal, labelWaktuAcara,
-} from '../notes/kalender-acara-murni.js?v=20261215151046';
-import { saringPanggilanUser } from './owner-bond.js?v=20261215151046';
+} from '../notes/kalender-acara-murni.js?v=20261215152734';
+import { saringPanggilanUser } from './owner-bond.js?v=20261215152734';
 
 export function isoDariDate(d = new Date()) {
   const th = d.getFullYear();
@@ -25,10 +25,10 @@ export function zonaLokal() {
     return 'UTC';
   }
 }
-import { tenggatBlok } from '../notes/pengingat.js?v=20261215151046';
-import * as M from '../musik/mesin.js?v=20261215151046';
-import * as S from '../musik/simpan.js?v=20261215151046';
-import * as D from '../musik/daftar.js?v=20261215151046';
+import { tenggatBlok } from '../notes/pengingat.js?v=20261215152734';
+import * as M from '../musik/mesin.js?v=20261215152734';
+import * as S from '../musik/simpan.js?v=20261215152734';
+import * as D from '../musik/daftar.js?v=20261215152734';
 
 const STOPWORDS = new Set([
   /* Indonesia */
@@ -123,6 +123,54 @@ export function skorCocokTeks(kueri, { judul = '', tag = '', isi = '' }) {
   if (cocokUnik === 0) return 0;
   const cakupan = cocokUnik / dilihat.size;
   return Math.round(skor * (0.65 + 0.55 * cakupan));
+}
+
+/* Klaster sinonim lintas bahasa (ID/EN/JA) untuk RAG Hibrida (#4) */
+const KLASTER_SINONIM = [
+  ['uang', 'dompet', 'tabungan', 'anggaran', 'budget', 'biaya', 'belanja', 'hemat', 'pengeluaran', 'wallet', 'money', 'saving', 'expense', '予算', '支出', '貯金'],
+  ['liburan', 'jalan', 'wisata', 'perjalanan', 'travel', 'trip', 'vacation', 'holiday', '旅行'],
+  ['jadwal', 'agenda', 'kalender', 'rapat', 'meeting', 'deadline', 'tenggat', 'schedule', 'calendar', '予定', '締切'],
+  ['tugas', 'todo', 'kerjaan', 'pr', 'task', 'checklist', 'action', 'タスク'],
+  ['mood', 'perasaan', 'emosi', 'capek', 'lelah', 'stres', 'sedih', 'senang', 'ritme', 'tired', 'stress', 'feeling', '気分', '疲れ'],
+  ['tidur', 'istirahat', 'begadang', 'insomnia', 'sleep', 'rest', '睡眠', '休憩'],
+  ['proyek', 'rencana', 'ide', 'strategi', 'desain', 'project', 'plan', 'idea', 'design', '計画', '案'],
+  ['kode', 'coding', 'bug', 'error', 'debug', 'aplikasi', 'fitur', 'program', 'code', 'fix', 'バグ'],
+];
+
+export function ekspansiKueriSinonim(kueri = '') {
+  const dasar = new Set(tokenisasi(kueri));
+  const tambah = new Set(dasar);
+  for (const klaster of KLASTER_SINONIM) {
+    if (klaster.some(k => dasar.has(k))) {
+      for (const s of klaster) tambah.add(s);
+    }
+  }
+  return [...tambah].slice(0, 28);
+}
+
+/* Skor hibrida (eksak + sinonim + semantic chunking heading/paragraf) (#4) */
+export function skorCocokHibrida(kueri, doc = {}) {
+  const skorDasar = skorCocokTeks(kueri, doc);
+  const ekspansi = ekspansiKueriSinonim(kueri);
+  const teks = `${doc.judul || ''} ${doc.tag || ''} ${doc.isi || ''}`.toLowerCase();
+  let bonusSinonim = 0;
+  for (const term of ekspansi) {
+    if (teks.includes(term)) bonusSinonim += 7;
+  }
+  return skorDasar + Math.min(35, bonusSinonim);
+}
+
+/* Pecah catatan menjadi potongan paragraf/heading dan ambil potongan paling relevan (#4) */
+export function cariChunkRelevan(isi = '', kueri = '', maksChunk = 2) {
+  const blok = String(isi || '').split(/\n{2,}|(?=\n#{1,3}\s+)/).map(b => b.trim()).filter(b => b.length >= 12);
+  if (blok.length <= maksChunk) return blok;
+  const nilai = blok.map((teks, i) => ({
+    i,
+    teks,
+    skor: skorCocokHibrida(kueri, { isi: teks }),
+  }));
+  nilai.sort((a, b) => b.skor - a.skor || a.i - b.i);
+  return nilai.slice(0, maksChunk).map(x => x.teks);
 }
 
 /* Ambil cuplikan relevan di sekitar kecocokan pertama. */

@@ -2,7 +2,7 @@
    Menjaga chip Pomodoro Beranda, Standby, dan tool Asisten tetap sinkron 0-cost
    saat cold start; mesin audio & UI penuh dimuat on-demand lewat lazy-loader.js. */
 
-import { muatAmbience } from './lazy-loader.js?v=20261215151046';
+import { muatAmbience } from './lazy-loader.js?v=20261215152734';
 
 const KUNCI = 'hara.ambience.v1';
 const JENIS_VALID = ['putih', 'merah-muda', 'cokelat'];

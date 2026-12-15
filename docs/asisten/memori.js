@@ -4,9 +4,9 @@
    - Lapis 3: Konteks Sesi Aktif (dikelola otomatis oleh Context Budget Manager di konteks.js).
    Pengguna bisa melihat, mengedit, mengunci (pin), atau menghapus setiap butir memori. */
 
-import { skorCocokTeks, tokenisasi } from './rag-lokal.js?v=20261215151046';
-import { normalisasiTeksCari, cocokKataKunciFuzzy } from './bahasa-cermin.js?v=20261215151046';
-import { adalahKandidatNoiseMemori } from './brilliance.js?v=20261215151046';
+import { skorCocokTeks, tokenisasi } from './rag-lokal.js?v=20261215152734';
+import { normalisasiTeksCari, cocokKataKunciFuzzy } from './bahasa-cermin.js?v=20261215152734';
+import { adalahKandidatNoiseMemori } from './brilliance.js?v=20261215152734';
 
 const KUNCI_PROFIL = 'hara.v3.asisten.memori.profil';
 const KUNCI_EPISODIK = 'hara.v3.asisten.memori.episodik';
@@ -299,12 +299,17 @@ export function hapusEpisodik(id, { kompartemen = null } = {}) {
   return true;
 }
 
-export function cariEpisodikRelevan(kueri = '', karakterId = '', batas = 3, { kompartemen = 'ordinary' } = {}) {
+export function cariEpisodikRelevan(kueri = '', karakterId = '', batas = 3, {
+  kompartemen = 'ordinary',
+  skorMinimum = 14,
+  izinkanTerkunciTanpaCocok = false,
+} = {}) {
   const q = String(kueri || '').trim();
   const qNorm = normalisasiTeksCari(q);
   const qKata = qNorm.split(' ').filter(w => w.length >= 4);
   const daftar = daftarEpisodik(karakterId, { kompartemen });
-  if (!q) return daftar.filter(x => x.terkunci).slice(0, batas);
+  if (!q) return izinkanTerkunciTanpaCocok ? daftar.filter(x => x.terkunci).slice(0, batas) : [];
+  const sekarang = Date.now();
   const hasil = [];
   for (const ep of daftar) {
     const korpus = `${ep.judul} ${(ep.kataKunci || []).join(' ')} ${ep.ringkasan}`;
@@ -313,16 +318,85 @@ export function cariEpisodikRelevan(kueri = '', karakterId = '', batas = 3, { ko
       qNorm ? skorCocokTeks(qNorm, { judul: normalisasiTeksCari(ep.judul), tag: (ep.kataKunci || []).join(' '), isi: normalisasiTeksCari(ep.ringkasan) }) : 0,
     );
     if (skor === 0 && qKata.length) {
+      let cocokFuzzy = 0;
       for (const kw of qKata.slice(0, 5)) {
-        if (cocokKataKunciFuzzy(kw, korpus).cocok) skor += 8;
+        if (cocokKataKunciFuzzy(kw, korpus).cocok) cocokFuzzy++;
       }
+      if (cocokFuzzy >= 1) skor += cocokFuzzy * 10;
     }
-    if (skor > 0 || ep.terkunci) {
-      hasil.push({ ...ep, skor: skor + (ep.terkunci ? 18 : 0) });
+    const relevan = skor >= skorMinimum;
+    if (relevan || (izinkanTerkunciTanpaCocok && ep.terkunci)) {
+      /* Peluruhan waktu (temporal decay): memori baru tetap lebih tajam */
+      const umurHari = Math.max(0, (sekarang - Number(ep.waktu || sekarang)) / 86400000);
+      const bobotBaru = Math.max(0.55, 1 - umurHari / 120);
+      const skorAkhir = Math.round(skor * (0.7 + 0.3 * bobotBaru)) + (ep.terkunci && relevan ? 18 : 0);
+      hasil.push({ ...ep, skor: skorAkhir });
     }
   }
   hasil.sort((a, b) => b.skor - a.skor || b.waktu - a.waktu);
   return hasil.slice(0, batas);
+}
+
+/* Deteksi & tandai fakta Profil User yang kemungkinan berubah/kontradiktif (#6) */
+export function deteksiDanTandaiKonflikProfil(isiBaru = '', { kompartemen = 'ordinary' } = {}) {
+  const s = String(isiBaru || '').trim().toLowerCase();
+  if (!s) return [];
+  const k = normalisasiKompartemen(kompartemen);
+  const polaPrefiks = /^(?:sekarang\s+)?(suka|tidak suka|benci|alergi|tinggal di|kerja di|bekerja sebagai|nama|panggil|lebih suka|sedang fokus|target)\s+(.+)$/i;
+  const mBaru = s.match(polaPrefiks);
+  if (!mBaru) return [];
+  const kunciTopik = mBaru[1].replace(/^tidak\s+/, '');
+  const diganti = [];
+  const arr = muatProfil();
+  for (const item of arr) {
+    if (normalisasiKompartemen(item.kompartemen) !== k || item.terkunci || item.aktif === false) continue;
+    const lama = String(item.isi || '').trim().toLowerCase();
+    if (lama === s) continue;
+    const mLama = lama.match(polaPrefiks);
+    if (mLama && mLama[1].replace(/^tidak\s+/, '') === kunciTopik) {
+      item.aktif = false;
+      item.digantikanPada = Date.now();
+      diganti.push(item.id);
+    }
+  }
+  if (diganti.length) simpanProfil();
+  return diganti;
+}
+
+/* Konsolidasi memori episodik ("sleep consolidation"): gabungkan duplikat judul/kata kunci (#6) */
+export function konsolidasiMemoriEpisodik(karakterId = '', { kompartemen = 'ordinary' } = {}) {
+  const k = normalisasiKompartemen(kompartemen);
+  const arr = muatEpisodik();
+  const dilihat = new Map();
+  let digabung = 0;
+  const sisa = [];
+  for (const ep of arr) {
+    if (normalisasiKompartemen(ep.kompartemen) !== k || (karakterId && ep.karakterId !== karakterId)) {
+      sisa.push(ep);
+      continue;
+    }
+    const kunci = String(ep.judul || '').toLowerCase().replace(/[^a-z0-9\u3040-\u9fff]+/g, ' ').trim();
+    if (!kunci || ep.terkunci) {
+      sisa.push(ep);
+      continue;
+    }
+    if (dilihat.has(kunci)) {
+      const target = dilihat.get(kunci);
+      if (ep.ringkasan && !target.ringkasan.includes(ep.ringkasan.slice(0, 40))) {
+        target.ringkasan = `${target.ringkasan} | ${ep.ringkasan}`.slice(0, 420);
+      }
+      target.waktu = Math.max(target.waktu || 0, ep.waktu || 0);
+      digabung++;
+    } else {
+      dilihat.set(kunci, ep);
+      sisa.push(ep);
+    }
+  }
+  if (digabung > 0) {
+    cacheEpisodik = sisa;
+    simpanEpisodik();
+  }
+  return { digabung, tersisa: sisa.length };
 }
 
 /* Ambil fakta Profil User relevan (yang dikunci selalu diprioritaskan + fuzzy recall per kompartemen). */

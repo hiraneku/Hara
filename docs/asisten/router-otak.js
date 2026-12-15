@@ -6,32 +6,34 @@
      Fase 2 (Persona & Anchor) & Fase 3 (Memori 3-Lapis, Lorebook, Exemplar, Playbooks, RAG)
      + JSON Tool Calling ke seluruh Tool Registry Hara dengan guard destruktif 1-ketuk. */
 
-import { t as tr } from '../core/i18n.js?v=20261215151046';
-import { ambilPrefAsisten } from './simpan.js?v=20261215151046';
-import { karakterAktif } from './karakter.js?v=20261215151046';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215151046';
-import { rakitKonteksOptimal } from './konteks.js?v=20261215151046';
+import { t as tr } from '../core/i18n.js?v=20261215152734';
+import { ambilPrefAsisten } from './simpan.js?v=20261215152734';
+import { karakterAktif } from './karakter.js?v=20261215152734';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215152734';
+import { rakitKonteksOptimal } from './konteks.js?v=20261215152734';
 import {
   daftarSkemaTools, daftarToolsOpenAi, adalahToolObservasi, jalankanTool,
   mulaiBatchUndoAgen, selesaiBatchUndoAgen, pilihKategoriToolRelevan,
-} from './tools.js?v=20261215151046';
+  validasiDanPerbaikiArgumenTool,
+} from './tools.js?v=20261215152734';
+import { analisisMaksudPresisi } from './intent-presisi.js?v=20261215152734';
 import {
   analisisIntent, prosesPesanInstan, hiasBalasanKarakter,
-} from './otak-instan.js?v=20261215151046';
+} from './otak-instan.js?v=20261215152734';
 import {
   ambilSetelanLlm, statusMesinLlm, jalankanInferensiLlm, hentikanInferensiLlm, pisahThinking,
-} from './mesin-llm.js?v=20261215151046';
+} from './mesin-llm.js?v=20261215152734';
 import {
   ambilSetelanWeb, deteksiKueriWeb, cariWebPublik, formatKonteksWebUntukLlm,
-} from './cari-web.js?v=20261215151046';
+} from './cari-web.js?v=20261215152734';
 import {
   pembicaraAktifSekarang, ambilFamiliarity, saringPanggilanUser,
-} from './owner-bond.js?v=20261215151046';
+} from './owner-bond.js?v=20261215152734';
 import {
   deteksiModeRespons, tentukanEmosiKarakter, normalisasiBalasanMode,
-} from './persona-runtime.js?v=20261215151046';
-import { deteksiBahasaDanDialek } from './bahasa-cermin.js?v=20261215151046';
-import { verifikasiJawabanMandiri } from './brilliance.js?v=20261215151046';
+} from './persona-runtime.js?v=20261215152734';
+import { deteksiBahasaDanDialek } from './bahasa-cermin.js?v=20261215152734';
+import { verifikasiJawabanMandiri } from './brilliance.js?v=20261215152734';
 
 /* Deteksi apakah pesan berpotensi meminta aksi pada alat aplikasi Hara (Catatan, Kalender,
    Tugas, Musik/DSP, Beranda, Studio Kreatif, Tema, Navigasi, Memori, Kalkulator, Fitur Hara, atau Cari Web).
@@ -342,14 +344,21 @@ export async function prosesPesanHybrid(masukan, {
     pembicara,
     ownerNama: karakter?.ownerBond?.aktif ? karakter.ownerBond.ownerNama : '',
   });
+  const intentAnalisis = analisisMaksudPresisi(masukan, { riwayatPesan, screenContext });
+  const profInf = intentAnalisis.profilInferensi;
+  const maxTokensAdaptif = Math.min(Number(st.maxTokens) || 512, profInf.maxTokens);
+  const cadanganAdaptif = intentAnalisis.tier === 'mendalam'
+    ? Math.max(Number(st.maxTokens) || 512, profInf.maxTokens)
+    : maxTokensAdaptif;
+
   const konteks = rakitKonteksOptimal({
     karakter,
     riwayatPesan,
     pesanTerbaru: masukan,
     livingContext: lc,
     batasToken: batasKonteksEfektif,
-    cadanganJawaban: st.maxTokens,
-    sertakanRag: true,
+    cadanganJawaban: cadanganAdaptif,
+    sertakanRag: intentAnalisis.tier !== 'ringan',
     authorsNoteSesi,
     moodSesi,
     modePrompt: modePromptAktif,
@@ -359,13 +368,17 @@ export async function prosesPesanHybrid(masukan, {
     modeOverride,
     catatanKonteks,
     screenContext,
+    intentAnalisis,
     sumberWebAda: sumberWebKonteks.length > 0,
     izinkanWeb: stWeb.modeWeb !== 'offline',
   });
 
-  /* Tambahkan skema Tool Calling HANYA bila pesan mengindikasikan aksi pada aplikasi Hara */
+  /* Tambahkan skema Tool Calling HANYA bila pesan mengindikasikan aksi/data nyata (bukan negasi/hipotetis/sapaan!) */
   const layarEfektif = screenContext?.modul || lc.layarAktif;
-  const butuhTools = perluSkemaToolLlm(masukan, { catatanKonteks }) || Boolean(screenContext && !screenContext.terkunci);
+  const butuhTools = (perluSkemaToolLlm(masukan, { catatanKonteks }) || intentAnalisis.butuhTool)
+    && !intentAnalisis.adaNegasiAksi
+    && !intentAnalisis.adaHipotetis
+    && profInf.maksTool > 0;
   const tambahanSys = [];
   if (butuhTools) {
     tambahanSys.push(susunInstruksiToolCalling({ pesan: masukan, layarAktif: layarEfektif }));
@@ -388,23 +401,34 @@ export async function prosesPesanHybrid(masukan, {
     else pesanLlmAwal.push(blokDinamis);
   }
 
+  /* Kalibrasi parameter inferensi adaptif (#1 & U1): cepat & singkat di ringan, tegas di aksi, tajam di mendalam */
+  const stDasar = {
+    ...st,
+    maxTokens: cadanganAdaptif,
+    temperature: intentAnalisis.tier === 'aksi' || intentAnalisis.tier === 'mendalam'
+      ? Math.min(Number(st.temperature ?? 0.7), profInf.temperature)
+      : Number(st.temperature ?? 0.7),
+    thinkingMode: st.thinkingMode === 'mati' ? 'mati' : profInf.thinkingMode,
+  };
   const stEfektif = mode === 'regenerate'
-    ? { ...st, temperature: Math.min(1.15, Math.max(0.5, Number(st.temperature || 0.7) + 0.12)) }
-    : st;
+    ? { ...stDasar, temperature: Math.min(1.15, Math.max(0.5, Number(stDasar.temperature || 0.7) + 0.12)) }
+    : stDasar;
   const nativeTools = (statusAktif.jenis === 'endpoint' && butuhTools)
     ? daftarToolsOpenAi({
         izinkanWeb: stWeb.modeWeb !== 'offline',
         pesan: masukan,
         layarAktif: layarEfektif,
+        maks: profInf.maksTool,
       })
     : null;
-  const maksLangkah = (st.modeAgen === 'cepat' || !butuhTools) ? 1 : 4;
+  const maksLangkah = (st.modeAgen === 'cepat' || !butuhTools) ? 1 : (intentAnalisis.tier === 'mendalam' ? 5 : 4);
   const skemaIds = new Set(daftarSkemaTools().map(s => s.id));
 
   let pesanLoop = pesanLlmAwal.map(m => ({ ...m }));
   const aksiGabung = [];
   const sumberWebGabung = [...sumberWebKonteks];
   const jejakLangkah = [];
+  const jejakRencana = { tier: intentAnalisis.tier, status: 'jalan', langkah: [] };
   let konfirmasiDestruktif = null;
   let segarLayar = false;
   let toolTerakhir = '';
@@ -489,17 +513,30 @@ export async function prosesPesanHybrid(masukan, {
     let adaObservasi = false;
 
     for (const c of calls.slice(0, 4)) {
-      if (!skemaIds.has(c.tool)) continue;
+      if (!skemaIds.has(c.tool)) {
+        jejakRencana.langkah.push({ tool: c.tool, status: 'skip-unknown' });
+        continue;
+      }
+      const val = validasiDanPerbaikiArgumenTool(c.tool, c.args);
+      if (!val.ok) {
+        jejakLangkah.push({ langkah: langkah + 1, tool: c.tool, ok: false, galat: val.galat });
+        jejakRencana.langkah.push({ tool: c.tool, status: 'auto-repair', galat: val.galat });
+        observasiPutaran.push(`[PERBAIKAN ARGUMEN ${c.tool}]: ${val.galat} Panggil ulang dengan argumen lengkap atau jelaskan kekurangan informasi.`);
+        adaObservasi = true;
+        continue;
+      }
       toolTerakhir = c.tool;
       if (typeof onStatus === 'function') onStatus('agen', { langkah: langkah + 1, tool: c.tool });
-      const res = await jalankanTool(c.tool, c.args, {
+      const res = await jalankanTool(c.tool, val.args, {
         konfirmasiDestruktif: pref.konfirmasiDestruktif !== false,
         ctx: { livingContext: lc, pref, karakter, sekarang, pembicara },
       });
       jejakLangkah.push({ langkah: langkah + 1, tool: c.tool, ok: !!res.ok });
+      jejakRencana.langkah.push({ tool: c.tool, status: res.butuhKonfirmasi ? 'tunggu-konfirmasi' : (res.ok ? 'selesai' : 'gagal') });
       if (res.butuhKonfirmasi) {
         konfirmasiDestruktif = res.konfirmasi;
         hasilToolTeks.push(res.teks);
+        jejakRencana.status = 'jeda-konfirmasi';
         break; /* Hentikan rantai saat menunggu persetujuan 1-ketuk aksi destruktif */
       }
       if (res.teks) {
@@ -573,6 +610,7 @@ export async function prosesPesanHybrid(masukan, {
       })
     : { teks: hasilNormal.teks, temuan: [], dikoreksi: false };
   const teksFinal = hasilVerif.teks;
+  if (jejakRencana.status === 'jalan') jejakRencana.status = 'selesai';
 
   return {
     teks: teksFinal,
@@ -581,6 +619,9 @@ export async function prosesPesanHybrid(masukan, {
     sumberWeb: sumberWebGabung.slice(0, 6),
     toolDipakai: toolTerakhir,
     jejakLangkah,
+    jejakRencana,
+    tier: intentAnalisis.tier,
+    sesiBaru: intentAnalisis.sesiBaru,
     aksi: aksiGabung.slice(0, 6),
     konfirmasi: konfirmasiDestruktif,
     segarLayar,

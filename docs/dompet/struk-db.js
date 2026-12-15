@@ -93,7 +93,7 @@ export async function kompresFotoStruk(file, maxSisi = 960, kualitas = 0.72) {
 export async function simpanStrukTx(txId, dataUrl, frasaAktif = '') {
   if (!txId || !dataUrl) return false;
   if (frasaAktif) {
-    const { enkripsiTeks } = await import('../core/enkripsi.js?v=20261215151046');
+    const { enkripsiTeks } = await import('../core/enkripsi.js?v=20261215152734');
     const paket = await enkripsiTeks(dataUrl, frasaAktif);
     return idbPut(txId, { enc: true, paket, ukuran: dataUrl.length, ts: Date.now() });
   }
@@ -106,7 +106,7 @@ export async function muatStrukTx(txId, frasaAktif = '') {
   if (!rec) return null;
   if (rec.enc) {
     if (!frasaAktif) return null;
-    const { dekripsiTeks } = await import('../core/enkripsi.js?v=20261215151046');
+    const { dekripsiTeks } = await import('../core/enkripsi.js?v=20261215152734');
     return await dekripsiTeks(rec.paket, frasaAktif);
   }
   return rec.dataUrl || null;

@@ -170,9 +170,12 @@ await uji('3. Multi-Step Agentic Loop: Observe (catatan_cari) -> Act (tugas_tamb
     pesanPerPutaran.push(body.messages);
     putaran += 1;
 
-    /* Putaran 1: AI memilih memanggil catatan_cari via Native Function Calling */
+    /* Putaran 1: AI menerima shortlist tool presisi lintas domain (catatan + tugas) tanpa noise acak */
     if (putaran === 1) {
-      assert.ok(Array.isArray(body.tools) && body.tools.length >= 20, 'Payload putaran 1 wajib membawa native tools');
+      assert.ok(Array.isArray(body.tools) && body.tools.length >= 6 && body.tools.length <= 14, 'Payload putaran 1 wajib membawa shortlist native tools presisi');
+      const namaTools = body.tools.map(t => t.function?.name);
+      assert.ok(namaTools.includes('catatan_cari'), 'Shortlist wajib memuat catatan_cari');
+      assert.ok(namaTools.includes('tugas_tambah'), 'Shortlist wajib memuat tugas_tambah');
       return {
         ok: true,
         status: 200,

@@ -7,7 +7,7 @@
 import {
   infoRasio, infoKertas, infoLayout, hitungRectPanel, fontCanvasBalon,
   PRESET_RISO, hitungSlotMiniZineA4, bangunPdfDariJpegPages, bangunZipStored,
-} from './logika.js?v=20261215151046';
+} from './logika.js?v=20261215152734';
 
 const cacheImg = new Map();
 

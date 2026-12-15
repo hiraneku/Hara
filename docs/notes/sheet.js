@@ -10,8 +10,8 @@
    Tidak ada emoji: seluruh ikon memakai sprite SVG `#i-…` di
    docs/index.html agar bentuknya seragam dengan sisa aplikasi. */
 
-import { esc } from '../core/dom.js?v=20261215151046';
-import { t as tr } from '../core/i18n.js?v=20261215151046';
+import { esc } from '../core/dom.js?v=20261215152734';
+import { t as tr } from '../core/i18n.js?v=20261215152734';
 
 /* Satu tombol baris formulir dengan ikon di kiri. */
 export function shField({ id, ikon = '', label = '', value = '', placeholder = '',

@@ -8,14 +8,17 @@
 
 import {
   karakterAktif, normalisasiKarakter, estimasiTokenTeks,
-} from './karakter.js?v=20261215151046';
-import { rakitKonteksOptimal, batasKonteksAktif } from './konteks.js?v=20261215151046';
-import { daftarLorebook, picuLorebook } from './latihan.js?v=20261215151046';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215151046';
-import { ambilPrefAsisten } from './simpan.js?v=20261215151046';
-import { prosesPesanInstan } from './otak-instan.js?v=20261215151046';
-import { hitungJumlahSprite, hitungJumlahSpriteEmosi } from './ekspresi.js?v=20261215151046';
-import { pembicaraAktifSekarang, saringPanggilanUser } from './owner-bond.js?v=20261215151046';
+} from './karakter.js?v=20261215152734';
+import { rakitKonteksOptimal, batasKonteksAktif } from './konteks.js?v=20261215152734';
+import { daftarLorebook, picuLorebook } from './latihan.js?v=20261215152734';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261215152734';
+import { ambilPrefAsisten } from './simpan.js?v=20261215152734';
+import { prosesPesanInstan } from './otak-instan.js?v=20261215152734';
+import { hitungJumlahSprite, hitungJumlahSpriteEmosi } from './ekspresi.js?v=20261215152734';
+import { pembicaraAktifSekarang, saringPanggilanUser } from './owner-bond.js?v=20261215152734';
+import { analisisMaksudPresisi } from './intent-presisi.js?v=20261215152734';
+import { hitungMatematikaAman } from './kalkulator-lokal.js?v=20261215152734';
+import { daftarToolsOpenAi } from './tools.js?v=20261215152734';
 
 /* Susun pratinjau payload prompt aktual persis seperti jalur inferensi LLM lokal. */
 export function inspeksiPromptPenuh(karakter = null, {
@@ -288,6 +291,34 @@ export async function jalankanConsistencyBench(karakter = null, {
       detail: masalah.length
         ? masalah.join(' · ')
         : `9/9 Lorebook kanon terpartisi · Dialog ganda (${exOrd.length} Tamu / ${exOwn.length} Hira) · ${(k.sapaanAlternatif || []).length} skenario pembuka bersih · isolasi terverifikasi.`,
+    });
+  }
+
+  /* 7. Maou Genius v4 Benchmark (U1–U4, #3, #8, #12) */
+  {
+    const gMasalah = [];
+    const aRingan = analisisMaksudPresisi('halo', { riwayatPesan: [] });
+    const aDalam = analisisMaksudPresisi('Bandingkan trade-off arsitektur microkernel vs monolith beserta risiko migrasi jangka panjang', { riwayatPesan: [] });
+    const aNeg = analisisMaksudPresisi('jangan hapus catatanku ya', { riwayatPesan: [{ peran: 'user', teks: 'tes' }] });
+    const aHip = analisisMaksudPresisi('kalau aku hapus semua tugas gimana?', { riwayatPesan: [{ peran: 'user', teks: 'tes' }] });
+    if (aRingan.tier !== 'ringan' || aRingan.profilInferensi.maksTool !== 0) gMasalah.push('Kalibrasi pertanyaan ringan gagal');
+    if (aDalam.tier !== 'mendalam' || !aDalam.profilInferensi.eskalasiModel) gMasalah.push('Kalibrasi pertanyaan mendalam gagal');
+    if (aRingan.izinkanEpisodik !== false) gMasalah.push('Sesi baru masih mengizinkan episodik lama');
+    if (!aNeg.adaNegasiAksi || aNeg.adalahAksiNyata) gMasalah.push('Deteksi negasi gagal');
+    if (!aHip.adaHipotetis || aHip.adalahAksiNyata) gMasalah.push('Deteksi hipotetis gagal');
+    const calc = hitungMatematikaAman('15% dari 240000');
+    if (!calc.ok || calc.hasil !== 36000) gMasalah.push('Kalkulator presisi meleset');
+    const shortlist = daftarToolsOpenAi({ pesan: 'ringkas dompet bulan ini', layarAktif: 'dompet', maks: 8 });
+    const dompetSchemaOk = shortlist.length > 0 && shortlist.length <= 8
+      && shortlist.some(t => t.function.name === 'dompet_ringkas' && Object.keys(t.function.parameters?.properties || {}).length > 0);
+    if (!dompetSchemaOk) gMasalah.push('Shortlist/skema tool dompet_ringkas gagal');
+    cek.push({
+      id: 'genius-v4',
+      judul: 'Benchmark Kecerdasan Maou v4 (Kalibrasi, Sesi Baru, Presisi Tool)',
+      status: gMasalah.length ? 'gagal' : 'lolos',
+      detail: gMasalah.length
+        ? gMasalah.join(' · ')
+        : `Tier ringan/mendalam aktif · sesi baru terisolasi · negasi/hipotetis akurat · kalkulator presisi ok · shortlist tool ${shortlist.length} item dengan skema lengkap.`,
     });
   }
 

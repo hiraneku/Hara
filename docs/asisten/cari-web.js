@@ -6,8 +6,8 @@
    - Di APK Android: memakai LocalLlmPlugin.webSearch / fetchWebPage (100% bebas CORS).
    - Di Browser/Web: fallback aman ke Wikipedia OpenSearch API (origin=*). */
 
-import { bahasaSekarang } from '../core/i18n.js?v=20261215151046';
-import { pluginNativeLlm } from './mesin-llm.js?v=20261215151046';
+import { bahasaSekarang } from '../core/i18n.js?v=20261215152734';
+import { pluginNativeLlm } from './mesin-llm.js?v=20261215152734';
 
 const KUNCI_WEB = 'hara.v5.asisten.web';
 
@@ -191,6 +191,47 @@ export async function bacaHalamanWeb(url, { maksKarakter = 3000 } = {}) {
     }
   }
   return { ok: false, url: aman, teks: '', pesan: 'Pembacaan halaman penuh membutuhkan jembatan native APK Android.' };
+}
+
+/* Dekomposisi 1 pertanyaan majemuk menjadi 1–3 kueri tajam (ID + EN jika perlu) (#9) */
+export function dekomposisiKueriWeb(kueri = '') {
+  const q = String(kueri || '').replace(/\s+/g, ' ').trim();
+  if (!q) return [];
+  const bagian = q
+    .split(/\s+(?:dan\s+juga|serta|versus|vs\.?|dibanding|compared?\s+to|\band\b)\s+/i)
+    .map(x => x.replace(/^[?.,!\s]+|[?.,!\s]+$/g, '').trim())
+    .filter(x => x.length >= 4);
+  const hasil = [q];
+  if (bagian.length >= 2) {
+    for (const b of bagian.slice(0, 2)) {
+      if (b.toLowerCase() !== q.toLowerCase()) hasil.push(b);
+    }
+  }
+  return [...new Set(hasil)].slice(0, 3);
+}
+
+/* Riset web multi-kueri dengan deduplikasi URL & batas jumlah sumber (#9) */
+export async function cariWebMultiKueri(kueri = '', opsi = {}) {
+  const daftarKueri = dekomposisiKueriWeb(kueri);
+  if (!daftarKueri.length) return { ok: false, kueri, sumber: [], subKueri: [] };
+  const dilihat = new Set();
+  const sumber = [];
+  let jalur = '';
+  let okAda = false;
+  for (const sub of daftarKueri) {
+    const r = await cariWebPublik(sub, { ...opsi, batas: Math.max(2, Number(opsi.batas) || 3) });
+    if (r?.ok) okAda = true;
+    if (r?.jalur && !jalur) jalur = r.jalur;
+    for (const item of r?.sumber || []) {
+      const k = String(item.url || item.judul || '').toLowerCase();
+      if (!k || dilihat.has(k)) continue;
+      dilihat.add(k);
+      sumber.push(item);
+      if (sumber.length >= (Number(opsi.batasTotal) || 6)) break;
+    }
+    if (sumber.length >= (Number(opsi.batasTotal) || 6)) break;
+  }
+  return { ok: okAda, kueri, subKueri: daftarKueri, sumber, jalur };
 }
 
 /* Format ringkas hasil pencarian web untuk disuntikkan ke prompt Qwen3.5 lokal. */

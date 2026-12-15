@@ -10,16 +10,16 @@ import {
   deteksiSlotSekarang, hariKeIso, habitDijadwalkanPada,
   normalisasiEkstraHabit, normalisasiCheckins, normalisasiTagKustom,
   seriKurvaMoodEnergi, hitungKorelasiTag, bangunYearInPixels,
-} from './fitur-b1.js?v=20261215151046';
+} from './fitur-b1.js?v=20261215152734';
 import {
   PROMPT_REFLEKSI, MODE_NAPAS, pilihPromptRefleksi, normalisasiSyukur,
   deteksiModeLembut, saranAdaptifHabit, saringRiwayatRitme, ambilOnThisDay,
   hitungMilestonesRitme, hitungWeeklyReview,
-} from './fitur-b2.js?v=20261215151046';
+} from './fitur-b2.js?v=20261215152734';
 import {
   hitungKorelasiLintasModul, ringkasRitmeUntukBeranda,
   eksporRingkasanMingguanMd, uraiCheckInCepat, imporRitmeDariCsv,
-} from './fitur-b3.js?v=20261215151046';
+} from './fitur-b3.js?v=20261215152734';
 
 export {
   SLOT_WAKTU, TIPE_HABIT, HARI_MINGGU_LIST,

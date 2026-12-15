@@ -4,9 +4,9 @@
    Ekualiser dijalankan di halaman (ekspor.js) lewat OfflineAudioContext.
    Berbentuk skrip biasa karena lamejs memakai importScripts. */
 
-importScripts('../vendor/lamejs/lame.min.js?v=20261215151046');
+importScripts('../vendor/lamejs/lame.min.js?v=20261215152734');
 
-const siap = import('./ekspor-dsp.js?v=20261215151046');
+const siap = import('./ekspor-dsp.js?v=20261215152734');
 
 self.onmessage = async (e) => {
   const d = e.data;

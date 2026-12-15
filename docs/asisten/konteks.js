@@ -6,25 +6,27 @@
 
 import {
   susunSystemPrompt, susunPersonaAnchor, estimasiTokenTeks, karakterAktif,
-} from './karakter.js?v=20261215151046';
+} from './karakter.js?v=20261215152734';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261215151046';
+} from './latihan.js?v=20261215152734';
 import {
   cariProfilRelevan, cariEpisodikRelevan,
-} from './memori.js?v=20261215151046';
+} from './memori.js?v=20261215152734';
 import {
   pembicaraAktifSekarang, ambilFamiliarity, saringPanggilanUser, susunInstruksiOwnerBond,
-} from './owner-bond.js?v=20261215151046';
+} from './owner-bond.js?v=20261215152734';
 import {
   deteksiModeRespons, tentukanEmosiKarakter, susunBlokRuntimeDinamis, ambilRiwayatEkspresi,
-} from './persona-runtime.js?v=20261215151046';
+} from './persona-runtime.js?v=20261215152734';
 import {
   deteksiBahasaDanDialek, perkayaKueriLintasGiliran,
-} from './bahasa-cermin.js?v=20261215151046';
-import { susunBlokBrillianceDinamis } from './brilliance.js?v=20261215151046';
-import { cariVaultLokal } from './rag-lokal.js?v=20261215151046';
-import { formatKonteksLayarUntukPrompt } from '../core/konteks-layar.js?v=20261215151046';
+} from './bahasa-cermin.js?v=20261215152734';
+import { susunBlokBrillianceDinamis } from './brilliance.js?v=20261215152734';
+import { cariVaultLokal } from './rag-lokal.js?v=20261215152734';
+import { formatKonteksLayarUntukPrompt } from '../core/konteks-layar.js?v=20261215152734';
+import { analisisMaksudPresisi, susunDirektifPresisiLayer2 } from './intent-presisi.js?v=20261215152734';
+import { cariSkillRelevan, formatSkillUntukPrompt } from './skill-lokal.js?v=20261215152734';
 
 export const PRESET_KONTEKS = Object.freeze([2048, 4096, 8192]);
 const KUNCI_BUDGET = 'hara.v3.asisten.konteksBatas';
@@ -83,6 +85,7 @@ export function rakitKonteksOptimal({
   modeOverride = '',
   catatanKonteks = null,
   screenContext = null,
+  intentAnalisis = null,
   umpanBalikTerakhir = '',
   sumberWebAda = false,
   izinkanWeb = false,
@@ -102,7 +105,11 @@ export function rakitKonteksOptimal({
 
   /* Auto-Mode Switcher, 8-State Emotional Engine, Cermin Bahasa/Dialek, & Kueri Tahan Fragmen (Fase 2–3) */
   const cerminBahasa = deteksiBahasaDanDialek(kueri, riwayatPesan);
-  const kueriCari = perkayaKueriLintasGiliran(kueri, riwayatPesan, 2);
+  const kueriCari = riwayatPesan.length ? perkayaKueriLintasGiliran(kueri, riwayatPesan, 2) : kueri;
+  const intentAktif = intentAnalisis || analisisMaksudPresisi(kueri, { riwayatPesan, screenContext });
+  const direktifPresisiTeks = susunDirektifPresisiLayer2(intentAktif);
+  const skillRelevan = cariSkillRelevan(kueri, k.id, 3);
+  const skillTeks = skillRelevan.length ? formatSkillUntukPrompt(skillRelevan) : '';
   const modeAktif = deteksiModeRespons({ pesan: kueri, modeVoice, modeOverride, catatanKonteks });
   const emosiAktif = tentukanEmosiKarakter({
     pesan: kueri,
@@ -174,10 +181,12 @@ export function rakitKonteksOptimal({
     izinkanWeb,
     padat: !penuh,
   });
-  const brillianceTeks = k.personaV3 && brillianceHasil.teks
+  const brillianceTeks = (k.personaV3 && brillianceHasil.teks && intentAktif.tier !== 'ringan')
     ? potongKeToken(brillianceHasil.teks, Math.floor(ruangInput * 0.12))
     : '';
   const tokBrilliance = estimasiTokenTeks(brillianceTeks);
+  const presisiTeks = potongKeToken([direktifPresisiTeks, skillTeks].filter(Boolean).join('\n'), Math.floor(ruangInput * 0.12));
+  const tokPresisi = estimasiTokenTeks(presisiTeks);
 
   const screenCtxTeks = screenContext
     ? potongKeToken(formatKonteksLayarUntukPrompt(screenContext), 160)
@@ -187,12 +196,17 @@ export function rakitKonteksOptimal({
   /* 3. Pesan terbaru pengguna (wajib) */
   const tokTerbaru = estimasiTokenTeks(kueri);
 
-  let sisa = Math.max(0, ruangInput - tokPersona - tokAnchor - tokBond - tokRuntime - tokBrilliance - tokAuthorsNote - tokScreenCtx - tokTerbaru);
+  let sisa = Math.max(0, ruangInput - tokPersona - tokAnchor - tokBond - tokRuntime - tokBrilliance - tokPresisi - tokAuthorsNote - tokScreenCtx - tokTerbaru);
 
-  /* 4. Memori Bertingkat (Profil User + Memori Episodik) — TERISOLASI 2-KOMPARTEMEN */
+  /* 4. Memori Bertingkat (Profil User + Memori Episodik) — TERISOLASI 2-KOMPARTEMEN & SESI BARU!
+     Saat awal sesi baru (riwayatPesan kosong & tidak meminta ingat sesi lama),
+     JANGAN suntikkan Memori Episodik dari sesi sebelumnya agar tidak ada topic bleed (U2). */
   const jatahMemori = Math.min(sisa, Math.floor(ruangInput * 0.14));
-  const profil = cariProfilRelevan(kueriCari, 8, { kompartemen: speaker });
-  const episodik = cariEpisodikRelevan(kueriCari, k.id, 3, { kompartemen: speaker });
+  const profil = cariProfilRelevan(kueriCari, intentAktif.tier === 'ringan' ? 3 : 8, { kompartemen: speaker })
+    .filter(p => p.aktif !== false);
+  const episodik = intentAktif.izinkanEpisodik
+    ? cariEpisodikRelevan(kueriCari, k.id, 2, { kompartemen: speaker, skorMinimum: 14, izinkanTerkunciTanpaCocok: false })
+    : [];
   const bagianMem = [];
   if (profil.length) {
     bagianMem.push('Profil Pengguna:\n' + profil.map(p => `- [${p.kategori}] ${p.isi}`).join('\n'));
@@ -341,6 +355,7 @@ export function rakitKonteksOptimal({
   if (partisiTeks) pesan.push({ role: 'system', content: partisiTeks });
   if (runtimeTeks) pesan.push({ role: 'system', content: runtimeTeks });
   if (brillianceTeks) pesan.push({ role: 'system', content: brillianceTeks });
+  if (presisiTeks) pesan.push({ role: 'system', content: presisiTeks });
   if (screenCtxTeks) pesan.push({ role: 'system', content: screenCtxTeks });
   if (kueri) pesan.push({ role: 'user', content: kueri });
 
@@ -351,10 +366,11 @@ export function rakitKonteksOptimal({
     pesan.splice(idxSisip, 0, { role: 'system', content: authorsNoteGabung });
   }
 
-  const totalTerpakai = tokPersona + (pakaiAnchorAkhir ? tokAnchor : 0) + tokBond + tokPartisi + tokRuntime + tokBrilliance + tokAuthorsNote + tokScreenCtx + tokMemori + tokLore + tokLatihan + tokPengetahuan + tokRiwayat + tokTerbaru;
+  const totalTerpakai = tokPersona + (pakaiAnchorAkhir ? tokAnchor : 0) + tokBond + tokPartisi + tokRuntime + tokBrilliance + tokPresisi + tokAuthorsNote + tokScreenCtx + tokMemori + tokLore + tokLatihan + tokPengetahuan + tokRiwayat + tokTerbaru;
 
   return {
     pesan,
+    intent: intentAktif,
     dipicu: {
       profil: profil.length,
       episodik: episodik.length,
@@ -362,6 +378,9 @@ export function rakitKonteksOptimal({
       exemplar: exemplars,
       playbook: playbooks,
       kurikulum: materiKur,
+      skills: skillRelevan.length,
+      tier: intentAktif.tier,
+      sesiBaru: intentAktif.sesiBaru,
       authorsNote: Boolean(authorsNoteGabung),
       authorsNoteKedalaman: authorsNoteGabung ? anKedalaman : 0,
       ownerBond: Boolean(bondTeks),
@@ -391,6 +410,7 @@ export function rakitKonteksOptimal({
       runtimeV3: tokRuntime,
       brillianceV3: tokBrilliance,
       authorsNote: tokAuthorsNote,
+      presisi: tokPresisi,
       screenCtx: tokScreenCtx,
       memori: tokMemori,
       lorebook: tokLore,

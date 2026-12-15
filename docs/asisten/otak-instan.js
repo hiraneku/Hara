@@ -4,28 +4,28 @@
    - Fallback RAG lokal (mencari di Catatan, Agenda, Tugas, & Musik tanpa membocorkan catatan terkunci).
    - Gaya karakter personal + sapaan Living Context. */
 
-import { t as tr } from '../core/i18n.js?v=20261215151046';
-import { ambilPrefAsisten } from './simpan.js?v=20261215151046';
+import { t as tr } from '../core/i18n.js?v=20261215152734';
+import { ambilPrefAsisten } from './simpan.js?v=20261215152734';
 import {
   karakterAktif, daftarKarakter, pilihKarakter,
-} from './karakter.js?v=20261215151046';
+} from './karakter.js?v=20261215152734';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261215151046';
+} from './latihan.js?v=20261215152734';
 import {
   deteksiPerintahIngat, tambahFaktaUser, daftarProfilUser, cariEpisodikRelevan,
-} from './memori.js?v=20261215151046';
+} from './memori.js?v=20261215152734';
 import {
   pembicaraAktifSekarang, saringPanggilanUser, deteksiKlaimOwnerAtauRomansa,
-} from './owner-bond.js?v=20261215151046';
+} from './owner-bond.js?v=20261215152734';
 import {
   deteksiModeRespons, tentukanEmosiKarakter, deteksiTanyaIdentitasAi, normalisasiBalasanMode,
-} from './persona-runtime.js?v=20261215151046';
+} from './persona-runtime.js?v=20261215152734';
 import {
   normalisasiTeksCari, deteksiBahasaDanDialek,
-} from './bahasa-cermin.js?v=20261215151046';
-import { cariVaultLokal, kumpulkanLivingContext, isoDariDate, skorCocokTeks } from './rag-lokal.js?v=20261215151046';
-import { jalankanTool, hitungEkspresiAman } from './tools.js?v=20261215151046';
+} from './bahasa-cermin.js?v=20261215152734';
+import { cariVaultLokal, kumpulkanLivingContext, isoDariDate, skorCocokTeks } from './rag-lokal.js?v=20261215152734';
+import { jalankanTool, hitungEkspresiAman } from './tools.js?v=20261215152734';
 
 const NAMA_HARI_MAP = Object.freeze({
   minggu: 0, ahad: 0, sunday: 0, sun: 0, 日曜: 0,
@@ -287,6 +287,27 @@ export function analisisIntent(masukan, dasar = new Date()) {
   const asli = String(masukan || '').trim();
   const rendah = asli.toLowerCase();
   if (!asli) return { jenis: 'kosong' };
+
+  /* Guard anti-salah-eksekusi (U3): jangan jalankan aksi instan saat ada negasi/pertanyaan hipotetis */
+  if (/\b(?:jangan|gak\s+usah|nggak\s+usah|tidak\s+usah|don'?t|do\s+not|kalau\s+aku|jika\s+aku|seandainya|what\s+if|if\s+i)\b/i.test(rendah)) {
+    return { jenis: 'obrolan' };
+  }
+
+  /* 0. Buka cepat modul baru (Dompet, Ritme, Zine) & analisis selisih tanggal deterministik */
+  const mBukaBaru = rendah.match(/^(?:buka|bukakan|pindah\s+ke|tampilkan|open|go\s+to)\s+(dompet|ritme|zine|studio\s+zine|komik)\b/i);
+  if (mBukaBaru) {
+    const raw = mBukaBaru[1];
+    const target = /zine|komik/.test(raw) ? 'zine' : (raw.includes('ritme') ? 'ritme' : 'dompet');
+    return { jenis: 'tool', tool: 'navigasi_buka', args: { layar: target } };
+  }
+  const mSelisih = rendah.match(/selisih\s+hari\s+(?:dari\s+)?(\d{4}-\d{2}-\d{2})\s+(?:ke|sampai|hingga)\s+(\d{4}-\d{2}-\d{2})/i);
+  if (mSelisih) {
+    return { jenis: 'tool', tool: 'analisis_tanggal', args: { dari: mSelisih[1], ke: mSelisih[2] } };
+  }
+  const mKe = rendah.match(/(?:berapa\s+hari\s+lagi\s+(?:ke|sampai|menuju)|selisih\s+hari\s+ke)\s+(\d{4}-\d{2}-\d{2})/i);
+  if (mKe) {
+    return { jenis: 'tool', tool: 'analisis_tanggal', args: { ke: mKe[1] } };
+  }
 
   /* 1. KALKULATOR — persen ("berapa 15% dari 200000") atau ekspresi matematika murni */
   const mPersen = rendah.match(/(?:berapa|hitung|what\s+is)?\s*(\d+(?:[.,]\d+)?)\s*%\s*(?:dari|of)\s*(\d+(?:[.,]\d+)?)/i);
