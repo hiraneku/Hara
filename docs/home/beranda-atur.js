@@ -329,15 +329,15 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
               const m = metaMap[id];
               if (!m) return '';
               const on = w.tampil[id] !== false;
-              return `<div class="bh-sh-wrow${on ? '' : ' off'}" draggable="true" data-bha-wrow="${id}">
-                <span class="bh-sh-wdrag" title="${esc(tr('Seret untuk ubah urutan'))}" aria-hidden="true">${svg('grip')}</span>
+              return `<div class="bh-sh-wrow${on ? '' : ' off'}" draggable="${!w.kunci[id]}" data-bha-wrow="${id}">
+                <span class="bh-sh-wdrag" title="${esc(tr('Seret untuk ubah urutan'))}" aria-hidden="true">${w.kunci[id] ? '🔒' : svg('grip')}</span>
                 <label class="bh-sh-wchk">
                   <input type="checkbox" ${on ? 'checked' : ''} data-bha-wchk="${id}">
                   <span><b>${esc(tr(m.nama))}</b><small>${esc(tr(m.ket))}</small></span>
                 </label>
                 <div class="bh-sh-wmv">
-                  <button type="button" class="bh-sh-wbtn" data-bha-wmove="${id}:-1" ${idx === 0 ? 'disabled' : ''} title="${esc(tr('Geser naik'))}" aria-label="${esc(tr('Geser naik'))}">${svg('up')}</button>
-                  <button type="button" class="bh-sh-wbtn" data-bha-wmove="${id}:1" ${idx === w.urutan.length - 1 ? 'disabled' : ''} title="${esc(tr('Geser turun'))}" aria-label="${esc(tr('Geser turun'))}">${svg('down')}</button>
+                  <button type="button" class="bh-sh-wbtn" data-bha-wmove="${id}:-1" ${w.kunci[id] || w.kunci[w.urutan[idx-1]] || idx === 0 ? 'disabled' : ''} title="${esc(tr('Geser naik'))}" aria-label="${esc(tr('Geser naik'))}">${svg('up')}</button>
+                  <button type="button" class="bh-sh-wbtn" data-bha-wmove="${id}:1" ${w.kunci[id] || w.kunci[w.urutan[idx+1]] || idx === w.urutan.length - 1 ? 'disabled' : ''} title="${esc(tr('Geser turun'))}" aria-label="${esc(tr('Geser turun'))}">${svg('down')}</button>
                 </div>
               </div>`;
             }).join('')}
@@ -641,16 +641,8 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
     if (bMove) {
       const [wid, dStr] = bMove.dataset.bhaWmove.split(':');
       const delta = Number(dStr) || 0;
-      ubahTemaBeranda(t => {
-        const arr = [...t.widget.urutan];
-        const i = arr.indexOf(wid);
-        const j = i + delta;
-        if (i >= 0 && j >= 0 && j < arr.length) {
-          [arr[i], arr[j]] = [arr[j], arr[i]];
-          t.widget.urutan = arr;
-        }
-        return t;
-      });
+      const ids = ambilTemaBeranda().widget.urutan;
+      pindahUrutanWidget(wid, ids[ids.indexOf(wid) + delta]);
       render();
       return;
     }

@@ -1,6 +1,7 @@
 /* Kamus Bahasa Jepang Hara. */
 import { PAPAN_JA } from '../papan-klip/i18n-papan.js?v=20261216024527';
 export const JA = {
+  "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",
   "Personal": "パーソナル",

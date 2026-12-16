@@ -34,7 +34,7 @@ export function pasangSeret(wadah, panel, pindah) {
   function ukur() {
     const { kartu, asal, y, label, judul } = sesi;
     const batas = kartu.map(el => el.getBoundingClientRect());
-    const tujuan = tujuanGrid(batas, asal, sesi.x, y);
+    const tujuan = Math.max(sesi.min, Math.min(sesi.max, tujuanGrid(batas, asal, sesi.x, y)));
     if (tujuan !== sesi.tujuan) {
       sesi.target?.removeAttribute('data-sisip');
       sesi.tujuan = tujuan;
@@ -80,8 +80,12 @@ export function pasangSeret(wadah, panel, pindah) {
     const kartu = [...wadah.children].filter(el => !el.hidden);
     const asal = kartu.indexOf(gagang.closest('[data-bh-widget]'));
     if (asal < 0) return;
+    let min = asal, max = asal;
+    while (min > 0 && kartu[min-1].querySelector(".bh-susun-grip")) min--;
+    while (max+1 < kartu.length && kartu[max+1].querySelector(".bh-susun-grip")) max++;
+    if (min === max) return;
     gagang.setPointerCapture(e.pointerId);
-    sesi = { gagang, kartu, asal, pointer: e.pointerId, x0: e.clientX, y0: e.clientY,
+    sesi = { gagang, kartu, asal, min, max, pointer: e.pointerId, x0: e.clientX, y0: e.clientY,
       judul: gagang.nextElementSibling.textContent };
   }, opsi);
   wadah.addEventListener('pointermove', e => {

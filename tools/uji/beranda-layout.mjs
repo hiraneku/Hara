@@ -41,3 +41,11 @@ assert.deepEqual(galeri.aktif,['c']);
 galeri.urung(); assert.deepEqual(galeri.aktif,['c','a']);
 galeri.ulang(); assert.equal(galeri.tampil.a,false);
 assert.deepEqual(galeri.hasil(),['c','b','a','d']);
+
+const pin = buatDrafUrutan({urutan:daftar, tampil:{}, kunci:{b:true,c:1,x:true}});
+assert.deepEqual(pin.kunci,{b:true});
+for (const [asal,tujuan] of [['a','d'],['b','c'],['d','b']]) pin.pindah(asal,tujuan);
+assert.equal(pin.bisaUrung,false);
+pin.pindah('d','c'); assert.deepEqual(pin.hasil(),['a','b','d','c']);
+pin.ubahKunci('b'); pin.urung(); assert.equal(pin.kunci.b,true);
+pin.ulang(); assert.deepEqual(pin.kunci,{});

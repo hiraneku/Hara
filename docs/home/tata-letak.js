@@ -5,9 +5,14 @@ export function urutanValid(urutan, daftar) {
   return [...new Set([...lama, ...daftar])];
 }
 
-export function pindahkan(urutan, asal, tujuan) {
+export function kunciValid(raw, ids) {
+  return Object.fromEntries(ids.filter(id => raw?.[id] === true).map(id => [id,true]));
+}
+
+export function pindahkan(urutan, asal, tujuan, kunci = {}) {
   const i = urutan.indexOf(asal), j = urutan.indexOf(tujuan);
   if (i < 0 || j < 0 || i === j) return urutan;
+  if (urutan.slice(Math.min(i,j), Math.max(i,j)+1).some(id => kunci[id])) return urutan;
   const hasil = [...urutan];
   hasil.splice(i, 1);
   hasil.splice(j, 0, asal);
@@ -15,8 +20,8 @@ export function pindahkan(urutan, asal, tujuan) {
 }
 
 /* Hanya posisi yang terlihat boleh berubah. Snapshot tidak menyimpan isi widget. */
-export function buatDrafUrutan({ urutan, tampil, lebar }) {
-  const riwayat = [{ ids:[...urutan], tampil:{...tampil}, lebar:lebarValid(lebar) }];
+export function buatDrafUrutan({ urutan, tampil, lebar, kunci }) {
+  const riwayat = [{ ids:[...urutan], kunci:kunciValid(kunci, urutan), tampil:{...tampil}, lebar:lebarValid(lebar) }];
   const aktif = state => state.ids.filter(id => state.tampil[id] !== false);
   let indeks = 0;
   function catat(next) {
@@ -32,6 +37,13 @@ export function buatDrafUrutan({ urutan, tampil, lebar }) {
       const on = kini.tampil[id] !== false;
       if (on && aktif(kini).length === 1) return;
       catat({...kini, tampil:{...kini.tampil, [id]:!on}});
+    },
+    get kunci() { return {...riwayat[indeks].kunci}; },
+    ubahKunci(id) {
+      const kini = riwayat[indeks];
+      if (!aktif(kini).includes(id)) return;
+      const baru = {...kini.kunci, [id]:!kini.kunci[id]};
+      catat({...kini, kunci:kunciValid(baru, kini.ids)});
     },
     get lebar() { return { ...riwayat[indeks].lebar }; },
     ubahLebar(id) {
@@ -49,7 +61,7 @@ export function buatDrafUrutan({ urutan, tampil, lebar }) {
     pindah(asal, tujuan) {
       const kini = riwayat[indeks];
       const lama = aktif(kini);
-      const baru = pindahkan(lama, asal, tujuan);
+      const baru = pindahkan(lama, asal, tujuan, kini.kunci);
       if (baru === lama) return;
       let i = 0;
       const ids = kini.ids.map(id => kini.tampil[id] === false ? id : baru[i++]);

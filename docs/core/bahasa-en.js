@@ -1,6 +1,7 @@
 /* Kamus Bahasa Inggris Hara. */
 import { PAPAN_EN } from '../papan-klip/i18n-papan.js?v=20261216024527';
 export const EN = {
+  "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",
   "Personal": "Personal",

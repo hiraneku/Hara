@@ -1,4 +1,4 @@
-import { urutanValid, pindahkan, lebarValid } from './tata-letak.js?v=20261216024527';
+import { urutanValid, pindahkan, kunciValid, lebarValid } from './tata-letak.js?v=20261216024527';
 /* Tema & Media Beranda Kustom (100% Offline):
    - Menyimpan gambar/GIF slot Atas (Hero), Latar (Background Dasar), & Bawah di IndexedDB
      sebagai Blob asli sehingga animasi GIF berjalan mulus tanpa membebani localStorage.
@@ -358,7 +358,7 @@ export function normalisasiTemaBeranda(raw = {}) {
       bento: tampil.bento,
       lanjut: tampil.lanjut,
     },
-    widget: { urutan, tampil, jarak, lebar: lebarValid(w.lebar) },
+    widget: { urutan, tampil, jarak, kunci:kunciValid(w.kunci, urutan), lebar: lebarValid(w.lebar) },
     aksen: {
       mode: modeAksenValid.includes(k.mode) ? k.mode : TEMA_AWAL.aksen.mode,
       warna: cekHex(k.warna, TEMA_AWAL.aksen.warna),
@@ -382,6 +382,7 @@ export function terapkanPresetBeranda(presetId) {
       lanjut: preset.patch.widget.tampil.lanjut,
     },
     widget: {
+      kunci: cur.widget.kunci,
       lebar: cur.widget.lebar,
       jarak: cur.widget.jarak,
       urutan: [...preset.patch.widget.urutan],
@@ -433,7 +434,7 @@ export function terapkanAutoTemaWaktu(jam = new Date().getHours()) {
 export function pindahUrutanWidget(dariId, keId) {
   if (!dariId || !keId || dariId === keId) return ambilTemaBeranda();
   return ubahTemaBeranda(cur => {
-    cur.widget.urutan = pindahkan(cur.widget.urutan, dariId, keId);
+    cur.widget.urutan = pindahkan(cur.widget.urutan, dariId, keId, cur.widget.kunci);
     return cur;
   });
 }
@@ -462,7 +463,7 @@ export function simpanPresetPribadi(nama) {
     bawah: { gaya: t.bawah.gaya, ukuran: t.bawah.ukuran },
     hero:  { ...t.hero },
     kartu: { ...t.kartu },
-    widget: { lebar: t.widget.lebar, jarak: t.widget.jarak, urutan: [...t.widget.urutan], tampil: { ...t.widget.tampil } },
+    widget: { kunci:t.widget.kunci, lebar: t.widget.lebar, jarak: t.widget.jarak, urutan: [...t.widget.urutan], tampil: { ...t.widget.tampil } },
     aksen: { ...t.aksen },
   };
   const daftar = ambilPresetPribadi();
@@ -482,7 +483,7 @@ export function terapkanPresetPribadi(id) {
     bawah:  { ...cur.bawah,  ...(d.bawah  || {}) },
     hero:   { ...cur.hero,   ...(d.hero   || {}) },
     kartu:  { ...cur.kartu,  ...(d.kartu  || {}) },
-    widget: d.widget ? { lebar: d.widget.lebar ?? cur.widget.lebar, jarak: d.widget.jarak ?? cur.widget.jarak, urutan: [...(d.widget.urutan || cur.widget.urutan)], tampil: { ...cur.widget.tampil, ...(d.widget.tampil || {}) } } : cur.widget,
+    widget: d.widget ? { kunci:d.widget.kunci ?? cur.widget.kunci, lebar: d.widget.lebar ?? cur.widget.lebar, jarak: d.widget.jarak ?? cur.widget.jarak, urutan: [...(d.widget.urutan || cur.widget.urutan)], tampil: { ...cur.widget.tampil, ...(d.widget.tampil || {}) } } : cur.widget,
     aksen:  { ...cur.aksen,  ...(d.aksen  || {}) },
   }));
 }
@@ -655,12 +656,13 @@ export function ambilTemaBeranda() {
 }
 
 /* Editor tetap terbuka jika penyimpanan ditolak atau penuh. */
-export function simpanUrutan(urutan, lebar, tampil) {
+export function simpanUrutan(urutan, lebar, tampil, kunci) {
   const tema = ambilTemaBeranda();
   if (tampil) {
     for (const id of URUTAN_WIDGET_BAWAAN) tema.widget.tampil[id] = tampil[id] !== false;
     for (const id of ['spotlight','bento','lanjut']) tema.kartu[id] = tema.widget.tampil[id];
   }
+  if (kunci) tema.widget.kunci = kunciValid(kunci, URUTAN_WIDGET_BAWAAN);
   if (lebar) tema.widget.lebar = lebarValid(lebar);
   tema.widget.urutan = urutanValid(urutan, URUTAN_WIDGET_BAWAAN);
   try { localStorage.setItem(KUNCI_TEMA, JSON.stringify(tema)); }

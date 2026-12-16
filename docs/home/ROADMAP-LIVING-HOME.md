@@ -107,3 +107,7 @@ Grid 4 kolom; tombol 1/½ untuk Musik, Agenda, Coretan, Kebiasaan dan Kilas Bali
 ## 3E — galeri widget
 
 Tombol + di editor membuka 13 ilustrasi statis tanpa data pribadi, pencarian, kategori dan pilihan lebar yang didukung. Tambah/sembunyikan masuk riwayat draf bersama urutan dan ukuran; widget terakhir dilindungi. Chromium 320 px: filter, cari, tambah Coretan, Escape, urung/ulang, batal, simpan dan muat ulang. Android fisik dan TalkBack belum diuji. Selanjutnya 3F pengaturan dan kunci per widget.
+
+## 3F — kunci urutan individual
+
+Ketuk judul widget di editor untuk mengunci atau membuka urutannya. Tombol dan seret tidak bisa melintasi widget terkunci. Di editor hanya widget terlihat yang ikut pengurutan; di Atur semua baris ikut. Kunci bukan koordinat layar: ukuran dan visibilitas tetap independen. Riwayat draf, simpan dan preset pribadi menyertakan kunci. Chromium 320 px: kunci, tombol tetangga, simpan/muat ulang dan buka kunci. Berikutnya 3G pratinjau dan riwayat lanjutan.

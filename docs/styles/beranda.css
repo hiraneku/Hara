@@ -6885,3 +6885,12 @@ body:has(#bh-atur-bg) #ac-kapsul { display: none !important; }
   .bh-galeri[open] { height:96dvh; gap:6px; padding:8px 14px; }
   .bh-galeri-daftar { grid-template-columns:1fr; }
 }
+
+/* 3F — judul menjadi sakelar posisi tanpa menambah kolom kontrol. */
+.bh-susun-baris [data-susun="kunci"] {
+  grid-column:span 2; flex:1; min-width:0; height:auto; padding:5px;
+  text-align:start; font-size:12px; white-space:normal; overflow-wrap:anywhere;
+}
+.bh-susun-baris [data-susun="kunci"]::before { content:'🔓'; margin-inline-end:4px; }
+.bh-susun-baris [data-susun="kunci"][aria-pressed=true] { background:#b9e9cd; color:#142e23; }
+.bh-susun-baris [data-susun="kunci"][aria-pressed=true]::before { content:'🔒'; }
