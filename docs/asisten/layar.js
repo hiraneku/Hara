@@ -13,7 +13,8 @@ import { toast } from '../core/toast.js?v=20261216024527';
 import { openNote } from '../notes/model.js?v=20261216024527';
 import * as A from '../musik/aksi.js?v=20261216024527';
 import {
-  sesiAktif, daftarSesi, buatSesiBaru, pilihSesi, pilihSesiUntukKarakter, hapusSesi,
+  sesiAktif, sesiById, daftarSesi, buatSesiBaru, pilihSesi, pilihSesiUntukKarakter, hapusSesi,
+  pastikanSesiGrup,
   tambahPesan, perbaruiPesan, cariRiwayatSesi,
   tambahVarianPesan, pilihVarianPesan, lanjutkanIsiPesan,
   editPesanDanPotongSetelah, hapusPesan, ubahPengaturanSesi,
@@ -57,6 +58,7 @@ import { bukaModeSuaraCompanion } from './suara-mode.js?v=20261216024527';
 import { ekstrakTeksGambarOffline, susunPromptDariOcr } from './gambar-ocr.js?v=20261216024527';
 import {
   ambilStateMultiKarakter, simpanStateMultiKarakter, eksekusiBalasanMultiKarakter,
+  susunKonteksGrup, idGrupUntukPeserta, MODE_GRUP_MULTI,
   MIN_PESERTA_MULTI, MAKS_PESERTA_MULTI,
 } from './multi-karakter.js?v=20261216024527';
 import { renderMarkdownAsisten } from './markdown.js?v=20261216024527';
@@ -64,6 +66,7 @@ import {
   buatPengontrolReveal, apakahKurangiAnimasiGerak, normalisasiModeAnimasi,
   pecahGrafemSederhana,
 } from './animasi-teks.js?v=20261216024527';
+import { deteksiSinyalKrisis } from './pendamping-adaptif.js?v=20261216024527';
 import { stripBarisEkspresi } from './persona-runtime.js?v=20261216024527';
 import {
   simpanBalasanKeCatatan, saranJudulDariBalasan, daftarCatatanTujuan,
@@ -124,6 +127,8 @@ let drawerTerbuka = false;
 let setelanTerbuka = false;
 let pemilihKarTerbuka = false;
 let multiModalTerbuka = false;
+let multiSedangBicara = null; /* { id, nama, ronde, menanggapiNama } */
+let multiStopDiminta = false;
 let slashTerbuka = false;
 let slashFilter = '';
 let lampiranOcrAktif = null; /* { namaBerkas, teks, jumlahKata, pratinjauUrl, sedangBaca } */
@@ -133,8 +138,41 @@ function kompartemenAktif(karakter = karakterAktif()) {
   return karakter?.ownerBond?.aktif ? pembicaraAktifSekarang(karakter) : 'ordinary';
 }
 
-function sesiAktifKomp(karakter = karakterAktif()) {
+function sesiAktifKomp(karakter = karakterAktif(), stMulti = null) {
+  const st = stMulti || ambilStateMultiKarakter(daftarKarakter());
+  if (st.aktif && st.sesiId) {
+    const grup = sesiById(st.sesiId);
+    if (grup?.grup) return grup;
+  }
   return sesiAktif({ karakterId: '', kompartemen: kompartemenAktif(karakter) });
+}
+
+function karakterUntukKompartemenGrup(stMulti) {
+  const aktif = karakterAktif();
+  if (stMulti?.peserta?.includes(aktif.id)) return aktif;
+  return karakterById(stMulti?.peserta?.[0]) || aktif;
+}
+
+function pastikanSesiGrupAktif(stMulti, { baru = false } = {}) {
+  if (!stMulti?.aktif || !stMulti.peserta?.length) return null;
+  const semua = daftarKarakter();
+  const pesertaKar = stMulti.peserta.map(id => semua.find(k => k.id === id)).filter(Boolean);
+  if (pesertaKar.length < MIN_PESERTA_MULTI) return null;
+  const karKomp = karakterUntukKompartemenGrup(stMulti);
+  const komp = kompartemenAktif(karKomp);
+  const nama = pesertaKar.map(k => k.nama).join(' · ');
+  const sesi = pastikanSesiGrup({
+    grupId: idGrupUntukPeserta(stMulti.peserta, komp),
+    nama,
+    peserta: stMulti.peserta,
+    karakterId: stMulti.peserta[0],
+    kompartemen: komp,
+    mode: stMulti.mode,
+    sesiId: stMulti.sesiId,
+    baru,
+  });
+  if (sesi.id !== stMulti.sesiId) simpanStateMultiKarakter({ sesiId: sesi.id }, semua);
+  return sesi;
 }
 
 function panggilanUserAmanUi(karakter, pref) {
@@ -318,7 +356,7 @@ function htmlPesan(msg, karakter, { isTerakhirAi = false, ekspresi = null } = {}
   const karPesan = (!isUser && msg.karakterId && karakterById(msg.karakterId)) || karakter;
   const avatar = isUser ? '' : htmlAvatarKarakter(karPesan, 'as-av-mini', isTerakhirAi ? ekspresi : null);
   const labelSpk = !isUser && msg.karakterNama
-    ? `<div class="as-multi-spk" style="color:${esc(karPesan.aksen || '#9ec5ff')}">${esc(msg.karakterNama)}</div>`
+    ? `<div class="as-multi-spk" style="color:${esc(karPesan.aksen || '#9ec5ff')}">${esc(msg.karakterNama)}${msg.menanggapiNama ? `<span class="as-multi-reply">${esc(tr('menanggapi {nama}', { nama: msg.menanggapiNama }))}</span>` : ''}</div>`
     : '';
   const badge = !isUser && msg.sumber
     ? `<span class="as-badge-src">${esc(labelSumber(msg.sumber))}${msg.tokensPerSec ? ` · ${msg.tokensPerSec} tok/s` : ''}</span>`
@@ -399,6 +437,7 @@ function htmlPesan(msg, karakter, { isTerakhirAi = false, ekspresi = null } = {}
               <summary class="as-tool-btn as-more-btn" title="${esc(tr('Aksi lainnya'))}" aria-label="${esc(tr('Aksi lainnya'))}">${ICO.lainnya}</summary>
               <div class="as-msg-more-pop" role="menu">
                 ${isTerakhirAi ? `<button type="button" class="as-more-item" role="menuitem" data-as="lanjut-pesan" data-msg="${esc(msg.id)}">${ICO.lanjut}<span>${esc(tr('Lanjutkan jawaban'))}</span></button>` : ''}
+                ${msg.karakterId && msg.sumber !== 'keselamatan' ? `<button type="button" class="as-more-item" role="menuitem" data-as="minta-tanggapan" data-msg="${esc(msg.id)}">${ICO.grup}<span>${esc(tr('Minta rekan menanggapi'))}</span></button>` : ''}
                 <button type="button" class="as-more-item ${sudahSuka ? 'aktif' : ''}" role="menuitem" data-as="nilai-bagus" data-msg="${esc(msg.id)}">${ICO.suka}<span>${esc(tr('Tandai jawaban bagus'))}</span></button>
                 <button type="button" class="as-more-item ${sudahAjari ? 'aktif' : ''}" role="menuitem" data-as="buka-ajari" data-msg="${esc(msg.id)}">${ICO.ajari}<span>${esc(sudahAjari ? tr('Terlatih') : tr('Perbaiki & Ajari'))}</span></button>
                 <button type="button" class="as-more-item" role="menuitem" data-as="buka-simpan-catatan" data-msg="${esc(msg.id)}">${ICO.catatan}<span>${esc(tr('Simpan ke Catatan'))}</span></button>
@@ -420,6 +459,7 @@ function htmlPesan(msg, karakter, { isTerakhirAi = false, ekspresi = null } = {}
 
 function htmlStreamRow(karakter) {
   if (!sedangProses) return '';
+  const karStream = multiSedangBicara ? (karakterById(multiSedangBicara.id) || karakter) : karakter;
   const teks = drafStream?.teks || '';
   const pemikiran = drafStream?.pemikiran || '';
   const sedangBerpikir = !!drafStream?.sedangBerpikir;
@@ -431,8 +471,9 @@ function htmlStreamRow(karakter) {
     ? `<span class="as-stream-fase"><span class="as-typing-dots"><i></i><i></i><i></i></span> <span>${esc(labelFase)}</span></span>`
     : `<span class="as-typing-dots"><i></i><i></i><i></i></span>`;
   return `<article class="as-row as-row-ai" id="as-stream-row">
-    ${htmlAvatarKarakter(karakter, 'as-av-mini', 'berpikir')}
+    ${htmlAvatarKarakter(karStream, 'as-av-mini', 'berpikir')}
     <div class="as-bubble as-bubble-ai as-bubble-stream">
+      ${multiSedangBicara ? `<div class="as-multi-spk" style="color:${esc(karStream.aksen || '#9ec5ff')}">${esc(multiSedangBicara.nama)}${multiSedangBicara.menanggapiNama ? `<span class="as-multi-reply">${esc(tr('menanggapi {nama}', { nama: multiSedangBicara.menanggapiNama }))}</span>` : ''}</div>` : ''}
       ${pemikiran ? `<details class="as-think-box" ${sedangBerpikir ? 'open' : ''}><summary>${esc(sedangBerpikir ? tr('Sedang berpikir...') : tr('Proses Berpikir'))}</summary><div class="as-think-isi" id="as-stream-think">${renderTeksAman(pemikiran)}</div></details>` : ''}
       <div class="as-bubble-body" id="as-stream-body">${teks ? renderTeksAman(teks) : placeholder}</div>
     </div>
@@ -638,14 +679,18 @@ function htmlPemilihKarakter(aktif) {
 }
 
 function htmlDaftarSesiDrawer(sesiSekarang, karakter) {
-  const kidFilter = filterSesiKar === 'aktif' ? karakter.id : '';
-  const daftar = cariRiwayatSesi(cariSesiQ, kidFilter, { kompartemen: kompartemenAktif(karakter) });
+  const stMulti = ambilStateMultiKarakter(daftarKarakter());
+  const kidFilter = filterSesiKar === 'aktif' && !stMulti.aktif ? karakter.id : '';
+  let daftar = cariRiwayatSesi(cariSesiQ, kidFilter, { kompartemen: sesiSekarang.kompartemen || kompartemenAktif(karakter) });
+  if (stMulti.aktif && filterSesiKar === 'aktif' && sesiSekarang.grup) {
+    daftar = daftar.filter(s => s.grup?.id === sesiSekarang.grup.id);
+  }
   if (!daftar.length) return `<p class="as-drawer-kosong">${esc(tr('Belum ada riwayat yang cocok.'))}</p>`;
   return daftar.map(s => {
-    const namaKar = filterSesiKar === 'semua' ? (karakterById(s.karakterId)?.nama || '') : '';
+    const namaKar = s.grup ? s.grup.nama : (filterSesiKar === 'semua' ? (karakterById(s.karakterId)?.nama || '') : '');
     return `<div class="as-sesi-item ${s.id === sesiSekarang.id ? 'on' : ''}">
       <button type="button" class="as-sesi-pilih" data-as="pilih-sesi" data-id="${esc(s.id)}">
-        <span class="as-sesi-judul">${esc(s.judul)}</span>
+        <span class="as-sesi-judul">${s.grup ? '<span class="as-sesi-grup-ico" aria-hidden="true">◎</span>' : ''}${esc(s.judul)}</span>
         <span class="as-sesi-meta">${namaKar ? `${esc(namaKar)} · ` : ''}${esc(tr('{n} pesan', { n: s.pesan.length }))}</span>
       </button>
       <button type="button" class="as-sesi-hapus" data-as="hapus-sesi" data-id="${esc(s.id)}" title="${esc(tr('Hapus obrolan'))}" aria-label="${esc(tr('Hapus obrolan'))}">${ICO.hapus}</button>
@@ -662,7 +707,7 @@ function htmlDrawer(sesiSekarang, karakter) {
         <button type="button" class="as-ico-btn" data-as="tutup-overlay" aria-label="${esc(tr('Tutup'))}">${ICO.tutup}</button>
       </header>
       <div class="as-drawer-tabs" role="tablist">
-        <button type="button" class="as-drawer-tab ${filterSesiKar === 'aktif' ? 'on' : ''}" data-as="filter-sesi" data-mode="aktif">${esc(karakter.nama)}</button>
+        <button type="button" class="as-drawer-tab ${filterSesiKar === 'aktif' ? 'on' : ''}" data-as="filter-sesi" data-mode="aktif">${esc(ambilStateMultiKarakter(daftarKarakter()).aktif ? tr('Grup ini') : karakter.nama)}</button>
         <button type="button" class="as-drawer-tab ${filterSesiKar === 'semua' ? 'on' : ''}" data-as="filter-sesi" data-mode="semua">${esc(tr('Semua Karakter'))}</button>
       </div>
       <div class="as-drawer-tools">
@@ -1075,19 +1120,47 @@ function htmlModalSimpanCatatan(sesi, karakter) {
   </div>`;
 }
 
+function infoModeGrup(mode) {
+  if (mode === MODE_GRUP_MULTI.MEJA_BUNDAR) {
+    return {
+      label: tr('Meja Bundar'),
+      desc: tr('Semua memberi sudut pandang sekali, tanpa harus saling membalas.'),
+    };
+  }
+  if (mode === MODE_GRUP_MULTI.DEBAT) {
+    return {
+      label: tr('Debat Sehat'),
+      desc: tr('Dua argumen berbeda, lalu satu tanggapan silang yang relevan.'),
+    };
+  }
+  if (mode === MODE_GRUP_MULTI.TIM_AHLI) {
+    return {
+      label: tr('Tim Ahli'),
+      desc: tr('Dua karakter paling relevan membaca masalah dari lensa masing-masing.'),
+    };
+  }
+  return {
+    label: tr('Ngobrol'),
+    desc: tr('Sutradara memilih 1–2 suara yang paling relevan, tidak semua bicara.'),
+  };
+}
+
 function htmlModalMultiKarakter(semuaKar, stMulti) {
+  const modeAktif = infoModeGrup(stMulti.mode);
   return `<div class="as-overlay" data-as="tutup-overlay">
-    <section class="as-sheet" role="dialog" aria-modal="true" aria-label="${esc(tr('Ruang Multi-Karakter'))}">
+    <section class="as-sheet as-sheet-grup" role="dialog" aria-modal="true" aria-label="${esc(tr('Ruang Multi-Karakter'))}">
       <header class="as-sheet-head">
         <h3>${esc(tr('Ruang Multi-Karakter'))}</h3>
         <button type="button" class="as-ico-btn" data-as="tutup-overlay" aria-label="${esc(tr('Tutup'))}">${ICO.tutup}</button>
       </header>
       <div class="as-sheet-body">
-        <p class="as-sheet-desc">${esc(tr('Ajak {min}–{max} karakter sekaligus dalam satu obrolan. Ketik @Nama untuk memanggil karakter tertentu.', { min: MIN_PESERTA_MULTI, max: MAKS_PESERTA_MULTI }))}</p>
+        <p class="as-sheet-desc">${esc(tr('Satu grup, banyak sudut pandang. Panggil cukup dengan nama — tanpa @. Karakter saling membaca dan bisa menanggapi satu sama lain.'))}</p>
         <label class="as-toggle">
           <input type="checkbox" data-as="toggle-multi-aktif" ${stMulti.aktif ? 'checked' : ''}>
           <span><b>${esc(tr('Aktifkan Ruang Multi-Karakter'))}</b></span>
         </label>
+
+        <div class="as-opt-label">${esc(tr('Pilih peserta'))} <span class="as-opt-hint">${esc(tr('{n}/{max} aktif', { n: stMulti.peserta.length, max: MAKS_PESERTA_MULTI }))}</span></div>
         <div class="as-multi-list">
           ${semuaKar.map(k => {
             const on = stMulti.peserta.includes(k.id);
@@ -1098,17 +1171,94 @@ function htmlModalMultiKarakter(semuaKar, stMulti) {
             </button>`;
           }).join('')}
         </div>
+
+        <div class="as-opt-label">${esc(tr('Cara grup berbicara'))}</div>
+        <div class="as-multi-mode-grid" role="group" aria-label="${esc(tr('Cara grup berbicara'))}">
+          ${Object.values(MODE_GRUP_MULTI).map(mode => {
+            const info = infoModeGrup(mode);
+            return `<button type="button" class="as-multi-mode${stMulti.mode === mode ? ' on' : ''}" data-as="set-mode-multi" data-mode="${esc(mode)}" aria-pressed="${stMulti.mode === mode ? 'true' : 'false'}">
+              <b>${esc(info.label)}</b><small>${esc(info.desc)}</small>
+            </button>`;
+          }).join('')}
+        </div>
+
+        <div class="as-multi-pref">
+          <div class="as-multi-pref-row">
+            <div><b>${esc(tr('Pembicara awal'))}</b><small>${esc(tr('Berlaku saat obrolan biasa'))}</small></div>
+            <div class="as-seg-3" role="group" aria-label="${esc(tr('Pembicara awal'))}">
+              ${[1, 2].map(n => `<button type="button" class="as-seg-opt${stMulti.maksGiliran === n ? ' on' : ''}" data-as="set-maks-multi" data-nilai="${n}" aria-pressed="${stMulti.maksGiliran === n ? 'true' : 'false'}">${n === 1 ? esc(tr('Fokus')) : esc(tr('Dua suara'))}</button>`).join('')}
+            </div>
+          </div>
+          <label class="as-multi-pref-row as-multi-pref-toggle">
+            <div><b>${esc(tr('Tanggapan antar-karakter'))}</b><small>${esc(tr('Otomatis saat dipanggil atau ada sudut pandang baru'))}</small></div>
+            <input type="checkbox" data-as="toggle-silang-multi" ${stMulti.tanggapanSilang ? 'checked' : ''}>
+          </label>
+        </div>
+        <p class="as-sheet-note as-grup-privasi">${esc(tr('Transkrip grup dibagikan ke peserta. Memori pribadi dan riwayat kompartemen Hira/tamu tetap terpisah.'))}</p>
       </div>
       <div class="as-sheet-foot">
+        <span class="as-multi-mode-aktif">${esc(modeAktif.label)}</span>
         <button type="button" class="as-btn-ok" data-as="tutup-overlay">${esc(tr('Selesai'))}</button>
       </div>
     </section>
   </div>`;
 }
 
+function htmlAvatarGrup(pesertaKar = []) {
+  return `<span class="as-group-avatars" aria-hidden="true">${pesertaKar.slice(0, 3).map(k =>
+    `<span class="as-group-av" style="--as-ak:${esc(k.aksen || '#7EB8A4')}">${htmlAvatarKarakter(k, 'as-av-mini')}</span>`
+  ).join('')}</span>`;
+}
+
+function htmlPanggungGrup(stMulti, semuaKar) {
+  if (!stMulti.aktif) return '';
+  const peserta = stMulti.peserta.map(id => semuaKar.find(k => k.id === id)).filter(Boolean);
+  const info = infoModeGrup(stMulti.mode);
+  return `<section class="as-group-stage" aria-label="${esc(tr('Peserta ruang grup'))}">
+    <div class="as-group-stage-main">
+      ${htmlAvatarGrup(peserta)}
+      <div class="as-group-stage-txt">
+        <b>${esc(info.label)} · ${esc(tr('{n} karakter', { n: peserta.length }))}</b>
+        <small>${esc(tr('Saling membaca · satu percakapan'))}</small>
+      </div>
+    </div>
+    <div class="as-group-members">
+      ${peserta.map(k => `<button type="button" class="as-group-member" data-as="panggil-peserta" data-id="${esc(k.id)}" style="--as-ak:${esc(k.aksen || '#7EB8A4')}" title="${esc(tr('Panggil {nama}', { nama: k.nama }))}">
+        <span class="as-group-dot"></span>${esc(k.nama)}
+      </button>`).join('')}
+      <button type="button" class="as-group-member as-group-all" data-as="panggil-semua">${esc(tr('Semua'))}</button>
+    </div>
+  </section>`;
+}
+
+function htmlKosongGrup(stMulti, semuaKar) {
+  const peserta = stMulti.peserta.map(id => semuaKar.find(k => k.id === id)).filter(Boolean);
+  const info = infoModeGrup(stMulti.mode);
+  const saranGrup = [
+    tr('Menurut kalian, kebiasaan kecil apa yang paling mengubah hari?'),
+    tr('Diskusikan cara memulai proyek kreatif tanpa menunggu sempurna.'),
+    tr('Aku sedang menimbang dua pilihan. Bantu lihat dari sisi berbeda.'),
+  ];
+  return `<section class="as-group-welcome">
+    ${htmlAvatarGrup(peserta)}
+    <div class="as-group-welcome-kicker">${esc(info.label)}</div>
+    <h2>${esc(tr('Satu ruang, banyak cara berpikir.'))}</h2>
+    <p>${esc(tr('Panggil nama siapa pun tanpa @, atau biarkan sutradara memilih suara yang paling relevan. Mereka membaca konteks yang sama dan dapat menanggapi satu sama lain.'))}</p>
+    <div class="as-group-prompts">
+      ${saranGrup.map(s => `<button type="button" data-as="kirim-cepat" data-teks="${esc(s)}">${esc(s)}</button>`).join('')}
+    </div>
+  </section>`;
+}
+
 export function renderAsisten() {
   const karakter = karakterAktif();
-  const sesi = sesiAktifKomp(karakter);
+  const semuaKar = daftarKarakter();
+  let stMulti = ambilStateMultiKarakter(semuaKar);
+  if (stMulti.aktif) {
+    pastikanSesiGrupAktif(stMulti);
+    stMulti = ambilStateMultiKarakter(semuaKar);
+  }
+  const sesi = sesiAktifKomp(karakter, stMulti);
   const pref = ambilPrefAsisten();
   const stMesin = statusMesinLlm();
   const stWeb = ambilSetelanWeb();
@@ -1125,11 +1275,11 @@ export function renderAsisten() {
     pesanTerakhir: sesi.pesan[sesi.pesan.length - 1] || null,
   });
   const dikteAktif = sedangDikteSuara();
-  const semuaKar = daftarKarakter();
-  const stMulti = ambilStateMultiKarakter(semuaKar);
-  const namaPesertaMulti = stMulti.aktif
-    ? stMulti.peserta.map(id => karakterById(id)?.nama).filter(Boolean).join(' · ')
-    : '';
+  const pesertaMulti = stMulti.aktif
+    ? stMulti.peserta.map(id => karakterById(id)).filter(Boolean)
+    : [];
+  const namaPesertaMulti = pesertaMulti.map(k => k.nama).join(' · ');
+  const infoModeAktif = infoModeGrup(stMulti.mode);
   const stBg = ambilSetelanBgChat();
   const bgPresetObj = PRESET_BG_CHAT.find(p => p.id === stBg.presetId);
   const latarKarBawaan = stBg.mode === 'bawaan' ? String(karakter.latarBawaan || '') : '';
@@ -1160,18 +1310,20 @@ export function renderAsisten() {
     ` : ''}
     <div class="as-ambient" aria-hidden="true"></div>
     <header class="as-topbar">
-      <button type="button" class="as-id as-id-btn" data-as="buka-pemilih-kar" title="${esc(tr('Pilih atau ganti karakter'))}">
-        <span class="as-av-expr-wrap as-expr-${esc(ekspresi.id)}">
+      <button type="button" class="as-id as-id-btn" data-as="${stMulti.aktif ? 'buka-multi-kar' : 'buka-pemilih-kar'}" title="${esc(stMulti.aktif ? tr('Atur ruang grup') : tr('Pilih atau ganti karakter'))}">
+        ${stMulti.aktif ? htmlAvatarGrup(pesertaMulti) : `<span class="as-av-expr-wrap as-expr-${esc(ekspresi.id)}">
           ${htmlAvatarKarakter(karakter, 'as-av', ekspresi)}
           ${htmlBadgeEkspresi(ekspresi)}
-        </span>
+        </span>`}
         <div class="as-id-txt">
           <div class="as-nama">${esc(stMulti.aktif ? tr('Grup: {nama}', { nama: namaPesertaMulti }) : karakter.nama)} <span class="as-caret" aria-hidden="true">▾</span></div>
           <div class="as-status">
             <span class="as-dot-live ${stWeb.modeWeb !== 'offline' ? 'as-dot-web' : ''}" aria-hidden="true"></span>
-            <span>${esc(sedangProses
-              ? tr('Sedang berpikir...')
-              : (stMulti.aktif ? tr('Ruang Multi-Karakter ({n} aktif)', { n: stMulti.peserta.length }) : (stMesin.jenis === 'instan' ? tr('Offline Instan · 0 MB') : stMesin.label)))}</span>
+            <span>${esc(multiSedangBicara
+              ? tr('{nama} sedang berbicara…', { nama: multiSedangBicara.nama })
+              : (stMulti.aktif
+                ? `${infoModeAktif.label} · ${tr('{n} di ruangan', { n: stMulti.peserta.length })}`
+                : (sedangProses ? tr('Sedang berpikir...') : (stMesin.jenis === 'instan' ? tr('Offline Instan · 0 MB') : stMesin.label))))}</span>
           </div>
         </div>
       </button>
@@ -1186,9 +1338,10 @@ export function renderAsisten() {
       </div>
     </header>
 
+    ${stMulti.aktif ? htmlPanggungGrup(stMulti, semuaKar) : ''}
     <main class="as-feed" id="as-feed" aria-live="polite">
       ${(() => {
-        if (!sesi.pesan.length) return htmlKosong(lc, pref, karakter, ekspresi);
+        if (!sesi.pesan.length) return stMulti.aktif ? htmlKosongGrup(stMulti, semuaKar) : htmlKosong(lc, pref, karakter, ekspresi);
         let idxAiAkhir = -1;
         for (let i = sesi.pesan.length - 1; i >= 0; i--) {
           if (sesi.pesan[i].peran !== 'user') { idxAiAkhir = i; break; }
@@ -1226,11 +1379,15 @@ export function renderAsisten() {
       ` : ''}
       ${sesi.pesan.length ? `
         <div class="as-chips-strip" role="list">
-          ${saran.map(s => `<button type="button" class="as-chip-mini" data-as="${s.isiSaja ? 'isi-input' : 'kirim-cepat'}" data-teks="${esc(s.teks)}">${esc(s.label)}</button>`).join('')}
+          ${(stMulti.aktif ? [
+            { label: tr('Minta semua'), teks: 'Menurut kalian, ', isiSaja: true },
+            { label: tr('Lanjutkan diskusi'), teks: tr('Lanjutkan diskusi kalian dari poin terakhir, saling menanggapi.'), isiSaja: false },
+            { label: tr('Ringkas perbedaan'), teks: tr('Ringkas sudut pandang dan perbedaan pendapat kalian sejauh ini.'), isiSaja: false },
+          ] : saran).map(s => `<button type="button" class="as-chip-mini" data-as="${s.isiSaja ? 'isi-input' : 'kirim-cepat'}" data-teks="${esc(s.teks)}">${esc(s.label)}</button>`).join('')}
         </div>
       ` : ''}
       <div class="as-composer ${paksaWebAktif ? 'as-composer-web' : ''}">
-        <textarea id="as-input" class="as-input" rows="1" placeholder="${esc(paksaWebAktif ? tr('Cari di web…') : (stMulti.aktif ? tr('Kirim ke grup (pakai @Nama untuk memanggil)…') : tr('Kirim pesan ke {nama} atau ketik / …', { nama: karakter.nama })))}" aria-label="${esc(tr('Tulis pesan untuk Asisten Hara'))}"></textarea>
+        <textarea id="as-input" class="as-input" rows="1" placeholder="${esc(paksaWebAktif ? tr('Cari di web…') : (stMulti.aktif ? tr('Kirim ke grup — panggil nama tanpa @…') : tr('Kirim pesan ke {nama} atau ketik / …', { nama: karakter.nama })))}" aria-label="${esc(tr('Tulis pesan untuk Asisten Hara'))}"></textarea>
         <div class="as-comp-bar">
           <div class="as-comp-left">
             <button type="button" class="as-comp-btn ${slashTerbuka ? 'on' : ''}" id="as-btn-slash" data-as="toggle-slash" title="${esc(tr('Perintah Cepat AI (/)'))}" aria-label="${esc(tr('Perintah Cepat AI (/)'))}" aria-pressed="${slashTerbuka ? 'true' : 'false'}">${ICO.slash}</button>
@@ -1500,6 +1657,69 @@ async function eksekusiSlashCommand(cmdObj) {
   return res?.teks || '';
 }
 
+/* Satu penjawab untuk seluruh mode grup: selalu memakai persona karakter yang
+   bersangkutan, tetapi membaca transkrip dan konteks grup yang sama. */
+function buatPenjawabGrup({
+  teksUser,
+  sesi,
+  riwayatSebelum,
+  pakaiWeb = false,
+  ctxCatatan = null,
+  lampiranVision = null,
+  modeVoice = false,
+  onPesan = null,
+}) {
+  return async (kar, konteksGrup, _balasanSebelumnya, meta = {}) => {
+    const h = await prosesPesanHybrid(teksUser, {
+      riwayatPesan: (riwayatSebelum || []).slice(-8),
+      karakter: kar,
+      konteksGrup,
+      izinkanAksi: meta.bolehTool !== false,
+      paksaWeb: pakaiWeb,
+      catatanKonteks: ctxCatatan,
+      authorsNoteSesi: sesi.authorsNoteSesi || null,
+      moodSesi: sesi.moodSesi || '',
+      gambarUrls: lampiranVision,
+      pembicara: kompartemenAktif(kar),
+      modeVoice,
+      onStatus: (fase, info) => {
+        const labelFase = fase === 'agen' && info?.tool
+          ? tr('Langkah {n} · Menjalankan {tool}…', { n: info.langkah || 1, tool: info.tool })
+          : fase;
+        if (!drafStream) drafStream = { teks: '', pemikiran: '', sedangBerpikir: false, fase: labelFase };
+        else drafStream.fase = labelFase;
+        jadwalkanPerbaruiStreamDom();
+      },
+      onStream: ev => {
+        drafStream = { ...ev, fase: '' };
+        jadwalkanPerbaruiStreamDom();
+      },
+    });
+    if (!h.teks) return '';
+    const msg = tambahPesan(sesi.id, {
+      peran: 'assistant',
+      teks: h.teks,
+      pemikiran: h.pemikiran || '',
+      sumber: h.sumber || 'instan',
+      toolDipakai: h.toolDipakai || '',
+      jejakLangkah: h.jejakLangkah || [],
+      aura: h.aura || '',
+      aksi: h.aksi || [],
+      sumberWeb: h.sumberWeb || [],
+      konfirmasi: h.konfirmasi || null,
+      tokensPerSec: h.tokensPerSec || 0,
+      karakterId: kar.id,
+      karakterNama: kar.nama,
+      menanggapiId: meta.menanggapiId || '',
+      menanggapiNama: meta.menanggapiNama || '',
+      modeGrup: meta.mode || '',
+    });
+    if (typeof onPesan === 'function') onPesan(msg, kar, meta);
+    segarLayarAsisten();
+    return h.teks;
+  };
+}
+
 export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false, gambarUrls = null, modeVoice = false } = {}) {
   let teks = String(teksMasuk || '').trim();
   slashTerbuka = false;
@@ -1528,7 +1748,15 @@ export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false, gambarUr
   const ctxCatatan = catatanKonteksAktif ? { ...catatanKonteksAktif } : null;
   paksaWebAktif = false;
 
-  const komp = kompartemenAktif(karAktif);
+  const semuaKar = daftarKarakter();
+  let stMulti = ambilStateMultiKarakter(semuaKar);
+  let sesiGrup = null;
+  if (stMulti.aktif) {
+    sesiGrup = pastikanSesiGrupAktif(stMulti);
+    stMulti = ambilStateMultiKarakter(semuaKar);
+  }
+  const sesi = sesiGrup || sesiAktifKomp(karAktif, stMulti);
+  const komp = sesi.kompartemen || kompartemenAktif(karAktif);
   if (karAktif.ownerBond?.aktif && komp === 'ordinary') {
     catatInteraksiFamiliarity(karAktif.id);
   }
@@ -1536,8 +1764,8 @@ export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false, gambarUr
   hentikanSemuaReveal({ selesaikan: true });
   autoScrollLengket = true;
   sedangProses = true;
+  multiStopDiminta = false;
   drafStream = { teks: '', pemikiran: '', sedangBerpikir: false, fase: '' };
-  const sesi = sesiAktifKomp(karAktif);
   const riwayatSebelum = sesi.pesan.slice();
   const msgUser = tambahPesan(sesi.id, { peran: 'user', teks });
   userEnterMsgId = msgUser?.id || '';
@@ -1546,46 +1774,46 @@ export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false, gambarUr
   segarLayarAsisten();
 
   let pesanBaru = null;
-  const semuaKar = daftarKarakter();
-  const stMulti = ambilStateMultiKarakter(semuaKar);
   try {
     if (stMulti.aktif && stMulti.peserta.length >= MIN_PESERTA_MULTI) {
       const pesertaKar = stMulti.peserta.map(id => karakterById(id)).filter(Boolean);
-      const idAsli = karakterAktif().id;
-      try {
-        await eksekusiBalasanMultiKarakter(teks, {
-          pesertaKarakter: pesertaKar,
-          riwayat: riwayatSebelum,
-          maksGiliran: stMulti.maksGiliran,
-          jawabSatuKarakter: async (kar, konteksGrup) => {
-            pilihKarakter(kar.id);
-            const h = await prosesPesanHybrid(`${konteksGrup}\n\nPesan pengguna: ${teks}`, {
-              riwayatPesan: sesi.pesan.slice(-8),
-              karakter: kar,
-              paksaWeb: pakaiWeb,
-              catatanKonteks: ctxCatatan,
-              authorsNoteSesi: sesi.authorsNoteSesi || null,
-              moodSesi: sesi.moodSesi || '',
-              gambarUrls: lampiranVision,
-              pembicara: kompartemenAktif(kar),
-            });
-            if (h.teks) {
-              pesanBaru = tambahPesan(sesi.id, {
-                peran: 'assistant',
-                teks: h.teks,
-                pemikiran: h.pemikiran || '',
-                sumber: h.sumber || 'instan',
-                karakterId: kar.id,
-                karakterNama: kar.nama,
-              });
-              segarLayarAsisten();
-            }
-            return h.teks || '';
-          },
-        });
-      } finally {
-        if (idAsli) pilihKarakter(idAsli);
-      }
+      await eksekusiBalasanMultiKarakter(teks, {
+        pesertaKarakter: pesertaKar,
+        riwayat: riwayatSebelum,
+        maksGiliran: stMulti.maksGiliran,
+        mode: stMulti.mode,
+        tanggapanSilang: stMulti.tanggapanSilang,
+        jawabSatuKarakter: buatPenjawabGrup({
+          teksUser: teks,
+          sesi,
+          riwayatSebelum,
+          pakaiWeb,
+          ctxCatatan,
+          lampiranVision,
+          modeVoice,
+          onPesan: msg => { pesanBaru = msg; },
+        }),
+        onMulaiBicara: (kar, meta) => {
+          multiSedangBicara = {
+            id: kar.id,
+            nama: kar.nama,
+            ronde: meta.ronde,
+            menanggapiNama: meta.menanggapiNama,
+          };
+          drafStream = { teks: '', pemikiran: '', sedangBerpikir: false, fase: 'memproses' };
+          segarLayarAsisten();
+        },
+        onSelesaiBicara: () => {
+          multiSedangBicara = null;
+          drafStream = null;
+        },
+        onGalatBicara: (kar, err) => {
+          multiSedangBicara = null;
+          drafStream = null;
+          toast(tr('Gagal menyiapkan respons {nama}.', { nama: kar.nama }));
+        },
+        harusBerhenti: () => multiStopDiminta,
+      });
       return pesanBaru?.teks || '';
     }
 
@@ -1653,13 +1881,15 @@ export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false, gambarUr
     }
     sedangProses = false;
     drafStream = null;
+    multiSedangBicara = null;
+    multiStopDiminta = false;
     segarLayarAsisten();
   }
 
   /* Auto-bacakan suara lokal bila diaktifkan untuk karakter ini — perbarui ikon tombol
      bicara tanpa me-render ulang seluruh DOM agar animasi reveal pesan terbaru tidak terputus */
   if (pesanBaru && pesanBaru.teks) {
-    const kar = karakterAktif();
+    const kar = karakterById(pesanBaru.karakterId) || karakterAktif();
     const stSuara = ambilSetelanSuara(kar.id);
     if (stSuara.autoBacakan) {
       const tandaiTombolSuara = aktif => {
@@ -1679,12 +1909,83 @@ export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false, gambarUr
   return pesanBaru?.teks || '';
 }
 
+/* Minta satu rekan menanggapi pesan tertentu tanpa membuat pesan pengguna palsu. */
+async function mintaTanggapanUntukPesan(msgId) {
+  if (sedangProses) return;
+  const stMulti = ambilStateMultiKarakter(daftarKarakter());
+  if (!stMulti.aktif) return;
+  const sesi = sesiAktifKomp(karakterAktif(), stMulti);
+  const idx = sesi.pesan.findIndex(m => m.id === msgId);
+  if (idx < 0) return;
+  const sumber = sesi.pesan[idx];
+  if (!sumber?.karakterId) return;
+  const pertanyaanAsal = cariPertanyaanSebelum(sesi, msgId);
+  if (deteksiSinyalKrisis(pertanyaanAsal || sumber.teks).aktif || sumber.sumber === 'keselamatan') return;
+  const pesertaKar = stMulti.peserta.map(id => karakterById(id)).filter(Boolean);
+  const target = pesertaKar.find(k => k.id !== sumber.karakterId && k.id !== karakterAktif().id)
+    || pesertaKar.find(k => k.id !== sumber.karakterId);
+  if (!target) return;
+
+  const riwayatSebelum = sesi.pesan.slice(0, idx + 1);
+  const arah = `Tanggapi langsung pesan ${sumber.karakterNama || 'rekan'} berikut dengan sudut pandangmu: "${String(sumber.teks || '').slice(0, 800)}"`;
+  hentikanSemuaReveal({ selesaikan: true });
+  autoScrollLengket = true;
+  sedangProses = true;
+  multiStopDiminta = false;
+  drafStream = { teks: '', pemikiran: '', sedangBerpikir: false, fase: '' };
+  let pesanBaru = null;
+  segarLayarAsisten();
+
+  try {
+    await eksekusiBalasanMultiKarakter('', {
+      pesertaKarakter: pesertaKar,
+      riwayat: riwayatSebelum,
+      maksGiliran: 1,
+      mode: stMulti.mode,
+      tanggapanSilang: false,
+      arah,
+      pembicaraPaksa: [target],
+      menanggapiAwal: { karakterId: sumber.karakterId, nama: sumber.karakterNama || '' },
+      bolehToolAwal: false,
+      jawabSatuKarakter: buatPenjawabGrup({
+        teksUser: `Minta ${target.nama} menanggapi pesan ${sumber.karakterNama || 'rekan'} di grup.`,
+        sesi,
+        riwayatSebelum,
+        onPesan: msg => { pesanBaru = msg; },
+      }),
+      onMulaiBicara: (kar, meta) => {
+        multiSedangBicara = { id: kar.id, nama: kar.nama, ronde: meta.ronde, menanggapiNama: meta.menanggapiNama };
+        drafStream = { teks: '', pemikiran: '', sedangBerpikir: false, fase: 'memproses' };
+        segarLayarAsisten();
+      },
+      onSelesaiBicara: () => { multiSedangBicara = null; drafStream = null; },
+      onGalatBicara: kar => {
+        multiSedangBicara = null;
+        drafStream = null;
+        toast(tr('Gagal menyiapkan respons {nama}.', { nama: kar.nama }));
+      },
+      harusBerhenti: () => multiStopDiminta,
+    });
+  } finally {
+    if (revealStreamCtrl) { revealStreamCtrl.batalkan(); revealStreamCtrl = null; }
+    sedangProses = false;
+    drafStream = null;
+    multiSedangBicara = null;
+    multiStopDiminta = false;
+    segarLayarAsisten();
+  }
+  if (pesanBaru?.teks && apakahSilkAktif(ambilPrefAsisten())) {
+    pendingRevealMsg = { id: pesanBaru.id, teks: pesanBaru.teks, sudahTampil: 0 };
+    segarLayarAsisten();
+  }
+}
+
 /* Fase 6.2 — Regenerate jawaban AI menjadi varian baru (Swipe ◀ 1/N ▶) */
 export async function regenerasiPesanAi(msgId) {
   if (sedangProses) return;
   const karAktif = karakterAktif();
-  const komp = kompartemenAktif(karAktif);
-  const sesi = sesiAktifKomp(karAktif);
+  const stMulti = ambilStateMultiKarakter(daftarKarakter());
+  const sesi = sesiAktifKomp(karAktif, stMulti);
   const idx = sesi.pesan.findIndex(m => m.id === msgId);
   if (idx < 0) return;
   const msg = sesi.pesan[idx];
@@ -1697,18 +1998,36 @@ export async function regenerasiPesanAi(msgId) {
   const pertanyaan = idxUser >= 0 ? sesi.pesan[idxUser].teks : '';
   if (!pertanyaan) return;
 
+  const karPesan = karakterById(msg.karakterId) || karAktif;
+  const komp = kompartemenAktif(karPesan);
   const riwayatSebelum = idxUser >= 0 ? sesi.pesan.slice(0, idxUser) : sesi.pesan.slice(0, idx);
   const variasiKe = Array.isArray(msg.varians) ? msg.varians.length : 1;
+  const pesertaIds = sesi.grup?.peserta || (stMulti.aktif ? stMulti.peserta : []);
+  const pesertaKar = pesertaIds.map(id => karakterById(id)).filter(Boolean);
+  const konteksGrup = pesertaKar.length >= MIN_PESERTA_MULTI
+    ? susunKonteksGrup(karPesan, pesertaKar, [], {
+      riwayat: riwayatSebelum,
+      teksUser: pertanyaan,
+      mode: sesi.grup?.mode || stMulti.mode,
+      arah: 'Tulis ulang jawabanmu dengan sudut pandang yang sama kuat tetapi tidak menyalin kalimat sebelumnya.',
+    })
+    : '';
 
   hentikanSemuaReveal({ selesaikan: true });
   autoScrollLengket = true;
   sedangProses = true;
   drafStream = { teks: '', pemikiran: '', sedangBerpikir: false };
+  if (pesertaKar.length >= MIN_PESERTA_MULTI) {
+    multiSedangBicara = { id: karPesan.id, nama: karPesan.nama, ronde: 1, menanggapiNama: '' };
+  }
   segarLayarAsisten();
 
   try {
     const hasil = await prosesPesanHybrid(pertanyaan, {
       riwayatPesan: riwayatSebelum,
+      karakter: karPesan,
+      konteksGrup,
+      izinkanAksi: !konteksGrup,
       catatanKonteks: catatanKonteksAktif ? { ...catatanKonteksAktif } : null,
       authorsNoteSesi: sesi.authorsNoteSesi || null,
       moodSesi: sesi.moodSesi || '',
@@ -1743,6 +2062,7 @@ export async function regenerasiPesanAi(msgId) {
     if (revealStreamCtrl) { revealStreamCtrl.batalkan(); revealStreamCtrl = null; }
     sedangProses = false;
     drafStream = null;
+    multiSedangBicara = null;
     segarLayarAsisten();
   }
 }
@@ -1751,12 +2071,14 @@ export async function regenerasiPesanAi(msgId) {
 export async function lanjutkanPesanAi(msgId) {
   if (sedangProses) return;
   const karAktif = karakterAktif();
-  const komp = kompartemenAktif(karAktif);
-  const sesi = sesiAktifKomp(karAktif);
+  const stMulti = ambilStateMultiKarakter(daftarKarakter());
+  const sesi = sesiAktifKomp(karAktif, stMulti);
   const idx = sesi.pesan.findIndex(m => m.id === msgId);
   if (idx < 0) return;
   const msg = sesi.pesan[idx];
   if (msg.peran === 'user') return;
+  const karPesan = karakterById(msg.karakterId) || karAktif;
+  const komp = kompartemenAktif(karPesan);
 
   let idxUser = -1;
   for (let i = idx - 1; i >= 0; i--) {
@@ -1764,16 +2086,32 @@ export async function lanjutkanPesanAi(msgId) {
   }
   const pertanyaan = idxUser >= 0 ? sesi.pesan[idxUser].teks : '';
   const riwayatSebelum = idxUser >= 0 ? sesi.pesan.slice(0, idxUser) : sesi.pesan.slice(0, idx);
+  const pesertaIds = sesi.grup?.peserta || (stMulti.aktif ? stMulti.peserta : []);
+  const pesertaKar = pesertaIds.map(id => karakterById(id)).filter(Boolean);
+  const konteksGrup = pesertaKar.length >= MIN_PESERTA_MULTI
+    ? susunKonteksGrup(karPesan, pesertaKar, [], {
+      riwayat: riwayatSebelum,
+      teksUser: pertanyaan,
+      mode: sesi.grup?.mode || stMulti.mode,
+      arah: 'Lanjutkan jawabanmu sendiri tanpa mengambil alih suara rekan.',
+    })
+    : '';
 
   hentikanSemuaReveal({ selesaikan: true });
   autoScrollLengket = true;
   sedangProses = true;
   drafStream = { teks: '', pemikiran: '', sedangBerpikir: false };
+  if (pesertaKar.length >= MIN_PESERTA_MULTI) {
+    multiSedangBicara = { id: karPesan.id, nama: karPesan.nama, ronde: 1, menanggapiNama: '' };
+  }
   segarLayarAsisten();
 
   try {
     const hasil = await prosesPesanHybrid(pertanyaan, {
       riwayatPesan: riwayatSebelum,
+      karakter: karPesan,
+      konteksGrup,
+      izinkanAksi: !konteksGrup,
       authorsNoteSesi: sesi.authorsNoteSesi || null,
       moodSesi: sesi.moodSesi || '',
       mode: 'continue',
@@ -1795,6 +2133,7 @@ export async function lanjutkanPesanAi(msgId) {
     if (revealStreamCtrl) { revealStreamCtrl.batalkan(); revealStreamCtrl = null; }
     sedangProses = false;
     drafStream = null;
+    multiSedangBicara = null;
     segarLayarAsisten();
   }
 }
@@ -2331,10 +2670,36 @@ export function tanganiKlikAsisten(e) {
     segarLayarAsisten();
     return true;
   }
+  if (aksi === 'set-mode-multi') {
+    const st = simpanStateMultiKarakter({ mode: el.dataset.mode }, daftarKarakter());
+    if (st.aktif) pastikanSesiGrupAktif(st);
+    segarLayarAsisten();
+    return true;
+  }
+  if (aksi === 'set-maks-multi') {
+    const n = Number(el.dataset.nilai) === 1 ? 1 : 2;
+    simpanStateMultiKarakter({ maksGiliran: n }, daftarKarakter());
+    segarLayarAsisten();
+    return true;
+  }
+  if (aksi === 'toggle-silang-multi') {
+    const st = ambilStateMultiKarakter(daftarKarakter());
+    simpanStateMultiKarakter({ tanggapanSilang: !st.tanggapanSilang }, daftarKarakter());
+    segarLayarAsisten();
+    return true;
+  }
   if (aksi === 'toggle-multi-aktif') {
     const semua = daftarKarakter();
     const st = ambilStateMultiKarakter(semua);
-    simpanStateMultiKarakter({ aktif: !st.aktif, peserta: st.peserta }, semua);
+    if (st.aktif) {
+      simpanStateMultiKarakter({ aktif: false }, semua);
+      const kar = karakterAktif();
+      pilihSesiUntukKarakter(kar.id, { kompartemen: kompartemenAktif(kar) });
+    } else {
+      const baru = simpanStateMultiKarakter({ aktif: true, peserta: st.peserta }, semua);
+      const sesi = pastikanSesiGrupAktif(baru);
+      if (sesi) pilihSesi(sesi.id, { kompartemen: sesi.kompartemen });
+    }
     segarLayarAsisten();
     return true;
   }
@@ -2356,7 +2721,15 @@ export function tanganiKlikAsisten(e) {
       }
       daftar.push(id);
     }
-    simpanStateMultiKarakter({ peserta: daftar, aktif: daftar.length >= MIN_PESERTA_MULTI ? st.aktif : false }, semua);
+    const baru = simpanStateMultiKarakter({
+      peserta: daftar,
+      aktif: daftar.length >= MIN_PESERTA_MULTI ? st.aktif : false,
+      sesiId: '',
+    }, semua);
+    if (baru.aktif) {
+      const sesi = pastikanSesiGrupAktif(baru);
+      if (sesi) pilihSesi(sesi.id, { kompartemen: sesi.kompartemen });
+    }
     segarLayarAsisten();
     return true;
   }
@@ -2575,6 +2948,7 @@ export function tanganiKlikAsisten(e) {
     return true;
   }
   if (aksi === 'stop-generasi') {
+    multiStopDiminta = true;
     hentikanSemuaReveal({ selesaikan: true });
     hentikanGenerasiAktif();
     toast(tr('Menghentikan generasi...'));
@@ -2599,12 +2973,20 @@ export function tanganiKlikAsisten(e) {
   if (aksi === 'sesi-baru') {
     /* Simpan otomatis ringkasan sesi sebelumnya ke Memori Episodik bila cukup panjang */
     const kar = karakterAktif();
-    const komp = kompartemenAktif(kar);
-    const lama = sesiAktifKomp(kar);
-    if (lama && lama.pesan.length >= 6) {
+    const stMulti = ambilStateMultiKarakter(daftarKarakter());
+    const lama = sesiAktifKomp(kar, stMulti);
+    const komp = lama.kompartemen || kompartemenAktif(kar);
+    /* Ringkasan grup tidak otomatis masuk ke memori pribadi salah satu
+       karakter. Transkrip bersama boleh dibaca di grup, tetapi tidak boleh
+       diam-diam menjadi ingatan privat salah satu peserta. */
+    if (lama && !lama.grup && lama.pesan.length >= 6) {
       simpanRingkasanSesi(lama, kar.id, { kompartemen: komp });
     }
-    buatSesiBaru({ karakterId: kar.id, kompartemen: komp });
+    if (stMulti.aktif) {
+      pastikanSesiGrupAktif(stMulti, { baru: true });
+    } else {
+      buatSesiBaru({ karakterId: kar.id, kompartemen: komp });
+    }
     resetJiwaSesi();
     bersihkanKvCacheLokal();
     drawerTerbuka = false;
@@ -2620,18 +3002,36 @@ export function tanganiKlikAsisten(e) {
   if (aksi === 'ringkas-sesi') {
     const kar = karakterAktif();
     const komp = kompartemenAktif(kar);
-    const res = simpanRingkasanSesi(sesiAktifKomp(kar), kar.id, { kompartemen: komp });
+    const sesiRingkas = sesiAktifKomp(kar);
+    if (sesiRingkas?.grup) {
+      toast(tr('Ringkasan grup tidak disimpan ke memori pribadi'));
+      return true;
+    }
+    const res = simpanRingkasanSesi(sesiRingkas, kar.id, { kompartemen: komp });
     toast(res
       ? tr('Ringkasan sesi disimpan ke Memori Episodik')
       : tr('Ringkasan tidak disimpan: memori nonaktif atau percakapan belum cukup'));
     return true;
   }
   if (aksi === 'pilih-sesi') {
-    const komp = kompartemenAktif();
+    const semua = daftarKarakter();
+    const target = sesiById(el.dataset.id);
+    const komp = target?.kompartemen || kompartemenAktif();
     const s = pilihSesi(el.dataset.id, { kompartemen: komp });
     /* Jika sesi yang dibuka berasal dari karakter lain, sinkronkan karakter aktif otomatis */
-    if (s && s.karakterId && s.karakterId !== karakterAktif().id) {
-      pilihKarakter(s.karakterId);
+    if (s?.grup) {
+      simpanStateMultiKarakter({
+        aktif: true,
+        peserta: s.grup.peserta,
+        mode: s.grup.mode,
+        sesiId: s.id,
+      }, semua);
+      if (s.karakterId) pilihKarakter(s.karakterId);
+    } else {
+      if (ambilStateMultiKarakter(semua).aktif) simpanStateMultiKarakter({ aktif: false }, semua);
+      if (s && s.karakterId && s.karakterId !== karakterAktif().id) {
+        pilihKarakter(s.karakterId);
+      }
     }
     resetJiwaSesi();
     bersihkanKvCacheLokal();
@@ -2670,6 +3070,33 @@ export function tanganiKlikAsisten(e) {
     const input = document.getElementById('as-input');
     if (input) {
       input.value = el.dataset.teks || '';
+      sesuaikanTinggiInput(input);
+      input.focus();
+    }
+    return true;
+  }
+  if (aksi === 'panggil-peserta') {
+    const kar = karakterById(el.dataset.id);
+    const input = document.getElementById('as-input');
+    if (kar && input) {
+      let sisa = String(input.value || '').replace(/^\s*@[^\s,]+\s*,?\s*/, '');
+      for (const p of daftarKarakter()) {
+        if (sisa.toLowerCase().startsWith(`${p.nama.toLowerCase()},`)) {
+          sisa = sisa.slice(p.nama.length + 1).trimStart();
+          break;
+        }
+      }
+      input.value = `${kar.nama}, ${sisa}`;
+      sesuaikanTinggiInput(input);
+      input.focus();
+    }
+    return true;
+  }
+  if (aksi === 'panggil-semua') {
+    const input = document.getElementById('as-input');
+    if (input) {
+      const sisa = input.value.replace(/^\s*(?:menurut\s+kalian|semua),?\s*/i, '').trimStart();
+      input.value = `Menurut kalian, ${sisa}`;
       sesuaikanTinggiInput(input);
       input.focus();
     }
@@ -2801,6 +3228,10 @@ export function tanganiKlikAsisten(e) {
   }
   if (aksi === 'regen-pesan') {
     regenerasiPesanAi(el.dataset.msg);
+    return true;
+  }
+  if (aksi === 'minta-tanggapan') {
+    mintaTanggapanUntukPesan(el.dataset.msg);
     return true;
   }
   if (aksi === 'lanjut-pesan') {

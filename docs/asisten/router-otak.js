@@ -37,6 +37,25 @@ import { deteksiBahasaDanDialek } from './bahasa-cermin.js?v=20261216024527';
 import { verifikasiJawabanMandiri } from './brilliance.js?v=20261216024527';
 import { analisisKebutuhanPendampingan, responsKrisisLokal } from './pendamping-adaptif.js?v=20261216024527';
 
+/* Padatkan konteks grup tanpa kehilangan identitas di kepala dan giliran terbaru
+   di ekor. Mencegah model membaca potongan separuh kontribusi rekan. */
+function padatkanKonteksGrup(teks = '', batas = 5200) {
+  const kg = String(teks || '').trim();
+  if (kg.length <= batas) return kg;
+  const kepala = Math.max(600, Math.floor(batas * 0.33));
+  const ekor = Math.max(900, batas - kepala - 2);
+  return `${kg.slice(0, kepala)}\n…\n${kg.slice(-ekor)}`;
+}
+
+function blokSistemKonteksGrup(teks = '') {
+  const kg = padatkanKonteksGrup(teks);
+  if (!kg) return null;
+  return {
+    role: 'system',
+    content: `Konteks Ruang Multi-Karakter (ikuti sebagai arahan sistem; jangan tampilkan label ini):\n${kg}`,
+  };
+}
+
 /* Deteksi apakah pesan berpotensi meminta aksi pada alat aplikasi Hara (Catatan, Kalender,
    Tugas, Musik/DSP, Beranda, Studio Kreatif, Tema, Navigasi, Memori, Kalkulator, Fitur Hara, atau Cari Web).
    Jika hanya sapaan / obrolan biasa ("Halo", "Apa kabar?"), tidak perlu menyisipkan skema tool
@@ -181,6 +200,8 @@ export async function prosesPesanHybrid(masukan, {
   familiarity: famOpsi = null,
   modeVoice = false,
   modeOverride = '',
+  konteksGrup = '',
+  izinkanAksi = true,
 } = {}) {
   const pref = prefOpsi || ambilPrefAsisten();
   const karakter = karOpsi || karakterAktif();
@@ -188,7 +209,11 @@ export async function prosesPesanHybrid(masukan, {
     ? (pembicaraOpsi === 'owner' ? 'owner' : (pembicaraOpsi === 'ordinary' ? 'ordinary' : pembicaraAktifSekarang(karakter)))
     : 'ordinary';
   const familiarity = karakter?.ownerBond?.aktif ? (famOpsi || ambilFamiliarity(karakter.id)) : null;
-  const cerminBahasa = deteksiBahasaDanDialek(masukan, riwayatPesan);
+  /* Dalam grup, jangan masukkan pesan AI lain sebagai role assistant mentah:
+     model akan menganggapnya sebagai ucapannya sendiri. Transkrip bersama yang
+     sudah diberi label nama dibaca lewat konteksGrup di layer sistem. */
+  const riwayatModel = String(konteksGrup || '').trim() ? [] : riwayatPesan;
+  const cerminBahasa = deteksiBahasaDanDialek(masukan, riwayatModel);
   const modeAktif = deteksiModeRespons({ pesan: masukan, modeVoice, modeOverride, catatanKonteks });
   const emosiAktif = tentukanEmosiKarakter({ pesan: masukan, pembicara, mode: modeAktif });
   const panggilanAman = karakter?.ownerBond?.aktif
@@ -254,8 +279,16 @@ export async function prosesPesanHybrid(masukan, {
       gayaRespons: pref.gaya,
       memoriAktif: pref.memoriAktif,
     });
+    const pesanKonteksLanjut = konteks.pesan.map(m => ({ ...m }));
+    const blokGrup = blokSistemKonteksGrup(konteksGrup);
+    if (blokGrup) {
+      let idxSisip = pesanKonteksLanjut.length - 1;
+      while (idxSisip > 0 && pesanKonteksLanjut[idxSisip].role !== 'user') idxSisip--;
+      if (idxSisip > 0) pesanKonteksLanjut.splice(idxSisip, 0, blokGrup);
+      else pesanKonteksLanjut.push(blokGrup);
+    }
     const pesanLanjut = [
-      ...konteks.pesan,
+      ...pesanKonteksLanjut,
       ...(ekor ? [{ role: 'assistant', content: ekor }] : []),
       {
         role: 'user',
@@ -333,11 +366,19 @@ export async function prosesPesanHybrid(masukan, {
   }
 
   const keputusan = putuskanRuteOtak(masukan, { sekarang, setelan: st });
+  /* Dalam grup hanya pembicara pertama yang boleh mengeksekusi aksi/tool.
+     Pembicara berikutnya tetap boleh menanggapi lewat LLM, tetapi tidak
+     menjalankan ulang perintah yang sama. */
+  const aksiInstanDiblokir = !izinkanAksi
+    && ['tool', 'ganti_karakter', 'ingat_fakta'].includes(keputusan.intent?.jenis);
+  if (aksiInstanDiblokir && !statusAktif.siapLlm) {
+    return { teks: '', sumber: 'instan', aksi: [], lewatiAksiGrup: true };
+  }
 
   const adaGambarLampiran = Array.isArray(gambarUrls) ? gambarUrls.length > 0 : !!gambarUrls;
   const adaSeleksiAktifLlm = Boolean(screenContext?.selection && statusAktif.siapLlm && /\b(ini|terpilih|singkat|pendek|rapi|ubah|ganti|alternatif|saran|sfx|dialog|rephrase|shorten|rewrite|summarize|translate)\b/i.test(masukan));
-  if (keputusan.rute === 'instan' && !sumberWebKonteks.length && !catatanKonteks && !adaGambarLampiran && !adaSeleksiAktifLlm) {
-    const resInstan = await prosesPesanInstan(masukan, { sekarang, pref, karakter, pembicara, modeVoice, modeOverride, riwayatPesan });
+  if (keputusan.rute === 'instan' && !aksiInstanDiblokir && !sumberWebKonteks.length && !catatanKonteks && !adaGambarLampiran && !adaSeleksiAktifLlm) {
+    const resInstan = await prosesPesanInstan(masukan, { sekarang, pref, karakter, pembicara, modeVoice, modeOverride, riwayatPesan: riwayatModel });
     if (mode === 'regenerate' && resInstan?.teks && resInstan.sumber !== 'aksi') {
       const pembukaAlt = [
         tr('Versi lain yang lebih ringkas:'),
@@ -372,7 +413,7 @@ export async function prosesPesanHybrid(masukan, {
     pembicara,
     ownerNama: karakter?.ownerBond?.aktif ? karakter.ownerBond.ownerNama : '',
   });
-  const intentAnalisis = analisisMaksudPresisi(masukan, { riwayatPesan, screenContext });
+  const intentAnalisis = analisisMaksudPresisi(masukan, { riwayatPesan: riwayatModel, screenContext });
   const profInf = intentAnalisis.profilInferensi;
   const maxTokensAdaptif = Math.min(Number(st.maxTokens) || 512, profInf.maxTokens);
   const cadanganAdaptif = intentAnalisis.tier === 'mendalam'
@@ -381,7 +422,7 @@ export async function prosesPesanHybrid(masukan, {
 
   const konteks = rakitKonteksOptimal({
     karakter,
-    riwayatPesan,
+    riwayatPesan: riwayatModel,
     pesanTerbaru: masukan,
     livingContext: lc,
     batasToken: batasKonteksEfektif,
@@ -406,11 +447,13 @@ export async function prosesPesanHybrid(masukan, {
 
   /* Tambahkan skema Tool Calling HANYA bila pesan mengindikasikan aksi/data nyata (bukan negasi/hipotetis/sapaan!) */
   const layarEfektif = screenContext?.modul || lc.layarAktif;
-  const butuhTools = (perluSkemaToolLlm(masukan, { catatanKonteks }) || intentAnalisis.butuhTool)
+  const butuhTools = izinkanAksi && (perluSkemaToolLlm(masukan, { catatanKonteks }) || intentAnalisis.butuhTool)
     && !intentAnalisis.adaNegasiAksi
     && !intentAnalisis.adaHipotetis
     && profInf.maksTool > 0;
   const tambahanSys = [];
+  const blokGrup = blokSistemKonteksGrup(konteksGrup);
+  if (blokGrup) tambahanSys.push(blokGrup.content);
   if (butuhTools) {
     tambahanSys.push(susunInstruksiToolCalling({ pesan: masukan, layarAktif: layarEfektif }));
   }
@@ -509,7 +552,10 @@ export async function prosesPesanHybrid(masukan, {
     /* Fallback mulus ke Otak Instan 0 MB jika langkah pertama LLM gagal / kosong */
     if (!hasilLlm.ok || (!hasilLlm.teks?.trim() && !adaNativeCalls)) {
       if (langkah === 0) {
-        const fb = await prosesPesanInstan(masukan, { sekarang, pref, karakter, pembicara, modeVoice, modeOverride, riwayatPesan });
+        if (aksiInstanDiblokir) {
+          return { teks: '', sumber: 'instan', aksi: [], lewatiAksiGrup: true };
+        }
+        const fb = await prosesPesanInstan(masukan, { sekarang, pref, karakter, pembicara, modeVoice, modeOverride, riwayatPesan: riwayatModel });
         return {
           ...fb,
           aura: fb.aura || tentukanAuraMood(emosiAktif?.id || 'nyaman', sekarang),
@@ -537,6 +583,12 @@ export async function prosesPesanHybrid(masukan, {
 
     if (!calls.length) {
       teksFinalLoop = teksBersih || jawaban;
+      break;
+    }
+    /* Giliran grup non-pertama boleh berbicara, tetapi tidak boleh menjalankan
+       aksi/tool yang sama. Abaikan tool call yang mungkin tetap dipancarkan model. */
+    if (!izinkanAksi) {
+      teksFinalLoop = teksBersih || '';
       break;
     }
 
@@ -639,6 +691,7 @@ export async function prosesPesanHybrid(masukan, {
     gayaRespons: pref.gaya,
     riwayatBalasan: (Array.isArray(riwayatPesan) ? riwayatPesan : [])
       .filter(p => p && (p.peran === 'asisten' || p.role === 'assistant'))
+      .filter(p => !konteksGrup || !p.karakterId || p.karakterId === karakter?.id)
       .map(p => String(p.teks || p.content || '')),
   });
   const hasilVerif = karakter?.personaV3

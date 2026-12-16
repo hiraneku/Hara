@@ -2966,12 +2966,6 @@
   color:var(--as-ak, var(--accent));
   background:color-mix(in srgb, var(--as-ak, var(--accent)) 18%, transparent);
 }
-.as-multi-spk{
-  font-size:11.5px;
-  font-weight:700;
-  letter-spacing:.02em;
-  margin-bottom:4px;
-}
 .as-multi-list{
   display:flex;
   flex-direction:column;
@@ -3004,6 +2998,242 @@
   background:rgba(255,255,255,.08);
 }
 .as-multi-item.on .as-multi-chk{background:var(--as-ak, var(--accent));color:#0b0f18}
+
+
+/* ── RUANG GRUP: satu panggung, banyak suara ── */
+.as-multi-spk{
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:5px;
+  font-size:11.5px;
+  font-weight:750;
+  letter-spacing:.02em;
+  margin-bottom:4px;
+}
+.as-multi-reply{
+  font-size:10px;
+  font-weight:500;
+  letter-spacing:0;
+  opacity:.64;
+}
+.as-group-avatars{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+  padding-left:8px;
+}
+.as-group-av{
+  display:inline-flex;
+  margin-left:-8px;
+  border-radius:12px;
+  border:2px solid color-mix(in srgb, var(--surface, #171c26) 88%, transparent);
+  background:var(--surface, #171c26);
+  box-shadow:0 2px 8px rgba(0,0,0,.12);
+}
+.as-group-av .as-av-mini{
+  width:32px;
+  height:32px;
+  border-radius:10px;
+}
+.as-id .as-group-avatars .as-av-mini{
+  width:34px;
+  height:34px;
+}
+.as-group-stage{
+  margin:0 12px 9px;
+  padding:10px 11px 9px;
+  border:1px solid color-mix(in srgb, var(--as-ak, var(--accent)) 24%, var(--border));
+  border-radius:17px;
+  background:
+    radial-gradient(120% 140% at 0 0, color-mix(in srgb, var(--as-ak, var(--accent)) 12%, transparent), transparent 62%),
+    color-mix(in srgb, var(--surface) 82%, transparent);
+  box-shadow:0 5px 18px rgba(0,0,0,.05);
+  backdrop-filter:blur(12px);
+}
+.as-group-stage-main{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+}
+.as-group-stage-txt{
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+}
+.as-group-stage-txt b{
+  font-size:12.5px;
+  letter-spacing:.01em;
+}
+.as-group-stage-txt small{
+  color:var(--muted);
+  font-size:10.5px;
+}
+.as-group-members{
+  display:flex;
+  gap:6px;
+  margin-top:9px;
+  overflow-x:auto;
+  scrollbar-width:none;
+}
+.as-group-members::-webkit-scrollbar{display:none}
+.as-group-member{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  flex:0 0 auto;
+  padding:5px 9px;
+  border-radius:999px;
+  border:1px solid color-mix(in srgb, var(--as-ak, var(--accent)) 28%, var(--border));
+  background:color-mix(in srgb, var(--as-ak, var(--accent)) 8%, transparent);
+  color:var(--text);
+  font-size:11px;
+  font-weight:650;
+  cursor:pointer;
+}
+.as-group-member:hover{
+  background:color-mix(in srgb, var(--as-ak, var(--accent)) 16%, transparent);
+}
+.as-group-dot{
+  width:6px;
+  height:6px;
+  border-radius:999px;
+  background:var(--as-ak, var(--accent));
+  box-shadow:0 0 0 3px color-mix(in srgb, var(--as-ak, var(--accent)) 16%, transparent);
+}
+.as-group-all{
+  color:var(--muted);
+  border-style:dashed;
+  --as-ak:var(--accent);
+}
+.as-group-welcome{
+  max-width:620px;
+  margin:auto;
+  padding:34px 20px 24px;
+  text-align:center;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+.as-group-welcome .as-group-avatars{padding-left:10px;margin-bottom:16px}
+.as-group-welcome .as-group-av .as-av-mini{width:46px;height:46px;border-radius:15px}
+.as-group-welcome-kicker{
+  font-size:10.5px;
+  font-weight:800;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--as-ak, var(--accent));
+  margin-bottom:8px;
+}
+.as-group-welcome h2{
+  margin:0 0 9px;
+  font-size:clamp(22px, 4vw, 30px);
+  line-height:1.15;
+  letter-spacing:-.025em;
+}
+.as-group-welcome p{
+  max-width:510px;
+  margin:0;
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.6;
+}
+.as-group-prompts{
+  width:100%;
+  display:grid;
+  gap:8px;
+  margin-top:20px;
+}
+.as-group-prompts button{
+  padding:11px 13px;
+  border-radius:13px;
+  border:1px solid var(--border);
+  background:color-mix(in srgb, var(--surface) 78%, transparent);
+  color:var(--text);
+  text-align:left;
+  font-size:12.5px;
+  line-height:1.45;
+  cursor:pointer;
+}
+.as-group-prompts button:hover{
+  border-color:var(--as-ak, var(--accent));
+  transform:translateY(-1px);
+}
+.as-multi-mode-grid{
+  display:grid;
+  grid-template-columns:repeat(2, minmax(0, 1fr));
+  gap:8px;
+  margin:9px 0 14px;
+}
+.as-multi-mode{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:4px;
+  min-width:0;
+  padding:10px 11px;
+  border-radius:13px;
+  border:1px solid var(--border);
+  background:var(--sunken, rgba(255,255,255,.035));
+  color:var(--text);
+  text-align:left;
+  cursor:pointer;
+}
+.as-multi-mode b{font-size:12.5px}
+.as-multi-mode small{
+  color:var(--muted);
+  font-size:10.5px;
+  line-height:1.4;
+}
+.as-multi-mode.on{
+  border-color:var(--as-ak, var(--accent));
+  background:color-mix(in srgb, var(--as-ak, var(--accent)) 13%, transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--as-ak, var(--accent)) 16%, transparent);
+}
+.as-multi-pref{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  margin-top:2px;
+}
+.as-multi-pref-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:10px 11px;
+  border-radius:13px;
+  border:1px solid var(--border);
+  background:color-mix(in srgb, var(--surface) 72%, transparent);
+}
+.as-multi-pref-row > div:first-child{
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+}
+.as-multi-pref-row b{font-size:12px}
+.as-multi-pref-row small{font-size:10.5px;color:var(--muted);line-height:1.35}
+.as-multi-pref-toggle{cursor:pointer}
+.as-multi-pref-toggle input{width:18px;height:18px;accent-color:var(--as-ak, var(--accent));flex:none}
+.as-multi-mode-aktif{
+  margin-right:auto;
+  font-size:11px;
+  color:var(--muted);
+  font-weight:650;
+}
+.as-grup-privasi{margin-top:12px;line-height:1.5}
+.as-sesi-grup-ico{color:var(--as-ak, var(--accent));margin-right:5px}
+.as-opt-hint{font-size:10.5px;color:var(--muted);font-weight:500;margin-left:5px}
+@media (max-width:560px){
+  .as-group-stage{margin-inline:9px;padding:9px}
+  .as-multi-mode-grid{grid-template-columns:1fr}
+  .as-multi-pref-row{align-items:flex-start}
+  .as-group-welcome{padding-top:24px}
+}
 
 /* Bar pratinjau OCR di komposer */
 .as-ocr-pill{

@@ -178,6 +178,11 @@ function normalisasiPesan(m) {
   if (Number.isFinite(Number(m.tokensPerSec)) && Number(m.tokensPerSec) > 0) {
     out.tokensPerSec = Number(m.tokensPerSec);
   }
+  if (typeof m.karakterId === 'string' && m.karakterId.trim()) out.karakterId = m.karakterId.trim().slice(0, 80);
+  if (typeof m.karakterNama === 'string' && m.karakterNama.trim()) out.karakterNama = m.karakterNama.trim().slice(0, 48);
+  if (typeof m.menanggapiId === 'string' && m.menanggapiId.trim()) out.menanggapiId = m.menanggapiId.trim().slice(0, 80);
+  if (typeof m.menanggapiNama === 'string' && m.menanggapiNama.trim()) out.menanggapiNama = m.menanggapiNama.trim().slice(0, 48);
+  if (typeof m.modeGrup === 'string' && m.modeGrup.trim()) out.modeGrup = m.modeGrup.trim().slice(0, 24);
   const sw = normalisasiSumberWeb(m.sumberWeb);
   if (sw.length) out.sumberWeb = sw;
   if (Array.isArray(m.jejakLangkah) && m.jejakLangkah.length) {
@@ -208,6 +213,20 @@ function normalisasiAuthorsNoteSesi(raw) {
   };
 }
 
+function normalisasiGrupSesi(g) {
+  if (!g || typeof g !== 'object' || !g.id) return null;
+  const peserta = Array.isArray(g.peserta)
+    ? [...new Set(g.peserta.map(String).map(x => x.trim()).filter(Boolean))].slice(0, 3)
+    : [];
+  if (peserta.length < 2) return null;
+  return {
+    id: String(g.id).trim().slice(0, 180),
+    nama: String(g.nama || 'Grup').trim().slice(0, 90) || 'Grup',
+    peserta,
+    mode: String(g.mode || 'ngobrol').trim().slice(0, 24) || 'ngobrol',
+  };
+}
+
 function normalisasiSesi(s) {
   if (!s || typeof s !== 'object' || !s.id) return null;
   const pesan = Array.isArray(s.pesan)
@@ -222,6 +241,8 @@ function normalisasiSesi(s) {
     diubah: Number(s.diubah) || Number(s.dibuat) || Date.now(),
     pesan,
   };
+  const grup = normalisasiGrupSesi(s.grup);
+  if (grup) out.grup = grup;
   const anSesi = normalisasiAuthorsNoteSesi(s.authorsNoteSesi);
   if (anSesi) out.authorsNoteSesi = anSesi;
   if (typeof s.moodSesi === 'string' && s.moodSesi.trim()) {
@@ -284,7 +305,9 @@ export function daftarSesi(karakterId = '', { kompartemen = null } = {}) {
   const k = saringKomp ? normKompartemen(kompartemen) : '';
   return muatSesi()
     .filter(s => {
-      if (kid && s.karakterId !== kid) return false;
+      if (kid) {
+        if (s.grup || s.karakterId !== kid) return false;
+      }
       if (saringKomp && normKompartemen(s.kompartemen) !== k) return false;
       return true;
     })
@@ -311,6 +334,8 @@ export function buatSesiBaru(judulAtauOpsi = '', karakterIdParam = '') {
     diubah: kini,
     pesan: [],
   };
+  const grup = normalisasiGrupSesi(isObj ? judulAtauOpsi.grup : null);
+  if (grup) s.grup = grup;
   arr.unshift(s);
   cacheAktif = s.id;
   simpanSesi();
@@ -321,7 +346,7 @@ export function pilihSesiUntukKarakter(karakterId = 'maou-sylvaine', { kompartem
   const kid = String(karakterId || 'maou-sylvaine').trim() || 'maou-sylvaine';
   const k = normKompartemen(kompartemen);
   const arr = muatSesi();
-  const cocok = arr.find(s => s.karakterId === kid && normKompartemen(s.kompartemen) === k);
+  const cocok = arr.find(s => !s.grup && s.karakterId === kid && normKompartemen(s.kompartemen) === k);
   if (cocok) {
     cacheAktif = cocok.id;
     tulisJson(KUNCI_AKTIF, cacheAktif);
@@ -330,13 +355,63 @@ export function pilihSesiUntukKarakter(karakterId = 'maou-sylvaine', { kompartem
   return buatSesiBaru({ karakterId: kid, kompartemen: k });
 }
 
+/**
+ * Satu sesi bersama untuk satu komposisi grup + kompartemen.
+ * Tidak pernah mencampur transkrip grup dengan obrolan pribadi karakter.
+ */
+export function pastikanSesiGrup({
+  grupId = '',
+  nama = 'Grup',
+  peserta = [],
+  karakterId = '',
+  kompartemen = 'ordinary',
+  mode = 'ngobrol',
+  judul = '',
+  sesiId = '',
+  baru = false,
+} = {}) {
+  const arr = muatSesi();
+  const k = normKompartemen(kompartemen);
+  const ids = [...new Set((peserta || []).map(String).filter(Boolean))].slice(0, 3);
+  const gid = String(grupId || `grup-${k}-${[...ids].sort().join('--')}`).slice(0, 180);
+  const namaGrup = String(nama || 'Grup').trim().slice(0, 90) || 'Grup';
+  const modeGrup = String(mode || 'ngobrol').trim().slice(0, 24) || 'ngobrol';
+
+  let s = null;
+  if (!baru && sesiId) {
+    s = arr.find(x => x.id === sesiId && x.grup?.id === gid && normKompartemen(x.kompartemen) === k) || null;
+  }
+  if (!s && !baru) {
+    s = arr.find(x => x.grup?.id === gid && normKompartemen(x.kompartemen) === k) || null;
+  }
+  if (!s) {
+    s = buatSesiBaru({
+      karakterId: String(karakterId || ids[0] || 'maou-sylvaine'),
+      kompartemen: k,
+      judul: String(judul || 'Obrolan grup baru'),
+      grup: { id: gid, nama: namaGrup, peserta: ids, mode: modeGrup },
+    });
+  } else {
+    const grupBaru = { id: gid, nama: namaGrup, peserta: ids, mode: modeGrup };
+    if (JSON.stringify(s.grup) !== JSON.stringify(grupBaru)) {
+      s.grup = grupBaru;
+      s.diubah = s.diubah || Date.now();
+      simpanSesi();
+    }
+  }
+  cacheAktif = s.id;
+  tulisJson(KUNCI_AKTIF, cacheAktif);
+  return s;
+}
+
 export function sesiAktif(opsi = null) {
   const arr = muatSesi();
   if (opsi && typeof opsi === 'object' && opsi.kompartemen) {
     const k = normKompartemen(opsi.kompartemen);
     const kid = String(opsi.karakterId || '').trim();
-    let s = cacheAktif ? arr.find(x => x.id === cacheAktif && normKompartemen(x.kompartemen) === k && (!kid || x.karakterId === kid)) : null;
-    if (!s) s = arr.find(x => normKompartemen(x.kompartemen) === k && (!kid || x.karakterId === kid)) || buatSesiBaru({ karakterId: kid || 'maou-sylvaine', kompartemen: k });
+    const kandidat = arr.filter(x => !x.grup);
+    let s = cacheAktif ? kandidat.find(x => x.id === cacheAktif && normKompartemen(x.kompartemen) === k && (!kid || x.karakterId === kid)) : null;
+    if (!s) s = kandidat.find(x => normKompartemen(x.kompartemen) === k && (!kid || x.karakterId === kid)) || buatSesiBaru({ karakterId: kid || 'maou-sylvaine', kompartemen: k });
     cacheAktif = s.id;
     tulisJson(KUNCI_AKTIF, cacheAktif);
     return s;
@@ -385,7 +460,8 @@ export function tambahPesan(sesiId, data) {
   const msg = normalisasiPesan({ ...data, waktu: data?.waktu || Date.now() });
   if (!msg) return null;
   /* Judul otomatis dari pesan pertama pengguna bila sesi masih bernama bawaan. */
-  if (msg.peran === 'user' && s.pesan.filter(x => x.peran === 'user').length === 0 && (s.judul === 'Obrolan baru' || !s.judul)) {
+  const judulBawaan = !s.judul || s.judul === 'Obrolan baru' || s.judul === 'Obrolan grup baru';
+  if (msg.peran === 'user' && s.pesan.filter(x => x.peran === 'user').length === 0 && judulBawaan) {
     const potong = msg.teks.replace(/\s+/g, ' ').trim().slice(0, 52);
     if (potong) s.judul = potong.length >= 52 ? `${potong}…` : potong;
   }
