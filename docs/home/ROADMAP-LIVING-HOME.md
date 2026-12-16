@@ -59,3 +59,7 @@ Jangan timpa pilihan lama. Satu sumber per data, tidak ada akses konten terkunci
 ## Tahap 1C — profil performa visual
 
 Atur Beranda → Gaya: Otomatis memakai indikator RAM/inti/hemat data bila tersedia, Ringan menonaktifkan efek berat, Seimbang mempertahankan ID halus (~30 fps partikel), Maksimal ~60 fps. Kecepatan gerak berdasarkan waktu, bukan hitungan frame. Preferensi pengurangan gerak sistem diprioritaskan. Chromium 320/390/768/844: empat pilihan, ganti reduced-motion saat aktif, jarak dan reload lulus. Belum mengukur FPS/baterai fisik. Tindak lanjut: batas GIF/thumbnail saat pengembangan wallpaper dan galeri, ukuran dan privasi per widget pada tahap 3/12.
+
+## Tahap 2A — token visual
+
+Skala lokal judul, keterangan, padding, radius, elevasi, jarak dan fokus keyboard. Uji otomatis Beranda lulus; tinjauan 320 px menemukan tanggal terpotong, aksi Sahabat berulang dan metrik pagi terlalu tinggi untuk diperbaiki di 2B.

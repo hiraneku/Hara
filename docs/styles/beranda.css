@@ -12,6 +12,16 @@ body.layar-beranda .page { padding: 0; max-width: none; background: transparent;
   position: relative;
   isolation: isolate;
   min-height: 100dvh;
+  /* Skala Living Home: hanya diwariskan di dalam halaman Beranda. */
+  --bh-radius-panel: 22px;
+  --bh-radius-inset: 14px;
+  --bh-pad-panel: clamp(13px, 4vw, 18px);
+  --bh-gap-panel: 12px;
+  --bh-judul: clamp(14px, 3.85vw, 16px);
+  --bh-keterangan: 11px;
+  --bh-tinta-panel: #fafbf7;
+  --bh-tinta-sekunder: rgba(240, 246, 244, .77);
+  --bh-elevasi: inset 0 1px 0 #ffffff0d, 0 6px 20px #070d142b;
   --bh-teks: #F3F2EC;
   --bh-redup: rgba(243, 242, 236, .74);
   --bh-garis: rgba(255, 255, 255, .13);
@@ -300,7 +310,7 @@ body.layar-beranda .page { padding: 0; max-width: none; background: transparent;
   margin-top: clamp(16px, 4.4vw, 24px);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--bh-gap-panel);
 }
 .bh-hero-ringkas .bh-tumpuk { margin-top: clamp(12px, 3.2vw, 16px); }
 .bh-hero-tinggi .bh-tumpuk  { margin-top: clamp(32px, 9vw, 56px); }
@@ -309,11 +319,11 @@ body.layar-beranda .page { padding: 0; max-width: none; background: transparent;
 .bh-kartu {
   position: relative;
   border: 1px solid var(--bh-garis);
-  border-radius: 22px;
+  border-radius: var(--bh-radius-panel);
   background: rgba(14, 16, 15, var(--bh-kartu-op));
   -webkit-backdrop-filter: blur(8px) saturate(115%);
   backdrop-filter: blur(8px) saturate(115%);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .24);
+  box-shadow: var(--bh-elevasi);
   contain: layout style;
 }
 
@@ -6513,8 +6523,8 @@ button.bh-jam:active { transform: scale(.97); }
 
 
 /* Living Home: biarkan ukuran sasaran sentuh tetap, hanya atur ruang antarslot. */
-.bh-jarak-ringkas .bh-tumpuk { gap: 8px; }
-.bh-jarak-lapang .bh-tumpuk { gap: 20px; }
+.beranda.bh-jarak-ringkas { --bh-gap-panel: 8px; }
+.beranda.bh-jarak-lapang { --bh-gap-panel: 20px; }
 .bh-jarak-pilih { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
 .bh-jarak-pilih button {
   display: grid; justify-items: center; gap: 6px; padding: 10px 2px;
@@ -6546,3 +6556,29 @@ button.bh-jam:active { transform: scale(.97); }
 }
 /* Overlay global tidak boleh menutupi kontrol modal, termasuk saat Intip. */
 body:has(#bh-atur-bg) #ac-kapsul { display: none !important; }
+
+/* Satu ritme judul dan garis tepi, tanpa mengubah warna khas tiap widget. */
+.bh-tumpuk :is(.bh-comp-nama, .bh-rg-tmeta b, .bh-f3-title, .bh-pb-title, .bh-kal-judul b) {
+  font-size: var(--bh-judul);
+  line-height: 1.3;
+  letter-spacing: -.015em;
+  font-weight: 700;
+}
+.bh-tumpuk :is(.bh-comp-bubble-foot, .bh-rg-tmeta small, .bh-rg-mtxt small, .bh-comp-sub) {
+  font-size: var(--bh-keterangan);
+  color: var(--bh-tinta-sekunder);
+}
+.bh-tumpuk :is(.bh-sahabat, .bh-ringkas, .bh-f3) { padding-inline: var(--bh-pad-panel); }
+.bh-tumpuk :is(.bh-comp-bubble, .bh-rg-m, .bh-rg-inp) { border-radius: var(--bh-radius-inset); }
+.beranda.bh-light-frost .bh-bg-bawaan {
+  background: radial-gradient(ellipse at 100% 18%, rgba(var(--bh-aksen-rgb), .2), transparent 65%), #f3f2ec;
+}
+.beranda.bh-light-frost.bh-surf-kaca .bh-kartu {
+  background-image: linear-gradient(125deg, rgba(var(--bh-aksen-rgb),.065), transparent 64%);
+  color: var(--bh-tinta-panel);
+}
+.beranda :is(button, input, textarea):focus-visible {
+  outline: 2px solid var(--bh-tinta-panel);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #172826;
+}
