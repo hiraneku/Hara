@@ -67,3 +67,7 @@ Skala lokal judul, keterangan, padding, radius, elevasi, jarak dan fokus keyboar
 ## Tahap 2B — hierarki bagian atas
 
 Aksi Sahabat dua kolom, tanggal briefing dapat membungkus, cuaca tidak tersedia tidak menghabiskan slot metrik. Pilihan urutan pengguna dipertahankan. Tinjauan screenshot 320/390 px, pemeriksaan lebar dan kontrol widget empat ukuran, 18 uji Beranda. Lanjutkan 2C: permukaan dan kontras lintas tema, periksa tumpang tindih kapsul.
+
+## Tahap 2C — permukaan kartu
+
+Agenda menggunakan kelas kartu bersama agar teks terang tidak bertemu permukaan putih. Atur lapisan dasar bening/garis/kaca dan kontras pintasan Lanjutkan. 18 uji Beranda serta perpindahan ketiga gaya melalui UI Chromium di empat ukuran lulus.

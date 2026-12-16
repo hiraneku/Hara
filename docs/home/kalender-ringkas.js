@@ -50,7 +50,7 @@ const namaMode=mode=>mode==='terlambat'?tr('Tugas terlambat'):mode==='3hari'?tr(
 const labelJenis=x=>x.jenis==='acara'?tr('Acara'):x.jenis==='fokus'?tr('Fokus'):x.jenis==='blok-tugas'?tr('Blok tugas'):tr('Tugas / tenggat');
 export function kalenderRingkasHtml(){
   const mode=ambilMode(),rows=dataRingkasanKalender(mode),notes=catatanAktif();
-  return `<section class="bh-kalender${rows.length?'':' bh-kalender-sepi'}" aria-label="${tr('Ringkasan kalender Beranda')}">
+  return `<section class="bh-kartu bh-kalender${rows.length?'':' bh-kalender-sepi'}" aria-label="${tr('Ringkasan kalender Beranda')}">
     <header class="bh-kalender-head">
       <div class="bh-kal-judul"><b>${tr('Agenda')}</b>${rows.length?`<span class="bh-kal-jml">${rows.length}</span>`:''}</div>
       <select class="bh-kal-sel" data-home-kal-mode aria-label="${tr('Pilih ringkasan kalender')}">${MODES.map(v=>`<option value="${v}" ${mode===v?'selected':''}>${namaMode(v)}</option>`).join('')}</select>

@@ -4355,6 +4355,7 @@ button.bh-jam:active { transform: scale(.97); }
 .bh-hero-img {
   will-change: transform;
 }
+.bh-wslot:nth-child(n + 4) { overflow-clip-margin: 6px; }
 .bh-wslot:nth-child(n + 4),
 .bh-bawah {
   content-visibility: auto;
@@ -6492,7 +6493,6 @@ button.bh-jam:active { transform: scale(.97); }
 .beranda.bh-light-frost .bh-card,
 .beranda.bh-light-frost .bh-spot-pill,
 .beranda.bh-light-frost .bh-alat-bar,
-.beranda.bh-light-frost .bh-kalender,
 .beranda.bh-light-frost .bh-bento-card,
 .beranda.bh-light-frost .bh-lanjut-card,
 .beranda.bh-light-frost .bh-shb-card,
@@ -6610,3 +6610,32 @@ body:has(#bh-atur-bg) #ac-kapsul { display: none !important; }
 }
 .bh-comp-chip-ico { flex-shrink: 0; }
 .bh-sapa, .bh-nama-btn { overflow-wrap: anywhere; max-width: 100%; }
+
+/* Living Home 2C: teks terang tetap terbaca di atas wallpaper cerah.
+   Pertahankan lapisan gradient dan kilau masing-masing gaya. */
+.beranda.bh-surf-bening .bh-kartu {
+  background-color: rgba(10, 19, 27, calc(.72 + var(--bh-kartu-op) * .22));
+}
+.beranda.bh-surf-garis .bh-kartu {
+  background-color: rgba(15, 21, 29, calc(.72 + var(--bh-kartu-op) * .24));
+  border-color: rgba(var(--bh-aksen-rgb), .55);
+}
+.beranda.bh-surf-kaca:not(.bh-light-frost) .bh-kartu {
+  background-color: rgba(14, 19, 24, calc(.60 + var(--bh-kartu-op) * .36));
+}
+.bh-kartu.bh-kalender { border-radius: var(--bh-radius-panel); padding-inline: var(--bh-pad-panel); }
+.bh-kalender .bh-kal-sel { color-scheme: dark; min-height: 36px; }
+.bh-ln-head { flex-wrap: wrap; row-gap: 8px; }
+.bh-ln-h-l {
+  color: var(--bh-tinta-panel);
+  font-size: var(--bh-judul);
+  padding: 6px 11px;
+  background: rgba(18, 28, 30, .88);
+  border-radius: 12px;
+}
+.bh-ln-chips { flex-wrap: wrap; }
+.beranda .bh-ln-head .bh-ln-chip {
+  min-height: 34px;
+  background-color: rgba(22, 32, 37,.9);
+  color: var(--bh-tinta-panel);
+}
