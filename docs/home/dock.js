@@ -132,6 +132,11 @@ export function pengaturanDock(ids, gaya) {
       <p>${t('Pilih tujuan untuk Catatan di bilah dan folder. Judul tidak tampil di Beranda.')}</p>
       <div class="bh-tautan-isi"></div>
     </details>
+    ${[['playlist','Tujuan pintasan Musik'],['rekaman','Tujuan pintasan Rekaman']].map(([jenis,judul]) => `<details data-tautan-media="${jenis}">
+      <summary>${t(judul)}</summary>
+      <p>${t('Buka detail dari bilah atau folder tanpa memutar audio.')}</p>
+      <div class="bh-tautan-isi"></div>
+    </details>`).join('')}
     <label class="bh-label-dock"><input type="checkbox" data-label-dock ${gaya.label ? 'checked' : ''}>${t('Tampilkan label')}</label>
     <fieldset class="bh-indikator-atur">
       <legend>${t('Indikator pintasan')}</legend>

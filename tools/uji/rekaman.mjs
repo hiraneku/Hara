@@ -303,6 +303,23 @@ await uji('6. render kontrak router, pustaka, detail, tab trim & tanpa dialog na
   assert.equal(document.querySelector('.vr-modal'), null);
 });
 
+await uji('6b. Pintasan rekaman: batalkan pemuatan dan abaikan pilihan lama', async () => {
+  const { bukaPintasanRekaman, hentikanPemutarRekaman, tanganiKembaliRekaman } = await import(`../../docs/rekaman/layar.js${qv}`);
+  const a = await tambahRekaman({judul:'Rekaman pertama'});
+  const b = await tambahRekaman({judul:'Rekaman terakhir'});
+  const batal = bukaPintasanRekaman(a.id);
+  hentikanPemutarRekaman();
+  await batal;
+  assert.equal(document.querySelector('.vr-modal'), null);
+  await Promise.all([bukaPintasanRekaman(a.id), bukaPintasanRekaman(b.id)]);
+  assert.equal(document.querySelector('#vr-modal-title').textContent, b.judul);
+  tanganiKembaliRekaman();
+  await hapusRekaman(a.id);
+  await hapusRekaman(b.id);
+  await bukaPintasanRekaman(b.id);
+  assert.equal(document.querySelector('.vr-modal'),null);
+});
+
 await uji('7. Audio Editor render, proyek handoff, dan cepat-buka asisten', async () => {
   const { buatHandoffAudioEditor } = await import(`../../docs/audio-editor/simpan.js${qv}`);
   const p = await buatHandoffAudioEditor({ id: 'x', judul: 'Audio uji', durasi: 2, bookmarks: [] }, new Blob(['abc'], { type: 'audio/webm' }), [0.3, 0.6]);

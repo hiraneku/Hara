@@ -121,6 +121,13 @@ function detailHtml(d) {
 /* Dipanggil tombol Daftar putar di bar Musik: selalu mulai dari daftar semua. */
 export function bukaDaftarSemua() { buka = null; hapusSiap = null; batasIsi = BATAS_HALAMAN_DAFTAR; batasTambah = BATAS_HALAMAN_DAFTAR; }
 
+export function bukaPintasanDaftar(id) {
+  bukaDaftarSemua();
+  if (D.daftarById(id)) buka = id;
+  else toast(tr('Tujuan media tidak tersedia'));
+  go('musik-daftar');
+}
+
 export function daftarView() {
   const d = buka ? D.daftarById(buka) : null;
   if (buka && !d) buka = null;

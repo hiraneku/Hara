@@ -117,7 +117,11 @@ async function muatData({ rerender = true } = {}) {
   ui.ringkasan = ringkasan;
   ui.penyimpanan = penyimpanan;
   ui.daftar = daftar;
-  if (ui.selected) ui.selected = (await ambilRekaman(ui.selected.id)) || null;
+  const pilihan = ui.selected;
+  if (pilihan) {
+    const terbaru = await ambilRekaman(pilihan.id);
+    if (seq === ui.muatSeq && ui.selected === pilihan) ui.selected = terbaru || null;
+  }
   if (seq !== ui.muatSeq) return ui.daftar;
   ui.siap = true;
   ui.memuat = false;
@@ -605,9 +609,20 @@ function pasangMedia(rec, media) {
   ui.trimPreview = false;
 }
 
+let urutanDetail = 0;
+export function bukaPintasanRekaman(id) {
+  ui.selected = null;
+  ui.media = null;
+  ui.konfirmasi = null;
+  go('rekaman');
+  return bukaDetail(id);
+}
+
 async function bukaDetail(id, { putar = false } = {}) {
+  const urutan = ++urutanDetail;
   const rec = await ambilRekaman(id);
-  if (!rec) { toast(tr('Rekaman tidak ditemukan')); return; }
+  if (urutan !== urutanDetail) return;
+  if (!rec) { toast(tr('Rekaman tidak ditemukan')); await muatData(); return; }
   if (!ui.selected) {
     const el = typeof document !== 'undefined' ? document.activeElement : null;
     ui.fokusSebelum = el?.dataset?.vr ? { aksi: el.dataset.vr, id: el.dataset.id || '' } : null;
@@ -618,6 +633,7 @@ async function bukaDetail(id, { putar = false } = {}) {
   ui.media = null;
   renderUlang();
   const media = await ambilMediaRekaman(id);
+  if (urutan !== urutanDetail || ui.selected?.id !== id) return;
   ui.media = media || { blob: null, peaks: [] };
   if (ui.audio) { try { ui.audio.pause(); } catch { /* abaikan */ } }
   pasangMedia(rec, ui.media);
@@ -625,9 +641,9 @@ async function bukaDetail(id, { putar = false } = {}) {
   if (!ui.media.peaks?.length && ui.media.blob) {
     dekodeBlobAudio(ui.media.blob).then(async decoded => {
       const peaks = decoded.channels.length ? normalisasiPeaks(buatPeaks(decoded.channels, 360), 360) : [];
-      if (peaks.length) {
-        await simpanMediaRekaman(id, ui.media.blob, peaks);
-        if (ui.selected?.id === id) { ui.media.peaks = peaks; renderUlang(); }
+      if (peaks.length && urutan === urutanDetail && ui.selected?.id === id) {
+        await simpanMediaRekaman(id, media.blob, peaks);
+        if (urutan === urutanDetail && ui.selected?.id === id) { ui.media.peaks = peaks; renderUlang(); }
       }
     }).catch(() => {});
   }
@@ -648,6 +664,7 @@ function lepasPemutar() {
 }
 
 function tutupDetail() {
+  urutanDetail++;
   lepasPemutar();
   ui.selected = null;
   ui.media = null;
@@ -1358,6 +1375,7 @@ export function tampilkanChipRekaman() {
 }
 
 export function hentikanPemutarRekaman() {
+  urutanDetail++;
   lepasPemutar();
   ui.trimPreview = false;
 }

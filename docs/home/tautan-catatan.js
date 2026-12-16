@@ -1,3 +1,4 @@
+import { bukaTujuanMedia } from './tautan-media.js?v=20261216024527';
 import { state } from '../core/store.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 import { toast } from '../core/toast.js?v=20261216024527';
@@ -30,7 +31,7 @@ export function bukaTujuanDock(fitur) {
       toast(t('Catatan tidak tersedia. Membuka daftar catatan.'));
     }
   }
-  return fitur.jalan();
+  return bukaTujuanMedia(fitur);
 }
 
 // Judul hanya dimuat saat pemilih dibuka. Batasi DOM untuk koleksi besar.

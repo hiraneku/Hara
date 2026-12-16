@@ -164,3 +164,7 @@ Atur → Widget → Pintasan favorit → ikon tujuan → Folder pintasan. Pilih 
 ## 4F.1 — tujuan Catatan dan jurnal
 
 Atur → Widget → Pintasan favorit → Tujuan pintasan Catatan. Pilihan berlaku untuk Catatan di bilah dan folder, bukan direktori. Daftar biasa, jurnal pada tanggal ketukan, atau satu catatan aktif. Pemilih judul berpaginasi 40, tanpa cuplikan. Hanya jenis dan ID lokal, tidak masuk tema atau preset. Validasi ulang saat ketuk: hilang, arsip, sampah dan berkunci (termasuk sesi terbuka) kembali ke daftar. Chromium 320 px membuka ID pilihan dan jurnal; uji otomatis target tak tersedia, data rusak dan ekspor. 21 skrip Beranda, audit 8/8. Android fisik belum diuji. Selanjutnya 4F.2 playlist dan rekaman; transaksi, percakapan, proyek, preset Renamer dan rutinitas masih terbuka.
+
+## 4F.2 — daftar putar lokal dan rekaman
+
+Atur → Widget → Pintasan favorit → Tujuan pintasan Musik / Rekaman. Pemilih memuat metadata saat dibuka, mendukung pencarian dan 40 hasil per penambahan. Bawaan menghapus tujuan. Bilah dan folder membuka detail tanpa perintah putar. ID hilang kembali ke daftar; hanya ID lokal, bukan tema. Daftar putar manual, bukan daftar pintar. Pemuatan rekaman lama diabaikan saat berpindah, menutup detail atau keluar. Chromium 320 px: pilih, buka dan hapus kedua tujuan, tanpa panggilan play. 21 skrip Beranda, Musik A3 8/8, Rekaman 9/9 dan audit 8/8. Belum diuji di Android fisik atau dengan sesi audio latar aktif. Berikutnya 4F.3 transaksi dan keuangan.

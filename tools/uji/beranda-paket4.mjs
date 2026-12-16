@@ -227,6 +227,26 @@ await tes('Pintasan Catatan: cek ulang kunci, arsip, sampah dan tujuan hilang', 
   }
 });
 
+await tes('Pintasan playlist hanya menyimpan ID lokal dan dapat dipulihkan', async () => {
+  const { pasangPemilihMedia, bacaTujuanMedia } = await muat('docs/home/tautan-media.js');
+  const { buatDaftar, hapusDaftar } = await muat('docs/musik/daftar.js');
+  const id = buatDaftar('Daftar privat');
+  const bg = document.createElement('div');
+  bg.innerHTML = '<details data-tautan-media="playlist"><div class="bh-tautan-isi"></div></details>';
+  document.body.append(bg);
+  pasangPemilihMedia(bg);
+  try {
+    bg.querySelector('details').open = true;
+    await new Promise(r => setTimeout(r,60));
+    const target = [...bg.querySelectorAll('.bh-tautan-daftar button')].find(b => b.textContent === 'Daftar privat');
+    target.click();
+    assert.equal(bacaTujuanMedia('playlist'),id);
+    assert.ok(!JSON.stringify(temaMod.eksporSetupTemaBeranda()).includes(id));
+    bg.querySelector('button').click();
+    assert.equal(bacaTujuanMedia('playlist'),'');
+  } finally { bg.remove(); hapusDaftar(id); }
+});
+
 await tes('Widget Coretan Cepat (auto-save + 1-ketuk jadi Catatan) & Habit Dots + Streak', async () => {
   // Aktifkan 3 widget opsional
   temaMod.simpanTemaBeranda({

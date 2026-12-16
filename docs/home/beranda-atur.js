@@ -1,3 +1,4 @@
+import { pasangPemilihMedia } from './tautan-media.js?v=20261216024527';
 import { pasangPemilihCatatan } from './tautan-catatan.js?v=20261216024527';
 import { DOCK_AWAL, dockValid, editorDock, tujuanDock, pengaturanDock, pilihDock } from './dock.js?v=20261216024527';
 import { bukaEditorLayout } from './editor-layout.js?v=20261216024527';
@@ -66,6 +67,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
   bg.setAttribute('aria-label', tr('Atur Beranda'));
   sheetEl = bg;
   pasangPemilihCatatan(bg);
+  pasangPemilihMedia(bg);
 
   const tabTerpilih = () => bg.querySelector('[data-bha-tab][aria-selected="true"]');
   const intip = aktif => {
