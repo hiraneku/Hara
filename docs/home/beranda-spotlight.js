@@ -470,6 +470,7 @@ function simpanTugasCepat({ teks, tenggat = 'tanpa', jam = '' }) {
 
 let hintIdx = 0;
 let timerHint = null;
+let transisiHint = null;
 
 export function spotlightPillHtml(tema) {
   if (tema?.kartu?.spotlight === false) return '';
@@ -498,9 +499,10 @@ export function mulaiRotasiHintSpotlight() {
   timerHint = setInterval(() => {
     if (cur !== 'home') return;
     const el = document.getElementById('bh-spot-hint');
-    if (!el) return;
+    if (!el || el.closest('[hidden]')) return;
     el.classList.add('out');
-    setTimeout(() => {
+    transisiHint = setTimeout(() => {
+      transisiHint = null;
       hintIdx = (hintIdx + 1) % PETUNJUK_ROTASI.length;
       const target = document.getElementById('bh-spot-hint');
       if (target) {
@@ -509,9 +511,15 @@ export function mulaiRotasiHintSpotlight() {
       }
     }, 220);
   }, 5200);
+  timerHint?.unref?.();
 }
 
 export function hentikanRotasiHintSpotlight() {
+  if (transisiHint !== null) {
+    clearTimeout(transisiHint);
+    transisiHint = null;
+    document.getElementById('bh-spot-hint')?.classList.remove('out');
+  }
   if (timerHint) { clearInterval(timerHint); timerHint = null; }
 }
 

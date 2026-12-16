@@ -45,3 +45,9 @@ Jangan timpa pilihan lama. Satu sumber per data, tidak ada akses konten terkunci
 
 - Chromium lokal, jaringan eksternal diblokir, data awal: DOMContentLoaded 1,27–1,35 detik, heap JS dilaporkan ~15,2 MB (dua sampel, bukan tolok ukur Android). Uji buka/tutup Widget dan ketiga jarak pada 320×640, 390×844, 768×1024 dan 844×390; pilihan terakhir bertahan setelah reload. Kapsul Asisten disembunyikan selama dialog Atur agar tidak menutupi kontrol.
 - `ritme/simpan.js` sudah menjembatani `hara.beranda.bento.mood.v1` dan `hara.beranda.habit.v1` serta membaca data fokus. Jangan menduplikasi penyimpanan atau menyalin balik data terenkripsi. Uji data besar, kunci, baterai dan WebView tetap menjadi gerbang validasi tahap 5/16.
+
+## Tahap 1A — siklus hidup Beranda
+
+- Tunda kueri media Lanjutkan dan Kenangan hingga slot mendekati viewport (320 px); fallback langsung pada browser tanpa IntersectionObserver. Observer dilepas saat keluar atau render ulang.
+- Sapaan, rotasi Spotlight dan penyegaran cuaca hanya berjalan selama Beranda terlihat. Hapus permintaan cuaca startup tambahan. Batalkan transisi hint saat keluar.
+- 16 berkas uji Beranda dan skenario Chromium empat ukuran, termasuk jarak setelah reload, lulus. Berikutnya 1B: kontrak registri, pembaruan parsial dan profil performa. Tahap 1 belum ditutup.

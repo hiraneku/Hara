@@ -2,7 +2,7 @@
 
 Hara dibungkus dengan **Capacitor 8** dan dibangun lewat **GitHub Actions**
 melalui [workflow aktif](../../.github/workflows/apk.yml). Pemicu push aktif adalah
-`arena/7430b9fe-hara` dan `main`. Untuk cabang lain gunakan `workflow_dispatch`
+`arena/9191becd-hara` dan `main`. Untuk cabang lain gunakan `workflow_dispatch`
 jika tersedia di Actions. Unduh APK dan log dari artefak `Hara-apk-<nomor>`.
 `main` menerbitkan `web-latest` sebelum Gradle dan `apk-latest` setelah build.
 Skrip `android/scripts/ci-build.sh` juga memuat pengecualian untuk cabang lama;

@@ -1,3 +1,4 @@
+import { pantauMedia, selamaTerlihat } from './siklus.js?v=20261216024527';
 import { ikutiDetak } from './detak.js?v=20261216024527';
 /* Beranda Hara:
    - 3 Lapis Visual Kustom (100% Offline, IndexedDB Blob):
@@ -564,6 +565,39 @@ function sinkronTickJamHero(tema = ambilTemaBeranda()) {
   }
 }
 
+let pemantau = [];
+let lepasAktivitas;
+function hentikanAktivitas() {
+  lepasAktivitas?.();
+  lepasAktivitas = null;
+  pemantau.forEach(p => p.lepas());
+  pemantau = [];
+}
+
+function mulaiAktivitas() {
+  hentikanAktivitas();
+  for (const [id, muat] of [['lanjut', muatUlangMediaLanjut], ['kenangan', muatUlangMediaKenangan]]) {
+    const slot = document.querySelector(`[data-bh-widget="${id}"]`);
+    if (slot) pemantau.push(pantauMedia(slot, muat));
+  }
+  let awal = true;
+  lepasAktivitas = selamaTerlihat(document, () => {
+    if (!awal) segarkanSapaanDOM();
+    awal = false;
+    mulaiRotasiHintSpotlight();
+    ambilCuaca(false);
+    const jam = setInterval(segarkanSapaanDOM, 30000);
+    const segar = setInterval(() => ambilCuaca(false), SEGAR_MS);
+    jam?.unref?.();
+    segar?.unref?.();
+    return () => {
+      clearInterval(jam);
+      clearInterval(segar);
+      hentikanRotasiHintSpotlight();
+    };
+  });
+}
+
 function segarkanTumpukWidgetDOM(tema) {
   const tumpuk = el('bh-tumpuk');
   if (!tumpuk) return;
@@ -628,8 +662,9 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda(), { dariRenderAwal = fal
     if (qEl.textContent !== teksBaru) qEl.textContent = teksBaru;
   }
 
-  // Urutan & visibilitas semua 6 slot widget
+  // Urutan & visibilitas slot widget
   segarkanTumpukWidgetDOM(tema);
+  pemantau.forEach(p => p.sinkron());
 
   const wadahSpot = el('bh-spot-wadah');
   if (wadahSpot) {
@@ -867,7 +902,7 @@ export function mulaiBeranda() {
       tutupSpotlight();
       tutupModalCountdown();
       tutupLightboxKenangan();
-      hentikanRotasiHintSpotlight();
+      hentikanAktivitas();
       hentikanTickBento();
       hentikanTickJamHero();
       hentikanAtmosfer();
@@ -884,27 +919,8 @@ export function mulaiBeranda() {
       resetEfekScroll();
       segarkanTemaDOM(ambilTemaBeranda(), { dariRenderAwal: true });
       sinkronAuraKartuMusik();
-      mulaiRotasiHintSpotlight();
+      mulaiAktivitas();
       mulaiTickBento();
-      if (typeof requestAnimationFrame === 'function') {
-        requestAnimationFrame(() => {
-          if (cur !== 'home') return;
-          muatUlangMediaLanjut();
-          muatUlangMediaKenangan();
-          ambilCuaca(false);
-        });
-      } else {
-        muatUlangMediaLanjut();
-        muatUlangMediaKenangan();
-        ambilCuaca(false);
-      }
     }
   });
-
-  const jam = setInterval(() => { if (cur === 'home') segarkanSapaanDOM(); }, 30 * 1000);
-  const segar = setInterval(() => { if (cur === 'home') ambilCuaca(false); }, SEGAR_MS);
-  jam?.unref?.();
-  segar?.unref?.();
-  const awal = setTimeout(() => ambilCuaca(false), 1500);
-  [jam, segar, awal].forEach(t => t && typeof t.unref === 'function' && t.unref());
 }
