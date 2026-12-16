@@ -49,3 +49,11 @@ assert.equal(pin.bisaUrung,false);
 pin.pindah('d','c'); assert.deepEqual(pin.hasil(),['a','b','d','c']);
 pin.ubahKunci('b'); pin.urung(); assert.equal(pin.kunci.b,true);
 pin.ulang(); assert.deepEqual(pin.kunci,{});
+
+const draft = buatDrafUrutan({urutan:daftar,tampil:{}});
+draft.pulihkan(); assert.equal(draft.bisaUrung,false);
+draft.ubahKunci('a');
+for(let i=0;i<62;i++) draft.toggle('d');
+draft.pulihkan(); assert.equal(draft.berubah,false);
+draft.urung(); assert.equal(draft.kunci.a,true);
+draft.ulang(); assert.deepEqual(draft.kunci,{});

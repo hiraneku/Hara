@@ -6753,7 +6753,7 @@ body:has(#bh-atur-bg) #ac-kapsul { display: none !important; }
 .bh-susun-buka span { margin-left: auto; }
 .bh-susun-buka:disabled { opacity: .45; }
 .bh-menyusun :is(#ac-kapsul,#bnav,.bh-sticky-bar,.bh-topbar-acts,.bh-bawah) { display: none !important; }
-.bh-menyusun .bh-wslot { content-visibility: visible; animation: none; padding: 6px; background: #192726; border-radius: 26px; }
+.bh-menyusun:not(.bh-intip-layout) .bh-wslot { content-visibility: visible; animation: none; padding: 6px; background: #192726; border-radius: 26px; }
 .bh-susun-panel {
   position: fixed; z-index: 900; top: calc(env(safe-area-inset-top,0px) + 8px); left: 50%; transform: translateX(-50%);
   width: min(94%, 440px); padding: 6px; justify-content: space-between;
@@ -6894,3 +6894,19 @@ body:has(#bh-atur-bg) #ac-kapsul { display: none !important; }
 .bh-susun-baris [data-susun="kunci"]::before { content:'🔓'; margin-inline-end:4px; }
 .bh-susun-baris [data-susun="kunci"][aria-pressed=true] { background:#b9e9cd; color:#142e23; }
 .bh-susun-baris [data-susun="kunci"][aria-pressed=true]::before { content:'🔒'; }
+
+/* 3G — pratinjau dan perbandingan */
+.bh-susun-panel { left:0; right:0; margin-inline:auto; transform:none; }
+.bh-susun-alat {
+  display:flex; gap:4px; position:fixed; left:50%; transform:translateX(-50%);
+  width:max-content; max-width:94vw; bottom:calc(12px + env(safe-area-inset-bottom,0px));
+  padding:5px; border-radius:24px; background:#172422; border:1px solid #ffffff2b; box-shadow:0 5px 22px #0004;
+}
+.bh-susun-alat [data-susun] { font-size:13px; font-weight:600; overflow-wrap:anywhere; }
+.bh-susun-alat :is([data-susun=lihat],[aria-pressed=true]) { color:#142e23; background:#b9e9cd; }
+body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit]),
+.bh-intip-layout :is(.bh-susun-baris,.bh-susun-petunjuk,.bh-susun-panel > button,[data-susun=pulih],[data-susun=lihat]) { display:none; }
+.bh-intip-layout .bh-susun-alat { position:static; transform:none; padding:0; border:none; box-shadow:none; }
+.bh-intip-layout .bh-susun-panel { justify-content:center; width:max-content; max-width:96vw; }
+.bh-menyusun #bh-tumpuk { padding-bottom:calc(80px + env(safe-area-inset-bottom,0px)); }
+.bh-susun-panel :focus-visible { outline:2px solid #c3f3d4; outline-offset:1px; }

@@ -23,12 +23,21 @@ export function pindahkan(urutan, asal, tujuan, kunci = {}) {
 export function buatDrafUrutan({ urutan, tampil, lebar, kunci }) {
   const riwayat = [{ ids:[...urutan], kunci:kunciValid(kunci, urutan), tampil:{...tampil}, lebar:lebarValid(lebar) }];
   const aktif = state => state.ids.filter(id => state.tampil[id] !== false);
+  // Tetap tersedia meski snapshot pertama keluar dari batas riwayat.
+  const awal = riwayat[0];
   let indeks = 0;
   function catat(next) {
     riwayat.splice(++indeks, Infinity, next);
     if (indeks > 60) { riwayat.shift(); indeks--; }
   }
   return {
+    get berubah() {
+      const kini = riwayat[indeks];
+      return awal.ids.some((id,i) => kini.ids[i] !== id ||
+        (kini.tampil[id] !== false) !== (awal.tampil[id] !== false) ||
+        kini.lebar[id] !== awal.lebar[id] || kini.kunci[id] !== awal.kunci[id]);
+    },
+    pulihkan() { if (this.berubah) catat(awal); },
     get aktif() { return aktif(riwayat[indeks]); },
     get tampil() { return {...riwayat[indeks].tampil}; },
     toggle(id) {

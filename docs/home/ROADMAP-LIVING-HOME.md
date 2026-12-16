@@ -111,3 +111,7 @@ Tombol + di editor membuka 13 ilustrasi statis tanpa data pribadi, pencarian, ka
 ## 3F — kunci urutan individual
 
 Ketuk judul widget di editor untuk mengunci atau membuka urutannya. Tombol dan seret tidak bisa melintasi widget terkunci. Di editor hanya widget terlihat yang ikut pengurutan; di Atur semua baris ikut. Kunci bukan koordinat layar: ukuran dan visibilitas tetap independen. Riwayat draf, simpan dan preset pribadi menyertakan kunci. Chromium 320 px: kunci, tombol tetangga, simpan/muat ulang dan buka kunci. Berikutnya 3G pratinjau dan riwayat lanjutan.
+
+## 3G — pratinjau, perbandingan dan riwayat
+
+Pratinjau menyembunyikan kontrol tanpa menulis preferensi. Tombol Tata letak awal membandingkan dengan kondisi saat editor dibuka. Escape/Back kembali ke draf. Pulihkan awal merupakan satu langkah yang dapat diurungkan, bahkan setelah batas 60 perubahan. Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z dan Ctrl/Cmd+Y di luar bidang masukan. Uji Chromium 320 px dan riwayat otomatis; perangkat fisik belum diuji. Berikutnya 3H tumpukan manual.

@@ -24,7 +24,7 @@ export function bukaEditorLayout() {
   if (!wadah || batal) return;
   const awal = ambilTemaBeranda().widget;
   const draf = buatDrafUrutan(awal);
-  let galeri;
+  let galeri, intip = false, banding = false;
   const slot = new Map([...wadah.children].map(el => [el.dataset.bhWidget, el]));
   const pemicu = document.activeElement;
   const panel = document.createElement('div');
@@ -36,6 +36,14 @@ export function bukaEditorLayout() {
   const selesai = tombol('selesai',t('Selesai'));
   const tambah = tombol('galeri','+',t('Galeri widget'));
   panel.append(tombol('batal',t('Batal')), urung, ulang, tambah, selesai);
+  const alat = document.createElement('div');
+  alat.className = 'bh-susun-alat';
+  const pulih = tombol('pulih',t('Pulihkan awal'));
+  const lihat = tombol('lihat',t('Pratinjau'));
+  const asli = tombol('asli',t('Tata letak awal'));
+  const kembaliEdit = tombol('edit',t('Kembali ke editor'));
+  alat.append(pulih, lihat, asli, kembaliEdit);
+  panel.append(alat);
   const baris = new Map();
   const nonaktif = [];
   for (const {id,nama} of DAFTAR_WIDGET_BERANDA) {
@@ -77,7 +85,23 @@ export function bukaEditorLayout() {
       item.style.setProperty('--bh-i', i);
     });
   }
+  function mode(pratinjau, awalAktif = false) {
+    // Pertahankan kartu yang sedang dibaca ketika tinggi kontrol berubah.
+    const jangkar = [...wadah.children].find(el => !el.hidden && el.getBoundingClientRect().bottom > 84);
+    const atas = jangkar?.getBoundingClientRect().top;
+    intip = pratinjau;
+    banding = awalAktif;
+    document.body.classList.toggle('bh-intip-layout', intip);
+    asli.setAttribute('aria-pressed', String(banding));
+    asli.disabled = !draf.berubah;
+    if (banding) susun(awal.urutan, awal.lebar, awal.tampil);
+    else perbarui();
+    if (jangkar && !jangkar.hidden) window.scrollBy(0, jangkar.getBoundingClientRect().top - atas);
+    else wadah.scrollIntoView({block:'start'});
+    (intip ? (banding || document.activeElement === asli ? asli : kembaliEdit) : lihat).focus({preventScroll:true});
+  }
   function perbarui(id, aksi) {
+    pulih.disabled = !draf.berubah;
     const lebar = draf.lebar;
     susun(draf.hasil(), lebar, draf.tampil);
     const aktif = draf.aktif;
@@ -120,6 +144,7 @@ export function bukaEditorLayout() {
   });
   const kembali = daftarkanPenanganKembali(() => {
     if (galeri?.open) galeri.close();
+    else if (intip) mode(false);
     else if (!seret.batal()) tutupEditorLayout();
     return true;
   });
@@ -134,12 +159,24 @@ export function bukaEditorLayout() {
     wadah.removeEventListener('click', klik);
     baris.forEach(r => { r.bar.remove(); r.petunjuk.remove(); });
     nonaktif.forEach(el => el.removeAttribute('inert'));
-    document.body.classList.remove('bh-menyusun');
+    document.body.classList.remove('bh-menyusun','bh-intip-layout');
     panel.remove();
     if (pemicu?.isConnected) pemicu.focus({preventScroll:true});
   }
   function keyboard(e) {
     if (galeri?.open) return;
+    if (e.key === 'Escape' && intip) {
+      e.preventDefault(); e.stopPropagation(); mode(false); return;
+    }
+    if (!intip && (e.ctrlKey || e.metaKey) && !e.altKey && !e.target.isContentEditable &&
+        !e.target.closest?.('input,textarea,select') && ['z','y'].includes(e.key.toLowerCase())) {
+      e.preventDefault(); e.stopPropagation();
+      seret.batal();
+      if (e.shiftKey || e.key.toLowerCase() === 'y') draf.ulang();
+      else draf.urung();
+      perbarui();
+      return;
+    }
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (!seret.batal()) tutup(false); }
   }
   function klik(e) {
@@ -147,6 +184,12 @@ export function bukaEditorLayout() {
     if (!btn) return;
     seret.batal();
     const aksi = btn.dataset.susun;
+    if (aksi === 'lihat') return mode(true);
+    if (aksi === 'edit') return mode(false);
+    if (aksi === 'asli') return mode(true, !banding);
+    if (aksi === 'pulih') {
+      draf.pulihkan(); perbarui(); urung.focus(); return;
+    }
     if (aksi === 'galeri') { galeri = bukaGaleri(draf, perbarui); return; }
     if (aksi === 'selesai' || aksi === 'batal') return tutup(aksi === 'selesai');
     const id = btn.closest('[data-bh-widget]')?.dataset.bhWidget;
