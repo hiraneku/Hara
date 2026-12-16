@@ -17,7 +17,7 @@ import { pustakaView, pasangPustakaLagu } from './pustaka-layar.js?v=20261216024
 import { pasangKontrolNotifikasi, sinkronkanKontrolNotifikasi } from './kontrol-notif.js?v=20261216024527';
 import * as S from './simpan.js?v=20261216024527';
 import { ambilSet } from './set.js?v=20261216024527';
-import { segarkanKartuMusik } from './kartu.js?v=20261216024527';
+import { pasangPanelKartu, segarkanKartuMusik } from './kartu.js?v=20261216024527';
 import { pasangMiniPlayer, segarkanMiniPlayer } from './mini-player.js?v=20261216024527';
 import { pasangLirikPenuh, segarkanLirikPenuh } from './lirik-penuh.js?v=20261216024527';
 import { pasangTautanMomenMusik } from './momen-catatan.js?v=20261216024527';
@@ -266,6 +266,7 @@ export const musikModule = {
     const setAwal = ambilSet();
     M.aturNormalisasiKenyaringan(setAwal.normalisasiKenyaringan);
     M.aturKeluaranAudio({ volumeApp: setAwal.volumeApp, balance: setAwal.balance, audioMono: setAwal.audioMono });
+    pasangPanelKartu();
     M.dengar(onMesin);
     onAfterRender(layar => {
       segarSampul(document);

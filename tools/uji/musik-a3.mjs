@@ -136,6 +136,31 @@ await uji('A3.5 Seluruh string i18n modul Musik lengkap di EN dan JA (0 hilang)'
   assert.ok(keys.size >= 250);
 });
 
+await uji('Beranda: kontrol kartu, lirik teks aman, favorit dan timer tanpa putar', async () => {
+  const K = await muat('docs/musik/kartu.js');
+  const S = await muat('docs/musik/simpan.js');
+  const T = await muat('docs/musik/tidur.js');
+  const wadah = document.createElement('div');
+  wadah.innerHTML = K.kartuMusikHtml();
+  document.body.append(wadah);
+  K.pasangPanelKartu();
+  const cari = s => wadah.querySelector(s);
+  const x = S.laguById(cari('.mk').dataset.mkId);
+  S.perbaruiLagu(x.id,{lirikLrc:'<img src=x>',favorit:false});
+  cari('.mk-panel').open = cari('.mk-lirik').open = true;
+  K.segarkanKartuMusik();
+  assert.equal(cari('.mk-lirik p').textContent,'<img src=x>');
+  assert.equal(cari('.mk-lirik img'),null);
+  assert.ok(cari('.mk-panel input').disabled);
+  cari('[data-mk-aksi=favorit]').click();
+  assert.equal(x.favorit,true);
+  cari('[data-mk-aksi=akhir]').click();
+  assert.equal(T.tidurInfo().mode,'lagu');
+  cari('[data-mk-aksi=batal]').click();
+  assert.equal(T.tidurInfo().aktif,false);
+  wadah.remove();
+});
+
 await uji('A3.6 Batching daftar besar di Pustaka Lengkap & Detail Playlist (150 lagu -> 100 awal + Muat lebih banyak)', async () => {
   localStorage.clear();
   const S = await muat('docs/musik/simpan.js');

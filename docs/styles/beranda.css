@@ -7067,3 +7067,20 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
   .bh-profil[open] { overflow-y:auto; }
   .bh-profil-daftar { flex:0 0 auto; overflow:visible; }
 }
+
+/* 5A — kontrol lanjutan tetap di dalam kartu, termasuk grid setengah. */
+.beranda .mk.mk-aura { flex-wrap:wrap; }
+.mk-panel { flex:1 0 100%; width:100%; min-width:0; font-size:13px; border-top:1px solid #ffffff26; }
+.mk-panel summary { cursor:pointer; min-height:44px; padding:12px 2px; font-weight:600; overflow-wrap:anywhere; }
+.mk-panel input { min-width:0; box-sizing:border-box; display:block; width:100%; margin:0; height:44px; accent-color:hsl(var(--mk-hue) 70% 65%); touch-action:pan-y; }
+.mk-panel small:not([hidden]) { display:block; margin-bottom:9px; }
+.mk-aksi { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr)); gap:6px; }
+.mk-aksi button { min-width:0; color:inherit; font:inherit; background:#ffffff12; border:1px solid #ffffff20; border-radius:14px; min-height:44px; padding:6px; display:flex; align-items:center; justify-content:center; gap:4px; flex-wrap:wrap; overflow-wrap:anywhere; }
+.mk-aksi button[aria-pressed=true] { background:hsl(var(--mk-hue) 65% 83%); color:#152127; }
+.mk-aksi button[aria-pressed=true]::before { content:'♥'; }
+.mk-aksi button:disabled { opacity:.5; }
+.mk-panel :focus-visible { outline:2px solid currentColor; outline-offset:1px; }
+.mk-tidur span { font-variant-numeric:tabular-nums; }
+.mk-lirik p { white-space:pre-line; text-align:center; overflow-wrap:anywhere; max-height:24dvh; overflow:auto; margin:0; padding:12px; line-height:1.6; background:#ffffff0c; border-radius:14px; }
+[data-span="2"] .mk.mk-aura { flex-wrap:nowrap; }
+[data-span="2"] .mk-panel { flex:none; }

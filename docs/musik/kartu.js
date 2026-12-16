@@ -5,6 +5,12 @@
    - Kontrol lengkap 1-ketuk: Prev · Play/Pause · Next langsung dari Beranda
    - Pembaruan in-place saat ganti lagu (tanpa reload seluruh Beranda -> bebas lag/kedip) */
 
+import { go } from '../core/router.js?v=20261216024527';
+import { ambilSet } from './set.js?v=20261216024527';
+import { ambilBarisLrc } from './layar-lirik.js?v=20261216024527';
+import { lirikAktif } from './lirik.js?v=20261216024527';
+import { klampOffsetLirik } from './logika.js?v=20261216024527';
+import * as T from './tidur.js?v=20261216024527';
 import { esc } from '../core/dom.js?v=20261216024527';
 import { t as tr } from '../core/i18n.js?v=20261216024527';
 import * as M from './mesin.js?v=20261216024527';
@@ -33,7 +39,7 @@ function posisiDurasi(x) {
   const k = M.keadaan();
   const loaded = k.id === x.id;
   const posisi = loaded ? k.posisi : (S.aturLagu(x.id).posisi || 0);
-  return { loaded, k, posisi, durasi: x.durasi || 0 };
+  return { loaded, k, posisi, durasi: (loaded && k.durasi) || x.durasi || 0 };
 }
 
 function persen(posisi, durasi) {
@@ -90,6 +96,23 @@ export function kartuMusikHtml() {
         aria-label="${putar ? tr('Jeda') : tr('Putar')}">${ikon(putar ? 'pause' : 'play')}</button>
       ${bisaGanti ? `<button type="button" class="mk-nav" data-bh="musik-next" aria-label="${tr('Lagu berikutnya')}" title="${tr('Lagu berikutnya')}">${ikon('next')}</button>` : ''}
     </div>
+    <details class="mk-panel">
+      <summary>${tr('Kontrol pemutar')}</summary>
+      <input type="range" min="0" step="0.1" disabled aria-label="${tr('Geser posisi lagu')}">
+      <small data-mk="petunjuk">${tr('Putar lagu untuk menggeser posisi.')}</small>
+      <div class="mk-aksi">
+        <button type="button" data-mk-aksi="favorit">${tr('Favorit')}</button>
+        <button type="button" data-mk-aksi="antrean">${ikon('antrean')}${tr('Antrean')}</button>
+      </div>
+      <details class="mk-tidur"><summary>${tr('Sleep timer cepat')} <span></span></summary>
+        <div class="mk-aksi">
+          ${[15,30,45,60].map(m => `<button type="button" data-mk-aksi="timer" data-menit="${m}">${m} ${tr('mnt')}</button>`).join('')}
+          <button type="button" data-mk-aksi="akhir">${tr('Akhir lagu')}</button>
+          <button type="button" data-mk-aksi="batal">${tr('Batalkan')}</button>
+        </div>
+      </details>
+      <details class="mk-lirik"><summary>${tr('Lirik')}</summary><p tabindex="0"></p></details>
+    </details>
     <span class="mk-edge" aria-hidden="true"><span class="mk-edge-isi" data-mk="bar" style="width:${pct}%"></span></span>
   </section>`;
 }
@@ -125,13 +148,93 @@ export function segarkanKartuMusik({ gantiLagu = false } = {}) {
   const durTeks = formatWaktu(durasi);
   if (dur && dur.textContent !== durTeks) dur.textContent = durTeks;
 
+  const panel = kartu.querySelector('.mk-panel');
+  if (panel?.open) sinkronPanel(panel, x, k, posisi);
   const sedang = loaded && k.status === 'putar';
   kartu.classList.toggle('mk-main', sedang);
   const stEl = kartu.querySelector('[data-mk="status"]');
-  if (stEl) stEl.textContent = sedang ? tr('Sedang diputar') : tr('Terakhir diputar');
+  const status = sedang ? tr('Sedang diputar') : tr('Terakhir diputar');
+  if (stEl && stEl.textContent !== status) stEl.textContent = status;
   const tombol = kartu.querySelector('[data-mk="putar"]');
-  if (tombol) {
+  if (tombol && tombol.getAttribute('aria-label') !== (sedang ? tr('Jeda') : tr('Putar'))) {
     tombol.innerHTML = ikon(sedang ? 'pause' : 'play');
     tombol.setAttribute('aria-label', sedang ? tr('Jeda') : tr('Putar'));
+  }
+}
+
+function sinkronPanel(panel, x, k, posisi) {
+  const slider = panel.querySelector('input');
+  const siap = k.id === x.id && k.durasi > 0 && k.status !== 'memuat';
+  if (slider.disabled === siap) slider.disabled = !siap;
+  const petunjuk = panel.querySelector('small');
+  if (petunjuk.hidden !== siap) petunjuk.hidden = siap;
+  if (!slider.dataset.geser) {
+    const maks = String(siap ? k.durasi : 1);
+    if (slider.max !== maks) slider.max = maks;
+    slider.value = siap ? posisi : 0;
+    const waktu = formatWaktu(posisi);
+    if (slider.getAttribute('aria-valuetext') !== waktu) slider.setAttribute('aria-valuetext', waktu);
+  }
+  const fav = panel.querySelector('[data-mk-aksi=favorit]');
+  if (fav.getAttribute('aria-pressed') !== String(!!x.favorit)) fav.setAttribute('aria-pressed', String(!!x.favorit));
+  const info = T.tidurInfo();
+  const tanda = info.aktif ? info.mode + info.akhir : 'mati';
+  if (panel.dataset.timer !== tanda) {
+    panel.dataset.timer = tanda;
+    panel.querySelector('.mk-tidur span').textContent = !info.aktif ? '' : info.mode === 'waktu'
+      ? tr('Berhenti pukul {jam}', {jam:new Date(info.akhir).toTimeString().slice(0,5)})
+      : tr(info.mode === 'lagu' ? 'Akhir lagu' : 'Akhir daftar');
+    panel.querySelector('[data-mk-aksi=batal]').disabled = !info.aktif;
+  }
+  const lirik = panel.querySelector('.mk-lirik');
+  if (!lirik.open) return;
+  const baris = ambilBarisLrc(x.id, x.lirikLrc);
+  const aktif = lirikAktif(baris, posisi + klampOffsetLirik(x.lirikOffset));
+  const teks = baris.length ? (aktif?.teks || tr('Lirik akan muncul saat diputar.'))
+    : x.lirikLrc || tr('Tambahkan lirik di layar Musik.');
+  const p = lirik.querySelector('p');
+  if (p.textContent !== teks) { p.textContent = teks; p.scrollTop = 0; }
+}
+
+export function pasangPanelKartu() {
+  const segar = () => {
+    if (document.querySelector('.mk-panel[open]')) segarkanKartuMusik();
+  };
+  T.dengarTidur(segar);
+  document.addEventListener('toggle', e => {
+    if (e.target.closest?.('.mk-panel')) segar();
+  }, true);
+  document.addEventListener('click', e => {
+    const btn = e.target.closest?.('.mk-panel [data-mk-aksi]');
+    if (!btn) return;
+    const x = S.laguById(btn.closest('.mk').dataset.mkId);
+    if (!x) return;
+    switch (btn.dataset.mkAksi) {
+      case 'favorit': S.perbaruiLagu(x.id, {favorit:!x.favorit}); segar(); break;
+      case 'antrean': go('musik-antrean'); break;
+      case 'timer': T.mulaiTidur({mode:'waktu',menit:Number(btn.dataset.menit),fadeDetik:ambilSet().tidurFadeDetik}); break;
+      case 'akhir': T.mulaiTidur({mode:'lagu'}); break;
+      case 'batal': T.batalTidur(); break;
+    }
+  });
+  // Jangan biarkan tick mesin menggeser jempol, atau seek mengenai lagu berikutnya.
+  for (const jenis of ['pointerdown','pointerup','input','change','pointercancel','focusout']) {
+    document.addEventListener(jenis, e => {
+      const el = e.target;
+      if (!el.matches?.('.mk-panel input')) return;
+      if (jenis === 'pointerup') {
+        setTimeout(() => { if (el.dataset.geser) { delete el.dataset.geser; segar(); } }, 0);
+        return;
+      }
+      if (jenis === 'input' || jenis === 'pointerdown') {
+        el.dataset.geser ||= el.closest('.mk').dataset.mkId;
+        el.setAttribute('aria-valuetext', formatWaktu(Number(el.value)));
+        return;
+      }
+      const id = el.dataset.geser;
+      delete el.dataset.geser;
+      if (jenis === 'change' && id && id === M.keadaan().id) M.seek(Number(el.value));
+      segar();
+    });
   }
 }

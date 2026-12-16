@@ -195,3 +195,7 @@ Susun widget → Profil → Sertakan bilah favorit. Lima profil bawaan menyarank
 - Studio Piksel: cegah hasil asinkron yang terlambat setelah keluar; render kembali galeri/editor bila ID hilang agar layar tidak kosong. Pemilih tujuan: hormati atribut hidden tombol halaman berikutnya.
 - Chromium: direktori daftar/kisi dan folder 18 fitur pada ID/EN/JA × 320/390/768/844 px, keyboard Enter/Escape, ID Piksel hilang, tiga studio, Renamer dan Ritme, profil termasuk batal dan muat ulang. Muat ulang profil melewati 15 detik sekali saat paralel; lulus ulang terpisah dengan batas sama. Bukan tolok ukur performa Android.
 - 21 skrip Beranda (Paket 4 14/14), audit Studio Piksel 7/7, visual/sentuh/i18n 8/8. Android fisik, TalkBack dan konsumsi sumber daya jangka panjang masih perlu diuji. Berikutnya 5A pemutar musik Beranda.
+
+### 5A — Pemutar musik interaktif (selesai di web)
+
+Kartu mini dengan sampul adaptif → Kontrol pemutar untuk panel lanjutan, atau ketuk judul/sampul untuk pemutar penuh. Seek setelah audio dimuat, favorit, akses layar antrean, timer 15/30/45/60 menit atau akhir lagu dan batal, lirik teks atau baris LRC sesuai offset. Memakai mesin, pengaturan fade dan timer Musik yang sama. Tidak ada interval tambahan. Chromium 320 px dengan WAV lokal: putar, jeda, seek keyboard, lirik, favorit, timer, antrean dan lebar kartu penuh/setengah. Musik A1 13/13, A3 9/9, 21 skrip Beranda, audit 8/8. Belum menguji perangkat fisik, timer hingga habis dan pemutaran latar Android. Berikutnya 5B Dompet, 5C Ritme, 5D catatan tersemat, 5E audit.
