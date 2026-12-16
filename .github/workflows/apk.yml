@@ -4,7 +4,7 @@ name: Build APK Hara
 
 on:
   push:
-    branches: [arena/7430b9fe-hara, main]
+    branches: [arena/9191becd-hara, main]
   workflow_dispatch:
 
 permissions:
