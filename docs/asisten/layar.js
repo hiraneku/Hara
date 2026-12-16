@@ -13,7 +13,7 @@ import { toast } from '../core/toast.js?v=20261216024527';
 import { openNote } from '../notes/model.js?v=20261216024527';
 import * as A from '../musik/aksi.js?v=20261216024527';
 import {
-  sesiAktif, sesiById, daftarSesi, buatSesiBaru, pilihSesi, pilihSesiUntukKarakter, hapusSesi,
+  pintasanSesi, aturPintasanSesi, sesiAktif, sesiById, daftarSesi, buatSesiBaru, pilihSesi, pilihSesiUntukKarakter, hapusSesi,
   pastikanSesiGrup,
   tambahPesan, perbaruiPesan, cariRiwayatSesi,
   tambahVarianPesan, pilihVarianPesan, lanjutkanIsiPesan,
@@ -200,6 +200,7 @@ let autoScrollLengket = true;
 let kunciAvatarHeaderTerakhir = '';
 let paksaWebAktif = false;
 let catatanKonteksAktif = null; /* { id, judul, isi } dari tombol "Tanya [Karakter]" di Editor Catatan */
+let timerPesanLuar;
 let pesanTertundaDariLuar = ''; /* pesan dari widget Sahabat Hara di Beranda */
 
 export function bukaAsistenDenganCatatan(note) {
@@ -686,12 +687,16 @@ function htmlDaftarSesiDrawer(sesiSekarang, karakter) {
     daftar = daftar.filter(s => s.grup?.id === sesiSekarang.grup.id);
   }
   if (!daftar.length) return `<p class="as-drawer-kosong">${esc(tr('Belum ada riwayat yang cocok.'))}</p>`;
+  const pin = pintasanSesi(kompartemenAktif(karakter));
   return daftar.map(s => {
     const namaKar = s.grup ? s.grup.nama : (filterSesiKar === 'semua' ? (karakterById(s.karakterId)?.nama || '') : '');
     return `<div class="as-sesi-item ${s.id === sesiSekarang.id ? 'on' : ''}">
       <button type="button" class="as-sesi-pilih" data-as="pilih-sesi" data-id="${esc(s.id)}">
         <span class="as-sesi-judul">${s.grup ? '<span class="as-sesi-grup-ico" aria-hidden="true">◎</span>' : ''}${esc(s.judul)}</span>
         <span class="as-sesi-meta">${namaKar ? `${esc(namaKar)} · ` : ''}${esc(tr('{n} pesan', { n: s.pesan.length }))}</span>
+      </button>
+      <button type="button" class="as-sesi-pin" data-as="pin-sesi" data-id="${esc(s.id)}" aria-pressed="${pin?.id === s.id}" title="${esc(tr('Pintasan Beranda'))}" aria-label="${esc(tr('Pintasan Beranda'))}: ${esc(s.judul)}">
+        <svg class="ico" aria-hidden="true"><use href="#i-home"/></svg>
       </button>
       <button type="button" class="as-sesi-hapus" data-as="hapus-sesi" data-id="${esc(s.id)}" title="${esc(tr('Hapus obrolan'))}" aria-label="${esc(tr('Hapus obrolan'))}">${ICO.hapus}</button>
     </div>`;
@@ -714,6 +719,7 @@ function htmlDrawer(sesiSekarang, karakter) {
         <input type="search" class="as-drawer-cari" id="as-cari-sesi" value="${esc(cariSesiQ)}" placeholder="${esc(tr('Cari riwayat percakapan…'))}" autocomplete="off">
         <button type="button" class="as-btn-baru" data-as="sesi-baru">${ICO.baru}<span>${esc(tr('Obrolan Baru'))}</span></button>
       </div>
+      <p class="as-pin-info">${esc(tr('Ketuk ikon rumah untuk memilih atau melepas pintasan obrolan.'))}</p>
       <div class="as-drawer-list">
         ${htmlDaftarSesiDrawer(sesiSekarang, karakter)}
       </div>
@@ -2615,8 +2621,53 @@ export function pasangAsistenSetelahRender() {
   if (pesanTertundaDariLuar && !sedangProses) {
     const q = pesanTertundaDariLuar;
     pesanTertundaDariLuar = '';
-    setTimeout(() => { kirimPesanPengguna(q); }, 40);
+    timerPesanLuar = setTimeout(() => { kirimPesanPengguna(q); }, 40);
   }
+}
+
+function aktifkanRiwayat(target) {
+  const semua = daftarKarakter();
+  const s = pilihSesi(target.id, { kompartemen:target.kompartemen });
+  /* Jika sesi yang dibuka berasal dari karakter lain, sinkronkan karakter aktif otomatis */
+  if (s?.grup) {
+    simpanStateMultiKarakter({
+      aktif: true,
+      peserta: s.grup.peserta,
+      mode: s.grup.mode,
+      sesiId: s.id,
+    }, semua);
+    if (s.karakterId) pilihKarakter(s.karakterId);
+  } else {
+    if (ambilStateMultiKarakter(semua).aktif) simpanStateMultiKarakter({ aktif: false }, semua);
+    if (s && s.karakterId && s.karakterId !== karakterAktif().id) {
+      pilihKarakter(s.karakterId);
+    }
+  }
+  resetJiwaSesi();
+  bersihkanKvCacheLokal();
+  drawerTerbuka = false;
+  editMsgId = '';
+}
+
+export function bukaPintasanAsisten() {
+  clearTimeout(timerPesanLuar);
+  pesanTertundaDariLuar = '';
+  const komp = kompartemenAktif();
+  const target = pintasanSesi(komp);
+  if (target && !sedangProses) {
+    const kar = karakterById(target.karakterId);
+    const g = target.grup;
+    const grupValid = !g || (g.peserta.length >= MIN_PESERTA_MULTI &&
+      g.peserta.length <= MAKS_PESERTA_MULTI && g.peserta.includes(target.karakterId) &&
+      g.peserta.every(id => karakterById(id)) && g.id === idGrupUntukPeserta(g.peserta, komp));
+    if (kar && kompartemenAktif(kar) === komp && grupValid) {
+      hentikanSemuaReveal({ selesaikan:true });
+      catatanKonteksAktif = null;
+      autoScrollLengket = true;
+      aktifkanRiwayat(target);
+    } else toast(tr('Obrolan tidak tersedia'));
+  }
+  go('asisten');
 }
 
 export function tanganiKlikAsisten(e) {
@@ -3013,30 +3064,24 @@ export function tanganiKlikAsisten(e) {
       : tr('Ringkasan tidak disimpan: memori nonaktif atau percakapan belum cukup'));
     return true;
   }
-  if (aksi === 'pilih-sesi') {
-    const semua = daftarKarakter();
-    const target = sesiById(el.dataset.id);
-    const komp = target?.kompartemen || kompartemenAktif();
-    const s = pilihSesi(el.dataset.id, { kompartemen: komp });
-    /* Jika sesi yang dibuka berasal dari karakter lain, sinkronkan karakter aktif otomatis */
-    if (s?.grup) {
-      simpanStateMultiKarakter({
-        aktif: true,
-        peserta: s.grup.peserta,
-        mode: s.grup.mode,
-        sesiId: s.id,
-      }, semua);
-      if (s.karakterId) pilihKarakter(s.karakterId);
-    } else {
-      if (ambilStateMultiKarakter(semua).aktif) simpanStateMultiKarakter({ aktif: false }, semua);
-      if (s && s.karakterId && s.karakterId !== karakterAktif().id) {
-        pilihKarakter(s.karakterId);
-      }
+  if (aksi === 'pin-sesi') {
+    const komp = kompartemenAktif();
+    const id = el.dataset.id;
+    const lepas = pintasanSesi(komp)?.id === id;
+    if (!aturPintasanSesi(komp, lepas ? null : id)) {
+      toast(tr('Pengaturan gagal disimpan'));
+      return true;
     }
-    resetJiwaSesi();
-    bersihkanKvCacheLokal();
-    drawerTerbuka = false;
-    editMsgId = '';
+    document.querySelectorAll('.as-sesi-pin').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(!lepas && btn.dataset.id === id));
+    });
+    toast(tr(lepas ? 'Pintasan obrolan dilepas' : 'Pintasan diperbarui'));
+    return true;
+  }
+  if (aksi === 'pilih-sesi') {
+    const target = sesiById(el.dataset.id);
+    if (!target) return true;
+    aktifkanRiwayat(target);
     segarLayarAsisten();
     return true;
   }

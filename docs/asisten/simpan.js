@@ -434,10 +434,31 @@ export function pilihSesi(id, { kompartemen = null } = {}) {
   return s;
 }
 
+// Satu ID per kompartemen, tanpa judul, isi pesan atau identitas karakter.
+const kunciPintasan = komp => `hara.v1.asisten.pintasan.${normKompartemen(komp)}`;
+export function pintasanSesi(komp) {
+  try {
+    const id = localStorage.getItem(kunciPintasan(komp));
+    const sesi = id && sesiById(id);
+    return sesi?.kompartemen === komp ? sesi : null;
+  } catch { return null; }
+}
+
+export function aturPintasanSesi(komp, id) {
+  if (id && sesiById(id)?.kompartemen !== komp) return false;
+  try {
+    if (id) localStorage.setItem(kunciPintasan(komp), id);
+    else localStorage.removeItem(kunciPintasan(komp));
+    return true;
+  } catch { return false; }
+}
+
 export function hapusSesi(id) {
   const arr = muatSesi();
   const i = arr.findIndex(s => s.id === id);
   if (i < 0) return false;
+  const komp = arr[i].kompartemen;
+  if (pintasanSesi(komp)?.id === id) aturPintasanSesi(komp, null);
   arr.splice(i, 1);
   if (cacheAktif === id) cacheAktif = arr[0]?.id || null;
   simpanSesi();

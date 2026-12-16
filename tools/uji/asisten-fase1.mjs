@@ -51,7 +51,7 @@ const { JA } = await import(`../../docs/core/bahasa-ja.js?v=${V}`);
 
 const {
   buatSesiBaru, sesiAktif, daftarSesi, tambahPesan, cariRiwayatSesi,
-  hapusSesi, ambilPrefAsisten, ubahPrefAsisten, resetCacheAsisten,
+  pintasanSesi, aturPintasanSesi, hapusSesi, ambilPrefAsisten, ubahPrefAsisten, resetCacheAsisten,
 } = await import(`../../docs/asisten/simpan.js?v=${V}`);
 const {
   cariVaultLokal, kumpulkanLivingContext, ringkasTeksCatatan, daftarTugasTerbuka,
@@ -323,7 +323,14 @@ await uji('UI Asisten JSDOM: buka layar, anti-XSS, kirim pesan, konfirmasi batal
 
   /* Buka drawer riwayat -> tutup via tanganiKembaliAsisten */
   document.querySelector('[data-as="buka-drawer"]').click();
-  assert.ok(document.querySelector('.as-drawer'), 'Drawer riwayat terbuka');
+  const pin = document.querySelector('.as-sesi-pin');
+  pin.click();
+  assert.equal(pin.getAttribute('aria-pressed'), 'true');
+  assert.equal(pintasanSesi('ordinary').id, pin.dataset.id);
+  assert.equal(aturPintasanSesi('owner', pin.dataset.id), false);
+  assert.equal(pintasanSesi('owner'), null);
+  pin.click();
+  assert.equal(pintasanSesi('ordinary'), null);
   assert.equal(tanganiKembaliAsisten(), true);
   assert.equal(document.querySelector('.as-drawer'), null);
 

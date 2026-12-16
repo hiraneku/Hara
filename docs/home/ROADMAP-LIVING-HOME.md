@@ -172,3 +172,7 @@ Atur → Widget → Pintasan favorit → Tujuan pintasan Musik / Rekaman. Pemili
 ## 4F.3 — pintasan Dompet dan transaksi
 
 Dompet → Transaksi → Pintasan Dompet di Beranda. Pilih tab, transaksi dari periode/filter aktif, atau Bawaan. Pemilih hanya diisi ketika dibuka. Berlaku untuk bilah dan folder. Preferensi disimpan bersama Dompet, termasuk enkripsi bila diaktifkan, bukan tema Beranda. Rincian baca-saja mengikuti penyamaran nominal, sesudah pemeriksaan kunci. ID transaksi yang hilang dilepas saat normalisasi. Chromium 320 px: pilih, buka, lihat periode, kunci/buka dan hapus. Dompet 19/19 termasuk penyimpanan penuh, 21 skrip Beranda, audit 8/8. Android fisik dan TalkBack belum diuji. Berikutnya 4F.4 percakapan asisten.
+
+### 4F.4 — Pintasan obrolan (selesai di web)
+
+Asisten → Riwayat Obrolan → ikon rumah. Bilah dan folder memakai satu ID lokal per kompartemen, tanpa judul atau pesan dalam tema. Saat Asisten menjawab, pintasan tidak mengganti sesi. Chromium: sematkan, muat ulang, buka tanpa pesan tambahan, lepas. Uji Asisten 14 + 9 + 8, 21 skrip Beranda dan audit 8/8 lulus. Android fisik dan TalkBack belum diuji. Berikutnya 4F.5 proyek kreatif.

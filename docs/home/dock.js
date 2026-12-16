@@ -138,6 +138,7 @@ export function pengaturanDock(ids, gaya) {
       <div class="bh-tautan-isi"></div>
     </details>`).join('')}
     <p>${t('Atur pintasan keuangan di Dompet → Transaksi → Pintasan Dompet di Beranda.')}</p>
+    <p>${t('Atur pintasan obrolan lewat ikon rumah di Riwayat Obrolan Asisten.')}</p>
     <label class="bh-label-dock"><input type="checkbox" data-label-dock ${gaya.label ? 'checked' : ''}>${t('Tampilkan label')}</label>
     <fieldset class="bh-indikator-atur">
       <legend>${t('Indikator pintasan')}</legend>

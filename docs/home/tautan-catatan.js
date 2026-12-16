@@ -23,6 +23,7 @@ export function layakDisematkan(n) {
 }
 
 export function bukaTujuanDock(fitur) {
+  if (fitur.id === 'u-asisten') return import('../asisten/layar.js?v=20261216024527').then(m => m.bukaPintasanAsisten());
   if (fitur.id === 'u-dompet') return bukaPintasanDompet();
   if (fitur.id === 'u-notes') {
     const tujuan = tujuanCatatan();
