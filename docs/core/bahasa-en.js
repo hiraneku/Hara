@@ -1,6 +1,8 @@
 /* Kamus Bahasa Inggris Hara. */
 import { PAPAN_EN } from '../papan-klip/i18n-papan.js?v=20261216024527';
 export const EN = {
+  "Setengah lebar": "Half width",
+  "Pilih setengah lebar pada dua widget berurutan": "Choose half width for two consecutive widgets",
   "Susun widget": "Arrange widgets",
   "Tampilkan minimal dua widget": "Show at least two widgets",
   "Urutan gagal disimpan": "Could not save widget order",

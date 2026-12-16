@@ -4,6 +4,21 @@ export function indeksTujuan(tengah, asal, y) {
   return tengah.reduce((n, batas, i) => n + Number(i !== asal && y >= batas), 0);
 }
 
+// Pada baris berpasangan, gunakan sumbu horizontal untuk memilih sisi.
+export function tujuanGrid(rects, asal, x, y) {
+  const tengah = rects.map(r => r.top + r.height / 2);
+  for (let i = 0; i < rects.length - 1; i++) {
+    const a = rects[i], b = rects[i+1];
+    if (a.top !== b.top || a.left === b.left || y < a.top || y > a.bottom) continue;
+    const kanan = x >= (a.right + b.left) / 2;
+    if (asal === i || asal === i+1) return kanan ? i+1 : i;
+    if (kanan) tengah[i] = -Infinity;
+    else tengah[i+1] = Infinity;
+    break;
+  }
+  return indeksTujuan(tengah, asal, y);
+}
+
 export function lajuGulir(y, atas, bawah) {
   const zona = Math.min(72, (bawah - atas) / 4);
   if (zona <= 0) return 0;
@@ -19,7 +34,7 @@ export function pasangSeret(wadah, panel, pindah) {
   function ukur() {
     const { kartu, asal, y, label, judul } = sesi;
     const batas = kartu.map(el => el.getBoundingClientRect());
-    const tujuan = indeksTujuan(batas.map(r => r.top + r.height / 2), asal, y);
+    const tujuan = tujuanGrid(batas, asal, sesi.x, y);
     if (tujuan !== sesi.tujuan) {
       sesi.target?.removeAttribute('data-sisip');
       sesi.tujuan = tujuan;
@@ -66,19 +81,20 @@ export function pasangSeret(wadah, panel, pindah) {
     const asal = kartu.indexOf(gagang.closest('[data-bh-widget]'));
     if (asal < 0) return;
     gagang.setPointerCapture(e.pointerId);
-    sesi = { gagang, kartu, asal, pointer: e.pointerId, y0: e.clientY,
+    sesi = { gagang, kartu, asal, pointer: e.pointerId, x0: e.clientX, y0: e.clientY,
       judul: gagang.nextElementSibling.textContent };
   }, opsi);
   wadah.addEventListener('pointermove', e => {
     if (e.pointerId !== sesi?.pointer) return;
     if (!sesi.label) {
-      if (Math.abs(e.clientY - sesi.y0) < 6) return;
+      if (Math.hypot(e.clientX - sesi.x0, e.clientY - sesi.y0) < 6) return;
       sesi.kartu[sesi.asal].classList.add('bh-diangkat');
       sesi.label = document.createElement('div');
       sesi.label.className = 'bh-seret-label';
       sesi.label.setAttribute('aria-hidden','true');
       document.body.append(sesi.label);
     }
+    sesi.x = e.clientX;
     sesi.y = e.clientY;
     if (raf == null) {
       waktu = performance.now();
@@ -87,7 +103,7 @@ export function pasangSeret(wadah, panel, pindah) {
   }, opsi);
   wadah.addEventListener('pointerup', e => {
     if (e.pointerId !== sesi?.pointer) return;
-    if (sesi.label) { sesi.y = e.clientY; ukur(); }
+    if (sesi.label) { sesi.x = e.clientX; sesi.y = e.clientY; ukur(); }
     selesai(e.clientY >= panel.getBoundingClientRect().bottom && e.clientY <= innerHeight && e.clientX >= 0 && e.clientX <= innerWidth);
   }, opsi);
   for (const nama of ['pointercancel','lostpointercapture']) {

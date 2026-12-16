@@ -99,3 +99,7 @@ Atur → Widget → Susun widget atau tahan 600 ms pada ruang kosong. Kartu asli
 ## 3C — seret langsung
 
 Gagang titik di samping nomor, garis sisip dan label posisi tanpa menyalin isi widget. Gulir otomatis berbasis jarak dari tepi, satu perubahan draf per lepas. Escape/Back pertama membatalkan seret, kedua membatalkan editor. 20 uji Beranda; Chromium 320 px: mouse, emulasi sentuh, pembatalan, auto-scroll, undo/redo tombol dan simpan/muat ulang. Belum diuji di perangkat fisik. Selanjutnya 3D grid dan ukuran adaptif.
+
+## 3D — grid adaptif dan lebar widget
+
+Grid 4 kolom; tombol 1/½ untuk Musik, Agenda, Coretan, Kebiasaan dan Kilas Balik. Dua pilihan ½ berurutan berbagi baris mulai 320 px. Pilihan tanpa pasangan otomatis memenuhi baris, tinggi mengikuti isi. Draf ukuran bersama urutan, undo/redo, batal, preset pribadi dan penyimpanan tema. Seret horizontal antaranggota satu baris. Chromium: simpan/reload dan undo/redo 320 px; pemeriksaan overflow 12 kombinasi lebar/bahasa. Belum ada ukuran tinggi manual atau pecahan Bento.

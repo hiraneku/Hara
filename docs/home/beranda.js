@@ -1,3 +1,4 @@
+import { pasanganGrid } from './tata-letak.js?v=20261216024527';
 import { tutupEditorLayout, pasangTahanLayout } from './editor-layout.js?v=20261216024527';
 import { profilEfektif } from './performa.js?v=20261216024527';
 import { buatRegistri } from './registri.js?v=20261216024527';
@@ -346,12 +347,12 @@ const registri = buatRegistri(DAFTAR_WIDGET_BERANDA, {
   },
  });
 
-function widgetSlotHtml(id, t, idx = 0) {
+function widgetSlotHtml(id, t, idx, kecil) {
   const widget = registri.ambil(id);
   if (!widget) return '';
   const tampil = t.widget?.tampil?.[id] !== false;
   const isi = widget.render(t);
-  return `<div class="bh-wslot" data-bh-widget="${id}" style="--bh-i:${idx}"${tampil ? '' : ' hidden'}>${isi}</div>`;
+  return `<div class="bh-wslot" data-bh-widget="${id}" data-span="${kecil.has(id) ? 2 : 4}" style="--bh-i:${idx}"${tampil ? '' : ' hidden'}>${isi}</div>`;
 }
 
 function kelasRootBeranda(t, d = new Date()) {
@@ -381,6 +382,7 @@ export function berandaView() {
   const tinggiAtas = `bh-hero-${t.atas.tinggi || 'normal'}`;
   const pakaiBawaanAtas = !t.atas.adaMedia;
   const urutan = t.widget?.urutan || URUTAN_WIDGET_BAWAAN;
+  const kecil = pasanganGrid(urutan.filter(id => t.widget.tampil[id]), t.widget.lebar);
   const { hm } = formatJamHero(d);
 
   return `<div class="${kelasRootBeranda(t, d)}" id="bh-root" style="${styleTemaRoot(t)}">
@@ -442,7 +444,7 @@ export function berandaView() {
     </header>
 
     <div class="bh-tumpuk" id="bh-tumpuk">
-      ${urutan.map((id, idx) => widgetSlotHtml(id, t, idx)).join('')}
+      ${urutan.map((id, idx) => widgetSlotHtml(id, t, idx, kecil)).join('')}
     </div>
   </div>
 
@@ -651,6 +653,7 @@ function segarkanTumpukWidgetDOM(tema) {
   const tumpuk = el('bh-tumpuk');
   if (!tumpuk) return;
   const urutan = tema?.widget?.urutan || URUTAN_WIDGET_BAWAAN;
+  const kecil = pasanganGrid(urutan.filter(id => tema.widget.tampil[id]), tema.widget.lebar);
   const anakSekarang = Array.from(tumpuk.children);
   const sudahSama = anakSekarang.length === urutan.length
     && urutan.every((id, i) => anakSekarang[i]?.dataset?.bhWidget === id);
@@ -658,6 +661,7 @@ function segarkanTumpukWidgetDOM(tema) {
   for (const id of urutan) {
     const slot = tumpuk.querySelector(`[data-bh-widget="${id}"]`);
     if (!slot) continue;
+    slot.dataset.span = kecil.has(id) ? 2 : 4;
     const sembunyi = tema?.widget?.tampil?.[id] === false;
     if (slot.hidden !== sembunyi) {
       slot.hidden = sembunyi;

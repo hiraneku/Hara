@@ -1,5 +1,5 @@
 import { pasangSeret } from './seret-layout.js?v=20261216024527';
-import { buatDrafUrutan } from './tata-letak.js?v=20261216024527';
+import { buatDrafUrutan, pasanganGrid, BISA_RINGKAS } from './tata-letak.js?v=20261216024527';
 import { ambilTemaBeranda, DAFTAR_WIDGET_BERANDA, simpanUrutan } from './beranda-tema.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 import { daftarkanPenanganKembali } from '../core/router.js?v=20261216024527';
@@ -52,24 +52,43 @@ export function bukaEditorLayout() {
     const naik = tombol('naik','↑',`${t('Pindah ke atas')}: ${t(nama)}`);
     const turun = tombol('turun','↓',`${t('Pindah ke bawah')}: ${t(nama)}`);
     bar.append(posisi, judul, naik, turun);
-    item.prepend(bar);
-    baris.set(id,{bar,posisi,naik,turun});
+    if (BISA_RINGKAS.includes(id)) {
+      const ukuran = tombol('ukuran','',`${t('Setengah lebar')}: ${t(nama)}`);
+      bar.append(ukuran);
+    }
+    const petunjuk = document.createElement('small');
+    petunjuk.hidden = true;
+    petunjuk.className = 'bh-susun-petunjuk';
+    petunjuk.setAttribute('role','status');
+    item.prepend(bar, petunjuk);
+    baris.set(id,{bar,posisi,naik,turun,petunjuk});
   }
   document.body.classList.add('bh-menyusun');
   document.body.append(panel);
-  function susun(ids) {
+  function susun(ids, lebar) {
+    const kecil = pasanganGrid(ids.filter(k => awal.tampil[k]), lebar);
     ids.forEach((id,i) => {
       const item = slot.get(id);
       if (wadah.children[i] !== item) wadah.insertBefore(item, wadah.children[i]);
+      item.dataset.span = kecil.has(id) ? 2 : 4;
       item.style.setProperty('--bh-i', i);
     });
   }
   function perbarui(id, aksi) {
-    susun(draf.hasil());
+    const lebar = draf.lebar;
+    susun(draf.hasil(), lebar);
     const aktif = draf.aktif;
     aktif.forEach((k,i) => {
       const r = baris.get(k);
       r.posisi.textContent = String(i+1).padStart(2,'0');
+      const ukuran = r.bar.querySelector('[data-susun="ukuran"]');
+      if (ukuran) {
+        const kecil = lebar[k] === 2;
+        ukuran.setAttribute('aria-pressed', String(kecil));
+        ukuran.textContent = kecil ? '½' : '1';
+        r.petunjuk.hidden = !kecil || slot.get(k).dataset.span === '2';
+        r.petunjuk.textContent = r.petunjuk.hidden ? '' : t('Pilih setengah lebar pada dua widget berurutan');
+      }
       r.naik.disabled = i === 0;
       r.turun.disabled = i === aktif.length-1;
     });
@@ -96,14 +115,14 @@ export function bukaEditorLayout() {
     return true;
   });
   function tutup(simpan) {
-    if (simpan && !simpanUrutan(draf.hasil())) { toast(t('Urutan gagal disimpan')); return; }
-    if (!simpan) susun(awal.urutan);
+    if (simpan && !simpanUrutan(draf.hasil(), draf.lebar)) { toast(t('Urutan gagal disimpan')); return; }
+    if (!simpan) susun(awal.urutan, awal.lebar);
     seret.lepas();
     kembali();
     batal = null;
     document.removeEventListener('keydown', keyboard, true);
     wadah.removeEventListener('click', klik);
-    baris.forEach(r => r.bar.remove());
+    baris.forEach(r => { r.bar.remove(); r.petunjuk.remove(); });
     nonaktif.forEach(el => el.removeAttribute('inert'));
     document.body.classList.remove('bh-menyusun');
     panel.remove();
@@ -119,6 +138,12 @@ export function bukaEditorLayout() {
     const aksi = btn.dataset.susun;
     if (aksi === 'selesai' || aksi === 'batal') return tutup(aksi === 'selesai');
     const id = btn.closest('[data-bh-widget]')?.dataset.bhWidget;
+    if (aksi === 'ukuran') {
+      draf.ubahLebar(id);
+      perbarui();
+      btn.focus({ preventScroll: true });
+      return;
+    }
     if (aksi === 'urung') draf.urung();
     else if (aksi === 'ulang') draf.ulang();
     else {
