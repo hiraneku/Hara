@@ -51,13 +51,14 @@ import {
   muatTimeBlocking, muatTugasLanjutan, muatPomodoroCatatan, muatJurnalCerdas, muatBelajarCloze,
   muatPemindaiDokumen, muatAudioBab, muatEksporPro, muatImporVault, muatSoundtrackCatatan,
 } from './notes/lazy-loader.js?v=20261216024527';
-import { t as tr, setBahasa, bahasaSekarang } from './core/i18n.js?v=20261216024527';
+import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from './core/i18n.js?v=20261216024527';
 
 const MODULES = [notesModule, renamerModule, musikModule, fotoModule, pixelModule, asistenModule, dompetModule, ritmeModule, zineModule, qrModule, dokumenModule, kalkulatorModule, rekamanModule, audioEditorModule, papanKlipModule];
 
 /* Kamus non-bawaan dimuat sesuai bahasa tersimpan saja; lalu data dimuat
    dengan kamus siap supaya judul/UI awal tidak berkedip bahasa. */
 await setBahasa(bahasaSekarang());
+terjemahStatis();
 /* Muat data dulu (IndexedDB, asinkron), baru pasang modul. */
 await load();
 /* Tahap 5: jadwalkan pengingat acara lokal setelah data kalender tersedia. */

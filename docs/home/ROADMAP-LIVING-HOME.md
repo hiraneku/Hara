@@ -83,3 +83,7 @@ Centang dan progres Top 3 serta perubahan fase mengikuti aksi, bukan render ruti
 ## Tahap 2F — aksesibilitas Atur Beranda
 
 Tab dengan panah/Home/End, label panel, fokus tetap di dialog, Escape bertingkat dari Intip dan fokus kembali ke pemicu. Posisi gulir dipertahankan di tab yang sama. Chromium 320/390/768/844 dan 18 uji Beranda lulus. Berikutnya 2G: audit visual akhir termasuk teks besar, kontras dan kapsul.
+
+## Tahap 2G — audit web dan penyelesaian visual
+
+Chromium offline dengan 13 widget aktif, nama panjang, ID/EN/JA dan lebar 320/390/768/844. Tidak ditemukan overflow horizontal halaman atau slot pada dua rangkaian (ukuran asli dan simulasi font 16 px dengan tema dibalik). Perbaikan: terjemahan saat startup, sapaan dan 10 kutipan bawaan, nama kebiasaan, dan kapsul 24×48 di tepi layar kecil. Konten karakter dan kebiasaan tersimpan tidak diterjemahkan. Simulasi bukan pengganti uji font Android, wallpaper pengguna, TalkBack dan data besar di tahap 16. Navigasi favorit adaptif dan pengeditan langsung mengikuti tahap 3–4.

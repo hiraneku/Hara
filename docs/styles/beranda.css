@@ -6709,3 +6709,34 @@ body:has(#bh-atur-bg) #ac-kapsul { display: none !important; }
   #bh-atur-bg .bh-sh-tabs-5 { display: flex; overflow-x: auto; }
   #bh-atur-bg .bh-sh-tab { flex: 1 0 auto; padding-inline: 8px; }
 }
+
+/* 2G: kapsul mengikuti tepi luar, bukan pusat kontrol kartu. */
+@media (max-width: 670px) {
+  body.layar-beranda #ac-kapsul {
+    width: 24px;
+    height: 48px;
+    box-shadow: 0 3px 12px #0002;
+  }
+  body.layar-beranda #ac-kapsul.kanan { right: 0; border-radius: 14px 0 0 14px; }
+  body.layar-beranda #ac-kapsul.kiri { left: 0; border-radius: 0 14px 14px 0; }
+  body.layar-beranda #ac-kapsul .ico { width: 15px; height: 15px; }
+}
+.bh-wx-hbtn .bh-wx-hnama { white-space: normal; overflow-wrap: anywhere; }
+.bh-wx-hbtn { min-height: 42px; }
+.bh-atas { position: relative; }
+.bh-atas::before {
+  content: '';
+  position: absolute;
+  inset: -10px -12px;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(ellipse at 32% 50%, #080e1980, transparent 72%);
+}
+.bh-quote { text-shadow: 0 1px 4px #000, 0 0 10px #0008; }
+.bh-comp-nama-row .bh-comp-nama {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

@@ -1,6 +1,20 @@
 /* Kamus Bahasa Jepang Hara. */
 import { PAPAN_JA } from '../papan-klip/i18n-papan.js?v=20261216024527';
 export const JA = {
+  "Hal-hal baik datang bagi mereka yang tetap melangkah.": "歩み続ける人に、いいことが訪れる。",
+  "Setiap hari adalah kesempatan baru untuk menjadi versi terbaik dari diri sendiri.": "毎日が新しい自分に出会うチャンス。",
+  "Jangan lupa istirahat juga penting.": "休むことも忘れずに。",
+  "Pelan-pelan juga tetap sampai.": "ゆっくりでも、ちゃんとたどり着ける。",
+  "Catat hari ini, ingat esok hari.": "今日のメモが、明日の記憶に。",
+  "Kecil tapi konsisten lebih berarti daripada besar tapi sesekali.": "たまに大きく動くより、少しずつ続けよう。",
+  "Mulai dari yang kecil, selesaikan satu per satu.": "小さく始めて、一つずつ仕上げよう。",
+  "Tenang juga bagian dari produktif.": "心を落ち着けるのも、大切な仕事。",
+  "Hari yang baik dimulai dari pikiran yang lapang.": "良い一日は、心のゆとりから。",
+  "Yang penting bukan seberapa cepat, tapi tetap berjalan.": "大事なのは速さよりも、歩みを止めないこと。",
+  "Selamat pagi": "おはようございます",
+  "Selamat siang": "こんにちは",
+  "Selamat sore": "こんにちは",
+  "Selamat malam": "こんばんは",
   "Muat {n} lagi": "あと{n}件を読み込む",
   "{n} dari {t} ditampilkan": "{t}件中{n}件を表示",
   "Beranda": "ホーム",
@@ -3070,7 +3084,6 @@ export const JA = {
   'RAW / DNG sensor Bayer berhasil di-demosaic': 'RAW / DNG Bayerセンサーを現像しました',
   'Format RAW ini tidak memuat pratinjau JPEG/Bayer standar': 'このRAW形式には標準のJPEG/Bayerプレビューがありません',
   'HEIC berhasil dikonversi secara lokal': 'HEICをローカル変換しました',
-  'Maksimal': '最大',
   'Tumpuk Multi-Foto Pro': 'マルチフレーム合成 Pro',
   'Focus Stacking': 'フォーカススタッキング',
   'Hapus Keramaian': '通行人除去',

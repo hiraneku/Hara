@@ -1,6 +1,20 @@
 /* Kamus Bahasa Inggris Hara. */
 import { PAPAN_EN } from '../papan-klip/i18n-papan.js?v=20261216024527';
 export const EN = {
+  "Hal-hal baik datang bagi mereka yang tetap melangkah.": "Good things come to those who keep going.",
+  "Setiap hari adalah kesempatan baru untuk menjadi versi terbaik dari diri sendiri.": "Every day is another chance to grow.",
+  "Jangan lupa istirahat juga penting.": "Remember to make time for rest.",
+  "Pelan-pelan juga tetap sampai.": "Small steps will get you there, too.",
+  "Catat hari ini, ingat esok hari.": "Write it down today, remember it tomorrow.",
+  "Kecil tapi konsisten lebih berarti daripada besar tapi sesekali.": "Small, steady efforts matter more than an occasional burst.",
+  "Mulai dari yang kecil, selesaikan satu per satu.": "Start small. Finish one thing at a time.",
+  "Tenang juga bagian dari produktif.": "Taking it easy can be productive, too.",
+  "Hari yang baik dimulai dari pikiran yang lapang.": "A good day starts with a clear mind.",
+  "Yang penting bukan seberapa cepat, tapi tetap berjalan.": "What matters is keeping going, not how fast you go.",
+  "Selamat pagi": "Good morning",
+  "Selamat siang": "Good afternoon",
+  "Selamat sore": "Good afternoon",
+  "Selamat malam": "Good evening",
   "Muat {n} lagi": "Load {n} more",
   "{n} dari {t} ditampilkan": "{n} of {t} shown",
   "Beranda": "Home",
@@ -3103,7 +3117,6 @@ export const EN = {
   'RAW / DNG sensor Bayer berhasil di-demosaic': 'RAW / DNG Bayer sensor demosaiced',
   'Format RAW ini tidak memuat pratinjau JPEG/Bayer standar': 'This RAW file does not include a standard JPEG/Bayer preview',
   'HEIC berhasil dikonversi secara lokal': 'HEIC converted locally',
-  'Maksimal': 'Maximum',
   'Tumpuk Multi-Foto Pro': 'Multi-Frame Stack Pro',
   'Focus Stacking': 'Focus Stacking',
   'Hapus Keramaian': 'Crowd Remover',

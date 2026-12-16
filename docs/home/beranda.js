@@ -117,10 +117,10 @@ let quoteIdx = 0;
 
 function sapaan(d = new Date()) {
   const j = d.getHours();
-  if (j >= 4 && j < 11) return 'Selamat pagi';
-  if (j >= 11 && j < 15) return 'Selamat siang';
-  if (j >= 15 && j < 18) return 'Selamat sore';
-  return 'Selamat malam';
+  if (j >= 4 && j < 11) return tr('Selamat pagi');
+  if (j >= 11 && j < 15) return tr('Selamat siang');
+  if (j >= 15 && j < 18) return tr('Selamat sore');
+  return tr('Selamat malam');
 }
 
 function tanggal(d = new Date()) {
@@ -268,7 +268,7 @@ function jamHeroHtml(tema, d = new Date()) {
 
 function teksQuoteAktif(tema) {
   const kustom = String(tema?.hero?.quoteKustom || '').trim();
-  return kustom || QUOTE[quoteIdx];
+  return kustom || tr(QUOTE[quoteIdx]);
 }
 
 function alatNavHtml() {
@@ -838,7 +838,7 @@ function gantiQuote() {
   quoteIdx = baru;
   const q = el('bh-quote');
   if (q) {
-    q.textContent = QUOTE[quoteIdx];
+    q.textContent = tr(QUOTE[quoteIdx]);
     q.classList.remove('bh-quote-ganti');
     void q.offsetWidth;
     q.classList.add('bh-quote-ganti');
@@ -889,7 +889,7 @@ export function mulaiBeranda() {
   pasangFokusBeranda({
     onBerandaBerubah: segarkanAgendaBeranda,
     onBukaRuangFokus: idx => bukaRuangFokus(idx, {
-      quoteFallback: QUOTE[quoteIdx],
+      quoteFallback: tr(QUOTE[quoteIdx]),
       onFokusBerubah: segarkanAgendaBeranda,
     }),
   });
@@ -924,7 +924,7 @@ export function mulaiBeranda() {
     const a = b.dataset.bh;
     if (a === 'quote') gantiQuote();
     else if (a === 'cuaca') bukaCuacaSheet();
-    else if (a === 'standby') bukaStandBy({ quoteFallback: QUOTE[quoteIdx] });
+    else if (a === 'standby') bukaStandBy({ quoteFallback: tr(QUOTE[quoteIdx]) });
     else if (a === 'sticky-cari') bukaSpotlight({ mode: 'cari', onBerandaBerubah: segarkanAgendaBeranda });
     else if (a === 'atur') bukaAturBeranda({ tab: 'latar', onSapaanUbah: segarkanSapaanDOM });
     else if (a === 'atur-bawah') bukaAturBeranda({ tab: 'bawah', onSapaanUbah: segarkanSapaanDOM });
