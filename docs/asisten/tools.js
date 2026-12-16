@@ -2584,15 +2584,15 @@ daftar({
     }
     const teks = String(isi || '').trim();
     if (mode === 'hapus') {
-      simpanCoretan('');
-      catatUndoAgen(tr('Kosongkan Coretan Cepat'), () => { simpanCoretan(lama); return true; });
+      if (simpanCoretan('') === null) return { ok:false, teks:tr('Coretan gagal dibersihkan') };
+      catatUndoAgen(tr('Kosongkan Coretan Cepat'), () => simpanCoretan(lama) !== null);
       return { ok: true, teks: tr('Coretan Cepat Beranda dikosongkan.') };
     }
     if (!teks) return { ok: false, teks: tr('Berikan teks untuk ditulis di Coretan Cepat.') };
     const baru = mode === 'ganti' ? teks : (lama ? `${lama}\n${teks}` : teks);
-    simpanCoretan(baru);
+    if (simpanCoretan(baru) === null) return { ok:false, teks:tr('Coretan gagal disimpan') };
     ubahTemaBeranda(t => { if (t.widget?.tampil) t.widget.tampil.coretan = true; });
-    catatUndoAgen(tr('Ubah Coretan Cepat'), () => { simpanCoretan(lama); return true; });
+    catatUndoAgen(tr('Ubah Coretan Cepat'), () => simpanCoretan(lama) !== null);
     return {
       ok: true,
       teks: tr('Coretan Cepat Beranda diperbarui.'),
@@ -2630,11 +2630,14 @@ daftar({
     const snap = JSON.parse(JSON.stringify(ambilTemaBeranda()));
     const perubahan = [];
 
+    if (widgetTampil === false && snap.widget.tampil[widgetId] && Object.values(snap.widget.tampil).filter(Boolean).length === 1) {
+      return { ok:false, teks:tr('Sisakan minimal satu widget') };
+    }
     if (temaKurasi && String(temaKurasi).trim()) {
-      terapkanTemaKurasi(String(temaKurasi).toLowerCase().trim());
+      if (!terapkanTemaKurasi(String(temaKurasi).toLowerCase().trim())) return { ok:false, teks:tr('Pengaturan gagal disimpan') };
       perubahan.push(tr('tema kurasi {v}', { v: temaKurasi }));
     }
-    ubahTemaBeranda(t => {
+    const hasilTema = ubahTemaBeranda(t => {
       if (typeof autoTemaWaktu === 'boolean') {
         t.latar.autoTemaWaktu = autoTemaWaktu;
         perubahan.push(autoTemaWaktu ? tr('auto tema waktu aktif') : tr('auto tema waktu mati'));
@@ -2678,6 +2681,7 @@ daftar({
       }
     });
 
+    if (!hasilTema) return { ok:false, teks:tr('Pengaturan gagal disimpan') };
     if (bukaStandby) {
       try { bukaStandBy({}); } catch { /* abaikan di non-DOM */ }
       perubahan.push(tr('Mode StandBy dibuka'));
@@ -2687,8 +2691,7 @@ daftar({
       return { ok: false, teks: tr('Sebutkan setidaknya satu pengaturan Beranda yang ingin diubah (jam, font, partikel, temaKurasi, gayaKartu, rim, warnaAksen, widgetId, atau bukaStandby).') };
     }
     catatUndoAgen(tr('Ubah desain Beranda'), () => {
-      simpanTemaBeranda(snap);
-      return true;
+      return !!simpanTemaBeranda(snap);
     });
     return {
       ok: true,

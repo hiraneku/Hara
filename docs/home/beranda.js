@@ -673,6 +673,37 @@ function segarkanTumpukWidgetDOM(tema) {
   }
 }
 
+function sinkronOpsional(tema) {
+  const wadahSpot = el('bh-spot-wadah');
+  if (wadahSpot) {
+    const tampilSpot = tema.kartu.spotlight !== false;
+    const adaSpot = !!wadahSpot.querySelector('#bh-spot-wrap');
+    if (tampilSpot !== adaSpot) {
+      wadahSpot.innerHTML = spotlightPillHtml(tema);
+    }
+  }
+
+  const wadahBento = el('bh-bento-wadah');
+  if (wadahBento) {
+    const tampilBento = tema.kartu.bento !== false;
+    const adaBento = !!wadahBento.querySelector('#bh-bento');
+    if (tampilBento !== adaBento) {
+      wadahBento.innerHTML = bentoDeckHtml(tema);
+    }
+  }
+
+  const wadahLanjut = el('bh-lanjut-wadah');
+  if (wadahLanjut) {
+    const tampilLanjut = tema.kartu.lanjut !== false;
+    const adaLanjut = !!wadahLanjut.querySelector('#bh-lanjut');
+    if (tampilLanjut !== adaLanjut) {
+      wadahLanjut.innerHTML = lanjutDockHtml(tema);
+    }
+  }
+
+  segarkanWidgetEkstraDOM(tema);
+}
+
 let tokenMedia = 0;
 async function segarkanTemaDOM(tema = ambilTemaBeranda(), { dariRenderAwal = false } = {}) {
   const root = el('bh-root');
@@ -722,39 +753,11 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda(), { dariRenderAwal = fal
 
   // Urutan & visibilitas slot widget
   if (!document.body.classList.contains('bh-menyusun')) {
+    sinkronOpsional(tema);
     segarkanTumpukWidgetDOM(tema);
     tampilTumpukan(el('bh-tumpuk'), tema.widget);
   }
   pemantau.forEach(p => p.sinkron());
-
-  const wadahSpot = el('bh-spot-wadah');
-  if (wadahSpot) {
-    const tampilSpot = tema.kartu.spotlight !== false;
-    const adaSpot = !!wadahSpot.querySelector('#bh-spot-wrap');
-    if (tampilSpot !== adaSpot) {
-      wadahSpot.innerHTML = spotlightPillHtml(tema);
-    }
-  }
-
-  const wadahBento = el('bh-bento-wadah');
-  if (wadahBento) {
-    const tampilBento = tema.kartu.bento !== false;
-    const adaBento = !!wadahBento.querySelector('#bh-bento');
-    if (tampilBento !== adaBento) {
-      wadahBento.innerHTML = bentoDeckHtml(tema);
-    }
-  }
-
-  const wadahLanjut = el('bh-lanjut-wadah');
-  if (wadahLanjut) {
-    const tampilLanjut = tema.kartu.lanjut !== false;
-    const adaLanjut = !!wadahLanjut.querySelector('#bh-lanjut');
-    if (tampilLanjut !== adaLanjut) {
-      wadahLanjut.innerHTML = lanjutDockHtml(tema);
-    }
-  }
-
-  segarkanWidgetEkstraDOM(tema);
 
   const wadahBawah = el('bh-bawah-wadah');
   if (wadahBawah) {
@@ -906,6 +909,10 @@ export function mulaiBeranda() {
   pasangKenanganBeranda();
   pasangEfekScroll();
   pasangTahanLayout();
+  document.addEventListener('bh-editor-selesai', () => {
+    sinkronOpsional(ambilTemaBeranda());
+    pemantau.forEach(p => p.sinkron());
+  });
   // Isi slot opsional kosong tanpa menulis preferensi atau mengganti kontrol editor.
   document.addEventListener('bh-pratinjau', e => {
     const item = e.target;

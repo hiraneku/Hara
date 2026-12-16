@@ -6891,9 +6891,11 @@ body:has(#bh-atur-bg) #ac-kapsul { display: none !important; }
   grid-column:span 2; flex:1; min-width:0; height:auto; padding:5px;
   text-align:start; font-size:12px; white-space:normal; overflow-wrap:anywhere;
 }
-.bh-susun-baris [data-susun="kunci"]::before { content:'🔓'; margin-inline-end:4px; }
+.bh-susun-baris [data-susun="kunci"]::before { content:''; display:inline-block; vertical-align:middle; margin-inline-end:4px;
+  width:14px; height:14px; background:currentColor;
+  mask:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 10V7a6 6 0 0 1 12 0h-2a4 4 0 0 0-8 0v3h12v12H4V10ZM6 12v8h12v-8Z'/%3E%3C/svg%3E"); }
 .bh-susun-baris [data-susun="kunci"][aria-pressed=true] { background:#b9e9cd; color:#142e23; }
-.bh-susun-baris [data-susun="kunci"][aria-pressed=true]::before { content:'🔒'; }
+.bh-susun-baris [data-susun="kunci"][aria-pressed=true]::before { mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 10V7a6 6 0 0 1 12 0v3h2v12H4V10ZM8 10h8V7a4 4 0 0 0-8 0ZM11 14v4h2v-4Z'/%3E%3C/svg%3E"); }
 
 /* 3G — pratinjau dan perbandingan */
 .bh-susun-panel { left:0; right:0; margin-inline:auto; transform:none; }
@@ -6960,3 +6962,17 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .bh-profil form { display:flex; gap:8px; }
 .bh-profil input { min-width:0; }
 .bh-profil form button { background:#b9e9cd; color:#142e23; }
+
+/* 3L — sisakan ruang untuk terjemahan dan ukuran huruf yang diperbesar. */
+.bh-bn-fokus .bh-bn-top { flex-wrap:wrap; }
+.bh-bn-fokus .bh-bn-stat { white-space:normal; overflow-wrap:anywhere; }
+.bh-bn-fokus .bh-bn-presets { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.bh-bn-fokus .bh-bn-pre { min-height:32px; height:auto; padding-inline:1px; overflow-wrap:anywhere; }
+.bh-bn-fokus .bh-bn-play { min-width:0; min-height:36px; height:auto; overflow-wrap:anywhere; }
+.bh-susun-alat [data-susun] { padding-inline:8px; }
+@media (max-width:350px) {
+  .bh-susun-panel .bh-susun-alat [data-susun] { padding-inline:4px; min-width:min-content; }
+  .bh-susun-panel .bh-susun-alat { flex-wrap:wrap; justify-content:center; }
+}
+.bh-wx-coretan [role=alert] { display:block; margin-top:6px; color:#ffcfaa; }
+.bh-menyusun #bh-tumpuk { scroll-margin-top:calc(78px + env(safe-area-inset-top,0px)); }

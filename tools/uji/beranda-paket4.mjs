@@ -124,6 +124,47 @@ await tes('Profil tata letak tidak menyimpan tema atau menggusur preset lama', a
   for (const item of semua) assert.ok(temaMod.hapusPresetPribadi(item.id));
 });
 
+await tes('Penyimpanan penuh: jangan kabari perubahan semu atau hapus teks', () => {
+  const sebelum = temaMod.ambilTemaBeranda();
+  let kabar = 0;
+  const lepas = temaMod.onTemaBerandaUbah(() => kabar++);
+  const proto = dom.window.Storage.prototype;
+  const tulis = proto.setItem;
+  extraMod.simpanCoretan('lama','coretan3');
+  try {
+    proto.setItem = () => { throw new dom.window.DOMException('Penuh','QuotaExceededError'); };
+    assert.equal(temaMod.simpanTemaBeranda({}),null);
+    assert.equal(temaMod.simpanUrutan(sebelum.widget.urutan),false);
+    assert.equal(temaMod.simpanPresetPribadi('Uji'),null);
+    assert.equal(extraMod.simpanCoretan('', 'coretan3'),null);
+    assert.equal(extraMod.ambilCoretan('coretan3'),'lama');
+    assert.equal(kabar,0);
+    assert.deepEqual(temaMod.ambilTemaBeranda(),sebelum);
+  } finally {
+    proto.setItem = tulis;
+    lepas();
+    extraMod.simpanCoretan('', 'coretan3');
+  }
+});
+
+await tes('Atur: lindungi widget terakhir dan reset semua properti susunan', () => {
+  const tampil = Object.fromEntries(temaMod.URUTAN_WIDGET_BAWAAN.map(id => [id,false]));
+  assert.equal(temaMod.normalisasiTemaBeranda({widget:{tampil}}).widget.tampil.spotlight,true);
+  assert.equal(temaMod.simpanUrutan([],{},tampil),false);
+  tampil.musik = true;
+  temaMod.simpanTemaBeranda({widget:{tampil, kunci:{musik:true}, lebar:{musik:2}}});
+  aturMod.bukaAturBeranda({tab:'widget'});
+  const kotak = document.querySelector('[data-bha-wchk="musik"]');
+  kotak.click();
+  assert.equal(kotak.checked,true);
+  assert.equal(temaMod.ambilTemaBeranda().widget.tampil.musik,true);
+  document.querySelector('[data-bha="reset-widget"]').click();
+  const hasil = temaMod.ambilTemaBeranda().widget;
+  assert.deepEqual(hasil.kunci,{});
+  assert.deepEqual(hasil.lebar,{});
+  aturMod.tutupAturBeranda();
+});
+
 await tes('Widget Coretan Cepat (auto-save + 1-ketuk jadi Catatan) & Habit Dots + Streak', async () => {
   // Aktifkan 3 widget opsional
   temaMod.simpanTemaBeranda({

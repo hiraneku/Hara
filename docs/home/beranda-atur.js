@@ -322,7 +322,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
         <div class="bh-sh-grp">
           <div class="bh-sh-lbl-row">
             <span class="bh-sh-lbl">${tr('Tampilkan & atur urutan widget')}</span>
-            <button type="button" class="bh-sh-link" data-bha="reset-widget">${svg('reset')}<span>${tr('Urutan awal')}</span></button>
+            <button type="button" class="bh-sh-link" data-bha="reset-widget">${svg('reset')}<span>${tr('Atur ulang tata letak')}</span></button>
           </div>
           <div class="bh-sh-wlist" id="bh-sh-wlist">
             ${w.urutan.map((id, idx) => {
@@ -564,7 +564,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
     const bKurasi = e.target.closest('[data-bha-kurasi]');
     if (bKurasi) {
       const id = bKurasi.dataset.bhaKurasi;
-      terapkanTemaKurasi(id);
+      if (!terapkanTemaKurasi(id)) { toast(tr('Pengaturan gagal disimpan')); return; }
       const item = TEMA_KURASI_BERANDA.find(x => x.id === id);
       toast(`${tr('Tema diterapkan')}: ${item?.nama || id}`);
       render();
@@ -578,7 +578,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
       if (terapkanPresetPribadi(id)) {
         toast(`${tr('Preset diterapkan')}: ${item?.nama || ''}`);
         render();
-      }
+      } else toast(tr('Pengaturan gagal disimpan'));
       return;
     }
 
@@ -630,7 +630,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
     const bPreGaya = e.target.closest('[data-bha-preset-gaya]');
     if (bPreGaya) {
       const id = bPreGaya.dataset.bhaPresetGaya;
-      terapkanPresetBeranda(id);
+      if (!terapkanPresetBeranda(id)) { toast(tr('Pengaturan gagal disimpan')); return; }
       const p = PRESET_GAYA_BERANDA.find(x => x.id === id);
       toast(`${tr('Preset diterapkan')}: ${tr(p?.nama || id)}`);
       render();
@@ -679,13 +679,14 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
       return;
     }
     if (aksi === 'reset-widget') {
-      ubahTemaBeranda(t => {
+      const hasil = ubahTemaBeranda(t => {
+        Object.assign(t.widget, { kunci:{}, lebar:{}, sambung:{}, cerdas:{} });
         t.widget.urutan = [...URUTAN_WIDGET_BAWAAN];
         t.widget.tampil = Object.fromEntries(DAFTAR_WIDGET_BERANDA.map(w => [w.id, !!w.bawaan]));
         t.kartu.spotlight = true; t.kartu.bento = true; t.kartu.lanjut = true;
         return t;
       });
-      toast(tr('Urutan widget dikembalikan ke awal'));
+      toast(tr(hasil ? 'Urutan widget dikembalikan ke awal' : 'Pengaturan gagal disimpan'));
       render();
       return;
     }
@@ -761,11 +762,17 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
     if (wchk) {
       const id = wchk.dataset.bhaWchk;
       const on = !!wchk.checked;
-      ubahTemaBeranda(t => {
+      if (!on && Object.values(ambilTemaBeranda().widget.tampil).filter(Boolean).length <= 1) {
+        wchk.checked = true;
+        toast(tr('Sisakan minimal satu widget'));
+        return;
+      }
+      const hasil = ubahTemaBeranda(t => {
         t.widget.tampil[id] = on;
         if (id === 'spotlight' || id === 'bento' || id === 'lanjut') t.kartu[id] = on;
         return t;
       });
+      if (!hasil) { wchk.checked = !on; toast(tr('Pengaturan gagal disimpan')); return; }
       wchk.closest('.bh-sh-wrow')?.classList.toggle('off', !on);
       return;
     }

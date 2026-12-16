@@ -303,6 +303,8 @@ export function normalisasiTemaBeranda(raw = {}) {
   const lama = { spotlight: c.spotlight, bento: c.bento, lanjut: c.lanjut };
   const tampil = Object.fromEntries(DAFTAR_WIDGET_BERANDA.map(({ id, bawaan }) =>
     [id, cekTampil(id, lama[id], bawaan)]));
+  // Pulihkan konfigurasi lama yang menyembunyikan seluruh slot.
+  if (!Object.values(tampil).some(Boolean)) tampil.spotlight = true;
   const jarak = ['ringkas', 'lapang'].includes(w.jarak) ? w.jarak : 'nyaman';
 
   const sambung = sambunganValid(w.sambung, urutan, tampil);
@@ -493,7 +495,7 @@ export function terapkanPresetPribadi(id) {
     bawah:  { ...cur.bawah,  ...(d.bawah  || {}) },
     hero:   { ...cur.hero,   ...(d.hero   || {}) },
     kartu:  { ...cur.kartu,  ...(d.kartu  || {}) },
-    widget: d.widget ? { cerdas:d.widget.cerdas ?? {}, sambung:d.widget.sambung ?? {}, kunci:d.widget.kunci ?? cur.widget.kunci, lebar: d.widget.lebar ?? cur.widget.lebar, jarak: d.widget.jarak ?? cur.widget.jarak, urutan: [...(d.widget.urutan || cur.widget.urutan)], tampil: { ...cur.widget.tampil, ...(d.widget.tampil || {}) } } : cur.widget,
+    widget: d.widget ? { cerdas:d.widget.cerdas ?? {}, sambung:d.widget.sambung ?? {}, kunci:d.widget.kunci ?? cur.widget.kunci, lebar: d.widget.lebar ?? cur.widget.lebar, jarak: d.widget.jarak ?? cur.widget.jarak, urutan: [...(Array.isArray(d.widget.urutan) ? d.widget.urutan : cur.widget.urutan)], tampil: { ...cur.widget.tampil, ...(d.widget.tampil || {}) } } : cur.widget,
     aksen:  { ...cur.aksen,  ...(d.aksen  || {}) },
   }));
 }
@@ -556,6 +558,7 @@ export function imporSetupTemaBeranda(sumber) {
     bawah: { ...temaBaru.bawah, adaMedia: !!cur.bawah?.adaMedia },
   }));
 
+  if (!diterapkan) return { ok:false, galat:'Pengaturan gagal disimpan' };
   let jumlahPresetDiimpor = 0;
   if (Array.isArray(obj.presetPribadi) && obj.presetPribadi.length) {
     const ada = ambilPresetPribadi();
@@ -575,7 +578,7 @@ export function imporSetupTemaBeranda(sumber) {
       });
       jumlahPresetDiimpor++;
     }
-    if (jumlahPresetDiimpor > 0) tulisPresetPribadi(gabung);
+    if (jumlahPresetDiimpor > 0 && !tulisPresetPribadi(gabung)) jumlahPresetDiimpor = 0;
   }
 
   return {
@@ -671,6 +674,7 @@ export function simpanUrutan(urutan, lebar, tampil, kunci, sambung, cerdas) {
     for (const id of URUTAN_WIDGET_BAWAAN) tema.widget.tampil[id] = tampil[id] !== false;
     for (const id of ['spotlight','bento','lanjut']) tema.kartu[id] = tema.widget.tampil[id];
   }
+  if (!Object.values(tema.widget.tampil).some(Boolean)) return false;
   if (kunci) tema.widget.kunci = kunciValid(kunci, URUTAN_WIDGET_BAWAAN);
   if (lebar) tema.widget.lebar = lebarValid(lebar);
   tema.widget.urutan = urutanValid(urutan, URUTAN_WIDGET_BAWAAN);
@@ -684,7 +688,7 @@ export function simpanUrutan(urutan, lebar, tampil, kunci, sambung, cerdas) {
 
 export function simpanTemaBeranda(tema) {
   const rapi = normalisasiTemaBeranda(tema);
-  try { localStorage.setItem(KUNCI_TEMA, JSON.stringify(rapi)); } catch {}
+  try { localStorage.setItem(KUNCI_TEMA, JSON.stringify(rapi)); } catch { return null; }
   kabari(rapi);
   return rapi;
 }

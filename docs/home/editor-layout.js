@@ -107,8 +107,10 @@ export function bukaEditorLayout() {
     if (banding) susun(awal.urutan, awal.lebar, awal.tampil);
     else perbarui();
     if (intip) tampilTumpukan(wadah, banding ? awal : draf, true);
-    if (jangkar && !jangkar.hidden) window.scrollBy(0, jangkar.getBoundingClientRect().top - atas);
-    else wadah.scrollIntoView({block:'start'});
+    if (jangkar && !jangkar.hidden) {
+      const target = slot.get(jangkar.dataset.halamanAktif) || jangkar;
+      window.scrollBy(0, target.getBoundingClientRect().top - atas);
+    } else wadah.scrollIntoView({block:'start'});
     (intip ? (banding || document.activeElement === asli ? asli : kembaliEdit) : lihat).focus({preventScroll:true});
   }
   function perbarui(id, aksi) {
@@ -181,6 +183,7 @@ export function bukaEditorLayout() {
     nonaktif.forEach(el => el.removeAttribute('inert'));
     document.body.classList.remove('bh-menyusun','bh-intip-layout');
     panel.remove();
+    wadah.dispatchEvent(new CustomEvent('bh-editor-selesai', {bubbles:true}));
     tampilTumpukan(wadah, simpan ? draf : awal);
     if (pemicu?.isConnected) pemicu.focus({preventScroll:true});
   }

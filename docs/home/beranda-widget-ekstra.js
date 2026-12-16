@@ -77,7 +77,7 @@ export function ambilCoretan(id = 'coretan') {
 export function simpanCoretan(teks, id = 'coretan') {
   const key = kunciCoretan(id);
   const bersih = String(teks || '').slice(0, 1200);
-  try { localStorage.setItem(key, bersih); } catch {}
+  try { localStorage.setItem(key, bersih); } catch { return null; }
   return bersih;
 }
 
@@ -307,7 +307,14 @@ export function pasangWidgetEkstraBeranda({ ambilTema } = {}) {
     ruang.querySelector('[data-bwx="coretan-hapus"]').hidden = !val.trim();
     // Maksimum 1200 karakter; jangan tinggalkan penulisan tertunda saat
     // berpindah ruang, membersihkan atau mengonversi menjadi catatan.
-    simpanCoretan(val, ruang.dataset.ruang);
+    const gagal = simpanCoretan(val, ruang.dataset.ruang) === null;
+    let pesan = ruang.querySelector('[role="alert"]');
+    if (gagal && !pesan) {
+      pesan = document.createElement('small');
+      pesan.setAttribute('role','alert');
+      pesan.textContent = tr('Coretan belum tersimpan. Salin teks sebelum keluar.');
+      ruang.append(pesan);
+    } else if (!gagal) pesan?.remove();
   });
 
   document.addEventListener('submit', e => {
@@ -356,7 +363,8 @@ export function pasangWidgetEkstraBeranda({ ambilTema } = {}) {
     const cmd = act.dataset.bwx;
     const ruang = act.closest('[data-ruang]');
     if (cmd === 'coretan-hapus') {
-      simpanCoretan('', ruang.dataset.ruang);
+      if (simpanCoretan('', ruang.dataset.ruang) === null) { toast(tr('Coretan gagal dibersihkan')); return; }
+      ruang.querySelector('[role=alert]')?.remove();
       const ta = ruang.querySelector('textarea');
       ta.value = '';
       ruang.querySelector('.bh-wx-cnt').textContent = '0';
@@ -369,8 +377,8 @@ export function pasangWidgetEkstraBeranda({ ambilTema } = {}) {
       const barisPertama = isi.split('\n')[0].trim().slice(0, 48);
       const note = tangkapCepat({ teks: isi, judul: barisPertama, jenis: 'catatan' });
       if (note) {
-        simpanCoretan('', ruang.dataset.ruang);
-        toast(tr('Coretan disimpan menjadi Catatan'));
+        const bersih = simpanCoretan('', ruang.dataset.ruang) !== null;
+        toast(tr(bersih ? 'Coretan disimpan menjadi Catatan' : 'Catatan dibuat, tetapi coretan gagal dibersihkan'));
         openNote(note.id);
         go('note');
       }

@@ -5,7 +5,10 @@ import { pasanganGrid, halamanAwal } from './tata-letak.js?v=20261216024527';
 // Satu navigasi berpindah bersama halaman aktif, tanpa kloning isi atau ID.
 export function lepasTumpukan(wadah) {
   wadah.querySelectorAll('.bh-halaman').forEach(nav => nav.remove());
-  for (const el of wadah.children) el.removeAttribute('data-terlipat');
+  for (const el of wadah.children) {
+    el.removeAttribute('data-terlipat');
+    delete el.dataset.halamanAktif;
+  }
 }
 
 export function tampilTumpukan(wadah, {sambung = {}, lebar, cerdas = {}}, pratinjau = false) {
@@ -42,7 +45,10 @@ export function tampilTumpukan(wadah, {sambung = {}, lebar, cerdas = {}}, pratin
     function pilih(i, fokus) {
       indeks = (i + halaman.length) % halaman.length;
       if (!pratinjau) { data.grup = tanda; data.pilihan = ids[indeks]; }
-      halaman.forEach((slot,j) => slot.toggleAttribute('data-terlipat', j !== indeks));
+      halaman.forEach((slot,j) => {
+        slot.dataset.halamanAktif = ids[indeks];
+        slot.toggleAttribute('data-terlipat', j !== indeks);
+      });
       halaman[indeks].prepend(nav);
       status.textContent = `${indeks+1} / ${halaman.length} · ${nama[indeks]}`;
       fokus?.focus({preventScroll:true});

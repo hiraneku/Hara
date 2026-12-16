@@ -131,3 +131,12 @@ Galeri menyediakan tiga ruang tetap (15 slot total, 10 aktif bawaan). ID dan kun
 ## 3K — profil tata letak
 
 Editor → Profil: Produktif, Belajar, Kreatif, Santai, Minimalis dan susunan preset pribadi. Profil mengganti urutan, visibilitas, lebar, kunci dan tumpukan dalam satu langkah draf, tanpa mengubah jarak atau tema. Simpan di dialog menyimpan profil secara terpisah dari Selesai. Maksimum 8 bersama preset pribadi di Atur; hapus lewat Atur sebelum menambah saat penuh. Uji Chromium 320 px: profil bawaan, simpan pribadi, urung, terapkan, batal, simpan dan muat ulang. Uji otomatis batas dan isolasi tema. Belum diuji di Android fisik. Selanjutnya 3L audit tahap 3.
+
+## 3L — audit integrasi editor web
+
+- Penyimpanan: tidak memberi notifikasi sukses untuk penulisan tema yang ditolak. Editor mempertahankan draf untuk dicoba lagi. Coretan menandai teks yang belum tersimpan; kegagalan hapus tidak mengosongkan input. Juga periksa kegagalan pada aksi asisten, preset dan impor.
+- Siklus editor: sinkronkan slot opsional sesudah keluar agar penyegaran tema tidak mengosongkan draf dan Batal tidak meninggalkan isi pratinjau baru di slot tersembunyi. Jangkar gulir mengikuti halaman tumpukan yang tampil.
+- Atur: lindungi slot terakhir, pulihkan konfigurasi lama yang kosong dengan Spotlight, reset urutan termasuk lebar, kunci dan tumpukan. Ikon kunci editor tanpa ketergantungan emoji. Perbaikan ruang untuk teks besar di Fokus dan kontrol bawah.
+- Regresi permanen: `tools/uji/beranda-paket4.mjs` menguji penolakan penulisan, tidak adanya event sukses semu, isi lama, slot terakhir dan reset. 20 skrip `beranda-*.mjs`, `asisten-v2-faseD.mjs`, audit visual/sentuh/i18n 8/8 dan `git diff --check` lulus. jsdom tidak merender canvas.
+- Pemeriksaan Chromium sementara: ID/EN/JA × 320×760, 390×760, 768×760, 844×390 × editor/profil/galeri/pratinjau × normal dan simulasi 18 px pada kontrol. Tidak ada luapan horizontal terdeteksi pada elemen terukur setelah perbaikan. Simulasi kuota, coba lagi, pembaruan tema, empat siklus buka/pratinjau/batal, drag mouse/sentuh emulasi, grid, tumpukan cerdas dan profil. Bukan uji memori jangka panjang atau bukti fisik.
+- 3L web selesai untuk fitur terpasang. Checklist induk 3 tetap terbuka: lebar saat ini setengah/penuh dengan tinggi otomatis, belum semua ukuran target 1×1–4×3. Multi-instance terbatas pada tiga Coretan. Android fisik, TalkBack, baterai dan memori jangka panjang belum divalidasi. Tahap berikut: navigasi (4).
