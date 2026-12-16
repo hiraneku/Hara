@@ -1,3 +1,4 @@
+import { pasangPemilihCatatan } from './tautan-catatan.js?v=20261216024527';
 import { DOCK_AWAL, dockValid, editorDock, tujuanDock, pengaturanDock, pilihDock } from './dock.js?v=20261216024527';
 import { bukaEditorLayout } from './editor-layout.js?v=20261216024527';
 /* Bottom Sheet "Atur Beranda" — kustomisasi 4 tab:
@@ -64,6 +65,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
   bg.setAttribute('aria-modal', 'true');
   bg.setAttribute('aria-label', tr('Atur Beranda'));
   sheetEl = bg;
+  pasangPemilihCatatan(bg);
 
   const tabTerpilih = () => bg.querySelector('[data-bha-tab][aria-selected="true"]');
   const intip = aktif => {
@@ -89,7 +91,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
     });
     bg.querySelectorAll('[data-indikator-dock]').forEach(el => el.setAttribute('aria-pressed', String(tema.gayaDock.indikator === el.dataset.indikatorDock)));
     bg.querySelector('[data-label-dock]').checked = tema.gayaDock.label;
-    bg.querySelector('.bh-dock-atur [role=status]').textContent = tr(hasil ? 'Pintasan diperbarui' : 'Pengaturan gagal disimpan');
+    bg.querySelector('.bh-dock-atur > [role=status]').textContent = tr(hasil ? 'Pintasan diperbarui' : 'Pengaturan gagal disimpan');
     return !!hasil;
   }
   bg.addEventListener('keydown', e => {

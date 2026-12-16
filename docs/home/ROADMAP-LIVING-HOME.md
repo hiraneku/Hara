@@ -160,3 +160,7 @@ Atur → Widget → Pintasan favorit: Mati (bawaan), Titik atau Angka. Tugas men
 ## 4E — folder pintasan
 
 Atur → Widget → Pintasan favorit → ikon tujuan → Folder pintasan. Pilih fitur tambahan, beri nama opsional dan simpan. Folder mengikuti pintasan utama; Kosongkan pilihan → Simpan membubarkan folder tanpa menghapus nama/ikon pintasan. Anggota membuka tujuan langsung tanpa folder bersarang. Angka di ikon folder menunjukkan jumlah anggota, indikator tugas/pengingat tampil di dalam sesuai preferensi. Chromium 320 px: enam anggota, tukar, muat ulang, Escape, buka Musik dan bubarkan. Uji 18 tujuan ID/EN/JA × 320/390/768/844. Belum diuji di perangkat fisik. Berikutnya 4F tautan objek.
+
+## 4F.1 — tujuan Catatan dan jurnal
+
+Atur → Widget → Pintasan favorit → Tujuan pintasan Catatan. Pilihan berlaku untuk Catatan di bilah dan folder, bukan direktori. Daftar biasa, jurnal pada tanggal ketukan, atau satu catatan aktif. Pemilih judul berpaginasi 40, tanpa cuplikan. Hanya jenis dan ID lokal, tidak masuk tema atau preset. Validasi ulang saat ketuk: hilang, arsip, sampah dan berkunci (termasuk sesi terbuka) kembali ke daftar. Chromium 320 px membuka ID pilihan dan jurnal; uji otomatis target tak tersedia, data rusak dan ekspor. 21 skrip Beranda, audit 8/8. Android fisik belum diuji. Selanjutnya 4F.2 playlist dan rekaman; transaksi, percakapan, proyek, preset Renamer dan rutinitas masih terbuka.

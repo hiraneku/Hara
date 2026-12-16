@@ -1,3 +1,4 @@
+import { bukaTujuanDock } from './tautan-catatan.js?v=20261216024527';
 import { tujuanDock, anggotaFolder } from './dock.js?v=20261216024527';
 import { perbaruiIndikator } from './indikator-dock.js?v=20261216024527';
 import { daftarkanPenanganKembali } from '../core/router.js?v=20261216024527';
@@ -32,7 +33,7 @@ export function bukaFolder(id, gaya, notes) {
     const btn = e.target.closest('button');
     if (!btn) return;
     dialog.close();
-    if (btn.dataset.favorit) fitur.get(btn.dataset.favorit)?.jalan();
+    if (fitur.has(btn.dataset.favorit)) bukaTujuanDock(fitur.get(btn.dataset.favorit));
   });
   const lepas = daftarkanPenanganKembali(() => {
     if (!dialog.open) return false;

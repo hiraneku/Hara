@@ -7048,3 +7048,14 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .bh-folder-isi .bh-alat-ikon { position:relative; padding:10px; color:#b9e9cd; background:#b9e9cd15; border-radius:14px; }
 .bh-folder-isi .bh-indikator { top:0; }
 @media(max-width:360px) { .bh-folder-isi { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+/* 4F.1 — tujuan lokal Catatan */
+[data-tautan-catatan] { border-block:1px solid #ffffff20; margin-bottom:10px; }
+.bh-tautan-isi button { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:44px; gap:8px; text-align:start; padding:9px 12px; color:inherit; background:#ffffff09; border:1px solid transparent; border-radius:12px; cursor:pointer; overflow-wrap:anywhere; margin-bottom:4px; }
+.bh-tautan-isi button[aria-pressed=true] { color:#d6f9e5; background:#335147; border-color:#b9e9cd66; }
+.bh-tautan-isi button[aria-pressed=true]::after { content:'✓'; }
+.bh-tautan-isi input { margin-block:8px; min-height:44px; }
+.bh-tautan-daftar { max-height:30dvh; overflow-y:auto; overscroll-behavior:contain; }
+.bh-tautan-isi small { margin-top:8px; }
+.bh-tautan-halaman:not([hidden]) { display:flex; gap:6px; margin-top:6px; }
+.bh-tautan-halaman button:disabled { opacity:.45; cursor:default; }

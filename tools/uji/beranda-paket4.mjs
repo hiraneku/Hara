@@ -193,6 +193,40 @@ await tes('Indikator: batas tenggat, privasi, titik, angka dan impor', async () 
   assert.equal(temaMod.imporSetupTemaBeranda(setup).tema.gayaDock.indikator,'mati');
 });
 
+await tes('Pintasan Catatan: cek ulang kunci, arsip, sampah dan tujuan hilang', async () => {
+  const { bukaTujuanDock, layakDisematkan } = await muat('docs/home/tautan-catatan.js');
+  const kunci = await muat('docs/notes/kunci.js');
+  const key = 'hara.beranda.tautan-catatan.v1';
+  const lama = state.notes;
+  const n = {id:'uji-tautan-pribadi',title:'Judul privat',blocks:[]};
+  let daftar = 0;
+  const fitur = {id:'u-notes',jalan:()=>daftar++};
+  try {
+    localStorage.setItem(key,JSON.stringify({jenis:'catatan',id:n.id}));
+    assert.equal(layakDisematkan(n),true);
+    for (const tanda of [{deletedAt:1},{trashed:true},{archived:true},{locked:true}]) {
+      state.notes = [{...n,...tanda}];
+      bukaTujuanDock(fitur);
+    }
+    state.notes = [];
+    bukaTujuanDock(fitur);
+    state.notes = [n];
+    await kunci.pasangKunci(n.id,'1234');
+    kunci.bukaSesi(n.id);
+    assert.equal(layakDisematkan(n),false);
+    bukaTujuanDock(fitur);
+    assert.equal(daftar,6);
+    assert.ok(!JSON.stringify(temaMod.eksporSetupTemaBeranda()).includes(n.id));
+    localStorage.setItem(key,'{');
+    bukaTujuanDock(fitur);
+    assert.equal(daftar,7);
+  } finally {
+    kunci.lepasKunci(n.id);
+    localStorage.removeItem(key);
+    state.notes = lama;
+  }
+});
+
 await tes('Widget Coretan Cepat (auto-save + 1-ketuk jadi Catatan) & Habit Dots + Streak', async () => {
   // Aktifkan 3 widget opsional
   temaMod.simpanTemaBeranda({

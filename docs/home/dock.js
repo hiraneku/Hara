@@ -127,6 +127,11 @@ export function pengaturanDock(ids, gaya) {
       ${[...fitur.values()].map(x => `<option value="${esc(x.id)}" ${x.id === id ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}
     </select></label><button type="button" data-edit-dock="${i}" aria-expanded="false" aria-controls="bh-gaya-${i}" aria-label="${t('Ikon, nama dan folder')}: ${esc(fitur.get(id).label)}">${simbol(gaya.fitur[id]?.ikon || fitur.get(id).ikon)}</button></div>
     <div class="bh-gaya-dock" id="bh-gaya-${i}" hidden></div>`).join('')}
+    <details data-tautan-catatan>
+      <summary>${t('Tujuan pintasan Catatan')}</summary>
+      <p>${t('Pilih tujuan untuk Catatan di bilah dan folder. Judul tidak tampil di Beranda.')}</p>
+      <div class="bh-tautan-isi"></div>
+    </details>
     <label class="bh-label-dock"><input type="checkbox" data-label-dock ${gaya.label ? 'checked' : ''}>${t('Tampilkan label')}</label>
     <fieldset class="bh-indikator-atur">
       <legend>${t('Indikator pintasan')}</legend>

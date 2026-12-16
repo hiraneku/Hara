@@ -1,3 +1,4 @@
+import { bukaTujuanDock } from './tautan-catatan.js?v=20261216024527';
 import { bukaFolder, tutupFolder } from './folder-dock.js?v=20261216024527';
 import { state } from '../core/store.js?v=20261216024527';
 import { perbaruiIndikator } from './indikator-dock.js?v=20261216024527';
@@ -991,7 +992,7 @@ export function mulaiBeranda() {
     else if (a === 'folder') bukaFolder(b.dataset.folder, ambilTemaBeranda().gayaDock, state.notes);
     else if (a === 'favorit') {
       const fitur = tujuanDock().get(b.dataset.favorit);
-      if (fitur) fitur.jalan();
+      if (fitur) bukaTujuanDock(fitur);
       else bukaMenuFitur();
     }
     else if (a === 'lainnya' || a === 'direktori') bukaMenuFitur();
