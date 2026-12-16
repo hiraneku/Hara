@@ -1,3 +1,4 @@
+import { bukaPintasanDompet } from '../dompet/layar.js?v=20261216024527';
 import { bukaTujuanMedia } from './tautan-media.js?v=20261216024527';
 import { state } from '../core/store.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
@@ -22,6 +23,7 @@ export function layakDisematkan(n) {
 }
 
 export function bukaTujuanDock(fitur) {
+  if (fitur.id === 'u-dompet') return bukaPintasanDompet();
   if (fitur.id === 'u-notes') {
     const tujuan = tujuanCatatan();
     if (tujuan.jenis === 'jurnal') return bukaJurnalHari();

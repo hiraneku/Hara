@@ -37,7 +37,7 @@ const {
   simpanStrukTx, muatStrukTx, hapusStrukTx, resetStrukMemUntukUji,
 } = await import(`../../docs/dompet/struk-db.js${q}`);
 const { jalankanTool } = await import(`../../docs/asisten/tools.js${q}`);
-const { renderDompet } = await import(`../../docs/dompet/layar.js${q}`);
+const { renderDompet, bukaPintasanDompet } = await import(`../../docs/dompet/layar.js${q}`);
 const { state } = await import(`../../docs/core/store.js${q}`);
 const { normalisasiAcara } = await import(`../../docs/notes/kalender-acara-murni.js${q}`);
 
@@ -407,6 +407,37 @@ await uji('18. Batch 3: OCR Daftar Item, Ringkasan Markdown, Widget Bento & Asis
   const ring = hitungRingkasanBulan(d, '2026-12');
   const md = bangunRingkasanMarkdown(d, ring, rentangPeriode('2026-12', 1), null, n => formatNominal(n, 'IDR', false));
   assert.ok(md.includes('# Ringkasan Dompet') && md.includes('18.000'));
+});
+
+await uji('19. Pintasan: hanya baca, nominal tersamar, kunci, transaksi hilang dan penyimpanan penuh', async () => {
+  localStorage.clear();
+  resetCacheDompetUntukUji();
+  const tx = await tambahTransaksi({tipe:'keluar', judul:'Kopi sore', nominal:123456, tanggal:'2026-12-01', kategori:'makanan'});
+  const simpan = dom.window.Storage.prototype.setItem;
+  try {
+    dom.window.Storage.prototype.setItem = () => { throw new Error('Penuh'); };
+    await assert.rejects(simpanDompet({...muatDompet(),pintasan:{id:tx.id}},true));
+    assert.equal(muatDompet().pintasan,null);
+  } finally { dom.window.Storage.prototype.setItem = simpan; }
+  await simpanDompet({...muatDompet(),sembunyiNominal:true,pintasan:{id:tx.id}},true);
+  await aktifkanKunciDompet('PintasanUji2026');
+  kunciUlangDompet();
+  bukaPintasanDompet();
+  assert.doesNotMatch(renderDompet(),/Kopi sore|dp-rincian/);
+  await bukaKunciDompet('PintasanUji2026');
+  const sebelum = JSON.stringify(muatDompet());
+  const html = renderDompet();
+  assert.match(html,/Kopi sore/);
+  assert.match(html,/•••••/);
+  assert.doesNotMatch(html,/123[.,]?456|data-dp-edit-tx|data-dp-del-tx/);
+  assert.equal(JSON.stringify(muatDompet()),sebelum);
+  await hapusTransaksi(tx.id);
+  assert.equal(muatDompet().pintasan,null);
+  bukaPintasanDompet();
+  assert.doesNotMatch(renderDompet(),/dp-rincian/);
+  await simpanDompet({...muatDompet(),pintasan:{tab:'anggaran'}},true);
+  bukaPintasanDompet();
+  assert.match(renderDompet(),/aria-selected="true" class="dp-tab on" data-dp-tab="anggaran"/);
 });
 
 console.log(`Dompet: ${lolos}/${lolos} lulus.`);

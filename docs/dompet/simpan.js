@@ -105,7 +105,8 @@ export function muatDompet() {
   return cacheData;
 }
 
-export async function simpanDompet(dataBaru = cacheData) {
+export async function simpanDompet(dataBaru = cacheData, periksa = false) {
+  const lama = cacheData;
   const bersih = normalisasiDompetData(dataBaru);
   cacheData = bersih;
   const json = JSON.stringify(bersih);
@@ -117,14 +118,24 @@ export async function simpanDompet(dataBaru = cacheData) {
       const { enkripsiTeks } = await import('../core/enkripsi.js?v=20261216024527');
       const paket = await enkripsiTeks(json, frasa);
       if (epochSaatIni !== enkripsiEpoch || !cacheFrasaAktif) return;
-      tulisLS(KUNCI_ENC, JSON.stringify(paket));
+      if (!tulisLS(KUNCI_ENC, JSON.stringify(paket))) return false;
       hapusLS(KUNCI_DATA);
+      return true;
     });
     antrianEnkripsi = tugas.catch(() => {});
-    await tugas;
+    try {
+      const berhasil = await tugas;
+      if (periksa && !berhasil) throw new Error('Dompet gagal disimpan');
+    } catch (e) {
+      if (periksa && cacheData === bersih && epochSaatIni === enkripsiEpoch) cacheData = lama;
+      throw e;
+    }
     return bersih;
   }
-  tulisLS(KUNCI_DATA, json);
+  if (!tulisLS(KUNCI_DATA, json) && periksa) {
+    cacheData = lama;
+    throw new Error('Dompet gagal disimpan');
+  }
   return bersih;
 }
 

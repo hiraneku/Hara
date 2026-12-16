@@ -10,7 +10,7 @@ import { esc } from '../core/dom.js?v=20261216024527';
 import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261216024527';
 import { toast } from '../core/toast.js?v=20261216024527';
 import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261216024527';
-import { go } from '../core/router.js?v=20261216024527';
+import { go, onBeforeLeave } from '../core/router.js?v=20261216024527';
 import {
   MATA_UANG_LIST, KATEGORI_KELUAR, KATEGORI_MASUK, JENIS_AKUN,
   infoKategori, daftarKategoriAktif, infoJenisAkun, tanggalHariIniISO, geserBulanYYYYMM, geserTanggalISO,
@@ -326,6 +326,49 @@ function renderRingkasan(data, ring, mendatang, saldoAkun, periode, petaAkun) {
   `;
 }
 
+// Tujuan disimpan bersama data Dompet, bukan dalam tema Beranda.
+// Jangan membaca transaksi sebelum renderDompet melewati layar kunci.
+let dariPintasan = false;
+let detailPintasan = '';
+export function bukaPintasanDompet() {
+  dariPintasan = true;
+  detailPintasan = '';
+  modal = null;
+  go('dompet');
+}
+
+function opsiPintasan(data, daftar) {
+  const tujuan = data.pintasan;
+  const tab = [['ringkasan','Ringkasan'],['transaksi','Transaksi'],['langganan','Langganan'],['target','Target'],['anggaran','Anggaran']];
+  const aktif = tujuan?.id && data.transaksi.find(x => x.id === tujuan.id);
+  const opsi = aktif && !daftar.includes(aktif) ? [aktif,...daftar] : daftar;
+  return `<select class="dp-select" data-dp-pintasan aria-label="${esc(tr('Pintasan Dompet di Beranda'))}">
+      <option value="">${esc(tr('Bawaan'))}</option>
+      ${tab.map(([id,nama]) => `<option value="${id}" ${tujuan?.tab === id ? 'selected' : ''}>${esc(tr(nama))}</option>`).join('')}
+      <optgroup label="${esc(tr('Transaksi'))}">${opsi.map(x => `<option value="tx:${esc(x.id)}" ${tujuan?.id === x.id ? 'selected' : ''}>${esc(x.tanggal)} · ${esc(x.judul)}</option>`).join('')}</optgroup>
+    </select>`;
+}
+
+function pilihanPintasan() {
+  return `<details class="dp-pintasan">
+    <summary>${esc(tr('Pintasan Dompet di Beranda'))}</summary>
+    <p>${esc(tr('Pilih tab atau transaksi dari hasil filter bulan ini. Pintasan hanya membuka rincian.'))}</p>
+    <div data-dp-pemilih></div>
+  </details>`;
+}
+
+function rincianPintasan(tx,data) {
+  const jenis = tx.tipe === 'masuk' ? 'Pemasukan' : tx.tipe === 'transfer' ? 'Transfer' : 'Pengeluaran';
+  const kat = infoKategori(tx.kategori,tx.tipe,data.kategoriKustom);
+  return `<div class="dp-root" id="dp-root"><section class="dp-card dp-rincian">
+    <span class="dp-chip in">${ico('i-coin','ico-sm')}${esc(tr(jenis))}</span>
+    <h2>${esc(tx.judul)}</h2>
+    <strong>${esc(formatNominal(tx.nominal,data.mataUang,data.sembunyiNominal))}</strong>
+    <p>${esc(tx.tanggal)} · ${esc(kat.kustom ? kat.label : tr(kat.label))}</p>
+    <button type="button" class="dp-btn soft" data-dp-daftar-pintasan>${esc(tr('Lihat transaksi bulan ini'))}</button>
+  </section></div>`;
+}
+
 function renderTransaksiTab(data, periode, petaAkun) {
   const mu = data.mataUang, s = data.sembunyiNominal;
   const q = filterCari.trim().toLowerCase();
@@ -363,6 +406,7 @@ function renderTransaksiTab(data, periode, petaAkun) {
     : `<div class="dp-empty">${ico('i-search')}<span>${esc(tr('Tidak ada transaksi yang cocok.'))}</span></div>`;
 
   return `<section class="dp-card">
+    ${pilihanPintasan()}
     <div class="dp-toolbar">
       <input type="search" class="dp-input" style="flex:1;min-width:150px" data-dp-cari value="${esc(filterCari)}" placeholder="${esc(tr('Cari transaksi…'))}">
       <select class="dp-select" data-dp-filter-tipe aria-label="${esc(tr('Filter jenis'))}">
@@ -714,6 +758,16 @@ export function renderDompet() {
   }
   const data = muatDompet();
   pemicuAutoLock();
+  if (dariPintasan) {
+    dariPintasan = false;
+    detailPintasan = data.pintasan?.id || '';
+    if (data.pintasan?.tab) tabAktif = data.pintasan.tab;
+  }
+  if (detailPintasan) {
+    const tx = data.transaksi.find(x => x.id === detailPintasan);
+    if (tx) return rincianPintasan(tx,data);
+    detailPintasan = '';
+  }
   const mu = data.mataUang, s = data.sembunyiNominal;
   if (!akunCepatId || !data.akun.some(a => a.id === akunCepatId)) akunCepatId = data.akun[0]?.id || '';
   const periode = rentangPeriode(bulanAktif, data.hariGajian);
@@ -875,6 +929,23 @@ async function prosesOcrStruk(file) {
 export function pasangEventDompet() {
   if (dipasang) return;
   dipasang = true;
+  // Gunakan hasil filter yang sudah tampil; jangan gandakan daftar besar
+  // pada setiap ketukan di kolom pencarian atau saat panel tertutup.
+  document.addEventListener('toggle', e => {
+    const panel = e.target;
+    if (!panel.matches?.('#dp-root .dp-pintasan')) return;
+    const isi = panel.querySelector('[data-dp-pemilih]');
+    isi.replaceChildren();
+    if (!panel.open || apakahDompetTerkunci()) return;
+    const data = muatDompet();
+    const peta = new Map(data.transaksi.map(x => [x.id,x]));
+    const daftar = [...panel.closest('.dp-card').querySelectorAll('[data-dp-tx-id]')]
+      .map(row => peta.get(row.dataset.dpTxId)).filter(Boolean);
+    isi.innerHTML = opsiPintasan(data,daftar);
+  }, true);
+  onBeforeLeave(from => {
+    if (from === 'dompet') { dariPintasan = false; detailPintasan = ''; }
+  });
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && apakahDompetTerenkripsi() && !apakahDompetTerkunci()) {
@@ -908,6 +979,20 @@ export function pasangEventDompet() {
     if (!root) return;
     pemicuAutoLock();
     const d = muatDompet();
+    if (e.target.matches('[data-dp-pintasan]') && d) {
+      const pilih = e.target;
+      const v = pilih.value;
+      const pintasan = v.startsWith('tx:') ? {id:v.slice(3)} : v ? {tab:v} : null;
+      pilih.disabled = true;
+      try {
+        await simpanDompet({...d,pintasan}, true);
+        toast(tr('Pintasan diperbarui'));
+      } catch {
+        pilih.value = d.pintasan?.id ? `tx:${d.pintasan.id}` : d.pintasan?.tab || '';
+        toast(tr('Pengaturan gagal disimpan'));
+      } finally { pilih.disabled = false; }
+      return;
+    }
     if (e.target.matches('[data-dp-mu]') && d) { d.mataUang = e.target.value; await simpanDompet(d); segarkan(); return; }
     if (e.target.matches('[data-dp-akun-cepat]')) { akunCepatId = e.target.value; return; }
     if (e.target.matches('[data-dp-hari-gajian]') && d) {
@@ -991,6 +1076,17 @@ export function pasangEventDompet() {
 
     if (t.matches('[data-dp-tutup-modal]') || t.closest('[data-dp-tutup-btn]')) {
       modal = null; pesanErrorKunci = ''; pendingImporJsonTeks = ''; pendingStrukDataUrl = ''; segarkan(); return;
+    }
+    if (t.closest('[data-dp-daftar-pintasan]')) {
+      const data = muatDompet();
+      const tx = data?.transaksi.find(x => x.id === detailPintasan);
+      detailPintasan = '';
+      if (tx) bulanAktif = kunciPeriodeDariTanggal(tx.tanggal,data.hariGajian);
+      filterCari = '';
+      filterTipe = filterKat = filterAkun = filterTag = 'semua';
+      tabAktif = 'transaksi';
+      segarkan();
+      return;
     }
     const tabBtn = t.closest('[data-dp-tab]');
     if (tabBtn) { tabAktif = tabBtn.dataset.dpTab; segarkan(); return; }

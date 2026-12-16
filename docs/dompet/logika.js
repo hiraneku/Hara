@@ -496,6 +496,9 @@ export function normalisasiDompetData(mentah) {
     v: VERSI_SKEMA_DOMPET,
     mataUang,
     sembunyiNominal: src.sembunyiNominal === true,
+    pintasan: idsTx.has(src.pintasan?.id) ? {id:src.pintasan.id}
+      : ['ringkasan','transaksi','langganan','anggaran','target'].includes(src.pintasan?.tab)
+        ? {tab:src.pintasan.tab} : null,
     hariGajian,
     autoLockMenit,
     tampilkanDiBeranda,

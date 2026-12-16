@@ -168,3 +168,7 @@ Atur → Widget → Pintasan favorit → Tujuan pintasan Catatan. Pilihan berlak
 ## 4F.2 — daftar putar lokal dan rekaman
 
 Atur → Widget → Pintasan favorit → Tujuan pintasan Musik / Rekaman. Pemilih memuat metadata saat dibuka, mendukung pencarian dan 40 hasil per penambahan. Bawaan menghapus tujuan. Bilah dan folder membuka detail tanpa perintah putar. ID hilang kembali ke daftar; hanya ID lokal, bukan tema. Daftar putar manual, bukan daftar pintar. Pemuatan rekaman lama diabaikan saat berpindah, menutup detail atau keluar. Chromium 320 px: pilih, buka dan hapus kedua tujuan, tanpa panggilan play. 21 skrip Beranda, Musik A3 8/8, Rekaman 9/9 dan audit 8/8. Belum diuji di Android fisik atau dengan sesi audio latar aktif. Berikutnya 4F.3 transaksi dan keuangan.
+
+## 4F.3 — pintasan Dompet dan transaksi
+
+Dompet → Transaksi → Pintasan Dompet di Beranda. Pilih tab, transaksi dari periode/filter aktif, atau Bawaan. Pemilih hanya diisi ketika dibuka. Berlaku untuk bilah dan folder. Preferensi disimpan bersama Dompet, termasuk enkripsi bila diaktifkan, bukan tema Beranda. Rincian baca-saja mengikuti penyamaran nominal, sesudah pemeriksaan kunci. ID transaksi yang hilang dilepas saat normalisasi. Chromium 320 px: pilih, buka, lihat periode, kunci/buka dan hapus. Dompet 19/19 termasuk penyimpanan penuh, 21 skrip Beranda, audit 8/8. Android fisik dan TalkBack belum diuji. Berikutnya 4F.4 percakapan asisten.
