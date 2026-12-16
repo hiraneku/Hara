@@ -156,3 +156,7 @@ Atur → Widget → Pintasan favorit → tombol ikon di samping tujuan. Nama pen
 ## 4D — indikator pintasan opsional
 
 Atur → Widget → Pintasan favorit: Mati (bawaan), Titik atau Angka. Tugas mengikuti tenggat 7 hari, Pengingat mengikuti yang perlu perhatian hari ini, keduanya termasuk keterlambatan. Catatan berkunci (termasuk yang dibuka dalam sesi), arsip dan sampah dikecualikan. Tidak menyimpan jumlah atau menambah timer; perbarui ketika agenda berubah, tampilan dimuat dan tanggal berganti melalui detak yang ada. Impor tema mempertahankan mode lokal. Uji batas tanggal, 99+, privasi, mode mati, angka nol, impor; Chromium 320 px dengan 102 tugas sintetis. 21 skrip Beranda dan 8 audit lulus. TalkBack dan Android fisik belum diuji. Berikutnya 4E folder pintasan.
+
+## 4E — folder pintasan
+
+Atur → Widget → Pintasan favorit → ikon tujuan → Folder pintasan. Pilih fitur tambahan, beri nama opsional dan simpan. Folder mengikuti pintasan utama; Kosongkan pilihan → Simpan membubarkan folder tanpa menghapus nama/ikon pintasan. Anggota membuka tujuan langsung tanpa folder bersarang. Angka di ikon folder menunjukkan jumlah anggota, indikator tugas/pengingat tampil di dalam sesuai preferensi. Chromium 320 px: enam anggota, tukar, muat ulang, Escape, buka Musik dan bubarkan. Uji 18 tujuan ID/EN/JA × 320/390/768/844. Belum diuji di perangkat fisik. Berikutnya 4F tautan objek.

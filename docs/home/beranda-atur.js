@@ -84,7 +84,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
       el.value = pilihan[Number(el.dataset.dock)];
       const x = fitur.get(el.value);
       const btn = el.closest('.bh-dock-baris').querySelector('button');
-      btn.setAttribute('aria-label', `${tr('Ikon dan nama')}: ${x.label}`);
+      btn.setAttribute('aria-label', `${tr('Ikon, nama dan folder')}: ${x.label}`);
       btn.querySelector('use').setAttribute('href', '#' + (tema.gayaDock.fitur[x.id]?.ikon || x.ikon));
     });
     bg.querySelectorAll('[data-indikator-dock]').forEach(el => el.setAttribute('aria-pressed', String(tema.gayaDock.indikator === el.dataset.indikatorDock)));
@@ -600,15 +600,23 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
       bg.querySelectorAll('[data-ikon-dock]').forEach(b => b.setAttribute('aria-pressed', String(b === ikon)));
       return;
     }
+    if (e.target.closest('[data-kosong-folder]')) {
+      bg.querySelectorAll('[data-anggota]').forEach(el => { el.checked = false; });
+      return;
+    }
     const gaya = e.target.closest('[data-gaya-dock]');
     if (gaya) {
       const panel = gaya.closest('.bh-gaya-dock');
       const id = panel.previousElementSibling.querySelector('select').value;
-      const nama = panel.querySelector('input').value;
+      const nama = panel.querySelector('[data-nama-dock]').value;
+      const folder = panel.querySelector('[data-nama-folder]').value;
+      const anggota = [...panel.querySelectorAll('[data-anggota]:checked')].map(el => el.dataset.anggota);
       const pilihan = panel.querySelector('[aria-pressed=true]').dataset.ikonDock;
       if (simpanDock(t => {
-        if (gaya.dataset.gayaDock === 'awal') delete t.gayaDock.fitur[id];
-        else t.gayaDock.fitur[id] = {nama, ikon:pilihan};
+        if (gaya.dataset.gayaDock === 'awal') {
+          const lama = t.gayaDock.fitur[id];
+          t.gayaDock.fitur[id] = {folder:lama?.folder, anggota:lama?.anggota};
+        } else t.gayaDock.fitur[id] = {nama, ikon:pilihan, folder, anggota};
       })) {
         tutupGayaDock();
         panel.previousElementSibling.querySelector('button').focus();

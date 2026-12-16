@@ -7032,3 +7032,19 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .bh-indikator-atur button[aria-pressed=true] { background:#b9e9cd; color:#142e23; }
 .bh-alat[data-indikator=angka] .bh-alat-ikon:has(.bh-indikator) { transform:translateX(-5px); }
 .bh-alat[data-indikator=angka] .bh-indikator { top:-8px; left:72%; }
+
+/* 4E — folder favorit */
+.bh-folder-ikon b { position:absolute; right:-8px; top:-5px; background:#b9e9cd; color:#153729; font:700 10px/15px system-ui; min-width:15px; border-radius:8px; }
+.bh-folder-atur { border-block:1px solid #ffffff21; margin-block:10px; }
+.bh-folder-pilih { max-height:clamp(144px,32dvh,290px); overflow:auto; overscroll-behavior:contain; }
+.bh-folder-pilih label { flex-direction:row; align-items:center; padding:6px; min-height:44px; border-radius:12px; margin:0; overflow-wrap:anywhere; }
+.bh-folder-pilih label:has(:checked) { background:#b9e9cd1c; color:#c1f3d6; }
+.bh-folder-pilih input { flex:none; width:18px; height:18px; accent-color:#b9e9cd; }
+.bh-folder-pilih .ico { flex:none; }
+.bh-folder.bh-galeri { height:fit-content; max-height:85dvh; width:min(94vw,440px); }
+.bh-folder h2 { overflow-wrap:anywhere; }
+.bh-folder-isi { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; overflow-y:auto; overscroll-behavior:contain; }
+.bh-folder-isi button { display:flex; flex-direction:column; align-items:center; gap:10px; padding:15px 5px; overflow-wrap:anywhere; font-size:12px; }
+.bh-folder-isi .bh-alat-ikon { position:relative; padding:10px; color:#b9e9cd; background:#b9e9cd15; border-radius:14px; }
+.bh-folder-isi .bh-indikator { top:0; }
+@media(max-width:360px) { .bh-folder-isi { grid-template-columns:repeat(2,minmax(0,1fr)); } }

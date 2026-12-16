@@ -33,3 +33,11 @@ assert.deepEqual(gaya,{label:false,indikator:'mati',fitur:{
   'u-notes':{nama:'Ide baru',ikon:'i-bulb'},
   'u-task':{nama:'1234567890123456',ikon:''},
 }});
+
+import { anggotaFolder } from '../../docs/home/dock.js';
+const folder = gayaDockValid({fitur:{'u-notes':{
+  nama:'Ide',folder:'  Kerja  ',anggota:['u-task','u-task','u-notes','f-baru','u-lama','u-rem',null],
+}}}).fitur['u-notes'];
+assert.equal(folder.folder,'Kerja');
+assert.deepEqual(anggotaFolder('u-notes',folder,tujuan),['u-notes','u-task','u-rem']);
+assert.deepEqual(gayaDockValid({fitur:{'u-notes':{...folder,anggota:[]}}}).fitur['u-notes'],{nama:'Ide',ikon:''});

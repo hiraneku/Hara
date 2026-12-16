@@ -1,3 +1,4 @@
+import { bukaFolder, tutupFolder } from './folder-dock.js?v=20261216024527';
 import { state } from '../core/store.js?v=20261216024527';
 import { perbaruiIndikator } from './indikator-dock.js?v=20261216024527';
 import { isiDock, tujuanDock } from './dock.js?v=20261216024527';
@@ -987,6 +988,7 @@ export function mulaiBeranda() {
         if (kb && kb.scrollIntoView) { try { kb.scrollIntoView({ behavior: 'smooth' }); } catch (err) {} }
       }, 60);
     }
+    else if (a === 'folder') bukaFolder(b.dataset.folder, ambilTemaBeranda().gayaDock, state.notes);
     else if (a === 'favorit') {
       const fitur = tujuanDock().get(b.dataset.favorit);
       if (fitur) fitur.jalan();
@@ -1002,6 +1004,7 @@ export function mulaiBeranda() {
 
   onBeforeLeave(from => {
     if (from === 'home') {
+      tutupFolder();
       tutupEditorLayout();
       tutupAturBeranda();
       tutupCuacaSheet();
