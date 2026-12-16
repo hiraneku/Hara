@@ -33,6 +33,7 @@ import { dokumenModule, tanganiKembaliDokumen } from './dokumen/index.js?v=20261
 import { kalkulatorModule, tanganiKembaliKalkulator } from './kalkulator/index.js?v=20261216024527';
 import { rekamanModule, tanganiKembaliRekaman } from './rekaman/index.js?v=20261216024527';
 import { audioEditorModule, tanganiKembaliAudioEditor } from './audio-editor/index.js?v=20261216024527';
+import { papanKlipModule } from './papan-klip/index.js?v=20261216024527';
 import { sumberTugasTerbuka } from './notes/tugas-sumber.js?v=20261216024527';
 import { newNote, delNote, openNote, pinNote, arsipNote, duplikatNote }
   from './notes/model.js?v=20261216024527';
@@ -52,7 +53,7 @@ import {
 } from './notes/lazy-loader.js?v=20261216024527';
 import { t as tr, setBahasa, bahasaSekarang } from './core/i18n.js?v=20261216024527';
 
-const MODULES = [notesModule, renamerModule, musikModule, fotoModule, pixelModule, asistenModule, dompetModule, ritmeModule, zineModule, qrModule, dokumenModule, kalkulatorModule, rekamanModule, audioEditorModule];
+const MODULES = [notesModule, renamerModule, musikModule, fotoModule, pixelModule, asistenModule, dompetModule, ritmeModule, zineModule, qrModule, dokumenModule, kalkulatorModule, rekamanModule, audioEditorModule, papanKlipModule];
 
 /* Kamus non-bawaan dimuat sesuai bahasa tersimpan saja; lalu data dimuat
    dengan kamus siap supaya judul/UI awal tidak berkedip bahasa. */
@@ -194,6 +195,7 @@ daftarkanSumber(() => [
   { id: 'go-kalkulator', label: tr('Calculator Suite'), hint: tr('Alat'), cari: 'kalkulator calculator scientific ilmiah diskon tip split bill pinjaman cicilan bunga tanggal usia konverter satuan bbm bmi ipk', jalan: () => go('kalkulator') },
   { id: 'go-rekaman', label: tr('Voice Recorder'), hint: tr('Alat'), cari: 'rekam suara voice recorder audio mikrofon jeda waveform bookmark penanda trim noise', jalan: () => go('rekaman') },
   { id: 'go-audio-editor', label: tr('Audio Editor'), hint: tr('Alat'), cari: 'audio editor sunting trim gain fade normalisasi noise reduction wav', jalan: () => go('audio-editor') },
+  { id: 'go-papan-klip', label: tr('Papan Klip'), hint: tr('Alat'), cari: 'clipboard papan klip copy paste tempel pin templat snippet aksi teks otp privasi', jalan: () => go('klip') },
   { id: 'new-note', label: tr('Catatan baru'), hint: tr('Aksi'), cari: 'tulis buat', jalan: () => newNote() },
   { id: 'new-jurnal', label: tr('Jurnal hari ini'), hint: tr('Aksi'), cari: 'harian diary', jalan: () => bukaJurnalHari() },
   { id: 'alat-regex', label: tr('Renamer: regex & pustaka pola'), hint: tr('Alat'), cari: 'regex pola pustaka', jalan: () => jalankanAlatRenamer('bukaRegex') },
@@ -325,6 +327,9 @@ daftarkanGrupFitur(() => [
     { id: 'u-kalkulator', label: tr('Calculator Suite'), hint: tr('Kalkulator dasar, ilmiah, finansial & konverter satuan live'), ikon: 'i-kalkulator', utama: true, jalan: () => go('kalkulator') },
     { id: 'u-rekaman', label: tr('Voice Recorder'), hint: tr('Rekam, beri penanda, trim, dan simpan ke catatan'), ikon: 'i-mic', utama: true, jalan: () => go('rekaman') },
     { id: 'u-audio-editor', label: tr('Audio Editor'), hint: tr('Trim, gain, fade, normalisasi & ekspor WAV'), ikon: 'i-sliders', jalan: () => go('audio-editor') },
+  ] },
+  { judul: tr('Papan Klip'), item: [
+    { id: 'u-klip', label: tr('Papan Klip'), hint: tr('Riwayat clipboard, templat, aksi teks & antrean tempel'), ikon: 'i-copy', utama: true, jalan: () => go('klip') },
   ] },
   { judul: tr('Ganti Nama Massal'), item: [
     { id: 'u-renamer', label: tr('Ganti Nama Massal'), hint: tr('Ubah nama banyak berkas'), ikon: 'i-rename', utama: true, jalan: () => go('renamer') },
@@ -508,7 +513,7 @@ document.getElementById('back').onclick = () => {
      memakai panah (Pengaturan, layar kunci, Musik, Asisten) pulang ke layar sebelumnya,
      dan layar anak Musik (Pengaturan, Daftar Putar, Ekualiser, Ekspor) pulang ke Musik. */
   if ((cur === 'asisten' || cur === 'asisten-studio' || cur === 'asisten-lab' || cur === 'asisten-mesin') && tanganiKembaliAsisten()) return;
-  if (cur === 'set' || cur === 'kunci' || cur === 'musik' || cur === 'foto' || cur === 'pixel' || cur === 'asisten' || cur === 'asisten-studio' || cur === 'asisten-lab' || cur === 'asisten-mesin' || adaInduk()) return kembali();
+  if (cur === 'set' || cur === 'kunci' || cur === 'musik' || cur === 'foto' || cur === 'pixel' || cur === 'asisten' || cur === 'asisten-studio' || cur === 'asisten-lab' || cur === 'asisten-mesin' || cur === 'klip' || adaInduk()) return kembali();
   go('notes');
 };
 document.getElementById('scrim').onclick = closeAll;
@@ -649,6 +654,15 @@ function jalankanAksiCepat(aksi, teks = '') {
   else if (aksi === 'kalkulator' || aksi === 'konverter') go('kalkulator');
   else if (aksi === 'rekaman' || aksi === 'voice-recorder' || aksi === 'rekam-suara') go('rekaman');
   else if (aksi === 'audio-editor' || aksi === 'edit-audio') go('audio-editor');
+  else if (aksi === 'klip' || aksi === 'papan-klip' || aksi === 'clipboard') go('klip');
+  else if (aksi === 'klip-ambil' || aksi === 'clipboard-ambil') {
+    go('klip');
+    /* Tile/shortcut: tunggu modul siap lalu baca clipboard sekali secara eksplisit.
+       Tidak ada polling buta atau percobaan membaca clipboard di latar belakang. */
+    import('./papan-klip/layar.js?v=20261216024527')
+      .then(m => m.mintaAmbilClipboard())
+      .catch(() => toast(tr('Papan Klip tidak dapat dimuat')));
+  }
   else if (aksi === 'kalender') go('task');
   else if (aksi === 'jurnal') bukaJurnalHari();
   else if (aksi === 'fokus') {

@@ -305,6 +305,10 @@ export function analisisIntent(masukan, dasar = new Date()) {
   if (mBukaEditorAudio) {
     return { jenis: 'tool', tool: 'navigasi_buka', args: { layar: 'audio-editor' } };
   }
+  const mBukaKlip = rendah.match(/^(?:buka|bukakan|pindah\s+ke|tampilkan|open|go\s+to)\s+(?:papan\s*klip|clipboard|papan\s*klip\s+hara)\b/i);
+  if (mBukaKlip) {
+    return { jenis: 'tool', tool: 'navigasi_buka', args: { layar: 'klip' } };
+  }
   const mBukaKalk = rendah.match(/^(?:buka|bukakan|pindah\s+ke|tampilkan|open|go\s+to)\s+(?:kalkulator|calculator(?:\s+suite)?|konverter(?:\s+satuan)?|unit\s+converter)\b/i);
   if (mBukaKalk) {
     return { jenis: 'tool', tool: 'navigasi_buka', args: { layar: 'kalkulator' } };

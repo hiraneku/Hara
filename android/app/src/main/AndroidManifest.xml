@@ -88,6 +88,18 @@
             </intent-filter>
         </service>
 
+        <!-- Papan Klip: Android Quick Settings Tile -->
+        <service
+            android:name=".PapanKlipTileService"
+            android:label="Papan Klip"
+            android:icon="@drawable/ic_tile_klip"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- C3.36: Android Home Screen Widget Tangkap Cepat -->
         <receiver
             android:name=".QuickCaptureWidgetProvider"

@@ -54,6 +54,11 @@ export const PETA_FITUR_HARA = Object.freeze({
     ringkas: 'Perekam suara offline dengan pause/resume, timer akurat, waveform live, pustaka folder, bookmark timestamp, catatan tertaut ke Catatan, metadata, trim non-destruktif, reduksi bising sederhana, ekspor WAV/JSON, serta Audio Editor pendamping (gain, fade, normalisasi, reduksi bising) untuk hasil olahan tanpa menimpa audio asli.',
     kemampuanAi: ['rekaman_ringkas'],
   },
+  papanKlip: {
+    nama: 'Papan Klip & Templat Teks',
+    ringkas: 'Clipboard + snippet manager lokal: ambil clipboard eksplisit, riwayat, pin, koleksi, pencarian fuzzy/kemiripan offline, deteksi tipe (URL/email/telepon/JSON/kode/Markdown/warna/tanggal), aksi teks & rantai dengan pratinjau, templat variabel, gabung multi-item, antrean tempel, versi, retensi, deteksi sensitif, koleksi PIN/biometrik, enkripsi lokal, serta cadangan terenkripsi.',
+    kemampuanAi: [],
+  },
   privasi: {
     nama: 'Privasi & Keamanan Local-First',
     ringkas: 'Seluruh data tersimpan lokal di perangkat. Catatan terkunci & Sampah tidak pernah dibaca AI/RAG/Graf Pengetahuan. Mode pencarian web offline secara default, Media Guard melindungi blok gambar/audio/tabel saat edit catatan, dan aksi destruktif wajib konfirmasi 1-ketuk.',

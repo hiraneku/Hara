@@ -1,5 +1,7 @@
 package id.hara.app;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
@@ -26,6 +28,8 @@ import com.getcapacitor.BridgeActivity;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
@@ -169,6 +173,52 @@ public class MainActivity extends BridgeActivity {
             String out = pendingShareJson;
             pendingShareJson = null;
             return out == null ? "" : out;
+        }
+
+        /* Papan Klip: baca clipboard HANYA saat dipanggil dari aksi pengguna di
+           WebView yang sedang foreground. Android 10+ membatasi akses clipboard
+           latar belakang; Hara tidak mencoba mengakalinya. */
+        @JavascriptInterface
+        public String readClipboardText() {
+            FutureTask<String> task = new FutureTask<>(() -> {
+                try {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm == null || !cm.hasPrimaryClip()) return "";
+                    ClipData clip = cm.getPrimaryClip();
+                    if (clip == null || clip.getItemCount() == 0) return "";
+                    CharSequence text = clip.getItemAt(0).coerceToText(getApplicationContext());
+                    return text == null ? "" : text.toString();
+                } catch (Exception e) {
+                    return "";
+                }
+            });
+            try {
+                runOnUiThread(task);
+                return task.get(1500, TimeUnit.MILLISECONDS);
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public boolean writeClipboardText(String text) {
+            final String isi = text == null ? "" : text;
+            FutureTask<Boolean> task = new FutureTask<>(() -> {
+                try {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm == null) return false;
+                    cm.setPrimaryClip(ClipData.newPlainText("Hara", isi));
+                    return true;
+                } catch (Exception e) {
+                    return false;
+                }
+            });
+            try {
+                runOnUiThread(task);
+                return task.get(1500, TimeUnit.MILLISECONDS);
+            } catch (Exception e) {
+                return false;
+            }
         }
 
         @JavascriptInterface

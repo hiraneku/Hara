@@ -37,6 +37,21 @@ export function sidikTersedia(win = globalThis) {
  * @param {{ kredensial?: CredentialsContainer }} [opsi]
  */
 export async function daftarPembungkus(userId, { kredensial } = {}) {
+  const detail = await daftarPembungkusDenganKunci(userId, { kredensial });
+  return detail ? detail.meta : null;
+}
+
+/**
+ * Versi lengkap untuk fitur yang dapat memakai PRF tepat saat pendaftaran
+ * (mis. membungkus PIN koleksi Papan Klip). Mengembalikan meta publik
+ * `{credId, salt, prfSaatDaftar}` bersama `kunciPrf` CryptoKey AES-GCM.
+ *
+ * `kunciPrf` null bila autentikator baru memberikan PRF pada operasi `get`
+ * berikutnya — pemanggil dapat memakai `bukaPembungkus(meta)` pada saat itu.
+ * Fungsi lama `daftarPembungkus()` tetap mengembalikan bentuk meta yang sama
+ * seperti sebelumnya sehingga modul catatan terkunci tidak terpengaruh.
+ */
+export async function daftarPembungkusDenganKunci(userId, { kredensial } = {}) {
   const k = kredensial || (globalThis.navigator && globalThis.navigator.credentials);
   if (!k) return null;
   const salt = acakBytes(32);
@@ -64,7 +79,16 @@ export async function daftarPembungkus(userId, { kredensial } = {}) {
   /* Sebagian peramban baru mengembalikan hasil PRF saat pendaftaran; yang lain tidak.
      Tanpa dukungan PRF, kunci tidak bisa diturunkan → null. */
   if (!ext || !ext.prf) return null;
-  return { credId: b64url(cred.rawId), salt: b64url(salt), prfSaatDaftar: !!ext.prf.results?.first };
+  const meta = { credId: b64url(cred.rawId), salt: b64url(salt), prfSaatDaftar: !!ext.prf.results?.first };
+  let kunciPrf = null;
+  const first = ext.prf.results && ext.prf.results.first;
+  if (first) {
+    try {
+      const bytes = new Uint8Array(first);
+      if (bytes.length === 32) kunciPrf = await kunciDariBytes(bytes);
+    } catch { kunciPrf = null; }
+  }
+  return { meta, kunciPrf };
 }
 
 /**

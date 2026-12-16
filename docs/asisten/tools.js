@@ -242,6 +242,7 @@ const LAYAR_INFO = Object.freeze({
   kalkulator:      { nama: 'Calculator Suite' },
   rekaman:         { nama: 'Voice Recorder' },
   'audio-editor':  { nama: 'Audio Editor' },
+  klip:            { nama: 'Papan Klip' },
 });
 
 const REGISTRY = new Map();
@@ -3404,7 +3405,7 @@ const POLA_DOMAIN_TOOL = [
   { kat: 'fokus', re: /\b(pomodoro|fokus|focus|deep\s*work|ritual|ambience|hujan|kafe|ombak|standby|konsentrasi)\b/i },
   { kat: 'beranda', re: /\b(beranda|home|tema|theme|jam|clock|font|partikel|glass|widget|cuaca|weather|standby|mood|habit|kebiasaan|countdown|hitung\s*mundur|coretan|prioritas|top\s*3|briefing|rekap|dompet|saldo|uang|pengeluaran|pemasukan|anggaran|langganan|cicilan|utang|piutang|safe.?to.?spend|ritme|energi|syukur|napas)\b/i },
   { kat: 'kreatif', re: /\b(foto|photo|darkroom|lut|film|filter|preset|kolase|collage|piksel|pixel|sprite|palet|palette|kanvas|canvas|layer|animasi|renamer|rename|ganti\s*nama|berkas|file|exif|id3|regex|pola|zine|komik|comic|panel|balon|dialog|storyboard|cbz|mini-?zine|qr|qrcode|barcode|qris|vcard|ean|isbn|scan\s+qr|dokumen|document\s*scanner|scan\s+dokumen|pindai\s+dokumen|ocr|ktp|searchable\s+pdf|tanda\s+tangan|redaksi|watermark)\b/i },
-  { kat: 'sistem', re: /\b(bantuan|help|fitur|feature|cara|bagaimana|buka|layar|screen|navigasi|gelap|terang|dark|light|bahasa|language|hitung|kalkulator|calculator|konverter|converter|diskon|split\s+bill|cicilan|pinjaman|amortisasi|ipk|gpa|bmi|bbm|rekam|rekaman|recorder|voice\s*recorder|audio\s*editor|wave\s*form|bookmark|penanda|trim|noise\s*reduction|mikrofon|microphone|cache|penyimpanan|storage|vault|rutinitas|routine|makro|ingat|memori|memory)\b/i },
+  { kat: 'sistem', re: /\b(bantuan|help|fitur|feature|cara|bagaimana|buka|layar|screen|navigasi|gelap|terang|dark|light|bahasa|language|hitung|kalkulator|calculator|konverter|converter|diskon|split\s+bill|cicilan|pinjaman|amortisasi|ipk|gpa|bmi|bbm|rekam|rekaman|recorder|voice\s*recorder|audio\s*editor|wave\s*form|bookmark|penanda|trim|noise\s*reduction|mikrofon|microphone|clipboard|papan\s*klip|tempel|paste|snippet|cache|penyimpanan|storage|vault|rutinitas|routine|makro|ingat|memori|memory)\b/i },
   { kat: 'web', re: /\b(cari\s+web|google|internet|berita|news|online|url|https?:\/\/|halaman\s+web|cuaca\s+terkini|harga|kurs|terbaru)\b/i },
 ];
 
@@ -3430,7 +3431,7 @@ export function pilihKategoriToolRelevan(pesan = '', layarAktif = '') {
   else if (layar.includes('kalender') || layar === 'task') dipilih.add('kalender');
   else if (layar.includes('foto') || layar.includes('pixel') || layar.includes('renamer') || layar.includes('zine') || layar === 'qr' || layar === 'dokumen') dipilih.add('kreatif');
   else if (layar === 'home' || layar === 'beranda' || layar.includes('dompet') || layar.includes('ritme')) dipilih.add('beranda');
-  else if (layar === 'kalkulator' || layar === 'rekaman' || layar === 'audio-editor') dipilih.add('sistem');
+  else if (layar === 'kalkulator' || layar === 'rekaman' || layar === 'audio-editor' || layar === 'klip') dipilih.add('sistem');
   return dipilih;
 }
 

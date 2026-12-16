@@ -135,7 +135,20 @@ export function pasangBridgeAndroid() {
 
   const prosesSatu = d => {
     const p = parseSharePayload(d);
-    if (p) buatCatatanDariShare(p);
+    if (p) {
+      /* Saluran terpisah untuk Papan Klip. Modul papan-klip memutuskan apakah
+         pengguna mengaktifkan penyimpanan share; modul catatan tetap menerima
+         perilaku lama tanpa perubahan. */
+      try {
+        window.__haraClipboardShareQueue = window.__haraClipboardShareQueue || [];
+        if (!window.__haraClipboardShareAktif) {
+          window.__haraClipboardShareQueue.push(p);
+          if (window.__haraClipboardShareQueue.length > 30) window.__haraClipboardShareQueue.splice(0, window.__haraClipboardShareQueue.length - 30);
+        }
+        window.dispatchEvent(new CustomEvent('hara:clipboard-share', { detail: p }));
+      } catch { /* antrean clipboard tidak boleh menggagalkan catatan */ }
+      buatCatatanDariShare(p);
+    }
   };
 
   window.addEventListener('hara:android-share', e => {
