@@ -203,3 +203,7 @@ Kartu mini dengan sampul adaptif → Kontrol pemutar untuk panel lanjutan, atau 
 ### 5B — Dompet dalam Bento (selesai di web)
 
 Saldo dan aman belanja, grafik pemasukan/pengeluaran periode gajian, progres anggaran, tiga transaksi terbaru periode aktif hingga hari ini dan tiga tagihan terdekat termasuk tunggakan. Rincian hanya dirender saat dibuka. Penyembunyian nominal, penonaktifan widget dan penguncian melepas rincian. Chromium 320 px: buka, samarkan, aktifkan enkripsi dan kunci ulang. Dompet 19/19, 21 skrip Beranda, audit 8/8. Android fisik belum diuji.
+
+### 5C — Ritme dalam Bento (selesai di web)
+
+Mood Pulse mengisi slot check-in saat ini (energi awal 3 bila belum ada), mempertahankan catatan dan tag. Energi 1–5, progres kebiasaan terjadwal, centang dan ukuran ±1 sesuai hari istirahat. Jurnal membuka kolom refleksi dan Napas membuka latihan tanpa menjalankannya. Konten jurnal tidak ditampilkan di Bento. Hapus cermin mood dan habit sesudah aktivasi enkripsi berhasil; tutup rincian dan blokir input ketika terkunci. Widget Habit terpisah mengarah ke Ritme bila terenkripsi. Chromium 320 px: mood, energi, cek/ukur, jurnal, napas, enkripsi, kunci ulang dan regresi pintasan 4F.6. Ritme 16/16, Asisten 5 + 7, 21 skrip Beranda dan audit 8/8. Android fisik dan TalkBack belum diuji. Berikutnya 5D catatan tersemat, 5E audit.

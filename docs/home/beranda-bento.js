@@ -23,7 +23,9 @@ import {
 } from '../notes/ambience-jembatan.js?v=20261216024527';
 import { rincianDompet } from './bento-dompet.js?v=20261216024527';
 import { ringkasUntukBerandaBento } from '../dompet/simpan.js?v=20261216024527';
-import { ringkasRitmeUntukBerandaBento, ubahProgresHabit } from '../ritme/simpan.js?v=20261216024527';
+import { catatPulse, ubahHabitBento, rincianRitme } from './bento-ritme.js?v=20261216024527';
+import { deteksiSlotSekarang } from '../ritme/fitur-b1.js?v=20261216024527';
+import { ringkasRitmeUntukBerandaBento, apakahRitmeTerkunci, apakahRitmeTerenkripsi, muatRitme } from '../ritme/simpan.js?v=20261216024527';
 import { ringkasZineUntukBeranda } from '../zine/simpan.js?v=20261216024527';
 
 const KUNCI_FOKUS = 'hara.beranda.bento.fokus.v1';
@@ -248,7 +250,7 @@ function muatFokus() {
 }
 
 let stFokus = muatFokus();
-let petaMood = bacaJson(KUNCI_MOOD, {}) || {};
+
 let stCountdown = (() => {
   const raw = bacaJson(KUNCI_COUNTDOWN, null);
   if (raw && Array.isArray(raw.daftar)) {
@@ -262,14 +264,6 @@ let tabKanan = (() => {
 })();
 
 function simpanFokus() { tulisJson(KUNCI_FOKUS, stFokus); }
-function simpanMood() {
-  // Pangkas agar hanya simpan 45 hari terakhir (hemat storage)
-  const keys = Object.keys(petaMood).sort().slice(-45);
-  const bersih = {};
-  for (const k of keys) bersih[k] = petaMood[k];
-  petaMood = bersih;
-  tulisJson(KUNCI_MOOD, petaMood);
-}
 function simpanCountdown() { tulisJson(KUNCI_COUNTDOWN, stCountdown); }
 function simpanTabKanan() { try { localStorage.setItem(KUNCI_TAB_KANAN, tabKanan); } catch {} }
 
@@ -409,11 +403,13 @@ function cekSelesaiFokus() {
 
 export function setMoodHariIni(moodId) {
   if (!DAFTAR_MOOD.some(m => m.id === moodId)) return;
-  const iso = isoLokal();
-  if (petaMood[iso] === moodId) delete petaMood[iso];
-  else petaMood[iso] = moodId;
-  simpanMood();
+  if (!catatPulse({mood:moodId})) return;
+  document.dispatchEvent(new window.Event('bh-ritme-mood'));
+  const terbuka = document.querySelector('[data-bn-ritme]')?.open;
   segarkanBentoDOM();
+  const panel = document.querySelector('[data-bn-ritme]');
+  if (panel && terbuka) panel.open = true;
+  document.querySelector(`[data-bn-mood="${moodId}"]`)?.focus({preventScroll:true});
 }
 
 export function tambahAtauUbahCountdown({ id = null, judul, targetIso, ikon = 'star' }) {
@@ -545,6 +541,10 @@ function kartuKananHtml() {
   const isCd = tabKanan === 'countdown';
   const prog = hitungProgresTugas();
   const offsetPulse = KEL_PULSE * (1 - prog.persen / 100);
+  const terkunci = apakahRitmeTerkunci();
+  const petaMood = apakahRitmeTerenkripsi()
+    ? Object.fromEntries(Object.entries(muatRitme()?.jurnalMood || {}).map(([k,v]) => [k,v.mood]))
+    : bacaJson(KUNCI_MOOD, {}) || {};
   const moodHariIni = petaMood[isoLokal()] || '';
   const tujuhHari = ambilRiwayatMood7Hari(petaMood);
 
@@ -574,7 +574,7 @@ function kartuKananHtml() {
       <div class="bh-bn-mood-sec">
         <div class="bh-bn-mood-row" role="group" aria-label="${esc(tr('Mood hari ini'))}">
           ${DAFTAR_MOOD.map(m =>
-            `<button type="button" class="bh-bn-mood${moodHariIni === m.id ? ' on' : ''}" data-bn-mood="${m.id}" style="--md:${m.warna}" title="${esc(tr(m.nama))}" aria-label="${esc(tr(m.nama))}">${ico(m.id)}</button>`
+            `<button type="button" class="bh-bn-mood${moodHariIni === m.id ? ' on' : ''}" aria-pressed="${moodHariIni === m.id}" ${terkunci ? 'disabled' : ''} data-bn-mood="${m.id}" style="--md:${m.warna}" title="${esc(tr(m.nama))}" aria-label="${esc(tr(m.nama))}">${ico(m.id)}</button>`
           ).join('')}
         </div>
         <div class="bh-bn-week" aria-label="${esc(tr('Ritme mood 7 hari'))}">
@@ -666,18 +666,16 @@ function kartuRitmeRingkasHtml() {
       <span class="bh-bn-dp-r"><span class="bh-bn-dp-pill">${esc(tr('Buka'))}</span></span>
     </button>`;
   }
-  const u = info.habitUkurCepat;
-  return `<div class="bh-kartu bh-bn-card bh-bn-dompet" role="button" tabindex="0" data-bn="buka-ritme" aria-label="${esc(tr('Buka Ritme Harian'))}">
-    <span class="bh-bn-dp-l">
-      <strong>${esc(tr('Ritme Harian'))}</strong>
-      <small>${info.istirahat ? esc(tr('Hari Istirahat aktif')) : esc(tr('{a}/{b} kebiasaan terjadwal selesai', { a: info.selesai, b: info.total }))}${u ? ` · ${esc(u.nama)} ${u.progres}/${u.target} ${esc(u.satuan)}` : ''}</small>
-    </span>
-    <span class="bh-bn-dp-r">
-      ${info.istirahat ? `<span class="bh-bn-dp-pill">${esc(tr('Istirahat'))}</span>` : ''}
-      ${u ? `<button type="button" class="bh-bn-dp-pill" data-bn="ritme-ukur-cepat" data-hid="${esc(u.id)}" aria-label="${esc(tr('Tambah {nama}', { nama: u.nama }))}">+1</button>` : ''}
-      <b class="bh-bn-dp-val">${info.selesai}/${info.total}</b>
-    </span>
-  </div>`;
+  const u = !info.istirahat && info.habitUkurCepat;
+  const ket = info.istirahat ? tr('Hari Istirahat aktif') : tr('{a}/{b} kebiasaan terjadwal selesai', {a:info.selesai,b:info.total});
+  return `<section class="bh-kartu bn-modul bn-ritme">
+    <div class="bn-pasang"><button class="bn-buka" data-bn="buka-ritme"><span class="bh-bn-dp-l">
+      <strong>${esc(tr('Ritme Harian'))}</strong><small>${esc(ket)}</small>
+      ${u ? `<small>${esc(u.nama)} · ${u.progres}/${u.target} ${esc(u.satuan)}</small>` : ''}</span></button>
+      ${u ? `<button data-bn="ritme-ukur-cepat" data-rt-item="${esc(u.id)}" data-rt-hari="${isoLokal()}" data-langkah="1" aria-label="${esc(tr('Tambah {nama}',{nama:u.nama}))}">+1</button>` : ''}</div>
+    <div class="bn-rel"><i style="width:${100*info.selesai/(info.total || 1)}%"></i></div>
+    <details data-bn-ritme><summary>${tr('Energi dan kebiasaan')}</summary><div class="bn-isi"></div></details>
+  </section>`;
 }
 
 function kartuZineRingkasHtml() {
@@ -904,9 +902,17 @@ let bentoTerpasang = false;
 export function pasangBentoBeranda() {
   if (bentoTerpasang) return;
   bentoTerpasang = true;
+  document.addEventListener('bh-habit-ubah', segarkanBentoDOM);
+  document.addEventListener('bh-ritme-kunci', segarkanBentoDOM);
   document.addEventListener('bh-dompet-privasi', segarkanBentoDOM);
   document.addEventListener('toggle', e => {
     const panel = e.target;
+    if (panel.matches?.('[data-bn-ritme]')) {
+      const isi = panel.querySelector('.bn-isi');
+      if (!panel.open) isi.replaceChildren();
+      else if (!isi.childElementCount) isi.innerHTML = rincianRitme();
+      return;
+    }
     if (!panel.matches?.('[data-bn-dompet]')) return;
     panel.querySelector('.bn-isi').innerHTML = panel.open ? rincianDompet() : '';
   },true);
@@ -927,6 +933,26 @@ export function pasangBentoBeranda() {
     const pre = e.target.closest?.('[data-bn-pre]');
     if (pre) { aturPresetFokus(Number(pre.dataset.bnPre)); return; }
 
+    const aksi = e.target.closest?.('.bn-ritme [data-rt-item], .bn-ritme [data-bn-energi]');
+    if (aksi) {
+      const a = aksi.dataset;
+      const panel = aksi.closest('details');
+      const hasil = a.rtItem ? ubahHabitBento(a.rtItem,a.rtHari,Number(a.langkah || 0))
+        : a.hari === isoLokal() && a.slot === deteksiSlotSekarang() && catatPulse({energi:Number(a.bnEnergi)});
+      const kartu = aksi.closest('.bn-ritme');
+      kartu.outerHTML = kartuRitmeRingkasHtml();
+      const baru = document.querySelector('.bn-ritme');
+      if (!baru) return;
+      if (panel) {
+        baru.querySelector('details').open = true;
+        baru.querySelector('.bn-isi').innerHTML = rincianRitme();
+      }
+      const tombol = [...baru.querySelectorAll('button')].find(b => b.dataset.rtItem === a.rtItem && b.dataset.langkah === a.langkah && b.dataset.bnEnergi === a.bnEnergi && !!b.closest('details') === !!panel);
+      (tombol && !tombol.disabled ? tombol : baru.querySelector('summary')).focus({preventScroll:true});
+      if (hasil && a.bnEnergi) document.dispatchEvent(new window.Event('bh-ritme-mood'));
+      if (hasil && a.rtItem) document.dispatchEvent(new window.Event('bh-ritme-habit'));
+      return;
+    }
     const mood = e.target.closest?.('[data-bn-mood]');
     if (mood) { setMoodHariIni(mood.dataset.bnMood); return; }
 
@@ -947,10 +973,12 @@ export function pasangBentoBeranda() {
     else if (cmd === 'amb-atur') bukaAmbience();
     else if (cmd === 'buka-tugas') go('task');
     else if (cmd === 'buka-dompet') go('dompet');
-    else if (cmd === 'ritme-ukur-cepat') {
-      e.stopPropagation();
-      const hid = act.dataset.hid;
-      if (hid) { ubahProgresHabit(hid, 1); segarkanBentoDOM(); toast(tr('Progres kebiasaan +1.')); }
+    else if (cmd === 'jurnal-ritme' || cmd === 'napas-ritme') {
+      import('../ritme/layar.js?v=20261216024527').then(m => {
+        if (cur !== 'home') return;
+        m.siapkanDariBento(cmd === 'napas-ritme');
+        go('ritme');
+      });
     }
     else if (cmd === 'buka-ritme') go('ritme');
     else if (cmd === 'buka-zine') go('zine');
@@ -959,12 +987,6 @@ export function pasangBentoBeranda() {
       stCountdown.aktifIdx = (stCountdown.aktifIdx + 1) % stCountdown.daftar.length;
       simpanCountdown();
       segarkanBentoDOM();
-    }
-  });
-
-  document.addEventListener('keydown', e => {
-    if ((e.key === 'Enter' || e.key === ' ') && e.target?.matches?.('[data-bn="buka-ritme"]')) {
-      e.preventDefault(); go('ritme');
     }
   });
 }

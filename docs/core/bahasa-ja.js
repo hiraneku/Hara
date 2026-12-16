@@ -94,6 +94,8 @@ export const JA = {
   "Transaksi terbaru": "最近の取引",
   "Rincian keuangan": "家計の詳細",
   "Nominal disembunyikan": "金額は非表示です",
+  "Pilih mood di Pulse atau buka jurnal untuk check-in.": "Pulseで気分を選ぶか、日記を開いてチェックインします。",
+  "Energi dan kebiasaan": "エネルギーと習慣",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

@@ -94,6 +94,8 @@ export const EN = {
   "Transaksi terbaru": "Recent transactions",
   "Rincian keuangan": "Financial overview",
   "Nominal disembunyikan": "Amounts hidden",
+  "Pilih mood di Pulse atau buka jurnal untuk check-in.": "Choose a mood in Pulse or open the journal to check in.",
+  "Energi dan kebiasaan": "Energy and habits",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

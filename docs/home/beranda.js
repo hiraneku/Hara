@@ -929,6 +929,8 @@ export function mulaiBeranda() {
   pasangKenanganBeranda();
   pasangEfekScroll();
   pasangTahanLayout();
+  document.addEventListener('bh-ritme-mood', () => segarkanRingkasDOM());
+  document.addEventListener('bh-ritme-kunci', () => segarkanRingkasDOM());
   document.addEventListener('bh-editor-selesai', () => {
     sinkronOpsional(ambilTemaBeranda());
     pemantau.forEach(p => p.sinkron());

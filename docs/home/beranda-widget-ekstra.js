@@ -1,3 +1,4 @@
+import { apakahRitmeTerenkripsi, muatRitme, toggleHabitTanggal } from '../ritme/simpan.js?v=20261216024527';
 import { RUANG_CORETAN, namaCoretan } from './ruang-coretan.js?v=20261216024527';
 /**
  * 3 Widget Opsional Beranda (Paket 4):
@@ -102,6 +103,7 @@ export function coretanWidgetHtml(tema, id = 'coretan') {
 let modeEditHabit = false;
 
 export function ambilDaftarHabit() {
+  if (apakahRitmeTerenkripsi()) return [];
   try {
     const raw = JSON.parse(localStorage.getItem(KUNCI_HABIT) || 'null');
     if (Array.isArray(raw) && raw.length) {
@@ -126,6 +128,11 @@ export function toggleHabitHariIni(id, hariIni = isoLokalHari()) {
   const daftar = ambilDaftarHabit();
   const item = daftar.find(x => x.id === id);
   if (!item) return null;
+  if (localStorage.getItem('hara.v1.ritme') && muatRitme()?.habits.some(h => h.id === id)) {
+    const h = toggleHabitTanggal(id,hariIni);
+    document.dispatchEvent(new window.Event('bh-habit-ubah'));
+    return {item:h, selesai:h.riwayat.includes(hariIni), streak:hitungStreakHabit(h.riwayat,hariIni)};
+  }
   const idx = item.riwayat.indexOf(hariIni);
   if (idx >= 0) item.riwayat.splice(idx, 1);
   else item.riwayat.push(hariIni);
@@ -134,6 +141,7 @@ export function toggleHabitHariIni(id, hariIni = isoLokalHari()) {
 }
 
 export function tambahHabitBaru(nama) {
+  if (apakahRitmeTerenkripsi()) return null;
   const bersih = String(nama || '').trim().slice(0, 22);
   if (!bersih) return null;
   const daftar = ambilDaftarHabit();
@@ -154,6 +162,7 @@ export function hapusHabitById(id) {
 
 export function habitWidgetHtml(tema) {
   if (tema?.widget?.tampil?.habit !== true) return '';
+  if (apakahRitmeTerenkripsi()) return `<button id="bh-wx-habit" class="bh-kartu bh-wx" data-bn="buka-ritme">${esc(tr('Buka Ritme Harian'))}</button>`;
   const hari = isoLokalHari();
   const daftar = ambilDaftarHabit();
   const selesaiCnt = daftar.filter(h => h.riwayat.includes(hari)).length;
@@ -298,6 +307,12 @@ let terpasang = false;
 export function pasangWidgetEkstraBeranda({ ambilTema } = {}) {
   if (terpasang) return;
   terpasang = true;
+  const sinkronHabit = () => {
+    const wadah = document.getElementById('bh-habit-wadah');
+    if (wadah && (apakahRitmeTerenkripsi() || !wadah.querySelector('input:focus'))) wadah.innerHTML = habitWidgetHtml(ambilTema?.());
+  };
+  document.addEventListener('bh-ritme-habit', sinkronHabit);
+  document.addEventListener('bh-ritme-kunci', sinkronHabit);
 
   document.addEventListener('input', e => {
     if (cur !== 'home' || !e.target.matches?.('.bh-wx-coretan .bh-wx-ta')) return;

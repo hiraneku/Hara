@@ -154,6 +154,10 @@ export function segarkanTimerAutoLockRitme(onKunci) {
   if (typeof timerAutoLock.unref === 'function') timerAutoLock.unref();
 }
 
+function kabariKunci() {
+  if (typeof window !== 'undefined' && window.Event) window.document.dispatchEvent(new window.Event('bh-ritme-kunci'));
+}
+
 export async function aktifkanKunciRitme(frasa) {
   const { MIN_FRASA, enkripsiTeks } = await import('../core/enkripsi.js?v=20261216024527');
   if (typeof frasa !== 'string' || frasa.length < MIN_FRASA) throw new Error(`Frasa sandi minimal ${MIN_FRASA} karakter`);
@@ -163,6 +167,10 @@ export async function aktifkanKunciRitme(frasa) {
   hapusLS(KUNCI_RITME);
   cacheFrasaAktif = frasa;
   cacheRitme = aktif;
+  // Hapus cermin lama hanya sesudah data berhasil masuk brankas.
+  hapusLS(KUNCI_BENTO_MOOD);
+  hapusLS(KUNCI_BENTO_HABIT);
+  kabariKunci();
   return true;
 }
 
@@ -194,6 +202,7 @@ export function kunciUlangRitme() {
   enkripsiEpochRitme++;
   cacheRitme = null;
   cacheFrasaAktif = '';
+  kabariKunci();
   undoStack = [];
   redoStack = [];
   return true;

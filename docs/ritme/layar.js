@@ -117,6 +117,9 @@ function pemicuAutoLock() {
   });
 }
 
+const tandaDraf = () => JSON.stringify([drafMood,drafEnergi,drafCatatan,drafTags,drafSyukur]);
+let dasarDraf = tandaDraf();
+let waktuDraf;
 function siapkanDrafDariSlot(data) {
   const e = data?.jurnalMood?.[tanggalAktif];
   const ci = e?.checkins?.find(c => c.slot === slotCheckIn);
@@ -127,6 +130,8 @@ function siapkanDrafDariSlot(data) {
   }
   const sy = e?.syukur || [];
   drafSyukur = [sy[0] || '', sy[1] || '', sy[2] || ''];
+  dasarDraf = tandaDraf();
+  waktuDraf = e?.waktu;
 }
 
 function warnaLevelHeatmap(level) {
@@ -429,9 +434,15 @@ function renderModalKunci() {
   </div>`;
 }
 
+let dariBento = '';
+export function siapkanDariBento(napas) {
+  dariBento = napas ? 'napas' : 'jurnal';
+  if (!napas) siapkanPintasan(deteksiSlotSekarang());
+}
+
 let slotPintasan = '';
 let drafDimuat = false;
-export function batalkanPintasan() { slotPintasan = ''; }
+export function batalkanPintasan() { slotPintasan = ''; dariBento = ''; }
 export function siapkanPintasan(id) {
   if (!['pagi','siang','malam'].includes(id)) return false;
   slotPintasan = id;
@@ -462,10 +473,18 @@ export function renderRitme() {
     return `<div class="rt-root" id="rt-root">${renderLayarTerkunci()}</div>`;
   }
   const data = muatRitme();
+  const tujuan = dariBento;
+  dariBento = '';
   if (slotPintasan) bukaRutinitas(data);
+  if (tujuan === 'napas') {
+    hentikanTimerNapas();
+    napasState = { mode:'box', faseIdx:0, sisa:MODE_NAPAS.box.fase[0].detik, berjalan:false };
+  } else if (tujuan === 'jurnal') {
+    requestAnimationFrame(() => document.querySelector('#rt-root [data-rt-catatan]')?.focus());
+  }
   drafDimuat = true;
   pemicuAutoLock();
-  if (!drafMood && data.jurnalMood[tanggalAktif]?.checkins?.some(c => c.slot === slotCheckIn)) {
+  if (dasarDraf === tandaDraf() && waktuDraf !== data.jurnalMood[tanggalAktif]?.waktu) {
     siapkanDrafDariSlot(data);
   }
   const sedangIstirahat = data.hariIstirahat.includes(tanggalAktif);
@@ -915,6 +934,7 @@ export function pasangEventRitme() {
         energi: drafEnergi || 3, catatan: form.catatan?.value || drafCatatan,
         tags: [...drafTags], syukur: normalisasiSyukur(drafSyukur),
       });
+      siapkanDrafDariSlot(muatRitme());
       segarkan(); toastDenganUndo(tr('Check-in tersimpan — terima kasih sudah menyapa diri sendiri.'));
       return;
     }

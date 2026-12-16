@@ -135,6 +135,7 @@ function bacaMenitPomodoroHari(hariIso) {
 
 function bacaMoodHari(hariIso) {
   try {
+    if (localStorage.getItem('hara.v1.ritme.enc')) return null;
     const raw = JSON.parse(localStorage.getItem(KUNCI_BENTO_MOOD) || 'null');
     const id = raw && typeof raw === 'object' ? String(raw[hariIso] || '') : '';
     const info = DAFTAR_MOOD.find(m => m.id === id) || null;

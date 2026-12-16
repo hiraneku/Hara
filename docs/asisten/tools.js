@@ -2237,13 +2237,11 @@ daftar({
   params: { mood: 'senang|tenang|fokus|lelah|semangat' },
   async jalankan({ mood = 'tenang' }) {
     const m = String(mood || 'tenang').trim().toLowerCase().slice(0, 24);
-    const iso = isoDariDate(new Date());
-    const kunci = 'hara.beranda.bento.mood.v1';
-    try {
-      const prev = JSON.parse(localStorage.getItem(kunci) || '{}') || {};
-      prev[iso] = m;
-      localStorage.setItem(kunci, JSON.stringify(prev));
-    } catch { /* abaikan */ }
+    const { catatPulse } = await import('../home/bento-ritme.js?v=20261216024527');
+    const nilai = ['senang','semangat'].includes(m) ? 'cerah' : m;
+    if (!catatPulse({mood:nilai})) {
+      return { ok:false, teks:tr('Ritme Harian sedang terkunci dengan enkripsi AES-GCM. Buka kunci di layar Ritme dulu.') };
+    }
     return {
       ok: true,
       teks: tr('Mood hari ini tercatat: **{mood}**.', { mood: m }),
@@ -2508,6 +2506,7 @@ daftar({
     const snapHabit = localStorage.getItem('hara.beranda.habit.v1');
     const simpanUndo = (ket) => {
       catatUndoAgen(ket, () => {
+        if (localStorage.getItem('hara.v1.ritme.enc')) return false;
         if (snapHabit === null) localStorage.removeItem('hara.beranda.habit.v1');
         else localStorage.setItem('hara.beranda.habit.v1', snapHabit);
         return true;

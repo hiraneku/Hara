@@ -370,6 +370,7 @@ export function cariVaultLokal(kueri, {
 function bacaMoodHariIni(isoHariIni) {
   try {
     if (typeof localStorage === 'undefined') return '';
+    if (localStorage.getItem('hara.v1.ritme.enc')) return '';
     const raw = JSON.parse(localStorage.getItem('hara.beranda.bento.mood.v1') || 'null');
     if (!raw || typeof raw !== 'object') return '';
     if (raw[isoHariIni]) return String(raw[isoHariIni]);
