@@ -31,12 +31,6 @@ if(ANDROID_ABI STREQUAL "arm64-v8a")
 
     add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/llama.cpp ${CMAKE_CURRENT_BINARY_DIR}/llama.cpp-build EXCLUDE_FROM_ALL)
 
-    # minSdk 21, sedangkan posix_madvise baru ada di bionic API 23.
-    # Header kompatibilitas menyediakan padanan madvise saat kompilasi API 21/22.
-    target_compile_options(llama PRIVATE
-        "-include" "${CMAKE_CURRENT_SOURCE_DIR}/hara_android_compat.h"
-    )
-
     add_library(hara_llama SHARED
         hara_llama_jni.cpp
     )
