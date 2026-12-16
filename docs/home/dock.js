@@ -43,7 +43,25 @@ function simbol(ikon) {
   return `<svg class="ico" aria-hidden="true"><use href="#${esc(ikon)}"/></svg>`;
 }
 
-export function isiDock(ids) {
+const IKON = {
+  'i-pen':'Pena', 'i-book':'Buku', 'i-bulb':'Ide', 'i-pin':'Sematkan',
+  'i-music':'Musik', 'i-foto':'Foto', 'i-palette':'Palet', 'i-smile':'Senyum',
+  'i-moon':'Bulan sabit', 'i-sun':'Matahari', 'i-clock':'Jam analog',
+};
+
+export function gayaDockValid(raw) {
+  const fitur = {};
+  for (const [id, data] of Object.entries(raw?.fitur || {})) {
+    if (!/^u-[a-z0-9-]{1,48}$/.test(id)) continue;
+    const ikon = typeof data?.ikon === 'string' && Object.hasOwn(IKON, data.ikon) ? data.ikon : '';
+    const nama = typeof data?.nama === 'string'
+      ? Array.from(data.nama.trim().replace(/\s+/g,' ')).slice(0,16).join('') : '';
+    if (nama || ikon) fitur[id] = {nama, ikon};
+  }
+  return {label:raw?.label !== false, fitur};
+}
+
+export function isiDock(ids, gaya = gayaDockValid()) {
   const fitur = tujuanDock();
   const label = ['Catatan','Kalender','Tugas','Pengingat'];
   const ikon = ['i-note','i-cal','i-check2','i-bell'];
@@ -51,24 +69,38 @@ export function isiDock(ids) {
     const i = DOCK_AWAL.indexOf(id);
     const x = fitur.get(id);
     if (!x && i < 0) return '';
-    const nama = esc(x?.label || t(label[i]));
+    const asli = x?.label || t(label[i]);
+    const custom = gaya.fitur[id];
+    const nama = esc(custom?.nama && custom.nama !== asli ? `${custom.nama} · ${asli}` : asli);
     return `<button type="button" class="bh-alat-item aktif" data-bh="favorit" data-favorit="${esc(id)}" title="${nama}" aria-label="${nama}">
-      <span class="bh-alat-ikon">${simbol(x?.ikon || ikon[i])}</span><span>${nama}</span></button>`;
+      <span class="bh-alat-ikon">${simbol(custom?.ikon || x?.ikon || ikon[i])}</span>${gaya.label ? `<span>${esc(custom?.nama || asli)}</span>` : ''}</button>`;
   });
-  tombol.push(`<button type="button" class="bh-alat-item aktif" data-bh="lainnya"><span class="bh-alat-ikon">${simbol('i-grid-canvas')}</span><span>${t('Lainnya')}</span></button>`);
+  tombol.push(`<button type="button" class="bh-alat-item aktif" data-bh="lainnya" aria-label="${t('Lainnya')}" title="${t('Lainnya')}"><span class="bh-alat-ikon">${simbol('i-grid-canvas')}</span>${gaya.label ? `<span>${t('Lainnya')}</span>` : ''}</button>`);
   return tombol.join('');
 }
 
-export function pengaturanDock(ids) {
+export function editorDock(x, gaya) {
+  const data = gaya.fitur[x.id];
+  return `<label>${t('Nama pendek')}<input class="bh-sh-in" maxlength="16" data-nama-dock value="${esc(data?.nama)}" placeholder="${esc(x.label)}"></label>
+    <div class="bh-dock-ikon" role="group" aria-label="${t('Ikon')}">
+      ${Object.entries({'':'Bawaan', ...IKON}).map(([id,nama]) => `<button type="button" data-ikon-dock="${id}" aria-label="${esc(t(nama))}" title="${esc(t(nama))}" aria-pressed="${id === (data?.ikon || '')}">${simbol(id || x.ikon)}</button>`).join('')}
+    </div>
+    <div class="bh-dock-aksi"><button type="button" class="bh-sh-btn" data-gaya-dock="awal">${t('Bawaan')}</button>
+    <button type="button" class="bh-sh-btn pri" data-gaya-dock="simpan">${t('Simpan')}</button></div>`;
+}
+
+export function pengaturanDock(ids, gaya) {
   const fitur = tujuanDock();
   if (fitur.size < 4) return '';
   const pilihan = dockValid(ids,fitur);
   return `<details class="bh-dock-atur">
     <summary>${t('Pintasan favorit')}</summary>
     <p>${t('Pilih empat fitur. Pilihan yang sama akan bertukar posisi.')}</p>
-    ${pilihan.map((id,i) => `<label><span>${i+1}</span><select data-dock="${i}" aria-label="${t('Pintasan favorit')} ${i+1}">
+    ${pilihan.map((id,i) => `<div class="bh-dock-baris"><label><span>${i+1}</span><select data-dock="${i}" aria-label="${t('Pintasan favorit')} ${i+1}">
       ${[...fitur.values()].map(x => `<option value="${esc(x.id)}" ${x.id === id ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}
-    </select></label>`).join('')}
+    </select></label><button type="button" data-edit-dock="${i}" aria-expanded="false" aria-controls="bh-gaya-${i}" aria-label="${t('Ikon dan nama')}: ${esc(fitur.get(id).label)}">${simbol(gaya.fitur[id]?.ikon || fitur.get(id).ikon)}</button></div>
+    <div class="bh-gaya-dock" id="bh-gaya-${i}" hidden></div>`).join('')}
+    <label class="bh-label-dock"><input type="checkbox" data-label-dock ${gaya.label ? 'checked' : ''}>${t('Tampilkan label')}</label>
     <button type="button" class="bh-sh-btn" data-bha="reset-dock">${t('Pulihkan pintasan awal')}</button>
     <small role="status"></small>
   </details>`;

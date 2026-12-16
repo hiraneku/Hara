@@ -6997,3 +6997,22 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
   .bh-alat .bh-alat-item { padding-inline:0; letter-spacing:-.15px; }
 }
 .bh-alat-item:focus-visible, #bh-direktori:focus-visible { outline:2px solid var(--bh-aksen); outline-offset:2px; }
+
+/* 4C — personalisasi per tujuan, bukan per posisi. */
+.bh-dock-baris { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.bh-dock-baris label { flex:1; min-width:0; margin:0; }
+.bh-dock-atur :is([data-edit-dock],[data-ikon-dock]) {
+  display:grid; place-items:center; min-height:44px; min-width:44px; border-radius:14px;
+  color:#c6edd7; background:#335147; border:1px solid #ffffff20; cursor:pointer;
+}
+.bh-dock-atur .ico { width:20px; height:20px; }
+.bh-dock-atur :is([aria-expanded=true],[aria-pressed=true]) { background:#b9e9cd; color:#142e23; }
+.bh-gaya-dock { background:#080e193d; padding:10px; border-radius:16px; margin-bottom:12px; }
+.bh-gaya-dock label { flex-direction:column; align-items:stretch; font-size:12px; }
+.bh-dock-ikon { display:grid; grid-template-columns:repeat(auto-fit,minmax(44px,1fr)); gap:6px; }
+.bh-dock-aksi { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+.bh-dock-aksi .bh-sh-btn { flex:1; margin:0; min-height:42px; }
+.bh-label-dock { font-size:13px; min-height:44px; }
+.bh-label-dock input { accent-color:#b9e9cd; width:18px; height:18px; }
+.bh-dock-atur :focus-visible { outline:2px solid #c3f3d4; outline-offset:2px; }
+.bh-alat .bh-alat-item .bh-alat-ikon:only-child { display:grid; margin:auto; }

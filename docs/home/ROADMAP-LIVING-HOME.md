@@ -148,3 +148,7 @@ Lainnya menampilkan semua aksi registri, layar utama lebih dulu. Kategori dan pe
 ## 4B — bilah favorit
 
 Atur → Widget → Pintasan favorit. Empat posisi dari 18 tujuan utama registri; memilih favorit yang sama menukar posisi. Simpan langsung, pulihkan pintasan awal secara terpisah dari reset tata letak. Lainnya tetap di posisi kelima. Bila alat tersembunyi atau menjadi anggota tumpukan, Semua fitur tersedia di bawah sapaan. Preferensi masih global hingga 4G. Uji normalisasi, ID hilang, duplikasi dan pertukaran. Chromium ID/EN/JA × 320/390/768/844 dengan empat label panjang; uji muat ulang, direktori saat tersembunyi dan navigasi Musik. Belum diuji pada perangkat fisik. Berikutnya 4C personalisasi ikon dan label.
+
+## 4C — ikon dan nama pintasan
+
+Atur → Widget → Pintasan favorit → tombol ikon di samping tujuan. Nama pendek hingga 16 karakter, ikon asli atau 11 ikon alternatif, Bawaan untuk reset per tujuan, Tampilkan label untuk seluruh bilah. Identitas visual mengikuti fitur saat bertukar posisi. Nama asli tetap di label aksesibilitas dan tooltip. Uji 21 skrip Beranda, audit 8/8, Chromium 320 px simpan/tukar/muat ulang/ikon saja/reset, nama panjang ID/EN/JA × 320/390/768/844. Android fisik dan TalkBack belum diuji. Berikutnya 4D badge opsional.

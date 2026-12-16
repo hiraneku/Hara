@@ -1,4 +1,4 @@
-import { DOCK_AWAL, dockValid, tujuanDock, pengaturanDock, pilihDock } from './dock.js?v=20261216024527';
+import { DOCK_AWAL, dockValid, editorDock, tujuanDock, pengaturanDock, pilihDock } from './dock.js?v=20261216024527';
 import { bukaEditorLayout } from './editor-layout.js?v=20261216024527';
 /* Bottom Sheet "Atur Beranda" — kustomisasi 4 tab:
    1. Atas (Hero Gambar/GIF, tinggi, posisi, zoom, kegelapan, Mode Pixel Art)
@@ -71,11 +71,25 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
     bg.querySelector('.bh-sh-panel').toggleAttribute('inert', aktif);
     bg.querySelector(aktif ? '[data-bha="intip-selesai"]' : '[data-bha="intip"]').focus();
   };
-  function simpanDock(ids) {
-    const hasil = ubahTemaBeranda(t => { t.dock = ids; });
-    const pilihan = dockValid((hasil || ambilTemaBeranda()).dock, tujuanDock());
-    bg.querySelectorAll('[data-dock]').forEach(el => { el.value = pilihan[Number(el.dataset.dock)]; });
+  function tutupGayaDock() {
+    for (const el of bg.querySelectorAll('[data-edit-dock]')) el.setAttribute('aria-expanded','false');
+    for (const panel of bg.querySelectorAll('.bh-gaya-dock')) { panel.hidden = true; panel.replaceChildren(); }
+  }
+  function simpanDock(ubah) {
+    const hasil = ubahTemaBeranda(ubah);
+    const tema = hasil || ambilTemaBeranda();
+    const fitur = tujuanDock();
+    const pilihan = dockValid(tema.dock, fitur);
+    bg.querySelectorAll('[data-dock]').forEach(el => {
+      el.value = pilihan[Number(el.dataset.dock)];
+      const x = fitur.get(el.value);
+      const btn = el.closest('.bh-dock-baris').querySelector('button');
+      btn.setAttribute('aria-label', `${tr('Ikon dan nama')}: ${x.label}`);
+      btn.querySelector('use').setAttribute('href', '#' + (tema.gayaDock.fitur[x.id]?.ikon || x.ikon));
+    });
+    bg.querySelector('[data-label-dock]').checked = tema.gayaDock.label;
     bg.querySelector('.bh-dock-atur [role=status]').textContent = tr(hasil ? 'Pintasan diperbarui' : 'Pengaturan gagal disimpan');
+    return !!hasil;
   }
   bg.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
@@ -306,7 +320,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
       isi = `
         <div class="bh-sh-grp">
           <button type="button" class="bh-susun-buka" data-bha="susun">${svg('grip')}${tr('Susun widget')}<span aria-hidden="true">↗</span></button>
-          ${pengaturanDock(t.dock)}
+          ${pengaturanDock(t.dock, t.gayaDock)}
           <div class="bh-sh-lbl" id="bh-jarak-label">${tr('Jarak antarwidget')}</div>
           <div class="bh-jarak-pilih" role="group" aria-labelledby="bh-jarak-label">
             ${[['ringkas', tr('Ringkas')], ['nyaman', tr('Nyaman')], ['lapang', tr('Lapang')]].map(([v, label]) => `
@@ -561,6 +575,40 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
   };
 
   bg.addEventListener('click', async e => {
+    const edit = e.target.closest('[data-edit-dock]');
+    if (edit) {
+      const buka = edit.getAttribute('aria-expanded') !== 'true';
+      tutupGayaDock();
+      if (buka) {
+        const id = edit.closest('.bh-dock-baris').querySelector('select').value;
+        const panel = bg.querySelector('#' + edit.getAttribute('aria-controls'));
+        panel.innerHTML = editorDock(tujuanDock().get(id), ambilTemaBeranda().gayaDock);
+        panel.hidden = false;
+        edit.setAttribute('aria-expanded','true');
+        panel.scrollIntoView?.({block:'nearest'});
+      }
+      return;
+    }
+    const ikon = e.target.closest('[data-ikon-dock]');
+    if (ikon) {
+      bg.querySelectorAll('[data-ikon-dock]').forEach(b => b.setAttribute('aria-pressed', String(b === ikon)));
+      return;
+    }
+    const gaya = e.target.closest('[data-gaya-dock]');
+    if (gaya) {
+      const panel = gaya.closest('.bh-gaya-dock');
+      const id = panel.previousElementSibling.querySelector('select').value;
+      const nama = panel.querySelector('input').value;
+      const pilihan = panel.querySelector('[aria-pressed=true]').dataset.ikonDock;
+      if (simpanDock(t => {
+        if (gaya.dataset.gayaDock === 'awal') delete t.gayaDock.fitur[id];
+        else t.gayaDock.fitur[id] = {nama, ikon:pilihan};
+      })) {
+        tutupGayaDock();
+        panel.previousElementSibling.querySelector('button').focus();
+      }
+      return;
+    }
     if (e.target === bg) {
       if (bg.classList.contains('bh-sh-intip')) { intip(false); return; }
       tutupAturBeranda();
@@ -658,7 +706,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
     const bAksi = e.target.closest('[data-bha]');
     if (!bAksi) return;
     const aksi = bAksi.dataset.bha;
-    if (aksi === 'reset-dock') { simpanDock([...DOCK_AWAL]); return; }
+    if (aksi === 'reset-dock') { if (simpanDock(t => { t.dock = [...DOCK_AWAL]; })) tutupGayaDock(); return; }
     if (aksi === 'susun') { tutupAturBeranda(); bukaEditorLayout(); return; }
     if (aksi === 'tutup') { tutupAturBeranda(); return; }
     if (aksi === 'intip') { intip(true); return; }
@@ -767,8 +815,14 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
   });
 
   bg.addEventListener('change', async e => {
+    if (e.target.matches('[data-label-dock]')) {
+      simpanDock(t => { t.gayaDock.label = e.target.checked; });
+      return;
+    }
     if (e.target.matches('[data-dock]')) {
-      simpanDock(pilihDock(dockValid(ambilTemaBeranda().dock, tujuanDock()), Number(e.target.dataset.dock), e.target.value));
+      if (simpanDock(t => {
+        t.dock = pilihDock(dockValid(t.dock, tujuanDock()), Number(e.target.dataset.dock), e.target.value);
+      })) tutupGayaDock();
       return;
     }
     const wchk = e.target.closest('[data-bha-wchk]');

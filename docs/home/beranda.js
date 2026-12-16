@@ -277,7 +277,7 @@ function teksQuoteAktif(tema) {
 }
 
 function alatNavHtml(tema) {
-  return `<nav class="bh-kartu bh-alat" aria-label="${tr('Pintasan favorit')}" data-dock-ids="${tema.dock.join(',')}">${isiDock(tema.dock)}</nav>`;
+  return `<nav class="bh-kartu bh-alat" aria-label="${tr('Pintasan favorit')}" data-dock-ids="${escHtml(JSON.stringify([tema.dock,tema.gayaDock]))}">${isiDock(tema.dock, tema.gayaDock)}</nav>`;
 }
 
 function perluDirektori(w) {
@@ -672,9 +672,10 @@ function sinkronOpsional(tema) {
   const akses = el('bh-direktori');
   if (akses) akses.hidden = !perluDirektori(tema.widget);
   const dock = document.querySelector('#bh-tumpuk .bh-alat');
-  if (dock && dock.dataset.dockIds !== tema.dock.join(',')) {
-    dock.innerHTML = isiDock(tema.dock);
-    dock.dataset.dockIds = tema.dock.join(',');
+  const tanda = JSON.stringify([tema.dock,tema.gayaDock]);
+  if (dock && dock.dataset.dockIds !== tanda) {
+    dock.innerHTML = isiDock(tema.dock, tema.gayaDock);
+    dock.dataset.dockIds = tanda;
   }
   const wadahSpot = el('bh-spot-wadah');
   if (wadahSpot) {
