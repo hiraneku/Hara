@@ -133,9 +133,12 @@ export function pengaturanDock(ids, gaya) {
       <div class="bh-tautan-isi"></div>
     </details>
     ${[['playlist','Tujuan pintasan Musik'],['rekaman','Tujuan pintasan Rekaman'],
-      ['foto','Proyek Studio Foto'], ['pixel','Proyek Studio Piksel'], ['zine','Proyek Zine & Komik']].map(([jenis,judul]) => `<details data-tautan-media="${jenis}">
+      ['foto','Proyek Studio Foto'], ['pixel','Proyek Studio Piksel'], ['zine','Proyek Zine & Komik'],
+      ['renamer','Preset Ganti Nama Massal'], ['ritme','Rutinitas Ritme Harian']].map(([jenis,judul]) => `<details data-tautan-media="${jenis}">
       <summary>${t(judul)}</summary>
-      <p>${['rekaman','playlist'].includes(jenis) ? t('Buka detail dari bilah atau folder tanpa memutar audio.') : t('Pilih tujuan untuk bilah dan folder Beranda.')}</p>
+      <p>${jenis === 'renamer' ? t('Pratinjau aturan tanpa mengganti nama berkas.')
+        : jenis === 'ritme' ? t('Buka check-in hari ini tanpa mencatat otomatis.')
+        : ['rekaman','playlist'].includes(jenis) ? t('Buka detail dari bilah atau folder tanpa memutar audio.') : t('Pilih tujuan untuk bilah dan folder Beranda.')}</p>
       <div class="bh-tautan-isi"></div>
     </details>`).join('')}
     <p>${t('Atur pintasan keuangan di Dompet → Transaksi → Pintasan Dompet di Beranda.')}</p>

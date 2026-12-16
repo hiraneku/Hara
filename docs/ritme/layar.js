@@ -429,11 +429,41 @@ function renderModalKunci() {
   </div>`;
 }
 
+let slotPintasan = '';
+let drafDimuat = false;
+export function batalkanPintasan() { slotPintasan = ''; }
+export function siapkanPintasan(id) {
+  if (!['pagi','siang','malam'].includes(id)) return false;
+  slotPintasan = id;
+  return true;
+}
+
+// Jalankan sekali, hanya sesudah pemeriksaan kunci dan tanpa menulis jurnal.
+function bukaRutinitas(data) {
+  const tujuan = slotPintasan;
+  batalkanPintasan();
+  const hari = tanggalHariIniISO();
+  if (hari !== tanggalAktif || tujuan !== slotCheckIn) {
+    const entri = data.jurnalMood[tanggalAktif];
+    const ci = entri?.checkins?.find(c => c.slot === slotCheckIn);
+    const berubah = drafMood !== (ci?.mood || '') || drafEnergi !== (ci?.energi ?? 3) ||
+      drafCatatan !== (ci?.catatan || '') || JSON.stringify(drafTags) !== JSON.stringify(ci?.tags || []) ||
+      JSON.stringify(normalisasiSyukur(drafSyukur)) !== JSON.stringify(normalisasiSyukur(entri?.syukur));
+    if (drafDimuat && berubah && !window.confirm(tr('Buang draf check-in dan buka rutinitas pilihan?'))) return;
+    tanggalAktif = hari;
+    slotCheckIn = tujuan;
+    siapkanDrafDariSlot(data);
+  }
+  tabAktif = 'hari';
+}
+
 export function renderRitme() {
   if (apakahRitmeTerkunci()) {
     return `<div class="rt-root" id="rt-root">${renderLayarTerkunci()}</div>`;
   }
   const data = muatRitme();
+  if (slotPintasan) bukaRutinitas(data);
+  drafDimuat = true;
   pemicuAutoLock();
   if (!drafMood && data.jurnalMood[tanggalAktif]?.checkins?.some(c => c.slot === slotCheckIn)) {
     siapkanDrafDariSlot(data);

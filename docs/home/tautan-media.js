@@ -9,12 +9,20 @@ export function bacaTujuanMedia(jenis) {
 }
 
 const jenisFitur = new Map([['u-music','playlist'],['u-rekaman','rekaman'],
-  ['u-foto','foto'], ['u-pixel','pixel'], ['u-zine','zine']]);
+  ['u-foto','foto'], ['u-pixel','pixel'], ['u-zine','zine'],
+  ['u-renamer','renamer'], ['u-ritme','ritme']]);
 export async function bukaTujuanMedia(fitur) {
   const jenis = jenisFitur.get(fitur.id);
   const id = jenis && bacaTujuanMedia(jenis);
   if (!id) return fitur.jalan();
   try {
+    if (jenis === 'renamer' || jenis === 'ritme') {
+      const layar = jenis === 'renamer' ? await import('../renamer/index.js?v=20261216024527')
+        : await import('../ritme/layar.js?v=20261216024527');
+      if (cur !== 'home') return;
+      if (!layar.siapkanPintasan(id)) toast(t('Tujuan pintasan tidak tersedia'));
+      return fitur.jalan();
+    }
     if (jenis === 'foto') {
       const layar = await import('../foto/layar.js?v=20261216024527');
       if (cur !== 'home') return;
@@ -55,6 +63,14 @@ async function daftarZine() {
 }
 
 export async function daftarMedia(jenis) {
+  if (jenis === 'renamer') {
+    const modul = await import('../renamer/index.js?v=20261216024527');
+    return modul.daftarPresetPintasan();
+  }
+  if (jenis === 'ritme') {
+    const { SLOT_WAKTU } = await import('../ritme/fitur-b1.js?v=20261216024527');
+    return SLOT_WAKTU.filter(x => x.id !== 'kapan').map(x => ({id:x.id,nama:t(x.label)}));
+  }
   if (jenis === 'zine') return (await daftarZine()).map(({id,judul}) => ({id,nama:judul}));
   if (jenis === 'foto' || jenis === 'pixel') {
     const db = jenis === 'foto' ? await import('../foto/simpan.js?v=20261216024527')

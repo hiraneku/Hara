@@ -131,6 +131,35 @@ export const renamerState = {
   ecosystemSource: null,
 };
 
+function presetPintasan() {
+  const list = muatCustomPresets();
+  const pribadi = Array.isArray(list) ? list.filter(p => typeof p?.id === 'string' && p.id.startsWith('custom-') &&
+    typeof p.name === 'string' && p.name.trim() && Array.isArray(p.rules) && p.rules.length &&
+    p.rules.every(r => r && Object.hasOwn(RULE_METADATA, r.type))) : [];
+  return [...DEFAULT_PRESETS, ...pribadi];
+}
+
+export function daftarPresetPintasan() {
+  return presetPintasan().map(p => ({id:p.id, nama:p.id.startsWith('custom-') ? p.name : tr(p.name)}));
+}
+
+const tandaAturan = rules => JSON.stringify(rules.map(({type,enabled,params}) => [type,enabled,params]));
+const aturanAwal = tandaAturan(renamerState.rules);
+export function siapkanPintasan(id) {
+  const p = presetPintasan().find(x => x.id === id);
+  if (!p) return false;
+  const rules = p.rules.map(r => createRule(r.type, r.params));
+  const aktif = tandaAturan(renamerState.rules);
+  if (aktif !== tandaAturan(rules)) {
+    if ((aktif !== aturanAwal || renamerState.files.length) &&
+        !window.confirm(tr('Ganti aturan saat ini dengan preset pintasan?'))) return true;
+    renamerState.rules = rules;
+    renamerState.collapsedRules = {};
+  }
+  renamerState.mobileTab = 'rules';
+  return true;
+}
+
 function jalankanPipeline(files = renamerState.files) {
   return runPipeline(files, renamerState.rules, {
     collisionStrategy: renamerState.collisionStrategy,

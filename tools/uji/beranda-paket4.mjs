@@ -239,6 +239,27 @@ await tes('Pemilih studio hanya memberi ID dan nama tanpa membuat proyek contoh'
   } finally { await hapusProyekZine(p.id); }
 });
 
+await tes('Pintasan rutinitas hanya menawarkan slot check-in dan preset hanya memuat ID/nama', async () => {
+  const { daftarMedia } = await muat('docs/home/tautan-media.js');
+  assert.deepEqual((await daftarMedia('ritme')).map(x => x.id), ['pagi','siang','malam']);
+  const k = 'hara.renamer.custom_presets';
+  const awal = localStorage.getItem(k);
+  const { DEFAULT_PRESETS } = await muat('docs/renamer/model.js');
+  const { siapkanPintasan, renamerState } = await muat('docs/renamer/index.js');
+  const rules = renamerState.rules;
+  try {
+    localStorage.setItem(k, JSON.stringify([null,{...DEFAULT_PRESETS[0],id:'custom-123',name:'Privat'}]));
+    const daftar = await daftarMedia('renamer');
+    assert.equal(daftar.length, DEFAULT_PRESETS.length + 1);
+    assert.deepEqual(daftar.at(-1), {id:'custom-123',nama:'Privat'});
+    localStorage.removeItem(k);
+    assert.equal(siapkanPintasan('custom-123'), false);
+    assert.equal(renamerState.rules, rules);
+  } finally {
+    if (awal === null) localStorage.removeItem(k); else localStorage.setItem(k,awal);
+  }
+});
+
 await tes('Pintasan playlist hanya menyimpan ID lokal dan dapat dipulihkan', async () => {
   const { pasangPemilihMedia, bacaTujuanMedia } = await muat('docs/home/tautan-media.js');
   const { buatDaftar, hapusDaftar } = await muat('docs/musik/daftar.js');

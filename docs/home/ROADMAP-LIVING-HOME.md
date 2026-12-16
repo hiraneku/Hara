@@ -180,3 +180,7 @@ Asisten → Riwayat Obrolan → ikon rumah. Bilah dan folder memakai satu ID lok
 ### 4F.5 — Proyek kreatif (selesai di web)
 
 Atur → Widget → Pintasan favorit → Studio Foto, Studio Piksel atau Zine & Komik. Pencarian, 40 hasil per halaman, Bawaan untuk melepas. Hanya ID lokal, bukan aset atau isi tema. Pemilih Piksel tidak membuat contoh; pemilihan Zine mengalahkan pemuatan otomatis proyek terbaru. Chromium 320 px membuka ketiga editor termasuk Zine lama. Zine 15/15, Paket 4 11/11, skrip Beranda dan audit 8/8 lulus. Android fisik belum diuji.
+
+### 4F.6 — Preset Renamer dan rutinitas (selesai di web)
+
+Atur → Widget → Pintasan favorit. Renamer memuat aturan bawaan atau pribadi ke pratinjau, tidak menjalankan perubahan berkas. Ritme Harian membuka check-in Pagi, Siang atau Malam hari ini setelah pemeriksaan kunci, tanpa mengisi jurnal otomatis. Ini bukan otomasi lintas modul tahap 14. Hanya ID lokal atau slot; Bawaan melepas tautan. Konfirmasi sebelum mengganti aturan yang diedit atau membuang draf check-in. Chromium 320 px: preset pribadi, slot Malam, batal mengganti aturan dan draf Pagi. Paket 4 12/12, Ritme 16/16, mesin Renamer 20/20, skrip Beranda dan audit 8/8 lulus. Alur kunci perangkat, Android fisik dan TalkBack perlu diuji. Berikutnya 4G navigasi per profil dan 4H audit.
