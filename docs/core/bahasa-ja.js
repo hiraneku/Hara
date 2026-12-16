@@ -619,6 +619,8 @@ export const JA = {
   "Format teks yang disorot": "選択したテキストの書式",
   "Gambar": "画像",
   "Hemat ruang": "容量を節約",
+  "Maksimal": "最大",
+  "Otomatis menyesuaikan perangkat. Ringan mengurangi efek. Seimbang membatasi partikel ke 30 fps, Maksimal hingga 60 fps.": "自動は端末に合わせて調整します。軽量は視覚効果を抑え、バランスは粒子を最大30fps、最大モードは60fpsに制限します。",
   "Seimbang": "バランス",
   "Mutu tinggi": "高画質",
   "Tanpa kompresi": "圧縮しない",

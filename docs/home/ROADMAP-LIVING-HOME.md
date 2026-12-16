@@ -55,3 +55,7 @@ Jangan timpa pilihan lama. Satu sumber per data, tidak ada akses konten terkunci
 ## Tahap 1B — registri runtime
 
 13 kontrak render dengan pembaruan selektif untuk cuaca, waktu, musik dan agenda. Widget tersembunyi dilewati dan diperbarui ketika dibuka kembali. Pemuatan media mengikuti registri. Hapus refresh rangkap Ringkasan dari aksi fokus. 17 uji Beranda dan Chromium empat ukuran lulus.
+
+## Tahap 1C — profil performa visual
+
+Atur Beranda → Gaya: Otomatis memakai indikator RAM/inti/hemat data bila tersedia, Ringan menonaktifkan efek berat, Seimbang mempertahankan ID halus (~30 fps partikel), Maksimal ~60 fps. Kecepatan gerak berdasarkan waktu, bukan hitungan frame. Preferensi pengurangan gerak sistem diprioritaskan. Chromium 320/390/768/844: empat pilihan, ganti reduced-motion saat aktif, jarak dan reload lulus. Belum mengukur FPS/baterai fisik. Tindak lanjut: batas GIF/thumbnail saat pengembangan wallpaper dan galeri, ukuran dan privasi per widget pada tahap 3/12.

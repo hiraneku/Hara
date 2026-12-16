@@ -652,6 +652,8 @@ export const EN = {
   "Format teks yang disorot": "Format selected text",
   "Gambar": "Images",
   "Hemat ruang": "Save space",
+  "Maksimal": "Maximum",
+  "Otomatis menyesuaikan perangkat. Ringan mengurangi efek. Seimbang membatasi partikel ke 30 fps, Maksimal hingga 60 fps.": "Automatic adapts to your device. Light reduces effects. Balanced caps particles at 30 fps, Maximum at 60 fps.",
   "Seimbang": "Balanced",
   "Mutu tinggi": "High quality",
   "Tanpa kompresi": "No compression",

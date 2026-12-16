@@ -1,3 +1,4 @@
+import { profilEfektif } from './performa.js?v=20261216024527';
 import { buatRegistri } from './registri.js?v=20261216024527';
 import { pantauMedia, selamaTerlihat } from './siklus.js?v=20261216024527';
 import { ikutiDetak } from './detak.js?v=20261216024527';
@@ -358,7 +359,7 @@ function kelasRootBeranda(t, d = new Date()) {
     `bh-jarak-${t.widget.jarak}`,
     `bh-surf-${t.kartu.gaya || 'kaca'}`,
     `bh-font-${t.hero?.font || 'sans'}`,
-    `bh-gerak-${t.hero?.gerak || 'halus'}`,
+    `bh-gerak-${profilEfektif(t.hero?.gerak)}`,
   ];
   if (t.kartu?.rim !== false) cls.push('bh-rim-on');
   if (t.kartu?.frostTerang !== false && modeSekarang() === 'light') cls.push('bh-light-frost');
@@ -469,7 +470,7 @@ function segarkanCuacaDOM() {
       sinkronAtmosfer(el('bh-partikel-canvas'), 'auto', {
         cuacaIkon: c.ikon,
         aksenRgb: hexKeRgbTriplet(warnaAksenAktif(t)),
-        hemat: t.hero?.gerak === 'hemat',
+        hemat: profilEfektif(t.hero?.gerak) === 'hemat',
       });
     }
   }
@@ -681,7 +682,7 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda(), { dariRenderAwal = fal
       hero.classList.remove('bh-hero-ringkas', 'bh-hero-normal', 'bh-hero-tinggi');
       hero.classList.add(`bh-hero-${tema.atas.tinggi || 'normal'}`);
       hero.classList.toggle('bh-hero-bawaan', !tema.atas.adaMedia);
-      if (tema.hero?.gerak === 'hemat') {
+      if (profilEfektif(tema.hero?.gerak) === 'hemat') {
         hero.querySelector('.bh-hero-bg')?.style.setProperty('--bh-par-y', '0px');
       }
     }
@@ -691,7 +692,7 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda(), { dariRenderAwal = fal
   sinkronAtmosfer(el('bh-partikel-canvas'), tema.hero?.partikel || 'mati', {
     cuacaIkon: isiCuaca().ikon,
     aksenRgb: hexKeRgbTriplet(warnaAksenAktif(tema)),
-    hemat: tema.hero?.gerak === 'hemat',
+    hemat: profilEfektif(tema.hero?.gerak) === 'hemat',
   });
 
   // Jam live minimalis (Tipis / Mono / Analog / Flip) & Quote kustom di Hero
@@ -894,6 +895,11 @@ export function mulaiBeranda() {
   });
   pasangKenanganBeranda();
   pasangEfekScroll();
+  const sinkronPerforma = () => {
+    if (cur === 'home') segarkanTemaDOM(ambilTemaBeranda());
+  };
+  window.matchMedia?.('(prefers-reduced-motion: reduce)')?.addEventListener?.('change', sinkronPerforma);
+  window.navigator.connection?.addEventListener?.('change', sinkronPerforma);
 
   onTemaBerandaUbah(tema => {
     if (cur === 'home') segarkanTemaDOM(tema);

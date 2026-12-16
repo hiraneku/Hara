@@ -136,11 +136,12 @@ function gambarFrame(ts) {
   if (!kanvasEl || !kanvasEl.isConnected || modeAktif === 'mati') return;
   if (typeof document !== 'undefined' && document.hidden) return;
 
-  // Batasi ke ~30fps agar GPU/baterai tetap sangat dingin
-  if (ts - waktuTerakhir < 32) {
+  // Batasi pekerjaan canvas juga pada layar 90/120 Hz.
+  if (ts - waktuTerakhir < (maksimal ? 16 : 32)) {
     rafId = requestAnimationFrame(gambarFrame);
     return;
   }
+  const langkah = waktuTerakhir ? Math.min(2, (ts - waktuTerakhir) * 0.03) : 1;
   waktuTerakhir = ts;
 
   const ctx = kanvasEl.getContext?.('2d');
@@ -152,8 +153,8 @@ function gambarFrame(ts) {
     ctx.lineCap = 'round';
     ctx.lineWidth = 1.1;
     for (const p of partikel) {
-      p.x += p.vx;
-      p.y += p.vy;
+      p.x += (p.vx) * langkah;
+      p.y += (p.vy) * langkah;
       if (p.y > h + 20) { p.y = -20; p.x = Math.random() * (w + 40); }
       if (p.x < -20) p.x = w + 10;
       ctx.strokeStyle = `rgba(215, 232, 248, ${p.op.toFixed(2)})`;
@@ -164,10 +165,10 @@ function gambarFrame(ts) {
     }
   } else if (modeAktif === 'sakura') {
     for (const p of partikel) {
-      p.fase += 0.035;
-      p.rot += p.vrot;
-      p.x += p.vx + Math.sin(p.fase) * 0.42;
-      p.y += p.vy;
+      p.fase += (0.035) * langkah;
+      p.rot += (p.vrot) * langkah;
+      p.x += (p.vx + Math.sin(p.fase) * 0.42) * langkah;
+      p.y += (p.vy) * langkah;
       if (p.y > h + 12) { p.y = -10; p.x = Math.random() * w; }
       if (p.x < -12) p.x = w + 10;
       if (p.x > w + 12) p.x = -10;
@@ -182,7 +183,7 @@ function gambarFrame(ts) {
     }
   } else if (modeAktif === 'bintang') {
     for (const p of partikel) {
-      p.fase += p.kecepatan;
+      p.fase += (p.kecepatan) * langkah;
       const a = p.op * (0.35 + 0.65 * Math.abs(Math.sin(p.fase)));
       ctx.fillStyle = `rgba(246, 248, 255, ${a.toFixed(2)})`;
       ctx.beginPath();
@@ -191,9 +192,9 @@ function gambarFrame(ts) {
     }
   } else if (modeAktif === 'kunang') {
     for (const p of partikel) {
-      p.fase += p.kecepatan;
-      p.x += p.vx + Math.sin(p.fase) * 0.24;
-      p.y += p.vy;
+      p.fase += (p.kecepatan) * langkah;
+      p.x += (p.vx + Math.sin(p.fase) * 0.24) * langkah;
+      p.y += (p.vy) * langkah;
       if (p.y < -12) { p.y = h + 10; p.x = Math.random() * w; }
       if (p.x < -12) p.x = w + 10;
       if (p.x > w + 12) p.x = -10;
@@ -236,7 +237,9 @@ export function hentikanAtmosfer() {
   }
 }
 
+let maksimal = false;
 export function sinkronAtmosfer(kanvas, mode, { cuacaIkon = '', aksenRgb = '169, 207, 166', hemat = false } = {}) {
+  maksimal = !!kanvas?.closest?.('.bh-gerak-maksimal');
   kanvasEl = kanvas || null;
   if (!kanvasEl) { hentikanAtmosfer(); return 'mati'; }
 

@@ -406,12 +406,12 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
 
         <div class="bh-sh-grp">
           <div class="bh-sh-lbl">${tr('Animasi & performa')}</div>
-          <div class="bh-sh-seg">
-            ${[['halus', 'Halus & Parallax'], ['hemat', 'Mode Ringan']].map(([v, l]) =>
-              `<button type="button" class="bh-sh-seg-b${h.gerak === v ? ' on' : ''}" data-bha-set="hero.gerak" data-val="${v}">${tr(l)}</button>`
+          <div class="bh-sh-seg bh-sh-seg-grid2">
+            ${[['auto', 'Otomatis'], ['hemat', 'Mode Ringan'], ['halus', 'Seimbang'], ['maksimal', 'Maksimal']].map(([v, l]) =>
+              `<button type="button" class="bh-sh-seg-b${h.gerak === v ? ' on' : ''}" aria-pressed="${h.gerak === v}" data-bha-set="hero.gerak" data-val="${v}">${tr(l)}</button>`
             ).join('')}
           </div>
-          <p class="bh-sh-hint">${tr('Mode Ringan mematikan partikel, parallax, & memperingan blur agar super mulus.')}</p>
+          <p class="bh-sh-hint">${tr('Otomatis menyesuaikan perangkat. Ringan mengurangi efek. Seimbang membatasi partikel ke 30 fps, Maksimal hingga 60 fps.')}</p>
         </div>
 
         <div class="bh-sh-grp">

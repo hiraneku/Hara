@@ -284,7 +284,7 @@ export function normalisasiTemaBeranda(raw = {}) {
   const jamValid = ['mati', 'tipis', 'mono', 'analog', 'flip'];
   const fontValid = ['sans', 'serif', 'mono', 'santai'];
   const partikelValid = ['mati', 'auto', 'kunang', 'hujan', 'sakura', 'bintang'];
-  const gerakValid = ['halus', 'hemat'];
+  const gerakValid = ['halus', 'hemat', 'maksimal', 'auto'];
   const gayaKartuValid = ['kaca', 'bening', 'garis'];
   const modeAksenValid = ['bawaan', 'auto', 'kustom'];
 
