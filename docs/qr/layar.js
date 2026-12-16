@@ -1,29 +1,29 @@
 /* QR & Barcode Toolkit — Antarmuka Editorial 4 Tab (Scan, Buat, Riwayat, Kartu) + Jembatan Modul Hara.
    Semua teks dinamis di-escape dengan esc(), skema berbahaya diblokir, dan kunci AES-GCM dihormati penuh. */
 
-import { esc } from '../core/dom.js?v=20261215164910';
-import { t as tr } from '../core/i18n.js?v=20261215164910';
-import { toast } from '../core/toast.js?v=20261215164910';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261215164910';
-import { state, save } from '../core/store.js?v=20261215164910';
-import { makeNote, makeBlock } from '../notes/note-model.js?v=20261215164910';
-import { normalisasiAcara, timestampDariDinding } from '../notes/kalender-acara-murni.js?v=20261215164910';
-import { apakahDompetTerkunci, tambahTransaksi } from '../dompet/simpan.js?v=20261215164910';
+import { esc } from '../core/dom.js?v=20261216003849';
+import { t as tr } from '../core/i18n.js?v=20261216003849';
+import { toast } from '../core/toast.js?v=20261216003849';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261216003849';
+import { state, save } from '../core/store.js?v=20261216003849';
+import { makeNote, makeBlock } from '../notes/note-model.js?v=20261216003849';
+import { normalisasiAcara, timestampDariDinding } from '../notes/kalender-acara-murni.js?v=20261216003849';
+import { apakahDompetTerkunci, tambahTransaksi } from '../dompet/simpan.js?v=20261216003849';
 import {
   KATEGORI_QR, analisisHasilScan,
   bangunPayloadWifi, bangunPayloadVcard, bangunPayloadEvent,
   bangunPayloadEmail, bangunPayloadSms, bangunPayloadGeo, buatFileVcf,
-} from './parser.js?v=20261215164910';
-import { buatQrKustom, svgKePngDataUrl } from './qr-gen.js?v=20261215164910';
-import { FORMAT_BARCODE, buatBarcodeSvg, buatLembarLabelBarcode } from './barcode-gen.js?v=20261215164910';
+} from './parser.js?v=20261216003849';
+import { buatQrKustom, svgKePngDataUrl } from './qr-gen.js?v=20261216003849';
+import { FORMAT_BARCODE, buatBarcodeSvg, buatLembarLabelBarcode } from './barcode-gen.js?v=20261216003849';
 import {
   muatStateQr, ubahPrefQr, qrTerkunci, qrPunyaKunci,
   kunciBrankasQr, bukaBrankasQr, kunciLagiBrankasQr, hapusKunciBrankasQr,
   catatRiwayatQr, daftarRiwayatQr, togglePinRiwayatQr, hapusRiwayatQr, bersihkanRiwayatQr,
   simpanKartuQr, daftarKartuQr, hapusKartuQr,
   eksporRiwayatCsv, eksporRiwayatMarkdown, eksporJsonQr, imporJsonQr,
-} from './simpan.js?v=20261215164910';
-import { pindaiBerkasGambar, buatKontrolerKamera, bunyiDanGetarScan } from './scanner.js?v=20261215164910';
+} from './simpan.js?v=20261216003849';
+import { pindaiBerkasGambar, buatKontrolerKamera, bunyiDanGetarScan } from './scanner.js?v=20261216003849';
 
 const ui = {
   tab: 'scan',
@@ -74,7 +74,6 @@ const ui = {
 };
 
 let kontrolerKamera = null;
-let rootEl = null;
 let terpasang = false;
 
 function salinTeks(teks, pesan = tr('Disalin ke papan klip')) {
@@ -689,15 +688,14 @@ function renderModalFull() {
   `;
 }
 
-function gambarUlang() {
-  if (!rootEl) return;
+function bangunIsiQr() {
   const tabEl = [
     ['scan', tr('Scan')],
     ['buat', tr('Buat')],
     ['riwayat', tr('Riwayat')],
     ['kartu', tr('Kartu')],
   ];
-  rootEl.innerHTML = `
+  return `
     <div class="qr-wrap">
       <header class="qr-head">
         <div>
@@ -717,14 +715,22 @@ function gambarUlang() {
     </div>
     ${renderModalFull()}
   `;
-  /* Jika kamera sedang aktif, pasang kembali stream pada elemen <video> terbaru */
+}
+
+function gambarUlang() {
+  const root = document.getElementById('qr-root');
+  if (!root) return;
+  root.innerHTML = bangunIsiQr();
+  /* Saat live camera / Batch Scan aktif, sambungkan ulang MediaStream yang sama tanpa restart! */
   if (ui.tab === 'scan' && ui.statusKamera.aktif && kontrolerKamera?.sedangAktif()) {
-    const vid = rootEl.querySelector('#qr-video');
-    if (vid && !vid.srcObject) {
-      kontrolerKamera.hentikan();
-      ui.statusKamera.aktif = false;
-    }
+    const vid = root.querySelector('#qr-video');
+    if (vid) kontrolerKamera.pasangVideo(vid);
   }
+}
+
+export function hentikanKameraQr() {
+  kontrolerKamera?.hentikan?.();
+  ui.statusKamera.aktif = false;
 }
 
 function tanganiDeteksi(hit, sumber = 'kamera') {
@@ -762,7 +768,8 @@ function tanganiDeteksi(hit, sumber = 'kamera') {
 
 async function jalankanKamera() {
   ui.galatKamera = '';
-  const vid = rootEl?.querySelector('#qr-video');
+  const root = document.getElementById('qr-root');
+  const vid = root?.querySelector('#qr-video');
   if (!vid) return;
   kontrolerKamera = buatKontrolerKamera({
     videoEl: vid,
@@ -771,18 +778,8 @@ async function jalankanKamera() {
   });
   try {
     await kontrolerKamera.mulai();
+    /* gambarUlang() akan langsung menyambungkan MediaStream yang sama ke <video> baru tanpa restart kamera! */
     gambarUlang();
-    /* Sambungkan ulang setelah render ulang agar videoEl baru langsung tampil */
-    const vidBaru = rootEl?.querySelector('#qr-video');
-    if (vidBaru && vidBaru !== vid) {
-      kontrolerKamera.hentikan();
-      kontrolerKamera = buatKontrolerKamera({
-        videoEl: vidBaru,
-        onHasil: hit => tanganiDeteksi(hit, 'kamera'),
-        onStatus: st => { ui.statusKamera = st; },
-      });
-      await kontrolerKamera.mulai();
-    }
   } catch (e) {
     ui.galatKamera = e?.message || tr('Izin kamera ditolak atau kamera tidak tersedia.');
     ui.statusKamera.aktif = false;
@@ -800,14 +797,9 @@ export function bukaQrLangsung({ tab = 'scan', teks = '' } = {}) {
   gambarUlang();
 }
 
-export function renderQr(el) {
-  rootEl = el;
-  gambarUlang();
-  return () => {
-    kontrolerKamera?.hentikan?.();
-    ui.statusKamera.aktif = false;
-    rootEl = null;
-  };
+/* Kontrak router.js Hara: wajib mengembalikan string HTML (bukan menulis ke argumen / return fungsi). */
+export function renderQr() {
+  return `<div class="qr-root" id="qr-root">${bangunIsiQr()}</div>`;
 }
 
 export function tanganiKembaliQr() {
@@ -836,7 +828,8 @@ export function pasangEventQr() {
   terpasang = true;
 
   document.addEventListener('click', async e => {
-    if (!rootEl || !rootEl.contains(e.target)) return;
+    const root = document.getElementById('qr-root');
+    if (!root || !root.contains(e.target)) return;
     const t = e.target;
 
     const btnTab = t.closest('[data-qr-tab]');
@@ -1009,7 +1002,7 @@ export function pasangEventQr() {
           break;
         }
         case 'brankas-buka': {
-          const inp = rootEl.querySelector('#qr-sandi-buka');
+          const inp = document.getElementById('qr-sandi-buka');
           await bukaBrankasQr(inp?.value || '');
           toast(tr('Brankas QR terbuka'));
           gambarUlang();
@@ -1139,7 +1132,8 @@ export function pasangEventQr() {
   });
 
   document.addEventListener('change', async e => {
-    if (!rootEl || !rootEl.contains(e.target)) return;
+    const root = document.getElementById('qr-root');
+    if (!root || !root.contains(e.target)) return;
     const t = e.target;
 
     if (t.id === 'qr-file-scan' && t.files?.[0]) {
@@ -1204,13 +1198,14 @@ export function pasangEventQr() {
   });
 
   document.addEventListener('input', e => {
-    if (!rootEl || !rootEl.contains(e.target)) return;
+    const root = document.getElementById('qr-root');
+    if (!root || !root.contains(e.target)) return;
     const t = e.target;
     if (t.id === 'qr-cari') {
       const pos = t.selectionStart;
       ui.cari = t.value;
       gambarUlang();
-      const baru = rootEl.querySelector('#qr-cari');
+      const baru = document.getElementById('qr-cari');
       if (baru) { baru.focus(); try { baru.setSelectionRange(pos, pos); } catch { /* ok */ } }
       return;
     }

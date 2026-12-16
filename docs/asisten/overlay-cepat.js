@@ -6,21 +6,21 @@
    - Inline Action Preview: terapkan hasil langsung ke seleksi Catatan / balon Zine (+ Undo)
    - Hold-to-Talk suara pada tombol + (#fab / #fab-bnav) & Kapsul Karakter Edge-Docked opsional */
 
-import { esc } from '../core/dom.js?v=20261215164910';
-import { t as tr } from '../core/i18n.js?v=20261215164910';
-import { toast } from '../core/toast.js?v=20261215164910';
-import { cur, go } from '../core/router.js?v=20261215164910';
+import { esc } from '../core/dom.js?v=20261216003849';
+import { t as tr } from '../core/i18n.js?v=20261216003849';
+import { toast } from '../core/toast.js?v=20261216003849';
+import { cur, go } from '../core/router.js?v=20261216003849';
 import {
   bekukanKonteksLayar, ambilKonteksBeku, lepasBekuKonteksLayar,
   ambilKonteksLayarAktif,
-} from '../core/konteks-layar.js?v=20261215164910';
-import { karakterAktif } from './karakter.js?v=20261215164910';
-import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261215164910';
-import { renderMarkdownAsisten } from './markdown.js?v=20261215164910';
-import { jalankanTool, adaUndoAgen, batalkanAksiAgenTerakhir } from './tools.js?v=20261215164910';
+} from '../core/konteks-layar.js?v=20261216003849';
+import { karakterAktif } from './karakter.js?v=20261216003849';
+import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261216003849';
+import { renderMarkdownAsisten } from './markdown.js?v=20261216003849';
+import { jalankanTool, adaUndoAgen, batalkanAksiAgenTerakhir } from './tools.js?v=20261216003849';
 import {
   dukunganDikteSuara, sedangDikteSuara, mulaiDikteSuara, hentikanDikteSuara,
-} from './suara.js?v=20261215164910';
+} from './suara.js?v=20261216003849';
 
 const KUNCI_PREF = 'hara.v1.asistenOverlay';
 const LAYAR_KANVAS_LEGA = new Set(['zine', 'foto', 'pixel']);
@@ -520,7 +520,7 @@ export function initAsistenCepat() {
       if (jenis === 'buka-layar' && target) { tutupAsistenCepat(); go(target); }
       else if (jenis === 'buka-catatan' && target) {
         tutupAsistenCepat();
-        const { openNote } = await import('../notes/model.js?v=20261215164910');
+        const { openNote } = await import('../notes/model.js?v=20261216003849');
         openNote(target);
       }
     }

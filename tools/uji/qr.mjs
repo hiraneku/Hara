@@ -311,17 +311,22 @@ tes('8. Integrasi Studio Foto, Asisten Maou, Render DOM anti-XSS, Android Native
   const runCari = await jalankanTool('qr_riwayat_cari', { kueri: '' });
   assert.equal(runCari.ok, true);
 
-  /* Render DOM 4 tab tanpa error */
+  /* Render DOM 4 tab persis seperti kontrak router.js (wajib return string HTML, bukan fungsi!) */
   const root = document.getElementById('root');
   pasangEventQr();
-  const cleanup = renderQr(root);
+  const htmlAwal = renderQr();
+  assert.equal(typeof htmlAwal, 'string', 'renderQr() wajib mengembalikan string HTML untuk router.js!');
+  assert.ok(!htmlAwal.includes('=>'), 'renderQr() tidak boleh menghasilkan teks arrow function!');
+  root.innerHTML = htmlAwal;
+  assert.ok(root.querySelector('#qr-root'), 'Elemen #qr-root wajib ter-render!');
   assert.ok(root.innerHTML.includes('QR &amp; Barcode Toolkit'));
   for (const tab of ['buat', 'riwayat', 'kartu', 'scan']) {
     root.querySelector(`[data-qr-tab="${tab}"]`).click();
     await new Promise(r => setTimeout(r, 10));
     assert.ok(root.innerHTML.length > 200);
   }
-  cleanup();
+  const routerSrc = fs.readFileSync('docs/core/router.js', 'utf8');
+  assert.ok(routerSrc.includes("'qr'"), "router.js wajib mencantumkan 'qr' di KREATIF_UTIL_LAYAR & LAYAR_ALAT");
 
   /* Android Native: CAMERA permission + uses-feature required=false + TileService + shortcut */
   const mf = fs.readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8');

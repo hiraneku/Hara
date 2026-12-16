@@ -2,8 +2,8 @@
    Bekerja langsung pada ImageData (RGBA) tanpa WebAssembly/CDN — aman untuk browser & APK tanpa GMS.
    Menggunakan adaptive scanline thresholding, normalisasi run-length, arah maju & mundur, + voting multi-baris. */
 
-import { cekDigitGs1Valid } from './parser.js?v=20261215164910';
-import { CODE128_PATTERNS } from './barcode-gen.js?v=20261215164910';
+import { cekDigitGs1Valid } from './parser.js?v=20261216003849';
+import { CODE128_PATTERNS } from './barcode-gen.js?v=20261216003849';
 
 const EAN_L = ['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
 const EAN_G = ['0100111','0110011','0011011','0100001','0011101','0111001','0000101','0010001','0001001','0010111'];

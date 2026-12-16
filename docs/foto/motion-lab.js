@@ -5,10 +5,10 @@
    - Ekspor GIF89a Foto (Median-Cut 256 warna + Bayer 4x4 dithering + LZW + NETSCAPE2.0 loop)
    - Ekspor WebM Video (MediaRecorder canvas.captureStream bila didukung peramban) */
 
-import { deteksiDepthLokal } from './ai-kreatif.js?v=20261215164910';
+import { deteksiDepthLokal } from './ai-kreatif.js?v=20261216003849';
 import {
   dekodeMaskerKompak, skalaMaskerBilinear, ambilBobotMaskerSubjek,
-} from './ai-subjek.js?v=20261215164910';
+} from './ai-subjek.js?v=20261216003849';
 
 const TAU = Math.PI * 2;
 const jepit = (v, a, b) => Math.min(b, Math.max(a, Number(v) || 0));
