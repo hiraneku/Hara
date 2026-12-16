@@ -82,6 +82,8 @@ export const EN = {
   "Buka check-in hari ini tanpa mencatat otomatis.": "Open today’s check-in without logging anything.",
   "Ganti aturan saat ini dengan preset pintasan?": "Replace current rules with the shortcut preset?",
   "Buang draf check-in dan buka rutinitas pilihan?": "Discard the check-in draft and open the selected routine?",
+  "Sertakan bilah favorit": "Include favorites dock",
+  "Bilah tetap seperti sekarang": "Keep current dock",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

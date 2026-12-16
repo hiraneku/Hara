@@ -82,6 +82,8 @@ export const JA = {
   "Buka check-in hari ini tanpa mencatat otomatis.": "自動記録せずに今日のチェックインを開きます。",
   "Ganti aturan saat ini dengan preset pintasan?": "現在のルールをショートカットのプリセットに置き換えますか？",
   "Buang draf check-in dan buka rutinitas pilihan?": "チェックインの下書きを破棄して選択したルーティンを開きますか？",
+  "Sertakan bilah favorit": "お気に入りバーを含める",
+  "Bilah tetap seperti sekarang": "現在のバーを維持",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

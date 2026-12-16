@@ -58,14 +58,15 @@ export function buatDrafUrutan({ urutan, tampil, lebar, kunci, sambung, cerdas }
   return {
     get berubah() {
       const kini = riwayat[indeks];
-      return awal.ids.some((id,i) => kini.ids[i] !== id || kini.cerdas[id] !== awal.cerdas[id] || kini.sambung[id] !== awal.sambung[id] ||
+      return JSON.stringify(kini.navigasi) !== JSON.stringify(awal.navigasi) || awal.ids.some((id,i) => kini.ids[i] !== id || kini.cerdas[id] !== awal.cerdas[id] || kini.sambung[id] !== awal.sambung[id] ||
         (kini.tampil[id] !== false) !== (awal.tampil[id] !== false) ||
         kini.lebar[id] !== awal.lebar[id] || kini.kunci[id] !== awal.kunci[id]);
     },
-    profil({urutan,tampil,lebar,kunci,sambung,cerdas}) {
+    get navigasi() { return riwayat[indeks].navigasi; },
+    profil({urutan,tampil,lebar,kunci,sambung,cerdas}, navigasi) {
       const ids = urutanValid(urutan, awal.ids);
       if (!ids.some(id => tampil?.[id] === true)) return;
-      catat({ids, tampil:{...tampil}, lebar:lebarValid(lebar), kunci:kunciValid(kunci,ids), sambung, cerdas});
+      catat({ids, navigasi:navigasi ?? this.navigasi, tampil:{...tampil}, lebar:lebarValid(lebar), kunci:kunciValid(kunci,ids), sambung, cerdas});
     },
     pulihkan() { if (this.berubah) catat(awal); },
     get aktif() { return aktif(riwayat[indeks]); },

@@ -1,3 +1,4 @@
+import { denganNavigasi, isiDock } from './dock.js?v=20261216024527';
 import { bukaProfil } from './profil-layout.js?v=20261216024527';
 import { tampilTumpukan, lepasTumpukan } from './tumpukan.js?v=20261216024527';
 import { bukaGaleri } from './galeri-widget.js?v=20261216024527';
@@ -25,7 +26,8 @@ export function bukaEditorLayout() {
   const wadah = document.getElementById('bh-tumpuk');
   if (!wadah || batal) return;
   lepasTumpukan(wadah);
-  const awal = ambilTemaBeranda().widget;
+  const temaAwal = ambilTemaBeranda();
+  const awal = temaAwal.widget;
   const draf = buatDrafUrutan(awal);
   let galeri, intip = false, banding = false;
   const slot = new Map([...wadah.children].map(el => [el.dataset.bhWidget, el]));
@@ -83,7 +85,15 @@ export function bukaEditorLayout() {
   }
   document.body.classList.add('bh-menyusun');
   document.body.append(panel);
-  function susun(ids, lebar, tampil) {
+  function susun(ids, lebar, tampil, navigasi) {
+    const dock = wadah.querySelector('.bh-alat');
+    const tema = denganNavigasi(temaAwal, navigasi);
+    const tanda = JSON.stringify([tema.dock,tema.gayaDock]);
+    if (dock && dock.dataset.dockIds !== tanda) {
+      dock.innerHTML = isiDock(tema.dock, tema.gayaDock);
+      dock.dataset.dockIds = tanda;
+      delete dock.dataset.hari;
+    }
     const kecil = pasanganGrid(ids.filter(k => tampil[k]), lebar);
     ids.forEach((id,i) => {
       const item = slot.get(id);
@@ -116,7 +126,7 @@ export function bukaEditorLayout() {
   function perbarui(id, aksi) {
     pulih.disabled = !draf.berubah;
     const lebar = draf.lebar;
-    susun(draf.hasil(), lebar, draf.tampil);
+    susun(draf.hasil(), lebar, draf.tampil, draf.navigasi);
     const aktif = draf.aktif;
     const sambung = draf.sambung;
     const cerdas = draf.cerdas;
@@ -170,7 +180,7 @@ export function bukaEditorLayout() {
     return true;
   });
   function tutup(simpan) {
-    if (simpan && !simpanUrutan(draf.hasil(), draf.lebar, draf.tampil, draf.kunci, draf.sambung, draf.cerdas)) { toast(t('Urutan gagal disimpan')); return; }
+    if (simpan && !simpanUrutan(draf.hasil(), draf.lebar, draf.tampil, draf.kunci, draf.sambung, draf.cerdas, draf.navigasi)) { toast(t('Urutan gagal disimpan')); return; }
     if (galeri?.open) galeri.close();
     lepasTumpukan(wadah);
     if (!simpan) susun(awal.urutan, awal.lebar, awal.tampil);

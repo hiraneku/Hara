@@ -105,13 +105,40 @@ await tes('Galeri 5 Tema Kurasi 1-ketuk & Preset Pribadi (simpan, terapkan, hapu
   aturMod.tutupAturBeranda();
 });
 
+await tes('Profil bilah: folder, riwayat, indikator lokal dan kompatibilitas', async () => {
+  const { buatDrafUrutan } = await muat('docs/home/tata-letak.js');
+  const { navigasiProfil, denganNavigasi } = await muat('docs/home/dock.js');
+  const awal = temaMod.ambilTemaBeranda();
+  const draf = buatDrafUrutan(awal.widget);
+  const nav = navigasiProfil({dock:['u-zine','u-foto','u-music','u-pixel'],gayaDock:{label:false,
+    indikator:'angka', fitur:{'u-zine':{folder:'Studio',anggota:['u-notes'],secret:'privat'}}}});
+  draf.profil(awal.widget,nav);
+  assert.ok(draf.berubah);
+  draf.urung();
+  assert.equal(draf.navigasi, undefined);
+  draf.ulang();
+  draf.profil(awal.widget);
+  assert.deepEqual(draf.navigasi,nav);
+  const tema = denganNavigasi(awal, nav);
+  assert.equal(tema.gayaDock.indikator, awal.gayaDock.indikator);
+  assert.equal(tema.gayaDock.fitur['u-zine'].folder,'Studio');
+  assert.ok(!JSON.stringify(nav).includes('privat'));
+  const item = temaMod.simpanPresetPribadi('Tanpa bilah',draf,false);
+  assert.ok(!item.data.navigasi);
+  temaMod.hapusPresetPribadi(item.id);
+  draf.pulihkan();
+  assert.equal(draf.berubah,false);
+});
+
 await tes('Profil tata letak tidak menyimpan tema atau menggusur preset lama', async () => {
   const { buatDrafUrutan } = await import('../../docs/home/tata-letak.js');
   const awal = temaMod.ambilTemaBeranda();
   const draf = buatDrafUrutan(awal.widget);
   draf.profil({...awal.widget, urutan:[...awal.widget.urutan].reverse()});
   const profil = temaMod.simpanPresetPribadi('Uji', draf);
-  assert.deepEqual(Object.keys(profil.data), ['widget']);
+  assert.deepEqual(Object.keys(profil.data), ['widget','navigasi']);
+  assert.deepEqual(profil.data.navigasi.dock, awal.dock);
+  assert.ok(!('indikator' in profil.data.navigasi.gayaDock));
   assert.deepEqual(temaMod.ambilTemaBeranda(), awal);
   draf.urung();
   assert.deepEqual(draf.hasil(), awal.widget.urutan);

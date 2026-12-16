@@ -7059,3 +7059,11 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .bh-tautan-isi small { margin-top:8px; }
 .bh-tautan-halaman:not([hidden]) { display:flex; gap:6px; margin-top:6px; }
 .bh-tautan-halaman button:disabled { opacity:.45; cursor:default; }
+
+.bh-profil-nav { display:flex; align-items:center; gap:10px; min-height:44px; font-size:14px; color:#dcf6e8; cursor:pointer; }
+.bh-profil-nav input { width:20px; min-height:20px; height:20px; padding:0; margin:0; accent-color:#b9e9cd; flex:none; }
+.bh-profil-daftar .bh-profil-pintasan { color:#b9e9cd; border-top:1px solid #ffffff18; padding-top:6px; }
+@media (max-height:480px) {
+  .bh-profil[open] { overflow-y:auto; }
+  .bh-profil-daftar { flex:0 0 auto; overflow:visible; }
+}

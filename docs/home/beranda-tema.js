@@ -1,4 +1,4 @@
-import { dockValid, gayaDockValid } from './dock.js?v=20261216024527';
+import { navigasiProfil, denganNavigasi, dockValid, gayaDockValid } from './dock.js?v=20261216024527';
 import { RUANG_CORETAN, namaCoretan } from './ruang-coretan.js?v=20261216024527';
 import { urutanValid, pindahkan, cerdasValid, sambunganValid, kunciValid, lebarValid } from './tata-letak.js?v=20261216024527';
 /* Tema & Media Beranda Kustom (100% Offline):
@@ -464,7 +464,7 @@ function tulisPresetPribadi(daftar) {
   try { localStorage.setItem(KUNCI_PRESET_PRIBADI, JSON.stringify(daftar.slice(0, 8))); return true; } catch { return false; }
 }
 
-export function simpanPresetPribadi(nama, draf = null) {
+export function simpanPresetPribadi(nama, draf = null, sertakanDock = true) {
   const bersih = String(nama || '').trim().slice(0, 28);
   if (!bersih) return null;
   const t = ambilTemaBeranda();
@@ -479,6 +479,7 @@ export function simpanPresetPribadi(nama, draf = null) {
     widget: { cerdas:t.widget.cerdas, sambung:t.widget.sambung, kunci:t.widget.kunci, lebar: t.widget.lebar, jarak: t.widget.jarak, urutan: [...t.widget.urutan], tampil: { ...t.widget.tampil } },
     aksen: { ...t.aksen },
   };
+  if (sertakanDock) snap.navigasi = navigasiProfil(draf?.navigasi ?? t);
   const daftar = ambilPresetPribadi();
   if (daftar.length >= 8 || (draf && !draf.aktif.length)) return null;
   let id = 'usr-' + Date.now().toString(36);
@@ -493,7 +494,7 @@ export function terapkanPresetPribadi(id) {
   if (!item) return null;
   const d = item.data || {};
   return ubahTemaBeranda(cur => ({
-    ...cur,
+    ...denganNavigasi(cur, d.navigasi),
     latar:  { ...cur.latar,  ...(d.latar  || {}) },
     bawah:  { ...cur.bawah,  ...(d.bawah  || {}) },
     hero:   { ...cur.hero,   ...(d.hero   || {}) },
@@ -673,8 +674,8 @@ export function ambilTemaBeranda() {
 }
 
 /* Editor tetap terbuka jika penyimpanan ditolak atau penuh. */
-export function simpanUrutan(urutan, lebar, tampil, kunci, sambung, cerdas) {
-  const tema = ambilTemaBeranda();
+export function simpanUrutan(urutan, lebar, tampil, kunci, sambung, cerdas, navigasi) {
+  const tema = denganNavigasi(ambilTemaBeranda(), navigasi);
   if (tampil) {
     for (const id of URUTAN_WIDGET_BAWAAN) tema.widget.tampil[id] = tampil[id] !== false;
     for (const id of ['spotlight','bento','lanjut']) tema.kartu[id] = tema.widget.tampil[id];

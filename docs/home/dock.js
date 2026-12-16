@@ -72,6 +72,18 @@ export function gayaDockValid(raw) {
   return {label:raw?.label !== false, indikator, fitur};
 }
 
+// Profil tidak membawa izin indikator atau tautan ke konten perangkat.
+export function navigasiProfil(raw) {
+  if (!Array.isArray(raw?.dock)) return null;
+  const {label, fitur} = gayaDockValid(raw.gayaDock);
+  return {dock:dockValid(raw.dock), gayaDock:{label, fitur}};
+}
+
+export function denganNavigasi(tema, raw) {
+  const nav = navigasiProfil(raw);
+  return nav ? {...tema, dock:nav.dock, gayaDock:{...nav.gayaDock, indikator:tema.gayaDock.indikator}} : tema;
+}
+
 export function isiDock(ids, gaya = gayaDockValid()) {
   const fitur = tujuanDock();
   const label = ['Catatan','Kalender','Tugas','Pengingat'];
