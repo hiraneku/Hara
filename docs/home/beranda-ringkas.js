@@ -345,14 +345,14 @@ export function ringkasWidgetHtml(_tema, sekarang = new Date()) {
       : tr('Belum ada fokus disematkan');
 
   const isiUtama = adalahPagi ? `
-    <div class="bh-rg-metrics is-pagi">
-      <div class="bh-rg-m">
+    <div class="bh-rg-metrics is-pagi${data.cuaca ? '' : ' tanpa-cuaca'}">
+      ${data.cuaca ? `<div class="bh-rg-m">
         <span class="bh-rg-mico">${svg('sun')}</span>
         <div class="bh-rg-mtxt">
-          <b>${esc(data.cuaca ? data.cuaca.suhu : '--°')}</b>
-          <small>${esc(data.cuaca ? (data.cuaca.ket || data.cuaca.kota || tr('Cuaca')) : tr('Cuaca lokal'))}</small>
+          <b>${esc(data.cuaca.suhu)}</b>
+          <small>${esc(data.cuaca.ket || data.cuaca.kota || tr('Cuaca'))}</small>
         </div>
-      </div>
+      </div>` : ''}
       <div class="bh-rg-m">
         <span class="bh-rg-mico">${svg('cal')}</span>
         <div class="bh-rg-mtxt">

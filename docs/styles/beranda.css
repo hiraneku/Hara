@@ -5910,10 +5910,17 @@ button.bh-jam:active { transform: scale(.97); }
   white-space: nowrap;
 }
 
-@media (max-width: 390px) {
-  .bh-rg-metrics.is-pagi {
-    grid-template-columns: 1fr;
-  }
+/* Prioritaskan agenda dan tugas saat data cuaca tidak tersedia. */
+.bh-rg-metrics.tanpa-cuaca { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bh-rg-head { flex-wrap: wrap; }
+.bh-rg-head .bh-rg-tmeta small { white-space: normal; overflow-wrap: anywhere; }
+.bh-rg-seg { margin-inline-start: auto; }
+.bh-rg-mtxt { flex: 1; }
+.bh-rg-mtxt :is(b, small) { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 490px) {
+  .bh-rg-metrics.is-pagi .bh-rg-m { flex-direction: column; align-items: flex-start; }
+  .bh-rg-metrics.is-pagi .bh-rg-mtxt { width: 100%; gap: 3px; }
+  .bh-rg-metrics.is-pagi .bh-rg-mtxt b { font-size: 13px; }
 }
 
 /* Input Intensi Pagi / Refleksi Malam */
@@ -6582,3 +6589,24 @@ body:has(#bh-atur-bg) #ac-kapsul { display: none !important; }
   outline-offset: 2px;
   box-shadow: 0 0 0 5px #172826;
 }
+
+/* Aksi Sahabat: semua pilihan langsung terbaca, termasuk tanpa gestur. */
+.bh-comp-chips {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  overflow: visible;
+}
+.bh-comp-chip {
+  min-height: 36px;
+  justify-content: center;
+  padding: 6px;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+.bh-comp-chip:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.bh-comp-chip:first-child {
+  border-color: rgba(var(--bh-comp-rgb),.42);
+  background: rgba(var(--bh-comp-rgb),.15);
+}
+.bh-comp-chip-ico { flex-shrink: 0; }
+.bh-sapa, .bh-nama-btn { overflow-wrap: anywhere; max-width: 100%; }

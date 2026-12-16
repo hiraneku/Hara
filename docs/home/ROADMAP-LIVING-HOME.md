@@ -63,3 +63,7 @@ Atur Beranda → Gaya: Otomatis memakai indikator RAM/inti/hemat data bila terse
 ## Tahap 2A — token visual
 
 Skala lokal judul, keterangan, padding, radius, elevasi, jarak dan fokus keyboard. Uji otomatis Beranda lulus; tinjauan 320 px menemukan tanggal terpotong, aksi Sahabat berulang dan metrik pagi terlalu tinggi untuk diperbaiki di 2B.
+
+## Tahap 2B — hierarki bagian atas
+
+Aksi Sahabat dua kolom, tanggal briefing dapat membungkus, cuaca tidak tersedia tidak menghabiskan slot metrik. Pilihan urutan pengguna dipertahankan. Tinjauan screenshot 320/390 px, pemeriksaan lebar dan kontrol widget empat ukuran, 18 uji Beranda. Lanjutkan 2C: permukaan dan kontras lintas tema, periksa tumpang tindih kapsul.
