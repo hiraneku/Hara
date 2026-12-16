@@ -45,6 +45,40 @@ let elSheet = null;
 let elKapsul = null;
 let seretKapsul = null;
 let catatanPendingKirim = '';
+let viewportTerpasang = false;
+
+/* Di HP, keyboard dapat menutup bottom sheet. Geser sheet mengikuti
+   visualViewport, dan jangan paksa fokus input saat sheet pertama dibuka. */
+function layarSentuh() {
+  try {
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      && window.matchMedia('(pointer: coarse)').matches) return true;
+    return (typeof navigator !== 'undefined' && (navigator.maxTouchPoints || 0) > 0);
+  } catch { return false; }
+}
+
+function aturPosisiSheet() {
+  if (!elSheet) return;
+  const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+  if (!terbuka || !vv) {
+    elSheet.style.bottom = '';
+    elSheet.style.maxHeight = '';
+    return;
+  }
+  const keyboard = Math.max(0, Math.round(window.innerHeight - vv.height - (vv.offsetTop || 0)));
+  const tinggi = Math.max(220, Math.floor(vv.height - 16));
+  elSheet.style.bottom = `${keyboard}px`;
+  elSheet.style.maxHeight = `${Math.min(620, tinggi)}px`;
+}
+
+function pasangViewportSheet() {
+  if (viewportTerpasang || typeof window === 'undefined' || !window.visualViewport) return;
+  viewportTerpasang = true;
+  const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : fn => setTimeout(fn, 0);
+  const jadwalkan = () => raf(aturPosisiSheet);
+  window.visualViewport.addEventListener('resize', jadwalkan);
+  window.visualViewport.addEventListener('scroll', jadwalkan);
+}
 
 const ico = (id, cls = 'ico') => `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
@@ -316,15 +350,22 @@ export function bukaAsistenCepat({
   pakaiKonteks = !abaikanKonteks && pref.konteksOtomatis;
   terbuka = true;
   if (promptAwal) draftInput = String(promptAwal);
+  pasangViewportSheet();
   elScrim.classList.add('on');
   elSheet.classList.add('on');
   elKapsul?.classList.add('hidden');
   renderSheet();
+  aturPosisiSheet();
 
   const inp = elSheet.querySelector('#ac-input');
-  if (!modeSuara && inp) {
+  /* Fokus otomatis pada sentuh langsung memunculkan keyboard dan dapat
+     menutupi sheet — pengguna cukup mengetuk kolom input saat siap mengetik. */
+  if (!modeSuara && inp && !layarSentuh()) {
     setTimeout(() => { try { inp.focus(); } catch {} }, 60);
+  } else if (inp && layarSentuh()) {
+    try { document.activeElement?.blur?.(); } catch {}
   }
+  setTimeout(aturPosisiSheet, 120);
   if (modeSuara) {
     setTimeout(() => mulaiRekamSuaraCepat(), 100);
   } else if (kirimOtomatis && promptAwal) {
@@ -346,6 +387,7 @@ export function tutupAsistenCepat() {
   lepasBekuKonteksLayar();
   elScrim?.classList.remove('on');
   elSheet?.classList.remove('on');
+  if (elSheet) { elSheet.style.bottom = ''; elSheet.style.maxHeight = ''; }
   segarkanKapsulAsisten(cur);
 }
 

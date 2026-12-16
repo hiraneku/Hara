@@ -19,7 +19,7 @@ const {
 } = await import('../../docs/core/konteks-layar.js');
 const { pilihKategoriToolRelevan } = await import('../../docs/asisten/tools.js');
 const { rakitKonteksOptimal } = await import('../../docs/asisten/konteks.js');
-const { deteksiPerintahOmnibar, ambilPrefOverlay, simpanPrefOverlay } = await import('../../docs/asisten/overlay-cepat.js');
+const { deteksiPerintahOmnibar, ambilPrefOverlay, simpanPrefOverlay, initAsistenCepat, bukaAsistenCepat, tutupAsistenCepat } = await import('../../docs/asisten/overlay-cepat.js');
 const { EN } = await import('../../docs/core/bahasa-en.js');
 const { JA } = await import('../../docs/core/bahasa-ja.js');
 
@@ -191,6 +191,31 @@ tes('12. Simetri kamus i18n EN & JA untuk seluruh teks Asisten Cepat', () => {
     assert.ok(k in JA, `JA hilang: ${k}`);
   }
 });
+
+/* Regresi mobile: sheet tetap terlihat di atas keyboard dan tidak memaksa
+   keyboard terbuka begitu tombol AI disentuh. */
+{
+  let ok = true;
+  let err = '';
+  try {
+    Object.defineProperty(dom.window.navigator, 'maxTouchPoints', { configurable: true, value: 1 });
+    Object.defineProperty(dom.window, 'innerHeight', { configurable: true, value: 800 });
+    Object.defineProperty(dom.window, 'visualViewport', {
+      configurable: true,
+      value: { height: 400, offsetTop: 0, addEventListener() {} },
+    });
+    initAsistenCepat();
+    bukaAsistenCepat();
+    const sheet = document.getElementById('ac-sheet');
+    assert.ok(sheet?.classList.contains('on'));
+    assert.equal(sheet.style.bottom, '400px');
+    await new Promise(r => setTimeout(r, 180));
+    assert.notEqual(document.activeElement?.id, 'ac-input', 'keyboard tidak boleh dipaksa terbuka di layar sentuh');
+    tutupAsistenCepat();
+    assert.equal(sheet.style.bottom, '');
+  } catch (e) { ok = false; err = e?.message || String(e); }
+  hasil.push({ nama: '13. Mobile: Asisten Cepat tidak tertutup keyboard dan tidak autofocus', ok, err });
+}
 
 let gagal = 0;
 for (const h of hasil) {
