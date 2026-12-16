@@ -251,7 +251,7 @@ await uji('6. Expression Line Parser, Normalizer, Stripper (pro/voice/TTS), & XS
 
   /* TTS strip otomatis kedua format ekspresi */
   assert.equal(bersihkanTeksUntukTts('*tersenyum kecil lembut*\nHalo, selamat pagi.'), 'Halo, selamat pagi.');
-  assert.equal(bersihkanTeksUntukTts(rawDiscord), 'Uhm.. jadi begitu maksudnya.');
+  assert.equal(bersihkanTeksUntukTts(rawDiscord), 'Uhm, jadi begitu maksudnya.');
 
   /* Balasan aksi tool tidak dipaksa menyisipkan baris ekspresi */
   const normTool = normalisasiBalasanMode('Catatan berhasil dibuat.', {

@@ -35,6 +35,7 @@ import {
 } from './persona-runtime.js?v=20261216024527';
 import { deteksiBahasaDanDialek } from './bahasa-cermin.js?v=20261216024527';
 import { verifikasiJawabanMandiri } from './brilliance.js?v=20261216024527';
+import { analisisKebutuhanPendampingan, responsKrisisLokal } from './pendamping-adaptif.js?v=20261216024527';
 
 /* Deteksi apakah pesan berpotensi meminta aksi pada alat aplikasi Hara (Catatan, Kalender,
    Tugas, Musik/DSP, Beranda, Studio Kreatif, Tema, Navigasi, Memori, Kalkulator, Fitur Hara, atau Cari Web).
@@ -196,6 +197,23 @@ export async function prosesPesanHybrid(masukan, {
   const st = ambilSetelanLlm();
   const stWeb = ambilSetelanWeb();
 
+  /* Gerbang keselamatan sebelum web/LLM/tool: respons krisis tidak boleh
+     bergantung pada kualitas model atau tersesat oleh pencarian/tool. */
+  const analisisAwal = analisisKebutuhanPendampingan(masukan, {
+    modeRespons: modeAktif,
+    gayaRespons: pref.gaya,
+  });
+  if (analisisAwal.krisis.aktif) {
+    return {
+      teks: responsKrisisLokal(masukan, { bahasa: cerminBahasa.bahasaDominan }),
+      sumber: 'keselamatan',
+      aura: 'slate',
+      aksi: [],
+      pendampingan: analisisAwal.mode,
+      verifikasiTemuan: [],
+    };
+  }
+
   const statusAktif = statusMesinLlm();
   const modePromptAktif = statusAktif.jenis === 'endpoint' ? 'penuh' : 'padat';
   const batasKonteksEfektif = statusAktif.jenis === 'endpoint' ? Math.max(st.nCtx, 8192) : st.nCtx;
@@ -233,6 +251,8 @@ export async function prosesPesanHybrid(masukan, {
       modePrompt: modePromptAktif,
       pembicara,
       familiarity,
+      gayaRespons: pref.gaya,
+      memoriAktif: pref.memoriAktif,
     });
     const pesanLanjut = [
       ...konteks.pesan,
@@ -380,6 +400,8 @@ export async function prosesPesanHybrid(masukan, {
     sumberWebAda: sumberWebKonteks.length > 0,
     izinkanWeb: stWeb.modeWeb !== 'offline',
     mutasiJiwa: mode === 'normal',
+    gayaRespons: pref.gaya,
+    memoriAktif: pref.memoriAktif,
   });
 
   /* Tambahkan skema Tool Calling HANYA bila pesan mengindikasikan aksi/data nyata (bukan negasi/hipotetis/sapaan!) */
@@ -614,6 +636,10 @@ export async function prosesPesanHybrid(masukan, {
     pesanUser: masukan,
     adaTool: adaToolDipanggil,
     bahasa: cerminBahasa.bahasaDominan,
+    gayaRespons: pref.gaya,
+    riwayatBalasan: (Array.isArray(riwayatPesan) ? riwayatPesan : [])
+      .filter(p => p && (p.peran === 'asisten' || p.role === 'assistant'))
+      .map(p => String(p.teks || p.content || '')),
   });
   const hasilVerif = karakter?.personaV3
     ? verifikasiJawabanMandiri(hasilNormal.teks, {
@@ -647,5 +673,6 @@ export async function prosesPesanHybrid(masukan, {
     dialekTerdeteksi: cerminBahasa.dialek,
     verifikasiTemuan: hasilVerif.temuan,
     rencanaTool: konteks.dipicu.rencanaTool,
+    pendampingan: hasilNormal.pendampingan?.mode || konteks.dipicu.pendampingan || '',
   };
 }

@@ -14,6 +14,7 @@ import {
 } from './latihan.js?v=20261216024527';
 import {
   deteksiPerintahIngat, tambahFaktaUser, daftarProfilUser, cariEpisodikRelevan,
+  memoriJangkaPanjangAktif,
 } from './memori.js?v=20261216024527';
 import {
   pembicaraAktifSekarang, saringPanggilanUser, deteksiKlaimOwnerAtauRomansa,
@@ -28,6 +29,7 @@ import { resetJiwaSesi, tentukanAuraMood } from './maou-jiwa.js?v=20261216024527
 import { hitungMatematikaAman } from './kalkulator-lokal.js?v=20261216024527';
 import { cariVaultLokal, kumpulkanLivingContext, isoDariDate, skorCocokTeks } from './rag-lokal.js?v=20261216024527';
 import { jalankanTool, hitungEkspresiAman } from './tools.js?v=20261216024527';
+import { analisisKebutuhanPendampingan, responsKrisisLokal } from './pendamping-adaptif.js?v=20261216024527';
 
 const NAMA_HARI_MAP = Object.freeze({
   minggu: 0, ahad: 0, sunday: 0, sun: 0, 日曜: 0,
@@ -293,7 +295,7 @@ export function analisisIntent(masukan, dasar = new Date()) {
 
   /* Guard anti-salah-eksekusi (U3): jangan jalankan aksi instan saat ada negasi, hipotetis, how-to, atau kalimat lampau */
   if (/(?:\b(?:jangan|gak\s+usah|nggak\s+usah|tidak\s+usah|tak\s+usah|tidak\s+perlu|batal|don'?t|do\s+not|kalau\s+aku|jika\s+aku|seandainya|what\s+if|if\s+i|gimana\s+cara|bagaimana\s+cara|how\s+to|tadi\s+aku\s+(?:sudah|udah)|aku\s+(?:sudah|udah|baru\s+saja)\s+(?:hapus|buat|buka|simpan|catat|ganti))\b|やめ|しないで|もし|作り方|やり方)/i.test(rendah)) {
-    return { jenis: 'obrolan' };
+    return { jenis: 'obrolan', kueri: asli };
   }
 
   /* 0. Buka cepat modul baru (Dompet, Ritme, Zine, QR, Document Scanner, Calculator Suite, Voice Recorder, Audio Editor) & analisis selisih tanggal deterministik */
@@ -613,13 +615,27 @@ export async function prosesPesanInstan(masukan, {
   const pembicara = karakter?.ownerBond?.aktif
     ? (pembicaraOpsi === 'owner' ? 'owner' : (pembicaraOpsi === 'ordinary' ? 'ordinary' : pembicaraAktifSekarang(karakter)))
     : 'ordinary';
-  const modeAktif = deteksiModeRespons({ pesan: masukan, modeVoice, modeOverride });
+  const modeAktif = deteksiModeRespons({
+    pesan: masukan,
+    modeVoice,
+    modeOverride: modeOverride || (pref.gaya === 'profesional' ? 'professional' : ''),
+  });
   const emosiAktif = tentukanEmosiKarakter({ pesan: masukan, pembicara, mode: modeAktif });
   const auraAktif = tentukanAuraMood(emosiAktif?.id || 'nyaman', sekarang);
   const bahasaDominan = deteksiBahasaDanDialek(masukan).bahasaDominan;
   const isSesiBaru = sesiBaru !== null
     ? Boolean(sesiBaru)
     : (Array.isArray(riwayatPesan) && riwayatPesan.length === 0);
+  const analisisPendamping = analisisKebutuhanPendampingan(masukan, { modeRespons: modeAktif });
+  if (analisisPendamping.krisis.aktif) {
+    return {
+      teks: responsKrisisLokal(masukan, { bahasa: bahasaDominan }),
+      sumber: 'keselamatan',
+      aksi: [],
+      aura: 'slate',
+      pendampingan: analisisPendamping.mode,
+    };
+  }
   const bungkus = (teks, { adaTool = false } = {}) => {
     if (!karakter?.personaV3) return teks;
     return normalisasiBalasanMode(teks, {
@@ -630,6 +646,10 @@ export async function prosesPesanInstan(masukan, {
       pesanUser: masukan,
       adaTool,
       bahasa: bahasaDominan,
+      gayaRespons: pref.gaya,
+      riwayatBalasan: (Array.isArray(riwayatPesan) ? riwayatPesan : [])
+        .filter(p => p && (p.peran === 'asisten' || p.role === 'assistant'))
+        .map(p => String(p.teks || p.content || '')),
     }).teks;
   };
   const panggilanAman = panggilanAmanKarakter(karakter, pref, null, pembicara);
@@ -684,6 +704,13 @@ export async function prosesPesanInstan(masukan, {
   }
 
   if (intent.jenis === 'ingat_fakta') {
+    if (!memoriJangkaPanjangAktif()) {
+      return {
+        teks: tr('Memori jangka panjang sedang dimatikan, jadi aku belum menyimpan apa pun. Kamu bisa mengaktifkannya lagi di Karakter & Privasi.'),
+        sumber: 'instan',
+        aksi: [{ jenis: 'buka-layar', target: 'asisten', label: tr('Buka Karakter & Privasi') }],
+      };
+    }
     const tersimpan = tambahFaktaUser({ ...intent.fakta, kompartemen: pembicara });
     if (!tersimpan) {
       return { teks: tr('Maaf, teks memori terlalu singkat untuk disimpan.'), sumber: 'instan', aksi: [] };

@@ -18,6 +18,7 @@ export const PREF_AWAL = Object.freeze({
   izinKalender: true,
   izinMood: true,
   konfirmasiDestruktif: true,
+  memoriAktif: true,          /* izinkan pakai & simpan memori jangka panjang */
   animasiTeks: 'halus',       /* halus | cepat | instan */
 });
 
@@ -67,6 +68,7 @@ export function normalisasiPref(raw) {
     izinKalender: typeof r.izinKalender === 'boolean' ? r.izinKalender : true,
     izinMood: typeof r.izinMood === 'boolean' ? r.izinMood : true,
     konfirmasiDestruktif: typeof r.konfirmasiDestruktif === 'boolean' ? r.konfirmasiDestruktif : true,
+    memoriAktif: typeof r.memoriAktif === 'boolean' ? r.memoriAktif : true,
     animasiTeks: ['halus', 'cepat', 'instan'].includes(r.animasiTeks) ? r.animasiTeks : PREF_AWAL.animasiTeks,
   };
 }

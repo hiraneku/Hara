@@ -48,7 +48,7 @@ import { bukaAmbience, ambienceKeadaan } from '../notes/ambience-jembatan.js?v=2
 import {
   bersihkanCacheAman, bukaModalVaultTerpadu, formatUkuranByte,
 } from '../core/vault-terpadu.js?v=20261216024527';
-import { tambahFaktaUser, daftarProfilUser } from './memori.js?v=20261216024527';
+import { tambahFaktaUser, daftarProfilUser, memoriJangkaPanjangAktif } from './memori.js?v=20261216024527';
 import { cariPetaFiturHara } from './peta-hara.js?v=20261216024527';
 import {
   daftarRutinitas, cariRutinitas, simpanRutinitasKustom, hapusRutinitasKustom,
@@ -3342,12 +3342,18 @@ daftar({
   async jalankan({ fakta = '', kategori = 'preferensi' } = {}, ctx = {}) {
     const isi = String(fakta || '').trim();
     if (!isi) return { ok: false, teks: tr('Sebutkan fakta yang ingin diingat.') };
+    if (!memoriJangkaPanjangAktif()) {
+      return { ok: false, teks: tr('Memori jangka panjang sedang dimatikan. Tidak ada fakta yang disimpan.') };
+    }
     const kompartemen = ctx?.pembicara === 'owner' ? 'owner' : 'ordinary';
     const sudah = daftarProfilUser({ kompartemen }).some(p => p.isi.toLowerCase() === isi.toLowerCase());
     if (sudah) {
       return { ok: true, teks: tr('Fakta tersebut sudah tersimpan di memori: "{isi}".', { isi }) };
     }
-    tambahFaktaUser({ kategori, isi, kompartemen });
+    const tersimpan = tambahFaktaUser({ kategori, isi, kompartemen });
+    if (!tersimpan) {
+      return { ok: false, teks: tr('Fakta belum bisa disimpan ke memori saat ini.') };
+    }
     return {
       ok: true,
       teks: tr('Tersimpan di Memori Cerdas [{kat}]: "{isi}".', { kat: kategori, isi }),

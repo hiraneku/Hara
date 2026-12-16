@@ -1,5 +1,7 @@
 # Roadmap Asisten Karakter Hara (Offline-First Hybrid + Character Studio Pro + Training Lab)
 
+> Acuan kualitas perilaku terbaru: [Roadmap Maou — Pendamping Adaptif 9/10](ROADMAP-MAOU-PENDAMPING-9.md).
+
 Dokumen ini menjadi panduan arsitektur dan implementasi modul **Asisten Karakter Hara** (`docs/asisten/`) beserta integrasi native Android (`android/app/src/main/java/id/hara/app/`).
 
 ## Prinsip Inti Arsitektur

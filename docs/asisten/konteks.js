@@ -30,6 +30,8 @@ import { cariSkillRelevan, formatSkillUntukPrompt, catatSkillDipakai } from './s
 import { susunDirektifJiwaMaou, deteksiMintaLanggarBatas } from './maou-jiwa.js?v=20261216024527';
 import { cariMemoriDalam } from './memori-idb.js?v=20261216024527';
 import { formatGrafHidupUntukPrompt } from './graf-hidup.js?v=20261216024527';
+import { analisisKebutuhanPendampingan, susunDirektifPendamping } from './pendamping-adaptif.js?v=20261216024527';
+import { ambilPrefAsisten } from './simpan.js?v=20261216024527';
 
 export const PRESET_KONTEKS = Object.freeze([2048, 4096, 8192]);
 const KUNCI_BUDGET = 'hara.v3.asisten.konteksBatas';
@@ -93,8 +95,17 @@ export function rakitKonteksOptimal({
   sumberWebAda = false,
   izinkanWeb = false,
   mutasiJiwa = false,
+  gayaRespons = null,
+  memoriAktif = null,
 } = {}) {
   const k = karakter || karakterAktif();
+  const prefRuntime = ambilPrefAsisten();
+  const gayaDipakai = ['hangat', 'santai', 'ringkas', 'profesional'].includes(gayaRespons)
+    ? gayaRespons
+    : (prefRuntime.gaya || 'hangat');
+  const memoriDipakai = typeof memoriAktif === 'boolean'
+    ? memoriAktif
+    : prefRuntime.memoriAktif !== false;
   const speaker = k.ownerBond?.aktif
     ? (pembicara === 'owner' ? 'owner' : (pembicara === 'ordinary' ? 'ordinary' : pembicaraAktifSekarang(k)))
     : 'ordinary';
@@ -115,19 +126,34 @@ export function rakitKonteksOptimal({
   const skillRelevan = cariSkillRelevan(kueri, k.id, 3);
   if (mutasiJiwa && skillRelevan.length) catatSkillDipakai(skillRelevan.map(s => s.id));
   const skillTeks = skillRelevan.length ? formatSkillUntukPrompt(skillRelevan) : '';
-  const memDalam = cariMemoriDalam(kueriCari, {
-    kompartemen: speaker,
-    karakterId: k.id,
-    batas: 4,
-    izinkanTimeline: intentAktif.izinkanEpisodik,
-  });
+  const memDalam = memoriDipakai
+    ? cariMemoriDalam(kueriCari, {
+        kompartemen: speaker,
+        karakterId: k.id,
+        batas: 4,
+        izinkanTimeline: intentAktif.izinkanEpisodik,
+      })
+    : [];
   const memDalamTeks = memDalam.length
     ? 'Ingatan Jangka Panjang Relevan:\n' + memDalam.map(x => `- [${x.lapis}] ${x.teks}`).join('\n')
     : '';
   const butuhGrafHidup = intentAktif.tier === 'mendalam'
     || /\b(?:dompet|anggaran|budget|langganan|ritme|mood|jadwal|agenda|besok|hariku|minggu\s+ini|capek|berat|ringkas)\b/i.test(kueri);
   const grafHidupTeks = butuhGrafHidup ? formatGrafHidupUntukPrompt() : '';
-  const modeAktif = deteksiModeRespons({ pesan: kueri, modeVoice, modeOverride, catatanKonteks });
+  const modeAktif = deteksiModeRespons({
+    pesan: kueri,
+    modeVoice,
+    modeOverride: modeOverride || (gayaDipakai === 'profesional' ? 'professional' : ''),
+    catatanKonteks,
+  });
+  const pendampingHasil = analisisKebutuhanPendampingan(kueri, {
+    modeRespons: modeAktif,
+    gayaRespons: gayaDipakai,
+    padat: !penuh,
+  });
+  const pendampingTeks = k.personaV3 && intentAktif.tier !== 'aksi'
+    ? susunDirektifPendamping(pendampingHasil)
+    : '';
   const emosiAktif = tentukanEmosiKarakter({
     pesan: kueri,
     pembicara: speaker,
@@ -142,6 +168,7 @@ export function rakitKonteksOptimal({
         adaBatas: deteksiMintaLanggarBatas(kueri),
         mode: modeAktif,
         mutasiState: mutasiJiwa,
+        gayaRespons: gayaDipakai,
       })
     : '';
   const antiRepSnapshot = ambilRiwayatEkspresi(k.id, speaker);
@@ -211,7 +238,14 @@ export function rakitKonteksOptimal({
     ? potongKeToken(brillianceHasil.teks, Math.floor(ruangInput * 0.12))
     : '';
   const tokBrilliance = estimasiTokenTeks(brillianceTeks);
-  const presisiTeks = potongKeToken([direktifPresisiTeks, jiwaTeks, memDalamTeks, grafHidupTeks, skillTeks].filter(Boolean).join('\n'), Math.floor(ruangInput * 0.16));
+  const presisiTeks = potongKeToken([
+    direktifPresisiTeks,
+    pendampingTeks,
+    jiwaTeks,
+    memDalamTeks,
+    grafHidupTeks,
+    skillTeks,
+  ].filter(Boolean).join('\n'), Math.floor(ruangInput * 0.16));
   const tokPresisi = estimasiTokenTeks(presisiTeks);
 
   const screenCtxTeks = screenContext
@@ -228,9 +262,11 @@ export function rakitKonteksOptimal({
      Saat awal sesi baru (riwayatPesan kosong & tidak meminta ingat sesi lama),
      JANGAN suntikkan Memori Episodik dari sesi sebelumnya agar tidak ada topic bleed (U2). */
   const jatahMemori = Math.min(sisa, Math.floor(ruangInput * 0.14));
-  const profil = cariProfilRelevan(kueriCari, intentAktif.tier === 'ringan' ? 3 : 8, { kompartemen: speaker })
-    .filter(p => p.aktif !== false);
-  const episodik = intentAktif.izinkanEpisodik
+  const profil = memoriDipakai
+    ? cariProfilRelevan(kueriCari, intentAktif.tier === 'ringan' ? 3 : 8, { kompartemen: speaker })
+        .filter(p => p.aktif !== false)
+    : [];
+  const episodik = memoriDipakai && intentAktif.izinkanEpisodik
     ? cariEpisodikRelevan(kueriCari, k.id, 2, { kompartemen: speaker, skorMinimum: 14, izinkanTerkunciTanpaCocok: false })
     : [];
   const bagianMem = [];
@@ -425,6 +461,9 @@ export function rakitKonteksOptimal({
       subteksIds: brillianceHasil.meta.subteksIds,
       modeSokratik: brillianceHasil.meta.modeSokratik,
       rencanaTool: brillianceHasil.meta.rencanaTool,
+      pendampingan: pendampingHasil.mode,
+      gayaRespons: gayaDipakai,
+      memoriAktif: memoriDipakai,
     },
     anggaran: {
       batas,

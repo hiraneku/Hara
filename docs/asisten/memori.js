@@ -8,12 +8,24 @@ import { skorCocokTeks, tokenisasi } from './rag-lokal.js?v=20261216024527';
 import { normalisasiTeksCari, cocokKataKunciFuzzy } from './bahasa-cermin.js?v=20261216024527';
 import { adalahKandidatNoiseMemori } from './brilliance.js?v=20261216024527';
 import { simpanMemoriInti, simpanTimelineEpisodik } from './memori-idb.js?v=20261216024527';
+import { ambilPrefAsisten } from './simpan.js?v=20261216024527';
 
 const KUNCI_PROFIL = 'hara.v3.asisten.memori.profil';
 const KUNCI_EPISODIK = 'hara.v3.asisten.memori.episodik';
 
 export const MAKS_PROFIL = 60;
 export const MAKS_EPISODIK = 80;
+
+/* Saklar global pengguna untuk pemakaian dan penyimpanan memori jangka panjang.
+   Data lama tetap bisa dilihat/diedit/dihapus; hanya pemanggilan & penulisan baru
+   yang dihentikan saat saklar ini mati. */
+export function memoriJangkaPanjangAktif() {
+  try {
+    return ambilPrefAsisten().memoriAktif !== false;
+  } catch {
+    return true;
+  }
+}
 
 export function normalisasiKompartemen(komp) {
   return komp === 'owner' ? 'owner' : 'ordinary';
@@ -115,6 +127,7 @@ export function daftarProfilUser({ kompartemen = 'ordinary', semua = false } = {
 }
 
 export function tambahFaktaUser({ kategori = 'preferensi', isi = '', terkunci = false, kompartemen = 'ordinary' } = {}) {
+  if (!memoriJangkaPanjangAktif()) return null;
   const teks = String(isi || '').replace(/\s+/g, ' ').trim().slice(0, 240);
   if (!teks) return null;
   const k = normalisasiKompartemen(kompartemen);
@@ -213,6 +226,7 @@ export function daftarEpisodik(karakterId = '', { kompartemen = 'ordinary', semu
 
 /* Ringkas sebuah sesi percakapan menjadi 1 entri Memori Episodik padat (100% offline 0 MB). */
 export function simpanRingkasanSesi(sesi, karakterId = 'maou-sylvaine', { kompartemen = null } = {}) {
+  if (!memoriJangkaPanjangAktif()) return null;
   if (!sesi || !Array.isArray(sesi.pesan) || sesi.pesan.length < 2) return null;
   const pesanUser = sesi.pesan.filter(p => p.peran === 'user').map(p => p.teks.trim()).filter(Boolean);
   if (!pesanUser.length) return null;
@@ -251,6 +265,7 @@ export function simpanRingkasanSesi(sesi, karakterId = 'maou-sylvaine', { kompar
 }
 
 export function tambahEpisodikManual({ judul = '', ringkasan = '', karakterId = 'maou-sylvaine', terkunci = false, kompartemen = 'ordinary' } = {}) {
+  if (!memoriJangkaPanjangAktif()) return null;
   const r = String(ringkasan || '').trim().slice(0, 420);
   if (!r) return null;
   const j = String(judul || '').trim().slice(0, 72) || r.slice(0, 48);
@@ -527,6 +542,9 @@ export function ekstrakKandidatMemoriDariSesi(sesi, { karakterId = '', kompartem
 }
 
 export function terapkanKandidatMemori({ fakta = [], episodik = null, karakterId = 'maou-sylvaine', sesiId = '', kompartemen = 'ordinary' } = {}) {
+  if (!memoriJangkaPanjangAktif()) {
+    return { tersimpanProfil: 0, tersimpanEpisodik: 0, dinonaktifkan: true };
+  }
   const k = normalisasiKompartemen(kompartemen);
   let tersimpanProfil = 0;
   let tersimpanEpisodik = 0;

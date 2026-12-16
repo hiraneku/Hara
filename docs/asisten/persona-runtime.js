@@ -11,6 +11,7 @@ import {
   normalisasiTeksCari, deteksiBahasaDanDialek, susunInstruksiCerminBahasa,
 } from './bahasa-cermin.js?v=20261216024527';
 import { deteksiKonteksEkspresi, pilihEkspresiMengalir, perbaikiEkspresiUmum } from './maou-jiwa.js?v=20261216024527';
+import { analisisKebutuhanPendampingan, kalibrasiBalasanPendamping } from './pendamping-adaptif.js?v=20261216024527';
 
 const KUNCI_ANTI_REP = 'hara.v3.asisten.antiRep';
 export const MAKS_RIWAYAT_ANTI_REP = 4;
@@ -458,8 +459,11 @@ export function normalisasiBalasanMode(teks = '', {
   adaTool = false,
   catatRiwayat = true,
   bahasa = '',
+  gayaRespons = 'hangat',
+  riwayatBalasan = [],
 } = {}) {
-  const pakaiEkspresi = !!karakter?.personaV3?.pakaiBarisEkspresi;
+  const analisisPendamping = analisisKebutuhanPendampingan(pesanUser, { modeRespons: mode, gayaRespons });
+  const pakaiEkspresi = !!karakter?.personaV3?.pakaiBarisEkspresi && analisisPendamping.gaya.ekspresi;
   const bahasaAktif = bahasa || deteksiBahasaDanDialek(pesanUser).bahasaDominan || 'id';
   const emosiObj = typeof emosi === 'string'
     ? (EMOSI_8_META[emosi] || EMOSI_8_META.nyaman)
@@ -485,7 +489,8 @@ export function normalisasiBalasanMode(teks = '', {
     if (catatRiwayat && interj && karakter?.id) {
       catatEkspresiDanInterjeksi(karakter.id, pembicara, { interjeksi: interj });
     }
-    return { teks: dialog, ekspresi: '', interjeksi: interj, mode, emosi: emosiObj.id };
+    const teksBersih = kalibrasiBalasanPendamping(dialog, analisisPendamping, { mode, riwayatBalasan });
+    return { teks: teksBersih, ekspresi: '', interjeksi: interj, mode, emosi: emosiObj.id, pendampingan: analisisPendamping };
   }
 
   /* Character mode (dan Fun bila sudah punya ekspresi) pada karakter yang mengaktifkan expressionLine */
@@ -515,7 +520,7 @@ export function normalisasiBalasanMode(teks = '', {
       dialog = dialog.replace(/^\*[^*\n]{4,120}\*\s*/g, '').trim();
     }
   } else {
-    ekspresiFinal = parsed.ekspresi;
+    ekspresiFinal = analisisPendamping.gaya.ekspresi && !adaTool ? parsed.ekspresi : '';
   }
 
   /* Anti-repetisi interjeksi: bila interjeksi awal sama dengan giliran terakhir, tanggalkan lembut */
@@ -538,13 +543,16 @@ export function normalisasiBalasanMode(teks = '', {
     });
   }
 
-  const teksGabung = ekspresiFinal && dialog ? `*${ekspresiFinal}*\n${dialog}` : dialog;
+  const teksGabungMentah = ekspresiFinal && dialog ? `*${ekspresiFinal}*\n${dialog}` : dialog;
+  const teksGabung = kalibrasiBalasanPendamping(teksGabungMentah, analisisPendamping, { mode, riwayatBalasan });
+  const ekspresiTampil = analisisPendamping.gaya.ekspresi ? ekspresiFinal : '';
   return {
     teks: teksGabung,
-    ekspresi: ekspresiFinal,
+    ekspresi: ekspresiTampil,
     interjeksi: interjAkhir,
     mode,
     emosi: emosiObj.id,
+    pendampingan: analisisPendamping,
   };
 }
 

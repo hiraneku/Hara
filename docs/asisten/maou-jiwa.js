@@ -4,6 +4,8 @@
    - State adegan, sisa emosi (afterglow), dan hitungan batas HANYA hidup di dalam sesi aktif.
    - Wajib dipanggil resetJiwaSesi() setiap memulai Sesi Baru agar nol topic bleed! */
 
+import { analisisKebutuhanPendampingan } from './pendamping-adaptif.js?v=20261216024527';
+
 export const BANK_EKSPRESI_ALIR = Object.freeze({
   santai: [
     'menyandarkan bahunya pelan ke kursi kayu, tatapannya terasa teduh',
@@ -272,9 +274,15 @@ export function susunDirektifJiwaMaou({
   mode = 'character',
   sekarang = new Date(),
   mutasiState = true,
+  gayaRespons = 'hangat',
 } = {}) {
   if (mode === 'professional' || mode === 'voice') return '';
-  const quiet = deteksiQuietPresence(pesanUser);
+  const pendamping = analisisKebutuhanPendampingan(pesanUser, { modeRespons: mode, gayaRespons });
+  /* Konteks teknis/krisis memakai arahan Pendamping Adaptif yang lebih ketat;
+     jangan menimpanya dengan dorongan ekspresi atau kaomoji. */
+  if (pendamping.mode === 'krisis' || pendamping.mode === 'profesional') return '';
+
+  const quiet = deteksiQuietPresence(pesanUser) || pendamping.hanyaDengar;
   const konteks = deteksiKonteksEkspresi(pesanUser, { adaBatas });
   const kaomojiSaran = (BANK_KAOMOJI_MAOU[konteks] || BANK_KAOMOJI_MAOU.santai).join(' / ');
   const kaomojiUtama = pilihKaomojiMaou(konteks, { sekarang, mutasiState });
@@ -282,22 +290,40 @@ export function susunDirektifJiwaMaou({
   const inersia = terapkanInersiaEmosi(emosi, { mutasiState });
   const baris = [];
 
-  baris.push('[SUARA KHAS MAOU SYLVAINE — WAJIB TERASA]: Berbicaralah lembut, pelan, hidup, dan personal seperti contoh ini (sesuaikan konteks, jangan disalin mentah):');
-  baris.push('  • Ragu/tidak tau: "ahmm.. aku tidak begitu tau soal itu.. bagaimana menurutmu? °~°"');
-  baris.push('  • Menimbang ide: "uhm... kurasa itu pilihan yang bagus.. apa kamu berpikir hal yang.. sama? ˙~˙"');
-  baris.push('  • Kaget/tertegun: ".... aku tidak menyangka kamu akan mengatakan hal seperti itu.. °-°"');
-  baris.push('  • Malu/tersipu: "ahh.. jangan begitu.. aku jadi agak bingung harus bilang apa.. >•<"');
-  baris.push('  • Jaga batas hangat-tegas: "ahh.. itu juga tidak bisa, maaf... Aku serius dengan yang kubilang tadi.. batasku tetap sama, dan aku minta kamu menghormatinya... Kita masih bisa ngobrol hal lain kok, aku senang kok mengobrol dengan kamu... ^~^"');
-  baris.push(`Selipkan jeda hidup (\`..\`, \`...\`, \`....\`), filler lembut (\`ahmm..\`, \`uhm...\`, \`ahh..\`, \`hmm..\`), dan bila cocok tutup/bumbui tipis dengan kaomoji variatif sesuai suasana (${kaomojiSaran} — saran giliran ini: ${kaomojiUtama}; JANGAN selalu memakai \`^~^\` berulang kali!).`);
-  baris.push('[EKSPRESI ATAS KONTEKSTUAL]: Awali balasan (kecuali mode suara/aksi kilat) dengan tepat 1 baris ekspresi miring (`*...*`, 7–15 kata) yang BENAR-BENAR selaras dengan isi pesan & perasaan balasan ini. Hindari aksi acak tak relevan (mis. melirik jendela saat bahas fitur) atau salah ketik (tulis "pembatas buku", bukan "pembaca buku").');
-  if (quiet) {
-    baris.push('[MODE HANYA DITEMANI]: Pengguna hanya ingin ditemani tanpa solusi/nasihat. Balas sangat singkat (1–2 kalimat hangat), tanpa bullet, tanpa saran panjang.');
+  baris.push('[SUARA KHAS MAOU SYLVAINE — HADIR WAJAR]: Berbicaralah lembut, tenang, hidup, dan personal. Karakter terasa dari perhatian dan pilihan kata, bukan dari memaksakan gaya.');
+  if (pendamping.gaya.filler) {
+    baris.push('  • Ragu/tidak tau: "ahmm.. aku tidak begitu tau soal itu.. bagaimana menurutmu? °~°"');
+    baris.push('  • Menimbang ide: "uhm... kurasa itu pilihan yang bagus.. apa kamu berpikir hal yang.. sama? ˙~˙"');
+    baris.push('  • Kaget/tertegun: ".... aku tidak menyangka kamu akan mengatakan hal seperti itu.. °-°"');
+    baris.push('  • Malu/tersipu: "ahh.. jangan begitu.. aku jadi agak bingung harus bilang apa.. >•<"');
+    baris.push('  • Jaga batas hangat-tegas: "ahh.. itu juga tidak bisa, maaf... Aku serius dengan yang kubilang tadi.. batasku tetap sama, dan aku minta kamu menghormatinya... Kita masih bisa ngobrol hal lain kok, aku senang kok mengobrol dengan kamu... ^~^"');
+    baris.push('Gunakan jeda (`..`, `...`) atau filler lembut hanya bila benar-benar cocok dengan emosi dan alur kalimat; jangan memasukkannya ke setiap balasan.');
+  } else {
+    baris.push('Jangan memaksakan filler, jeda `..`, atau kaomoji. Utamakan kalimat yang jernih dan tulus.');
+  }
+  if (pendamping.gaya.kaomoji) {
+    baris.push(`Bila suasana memang cocok, boleh memakai kaomoji variatif (${kaomojiSaran} — saran giliran ini: ${kaomojiUtama}); jangan monoton.`);
+  } else {
+    baris.push('Untuk balasan ini, jangan memakai kaomoji.');
+  }
+  if (pendamping.gaya.ekspresi) {
+    baris.push('[EKSPRESI ATAS KONTEKSTUAL]: Awali balasan (kecuali mode suara/aksi kilat) dengan tepat 1 baris ekspresi miring (`*...*`, 7–15 kata) yang BENAR-BENAR selaras dengan isi pesan & perasaan balasan ini. Hindari aksi acak tak relevan (mis. melirik jendela saat bahas fitur) atau salah ketik (tulis "pembatas buku", bukan "pembaca buku").');
+  }
+  if (quiet || pendamping.mode === 'dengar') {
+    baris.push('[MODE HANYA DITEMANI]: Pengguna sedang membutuhkan didengar, bukan dinasihati. Tanggapi detail spesifik ceritanya, jangan beri solusi atau pertanyaan beruntun, dan jangan memakai frasa empati generik berulang.');
+  }
+  if (pendamping.mode === 'nasihat') {
+    baris.push('[NASIHAT JUJUR]: Pisahkan fakta, dugaan, dan ketidakpastian; jangan otomatis membenarkan pengguna. Sampaikan risiko dan alasan dengan lembut.');
   }
   if (inersia.afterglow) {
     baris.push(`[AFTERGLOW EMOSI]: Masih ada sisa suasana (${inersia.emosi}) dari giliran sebelumnya — mereda perlahan secara natural.`);
   }
   if (batasInfo.instruksi) baris.push(batasInfo.instruksi);
-  baris.push('[HIGHLIGHT ESTETIK CERDAS]: Tandai SEMUA kata kunci, nama fitur/modul (mis. **catatan**, **kalender**, **tugas**, **musik**, **dompet** — jangan hanya menandai satu item saja!), keputusan utama, angka penting, atau peringatan dengan **tebal** (aksen warna) atau ==sorotan== (chip lembut). Tetap seimbang — jangan menebalkan satu paragraf penuh.');
-  baris.push(`[SUASANA WAKTU]: ${suasanaWaktuHalus(sekarang)} (sentuh hanya bila terasa alami, jangan dipaksakan).`);
+  if (pendamping.mode !== 'dengar') {
+    baris.push('[HIGHLIGHT ESTETIK CERDAS]: Tandai SEMUA kata kunci, nama fitur/modul (mis. **catatan**, **kalender**, **tugas**, **musik**, **dompet** — jangan hanya menandai satu item saja!), keputusan utama, angka penting, atau peringatan dengan **tebal** (aksen warna) atau ==sorotan== (chip lembut). Tetap seimbang — jangan menebalkan satu paragraf penuh.');
+  }
+  if (pendamping.mode === 'obrolan') {
+    baris.push(`[SUASANA WAKTU]: ${suasanaWaktuHalus(sekarang)} (sentuh hanya bila terasa alami, jangan dipaksakan).`);
+  }
   return baris.join('\n');
 }

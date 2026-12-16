@@ -786,6 +786,22 @@ function htmlSetelan(pref, karakter) {
         </div>
 
         <div class="as-pref-sec">
+          <div class="as-opt-label">${esc(tr('Gaya Respons'))}</div>
+          <div class="as-seg-3 as-seg-4" role="radiogroup" aria-label="${esc(tr('Gaya Respons'))}">
+            ${[
+              ['hangat', tr('Hangat')],
+              ['santai', tr('Santai')],
+              ['ringkas', tr('Ringkas')],
+              ['profesional', tr('Profesional')],
+            ].map(([id, label]) => `<label class="as-seg-opt ${pref.gaya === id ? 'on' : ''}">
+              <input type="radio" name="gayaRespons" value="${id}" ${pref.gaya === id ? 'checked' : ''}>
+              <span>${esc(label)}</span>
+            </label>`).join('')}
+          </div>
+          <p class="as-sheet-note">${esc(tr('Hangat menyesuaikan situasi; Profesional selalu jernih. Konteks teknis dan krisis tetap menyesuaikan otomatis demi kejelasan dan keselamatan.'))}</p>
+        </div>
+
+        <div class="as-pref-sec">
           <div class="as-opt-label">${esc(tr('Privasi Konteks Hidup'))}</div>
           <label class="as-toggle">
             <input type="checkbox" name="izinKonteksHidup" ${pref.izinKonteksHidup ? 'checked' : ''}>
@@ -805,6 +821,11 @@ function htmlSetelan(pref, karakter) {
               <span>${esc(tr('Bagikan mood & kebiasaan Beranda'))}</span>
             </label>
           </div>
+          <label class="as-toggle">
+            <input type="checkbox" name="memoriAktif" ${pref.memoriAktif !== false ? 'checked' : ''}>
+            <span>${esc(tr('Gunakan & simpan memori jangka panjang'))}</span>
+          </label>
+          <p class="as-sheet-note">${esc(tr('Jika dimatikan, Maou tidak memakai atau menambah memori. Data lama tetap bisa dilihat, diedit, dan dihapus lewat Lab Latihan & Memori.'))}</p>
           <label class="as-toggle">
             <input type="checkbox" name="konfirmasiDestruktif" ${pref.konfirmasiDestruktif ? 'checked' : ''}>
             <span>${esc(tr('Konfirmasi 1-ketuk sebelum aksi hapus'))}</span>
@@ -2156,14 +2177,17 @@ function pasangEventInput() {
       const panggilan = String(fd.get('panggilanUser') || '').trim();
       const modeWeb = String(fd.get('modeWeb') || 'offline');
       const animasiTeks = normalisasiModeAnimasi(fd.get('animasiTeks'));
+      const gayaRespons = String(fd.get('gayaRespons') || 'hangat');
       const k = karakterAktif();
       ubahPrefAsisten({
         panggilanUser: panggilan,
         animasiTeks,
+        gayaRespons,
         izinKonteksHidup: form.querySelector('[name="izinKonteksHidup"]')?.checked !== false,
         izinMusik: form.querySelector('[name="izinMusik"]')?.checked !== false,
         izinKalender: form.querySelector('[name="izinKalender"]')?.checked !== false,
         izinMood: form.querySelector('[name="izinMood"]')?.checked !== false,
+        memoriAktif: form.querySelector('[name="memoriAktif"]')?.checked !== false,
         konfirmasiDestruktif: form.querySelector('[name="konfirmasiDestruktif"]')?.checked !== false,
       });
       simpanSetelanWeb({ modeWeb });
@@ -2260,7 +2284,9 @@ function pasangEventInput() {
         kompartemen: komp,
       });
       autoMemKandidat = null;
-      if (res.tersimpanProfil || res.tersimpanEpisodik) {
+      if (res.dinonaktifkan) {
+        toast(tr('Memori jangka panjang sedang dimatikan, jadi tidak ada yang disimpan'));
+      } else if (res.tersimpanProfil || res.tersimpanEpisodik) {
         toast(tr('Memori tersimpan: {p} fakta · {e} ringkasan', { p: res.tersimpanProfil, e: res.tersimpanEpisodik }));
       } else {
         toast(tr('Tidak ada kandidat memori yang dipilih'));
@@ -2833,7 +2859,9 @@ export function tanganiKlikAsisten(e) {
     const kar = karakterAktif();
     const komp = kompartemenAktif(kar);
     const res = simpanRingkasanSesi(sesiAktifKomp(kar), kar.id, { kompartemen: komp });
-    toast(res ? tr('Ringkasan sesi disimpan ke Memori Episodik') : tr('Sesi belum memiliki cukup percakapan untuk diringkas'));
+    toast(res
+      ? tr('Ringkasan sesi disimpan ke Memori Episodik')
+      : tr('Ringkasan tidak disimpan: memori nonaktif atau percakapan belum cukup'));
     return true;
   }
   if (aksi === 'pilih-sesi') {

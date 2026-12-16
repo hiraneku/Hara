@@ -1,5 +1,7 @@
 # Roadmap Jiwa, Ekspresi, Memori "Insane" & Estetika Tipografi — Maou Sylvaine
 
+> Acuan kualitas perilaku terbaru: [Roadmap Maou — Pendamping Adaptif 9/10](ROADMAP-MAOU-PENDAMPING-9.md).
+
 **Tujuan:** Membuat **Maou Sylvaine** terasa benar-benar hidup, lembut, mengalir, jujur pada batasnya, memiliki ingatan jangka panjang lintas bulan/tahun yang masif namun tetap disiplin saat *Sesi Baru*, serta tampil estetik secara visual tanpa kehilangan kecerdasan & keamanan AES-GCM.
 
 ---

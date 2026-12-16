@@ -16,7 +16,7 @@ import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
 const $ = sel => document.querySelector(sel);
 import { karakterAktif } from './karakter.js?v=20261216024527';
 import { htmlAvatarKarakter } from './karakter-layar.js?v=20261216024527';
-import { sesiAktif } from './simpan.js?v=20261216024527';
+import { sesiAktif, ambilPrefAsisten } from './simpan.js?v=20261216024527';
 import {
   daftarExemplar, tambahExemplar, hapusExemplar,
   daftarLorebook, tambahLorebook, hapusLorebook, picuLorebook, KATEGORI_LORE,
@@ -48,6 +48,7 @@ let daftarKuis = [];
 let indeksKuis = 0;
 let bukaJawabanKuis = false;
 let terikatDom = false;
+let editMemori = null; /* { jenis: 'profil'|'episodik', id } */
 
 export function setTabLab(tabId) {
   if (TAB_LAB.some(tb => tb.id === tabId)) tabAktif = tabId;
@@ -345,6 +346,7 @@ function htmlTabMemori(k) {
   const profil = daftarProfilUser({ kompartemen });
   const episodik = daftarEpisodik(k.id, { kompartemen });
   const sesi = sesiAktif({ karakterId: k.id, kompartemen });
+  const memoriAktif = ambilPrefAsisten().memoriAktif !== false;
   const batas = batasKonteksAktif();
   const hasilKonteks = rakitKonteksOptimal({
     karakter: k,
@@ -357,6 +359,11 @@ function htmlTabMemori(k) {
   const ag = hasilKonteks.anggaran;
 
   return `
+    ${memoriAktif ? '' : `<section class="as-studio-banner">
+      <strong>${esc(t('Memori jangka panjang nonaktif'))}</strong>
+      <small>${esc(t('Maou tidak memakai atau menambah memori. Data lama tetap bisa dilihat, diedit, dan dihapus.'))}</small>
+    </section>`}
+
     <section class="as-st-kartu">
       <div class="as-st-baris-atas">
         <span class="as-st-label">${esc(t('Anggaran Konteks (Context Budget)'))}</span>
@@ -396,18 +403,38 @@ function htmlTabMemori(k) {
       </div>
       ${profil.length ? `
         <div class="as-lab-daftar" style="margin-top:10px">
-          ${profil.map(p => `
-            <article class="as-lab-item">
-              <div class="as-lab-item-atas">
-                <span class="as-lab-badge">${esc(t(KATEGORI_MEMORI.find(c => c.id === p.kategori)?.label || 'Lainnya'))}</span>
-                <div class="as-lab-aksi-item">
-                  <button type="button" class="as-st-hapus-kecil ${p.terkunci ? 'pin-aktif' : ''}" data-pin-profil="${esc(p.id)}" title="${esc(t('Kunci Memori'))}">📌</button>
-                  <button type="button" class="as-st-hapus-kecil" data-hapus-profil="${esc(p.id)}" aria-label="${esc(t('Hapus'))}">✕</button>
+          ${profil.map(p => {
+            const sedangEdit = editMemori?.jenis === 'profil' && editMemori.id === p.id;
+            if (sedangEdit) {
+              return `
+                <article class="as-lab-item">
+                  <div class="as-lab-form">
+                    <div class="as-lab-row">
+                      <select class="as-st-input as-lab-sel" id="as-edit-mem-kat">
+                        ${KATEGORI_MEMORI.map(kt => `<option value="${kt.id}" ${kt.id === p.kategori ? 'selected' : ''}>${esc(t(kt.label))}</option>`).join('')}
+                      </select>
+                      <input type="text" class="as-st-input" id="as-edit-mem-isi" value="${esc(p.isi)}" maxlength="220" />
+                    </div>
+                    <div class="as-lab-row">
+                      <button type="button" class="as-btn-utama" data-simpan-profil="${esc(p.id)}">${esc(t('Simpan Perubahan'))}</button>
+                      <button type="button" class="as-btn-sekunder" data-batal-edit>${esc(t('Batal'))}</button>
+                    </div>
+                  </div>
+                </article>`;
+            }
+            return `
+              <article class="as-lab-item">
+                <div class="as-lab-item-atas">
+                  <span class="as-lab-badge">${esc(t(KATEGORI_MEMORI.find(c => c.id === p.kategori)?.label || 'Lainnya'))}</span>
+                  <div class="as-lab-aksi-item">
+                    <button type="button" class="as-st-hapus-kecil" data-edit-profil="${esc(p.id)}" title="${esc(t('Edit Memori'))}">✎</button>
+                    <button type="button" class="as-st-hapus-kecil ${p.terkunci ? 'pin-aktif' : ''}" data-pin-profil="${esc(p.id)}" title="${esc(t('Kunci Memori'))}">📌</button>
+                    <button type="button" class="as-st-hapus-kecil" data-hapus-profil="${esc(p.id)}" aria-label="${esc(t('Hapus'))}">✕</button>
+                  </div>
                 </div>
-              </div>
-              <div class="as-lab-baris">${esc(p.isi)}</div>
-            </article>
-          `).join('')}
+                <div class="as-lab-baris">${esc(p.isi)}</div>
+              </article>`;
+          }).join('')}
         </div>
       ` : `<div class="as-kosong-kecil">${esc(t('Belum ada fakta profil tersimpan.'))}</div>`}
     </section>
@@ -424,18 +451,34 @@ function htmlTabMemori(k) {
       </div>
       ${episodik.length ? `
         <div class="as-lab-daftar">
-          ${episodik.map(ep => `
-            <article class="as-lab-item">
-              <div class="as-lab-item-atas">
-                <strong>${esc(ep.judul)}</strong>
-                <div class="as-lab-aksi-item">
-                  <button type="button" class="as-st-hapus-kecil ${ep.terkunci ? 'pin-aktif' : ''}" data-pin-epi="${esc(ep.id)}" title="${esc(t('Kunci Memori'))}">📌</button>
-                  <button type="button" class="as-st-hapus-kecil" data-hapus-epi="${esc(ep.id)}" aria-label="${esc(t('Hapus'))}">✕</button>
+          ${episodik.map(ep => {
+            const sedangEdit = editMemori?.jenis === 'episodik' && editMemori.id === ep.id;
+            if (sedangEdit) {
+              return `
+                <article class="as-lab-item">
+                  <div class="as-lab-form">
+                    <input type="text" class="as-st-input" id="as-edit-epi-judul" value="${esc(ep.judul)}" maxlength="72" />
+                    <textarea class="as-st-textarea" id="as-edit-epi-isi" rows="3" maxlength="420">${esc(ep.ringkasan)}</textarea>
+                    <div class="as-lab-row">
+                      <button type="button" class="as-btn-utama" data-simpan-epi="${esc(ep.id)}">${esc(t('Simpan Perubahan'))}</button>
+                      <button type="button" class="as-btn-sekunder" data-batal-edit>${esc(t('Batal'))}</button>
+                    </div>
+                  </div>
+                </article>`;
+            }
+            return `
+              <article class="as-lab-item">
+                <div class="as-lab-item-atas">
+                  <strong>${esc(ep.judul)}</strong>
+                  <div class="as-lab-aksi-item">
+                    <button type="button" class="as-st-hapus-kecil" data-edit-epi="${esc(ep.id)}" title="${esc(t('Edit Memori'))}">✎</button>
+                    <button type="button" class="as-st-hapus-kecil ${ep.terkunci ? 'pin-aktif' : ''}" data-pin-epi="${esc(ep.id)}" title="${esc(t('Kunci Memori'))}">📌</button>
+                    <button type="button" class="as-st-hapus-kecil" data-hapus-epi="${esc(ep.id)}" aria-label="${esc(t('Hapus'))}">✕</button>
+                  </div>
                 </div>
-              </div>
-              <div class="as-lab-baris">${esc(ep.ringkasan)}</div>
-            </article>
-          `).join('')}
+                <div class="as-lab-baris">${esc(ep.ringkasan)}</div>
+              </article>`;
+          }).join('')}
         </div>
       ` : `<div class="as-kosong-kecil">${esc(t('Belum ada ringkasan lintas sesi. Tekan Ringkas Sesi Aktif untuk menyimpan topik obrolan saat ini.'))}</div>`}
     </section>
@@ -470,6 +513,7 @@ export function onAfterRender() {
     const tabBtn = e.target.closest('[data-lab-tab]');
     if (tabBtn) {
       tabAktif = tabBtn.dataset.labTab;
+      editMemori = null;
       segarkanIsi();
       return;
     }
@@ -615,6 +659,10 @@ export function onAfterRender() {
       return;
     }
     if (e.target.closest('#as-mem-tambah')) {
+      if (ambilPrefAsisten().memoriAktif === false) {
+        toast(t('Aktifkan memori jangka panjang terlebih dahulu'));
+        return;
+      }
       const kategori = $('#as-mem-kat')?.value || 'preferensi';
       const isi = $('#as-mem-isi')?.value || '';
       if (!isi.trim()) {
@@ -622,8 +670,31 @@ export function onAfterRender() {
         return;
       }
       const komp = k?.ownerBond?.aktif ? pembicaraAktifSekarang(k) : 'ordinary';
-      tambahFaktaUser({ kategori, isi, kompartemen: komp });
-      toast(t('Disimpan ke Profil User'));
+      const hasil = tambahFaktaUser({ kategori, isi, kompartemen: komp });
+      toast(hasil ? t('Disimpan ke Profil User') : t('Fakta memori belum bisa disimpan'));
+      if (hasil) segarkanIsi();
+      return;
+    }
+    const editPr = e.target.closest('[data-edit-profil]');
+    if (editPr) {
+      editMemori = { jenis: 'profil', id: editPr.dataset.editProfil };
+      segarkanIsi();
+      return;
+    }
+    const simpanPr = e.target.closest('[data-simpan-profil]');
+    if (simpanPr) {
+      const isi = String($('#as-edit-mem-isi')?.value || '').trim();
+      if (!isi) {
+        toast(t('Tulis fakta memori terlebih dahulu'));
+        return;
+      }
+      const komp = k?.ownerBond?.aktif ? pembicaraAktifSekarang(k) : 'ordinary';
+      ubahFaktaUser(simpanPr.dataset.simpanProfil, {
+        kategori: $('#as-edit-mem-kat')?.value || 'preferensi',
+        isi,
+      }, { kompartemen: komp });
+      editMemori = null;
+      toast(t('Memori diperbarui'));
       segarkanIsi();
       return;
     }
@@ -643,6 +714,10 @@ export function onAfterRender() {
       return;
     }
     if (e.target.closest('#as-epi-ringkas-sesi')) {
+      if (ambilPrefAsisten().memoriAktif === false) {
+        toast(t('Aktifkan memori jangka panjang terlebih dahulu'));
+        return;
+      }
       const komp = k?.ownerBond?.aktif ? pembicaraAktifSekarang(k) : 'ordinary';
       const sesi = sesiAktif({ karakterId: k.id, kompartemen: komp });
       const res = simpanRingkasanSesi(sesi, k.id, { kompartemen: komp });
@@ -651,6 +726,10 @@ export function onAfterRender() {
       return;
     }
     if (e.target.closest('#as-epi-tambah')) {
+      if (ambilPrefAsisten().memoriAktif === false) {
+        toast(t('Aktifkan memori jangka panjang terlebih dahulu'));
+        return;
+      }
       const judul = $('#as-epi-judul')?.value || '';
       const ringkasan = $('#as-epi-isi')?.value || '';
       if (!ringkasan.trim()) {
@@ -658,8 +737,35 @@ export function onAfterRender() {
         return;
       }
       const komp = k?.ownerBond?.aktif ? pembicaraAktifSekarang(k) : 'ordinary';
-      tambahEpisodikManual({ judul, ringkasan, karakterId: k.id, kompartemen: komp });
-      toast(t('Memori Episodik ditambahkan'));
+      const hasil = tambahEpisodikManual({ judul, ringkasan, karakterId: k.id, kompartemen: komp });
+      toast(hasil ? t('Memori Episodik ditambahkan') : t('Memori episodik belum bisa disimpan'));
+      if (hasil) segarkanIsi();
+      return;
+    }
+    const editEp = e.target.closest('[data-edit-epi]');
+    if (editEp) {
+      editMemori = { jenis: 'episodik', id: editEp.dataset.editEpi };
+      segarkanIsi();
+      return;
+    }
+    const simpanEp = e.target.closest('[data-simpan-epi]');
+    if (simpanEp) {
+      const judul = String($('#as-edit-epi-judul')?.value || '').trim();
+      const ringkasan = String($('#as-edit-epi-isi')?.value || '').trim();
+      if (!ringkasan) {
+        toast(t('Isi ringkasan memori terlebih dahulu'));
+        return;
+      }
+      const komp = k?.ownerBond?.aktif ? pembicaraAktifSekarang(k) : 'ordinary';
+      ubahEpisodik(simpanEp.dataset.simpanEpi, { judul, ringkasan }, { kompartemen: komp });
+      editMemori = null;
+      toast(t('Memori diperbarui'));
+      segarkanIsi();
+      return;
+    }
+    const batalEdit = e.target.closest('[data-batal-edit]');
+    if (batalEdit) {
+      editMemori = null;
       segarkanIsi();
       return;
     }

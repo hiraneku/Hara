@@ -2278,6 +2278,13 @@
   grid-template-columns:repeat(3, minmax(0, 1fr));
   gap:6px;
 }
+.as-seg-4{
+  grid-template-columns:repeat(4, minmax(0, 1fr));
+}
+.as-seg-4 .as-seg-opt{
+  padding-inline:4px;
+  font-size:11px;
+}
 .as-seg-opt{
   position:relative;
   display:flex;

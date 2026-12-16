@@ -19,6 +19,7 @@ import { pembicaraAktifSekarang, saringPanggilanUser } from './owner-bond.js?v=2
 import { analisisMaksudPresisi } from './intent-presisi.js?v=20261216024527';
 import { hitungMatematikaAman } from './kalkulator-lokal.js?v=20261216024527';
 import { daftarToolsOpenAi } from './tools.js?v=20261216024527';
+import { evaluasiResponsPendamping } from './pendamping-adaptif.js?v=20261216024527';
 
 /* Susun pratinjau payload prompt aktual persis seperti jalur inferensi LLM lokal. */
 export function inspeksiPromptPenuh(karakter = null, {
@@ -319,6 +320,33 @@ export async function jalankanConsistencyBench(karakter = null, {
       detail: gMasalah.length
         ? gMasalah.join(' · ')
         : `Tier ringan/mendalam aktif · sesi baru terisolasi · negasi/hipotetis akurat · kalkulator presisi ok · shortlist tool ${shortlist.length} item dengan skema lengkap.`,
+    });
+  }
+
+  /* 8. Evaluasi perilaku pendamping pada simulasi nyata */
+  {
+    const evaluasi = evaluasiResponsPendamping({
+      pesan: kueriSimulasi,
+      balasan: balasanSampel,
+    });
+    const labelTemuan = {
+      balasan_kosong: 'balasan kosong',
+      saran_tanpa_diminta: 'saran saat pengguna ingin didengar',
+      pertanyaan_beruntun: 'pertanyaan beruntun',
+      pertanyaan_berulang: 'pertanyaan berulang',
+      ornamen_salah_konteks: 'ornamen salah konteks',
+      arah_keselamatan_tidak_jelas: 'arah keselamatan tidak jelas',
+      cenderung_yes_man: 'cenderung yes-man',
+      klaim_aksi_tanpa_tool: 'klaim aksi tanpa tool',
+      empati_generik_tanpa_detail: 'empati generik tanpa detail',
+    };
+    cek.push({
+      id: 'pendamping-adaptif',
+      judul: 'Kualitas Pendampingan Adaptif',
+      status: evaluasi.temuan.length ? 'peringatan' : 'lolos',
+      detail: evaluasi.temuan.length
+        ? `Mode ${evaluasi.mode}: ${evaluasi.temuan.map(x => labelTemuan[x] || x).join(', ')}.`
+        : `Mode ${evaluasi.mode}: respons simulasi lolos pemeriksaan perilaku (skor heuristik ${evaluasi.skor}/100).`,
     });
   }
 
