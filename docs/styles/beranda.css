@@ -6740,3 +6740,29 @@ body:has(#bh-atur-bg) #ac-kapsul { display: none !important; }
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+
+/* 3B — susun langsung di atas kartu asli tanpa menyalin konten. */
+.bh-susun-buka, .bh-susun-panel, .bh-susun-baris {
+  display: flex; align-items: center; gap: 8px;
+  color: #f5faf6; font-size: 13px; font-weight: 600;
+}
+.bh-susun-buka {
+  width: 100%; padding: 13px; margin-bottom: 14px; border-radius: 15px;
+  border: 1px solid #b4e2c350; background: #98d9b21c;
+}
+.bh-susun-buka span { margin-left: auto; }
+.bh-susun-buka:disabled { opacity: .45; }
+.bh-menyusun :is(#ac-kapsul,#bnav,.bh-sticky-bar,.bh-topbar-acts,.bh-bawah) { display: none !important; }
+.bh-menyusun .bh-wslot { content-visibility: visible; animation: none; padding: 6px; background: #192726; border-radius: 26px; }
+.bh-susun-panel {
+  position: fixed; z-index: 900; top: calc(env(safe-area-inset-top,0px) + 8px); left: 50%; transform: translateX(-50%);
+  width: min(94%, 440px); padding: 6px; justify-content: space-between;
+  background: #172422; border: 1px solid #ffffff2b; border-radius: 24px; box-shadow: 0 6px 28px #0004;
+}
+.bh-susun-baris { padding: 0 4px 6px 10px; scroll-margin-block: calc(80px + env(safe-area-inset-top,0px)); }
+.bh-susun-baris b { font: 600 12px monospace; color: #afe2c2; }
+.bh-susun-baris span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+[data-susun] { min-width: 40px; min-height: 40px; padding: 0 10px; border-radius: 18px; background: #ffffff12; color: inherit; border: none; font-size: 19px; cursor: pointer; }
+[data-susun]:disabled { opacity: .3; cursor: default; }
+[data-susun="batal"], [data-susun="selesai"] { font-size: 13px; font-weight: 650; padding-inline: 14px; }
+[data-susun="selesai"] { background: #b9e9cd; color: #133a28; }

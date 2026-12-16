@@ -91,3 +91,7 @@ Chromium offline dengan 13 widget aktif, nama panjang, ID/EN/JA dan lebar 320/39
 ## 3A — mesin urutan
 
 Skema urutan/tampil lama dipertahankan. Normalisasi ID dan operasi pindah bersama, draf terisolasi, posisi tersembunyi tetap dan riwayat 60 perubahan. 19 uji Beranda lulus.
+
+## 3B — susun widget langsung
+
+Atur → Widget → Susun widget atau tahan 600 ms pada ruang kosong. Kartu asli menjadi pratinjau noninteraktif. Panah menggeser kartu, urung/ulang mengubah draf, Batal/Escape/Back membatalkan. Selesai menulis urutan saja melalui tema terakhir. Chromium 320 px: pindah, urung, ulang, batal, simpan dan reload. Drag langsung belum termasuk (3C).

@@ -1,6 +1,9 @@
 /* Kamus Bahasa Jepang Hara. */
 import { PAPAN_JA } from '../papan-klip/i18n-papan.js?v=20261216024527';
 export const JA = {
+  "Susun widget": "ウィジェットを並べ替え",
+  "Tampilkan minimal dua widget": "ウィジェットを2つ以上表示してください",
+  "Urutan gagal disimpan": "並び順を保存できませんでした",
   "Hal-hal baik datang bagi mereka yang tetap melangkah.": "歩み続ける人に、いいことが訪れる。",
   "Setiap hari adalah kesempatan baru untuk menjadi versi terbaik dari diri sendiri.": "毎日が新しい自分に出会うチャンス。",
   "Jangan lupa istirahat juga penting.": "休むことも忘れずに。",

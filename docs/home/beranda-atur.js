@@ -1,3 +1,4 @@
+import { bukaEditorLayout } from './editor-layout.js?v=20261216024527';
 /* Bottom Sheet "Atur Beranda" — kustomisasi 4 tab:
    1. Atas (Hero Gambar/GIF, tinggi, posisi, zoom, kegelapan, Mode Pixel Art)
    2. Latar (Background Dasar: Bawaan, Serasi Otomatis, Gradasi, Lanjut Atas + Blur,
@@ -297,6 +298,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
       const metaMap = Object.fromEntries(DAFTAR_WIDGET_BERANDA.map(x => [x.id, x]));
       isi = `
         <div class="bh-sh-grp">
+          <button type="button" class="bh-susun-buka" data-bha="susun" ${w.urutan.filter(id => w.tampil[id]).length < 2 ? 'disabled' : ''}>${svg('grip')}${tr('Susun widget')}<span aria-hidden="true">↗</span></button>
           <div class="bh-sh-lbl" id="bh-jarak-label">${tr('Jarak antarwidget')}</div>
           <div class="bh-jarak-pilih" role="group" aria-labelledby="bh-jarak-label">
             ${[['ringkas', tr('Ringkas')], ['nyaman', tr('Nyaman')], ['lapang', tr('Lapang')]].map(([v, label]) => `
@@ -656,6 +658,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
     const bAksi = e.target.closest('[data-bha]');
     if (!bAksi) return;
     const aksi = bAksi.dataset.bha;
+    if (aksi === 'susun') { tutupAturBeranda(); bukaEditorLayout(); return; }
     if (aksi === 'tutup') { tutupAturBeranda(); return; }
     if (aksi === 'intip') { intip(true); return; }
     if (aksi === 'intip-selesai') { intip(false); return; }
@@ -772,6 +775,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
         return t;
       });
       wchk.closest('.bh-sh-wrow')?.classList.toggle('off', !on);
+      bg.querySelector('[data-bha="susun"]').disabled = bg.querySelectorAll('[data-bha-wchk]:checked').length < 2;
       return;
     }
     const chk = e.target.closest('[data-bha-chk]');

@@ -1,6 +1,9 @@
 /* Kamus Bahasa Inggris Hara. */
 import { PAPAN_EN } from '../papan-klip/i18n-papan.js?v=20261216024527';
 export const EN = {
+  "Susun widget": "Arrange widgets",
+  "Tampilkan minimal dua widget": "Show at least two widgets",
+  "Urutan gagal disimpan": "Could not save widget order",
   "Hal-hal baik datang bagi mereka yang tetap melangkah.": "Good things come to those who keep going.",
   "Setiap hari adalah kesempatan baru untuk menjadi versi terbaik dari diri sendiri.": "Every day is another chance to grow.",
   "Jangan lupa istirahat juga penting.": "Remember to make time for rest.",

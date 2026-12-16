@@ -1,3 +1,4 @@
+import { tutupEditorLayout, pasangTahanLayout } from './editor-layout.js?v=20261216024527';
 import { profilEfektif } from './performa.js?v=20261216024527';
 import { buatRegistri } from './registri.js?v=20261216024527';
 import { pantauMedia, selamaTerlihat } from './siklus.js?v=20261216024527';
@@ -895,6 +896,7 @@ export function mulaiBeranda() {
   });
   pasangKenanganBeranda();
   pasangEfekScroll();
+  pasangTahanLayout();
   const sinkronPerforma = () => {
     if (cur === 'home') segarkanTemaDOM(ambilTemaBeranda());
   };
@@ -946,6 +948,7 @@ export function mulaiBeranda() {
 
   onBeforeLeave(from => {
     if (from === 'home') {
+      tutupEditorLayout();
       tutupAturBeranda();
       tutupCuacaSheet();
       tutupStandBy();
@@ -964,6 +967,7 @@ export function mulaiBeranda() {
 
   /* Setiap render: sembunyikan judul bar atas di beranda dan segarkan data & media tanpa forced-reflow berlebih. */
   onAfterRender(() => {
+    tutupEditorLayout();
     document.body.classList.toggle('layar-beranda', cur === 'home');
     if (cur === 'home') {
       resetEfekScroll();

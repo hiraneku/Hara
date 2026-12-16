@@ -653,6 +653,16 @@ export function ambilTemaBeranda() {
   }
 }
 
+/* Editor tetap terbuka jika penyimpanan ditolak atau penuh. */
+export function simpanUrutan(urutan) {
+  const tema = ambilTemaBeranda();
+  tema.widget.urutan = urutanValid(urutan, URUTAN_WIDGET_BAWAAN);
+  try { localStorage.setItem(KUNCI_TEMA, JSON.stringify(tema)); }
+  catch { return false; }
+  kabari(tema);
+  return true;
+}
+
 export function simpanTemaBeranda(tema) {
   const rapi = normalisasiTemaBeranda(tema);
   try { localStorage.setItem(KUNCI_TEMA, JSON.stringify(rapi)); } catch {}
