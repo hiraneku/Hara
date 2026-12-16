@@ -1,3 +1,4 @@
+import { tampilTumpukan } from './tumpukan.js?v=20261216024527';
 import { pasanganGrid } from './tata-letak.js?v=20261216024527';
 import { tutupEditorLayout, pasangTahanLayout } from './editor-layout.js?v=20261216024527';
 import { profilEfektif } from './performa.js?v=20261216024527';
@@ -719,7 +720,10 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda(), { dariRenderAwal = fal
   }
 
   // Urutan & visibilitas slot widget
-  segarkanTumpukWidgetDOM(tema);
+  if (!document.body.classList.contains('bh-menyusun')) {
+    segarkanTumpukWidgetDOM(tema);
+    tampilTumpukan(el('bh-tumpuk'), tema.widget);
+  }
   pemantau.forEach(p => p.sinkron());
 
   const wadahSpot = el('bh-spot-wadah');

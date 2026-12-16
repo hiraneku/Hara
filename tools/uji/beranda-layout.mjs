@@ -57,3 +57,10 @@ for(let i=0;i<62;i++) draft.toggle('d');
 draft.pulihkan(); assert.equal(draft.berubah,false);
 draft.urung(); assert.equal(draft.kunci.a,true);
 draft.ulang(); assert.deepEqual(draft.kunci,{});
+
+const stack = buatDrafUrutan({urutan:daftar,tampil:{},sambung:{a:'x',b:'a',d:'a'}});
+assert.deepEqual(stack.sambung,{b:'a'});
+stack.tumpuk('c'); assert.deepEqual(stack.sambung,{b:'a',c:'b'});
+stack.toggle('b'); assert.deepEqual(stack.sambung,{});
+stack.urung(); stack.pindah('d','b'); assert.deepEqual(stack.sambung,{c:'b'});
+stack.pulihkan(); assert.deepEqual(stack.sambung,{b:'a'});

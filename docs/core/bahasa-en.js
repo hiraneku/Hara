@@ -3,6 +3,9 @@ import { PAPAN_EN } from '../papan-klip/i18n-papan.js?v=20261216024527';
 export const EN = {
   "Pulihkan awal": "Restore original",
   "Tata letak awal": "Original layout",
+  "Tumpuk dengan atas": "Stack with previous",
+  "Pisahkan": "Split stack",
+  "Tumpukan widget": "Widget stack",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

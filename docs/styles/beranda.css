@@ -6910,3 +6910,18 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .bh-intip-layout .bh-susun-panel { justify-content:center; width:max-content; max-width:96vw; }
 .bh-menyusun #bh-tumpuk { padding-bottom:calc(80px + env(safe-area-inset-bottom,0px)); }
 .bh-susun-panel :focus-visible { outline:2px solid #c3f3d4; outline-offset:1px; }
+
+/* 3H — satu halaman aktif; isi asli tetap berada di slotnya. */
+.bh-wslot[data-terlipat], .bh-intip-layout [data-susun=tumpuk], [data-susun=tumpuk][hidden] { display:none !important; }
+.bh-wslot > [data-susun=tumpuk] {
+  width:100%; margin-bottom:6px; font-size:12px; color:#c6dfd5;
+  background:#ffffff0a; border:1px dashed #ffffff28; overflow-wrap:anywhere; flex:none;
+}
+.bh-wslot > [data-susun=tumpuk][aria-pressed=true] { background:#315044; color:#dbffea; border-style:solid; }
+.bh-halaman {
+  display:flex; align-items:center; justify-content:space-between; gap:6px;
+  background:#172422f5; color:#e6f9ef; border:1px solid #ffffff26; border-radius:22px;
+  margin:0 auto 6px; max-width:420px; padding:3px; font-size:12px; text-align:center; overflow-wrap:anywhere;
+}
+.bh-halaman button { flex:none; width:44px; height:44px; border:0; border-radius:50%; background:#ffffff12; color:#b9e9cd; font-size:24px; cursor:pointer; }
+.bh-halaman button:focus-visible { outline:2px solid #c3f3d4; }

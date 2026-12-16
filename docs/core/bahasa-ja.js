@@ -3,6 +3,9 @@ import { PAPAN_JA } from '../papan-klip/i18n-papan.js?v=20261216024527';
 export const JA = {
   "Pulihkan awal": "初期状態に戻す",
   "Tata letak awal": "編集前の配置",
+  "Tumpuk dengan atas": "上と重ねる",
+  "Pisahkan": "分離する",
+  "Tumpukan widget": "ウィジェットスタック",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

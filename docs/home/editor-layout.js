@@ -1,3 +1,4 @@
+import { tampilTumpukan, lepasTumpukan } from './tumpukan.js?v=20261216024527';
 import { bukaGaleri } from './galeri-widget.js?v=20261216024527';
 import { pasangSeret } from './seret-layout.js?v=20261216024527';
 import { buatDrafUrutan, pasanganGrid, BISA_RINGKAS } from './tata-letak.js?v=20261216024527';
@@ -22,6 +23,7 @@ function tombol(aksi, teks, label = teks) {
 export function bukaEditorLayout() {
   const wadah = document.getElementById('bh-tumpuk');
   if (!wadah || batal) return;
+  lepasTumpukan(wadah);
   const awal = ambilTemaBeranda().widget;
   const draf = buatDrafUrutan(awal);
   let galeri, intip = false, banding = false;
@@ -69,8 +71,9 @@ export function bukaEditorLayout() {
     petunjuk.hidden = true;
     petunjuk.className = 'bh-susun-petunjuk';
     petunjuk.setAttribute('role','status');
-    item.prepend(bar, petunjuk);
-    baris.set(id,{bar,judul,posisi,naik,turun,petunjuk});
+    const gabung = tombol('tumpuk',t('Tumpuk dengan atas'),`${t('Tumpuk dengan atas')}: ${t(nama)}`);
+    item.prepend(bar, gabung, petunjuk);
+    baris.set(id,{gabung,bar,judul,posisi,naik,turun,petunjuk});
   }
   document.body.classList.add('bh-menyusun');
   document.body.append(panel);
@@ -94,8 +97,10 @@ export function bukaEditorLayout() {
     document.body.classList.toggle('bh-intip-layout', intip);
     asli.setAttribute('aria-pressed', String(banding));
     asli.disabled = !draf.berubah;
+    lepasTumpukan(wadah);
     if (banding) susun(awal.urutan, awal.lebar, awal.tampil);
     else perbarui();
+    if (intip) tampilTumpukan(wadah, banding ? awal : draf);
     if (jangkar && !jangkar.hidden) window.scrollBy(0, jangkar.getBoundingClientRect().top - atas);
     else wadah.scrollIntoView({block:'start'});
     (intip ? (banding || document.activeElement === asli ? asli : kembaliEdit) : lihat).focus({preventScroll:true});
@@ -105,9 +110,14 @@ export function bukaEditorLayout() {
     const lebar = draf.lebar;
     susun(draf.hasil(), lebar, draf.tampil);
     const aktif = draf.aktif;
+    const sambung = draf.sambung;
     const kunci = draf.kunci;
     aktif.forEach((k,i) => {
       const r = baris.get(k);
+      r.gabung.hidden = i === 0;
+      r.gabung.setAttribute('aria-pressed', String(!!sambung[k]));
+      r.gabung.textContent = t(sambung[k] ? 'Pisahkan' : 'Tumpuk dengan atas');
+      r.gabung.setAttribute('aria-label', `${r.gabung.textContent}: ${r.judul.textContent}`);
       r.posisi.textContent = String(i+1).padStart(2,'0');
       const ukuran = r.bar.querySelector('[data-susun="ukuran"]');
       if (ukuran) {
@@ -149,18 +159,20 @@ export function bukaEditorLayout() {
     return true;
   });
   function tutup(simpan) {
-    if (simpan && !simpanUrutan(draf.hasil(), draf.lebar, draf.tampil, draf.kunci)) { toast(t('Urutan gagal disimpan')); return; }
+    if (simpan && !simpanUrutan(draf.hasil(), draf.lebar, draf.tampil, draf.kunci, draf.sambung)) { toast(t('Urutan gagal disimpan')); return; }
     if (galeri?.open) galeri.close();
+    lepasTumpukan(wadah);
     if (!simpan) susun(awal.urutan, awal.lebar, awal.tampil);
     seret.lepas();
     kembali();
     batal = null;
     document.removeEventListener('keydown', keyboard, true);
     wadah.removeEventListener('click', klik);
-    baris.forEach(r => { r.bar.remove(); r.petunjuk.remove(); });
+    baris.forEach(r => { r.gabung.remove(); r.bar.remove(); r.petunjuk.remove(); });
     nonaktif.forEach(el => el.removeAttribute('inert'));
     document.body.classList.remove('bh-menyusun','bh-intip-layout');
     panel.remove();
+    tampilTumpukan(wadah, simpan ? draf : awal);
     if (pemicu?.isConnected) pemicu.focus({preventScroll:true});
   }
   function keyboard(e) {
@@ -193,6 +205,7 @@ export function bukaEditorLayout() {
     if (aksi === 'galeri') { galeri = bukaGaleri(draf, perbarui); return; }
     if (aksi === 'selesai' || aksi === 'batal') return tutup(aksi === 'selesai');
     const id = btn.closest('[data-bh-widget]')?.dataset.bhWidget;
+    if (aksi === 'tumpuk') { draf.tumpuk(id); perbarui(); return; }
     if (aksi === 'ukuran' || aksi === 'kunci') {
       if (aksi === 'kunci') draf.ubahKunci(id);
       else draf.ubahLebar(id);

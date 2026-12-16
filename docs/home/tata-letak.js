@@ -19,21 +19,30 @@ export function pindahkan(urutan, asal, tujuan, kunci = {}) {
   return hasil;
 }
 
+// Sambungan menunjuk ID sebelumnya, bukan indeks. Jangan pernah menumpuk
+// dengan tetangga baru secara implisit setelah seret atau perubahan visibilitas.
+export function sambunganValid(raw, ids, tampil) {
+  const aktif = ids.filter(id => tampil[id] !== false);
+  return Object.fromEntries(aktif.flatMap((id,i) =>
+    i && raw?.[id] === aktif[i-1] ? [[id, aktif[i-1]]] : []));
+}
+
 /* Hanya posisi yang terlihat boleh berubah. Snapshot tidak menyimpan isi widget. */
-export function buatDrafUrutan({ urutan, tampil, lebar, kunci }) {
-  const riwayat = [{ ids:[...urutan], kunci:kunciValid(kunci, urutan), tampil:{...tampil}, lebar:lebarValid(lebar) }];
+export function buatDrafUrutan({ urutan, tampil, lebar, kunci, sambung }) {
+  const riwayat = [{ ids:[...urutan], sambung:sambunganValid(sambung, urutan, tampil), kunci:kunciValid(kunci, urutan), tampil:{...tampil}, lebar:lebarValid(lebar) }];
   const aktif = state => state.ids.filter(id => state.tampil[id] !== false);
   // Tetap tersedia meski snapshot pertama keluar dari batas riwayat.
   const awal = riwayat[0];
   let indeks = 0;
   function catat(next) {
+    next = {...next, sambung:sambunganValid(next.sambung, next.ids, next.tampil)};
     riwayat.splice(++indeks, Infinity, next);
     if (indeks > 60) { riwayat.shift(); indeks--; }
   }
   return {
     get berubah() {
       const kini = riwayat[indeks];
-      return awal.ids.some((id,i) => kini.ids[i] !== id ||
+      return awal.ids.some((id,i) => kini.ids[i] !== id || kini.sambung[id] !== awal.sambung[id] ||
         (kini.tampil[id] !== false) !== (awal.tampil[id] !== false) ||
         kini.lebar[id] !== awal.lebar[id] || kini.kunci[id] !== awal.kunci[id]);
     },
@@ -46,6 +55,17 @@ export function buatDrafUrutan({ urutan, tampil, lebar, kunci }) {
       const on = kini.tampil[id] !== false;
       if (on && aktif(kini).length === 1) return;
       catat({...kini, tampil:{...kini.tampil, [id]:!on}});
+    },
+    get sambung() { return {...riwayat[indeks].sambung}; },
+    tumpuk(id) {
+      const kini = riwayat[indeks];
+      const ids = aktif(kini);
+      const i = ids.indexOf(id);
+      if (i < 1) return;
+      const baru = {...kini.sambung};
+      if (baru[id]) delete baru[id];
+      else baru[id] = ids[i-1];
+      catat({...kini, sambung:baru});
     },
     get kunci() { return {...riwayat[indeks].kunci}; },
     ubahKunci(id) {

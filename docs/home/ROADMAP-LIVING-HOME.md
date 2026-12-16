@@ -115,3 +115,7 @@ Ketuk judul widget di editor untuk mengunci atau membuka urutannya. Tombol dan s
 ## 3G — pratinjau, perbandingan dan riwayat
 
 Pratinjau menyembunyikan kontrol tanpa menulis preferensi. Tombol Tata letak awal membandingkan dengan kondisi saat editor dibuka. Escape/Back kembali ke draf. Pulihkan awal merupakan satu langkah yang dapat diurungkan, bahkan setelah batas 60 perubahan. Ctrl/Cmd+Z, Shift+Ctrl/Cmd+Z dan Ctrl/Cmd+Y di luar bidang masukan. Uji Chromium 320 px dan riwayat otomatis; perangkat fisik belum diuji. Berikutnya 3H tumpukan manual.
+
+## 3H — tumpukan manual
+
+Gunakan Tumpuk dengan atas pada widget kedua dan seterusnya. Pisahkan memutus sambungan ke pendahulu. Sambungan juga dilepas bila pasangan tidak lagi berurutan setelah pindah/sembunyi. Tumpukan tampil selebar baris, preferensi lebar individual tetap tersimpan. Panah dan indikator halaman tanpa rotasi otomatis; halaman aktif hanya di DOM. Chromium 320 px: gabung, navigasi pratinjau, simpan, muat ulang, ganti halaman dan pisahkan. 20 uji Beranda dan audit 8/8; TalkBack dan perangkat fisik belum diuji. Berikutnya 3I tumpukan cerdas opsional.

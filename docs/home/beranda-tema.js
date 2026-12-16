@@ -1,4 +1,4 @@
-import { urutanValid, pindahkan, kunciValid, lebarValid } from './tata-letak.js?v=20261216024527';
+import { urutanValid, pindahkan, sambunganValid, kunciValid, lebarValid } from './tata-letak.js?v=20261216024527';
 /* Tema & Media Beranda Kustom (100% Offline):
    - Menyimpan gambar/GIF slot Atas (Hero), Latar (Background Dasar), & Bawah di IndexedDB
      sebagai Blob asli sehingga animasi GIF berjalan mulus tanpa membebani localStorage.
@@ -358,7 +358,7 @@ export function normalisasiTemaBeranda(raw = {}) {
       bento: tampil.bento,
       lanjut: tampil.lanjut,
     },
-    widget: { urutan, tampil, jarak, kunci:kunciValid(w.kunci, urutan), lebar: lebarValid(w.lebar) },
+    widget: { urutan, tampil, jarak, sambung:sambunganValid(w.sambung, urutan, tampil), kunci:kunciValid(w.kunci, urutan), lebar: lebarValid(w.lebar) },
     aksen: {
       mode: modeAksenValid.includes(k.mode) ? k.mode : TEMA_AWAL.aksen.mode,
       warna: cekHex(k.warna, TEMA_AWAL.aksen.warna),
@@ -382,6 +382,7 @@ export function terapkanPresetBeranda(presetId) {
       lanjut: preset.patch.widget.tampil.lanjut,
     },
     widget: {
+      sambung: cur.widget.sambung,
       kunci: cur.widget.kunci,
       lebar: cur.widget.lebar,
       jarak: cur.widget.jarak,
@@ -463,7 +464,7 @@ export function simpanPresetPribadi(nama) {
     bawah: { gaya: t.bawah.gaya, ukuran: t.bawah.ukuran },
     hero:  { ...t.hero },
     kartu: { ...t.kartu },
-    widget: { kunci:t.widget.kunci, lebar: t.widget.lebar, jarak: t.widget.jarak, urutan: [...t.widget.urutan], tampil: { ...t.widget.tampil } },
+    widget: { sambung:t.widget.sambung, kunci:t.widget.kunci, lebar: t.widget.lebar, jarak: t.widget.jarak, urutan: [...t.widget.urutan], tampil: { ...t.widget.tampil } },
     aksen: { ...t.aksen },
   };
   const daftar = ambilPresetPribadi();
@@ -483,7 +484,7 @@ export function terapkanPresetPribadi(id) {
     bawah:  { ...cur.bawah,  ...(d.bawah  || {}) },
     hero:   { ...cur.hero,   ...(d.hero   || {}) },
     kartu:  { ...cur.kartu,  ...(d.kartu  || {}) },
-    widget: d.widget ? { kunci:d.widget.kunci ?? cur.widget.kunci, lebar: d.widget.lebar ?? cur.widget.lebar, jarak: d.widget.jarak ?? cur.widget.jarak, urutan: [...(d.widget.urutan || cur.widget.urutan)], tampil: { ...cur.widget.tampil, ...(d.widget.tampil || {}) } } : cur.widget,
+    widget: d.widget ? { sambung:d.widget.sambung ?? {}, kunci:d.widget.kunci ?? cur.widget.kunci, lebar: d.widget.lebar ?? cur.widget.lebar, jarak: d.widget.jarak ?? cur.widget.jarak, urutan: [...(d.widget.urutan || cur.widget.urutan)], tampil: { ...cur.widget.tampil, ...(d.widget.tampil || {}) } } : cur.widget,
     aksen:  { ...cur.aksen,  ...(d.aksen  || {}) },
   }));
 }
@@ -656,7 +657,7 @@ export function ambilTemaBeranda() {
 }
 
 /* Editor tetap terbuka jika penyimpanan ditolak atau penuh. */
-export function simpanUrutan(urutan, lebar, tampil, kunci) {
+export function simpanUrutan(urutan, lebar, tampil, kunci, sambung) {
   const tema = ambilTemaBeranda();
   if (tampil) {
     for (const id of URUTAN_WIDGET_BAWAAN) tema.widget.tampil[id] = tampil[id] !== false;
@@ -665,6 +666,7 @@ export function simpanUrutan(urutan, lebar, tampil, kunci) {
   if (kunci) tema.widget.kunci = kunciValid(kunci, URUTAN_WIDGET_BAWAAN);
   if (lebar) tema.widget.lebar = lebarValid(lebar);
   tema.widget.urutan = urutanValid(urutan, URUTAN_WIDGET_BAWAAN);
+  tema.widget.sambung = sambunganValid(sambung ?? tema.widget.sambung, tema.widget.urutan, tema.widget.tampil);
   try { localStorage.setItem(KUNCI_TEMA, JSON.stringify(tema)); }
   catch { return false; }
   kabari(tema);
