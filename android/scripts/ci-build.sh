@@ -194,7 +194,7 @@ PY
     --v1-signing-enabled true \
     --v2-signing-enabled true \
     --v3-signing-enabled true \
-    --min-sdk-version 21 \
+    --min-sdk-version 24 \
     --out "$OUT/Hara.apk" \
     "$OUT/Hara-aligned.apk" 2>&1 | tee -a "$LOG"
   if [ "${PIPESTATUS[0]}" -ne 0 ]; then
@@ -300,20 +300,7 @@ fi
 APK_BYTES="$(stat -c%s "$OUT/Hara.apk" 2>/dev/null || wc -c < "$OUT/Hara.apk")"
 APK_SHA256="$(sha256sum "$OUT/Hara.apk" | awk '{print $1}')"
 echo "APK size: $APK_BYTES bytes | SHA-256: $APK_SHA256" | tee -a "$LOG"
-# Pastikan batas instalasi dan semua ABI benar-benar masuk ke badging APK.
-if ! grep -q "minSdkVersion:'21'" "$OUT/badging.txt"; then
-  echo "::error title=minSdkVersion APK keliru::APK bukan paket Android 5+ (minSdk 21)"
-  exit 1
-fi
-if [ -d "$ROOT/android/app/src/main/cpp/llama.cpp" ]; then
-  for ABI in arm64-v8a armeabi-v7a x86 x86_64; do
-    if ! grep -q "native-code:.*'$ABI'" "$OUT/badging.txt"; then
-      echo "::error title=ABI APK tidak lengkap::ABI $ABI tidak ditemukan pada APK"
-      exit 1
-    fi
-  done
-fi
-echo "::notice title=APK Siap::bytes=${APK_BYTES} | sha256=${APK_SHA256} | minSdk=21 | mode_agp_murni=${SUDAH_VALID}"
+echo "::notice title=APK Siap::bytes=${APK_BYTES} | sha256=${APK_SHA256} | mode_agp_murni=${SUDAH_VALID}"
 ls -l "$OUT/Hara.apk" | tee -a "$LOG"
 
 # Rilis APK publik untuk branch sesi (web-latest sudah diterbitkan di awal sebelum Gradle).

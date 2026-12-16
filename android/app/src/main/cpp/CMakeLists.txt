@@ -7,9 +7,8 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
-# Bangun llama.cpp penuh untuk ARM64 dan stub JNI ringan untuk ABI lain.
-# APK universal dengan ABI lengkap mencegah kegagalan instalasi yang membingungkan
-# pada perangkat ARM32, emulator x86/x86_64, dan perangkat tanpa dukungan LLM ARM64.
+# Bangun llama.cpp penuh untuk ARM64 (arm64-v8a) dan stub ringan untuk 32-bit (armeabi-v7a)
+# agar APK universal tetap terinstal mulus pada semua perangkat Android 32-bit maupun 64-bit.
 if(ANDROID_ABI STREQUAL "arm64-v8a")
     set(GGML_CPU ON CACHE BOOL "" FORCE)
     set(GGML_CPU_REPACK ON CACHE BOOL "" FORCE)

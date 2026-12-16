@@ -1,5 +1,5 @@
-/* Stub ringan JNI untuk ARM32 dan x86/x86_64.
- * Memastikan APK universal tetap terinstal mulus di perangkat/emulator non-ARM64
+/* Stub ringan JNI untuk perangkat Android 32-bit (armeabi-v7a).
+ * Memastikan APK universal tetap terinstal mulus pada perangkat 32-bit
  * sambil mengarahkan LLM offline GGUF (butuh ARM64) secara aman ke mode 0 MB / Cloud API. */
 
 #include <jni.h>
