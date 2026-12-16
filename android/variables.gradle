@@ -1,5 +1,8 @@
 ext {
-    minSdkVersion = 24
+    // Hara masih perlu bisa dipasang di perangkat Android lama (API 21+).
+    // Nilai 24 sebelumnya memicu "masalah saat mengurai paket" di Android 5/6
+    // karena installer menolak APK yang minSdk-nya lebih tinggi dari sistem.
+    minSdkVersion = 21
     compileSdkVersion = 36
     targetSdkVersion = 36
     androidxActivityVersion = '1.11.0'
