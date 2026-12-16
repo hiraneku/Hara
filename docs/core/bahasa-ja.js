@@ -1,6 +1,12 @@
 /* Kamus Bahasa Jepang Hara. */
 import { PAPAN_JA } from '../papan-klip/i18n-papan.js?v=20261216024527';
 export const JA = {
+  "Galeri widget": "ウィジェットギャラリー",
+  "Cari widget": "ウィジェットを検索",
+  "Personal": "パーソナル",
+  "Kembali ke editor": "編集に戻る",
+  "Widget tidak ditemukan": "該当するウィジェットはありません",
+  "Lebar widget": "幅",
   "Setengah lebar": "半分の幅",
   "Pilih setengah lebar pada dua widget berurutan": "隣り合う2つのウィジェットを半分の幅にしてください",
   "Susun widget": "ウィジェットを並べ替え",

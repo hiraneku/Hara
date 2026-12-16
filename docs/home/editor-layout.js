@@ -1,3 +1,4 @@
+import { bukaGaleri } from './galeri-widget.js?v=20261216024527';
 import { pasangSeret } from './seret-layout.js?v=20261216024527';
 import { buatDrafUrutan, pasanganGrid, BISA_RINGKAS } from './tata-letak.js?v=20261216024527';
 import { ambilTemaBeranda, DAFTAR_WIDGET_BERANDA, simpanUrutan } from './beranda-tema.js?v=20261216024527';
@@ -23,7 +24,7 @@ export function bukaEditorLayout() {
   if (!wadah || batal) return;
   const awal = ambilTemaBeranda().widget;
   const draf = buatDrafUrutan(awal);
-  if (draf.aktif.length < 2) { toast(t('Tampilkan minimal dua widget')); return; }
+  let galeri;
   const slot = new Map([...wadah.children].map(el => [el.dataset.bhWidget, el]));
   const pemicu = document.activeElement;
   const panel = document.createElement('div');
@@ -33,11 +34,12 @@ export function bukaEditorLayout() {
   const urung = tombol('urung','↶',t('Urungkan'));
   const ulang = tombol('ulang','↷',t('Ulangi'));
   const selesai = tombol('selesai',t('Selesai'));
-  panel.append(tombol('batal',t('Batal')), urung, ulang, selesai);
+  const tambah = tombol('galeri','+',t('Galeri widget'));
+  panel.append(tombol('batal',t('Batal')), urung, ulang, tambah, selesai);
   const baris = new Map();
   const nonaktif = [];
   for (const {id,nama} of DAFTAR_WIDGET_BERANDA) {
-    if (!draf.aktif.includes(id)) continue;
+
     const item = slot.get(id);
     for (const anak of item.children) {
       if (!anak.hasAttribute('inert')) { anak.setAttribute('inert',''); nonaktif.push(anak); }
@@ -65,10 +67,12 @@ export function bukaEditorLayout() {
   }
   document.body.classList.add('bh-menyusun');
   document.body.append(panel);
-  function susun(ids, lebar) {
-    const kecil = pasanganGrid(ids.filter(k => awal.tampil[k]), lebar);
+  function susun(ids, lebar, tampil) {
+    const kecil = pasanganGrid(ids.filter(k => tampil[k]), lebar);
     ids.forEach((id,i) => {
       const item = slot.get(id);
+      if (item.hidden && tampil[id]) item.dispatchEvent(new CustomEvent('bh-pratinjau', { bubbles:true }));
+      item.hidden = !tampil[id];
       if (wadah.children[i] !== item) wadah.insertBefore(item, wadah.children[i]);
       item.dataset.span = kecil.has(id) ? 2 : 4;
       item.style.setProperty('--bh-i', i);
@@ -76,7 +80,7 @@ export function bukaEditorLayout() {
   }
   function perbarui(id, aksi) {
     const lebar = draf.lebar;
-    susun(draf.hasil(), lebar);
+    susun(draf.hasil(), lebar, draf.tampil);
     const aktif = draf.aktif;
     aktif.forEach((k,i) => {
       const r = baris.get(k);
@@ -111,12 +115,14 @@ export function bukaEditorLayout() {
     }
   });
   const kembali = daftarkanPenanganKembali(() => {
-    if (!seret.batal()) tutupEditorLayout();
+    if (galeri?.open) galeri.close();
+    else if (!seret.batal()) tutupEditorLayout();
     return true;
   });
   function tutup(simpan) {
-    if (simpan && !simpanUrutan(draf.hasil(), draf.lebar)) { toast(t('Urutan gagal disimpan')); return; }
-    if (!simpan) susun(awal.urutan, awal.lebar);
+    if (simpan && !simpanUrutan(draf.hasil(), draf.lebar, draf.tampil)) { toast(t('Urutan gagal disimpan')); return; }
+    if (galeri?.open) galeri.close();
+    if (!simpan) susun(awal.urutan, awal.lebar, awal.tampil);
     seret.lepas();
     kembali();
     batal = null;
@@ -129,6 +135,7 @@ export function bukaEditorLayout() {
     if (pemicu?.isConnected) pemicu.focus({preventScroll:true});
   }
   function keyboard(e) {
+    if (galeri?.open) return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (!seret.batal()) tutup(false); }
   }
   function klik(e) {
@@ -136,6 +143,7 @@ export function bukaEditorLayout() {
     if (!btn) return;
     seret.batal();
     const aksi = btn.dataset.susun;
+    if (aksi === 'galeri') { galeri = bukaGaleri(draf, perbarui); return; }
     if (aksi === 'selesai' || aksi === 'batal') return tutup(aksi === 'selesai');
     const id = btn.closest('[data-bh-widget]')?.dataset.bhWidget;
     if (aksi === 'ukuran') {
@@ -159,7 +167,8 @@ export function bukaEditorLayout() {
   document.addEventListener('keydown',keyboard,true);
   perbarui();
   selesai.focus({preventScroll:true});
-  baris.get(draf.aktif[0]).bar.scrollIntoView?.({block:'start'});
+  if (!draf.aktif.length) tambah.click();
+  else baris.get(draf.aktif[0]).bar.scrollIntoView?.({block:'start'});
 }
 
 /* Hanya ruang kosong: jangan rebut gesture kartu, bidang teks atau carousel. */

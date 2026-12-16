@@ -901,6 +901,21 @@ export function mulaiBeranda() {
   pasangKenanganBeranda();
   pasangEfekScroll();
   pasangTahanLayout();
+  // Isi slot opsional kosong tanpa menulis preferensi atau mengganti kontrol editor.
+  document.addEventListener('bh-pratinjau', e => {
+    const item = e.target;
+    const id = item.dataset.bhWidget;
+    const widget = registri.ambil(id);
+    const wadah = item.querySelector(':scope > [inert]:empty');
+    if (!widget || !wadah) return;
+    const tema = ambilTemaBeranda();
+    tema.widget.tampil[id] = true;
+    if (id in tema.kartu) tema.kartu[id] = true;
+    const tpl = document.createElement('template');
+    tpl.innerHTML = widget.render(tema);
+    const isi = tpl.content.firstElementChild;
+    if (isi && isi.id === wadah.id) wadah.replaceChildren(...isi.childNodes);
+  });
   const sinkronPerforma = () => {
     if (cur === 'home') segarkanTemaDOM(ambilTemaBeranda());
   };

@@ -32,3 +32,12 @@ assert.deepEqual(awal.lebar,{habit:2});
 const rects = [0,160].map(left=>({left,right:left+150,top:10,bottom:210,height:200}));
 assert.equal(tujuanGrid(rects,0,220,25),1);
 assert.equal(tujuanGrid(rects,1,80,180),0);
+
+const galeri = buatDrafUrutan({urutan:daftar, tampil:{b:false,c:false,d:false}});
+galeri.toggle('x'); galeri.toggle('a');
+assert.equal(galeri.bisaUrung,false);
+galeri.toggle('c'); galeri.pindah('c','a'); galeri.toggle('a');
+assert.deepEqual(galeri.aktif,['c']);
+galeri.urung(); assert.deepEqual(galeri.aktif,['c','a']);
+galeri.ulang(); assert.equal(galeri.tampil.a,false);
+assert.deepEqual(galeri.hasil(),['c','b','a','d']);

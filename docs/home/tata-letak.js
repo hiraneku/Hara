@@ -16,19 +16,27 @@ export function pindahkan(urutan, asal, tujuan) {
 
 /* Hanya posisi yang terlihat boleh berubah. Snapshot tidak menyimpan isi widget. */
 export function buatDrafUrutan({ urutan, tampil, lebar }) {
-  const posisi = urutan.map((_, i) => i).filter(i => tampil[urutan[i]] !== false);
-  const riwayat = [{ ids: posisi.map(i => urutan[i]), lebar: lebarValid(lebar) }];
+  const riwayat = [{ ids:[...urutan], tampil:{...tampil}, lebar:lebarValid(lebar) }];
+  const aktif = state => state.ids.filter(id => state.tampil[id] !== false);
   let indeks = 0;
   function catat(next) {
     riwayat.splice(++indeks, Infinity, next);
     if (indeks > 60) { riwayat.shift(); indeks--; }
   }
   return {
-    get aktif() { return [...riwayat[indeks].ids]; },
+    get aktif() { return aktif(riwayat[indeks]); },
+    get tampil() { return {...riwayat[indeks].tampil}; },
+    toggle(id) {
+      const kini = riwayat[indeks];
+      if (!kini.ids.includes(id)) return;
+      const on = kini.tampil[id] !== false;
+      if (on && aktif(kini).length === 1) return;
+      catat({...kini, tampil:{...kini.tampil, [id]:!on}});
+    },
     get lebar() { return { ...riwayat[indeks].lebar }; },
     ubahLebar(id) {
       const kini = riwayat[indeks];
-      if (!BISA_RINGKAS.includes(id) || !kini.ids.includes(id)) return;
+      if (!BISA_RINGKAS.includes(id) || !aktif(kini).includes(id)) return;
       const ukuran = { ...kini.lebar };
       if (ukuran[id]) delete ukuran[id];
       else ukuran[id] = 2;
@@ -40,14 +48,14 @@ export function buatDrafUrutan({ urutan, tampil, lebar }) {
     ulang() { if (indeks + 1 < riwayat.length) indeks++; },
     pindah(asal, tujuan) {
       const kini = riwayat[indeks];
-      const ids = pindahkan(kini.ids, asal, tujuan);
-      if (ids !== kini.ids) catat({ ...kini, ids });
+      const lama = aktif(kini);
+      const baru = pindahkan(lama, asal, tujuan);
+      if (baru === lama) return;
+      let i = 0;
+      const ids = kini.ids.map(id => kini.tampil[id] === false ? id : baru[i++]);
+      catat({...kini, ids});
     },
-    hasil() {
-      const daftar = [...urutan];
-      posisi.forEach((slot, i) => { daftar[slot] = riwayat[indeks].ids[i]; });
-      return daftar;
-    },
+    hasil() { return [...riwayat[indeks].ids]; },
   };
 }
 

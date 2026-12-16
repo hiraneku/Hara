@@ -103,3 +103,7 @@ Gagang titik di samping nomor, garis sisip dan label posisi tanpa menyalin isi w
 ## 3D — grid adaptif dan lebar widget
 
 Grid 4 kolom; tombol 1/½ untuk Musik, Agenda, Coretan, Kebiasaan dan Kilas Balik. Dua pilihan ½ berurutan berbagi baris mulai 320 px. Pilihan tanpa pasangan otomatis memenuhi baris, tinggi mengikuti isi. Draf ukuran bersama urutan, undo/redo, batal, preset pribadi dan penyimpanan tema. Seret horizontal antaranggota satu baris. Chromium: simpan/reload dan undo/redo 320 px; pemeriksaan overflow 12 kombinasi lebar/bahasa. Belum ada ukuran tinggi manual atau pecahan Bento.
+
+## 3E — galeri widget
+
+Tombol + di editor membuka 13 ilustrasi statis tanpa data pribadi, pencarian, kategori dan pilihan lebar yang didukung. Tambah/sembunyikan masuk riwayat draf bersama urutan dan ukuran; widget terakhir dilindungi. Chromium 320 px: filter, cari, tambah Coretan, Escape, urung/ulang, batal, simpan dan muat ulang. Android fisik dan TalkBack belum diuji. Selanjutnya 3F pengaturan dan kunci per widget.

@@ -1,6 +1,12 @@
 /* Kamus Bahasa Inggris Hara. */
 import { PAPAN_EN } from '../papan-klip/i18n-papan.js?v=20261216024527';
 export const EN = {
+  "Galeri widget": "Widget gallery",
+  "Cari widget": "Find widgets",
+  "Personal": "Personal",
+  "Kembali ke editor": "Back to editor",
+  "Widget tidak ditemukan": "No widgets found",
+  "Lebar widget": "width",
   "Setengah lebar": "Half width",
   "Pilih setengah lebar pada dua widget berurutan": "Choose half width for two consecutive widgets",
   "Susun widget": "Arrange widgets",

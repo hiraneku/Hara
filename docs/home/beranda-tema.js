@@ -655,8 +655,12 @@ export function ambilTemaBeranda() {
 }
 
 /* Editor tetap terbuka jika penyimpanan ditolak atau penuh. */
-export function simpanUrutan(urutan, lebar) {
+export function simpanUrutan(urutan, lebar, tampil) {
   const tema = ambilTemaBeranda();
+  if (tampil) {
+    for (const id of URUTAN_WIDGET_BAWAAN) tema.widget.tampil[id] = tampil[id] !== false;
+    for (const id of ['spotlight','bento','lanjut']) tema.kartu[id] = tema.widget.tampil[id];
+  }
   if (lebar) tema.widget.lebar = lebarValid(lebar);
   tema.widget.urutan = urutanValid(urutan, URUTAN_WIDGET_BAWAAN);
   try { localStorage.setItem(KUNCI_TEMA, JSON.stringify(tema)); }

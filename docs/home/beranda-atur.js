@@ -298,7 +298,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
       const metaMap = Object.fromEntries(DAFTAR_WIDGET_BERANDA.map(x => [x.id, x]));
       isi = `
         <div class="bh-sh-grp">
-          <button type="button" class="bh-susun-buka" data-bha="susun" ${w.urutan.filter(id => w.tampil[id]).length < 2 ? 'disabled' : ''}>${svg('grip')}${tr('Susun widget')}<span aria-hidden="true">↗</span></button>
+          <button type="button" class="bh-susun-buka" data-bha="susun">${svg('grip')}${tr('Susun widget')}<span aria-hidden="true">↗</span></button>
           <div class="bh-sh-lbl" id="bh-jarak-label">${tr('Jarak antarwidget')}</div>
           <div class="bh-jarak-pilih" role="group" aria-labelledby="bh-jarak-label">
             ${[['ringkas', tr('Ringkas')], ['nyaman', tr('Nyaman')], ['lapang', tr('Lapang')]].map(([v, label]) => `
@@ -775,7 +775,6 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
         return t;
       });
       wchk.closest('.bh-sh-wrow')?.classList.toggle('off', !on);
-      bg.querySelector('[data-bha="susun"]').disabled = bg.querySelectorAll('[data-bha-wchk]:checked').length < 2;
       return;
     }
     const chk = e.target.closest('[data-bha-chk]');
