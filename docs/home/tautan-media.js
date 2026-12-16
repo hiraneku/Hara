@@ -8,12 +8,33 @@ export function bacaTujuanMedia(jenis) {
   try { return localStorage.getItem(kunci(jenis)) || ''; } catch { return ''; }
 }
 
-const jenisFitur = new Map([['u-music','playlist'],['u-rekaman','rekaman']]);
+const jenisFitur = new Map([['u-music','playlist'],['u-rekaman','rekaman'],
+  ['u-foto','foto'], ['u-pixel','pixel'], ['u-zine','zine']]);
 export async function bukaTujuanMedia(fitur) {
   const jenis = jenisFitur.get(fitur.id);
   const id = jenis && bacaTujuanMedia(jenis);
   if (!id) return fitur.jalan();
   try {
+    if (jenis === 'foto') {
+      const layar = await import('../foto/layar.js?v=20261216024527');
+      if (cur !== 'home') return;
+      fitur.jalan();
+      return await layar.bukaProyekFoto(id);
+    }
+    if (jenis === 'pixel') {
+      const layar = await import('../pixel/layar.js?v=20261216024527');
+      if (cur !== 'home') return;
+      layar.antreBukaProyekPiksel(id);
+      return fitur.jalan();
+    }
+    if (jenis === 'zine') {
+      const layar = await import('../zine/layar.js?v=20261216024527');
+      const target = (await daftarZine()).find(x => x.id === id);
+      if (cur !== 'home') return;
+      if (target) layar.pilihProyekZine(target);
+      else toast(t('Tujuan pintasan tidak tersedia'));
+      return fitur.jalan();
+    }
     if (jenis === 'playlist') {
       const layar = await import('../musik/daftar-layar.js?v=20261216024527');
       if (cur !== 'home') return;
@@ -23,12 +44,23 @@ export async function bukaTujuanMedia(fitur) {
     if (cur !== 'home') return;
     return await layar.bukaPintasanRekaman(id);
   } catch {
-    toast(t('Gagal membuka media'));
+    toast(t('Tujuan pintasan tidak tersedia'));
     if (cur === 'home') fitur.jalan();
   }
 }
 
-async function daftarMedia(jenis) {
+async function daftarZine() {
+  const db = await import('../zine/simpan.js?v=20261216024527');
+  return db.daftarProyekZineAsync();
+}
+
+export async function daftarMedia(jenis) {
+  if (jenis === 'zine') return (await daftarZine()).map(({id,judul}) => ({id,nama:judul}));
+  if (jenis === 'foto' || jenis === 'pixel') {
+    const db = jenis === 'foto' ? await import('../foto/simpan.js?v=20261216024527')
+      : await import('../pixel/simpan.js?v=20261216024527');
+    return (await db.daftarProyek({buatStarter:false})).map(({id,nama}) => ({id,nama:nama || t('Tanpa judul')}));
+  }
   if (jenis === 'playlist') {
     const { semuaDaftar } = await import('../musik/daftar.js?v=20261216024527');
     return semuaDaftar().map(({id,nama}) => ({id,nama}));
@@ -68,7 +100,7 @@ export function pasangPemilihMedia(bg) {
     isi.append(tombol('',t('Bawaan')),status);
     let daftar;
     try { daftar = await daftarMedia(jenis); }
-    catch { status.textContent = t('Gagal membuka media'); return; }
+    catch { status.textContent = t('Tujuan pintasan tidak tersedia'); return; }
     if (!status.isConnected || !panel.open) return;
     const cari = document.createElement('input');
     cari.type = 'search';
@@ -94,7 +126,7 @@ export function pasangPemilihMedia(bg) {
     berikut.onclick = () => { batas += 40; render(); hasil.children[batas-40]?.focus(); };
     isi.append(cari,hasil,berikut,status);
     render();
-    if (aktif && index < 0) status.textContent = t('Tujuan media tidak tersedia');
-    else if (!daftar.length) status.textContent = t('Belum ada media');
+    if (aktif && index < 0) status.textContent = t('Tujuan pintasan tidak tersedia');
+    else if (!daftar.length) status.textContent = t('Belum ada pilihan tersimpan');
   },true);
 }

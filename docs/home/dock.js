@@ -132,9 +132,10 @@ export function pengaturanDock(ids, gaya) {
       <p>${t('Pilih tujuan untuk Catatan di bilah dan folder. Judul tidak tampil di Beranda.')}</p>
       <div class="bh-tautan-isi"></div>
     </details>
-    ${[['playlist','Tujuan pintasan Musik'],['rekaman','Tujuan pintasan Rekaman']].map(([jenis,judul]) => `<details data-tautan-media="${jenis}">
+    ${[['playlist','Tujuan pintasan Musik'],['rekaman','Tujuan pintasan Rekaman'],
+      ['foto','Proyek Studio Foto'], ['pixel','Proyek Studio Piksel'], ['zine','Proyek Zine & Komik']].map(([jenis,judul]) => `<details data-tautan-media="${jenis}">
       <summary>${t(judul)}</summary>
-      <p>${t('Buka detail dari bilah atau folder tanpa memutar audio.')}</p>
+      <p>${['rekaman','playlist'].includes(jenis) ? t('Buka detail dari bilah atau folder tanpa memutar audio.') : t('Pilih tujuan untuk bilah dan folder Beranda.')}</p>
       <div class="bh-tautan-isi"></div>
     </details>`).join('')}
     <p>${t('Atur pintasan keuangan di Dompet → Transaksi → Pintasan Dompet di Beranda.')}</p>

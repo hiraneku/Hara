@@ -132,7 +132,7 @@ export async function simpanProyek(proyek) {
   });
 }
 
-export async function daftarProyek() {
+export async function daftarProyek({ buatStarter = true } = {}) {
   const db = await bukaDb();
   let semua = [];
   if (!db) {
@@ -152,13 +152,13 @@ export async function daftarProyek() {
   if (!semua.length) {
     let sudahInit = false;
     try { sudahInit = localStorage.getItem(KEY_STARTER) === '1'; } catch {}
-    if (!sudahInit) {
+    if (!sudahInit && buatStarter) {
       const starter = buatProyekStarter();
       await simpanProyek(starter);
       try { localStorage.setItem(KEY_STARTER, '1'); } catch {}
       semua = [serialisasiProyek(starter)];
     }
-  } else {
+  } else if (buatStarter) {
     try { localStorage.setItem(KEY_STARTER, '1'); } catch {}
   }
   return semua.sort((a, b) => (b.diubah || 0) - (a.diubah || 0));

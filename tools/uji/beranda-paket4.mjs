@@ -227,6 +227,18 @@ await tes('Pintasan Catatan: cek ulang kunci, arsip, sampah dan tujuan hilang', 
   }
 });
 
+await tes('Pemilih studio hanya memberi ID dan nama tanpa membuat proyek contoh', async () => {
+  const { daftarMedia } = await muat('docs/home/tautan-media.js');
+  const { proyekZineBaru } = await muat('docs/zine/logika.js');
+  const { simpanProyekZine, hapusProyekZine } = await muat('docs/zine/simpan.js');
+  const p = proyekZineBaru('Komik privat');
+  simpanProyekZine(p);
+  try {
+    assert.deepEqual((await daftarMedia('zine')).find(x => x.id === p.id), {id:p.id,nama:p.judul});
+    assert.deepEqual(await daftarMedia('pixel'), []);
+  } finally { await hapusProyekZine(p.id); }
+});
+
 await tes('Pintasan playlist hanya menyimpan ID lokal dan dapat dipulihkan', async () => {
   const { pasangPemilihMedia, bacaTujuanMedia } = await muat('docs/home/tautan-media.js');
   const { buatDaftar, hapusDaftar } = await muat('docs/musik/daftar.js');

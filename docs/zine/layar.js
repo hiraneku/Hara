@@ -303,10 +303,25 @@ function renderModalAset() {
   </div>`;
 }
 
+let revisiPilihan = 0;
+export function pilihProyekZine(target) {
+  revisiPilihan++;
+  sudahHidratasiIdb = true;
+  modalRak = modalAset = modalEksporPro = modalBaca = null;
+  modalTemplate = modalMiniZine = false;
+  if (proyek?.id === target.id) return;
+  proyek = target;
+  halIdx = panelAktif = 0;
+  balonAktifId = '';
+  undoPool.reset();
+}
+
 export function renderZine() {
   if (!sudahHidratasiIdb) {
     sudahHidratasiIdb = true;
+    const revisi = revisiPilihan;
     daftarProyekZineAsync().then(list => {
+      if (revisi !== revisiPilihan) return;
       if (!list?.length) return;
       const lokal = proyek;
       const terbaru = list[0];
@@ -793,7 +808,7 @@ export function pasangEventZine() {
     const bukaP = t.closest('[data-zn-buka-proyek]');
     if (bukaP && modalRak) {
       const found = modalRak.list.find(x => x.id === bukaP.dataset.znBukaProyek);
-      if (found) { proyek = found; halIdx = 0; panelAktif = 0; balonAktifId = ''; undoPool.reset(); simpanOtomatis(); }
+      if (found) { pilihProyekZine(found); simpanOtomatis(); }
       modalRak = null; segarkan(); return;
     }
     const dupP = t.closest('[data-zn-dup-proyek]');

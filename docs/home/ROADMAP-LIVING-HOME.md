@@ -176,3 +176,7 @@ Dompet → Transaksi → Pintasan Dompet di Beranda. Pilih tab, transaksi dari p
 ### 4F.4 — Pintasan obrolan (selesai di web)
 
 Asisten → Riwayat Obrolan → ikon rumah. Bilah dan folder memakai satu ID lokal per kompartemen, tanpa judul atau pesan dalam tema. Saat Asisten menjawab, pintasan tidak mengganti sesi. Chromium: sematkan, muat ulang, buka tanpa pesan tambahan, lepas. Uji Asisten 14 + 9 + 8, 21 skrip Beranda dan audit 8/8 lulus. Android fisik dan TalkBack belum diuji. Berikutnya 4F.5 proyek kreatif.
+
+### 4F.5 — Proyek kreatif (selesai di web)
+
+Atur → Widget → Pintasan favorit → Studio Foto, Studio Piksel atau Zine & Komik. Pencarian, 40 hasil per halaman, Bawaan untuk melepas. Hanya ID lokal, bukan aset atau isi tema. Pemilih Piksel tidak membuat contoh; pemilihan Zine mengalahkan pemuatan otomatis proyek terbaru. Chromium 320 px membuka ketiga editor termasuk Zine lama. Zine 15/15, Paket 4 11/11, skrip Beranda dan audit 8/8 lulus. Android fisik belum diuji.

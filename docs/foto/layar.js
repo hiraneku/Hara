@@ -1665,7 +1665,9 @@ export function segarkanSesudahRender() {
   }
 }
 
+let urutanBukaFoto = 0;
 export function saatMeninggalkanFoto() {
+  urutanBukaFoto++;
   tutupDialogFoto();
   menuAksiTerbuka = false;
   clearTimeout(timerTahanAsli);
@@ -1682,12 +1684,17 @@ export function saatMeninggalkanFoto() {
 
 export async function bukaBlobKeStudio(blob, opsi = {}) {
   if (!blob) return false;
+  const urutan = ++urutanBukaFoto;
   try {
     const namaAwal = opsi.nama || blob.name || 'foto.jpg';
     const pro = await muatGambarFormatPro(blob, namaAwal);
     const blobSiap = pro.blob || blob;
     if (pro.pesan) toast(tr(pro.pesan));
     const hasil = await muatGambarDariBlob(blobSiap);
+    if (urutan !== urutanBukaFoto) {
+      if (hasil.url) URL.revokeObjectURL(hasil.url);
+      return false;
+    }
     lepasSumberSesi();
     const previewThumb = buatSumberPreview(hasil.preview, 220);
     const resepMulai = normalisasiResep(opsi.resep || resepAwal());
@@ -1747,7 +1754,9 @@ export async function bukaBlobKeStudio(blob, opsi = {}) {
 export async function bukaProyekFoto(id) {
   const meta = P.ambilProyek(id);
   if (!meta) { toast(tr('Proyek tidak ditemukan')); return false; }
+  const urutan = ++urutanBukaFoto;
   const blob = await P.ambilBlobFoto(id);
+  if (urutan !== urutanBukaFoto) return false;
   if (!blob) {
     toast(tr('Berkas gambar proyek tidak tersedia'));
     return false;
