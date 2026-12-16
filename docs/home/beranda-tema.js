@@ -551,6 +551,8 @@ export function imporSetupTemaBeranda(sumber) {
   const temaBaru = normalisasiTemaBeranda(obj.tema);
   const diterapkan = ubahTemaBeranda(cur => ({
     ...temaBaru,
+    // Impor tema tidak boleh mengaktifkan penghitung pribadi.
+    gayaDock: { ...temaBaru.gayaDock, indikator:cur.gayaDock.indikator },
     // Pertahankan status media lokal agar wallpaper/GIF perangkat saat ini tidak rusak
     atas: { ...temaBaru.atas, adaMedia: !!cur.atas?.adaMedia },
     latar: {

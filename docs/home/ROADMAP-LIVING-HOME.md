@@ -152,3 +152,7 @@ Atur → Widget → Pintasan favorit. Empat posisi dari 18 tujuan utama registri
 ## 4C — ikon dan nama pintasan
 
 Atur → Widget → Pintasan favorit → tombol ikon di samping tujuan. Nama pendek hingga 16 karakter, ikon asli atau 11 ikon alternatif, Bawaan untuk reset per tujuan, Tampilkan label untuk seluruh bilah. Identitas visual mengikuti fitur saat bertukar posisi. Nama asli tetap di label aksesibilitas dan tooltip. Uji 21 skrip Beranda, audit 8/8, Chromium 320 px simpan/tukar/muat ulang/ikon saja/reset, nama panjang ID/EN/JA × 320/390/768/844. Android fisik dan TalkBack belum diuji. Berikutnya 4D badge opsional.
+
+## 4D — indikator pintasan opsional
+
+Atur → Widget → Pintasan favorit: Mati (bawaan), Titik atau Angka. Tugas mengikuti tenggat 7 hari, Pengingat mengikuti yang perlu perhatian hari ini, keduanya termasuk keterlambatan. Catatan berkunci (termasuk yang dibuka dalam sesi), arsip dan sampah dikecualikan. Tidak menyimpan jumlah atau menambah timer; perbarui ketika agenda berubah, tampilan dimuat dan tanggal berganti melalui detak yang ada. Impor tema mempertahankan mode lokal. Uji batas tanggal, 99+, privasi, mode mati, angka nol, impor; Chromium 320 px dengan 102 tugas sintetis. 21 skrip Beranda dan 8 audit lulus. TalkBack dan Android fisik belum diuji. Berikutnya 4E folder pintasan.

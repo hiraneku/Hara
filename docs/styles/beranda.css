@@ -7016,3 +7016,19 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .bh-label-dock input { accent-color:#b9e9cd; width:18px; height:18px; }
 .bh-dock-atur :focus-visible { outline:2px solid #c3f3d4; outline-offset:2px; }
 .bh-alat .bh-alat-item .bh-alat-ikon:only-child { display:grid; margin:auto; }
+
+/* 4D — indikator opsional */
+.bh-alat .bh-alat-ikon { position:relative; overflow:visible !important; }
+.bh-indikator {
+  position:absolute; top:-7px; left:60%; min-width:16px; padding:0 3px;
+  border-radius:20px; color:#392418; background:#ffd6ab; box-shadow:0 0 0 2px #23302e;
+  font:700 10px/16px system-ui; text-align:center; letter-spacing:0;
+}
+.bh-indikator:empty { min-width:9px; height:9px; top:-2px; left:76%; }
+.bh-indikator-atur { margin:0 0 12px; padding:0; min-width:0; border:0; }
+.bh-indikator-atur legend { font-size:13px; font-weight:600; }
+.bh-indikator-atur div { display:flex; gap:5px; margin:8px 0; }
+.bh-indikator-atur button { flex:1; min-width:0; min-height:44px; border:0; border-radius:13px; background:#ffffff0d; color:inherit; font-size:13px; overflow-wrap:anywhere; cursor:pointer; }
+.bh-indikator-atur button[aria-pressed=true] { background:#b9e9cd; color:#142e23; }
+.bh-alat[data-indikator=angka] .bh-alat-ikon:has(.bh-indikator) { transform:translateX(-5px); }
+.bh-alat[data-indikator=angka] .bh-indikator { top:-8px; left:72%; }

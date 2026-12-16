@@ -22,14 +22,14 @@ assert.equal(musik[0],'u-music');
 assert.equal(DOCK_AWAL[0],'u-notes');
 
 import { gayaDockValid } from '../../docs/home/dock.js';
-assert.deepEqual(gayaDockValid(null),{label:true,fitur:{}});
+assert.deepEqual(gayaDockValid(null),{label:true,indikator:'mati',fitur:{}});
 const gaya = gayaDockValid({label:false,fitur:{
   'u-notes':{nama:'   Ide   baru  ',ikon:'i-bulb'},
   'u-task':{nama:'1234567890123456789',ikon:'i-asing'},
   'u-rem':{nama:42,ikon:'constructor'},
   'f-baru':{nama:'Aksi'},
 }});
-assert.deepEqual(gaya,{label:false,fitur:{
+assert.deepEqual(gaya,{label:false,indikator:'mati',fitur:{
   'u-notes':{nama:'Ide baru',ikon:'i-bulb'},
   'u-task':{nama:'1234567890123456',ikon:''},
 }});

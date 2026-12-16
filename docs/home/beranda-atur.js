@@ -87,6 +87,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
       btn.setAttribute('aria-label', `${tr('Ikon dan nama')}: ${x.label}`);
       btn.querySelector('use').setAttribute('href', '#' + (tema.gayaDock.fitur[x.id]?.ikon || x.ikon));
     });
+    bg.querySelectorAll('[data-indikator-dock]').forEach(el => el.setAttribute('aria-pressed', String(tema.gayaDock.indikator === el.dataset.indikatorDock)));
     bg.querySelector('[data-label-dock]').checked = tema.gayaDock.label;
     bg.querySelector('.bh-dock-atur [role=status]').textContent = tr(hasil ? 'Pintasan diperbarui' : 'Pengaturan gagal disimpan');
     return !!hasil;
@@ -575,6 +576,11 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
   };
 
   bg.addEventListener('click', async e => {
+    const indikator = e.target.closest('[data-indikator-dock]');
+    if (indikator) {
+      simpanDock(t => { t.gayaDock.indikator = indikator.dataset.indikatorDock; });
+      return;
+    }
     const edit = e.target.closest('[data-edit-dock]');
     if (edit) {
       const buka = edit.getAttribute('aria-expanded') !== 'true';

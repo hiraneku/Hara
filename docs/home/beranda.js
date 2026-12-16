@@ -1,3 +1,5 @@
+import { state } from '../core/store.js?v=20261216024527';
+import { perbaruiIndikator } from './indikator-dock.js?v=20261216024527';
 import { isiDock, tujuanDock } from './dock.js?v=20261216024527';
 import { RUANG_CORETAN } from './ruang-coretan.js?v=20261216024527';
 import { tampilTumpukan } from './tumpukan.js?v=20261216024527';
@@ -277,7 +279,7 @@ function teksQuoteAktif(tema) {
 }
 
 function alatNavHtml(tema) {
-  return `<nav class="bh-kartu bh-alat" aria-label="${tr('Pintasan favorit')}" data-dock-ids="${escHtml(JSON.stringify([tema.dock,tema.gayaDock]))}">${isiDock(tema.dock, tema.gayaDock)}</nav>`;
+  return `<nav class="bh-kartu bh-alat" data-indikator="${tema.gayaDock.indikator}" aria-label="${tr('Pintasan favorit')}" data-dock-ids="${escHtml(JSON.stringify([tema.dock,tema.gayaDock]))}">${isiDock(tema.dock, tema.gayaDock)}</nav>`;
 }
 
 function perluDirektori(w) {
@@ -340,6 +342,8 @@ const registri = buatRegistri(DAFTAR_WIDGET_BERANDA, {
   },
   alat: {
     render: alatNavHtml,
+    sumber: ['agenda'],
+    update: slot => perbaruiIndikator(slot.querySelector('.bh-alat'),state.notes),
   },
  });
 
@@ -493,6 +497,11 @@ function segarkanSapaanDOM() {
   const sJam = el('bh-sticky-jam');
   if (sJam) sJam.textContent = formatJamHero(d).hm;
   registri.perbarui(el('bh-root'), 'waktu');
+  const dock = el('bh-tumpuk')?.querySelector('.bh-alat');
+  if (dock && dock.dataset.hari !== d.toDateString()) {
+    dock.dataset.hari = d.toDateString();
+    perbaruiIndikator(dock,state.notes);
+  }
 }
 
 let lepasJamHero = null;
@@ -676,6 +685,12 @@ function sinkronOpsional(tema) {
   if (dock && dock.dataset.dockIds !== tanda) {
     dock.innerHTML = isiDock(tema.dock, tema.gayaDock);
     dock.dataset.dockIds = tanda;
+    dock.dataset.indikator = tema.gayaDock.indikator;
+    delete dock.dataset.hari;
+  }
+  if (dock && !dock.dataset.hari) {
+    dock.dataset.hari = new Date().toDateString();
+    perbaruiIndikator(dock,state.notes);
   }
   const wadahSpot = el('bh-spot-wadah');
   if (wadahSpot) {

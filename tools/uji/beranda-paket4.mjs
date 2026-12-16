@@ -165,6 +165,34 @@ await tes('Atur: lindungi widget terakhir dan reset semua properti susunan', () 
   aturMod.tutupAturBeranda();
 });
 
+await tes('Indikator: batas tenggat, privasi, titik, angka dan impor', async () => {
+  const { hitungIndikator, perbaruiIndikator } = await muat('docs/home/indikator-dock.js');
+  const todo = (content, meta = {}) => ({type:'todo', content, meta});
+  const notes = [{id:'a',blocks:[todo('2026-12-15 A'),todo('2026-12-16 B'),
+    todo('2026-12-17 C'),todo('2026-12-22 D'),todo('2026-12-23 E'),
+    todo('2026-12-16 F',{checked:true}),todo('2026-12-16 G',{done:1})]},
+    ...[{locked:true},{archived:true},{trashed:true},{deletedAt:1},{id:'pin'}]
+      .map(flags => ({...flags,blocks:[todo('2026-12-16 H')]}))];
+  assert.deepEqual(hitungIndikator(notes,new Date(2026,11,16),n=>n.id==='pin'),{'u-task':5,'u-rem':2});
+  const dock = document.createElement('nav');
+  dock.innerHTML = '<button title="Test" data-favorit="u-rem"><span class="bh-alat-ikon"></span></button>';
+  dock.dataset.indikator = 'mati';
+  perbaruiIndikator(dock,[{get blocks(){throw Error('tidak boleh dibaca')}}]);
+  const banyak = [{id:'b',blocks:Array(103).fill(todo('2020-01-01 Privat'))}];
+  dock.dataset.indikator = 'angka';
+  perbaruiIndikator(dock,banyak);
+  assert.equal(dock.textContent,'99+');
+  assert.match(dock.firstChild.getAttribute('aria-label'),/103/);
+  dock.dataset.indikator = 'titik';
+  perbaruiIndikator(dock,banyak);
+  assert.doesNotMatch(dock.innerHTML,/103|99|Privat/);
+  perbaruiIndikator(dock,[]);
+  assert.equal(dock.querySelector('i'),null);
+  const setup = temaMod.eksporSetupTemaBeranda();
+  setup.tema.gayaDock.indikator = 'angka';
+  assert.equal(temaMod.imporSetupTemaBeranda(setup).tema.gayaDock.indikator,'mati');
+});
+
 await tes('Widget Coretan Cepat (auto-save + 1-ketuk jadi Catatan) & Habit Dots + Streak', async () => {
   // Aktifkan 3 widget opsional
   temaMod.simpanTemaBeranda({

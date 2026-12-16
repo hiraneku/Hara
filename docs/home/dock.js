@@ -58,7 +58,8 @@ export function gayaDockValid(raw) {
       ? Array.from(data.nama.trim().replace(/\s+/g,' ')).slice(0,16).join('') : '';
     if (nama || ikon) fitur[id] = {nama, ikon};
   }
-  return {label:raw?.label !== false, fitur};
+  const indikator = ['titik','angka'].includes(raw?.indikator) ? raw.indikator : 'mati';
+  return {label:raw?.label !== false, indikator, fitur};
 }
 
 export function isiDock(ids, gaya = gayaDockValid()) {
@@ -101,6 +102,12 @@ export function pengaturanDock(ids, gaya) {
     </select></label><button type="button" data-edit-dock="${i}" aria-expanded="false" aria-controls="bh-gaya-${i}" aria-label="${t('Ikon dan nama')}: ${esc(fitur.get(id).label)}">${simbol(gaya.fitur[id]?.ikon || fitur.get(id).ikon)}</button></div>
     <div class="bh-gaya-dock" id="bh-gaya-${i}" hidden></div>`).join('')}
     <label class="bh-label-dock"><input type="checkbox" data-label-dock ${gaya.label ? 'checked' : ''}>${t('Tampilkan label')}</label>
+    <fieldset class="bh-indikator-atur">
+      <legend>${t('Indikator pintasan')}</legend>
+      <div>${[['mati','Mati'],['titik','Titik'],['angka','Angka']].map(([id,nama]) =>
+        `<button type="button" data-indikator-dock="${id}" aria-pressed="${gaya.indikator === id}">${t(nama)}</button>`).join('')}</div>
+      <p>${t('Tugas: tenggat 7 hari. Pengingat: hari ini. Keduanya termasuk yang terlambat, tanpa catatan berkunci.')}</p>
+    </fieldset>
     <button type="button" class="bh-sh-btn" data-bha="reset-dock">${t('Pulihkan pintasan awal')}</button>
     <small role="status"></small>
   </details>`;
