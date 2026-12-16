@@ -8,17 +8,17 @@
 
 import {
   karakterAktif, normalisasiKarakter, estimasiTokenTeks,
-} from './karakter.js?v=20261216003849';
-import { rakitKonteksOptimal, batasKonteksAktif } from './konteks.js?v=20261216003849';
-import { daftarLorebook, picuLorebook } from './latihan.js?v=20261216003849';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261216003849';
-import { ambilPrefAsisten } from './simpan.js?v=20261216003849';
-import { prosesPesanInstan } from './otak-instan.js?v=20261216003849';
-import { hitungJumlahSprite, hitungJumlahSpriteEmosi } from './ekspresi.js?v=20261216003849';
-import { pembicaraAktifSekarang, saringPanggilanUser } from './owner-bond.js?v=20261216003849';
-import { analisisMaksudPresisi } from './intent-presisi.js?v=20261216003849';
-import { hitungMatematikaAman } from './kalkulator-lokal.js?v=20261216003849';
-import { daftarToolsOpenAi } from './tools.js?v=20261216003849';
+} from './karakter.js?v=20261216011832';
+import { rakitKonteksOptimal, batasKonteksAktif } from './konteks.js?v=20261216011832';
+import { daftarLorebook, picuLorebook } from './latihan.js?v=20261216011832';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261216011832';
+import { ambilPrefAsisten } from './simpan.js?v=20261216011832';
+import { prosesPesanInstan } from './otak-instan.js?v=20261216011832';
+import { hitungJumlahSprite, hitungJumlahSpriteEmosi } from './ekspresi.js?v=20261216011832';
+import { pembicaraAktifSekarang, saringPanggilanUser } from './owner-bond.js?v=20261216011832';
+import { analisisMaksudPresisi } from './intent-presisi.js?v=20261216011832';
+import { hitungMatematikaAman } from './kalkulator-lokal.js?v=20261216011832';
+import { daftarToolsOpenAi } from './tools.js?v=20261216011832';
 
 /* Susun pratinjau payload prompt aktual persis seperti jalur inferensi LLM lokal. */
 export function inspeksiPromptPenuh(karakter = null, {

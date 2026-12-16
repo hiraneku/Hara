@@ -9,13 +9,13 @@
    • Tautan mati (catatan belum ada) menampilkan petunjuk, bukan cuplikan.
    • Catatan terkunci (PIN) tidak menampilkan isinya — konsisten dengan D19. */
 
-import { state } from '../core/store.js?v=20261216003849';
-import { t as tr } from '../core/i18n.js?v=20261216003849';
-import { esc } from '../core/dom.js?v=20261216003849';
-import { cariJudul, judulSpan } from './wikilink.js?v=20261216003849';
-import { excerptOf } from './note-model.js?v=20261216003849';
-import { terlihat } from './kunci.js?v=20261216003849';
-import { openNote } from './model.js?v=20261216003849';
+import { state } from '../core/store.js?v=20261216011832';
+import { t as tr } from '../core/i18n.js?v=20261216011832';
+import { esc } from '../core/dom.js?v=20261216011832';
+import { cariJudul, judulSpan } from './wikilink.js?v=20261216011832';
+import { excerptOf } from './note-model.js?v=20261216011832';
+import { terlihat } from './kunci.js?v=20261216011832';
+import { openNote } from './model.js?v=20261216011832';
 
 const JEDA_HOVER = 350;
 const JEDA_TAHAN = 450;

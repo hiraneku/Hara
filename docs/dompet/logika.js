@@ -11,7 +11,7 @@ import {
   JENIS_AKUN, akunBawaanDompet, infoJenisAkun, normalisasiAkun, hitungSaldoAkun,
   rentangPeriode, kunciPeriodeDariTanggal, dalamPeriode,
   ambilChipFavorit, hitungSafeToSpend, deteksiWawasanCerdas, cariTransaksiDuplikat,
-} from './fitur-b1.js?v=20261216003849';
+} from './fitur-b1.js?v=20261216011832';
 import {
   IKON_KUSTOM_PILIHAN, WARNA_KUSTOM_PILIHAN,
   normalisasiKategoriKustom, normalisasiTags, ekstrakTagDariTeks, daftarTagPopuler,
@@ -19,12 +19,12 @@ import {
   normalisasiRiwayatHarga, daftarTrialMendatang, hitungEvaluasiLangganan,
   normalisasiTargetTabungan, hitungProgresTarget,
   normalisasiUtangPiutang, ringkasUtangPiutang,
-} from './fitur-b2.js?v=20261216003849';
+} from './fitur-b2.js?v=20261216011832';
 import {
   KURS_BAWAAN_IDR, normalisasiKursManual, konversiKeDasar,
   parseTabelCsv, deteksiPemetaanCsv, bangunPratinjauImporCsv,
   ekstrakItemStrukDariTeks, bangunRingkasanMarkdown,
-} from './fitur-b3.js?v=20261216003849';
+} from './fitur-b3.js?v=20261216011832';
 
 export {
   JENIS_AKUN, akunBawaanDompet, infoJenisAkun, normalisasiAkun, hitungSaldoAkun,

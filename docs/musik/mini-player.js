@@ -2,15 +2,15 @@
    Tampil otomatis lintas layar (Beranda, Catatan, Kalender, Renamer, dll) saat
    ada lagu aktif di pemutar dan pengguna berada di luar layar modul Musik. */
 
-import { cur, go } from '../core/router.js?v=20261216003849';
-import { esc } from '../core/dom.js?v=20261216003849';
-import { t as tr } from '../core/i18n.js?v=20261216003849';
-import * as M from './mesin.js?v=20261216003849';
-import * as S from './simpan.js?v=20261216003849';
-import * as A from './aksi.js?v=20261216003849';
-import { formatWaktu } from './logika.js?v=20261216003849';
-import { ikon } from './ikon.js?v=20261216003849';
-import { segarSampul } from './sampul-dom.js?v=20261216003849';
+import { cur, go } from '../core/router.js?v=20261216011832';
+import { esc } from '../core/dom.js?v=20261216011832';
+import { t as tr } from '../core/i18n.js?v=20261216011832';
+import * as M from './mesin.js?v=20261216011832';
+import * as S from './simpan.js?v=20261216011832';
+import * as A from './aksi.js?v=20261216011832';
+import { formatWaktu } from './logika.js?v=20261216011832';
+import { ikon } from './ikon.js?v=20261216011832';
+import { segarSampul } from './sampul-dom.js?v=20261216011832';
 
 let el = null;
 let ditutupId = '';

@@ -1,8 +1,8 @@
 /* Studio Zine & Komik — Penyimpanan Proyek Besar (IndexedDB + Fallback localStorage) & Jembatan Foto/Piksel. */
-import { daftarProyek as daftarFoto, ambilBlobFoto } from '../foto/simpan.js?v=20261216003849';
-import { daftarProyek as daftarPiksel } from '../pixel/simpan.js?v=20261216003849';
-import { proyekZineBaru, normalisasiProyekZine, idAcakZine } from './logika.js?v=20261216003849';
-import { idbSimpanProyek, idbDaftarProyek, idbHapusProyek } from './aset-db.js?v=20261216003849';
+import { daftarProyek as daftarFoto, ambilBlobFoto } from '../foto/simpan.js?v=20261216011832';
+import { daftarProyek as daftarPiksel } from '../pixel/simpan.js?v=20261216011832';
+import { proyekZineBaru, normalisasiProyekZine, idAcakZine } from './logika.js?v=20261216011832';
+import { idbSimpanProyek, idbDaftarProyek, idbHapusProyek } from './aset-db.js?v=20261216011832';
 
 const KUNCI_ZINE = 'hara.v1.zine';
 const MAKS_PROYEK = 32;

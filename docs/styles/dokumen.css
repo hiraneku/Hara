@@ -1,0 +1,475 @@
+/* ══ Document Scanner — Hara Design System (Terang/Gelap + Mobile/Desktop + Reduced Motion) ══ */
+
+.dk-root { width: 100%; }
+
+.dk-wrap {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 18px 16px 92px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dk-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.dk-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(24px, 4vw, 31px);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+.dk-sub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.dk-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  background: var(--sunken);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.dk-tab {
+  min-height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .16s ease, color .16s ease;
+}
+.dk-tab.on {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+}
+
+.dk-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dk-grid2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 16px;
+}
+@media (max-width: 780px) {
+  .dk-grid2 { grid-template-columns: 1fr; }
+}
+
+.dk-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.dk-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dk-btn {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: transform .1s ease, background .14s ease, border-color .14s ease;
+}
+.dk-btn:active { transform: scale(.98); }
+.dk-btn.pri {
+  background: var(--accent);
+  color: var(--accent-ink, #111827);
+  border-color: transparent;
+}
+.dk-btn.danger {
+  color: var(--danger, #e05d5d);
+  border-color: color-mix(in srgb, var(--danger, #e05d5d) 35%, var(--border));
+}
+.dk-btn.sm {
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+.dk-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.dk-chip {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--sunken);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.dk-chip.on {
+  background: var(--text);
+  color: var(--bg);
+  border-color: transparent;
+}
+
+.dk-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  background: var(--sunken);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.dk-badge.ok { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.dk-badge.warn { color: #d97706; border-color: rgba(217, 119, 6, .4); }
+.dk-badge.lock { color: #7c3aed; border-color: rgba(124, 58, 237, .4); }
+.mono { font-family: var(--mono); }
+
+.dk-in, .dk-sel, .dk-ta {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13.5px;
+  font-family: inherit;
+}
+.dk-ta {
+  min-height: 110px;
+  resize: vertical;
+  line-height: 1.5;
+}
+.dk-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.dk-field label {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.dk-form-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 520px) {
+  .dk-form-2 { grid-template-columns: 1fr; }
+}
+
+/* ── Live Viewfinder Kamera ── */
+.dk-cam-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  max-height: 520px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0d100f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dk-cam-box video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.dk-cam-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.dk-cam-hud {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.dk-hud-pill {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .62);
+  color: #f3f4f6;
+  font-size: 11.5px;
+  backdrop-filter: blur(6px);
+}
+.dk-hud-pill.ok { background: rgba(20, 83, 45, .82); color: #bbf7d0; }
+.dk-hud-pill.warn { background: rgba(120, 53, 15, .85); color: #fde68a; }
+
+.dk-shutter-bar {
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+}
+.dk-shutter {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  border: 4px solid #fff;
+  background: rgba(255, 255, 255, .24);
+  backdrop-filter: blur(4px);
+  cursor: pointer;
+  position: relative;
+}
+.dk-shutter::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: #fff;
+}
+.dk-shutter.ready { border-color: #86efac; }
+.dk-shutter.ready::after { background: #bbf7d0; }
+
+/* ── Crop Editor 4 Sudut + Loupe / Kaca Pembesar ── */
+.dk-crop-stage {
+  position: relative;
+  width: 100%;
+  max-height: 520px;
+  background: #111514;
+  border-radius: 14px;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dk-crop-stage canvas.dk-crop-main {
+  max-width: 100%;
+  max-height: 500px;
+  display: block;
+  touch-action: none;
+}
+.dk-loupe {
+  position: absolute;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 3px solid var(--accent);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
+  pointer-events: none;
+  display: none;
+  background: #000;
+  z-index: 6;
+}
+.dk-loupe.on { display: block; }
+
+/* ── Strip Halaman Multi-Page ── */
+.dk-pages {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.dk-pg-thumb {
+  flex: 0 0 92px;
+  border-radius: 10px;
+  border: 2px solid var(--border);
+  background: var(--sunken);
+  padding: 4px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.dk-pg-thumb.on { border-color: var(--accent); }
+.dk-pg-thumb img {
+  width: 80px;
+  height: 104px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #fff;
+}
+.dk-pg-thumb span { font-size: 11px; color: var(--muted); }
+
+.dk-preview-wrap {
+  position: relative;
+  width: 100%;
+  background: var(--sunken);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 220px;
+  overflow: hidden;
+}
+.dk-preview-wrap canvas, .dk-preview-wrap img {
+  max-width: 100%;
+  max-height: 460px;
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .14);
+}
+.dk-preview-wrap.redaksi-on canvas { cursor: crosshair; touch-action: none; }
+
+/* ── Daftar Arsip & Kartu ── */
+.dk-archive-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.dk-doc-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.dk-doc-cover {
+  width: 100%;
+  height: 150px;
+  background: var(--sunken);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+}
+.dk-doc-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.dk-doc-body {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dk-doc-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Pad Tanda Tangan ── */
+.dk-sig-pad {
+  width: 100%;
+  height: 170px;
+  border-radius: 12px;
+  border: 1.5px dashed var(--border);
+  background: #ffffff;
+  touch-action: none;
+  cursor: crosshair;
+  display: block;
+}
+.dk-sig-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+}
+.dk-sig-item {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+.dk-sig-item img {
+  max-width: 100%;
+  height: 60px;
+  object-fit: contain;
+  background: #f8fafc;
+  border-radius: 6px;
+  padding: 4px;
+}
+
+.dk-prog {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--sunken);
+  overflow: hidden;
+}
+.dk-prog-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width .18s ease;
+}
+
+.dk-alert {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  border: 1px solid var(--border);
+  background: var(--sunken);
+  color: var(--text);
+}
+.dk-alert.warn {
+  border-color: rgba(217, 119, 6, .45);
+  background: rgba(217, 119, 6, .1);
+}
+.dk-alert.ok {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.dk-empty {
+  text-align: center;
+  padding: 28px 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dk-tab, .dk-btn, .dk-prog-fill { transition: none; }
+}

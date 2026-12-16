@@ -12,4 +12,6 @@
     <string name="shortcut_dompet_long">Buka Dompet Pribadi Hara</string>
     <string name="shortcut_qr_short">Scan QR</string>
     <string name="shortcut_qr_long">Buka Pemindai QR &amp; Barcode Hara</string>
+    <string name="shortcut_dokumen_short">Scan Dokumen</string>
+    <string name="shortcut_dokumen_long">Buka Pemindai Dokumen &amp; PDF Hara</string>
 </resources>

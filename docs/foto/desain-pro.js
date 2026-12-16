@@ -8,8 +8,8 @@
    100% Offline — Tanpa dependensi eksternal.
    ════════════════════════════════════════════════════════════════ */
 
-import { jepit } from './logika.js?v=20261216003849';
-import { buatMatriksQr as buatMatriksQrBaru, buatDataUrlQrCodeSederhana } from '../qr/qr-gen.js?v=20261216003849';
+import { jepit } from './logika.js?v=20261216011832';
+import { buatMatriksQr as buatMatriksQrBaru, buatDataUrlQrCodeSederhana } from '../qr/qr-gen.js?v=20261216011832';
 
 /* ── Konstanta Gelombang 3 ── */
 export const LAYER_MASK_JENIS = Object.freeze([

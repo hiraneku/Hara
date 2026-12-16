@@ -52,6 +52,18 @@
             </intent-filter>
         </service>
 
+        <!-- Document Scanner: Android Quick Settings Tile Scan Dokumen -->
+        <service
+            android:name=".DokumenScanTileService"
+            android:label="Scan Dokumen"
+            android:icon="@drawable/ic_tile_dokumen"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- C3.36: Android Home Screen Widget Tangkap Cepat -->
         <receiver
             android:name=".QuickCaptureWidgetProvider"

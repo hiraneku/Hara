@@ -4,7 +4,7 @@
    2. Fallback 100% offline pure-JS: `jsQR` (lazy-load `./vendor/jsqr/jsQR.js`) untuk QR
       + `decodeBarcode1DDariImageData` untuk EAN-13, EAN-8, UPC-A, Code-128, Code-39, ITF. */
 
-import { decodeBarcode1DDariImageData } from './barcode-scan.js?v=20261216003849';
+import { decodeBarcode1DDariImageData } from './barcode-scan.js?v=20261216011832';
 
 const FORMAT_NATIVE = [
   'qr_code', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39',
