@@ -1,3 +1,4 @@
+import { dockValid } from './dock.js?v=20261216024527';
 import { RUANG_CORETAN, namaCoretan } from './ruang-coretan.js?v=20261216024527';
 import { urutanValid, pindahkan, cerdasValid, sambunganValid, kunciValid, lebarValid } from './tata-letak.js?v=20261216024527';
 /* Tema & Media Beranda Kustom (100% Offline):
@@ -363,6 +364,7 @@ export function normalisasiTemaBeranda(raw = {}) {
       bento: tampil.bento,
       lanjut: tampil.lanjut,
     },
+    dock: dockValid(raw?.dock),
     widget: { urutan, tampil, jarak, sambung, cerdas:cerdasValid(w.cerdas, sambung), kunci:kunciValid(w.kunci, urutan), lebar: lebarValid(w.lebar) },
     aksen: {
       mode: modeAksenValid.includes(k.mode) ? k.mode : TEMA_AWAL.aksen.mode,

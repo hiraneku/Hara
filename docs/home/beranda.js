@@ -1,3 +1,4 @@
+import { isiDock, tujuanDock } from './dock.js?v=20261216024527';
 import { RUANG_CORETAN } from './ruang-coretan.js?v=20261216024527';
 import { tampilTumpukan } from './tumpukan.js?v=20261216024527';
 import { pasanganGrid } from './tata-letak.js?v=20261216024527';
@@ -275,19 +276,12 @@ function teksQuoteAktif(tema) {
   return kustom || tr(QUOTE[quoteIdx]);
 }
 
-function alatNavHtml() {
-  return `<nav class="bh-kartu bh-alat" aria-label="${tr('Alat')}">
-    <button type="button" class="bh-alat-item aktif" data-go="notes">
-      <span class="bh-alat-ikon">${ikon('note')}</span><span>${tr('Catatan')}</span></button>
-    <button type="button" class="bh-alat-item aktif" data-bh="kalender">
-      <span class="bh-alat-ikon">${ikon('cal')}</span><span>${tr('Kalender')}</span></button>
-    <button type="button" class="bh-alat-item aktif" data-go="task">
-      <span class="bh-alat-ikon">${ikon('task')}</span><span>${tr('Tugas')}</span></button>
-    <button type="button" class="bh-alat-item aktif" data-go="rem">
-      <span class="bh-alat-ikon">${ikon('bell')}</span><span>${tr('Pengingat')}</span></button>
-    <button type="button" class="bh-alat-item aktif" data-bh="lainnya">
-      <span class="bh-alat-ikon">${ikon('grid')}</span><span>${tr('Lainnya')}</span></button>
-  </nav>`;
+function alatNavHtml(tema) {
+  return `<nav class="bh-kartu bh-alat" aria-label="${tr('Pintasan favorit')}" data-dock-ids="${tema.dock.join(',')}">${isiDock(tema.dock)}</nav>`;
+}
+
+function perluDirektori(w) {
+  return !w.tampil.alat || !!w.sambung.alat || Object.values(w.sambung).includes('alat');
 }
 
 const registri = buatRegistri(DAFTAR_WIDGET_BERANDA, {
@@ -345,7 +339,7 @@ const registri = buatRegistri(DAFTAR_WIDGET_BERANDA, {
     render: t => `<div id="bh-kilas-wadah">${kilasBalikWidgetHtml(t)}</div>`,
   },
   alat: {
-    render: t => alatNavHtml(),
+    render: alatNavHtml,
   },
  });
 
@@ -445,6 +439,7 @@ export function berandaView() {
       </button>
     </header>
 
+    <button type="button" id="bh-direktori" data-bh="direktori" ${perluDirektori(t.widget) ? '' : 'hidden'}>${ikon('grid')}${tr('Semua fitur')}</button>
     <div class="bh-tumpuk" id="bh-tumpuk">
       ${urutan.map((id, idx) => widgetSlotHtml(id, t, idx, kecil)).join('')}
     </div>
@@ -674,6 +669,13 @@ function segarkanTumpukWidgetDOM(tema) {
 }
 
 function sinkronOpsional(tema) {
+  const akses = el('bh-direktori');
+  if (akses) akses.hidden = !perluDirektori(tema.widget);
+  const dock = document.querySelector('#bh-tumpuk .bh-alat');
+  if (dock && dock.dataset.dockIds !== tema.dock.join(',')) {
+    dock.innerHTML = isiDock(tema.dock);
+    dock.dataset.dockIds = tema.dock.join(',');
+  }
   const wadahSpot = el('bh-spot-wadah');
   if (wadahSpot) {
     const tampilSpot = tema.kartu.spotlight !== false;
@@ -969,7 +971,12 @@ export function mulaiBeranda() {
         if (kb && kb.scrollIntoView) { try { kb.scrollIntoView({ behavior: 'smooth' }); } catch (err) {} }
       }, 60);
     }
-    else if (a === 'lainnya') bukaMenuFitur();
+    else if (a === 'favorit') {
+      const fitur = tujuanDock().get(b.dataset.favorit);
+      if (fitur) fitur.jalan();
+      else bukaMenuFitur();
+    }
+    else if (a === 'lainnya' || a === 'direktori') bukaMenuFitur();
     else if (a === 'belum') toast(tr('Segera hadir'));
     else if (a === 'musik-buka') go('musik');
     else if (a === 'musik-putar') { togglePutarMusik(); setTimeout(() => registri.perbarui(el('bh-root'), 'musik'), 80); }

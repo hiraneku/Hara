@@ -10,3 +10,13 @@ assert.equal(saringFitur(daftar,'  ＡＲＳＩＰ   catatan ')[0].jalan,jalan);
 assert.equal(saringFitur(daftar,'disimpan','Studio').length,0);
 assert.equal(saringFitur(daftar,'','Catatan').length,1);
 assert.equal(daftar[0].id,'arsip');
+
+import { DOCK_AWAL, dockValid, pilihDock } from '../../docs/home/dock.js';
+const tujuan = new Set([...DOCK_AWAL,'u-music']);
+assert.deepEqual(dockValid(null),DOCK_AWAL);
+assert.deepEqual(dockValid(['f-baru','u-kal','u-kal','u-music'],tujuan),['u-notes','u-kal','u-task','u-music']);
+assert.deepEqual(dockValid(['u-lama','u-music','u-task','u-rem'],tujuan),['u-notes','u-music','u-task','u-rem']);
+const musik = pilihDock(DOCK_AWAL,0,'u-music');
+assert.deepEqual(pilihDock(musik,1,'u-music'),['u-kal','u-music','u-task','u-rem']);
+assert.equal(musik[0],'u-music');
+assert.equal(DOCK_AWAL[0],'u-notes');

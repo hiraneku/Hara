@@ -144,3 +144,7 @@ Editor → Profil: Produktif, Belajar, Kreatif, Santai, Minimalis dan susunan pr
 ## 4A — direktori fitur bersama
 
 Lainnya menampilkan semua aksi registri, layar utama lebih dulu. Kategori dan pencarian multikata dapat digabung; hanya pilihan kisi/daftar disimpan, bukan kata pencarian. Spotlight memakai daftar ID dan aksi yang sama. Kapsul tepi disembunyikan selama direktori terbuka. Chromium: 52 aksi, 13 kategori, ID/EN/JA × 320/390/768/844 × kisi/daftar tanpa luapan horizontal pada elemen terukur. Uji filter Arsip, pemulihan mode setelah muat ulang dan navigasi Catatan. 21 skrip Beranda, audit 8/8. Belum diuji Android fisik. Berikutnya 4B dock favorit dan akses direktori saat widget alat tersembunyi; profil, folder, badge dan tautan objek menyusul.
+
+## 4B — bilah favorit
+
+Atur → Widget → Pintasan favorit. Empat posisi dari 18 tujuan utama registri; memilih favorit yang sama menukar posisi. Simpan langsung, pulihkan pintasan awal secara terpisah dari reset tata letak. Lainnya tetap di posisi kelima. Bila alat tersembunyi atau menjadi anggota tumpukan, Semua fitur tersedia di bawah sapaan. Preferensi masih global hingga 4G. Uji normalisasi, ID hilang, duplikasi dan pertukaran. Chromium ID/EN/JA × 320/390/768/844 dengan empat label panjang; uji muat ulang, direktori saat tersembunyi dan navigasi Musik. Belum diuji pada perangkat fisik. Berikutnya 4C personalisasi ikon dan label.

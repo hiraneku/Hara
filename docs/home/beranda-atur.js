@@ -1,3 +1,4 @@
+import { DOCK_AWAL, dockValid, tujuanDock, pengaturanDock, pilihDock } from './dock.js?v=20261216024527';
 import { bukaEditorLayout } from './editor-layout.js?v=20261216024527';
 /* Bottom Sheet "Atur Beranda" — kustomisasi 4 tab:
    1. Atas (Hero Gambar/GIF, tinggi, posisi, zoom, kegelapan, Mode Pixel Art)
@@ -70,6 +71,12 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
     bg.querySelector('.bh-sh-panel').toggleAttribute('inert', aktif);
     bg.querySelector(aktif ? '[data-bha="intip-selesai"]' : '[data-bha="intip"]').focus();
   };
+  function simpanDock(ids) {
+    const hasil = ubahTemaBeranda(t => { t.dock = ids; });
+    const pilihan = dockValid((hasil || ambilTemaBeranda()).dock, tujuanDock());
+    bg.querySelectorAll('[data-dock]').forEach(el => { el.value = pilihan[Number(el.dataset.dock)]; });
+    bg.querySelector('.bh-dock-atur [role=status]').textContent = tr(hasil ? 'Pintasan diperbarui' : 'Pengaturan gagal disimpan');
+  }
   bg.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -88,7 +95,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
       }
     }
     if (e.key !== 'Tab') return;
-    const list = [...bg.querySelectorAll('button,input,select,textarea,a[href],[tabindex]')]
+    const list = [...bg.querySelectorAll('button,summary,input,select,textarea,a[href],[tabindex]')]
       .filter(x => x.tabIndex >= 0 && !x.disabled && !x.closest('[inert]') && x.getClientRects().length);
     const pertama = list[0], akhir = list.at(-1);
     if (pertama && e.target === (e.shiftKey ? pertama : akhir)) {
@@ -299,6 +306,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
       isi = `
         <div class="bh-sh-grp">
           <button type="button" class="bh-susun-buka" data-bha="susun">${svg('grip')}${tr('Susun widget')}<span aria-hidden="true">↗</span></button>
+          ${pengaturanDock(t.dock)}
           <div class="bh-sh-lbl" id="bh-jarak-label">${tr('Jarak antarwidget')}</div>
           <div class="bh-jarak-pilih" role="group" aria-labelledby="bh-jarak-label">
             ${[['ringkas', tr('Ringkas')], ['nyaman', tr('Nyaman')], ['lapang', tr('Lapang')]].map(([v, label]) => `
@@ -650,6 +658,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
     const bAksi = e.target.closest('[data-bha]');
     if (!bAksi) return;
     const aksi = bAksi.dataset.bha;
+    if (aksi === 'reset-dock') { simpanDock([...DOCK_AWAL]); return; }
     if (aksi === 'susun') { tutupAturBeranda(); bukaEditorLayout(); return; }
     if (aksi === 'tutup') { tutupAturBeranda(); return; }
     if (aksi === 'intip') { intip(true); return; }
@@ -758,6 +767,10 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
   });
 
   bg.addEventListener('change', async e => {
+    if (e.target.matches('[data-dock]')) {
+      simpanDock(pilihDock(dockValid(ambilTemaBeranda().dock, tujuanDock()), Number(e.target.dataset.dock), e.target.value));
+      return;
+    }
     const wchk = e.target.closest('[data-bha-wchk]');
     if (wchk) {
       const id = wchk.dataset.bhaWchk;
