@@ -71,3 +71,7 @@ Aksi Sahabat dua kolom, tanggal briefing dapat membungkus, cuaca tidak tersedia 
 ## Tahap 2C — permukaan kartu
 
 Agenda menggunakan kelas kartu bersama agar teks terang tidak bertemu permukaan putih. Atur lapisan dasar bening/garis/kaca dan kontras pintasan Lanjutkan. 18 uji Beranda serta perpindahan ketiga gaya melalui UI Chromium di empat ukuran lulus.
+
+## Tahap 2D — Musik dan Bento
+
+Selaraskan teks keadaan kosong Musik, ukuran ikon ambience, angka preset fokus dan pembungkusan progres. Label suara tetap tersedia untuk pembaca layar. Tinjauan visual 390 px dan pemeriksaan lebar di empat ukuran; 18 uji Beranda lulus. Lanjutkan 2E: gerak dan interaksi.

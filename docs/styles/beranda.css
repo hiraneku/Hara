@@ -6639,3 +6639,39 @@ body:has(#bh-atur-bg) #ac-kapsul { display: none !important; }
   background-color: rgba(22, 32, 37,.9);
   color: var(--bh-tinta-panel);
 }
+
+/* Living Home 2D: hierarki teks Musik dan kontrol Bento. */
+.bh-tumpuk .mk-kosong .mk-judul { font-size: var(--bh-judul); }
+.bh-tumpuk .mk-kosong .mk-sub {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--bh-tinta-sekunder);
+}
+.bh-tumpuk .mk-art-kosong {
+  background: rgba(var(--bh-aksen-rgb),.13);
+  color: var(--bh-tinta-panel);
+}
+.bh-bn-presets .bh-bn-pre {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  height: 32px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.bh-bn-pulse-txt small {
+  font-size: var(--bh-keterangan);
+  color: var(--bh-tinta-sekunder);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.bh-bn-amb :is(.bh-bn-achip,.bh-bn-aset) { height: 34px; }
+.bh-bn-amb .bh-bn-aset { width: 30px; }
+.bh-bn-amb .bh-bn-ico { width: 16px; height: 16px; }
+.bh-bn-amb .bh-bn-achip span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+.bh-bn-amb .bh-bn-achip { padding: 0; }
+@media (max-width: 359px) {
+  .bh-bento .bh-bn-card { padding-inline: 8px; }
+  .bh-bn-pulse-row { flex-direction: column; }
+  .bh-bn-mood-row { gap: 2px; }
+}
