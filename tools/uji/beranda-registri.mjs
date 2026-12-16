@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { buatRegistri } from '../../docs/home/registri.js';
+const daftar = [{ id: 'a' }, { id: 'b' }];
+const hasil = [];
+const widget = id => ({ render: () => id, sumber: ['jam', 'agenda'], update: () => hasil.push(id) });
+const registry = buatRegistri(daftar, { a: widget('a'), b: widget('b') });
+const root = { querySelector: s => ({ hidden: s.includes('"b"') }) };
+registry.perbarui(root, 'cuaca');
+registry.perbarui(root, 'jam', 'agenda');
+assert.deepEqual(hasil, ['a']);
+assert.equal(registry.ambil('b').render(), 'b');
+assert.throws(() => buatRegistri(daftar, {}));
+assert.throws(() => buatRegistri([daftar[0], daftar[0]], { a: widget('a') }));

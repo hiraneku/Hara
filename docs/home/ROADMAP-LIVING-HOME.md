@@ -51,3 +51,7 @@ Jangan timpa pilihan lama. Satu sumber per data, tidak ada akses konten terkunci
 - Tunda kueri media Lanjutkan dan Kenangan hingga slot mendekati viewport (320 px); fallback langsung pada browser tanpa IntersectionObserver. Observer dilepas saat keluar atau render ulang.
 - Sapaan, rotasi Spotlight dan penyegaran cuaca hanya berjalan selama Beranda terlihat. Hapus permintaan cuaca startup tambahan. Batalkan transisi hint saat keluar.
 - 16 berkas uji Beranda dan skenario Chromium empat ukuran, termasuk jarak setelah reload, lulus. Berikutnya 1B: kontrak registri, pembaruan parsial dan profil performa. Tahap 1 belum ditutup.
+
+## Tahap 1B — registri runtime
+
+13 kontrak render dengan pembaruan selektif untuk cuaca, waktu, musik dan agenda. Widget tersembunyi dilewati dan diperbarui ketika dibuka kembali. Pemuatan media mengikuti registri. Hapus refresh rangkap Ringkasan dari aksi fokus. 17 uji Beranda dan Chromium empat ukuran lulus.

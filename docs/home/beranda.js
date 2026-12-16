@@ -1,3 +1,4 @@
+import { buatRegistri } from './registri.js?v=20261216024527';
 import { pantauMedia, selamaTerlihat } from './siklus.js?v=20261216024527';
 import { ikutiDetak } from './detak.js?v=20261216024527';
 /* Beranda Hara:
@@ -18,7 +19,7 @@ import { togglePutarMusik, prevLaguMusik, nextLaguMusik } from '../musik/index.j
 import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261216024527';
 import {
   ambilTemaBeranda, onTemaBerandaUbah, muatUrlMediaBeranda, lepaskanUrlMediaBeranda,
-  warnaAksenAktif, hexKeRgbTriplet, pasanganGradasiLatar, URUTAN_WIDGET_BAWAAN,
+  warnaAksenAktif, hexKeRgbTriplet, pasanganGradasiLatar, URUTAN_WIDGET_BAWAAN, DAFTAR_WIDGET_BERANDA,
   terapkanAutoTemaWaktu,
 } from './beranda-tema.js?v=20261216024527';
 import { modeSekarang } from '../core/theme.js?v=20261216024527';
@@ -284,23 +285,70 @@ function alatNavHtml() {
   </nav>`;
 }
 
+const registri = buatRegistri(DAFTAR_WIDGET_BERANDA, {
+  spotlight: {
+    render: t => `<div id="bh-spot-wadah">${spotlightPillHtml(t)}</div>`,
+  },
+  sahabat: {
+    render: t => `<div id="bh-sahabat-wadah">${sahabatWidgetHtml(t)}</div>`,
+    sumber: ['agenda', 'waktu', 'musik'],
+    update: () => segarkanSahabatDOM(),
+  },
+  ringkas: {
+    render: t => `<div id="bh-ringkas-wadah">${ringkasWidgetHtml(t)}</div>`,
+    sumber: ['agenda', 'waktu', 'cuaca'],
+    update: () => segarkanRingkasDOM(),
+  },
+  fokus: {
+    render: t => `<div id="bh-fokus-wadah">${fokusWidgetHtml(t)}</div>`,
+    sumber: ['agenda', 'waktu'],
+    update: () => segarkanFokusDOM(),
+  },
+  musik: {
+    render: t => kartuMusikHtml(),
+  },
+  agenda: {
+    render: t => kalenderRingkasHtml(),
+    sumber: ['agenda'],
+    update(slot) {
+      const kal = slot.querySelector('.bh-kalender');
+      if (kal) kal.outerHTML = kalenderRingkasHtml();
+    },
+  },
+  bento: {
+    render: t => `<div id="bh-bento-wadah">${bentoDeckHtml(t)}</div>`,
+    sumber: ['agenda'],
+    update: () => segarkanBentoDOM(),
+  },
+  lanjut: {
+    render: t => `<div id="bh-lanjut-wadah">${lanjutDockHtml(t)}</div>`,
+    sumber: ['agenda'],
+    update: () => segarkanLanjutDOM(),
+    muatMedia: muatUlangMediaLanjut,
+  },
+  kenangan: {
+    render: t => `<div id="bh-kenangan-wadah">${kenanganWidgetHtml(t)}</div>`,
+    muatMedia: muatUlangMediaKenangan,
+  },
+  coretan: {
+    render: t => `<div id="bh-coretan-wadah">${coretanWidgetHtml(t)}</div>`,
+  },
+  habit: {
+    render: t => `<div id="bh-habit-wadah">${habitWidgetHtml(t)}</div>`,
+  },
+  kilas: {
+    render: t => `<div id="bh-kilas-wadah">${kilasBalikWidgetHtml(t)}</div>`,
+  },
+  alat: {
+    render: t => alatNavHtml(),
+  },
+ });
+
 function widgetSlotHtml(id, t, idx = 0) {
+  const widget = registri.ambil(id);
+  if (!widget) return '';
   const tampil = t.widget?.tampil?.[id] !== false;
-  let isi = '';
-  if (id === 'spotlight') isi = `<div id="bh-spot-wadah">${spotlightPillHtml(t)}</div>`;
-  else if (id === 'sahabat') isi = `<div id="bh-sahabat-wadah">${sahabatWidgetHtml(t)}</div>`;
-  else if (id === 'ringkas') isi = `<div id="bh-ringkas-wadah">${ringkasWidgetHtml(t)}</div>`;
-  else if (id === 'fokus') isi = `<div id="bh-fokus-wadah">${fokusWidgetHtml(t)}</div>`;
-  else if (id === 'musik') isi = kartuMusikHtml();
-  else if (id === 'agenda') isi = kalenderRingkasHtml();
-  else if (id === 'bento') isi = `<div id="bh-bento-wadah">${bentoDeckHtml(t)}</div>`;
-  else if (id === 'lanjut') isi = `<div id="bh-lanjut-wadah">${lanjutDockHtml(t)}</div>`;
-  else if (id === 'kenangan') isi = `<div id="bh-kenangan-wadah">${kenanganWidgetHtml(t)}</div>`;
-  else if (id === 'coretan') isi = `<div id="bh-coretan-wadah">${coretanWidgetHtml(t)}</div>`;
-  else if (id === 'habit') isi = `<div id="bh-habit-wadah">${habitWidgetHtml(t)}</div>`;
-  else if (id === 'kilas') isi = `<div id="bh-kilas-wadah">${kilasBalikWidgetHtml(t)}</div>`;
-  else if (id === 'alat') isi = alatNavHtml();
-  else return '';
+  const isi = widget.render(t);
   return `<div class="bh-wslot" data-bh-widget="${id}" style="--bh-i:${idx}"${tampil ? '' : ' hidden'}>${isi}</div>`;
 }
 
@@ -443,9 +491,7 @@ function segarkanSapaanDOM() {
   if (el('bh-tgl')) el('bh-tgl').textContent = tanggal(d);
   const sJam = el('bh-sticky-jam');
   if (sJam) sJam.textContent = formatJamHero(d).hm;
-  segarkanSahabatDOM();
-  segarkanRingkasDOM();
-  segarkanFokusDOM();
+  registri.perbarui(el('bh-root'), 'waktu');
 }
 
 let lepasJamHero = null;
@@ -576,7 +622,8 @@ function hentikanAktivitas() {
 
 function mulaiAktivitas() {
   hentikanAktivitas();
-  for (const [id, muat] of [['lanjut', muatUlangMediaLanjut], ['kenangan', muatUlangMediaKenangan]]) {
+  for (const { id, muatMedia: muat } of registri.semua()) {
+    if (!muat) continue;
     const slot = document.querySelector(`[data-bh-widget="${id}"]`);
     if (slot) pemantau.push(pantauMedia(slot, muat));
   }
@@ -610,7 +657,10 @@ function segarkanTumpukWidgetDOM(tema) {
     const slot = tumpuk.querySelector(`[data-bh-widget="${id}"]`);
     if (!slot) continue;
     const sembunyi = tema?.widget?.tampil?.[id] === false;
-    if (slot.hidden !== sembunyi) slot.hidden = sembunyi;
+    if (slot.hidden !== sembunyi) {
+      slot.hidden = sembunyi;
+      if (!sembunyi) registri.ambil(id)?.update?.(slot);
+    }
     if (!sudahSama) tumpuk.appendChild(slot);
   }
 }
@@ -820,13 +870,7 @@ function dorongSnapshotWidgetAndroid() {
 }
 
 function segarkanAgendaBeranda() {
-  const kal = document.querySelector('#bh-root .bh-kalender');
-  if (kal) kal.outerHTML = kalenderRingkasHtml();
-  segarkanBentoDOM();
-  segarkanLanjutDOM();
-  segarkanSahabatDOM();
-  segarkanRingkasDOM();
-  segarkanFokusDOM();
+  registri.perbarui(el('bh-root'), 'agenda');
   dorongSnapshotWidgetAndroid();
 }
 
@@ -842,10 +886,10 @@ export function mulaiBeranda() {
   pasangSahabatBeranda();
   pasangRingkasBeranda({ onBerandaBerubah: segarkanAgendaBeranda });
   pasangFokusBeranda({
-    onBerandaBerubah: () => { segarkanAgendaBeranda(); segarkanRingkasDOM(); },
+    onBerandaBerubah: segarkanAgendaBeranda,
     onBukaRuangFokus: idx => bukaRuangFokus(idx, {
       quoteFallback: QUOTE[quoteIdx],
-      onFokusBerubah: () => { segarkanAgendaBeranda(); segarkanRingkasDOM(); },
+      onFokusBerubah: segarkanAgendaBeranda,
     }),
   });
   pasangKenanganBeranda();
@@ -857,7 +901,7 @@ export function mulaiBeranda() {
   onCuacaBerubah(() => {
     if (cur === 'home') {
       segarkanCuacaDOM();
-      segarkanRingkasDOM();
+      registri.perbarui(el('bh-root'), 'cuaca');
     }
   });
 
@@ -889,9 +933,9 @@ export function mulaiBeranda() {
     else if (a === 'lainnya') bukaMenuFitur();
     else if (a === 'belum') toast(tr('Segera hadir'));
     else if (a === 'musik-buka') go('musik');
-    else if (a === 'musik-putar') { togglePutarMusik(); setTimeout(() => segarkanSahabatDOM(), 80); }
-    else if (a === 'musik-prev') { prevLaguMusik(); setTimeout(() => segarkanSahabatDOM(), 80); }
-    else if (a === 'musik-next') { nextLaguMusik(); setTimeout(() => segarkanSahabatDOM(), 80); }
+    else if (a === 'musik-putar') { togglePutarMusik(); setTimeout(() => registri.perbarui(el('bh-root'), 'musik'), 80); }
+    else if (a === 'musik-prev') { prevLaguMusik(); setTimeout(() => registri.perbarui(el('bh-root'), 'musik'), 80); }
+    else if (a === 'musik-next') { nextLaguMusik(); setTimeout(() => registri.perbarui(el('bh-root'), 'musik'), 80); }
   });
 
   onBeforeLeave(from => {
