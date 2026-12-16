@@ -132,24 +132,54 @@ ZIPALIGN="${BUILD_TOOLS_DIR:+$BUILD_TOOLS_DIR/zipalign}"
 AAPT2="${BUILD_TOOLS_DIR:+$BUILD_TOOLS_DIR/aapt2}"
 APKSIGNER="${BUILD_TOOLS_DIR:+$BUILD_TOOLS_DIR/apksigner}"
 
-# Re-align & tanda tangani ulang secara eksplisit dengan apksigner (v1 + v2 + v3)
-# karena AGP 8+ melewatkan v1 JAR signing untuk minSdk >= 24, sementara beberapa
-# installer OEM (Xiaomi/MIUI/HyperOS) membutuhkan v1+v2+v3 agar tidak gagal mengurai paket.
+# Pastikan APK selaras & bertanda tangan v1 + v2 + v3.
+# Utamakan APK murni hasil AGP 8+ jika sudah lulus zipalign + v1/v2/v3 tanpa
+# di-repack ulang. Hanya hapus tanda tangan lama dengan `zip -d` (tanpa
+# mengutak-atik kompresi/atribut entri APK) bila ada skema yang kurang.
+SUDAH_VALID=0
 if [ -n "${HARA_KS_PATH:-}" ] && [ -x "$ZIPALIGN" ] && [ -x "$APKSIGNER" ]; then
-  echo "== Zipalign & Re-sign eksplisit (v1 + v2 + v3) ==" | tee -a "$LOG"
-  # Hapus sisa META-INF tanda tangan lama agar zipalign & v1/v2/v3 benar-benar bersih
-  python3 - "$OUT/Hara-raw.apk" "$OUT/Hara-unsigned.apk" <<'PY' 2>&1 | tee -a "$LOG"
+  if "$ZIPALIGN" -c -p 4 "$OUT/Hara-raw.apk" >/dev/null 2>&1 \
+     && "$APKSIGNER" verify --verbose --min-sdk-version 21 "$OUT/Hara-raw.apk" > "$OUT/verifikasi-raw.txt" 2>&1 \
+     && grep -q "Verified using v1 scheme (JAR signing): true" "$OUT/verifikasi-raw.txt" \
+     && grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" "$OUT/verifikasi-raw.txt" \
+     && grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" "$OUT/verifikasi-raw.txt"; then
+    echo "== APK murni AGP sudah lulus zipalign + v1/v2/v3 — tidak di-repack ==" | tee -a "$LOG"
+    mv "$OUT/Hara-raw.apk" "$OUT/Hara.apk"
+    SUDAH_VALID=1
+  fi
+fi
+
+if [ "$SUDAH_VALID" -eq 0 ] && [ -n "${HARA_KS_PATH:-}" ] && [ -x "$ZIPALIGN" ] && [ -x "$APKSIGNER" ]; then
+  echo "== Zipalign & Re-sign bersih (v1 + v2 + v3) tanpa Python repack ==" | tee -a "$LOG"
+  cp "$OUT/Hara-raw.apk" "$OUT/Hara-unsigned.apk"
+  SIG_ENTRIES="$(python3 - "$OUT/Hara-unsigned.apk" <<'PY'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], 'r') as z:
+    for name in z.namelist():
+        if name.startswith('META-INF/') and name.endswith(('.SF', '.RSA', '.DSA', '.EC', 'MANIFEST.MF')):
+            print(name)
+PY
+)"
+  if [ -n "$SIG_ENTRIES" ]; then
+    mapfile -t SIG_LIST <<< "$SIG_ENTRIES"
+    if command -v zip >/dev/null 2>&1; then
+      zip -q -d "$OUT/Hara-unsigned.apk" "${SIG_LIST[@]}" 2>&1 | tee -a "$LOG"
+      if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+        echo "::error title=zip -d gagal::Gagal membersihkan tanda tangan lama"
+        exit 1
+      fi
+    else
+      python3 - "$OUT/Hara-raw.apk" "$OUT/Hara-unsigned.apk" <<'PY' 2>&1 | tee -a "$LOG"
 import sys, zipfile
 src, dst = sys.argv[1], sys.argv[2]
 with zipfile.ZipFile(src, 'r') as zin, zipfile.ZipFile(dst, 'w') as zout:
     for item in zin.infolist():
         if item.filename.startswith('META-INF/') and item.filename.endswith(('.SF', '.RSA', '.DSA', '.EC', 'MANIFEST.MF')):
             continue
-        zi = zipfile.ZipInfo(item.filename, date_time=item.date_time)
-        zi.compress_type = zipfile.ZIP_STORED if item.filename == 'resources.arsc' else item.compress_type
-        zi.external_attr = item.external_attr
-        zout.writestr(zi, zin.read(item.filename))
+        zout.writestr(item, zin.read(item.filename))
 PY
+    fi
+  fi
   "$ZIPALIGN" -f -p 4 "$OUT/Hara-unsigned.apk" "$OUT/Hara-aligned.apk" 2>&1 | tee -a "$LOG"
   if [ "${PIPESTATUS[0]}" -ne 0 ]; then
     echo "::error title=zipalign gagal::Gagal menyelaraskan APK"
@@ -172,9 +202,10 @@ PY
     exit 1
   fi
   rm -f "$OUT/Hara-raw.apk" "$OUT/Hara-unsigned.apk" "$OUT/Hara-aligned.apk" "$OUT/Hara.apk.idsig"
-else
+elif [ "$SUDAH_VALID" -eq 0 ]; then
   mv "$OUT/Hara-raw.apk" "$OUT/Hara.apk"
 fi
+rm -f "$OUT/verifikasi-raw.txt"
 echo "APK: $OUT/Hara.apk" | tee -a "$LOG"
 
 # Verifikasi APK: struktur zip + tanda tangan (apksigner). Penyebab "kesalahan
@@ -204,6 +235,16 @@ if [ -x "$ZIPALIGN" ]; then
   echo "zipalign -c -p 4: OK" | tee -a "$LOG"
 fi
 
+if command -v unzip >/dev/null 2>&1; then
+  if ! unzip -tq "$OUT/Hara.apk" > "$OUT/unzip-test.txt" 2>&1; then
+    cat "$OUT/unzip-test.txt" | tee -a "$LOG"
+    echo "::error title=unzip -t gagal::Integritas arsip ZIP APK tidak lulus Info-ZIP"
+    exit 1
+  fi
+  echo "unzip -tq: OK" | tee -a "$LOG"
+  rm -f "$OUT/unzip-test.txt"
+fi
+
 if [ -x "$AAPT2" ]; then
   "$AAPT2" dump badging "$OUT/Hara.apk" > "$OUT/badging.txt" 2>&1
   RCB=$?
@@ -213,6 +254,13 @@ if [ -x "$AAPT2" ]; then
     echo "::error title=aapt2 badging gagal::APK gagal diurai oleh aapt2 dump badging"
     exit 1
   fi
+  for XML_CHECK in AndroidManifest.xml res/xml/shortcuts.xml; do
+    if ! "$AAPT2" dump xmltree "$OUT/Hara.apk" --file "$XML_CHECK" >/dev/null 2>&1; then
+      echo "::error title=aapt2 xmltree gagal::Berkas binary XML $XML_CHECK gagal diurai oleh aapt2"
+      exit 1
+    fi
+  done
+  echo "aapt2 xmltree (AndroidManifest.xml + res/xml/shortcuts.xml): OK" | tee -a "$LOG"
   BADGE_NOTE="$(printf '%s' "$BADGE_HEAD" | tr -d '\r' | sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
   echo "::notice title=Badging APK OK::${BADGE_NOTE}"
 fi
@@ -242,9 +290,18 @@ fi
 APK_BYTES="$(stat -c%s "$OUT/Hara.apk" 2>/dev/null || wc -c < "$OUT/Hara.apk")"
 APK_SHA256="$(sha256sum "$OUT/Hara.apk" | awk '{print $1}')"
 echo "APK size: $APK_BYTES bytes | SHA-256: $APK_SHA256" | tee -a "$LOG"
+echo "::notice title=APK Siap::bytes=${APK_BYTES} | sha256=${APK_SHA256} | mode_agp_murni=${SUDAH_VALID}"
 ls -l "$OUT/Hara.apk" | tee -a "$LOG"
 
 # Rilis APK publik untuk branch sesi (web-latest sudah diterbitkan di awal sebelum Gradle).
+if [ "${GITHUB_REF:-}" = "refs/heads/arena/7430b9fe-hara" ] && [ -n "${GH_TOKEN:-}" ]; then
+  TAG=apk-arena-7430b9fe
+  APK_NOTE="APK langsung dari branch Arena, commit ${GITHUB_SHA::7} (run #${GITHUB_RUN_NUMBER}). Versi: 1.0.${GITHUB_RUN_NUMBER}. Ukuran: ${APK_BYTES} byte. SHA-256: \`${APK_SHA256}\`. Ditandatangani v1+v2+v3 & terverifikasi unzip + zipalign + aapt2 (badging & xmltree) + apksigner."
+  gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "Hara APK (Arena 7430b9fe terbaru)" --notes "$APK_NOTE"
+  gh release edit "$TAG" --notes "$APK_NOTE" --prerelease
+  gh release upload "$TAG" "$OUT/Hara.apk" --clobber
+fi
+
 if [ "${GITHUB_REF:-}" = "refs/heads/arena/4c22176a-hara" ] && [ -n "${GH_TOKEN:-}" ]; then
   TAG=apk-arena-4c22176a
   APK_NOTE="APK dari branch Arena, commit ${GITHUB_SHA::7} (run #${GITHUB_RUN_NUMBER})."
