@@ -2,7 +2,7 @@
    trim non-destruktif, metadata, ekspor, dan handoff ke Audio Editor. */
 
 import { esc } from '../core/dom.js?v=20261216024527';
-import { t as tr } from '../core/i18n.js?v=20261216024527';
+import { t as tr, LOKALE } from '../core/i18n.js?v=20261216024527';
 import { go } from '../core/router.js?v=20261216024527';
 import { toast } from '../core/toast.js?v=20261216024527';
 import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261216024527';
@@ -16,6 +16,7 @@ import {
   KUALITAS_REKAMAN,
   dukungPerekaman,
   ekstensiDariMime,
+  estimasiUkuranAudio,
   formatDidukung,
   formatUkuran,
   formatWaktu,
@@ -36,12 +37,15 @@ import {
 import {
   FOLDER_REKAMAN_DEFAULT,
   ambilBlobRekaman,
+  ambilInfoPenyimpanan,
   ambilMediaRekaman,
   ambilRekaman,
+  ambilRingkasanRekaman,
   daftarRekaman,
   gantiNamaFolderRekaman,
   hapusFolderRekaman,
   hapusRekaman,
+  mintaPenyimpananPersisten,
   muatStateRekaman,
   perbaruiRekaman,
   simpanMediaRekaman,
@@ -57,7 +61,7 @@ const ui = {
   memuat: false,
   daftar: [],
   folder: FOLDER_REKAMAN_DEFAULT.map(f => ({ ...f })),
-  pref: { format: 'webm-opus', kualitas: 'standar', folderId: 'umum', kecepatan: 1 },
+  pref: { format: 'webm-opus', kualitas: 'standar', folderId: 'umum', kecepatan: 1, durasiMaksMenit: 0 },
   kueri: '',
   filterFolder: 'semua',
   sort: 'terbaru',
@@ -69,12 +73,22 @@ const ui = {
   trimPreview: false,
   konfirmasi: null,
   kelolaFolder: false,
+  hanyaFavorit: false,
+  ringkasan: null,
+  penyimpanan: null,
+  perluFokus: false,
+  fokusSebelum: null,
+  memintaIzin: false,
+  muatSeq: 0,
+  cariTimer: null,
   renderSeq: 0,
 };
 
+const DURASI_MAKS_REKAMAN = [0, 15, 30, 60, 120, 240];
+
 const idUnik = (p = 'vrx') => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 const tgl = ts => {
-  try { return new Date(ts).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }); }
+  try { return new Date(ts).toLocaleDateString(LOKALE(), { day: 'numeric', month: 'short', year: 'numeric' }); }
   catch { return ''; }
 };
 const getRec = id => ui.daftar.find(r => r.id === id) || null;
@@ -84,11 +98,27 @@ function durasiTampil(detik) {
 }
 
 async function muatData({ rerender = true } = {}) {
-  const st = await muatStateRekaman();
+  const seq = ++ui.muatSeq;
+  const [st, ringkasan, penyimpanan, daftar] = await Promise.all([
+    muatStateRekaman(),
+    ambilRingkasanRekaman().catch(() => null),
+    ambilInfoPenyimpanan().catch(() => null),
+    daftarRekaman({
+      folderId: ui.filterFolder,
+      kueri: ui.kueri,
+      urut: ui.sort,
+      hanyaFavorit: ui.hanyaFavorit,
+    }),
+  ]);
+  /* Jawaban pencarian lama tidak boleh menimpa kueri yang lebih baru. */
+  if (seq !== ui.muatSeq) return ui.daftar;
   ui.folder = st.folder || [];
   ui.pref = { ...ui.pref, ...(st.pref || {}) };
-  ui.daftar = await daftarRekaman({ folderId: ui.filterFolder, kueri: ui.kueri, urut: ui.sort });
-  if (ui.selected) ui.selected = ui.daftar.find(r => r.id === ui.selected.id) || null;
+  ui.ringkasan = ringkasan;
+  ui.penyimpanan = penyimpanan;
+  ui.daftar = daftar;
+  if (ui.selected) ui.selected = (await ambilRekaman(ui.selected.id)) || null;
+  if (seq !== ui.muatSeq) return ui.daftar;
   ui.siap = true;
   ui.memuat = false;
   if (rerender && document.getElementById('vr-root')) renderUlang();
@@ -101,8 +131,14 @@ function pastikanData() {
   muatData().catch(() => { ui.memuat = false; ui.siap = true; if (document.getElementById('vr-root')) renderUlang(); });
 }
 
+function namaFolderTampil(f) {
+  if (!f) return tr('Umum');
+  const bawaan = FOLDER_REKAMAN_DEFAULT.find(d => d.id === f.id);
+  return bawaan ? tr(bawaan.nama) : f.nama;
+}
+
 function opsiFolder(terpilih) {
-  return ui.folder.map(f => `<option value="${esc(f.id)}" ${f.id === terpilih ? 'selected' : ''}>${esc(f.nama)}</option>`).join('');
+  return ui.folder.map(f => `<option value="${esc(f.id)}" ${f.id === terpilih ? 'selected' : ''}>${esc(namaFolderTampil(f))}</option>`).join('');
 }
 
 function opsiFormat() {
@@ -111,7 +147,7 @@ function opsiFormat() {
 }
 
 function opsiKualitas() {
-  return Object.entries(KUALITAS_REKAMAN).map(([id, q]) => `<option value="${esc(id)}" ${ui.pref.kualitas === id ? 'selected' : ''}>${esc(tr(q.label))} · ${esc(q.deskripsi)}</option>`).join('');
+  return Object.entries(KUALITAS_REKAMAN).map(([id, q]) => `<option value="${esc(id)}" ${ui.pref.kualitas === id ? 'selected' : ''}>${esc(tr(q.label))} · ${esc(tr(q.deskripsi))}</option>`).join('');
 }
 
 function perekamHtml() {
@@ -119,8 +155,15 @@ function perekamHtml() {
   const aktif = s.status !== STATUS_REKAM.IDLE;
   const jeda = s.status === STATUS_REKAM.JEDA;
   const menyimpan = s.status === STATUS_REKAM.MENYIMPAN;
-  const statusTeks = s.status === STATUS_REKAM.REKAM ? tr('Merekam') : jeda ? tr('Jeda') : menyimpan ? tr('Menyimpan…') : tr('Siap merekam');
+  const statusTeks = menyimpan
+    ? tr('Menyimpan…')
+    : s.status === STATUS_REKAM.REKAM
+      ? (s.terinterupsi ? tr('Mikrofon terinterupsi') : tr('Merekam'))
+      : jeda
+        ? tr('Jeda')
+        : tr('Siap merekam');
   const didukung = dukungPerekaman();
+  const kualitas = KUALITAS_REKAMAN[ui.pref.kualitas] || KUALITAS_REKAMAN.standar;
   const kontrolAktif = menyimpan
     ? `<p class="vr-note">${esc(tr('Menyimpan rekaman ke penyimpanan lokal…'))}</p>`
     : `<div class="vr-rec-controls">
@@ -130,11 +173,22 @@ function perekamHtml() {
     </div>`;
   return `<section class="vr-card vr-recorder ${aktif ? 'aktif' : ''} ${jeda ? 'jeda' : ''}" aria-label="${esc(tr('Perekam suara'))}">
     <div class="vr-rec-head">
-      <div class="vr-rec-status"><span class="vr-rec-dot ${aktif && !jeda ? 'on' : ''}" aria-hidden="true"></span><strong>${esc(statusTeks)}</strong></div>
-      <div class="vr-timer mono" id="vr-timer" aria-live="polite">${formatWaktu(s.elapsed, { milidetik: true })}</div>
+      <div class="vr-rec-status"><span class="vr-rec-dot ${aktif && !jeda && !menyimpan ? 'on' : ''}" aria-hidden="true"></span><strong id="vr-rec-status-teks" aria-live="polite">${esc(statusTeks)}</strong></div>
+      <div class="vr-timer mono" id="vr-timer" role="timer" aria-live="off" aria-label="${esc(tr('Durasi rekaman'))}">${formatWaktu(s.elapsed, { milidetik: true })}</div>
     </div>
     <canvas class="vr-live-wave" id="vr-live-wave" height="96" role="img" aria-label="${esc(tr('Visualisasi waveform perekaman'))}"></canvas>
-    ${aktif ? `<div class="vr-rec-bookmark">
+    ${aktif ? `<div class="vr-level-row">
+      <span class="vr-level-label">${esc(tr('Level mikrofon'))}</span>
+      <div class="vr-level" id="vr-level" role="meter" aria-label="${esc(tr('Level mikrofon'))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round((s.level || 0) * 100)}"><span id="vr-level-fill" style="width:${Math.round((s.level || 0) * 100)}%"></span><i id="vr-level-peak" style="left:${Math.round((s.puncak || 0) * 100)}%"></i></div>
+      <span class="vr-level-size mono" id="vr-rec-size">${formatUkuran(s.ukuran)}</span>
+    </div>
+    <div class="vr-rec-meta">
+      <span>${esc(s.mime || 'audio/webm')} · ${Math.round((s.bitrate || 0) / 1000)} kbps</span>
+      ${s.durasiMaksMenit ? `<span>${esc(tr('Maks.'))} ${s.durasiMaksMenit} ${esc(tr('menit'))}</span>` : ''}
+      ${s.wakeLock ? `<span class="vr-wake">${esc(tr('Layar tetap menyala'))}</span>` : ''}
+    </div>
+    ${s.terinterupsi ? `<div class="vr-warning" role="status">${esc(tr('Mikrofon sedang dipakai aplikasi lain. Periksa rekaman setelah selesai.'))}</div>` : ''}
+    <div class="vr-rec-bookmark">
       <input type="text" class="vr-input" id="vr-bm-live-label" maxlength="160" placeholder="${esc(tr('Label penanda (opsional)'))}">
       <button type="button" class="vr-btn vr-btn-sec" data-vr="bookmark-live"><svg class="ico-sm"><use href="#i-bookmark"/></svg>${esc(tr('Tandai'))} <span class="vr-badge" id="vr-bm-count">${s.bookmarks.length}</span></button>
     </div>
@@ -143,6 +197,8 @@ function perekamHtml() {
       <label class="vr-field"><span>${esc(tr('Folder'))}</span><select class="vr-input" id="vr-rec-folder">${opsiFolder(ui.pref.folderId)}</select></label>
       <label class="vr-field"><span>${esc(tr('Format'))}</span><select class="vr-input" data-vr-pref="format">${opsiFormat()}</select></label>
       <label class="vr-field"><span>${esc(tr('Kualitas'))}</span><select class="vr-input" data-vr-pref="kualitas">${opsiKualitas()}</select></label>
+      <label class="vr-field"><span>${esc(tr('Batas durasi'))}</span><select class="vr-input" data-vr-pref="durasiMaksMenit">${DURASI_MAKS_REKAMAN.map(n => `<option value="${n}" ${Number(ui.pref.durasiMaksMenit || 0) === n ? 'selected' : ''}>${n ? `${n} ${esc(tr('menit'))}` : esc(tr('Tanpa batas'))}</option>`).join('')}</select></label>
+      <div class="vr-estimate" id="vr-est-size">${esc(tr('Perkiraan ukuran'))}: <strong>${formatUkuran(estimasiUkuranAudio(60, kualitas.bitrate))}</strong>/${esc(tr('menit'))}</div>
       <details class="vr-advanced">
         <summary>${esc(tr('Pengolahan input'))}</summary>
         <label class="vr-check"><input type="checkbox" data-vr-pref-check="echoCancellation" ${ui.pref.echoCancellation ? 'checked' : ''}> ${esc(tr('Peredam gema'))}</label>
@@ -150,7 +206,7 @@ function perekamHtml() {
         <label class="vr-check"><input type="checkbox" data-vr-pref-check="autoGainControl" ${ui.pref.autoGainControl ? 'checked' : ''}> ${esc(tr('Penguatan otomatis'))}</label>
       </details>
       <button type="button" class="vr-btn-record" data-vr="mulai" ${didukung ? '' : 'disabled'} aria-label="${esc(tr('Mulai merekam'))}"><span class="vr-rec-circle"></span></button>
-      <p class="vr-note">${didukung ? esc(tr('Audio diproses dan disimpan lokal. Rekaman dijeda/disimpan otomatis saat aplikasi ditinggalkan.')) : esc(tr('Browser/WebView ini belum mendukung perekaman mikrofon.'))}</p>
+      <p class="vr-note">${didukung ? esc(tr('Audio diproses dan disimpan lokal. Rekaman disimpan otomatis saat aplikasi ditinggalkan.')) : esc(tr('Browser/WebView ini belum mendukung perekaman mikrofon.'))}</p>
     </div>`}
   </section>`;
 }
@@ -163,7 +219,7 @@ function kartuHtml(r) {
     <button type="button" class="vr-play-mini" data-vr="putar-kartu" data-id="${esc(r.id)}" aria-label="${esc(tr('Putar rekaman'))}"><svg class="ico-sm"><use href="#i-play"/></svg></button>
     <button type="button" class="vr-item-main" data-vr="buka" data-id="${esc(r.id)}">
       <span class="vr-item-title">${r.favorit ? '<svg class="ico-xs vr-star"><use href="#i-star"/></svg>' : ''}${esc(r.judul)}</span>
-      <span class="vr-item-sub">${esc(f?.nama || tr('Umum'))} · ${durasiTampil(r.durasi)} · ${formatUkuran(r.ukuran)} · ${esc(tgl(r.dibuat))}</span>
+      <span class="vr-item-sub">${esc(namaFolderTampil(f))} · ${durasiTampil(r.durasi)} · ${formatUkuran(r.ukuran)} · ${esc(tgl(r.dibuat))}</span>
       <span class="vr-item-tags">
         ${bm ? `<span class="vr-chip"><svg class="ico-xs"><use href="#i-bookmark"/></svg>${bm} ${esc(tr('penanda'))}</span>` : ''}
         ${r.catatan ? `<span class="vr-chip"><svg class="ico-xs"><use href="#i-note"/></svg>${esc(tr('Catatan'))}</span>` : ''}
@@ -179,23 +235,45 @@ function kartuHtml(r) {
 function daftarHtml() {
   if (!ui.siap) return `<div class="vr-empty">${esc(tr('Memuat rekaman…'))}</div>`;
   if (!ui.daftar.length) {
-    return `<div class="vr-empty"><svg class="vr-empty-ico"><use href="#i-mic"/></svg><strong>${esc(tr('Belum ada rekaman'))}</strong><p>${esc(tr('Mulai dari tombol rekam di atas. Semua audio tetap berada di perangkat ini.'))}</p></div>`;
+    const judul = ui.hanyaFavorit ? tr('Belum ada rekaman favorit') : tr('Belum ada rekaman');
+    const isi = ui.hanyaFavorit ? tr('Tandai rekaman sebagai favorit agar mudah ditemukan di sini.') : tr('Mulai dari tombol rekam di atas. Semua audio tetap berada di perangkat ini.');
+    return `<div class="vr-empty"><svg class="vr-empty-ico"><use href="#i-mic"/></svg><strong>${esc(judul)}</strong><p>${esc(isi)}</p></div>`;
   }
   return ui.daftar.map(kartuHtml).join('');
 }
 
 function pustakaHtml() {
+  const ring = ui.ringkasan || { jumlah: ui.daftar.length, durasi: 0, ukuran: 0 };
+  const simpan = ui.penyimpanan;
+  const kuotaRendah = simpan?.quota > 0 && simpan.tersedia < Math.max(50 * 1024 * 1024, simpan.quota * 0.05);
   return `<section class="vr-library">
     <div class="vr-section-head">
-      <div><h2>${esc(tr('Pustaka rekaman'))}</h2><p>${ui.daftar.length} ${esc(tr('rekaman'))}</p></div>
-      <button type="button" class="vr-btn vr-btn-sec" data-vr="toggle-folder"><svg class="ico-sm"><use href="#i-folder"/></svg>${esc(tr('Folder'))}</button>
+      <div><h2>${esc(tr('Pustaka rekaman'))}</h2><p>${ring.jumlah} ${esc(tr('rekaman'))} · ${formatWaktu(ring.durasi)} · ${formatUkuran(ring.ukuran)}</p></div>
+      <div class="vr-section-actions">
+        <button type="button" class="vr-btn vr-btn-sec ${ui.hanyaFavorit ? 'aktif' : ''}" data-vr="toggle-favorit" aria-pressed="${ui.hanyaFavorit}"><svg class="ico-sm"><use href="#i-star"/></svg>${esc(tr('Favorit'))}</button>
+        <button type="button" class="vr-btn vr-btn-sec vr-import-btn" data-vr="impor"><svg class="ico-sm"><use href="#i-plus"/></svg>${esc(tr('Impor audio'))}</button>
+        <input type="file" id="vr-file" accept="audio/*,.webm,.ogg,.m4a,.mp3,.wav,.flac" hidden>
+        <button type="button" class="vr-btn vr-btn-sec" data-vr="toggle-folder"><svg class="ico-sm"><use href="#i-folder"/></svg>${esc(tr('Folder'))}</button>
+      </div>
     </div>
+    ${simpan?.quota ? `<div class="vr-storage ${kuotaRendah ? 'rendah' : ''}">
+      <span>${esc(tr('Penyimpanan aplikasi'))}: ${formatUkuran(simpan.usage)} / ${formatUkuran(simpan.quota)}</span>
+      ${simpan.didukung && !simpan.persisted ? `<button type="button" class="vr-link-btn" data-vr="persist">${esc(tr('Aktifkan penyimpanan persisten'))}</button>` : ''}
+    </div>` : ''}
+    ${ui.penyimpanan && !ui.penyimpanan.idb ? `<div class="vr-warning" role="status">${esc(tr('IndexedDB tidak tersedia. Rekaman hanya tersimpan sementara selama sesi ini.'))}</div>` : ''}
+    ${kuotaRendah ? `<div class="vr-warning" role="status">${esc(tr('Sisa penyimpanan menipis. Ekspor atau hapus rekaman lama agar perekaman berikutnya tidak gagal.'))}</div>` : ''}
     ${ui.kelolaFolder ? `<div class="vr-folder-panel">
       <div class="vr-row">
         <input type="text" class="vr-input" id="vr-folder-nama" maxlength="60" placeholder="${esc(tr('Nama folder baru'))}">
         <button type="button" class="vr-btn vr-btn-pri" data-vr="folder-tambah">${esc(tr('Tambah'))}</button>
       </div>
-      <div class="vr-folder-list">${ui.folder.map(f => `<span class="vr-folder-row"><span>${esc(f.nama)}</span>${FOLDER_REKAMAN_DEFAULT.some(d => d.id === f.id) ? `<em>${esc(tr('bawaan'))}</em>` : `<button type="button" class="vr-link-danger" data-vr="folder-hapus" data-id="${esc(f.id)}">${esc(tr('Hapus'))}</button>`}</span>`).join('')}</div>
+      <div class="vr-folder-list">${ui.folder.map(f => {
+        const bawaan = FOLDER_REKAMAN_DEFAULT.some(d => d.id === f.id);
+        return `<span class="vr-folder-row">
+          ${bawaan ? `<span>${esc(namaFolderTampil(f))}</span><em>${esc(tr('bawaan'))}</em>` : `<input class="vr-input vr-folder-rename" id="vr-folder-rename-${esc(f.id)}" maxlength="60" value="${esc(f.nama)}" aria-label="${esc(tr('Nama folder'))}">
+          <span class="vr-folder-actions"><button type="button" class="vr-link-btn" data-vr="folder-rename" data-id="${esc(f.id)}">${esc(tr('Simpan'))}</button><button type="button" class="vr-link-danger" data-vr="folder-hapus" data-id="${esc(f.id)}">${esc(tr('Hapus'))}</button></span>`}
+        </span>`;
+      }).join('')}</div>
     </div>` : ''}
     <div class="vr-filter">
       <input type="search" class="vr-input" data-vr-search value="${esc(ui.kueri)}" placeholder="${esc(tr('Cari judul, catatan, atau penanda…'))}" aria-label="${esc(tr('Cari rekaman'))}">
@@ -217,7 +295,7 @@ function formIdentitasHtml(r) {
     <label class="vr-field"><span>${esc(tr('Folder'))}</span><select class="vr-input" id="vr-detail-folder">${opsiFolder(r.folderId)}</select></label>
     <div class="vr-actions vr-field-wide">
       <button type="button" class="vr-btn vr-btn-pri" data-vr="simpan-identitas">${esc(tr('Simpan'))}</button>
-      <button type="button" class="vr-btn vr-btn-sec" data-vr="favorit" data-id="${esc(r.id)}">${esc(r.favorit ? tr('Hapus favorit') : tr('Favorit'))}</button>
+      <button type="button" class="vr-btn vr-btn-sec" data-vr="favorit" data-id="${esc(r.id)}" aria-pressed="${!!r.favorit}">${esc(r.favorit ? tr('Hapus favorit') : tr('Favorit'))}</button>
     </div>
   </div>`;
 }
@@ -228,12 +306,14 @@ function tabPutarHtml(r) {
   const speed = ui.pref.kecepatan || 1;
   const bms = normalisasiBookmarks(r.bookmarks, dur);
   return `<div class="vr-player">
-    <canvas class="vr-wave" id="vr-wave" height="112" tabindex="0" role="slider" aria-label="${esc(tr('Posisi putar'))}" aria-valuemin="0" aria-valuemax="${Math.round(dur)}" aria-valuenow="${Math.round(t)}"></canvas>
+    <canvas class="vr-wave" id="vr-wave" height="112" tabindex="0" role="slider" aria-label="${esc(tr('Posisi putar'))}" aria-valuemin="0" aria-valuemax="${Math.round(dur)}" aria-valuenow="${Math.round(t)}" aria-valuetext="${formatWaktu(t)} / ${formatWaktu(dur)}"></canvas>
     <div class="vr-time"><span id="vr-time-now" class="mono">${formatWaktu(t)}</span><span id="vr-time-total" class="mono">${formatWaktu(dur)}</span></div>
     <div class="vr-transport">
+      <button type="button" class="vr-btn vr-btn-sec" data-vr="bm-prev" ${bms.length ? '' : 'disabled'} aria-label="${esc(tr('Penanda sebelumnya'))}">← ${esc(tr('Penanda'))}</button>
       <button type="button" class="vr-btn vr-btn-sec" data-vr="mundur" aria-label="${esc(tr('Mundur 10 detik'))}">−10 dtk</button>
       <button type="button" class="vr-btn vr-btn-play" id="vr-btn-play" data-vr="toggle-play" aria-label="${esc(tr('Putar'))}"><svg class="ico"><use href="#i-play"/></svg></button>
       <button type="button" class="vr-btn vr-btn-sec" data-vr="maju" aria-label="${esc(tr('Maju 10 detik'))}">+10 dtk</button>
+      <button type="button" class="vr-btn vr-btn-sec" data-vr="bm-next" ${bms.length ? '' : 'disabled'} aria-label="${esc(tr('Penanda berikutnya'))}">${esc(tr('Penanda'))} →</button>
       <select class="vr-input vr-speed" id="vr-speed" aria-label="${esc(tr('Kecepatan putar'))}">${KECEPATAN_PUTAR.map(v => `<option value="${v}" ${Number(speed) === v ? 'selected' : ''}>${v}×</option>`).join('')}</select>
     </div>
     <div class="vr-add-bm">
@@ -270,6 +350,8 @@ function tabTrimHtml(r) {
       <label class="vr-field"><span>${esc(tr('Akhir (detik)'))}</span><input type="number" min="0.1" max="${r.durasi}" step="0.1" class="vr-input mono" id="vr-trim-akhir" value="${Number(trim.akhir).toFixed(1)}"></label>
     </div>
     <div class="vr-actions">
+      <button type="button" class="vr-btn vr-btn-sec" data-vr="trim-dari-putar" data-titik="mulai">${esc(tr('Mulai di posisi putar'))}</button>
+      <button type="button" class="vr-btn vr-btn-sec" data-vr="trim-dari-putar" data-titik="akhir">${esc(tr('Akhir di posisi putar'))}</button>
       <button type="button" class="vr-btn vr-btn-sec" data-vr="trim-preview">${esc(ui.trimPreview ? tr('Hentikan pratinjau') : tr('Pratinjau trim'))}</button>
       <button type="button" class="vr-btn vr-btn-sec" data-vr="trim-reset">${esc(tr('Reset'))}</button>
       <button type="button" class="vr-btn vr-btn-pri" data-vr="trim-simpan">${esc(tr('Simpan hasil trim'))}</button>
@@ -284,6 +366,7 @@ function tabTrimHtml(r) {
       <button type="button" class="vr-btn vr-btn-sec" data-vr="ekspor-asli">${esc(tr('Unduh asli'))}</button>
       <button type="button" class="vr-btn vr-btn-sec" data-vr="ekspor-wav">${esc(tr('Ekspor WAV'))}</button>
       <button type="button" class="vr-btn vr-btn-sec" data-vr="ekspor-json">${esc(tr('Metadata JSON'))}</button>
+      <button type="button" class="vr-btn vr-btn-sec" data-vr="bagikan"><svg class="ico-sm"><use href="#i-share"/></svg>${esc(tr('Bagikan'))}</button>
       <button type="button" class="vr-btn vr-btn-pri" data-vr="ke-editor"><svg class="ico-sm"><use href="#i-sliders"/></svg>${esc(tr('Kirim ke Audio Editor'))}</button>
     </div>
   </div>`;
@@ -303,10 +386,10 @@ function tabMetaHtml(r) {
     <div class="vr-actions"><button type="button" class="vr-btn vr-btn-pri" data-vr="simpan-meta">${esc(tr('Simpan metadata'))}</button></div>
     <dl class="vr-tech">
       <div><dt>${esc(tr('Format'))}</dt><dd>${esc(r.mime)} · ${esc(ekstensiDariMime(r.mime).toUpperCase())}</dd></div>
-      <div><dt>${esc(tr('Kualitas'))}</dt><dd>${esc(r.kualitas)} · ${r.bitrate ? `${Math.round(r.bitrate / 1000)} kbps` : '—'}</dd></div>
+      <div><dt>${esc(tr('Kualitas'))}</dt><dd>${esc(tr(KUALITAS_REKAMAN[r.kualitas]?.label || r.kualitas))} · ${r.bitrate ? `${Math.round(r.bitrate / 1000)} kbps` : '—'}</dd></div>
       <div><dt>${esc(tr('Ukuran'))}</dt><dd>${formatUkuran(r.ukuran)}</dd></div>
-      <div><dt>${esc(tr('Dibuat'))}</dt><dd>${esc(new Date(r.dibuat).toLocaleString('id-ID'))}</dd></div>
-      <div><dt>${esc(tr('Diubah'))}</dt><dd>${esc(new Date(r.diubah).toLocaleString('id-ID'))}</dd></div>
+      <div><dt>${esc(tr('Dibuat'))}</dt><dd>${esc(new Date(r.dibuat).toLocaleString(LOKALE()))}</dd></div>
+      <div><dt>${esc(tr('Diubah'))}</dt><dd>${esc(new Date(r.diubah).toLocaleString(LOKALE()))}</dd></div>
       <div><dt>${esc(tr('Sumber'))}</dt><dd>${esc(r.sumber)}</dd></div>
     </dl>
   </div>`;
@@ -318,17 +401,17 @@ function modalDetailHtml() {
   const tab = ui.tab;
   return `<div class="vr-modal-wrap" data-vr-modal>
     <button type="button" class="vr-backdrop" data-vr="tutup-detail" aria-label="${esc(tr('Tutup'))}"></button>
-    <section class="vr-modal" role="dialog" aria-modal="true" aria-label="${esc(r.judul)}">
+    <section class="vr-modal" role="dialog" aria-modal="true" aria-labelledby="vr-modal-title">
       <header class="vr-modal-head">
-        <div class="vr-modal-title"><h2>${esc(r.judul)}</h2><p>${durasiTampil(r.durasi)} · ${formatUkuran(r.ukuran)} · ${esc(r.mime)}</p></div>
+        <div class="vr-modal-title"><h2 id="vr-modal-title">${esc(r.judul)}</h2><p>${durasiTampil(r.durasi)} · ${formatUkuran(r.ukuran)} · ${esc(r.mime)}</p></div>
         <button type="button" class="vr-icon-btn" data-vr="tutup-detail" aria-label="${esc(tr('Tutup'))}"><svg class="ico"><use href="#i-x"/></svg></button>
       </header>
       <div class="vr-modal-body">
         <details class="vr-details" ${tab === 'meta' ? 'open' : ''}><summary>${esc(tr('Nama & folder'))}</summary>${formIdentitasHtml(r)}</details>
-        <div class="vr-tabs" role="tablist">
-          ${[['putar', tr('Putar')], ['catatan', tr('Catatan')], ['trim', tr('Trim & ekspor')], ['meta', tr('Metadata')]].map(([id, label]) => `<button type="button" class="vr-tab ${tab === id ? 'on' : ''}" data-vr="tab" data-tab="${id}" role="tab" aria-selected="${tab === id}">${esc(label)}</button>`).join('')}
+        <div class="vr-tabs" role="tablist" aria-label="${esc(tr('Bagian detail rekaman'))}">
+          ${[['putar', tr('Putar')], ['catatan', tr('Catatan')], ['trim', tr('Trim & ekspor')], ['meta', tr('Metadata')]].map(([id, label]) => `<button type="button" class="vr-tab ${tab === id ? 'on' : ''}" id="vr-tab-${id}" data-vr="tab" data-tab="${id}" role="tab" aria-selected="${tab === id}" aria-controls="vr-panel-${id}" tabindex="${tab === id ? '0' : '-1'}">${esc(label)}</button>`).join('')}
         </div>
-        ${tab === 'putar' ? tabPutarHtml(r) : tab === 'catatan' ? tabCatatanHtml(r) : tab === 'trim' ? tabTrimHtml(r) : tabMetaHtml(r)}
+        <div role="tabpanel" id="vr-panel-${tab}" aria-labelledby="vr-tab-${tab}">${tab === 'putar' ? tabPutarHtml(r) : tab === 'catatan' ? tabCatatanHtml(r) : tab === 'trim' ? tabTrimHtml(r) : tabMetaHtml(r)}</div>
       </div>
       <footer class="vr-modal-foot"><button type="button" class="vr-link-danger" data-vr="hapus" data-id="${esc(r.id)}">${esc(tr('Hapus rekaman'))}</button></footer>
     </section>
@@ -366,11 +449,73 @@ export function renderRekaman() {
   return `<div id="vr-root">${ui.siap ? isiRoot() : `<div class="vr-root"><div class="vr-empty">${esc(tr('Memuat Voice Recorder…'))}</div></div>`}</div>`;
 }
 
+function jepretFokus(root) {
+  const el = typeof document !== 'undefined' ? document.activeElement : null;
+  if (!el || !root?.contains(el)) return null;
+  let awal = null;
+  let akhir = null;
+  try { awal = el.selectionStart; akhir = el.selectionEnd; } catch { /* select/checkbox */ }
+  if (!el.id && !el.dataset?.vr) return null;
+  return {
+    id: el.id || '',
+    vr: el.dataset?.vr || '',
+    vrId: el.dataset?.id || '',
+    vrTab: el.dataset?.tab || '',
+    awal,
+    akhir,
+  };
+}
+
+function cariFokus(root, data) {
+  if (!root || !data) return null;
+  if (data.id) {
+    const el = document.getElementById(data.id);
+    return el && root.contains(el) ? el : null;
+  }
+  if (!data.vr) return null;
+  return Array.from(root.querySelectorAll('[data-vr]')).find(el =>
+    el.dataset.vr === data.vr
+    && (!data.vrId || el.dataset.id === data.vrId)
+    && (!data.vrTab || el.dataset.tab === data.vrTab));
+}
+
+function pulihkanFokus(root, data) {
+  const el = cariFokus(root, data);
+  if (!el) return false;
+  try {
+    el.focus({ preventScroll: true });
+    if (data.awal != null && typeof el.setSelectionRange === 'function') el.setSelectionRange(data.awal, data.akhir ?? data.awal);
+  } catch { /* fokus tidak tersedia di WebView lama */ }
+  return true;
+}
+
+function fokusSetelahRender(root) {
+  if (!root) return;
+  if (ui.konfirmasi) {
+    root.querySelector('[data-vr="konfirmasi-ya"]')?.focus({ preventScroll: true });
+    return;
+  }
+  if (ui.perluFokus === 'modal' && ui.selected) {
+    root.querySelector('.vr-modal [data-vr="tutup-detail"]')?.focus({ preventScroll: true });
+    ui.perluFokus = '';
+    return;
+  }
+  if (ui.perluFokus === 'kembali') {
+    const f = ui.fokusSebelum;
+    const kandidat = f?.aksi ? Array.from(root.querySelectorAll('[data-vr]')).find(el => el.dataset.vr === f.aksi && (!f.id || el.dataset.id === f.id)) : null;
+    kandidat?.focus({ preventScroll: true });
+    ui.fokusSebelum = null;
+    ui.perluFokus = '';
+  }
+}
+
 function renderUlang() {
   const root = document.getElementById('vr-root');
   if (!root) return;
+  const fokus = jepretFokus(root);
   ui.renderSeq++;
   root.innerHTML = ui.siap ? isiRoot() : `<div class="vr-root"><div class="vr-empty">${esc(tr('Memuat Voice Recorder…'))}</div></div>`;
+  if (!pulihkanFokus(root, fokus)) fokusSetelahRender(root);
   const raf = globalThis.requestAnimationFrame?.bind(globalThis) || (fn => setTimeout(fn, 16));
   raf(() => gambarSemua());
 }
@@ -413,6 +558,7 @@ function perbaruiPemutarDom() {
   const wave = document.getElementById('vr-wave');
   if (wave) {
     wave.setAttribute('aria-valuenow', String(Math.round(t)));
+    wave.setAttribute('aria-valuetext', `${formatWaktu(t)} / ${formatWaktu(ui.selected.durasi)}`);
     gambarWaveform(wave, ui.media?.peaks || [], { durasi: ui.selected.durasi || 1, progres: t, trim: ui.selected.trim, bookmarks: ui.selected.bookmarks });
   }
   const btn = document.getElementById('vr-btn-play');
@@ -431,7 +577,7 @@ function pastikanAudio() {
     const r = ui.selected;
     if (r && ui.trimPreview && a.currentTime >= (r.trim?.akhir || r.durasi)) {
       a.pause();
-      a.currentTime = Math.min(r.trim?.mulai || 0, r.durasi || 0);
+      try { a.currentTime = Math.min(r.trim?.mulai || 0, r.durasi || 0); } catch { /* metadata belum siap */ }
     }
     perbaruiPemutarDom();
   });
@@ -446,11 +592,15 @@ function pasangMedia(rec, media) {
   const a = pastikanAudio();
   if (!a) return;
   if (ui.audioUrl) { try { URL.revokeObjectURL(ui.audioUrl); } catch { /* abaikan */ } }
-  ui.audioUrl = media?.blob ? URL.createObjectURL(media.blob) : '';
-  a.src = ui.audioUrl;
+  ui.audioUrl = '';
+  if (media?.blob) {
+    try { ui.audioUrl = URL.createObjectURL(media.blob); } catch { /* blob tidak valid */ }
+  }
+  if (ui.audioUrl) a.src = ui.audioUrl;
+  else a.removeAttribute('src');
   a.playbackRate = Number(ui.pref.kecepatan) || 1;
   try { a.preservesPitch = true; } catch { /* abaikan */ }
-  a.load();
+  try { a.load(); } catch { /* WebView tanpa load eksplisit */ }
   ui.media = media;
   ui.trimPreview = false;
 }
@@ -458,6 +608,11 @@ function pasangMedia(rec, media) {
 async function bukaDetail(id, { putar = false } = {}) {
   const rec = await ambilRekaman(id);
   if (!rec) { toast(tr('Rekaman tidak ditemukan')); return; }
+  if (!ui.selected) {
+    const el = typeof document !== 'undefined' ? document.activeElement : null;
+    ui.fokusSebelum = el?.dataset?.vr ? { aksi: el.dataset.vr, id: el.dataset.id || '' } : null;
+  }
+  ui.perluFokus = 'modal';
   ui.selected = rec;
   ui.tab = 'putar';
   ui.media = null;
@@ -481,12 +636,24 @@ async function bukaDetail(id, { putar = false } = {}) {
   }
 }
 
+function lepasPemutar() {
+  if (ui.audio) {
+    try { ui.audio.pause(); } catch { /* abaikan */ }
+    if (ui.audioUrl) {
+      try { URL.revokeObjectURL(ui.audioUrl); } catch { /* abaikan */ }
+      ui.audioUrl = '';
+      try { ui.audio.removeAttribute('src'); ui.audio.load?.(); } catch { /* abaikan */ }
+    }
+  }
+}
+
 function tutupDetail() {
-  if (ui.audio) { try { ui.audio.pause(); } catch { /* abaikan */ } }
+  lepasPemutar();
   ui.selected = null;
   ui.media = null;
   ui.trimPreview = false;
   ui.konfirmasi = null;
+  ui.perluFokus = 'kembali';
   renderUlang();
 }
 
@@ -496,7 +663,9 @@ async function togglePutar() {
   if (!a.src && ui.media?.blob) pasangMedia(ui.selected, ui.media);
   if (a.paused || a.ended) {
     const mulai = ui.selected.trim?.mulai || 0;
-    if (ui.trimPreview && a.currentTime < mulai) a.currentTime = mulai;
+    if (ui.trimPreview && a.currentTime < mulai) {
+      try { a.currentTime = mulai; } catch { /* metadata belum siap */ }
+    }
     try { await a.play(); } catch { toast(tr('Pemutaran tidak dapat dimulai')); }
   } else a.pause();
   perbaruiPemutarDom();
@@ -505,28 +674,56 @@ async function togglePutar() {
 function seekKe(detik) {
   const a = pastikanAudio();
   if (!a || !ui.selected) return;
-  a.currentTime = Math.max(0, Math.min(ui.selected.durasi || 0, Number(detik) || 0));
+  const target = Math.max(0, Math.min(ui.selected.durasi || 0, Number(detik) || 0));
+  try { a.currentTime = target; } catch { /* metadata audio belum siap */ }
   perbaruiPemutarDom();
 }
 
+function pesanGalatPerekaman(err) {
+  const nama = String(err?.name || '');
+  if (nama === 'NotAllowedError' || nama === 'SecurityError') {
+    return tr('Izin mikrofon belum diberikan. Aktifkan mikrofon untuk Hara di pengaturan browser/Android lalu coba lagi.');
+  }
+  if (nama === 'NotFoundError' || nama === 'DevicesNotFoundError') {
+    return tr('Mikrofon tidak ditemukan di perangkat ini.');
+  }
+  if (nama === 'NotReadableError' || nama === 'AbortError') {
+    return tr('Mikrofon sedang dipakai aplikasi lain atau tidak dapat diakses.');
+  }
+  const detail = String(err?.message || '').trim();
+  return `${tr('Perekam tidak dapat dimulai')}${detail ? `: ${detail.slice(0, 140)}` : ''}`;
+}
+
 async function mulaiDariUi() {
+  if (ui.memintaIzin) return;
   if (!dukungPerekaman()) { toast(tr('Perekam suara tidak tersedia di browser ini')); return; }
   const judul = document.getElementById('vr-rec-title')?.value || '';
   const folderId = document.getElementById('vr-rec-folder')?.value || ui.pref.folderId;
+  ui.memintaIzin = true;
+  const tombol = document.querySelector('[data-vr="mulai"]');
+  if (tombol) { tombol.disabled = true; tombol.setAttribute('aria-busy', 'true'); }
   try {
+    const info = await ambilInfoPenyimpanan().catch(() => null);
+    if (info?.quota && info.tersedia < 1024 * 1024) {
+      toast(tr('Penyimpanan hampir penuh. Kosongkan ruang sebelum merekam.'));
+      return;
+    }
     const hasil = await mulaiRekam({
       judul,
       folderId,
       format: ui.pref.format,
       kualitas: ui.pref.kualitas,
+      durasiMaksMenit: Number(ui.pref.durasiMaksMenit) || 0,
       echoCancellation: ui.pref.echoCancellation,
       noiseSuppression: ui.pref.noiseSuppression,
       autoGainControl: ui.pref.autoGainControl,
     });
     if (hasil?.fallback) toast(tr('Format pilihan tidak didukung; memakai codec yang tersedia'));
-    renderUlang();
   } catch (e) {
-    toast(tr('Izin mikrofon ditolak atau perekam tidak dapat dimulai'));
+    toast(pesanGalatPerekaman(e));
+  } finally {
+    ui.memintaIzin = false;
+    if (document.getElementById('vr-root')) renderUlang();
   }
 }
 
@@ -609,12 +806,18 @@ async function prosesDanSimpan({ noise = false } = {}) {
   const blob = await ambilBlobRekaman(r.id);
   if (!blob) { toast(tr('Berkas audio tidak ditemukan')); return; }
   toast(tr('Memproses audio…'));
+  let hasil;
   try {
-    const hasil = await prosesAudioKeWav(blob, {
+    hasil = await prosesAudioKeWav(blob, {
       mulai: r.trim.mulai,
       akhir: r.trim.akhir,
       noiseReduction: noise,
     });
+  } catch {
+    toast(tr('Audio tidak dapat diproses di perangkat ini'));
+    return;
+  }
+  try {
     const judul = `${r.judul} · ${noise ? tr('Bersih') : tr('Trim')}`;
     const geser = r.trim.mulai;
     const bookmarks = normalisasiBookmarks(r.bookmarks, r.durasi)
@@ -640,8 +843,106 @@ async function prosesDanSimpan({ noise = false } = {}) {
     await muatData({ rerender: false });
     toast(tr('Salinan audio berhasil dibuat'));
     await bukaDetail(baru.id);
+  } catch {
+    toast(tr('Audio gagal disimpan. Periksa sisa penyimpanan perangkat.'));
+  }
+}
+
+function lompatPenanda(arah) {
+  const r = ui.selected;
+  if (!r) return;
+  const bms = normalisasiBookmarks(r.bookmarks, r.durasi);
+  if (!bms.length) return;
+  const t = ui.audio?.currentTime || 0;
+  let target = null;
+  if (arah > 0) target = bms.find(b => b.t > t + 0.25) || bms[bms.length - 1];
+  else target = bms.slice().reverse().find(b => b.t < t - 0.25) || bms[0];
+  if (target) seekKe(target.t);
+}
+
+async function titikTrimDariPosisi(kunci) {
+  const r = ui.selected;
+  if (!r) return;
+  const dur = r.durasi || 0;
+  const t = Math.max(0, Math.min(dur, ui.audio?.currentTime || 0));
+  const trim = { ...r.trim, [kunci]: t };
+  if (kunci === 'mulai' && trim.akhir <= t) trim.akhir = dur;
+  if (kunci === 'akhir' && trim.mulai >= t) trim.mulai = 0;
+  ui.selected = await perbaruiRekaman(r.id, { trim });
+  const el = document.getElementById(kunci === 'mulai' ? 'vr-trim-mulai' : 'vr-trim-akhir');
+  if (el) el.value = t.toFixed(1);
+  gambarSemua();
+  toast(kunci === 'mulai' ? tr('Titik mulai diatur dari posisi putar') : tr('Titik akhir diatur dari posisi putar'));
+}
+
+async function bagikanAudio() {
+  const r = ui.selected;
+  if (!r) return;
+  const blob = await ambilBlobRekaman(r.id);
+  if (!blob) { toast(tr('Berkas audio tidak ditemukan')); return; }
+  const nama = `${namaFileAman(r.judul)}.${ekstensiDariMime(r.mime)}`;
+  try {
+    if (typeof File !== 'undefined' && navigator.share && navigator.canShare) {
+      const berkas = new File([blob], nama, { type: r.mime || blob.type || 'application/octet-stream' });
+      if (navigator.canShare({ files: [berkas] })) {
+        await navigator.share({ files: [berkas], title: r.judul, text: r.judul });
+        return;
+      }
+    }
   } catch (e) {
-    toast(tr('Audio tidak dapat diproses di perangkat ini'));
+    if (e?.name === 'AbortError') return;
+  }
+  await simpanBerkasPerangkat(nama, blob, r.mime);
+  toast(tr('Berbagi langsung tidak tersedia; audio disimpan ke perangkat'));
+}
+
+function mimeDariNama(nama = '', fallback = '') {
+  if (fallback) return fallback;
+  const n = String(nama).toLowerCase();
+  if (n.endsWith('.mp3')) return 'audio/mpeg';
+  if (n.endsWith('.wav')) return 'audio/wav';
+  if (n.endsWith('.ogg') || n.endsWith('.oga')) return 'audio/ogg';
+  if (n.endsWith('.m4a') || n.endsWith('.mp4')) return 'audio/mp4';
+  if (n.endsWith('.webm')) return 'audio/webm';
+  if (n.endsWith('.flac')) return 'audio/flac';
+  return 'application/octet-stream';
+}
+
+async function imporAudio(file) {
+  if (!file) return;
+  if (file.size > 250 * 1024 * 1024) {
+    toast(tr('Berkas terlalu besar untuk diproses di perangkat ini (maks. 250 MB).'));
+    return;
+  }
+  toast(tr('Membaca audio…'));
+  let decoded;
+  try {
+    decoded = await dekodeBlobAudio(file);
+  } catch {
+    toast(tr('Berkas audio tidak dapat dibaca. Coba format WAV, MP3, M4A, atau Ogg.'));
+    return;
+  }
+  try {
+    const peaks = decoded.channels.length ? normalisasiPeaks(buatPeaks(decoded.channels, 360), 360) : [];
+    const judul = String(file.name || tr('Audio impor')).replace(/\.[^.]+$/, '').slice(0, 180) || tr('Audio impor');
+    const mime = mimeDariNama(file.name, file.type);
+    const rec = await simpanRekamanDariBlob({
+      judul,
+      folderId: ui.pref.folderId || 'umum',
+      durasi: decoded.durasi,
+      mime,
+      format: 'impor',
+      sampleRate: decoded.sampleRate,
+      channels: decoded.numberOfChannels,
+      metadata: { judul },
+      trim: { mulai: 0, akhir: decoded.durasi },
+      sumber: 'impor',
+    }, file, peaks);
+    await muatData({ rerender: false });
+    toast(tr('Audio berhasil diimpor'));
+    await bukaDetail(rec.id);
+  } catch {
+    toast(tr('Audio gagal disimpan. Periksa sisa penyimpanan perangkat.'));
   }
 }
 
@@ -695,7 +996,7 @@ async function keCatatan() {
   const r = ui.selected;
   if (!r) return;
   if (r.noteId) {
-    const n = state.notes.find(x => x.id === r.noteId && !x.deletedAt);
+    const n = Array.isArray(state.notes) ? state.notes.find(x => x.id === r.noteId && !x.deletedAt) : null;
     if (n) { openNote(n.id); return; }
   }
   const blob = await ambilBlobRekaman(r.id);
@@ -761,6 +1062,23 @@ async function tambahFolderUi() {
   } else toast(tr('Nama folder belum diisi'));
 }
 
+async function gantiNamaFolderUi(id) {
+  const nama = document.getElementById(`vr-folder-rename-${id}`)?.value || '';
+  const f = await gantiNamaFolderRekaman(id, nama);
+  if (!f) { toast(tr('Nama folder belum diisi')); return; }
+  await muatData({ rerender: false });
+  toast(tr('Nama folder disimpan'));
+  renderUlang();
+}
+
+async function mintaPersistenUi() {
+  const hasil = await mintaPenyimpananPersisten();
+  if (hasil === null) toast(tr('Penyimpanan persisten tidak didukung browser ini'));
+  else toast(hasil ? tr('Penyimpanan persisten diaktifkan') : tr('Penyimpanan persisten belum diizinkan'));
+  await muatData({ rerender: false });
+  renderUlang();
+}
+
 function lakukanKonfirmasi() {
   const k = ui.konfirmasi;
   if (!k) return;
@@ -799,26 +1117,35 @@ function handleClick(e) {
   else if (aksi === 'mundur') seekKe((ui.audio?.currentTime || 0) - 10);
   else if (aksi === 'maju') seekKe((ui.audio?.currentTime || 0) + 10);
   else if (aksi === 'seek-bm') seekKe(Number(b.dataset.t));
+  else if (aksi === 'bm-prev') lompatPenanda(-1);
+  else if (aksi === 'bm-next') lompatPenanda(1);
   else if (aksi === 'bookmark-tambah') bookmarkTambah();
   else if (aksi === 'simpan-identitas') simpanIdentitas();
   else if (aksi === 'simpan-catatan') simpanCatatan();
   else if (aksi === 'simpan-meta') simpanMetadata();
-  else if (aksi === 'favorit') perbaruiRekaman(id, { favorit: !getRec(id)?.favorit }).then(muatData);
+  else if (aksi === 'favorit') {
+    const sumber = ui.selected?.id === id ? ui.selected : getRec(id);
+    perbaruiRekaman(id, { favorit: !sumber?.favorit }).then(muatData);
+  }
   else if (aksi === 'trim-preview') {
     simpanTitikTrim().then(r => {
       if (!r || !ui.audio) return;
       ui.trimPreview = !ui.trimPreview;
-      if (ui.trimPreview) { ui.audio.currentTime = r.trim.mulai; ui.audio.play().catch(() => {}); }
-      else ui.audio.pause();
+      if (ui.trimPreview) {
+        try { ui.audio.currentTime = r.trim.mulai; } catch { /* metadata belum siap */ }
+        ui.audio.play().catch(() => {});
+      } else ui.audio.pause();
       renderUlang();
     });
   } else if (aksi === 'trim-reset') {
     if (ui.selected) perbaruiRekaman(ui.selected.id, { trim: { mulai: 0, akhir: ui.selected.durasi } }).then(r => { ui.selected = r; renderUlang(); });
-  } else if (aksi === 'trim-simpan') prosesDanSimpan({ noise: false });
+  } else if (aksi === 'trim-dari-putar') titikTrimDariPosisi(b.dataset.titik);
+  else if (aksi === 'trim-simpan') prosesDanSimpan({ noise: false });
   else if (aksi === 'noise-simpan') prosesDanSimpan({ noise: true });
   else if (aksi === 'ekspor-asli') eksporAsli();
   else if (aksi === 'ekspor-wav') eksporWav();
   else if (aksi === 'ekspor-json') eksporJson();
+  else if (aksi === 'bagikan') bagikanAudio();
   else if (aksi === 'ke-editor') keAudioEditor();
   else if (aksi === 'ke-catatan') keCatatan();
   else if (aksi === 'hapus') {
@@ -831,7 +1158,13 @@ function handleClick(e) {
     const bms = r.bookmarks.filter(x => x.id !== id);
     perbaruiRekaman(r.id, { bookmarks: bms }).then(rec => { ui.selected = rec; muatData({ rerender: false }).then(renderUlang); });
   } else if (aksi === 'toggle-folder') { ui.kelolaFolder = !ui.kelolaFolder; renderUlang(); }
+  else if (aksi === 'toggle-favorit') {
+    ui.hanyaFavorit = !ui.hanyaFavorit;
+    muatData({ rerender: false }).then(renderUlang);
+  } else if (aksi === 'persist') mintaPersistenUi();
+  else if (aksi === 'impor') document.getElementById('vr-file')?.click();
   else if (aksi === 'folder-tambah') tambahFolderUi();
+  else if (aksi === 'folder-rename') gantiNamaFolderUi(id);
   else if (aksi === 'folder-hapus') {
     ui.konfirmasi = { aksi: 'hapus-folder', id, judul: tr('Hapus folder?'), teks: tr('Rekaman di folder ini dipindahkan ke Umum.'), label: tr('Hapus folder') };
     renderUlang();
@@ -841,10 +1174,21 @@ function handleClick(e) {
 
 function handleChange(e) {
   const t = e.target;
+  if (t.id === 'vr-file') {
+    const file = t.files?.[0];
+    t.value = '';
+    if (file) imporAudio(file);
+    return;
+  }
   if (t.matches('[data-vr-pref]')) {
     const k = t.dataset.vrPref;
-    ui.pref[k] = t.value;
-    simpanPrefRekaman({ [k]: t.value });
+    ui.pref[k] = k === 'durasiMaksMenit' ? Number(t.value) || 0 : t.value;
+    simpanPrefRekaman({ [k]: ui.pref[k] });
+    if (k === 'kualitas') {
+      const q = KUALITAS_REKAMAN[ui.pref.kualitas] || KUALITAS_REKAMAN.standar;
+      const est = document.getElementById('vr-est-size');
+      if (est) est.innerHTML = `${esc(tr('Perkiraan ukuran'))}: <strong>${formatUkuran(estimasiUkuranAudio(60, q.bitrate))}</strong>/${esc(tr('menit'))}`;
+    }
     return;
   }
   if (t.matches('[data-vr-pref-check]')) {
@@ -884,13 +1228,48 @@ function handleInput(e) {
   const t = e.target;
   if (t.matches('[data-vr-search]')) {
     ui.kueri = t.value;
-    muatData({ rerender: false }).then(renderDaftarSaja);
+    if (ui.cariTimer) clearTimeout(ui.cariTimer);
+    /* Debounce agar pengetikan tidak memicu baca IndexedDB per huruf. */
+    ui.cariTimer = setTimeout(() => {
+      ui.cariTimer = null;
+      muatData({ rerender: false }).then(renderDaftarSaja);
+    }, 140);
   }
+}
+
+function jebakFokusModal(e) {
+  const panel = document.querySelector('.vr-confirm-wrap') || document.querySelector('[data-vr-modal]');
+  if (!panel) return false;
+  const semua = Array.from(panel.querySelectorAll('button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+    .filter(el => el.getAttribute('aria-hidden') !== 'true');
+  if (!semua.length) return false;
+  const pertama = semua[0];
+  const terakhir = semua[semua.length - 1];
+  const aktif = document.activeElement;
+  if (!panel.contains(aktif)) { e.preventDefault(); pertama.focus(); return true; }
+  if (e.shiftKey && aktif === pertama) { e.preventDefault(); terakhir.focus(); return true; }
+  if (!e.shiftKey && aktif === terakhir) { e.preventDefault(); pertama.focus(); return true; }
+  return false;
+}
+
+function tanganiPanahTab(e) {
+  const tab = e.target?.closest?.('[role="tab"]');
+  if (!tab || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return false;
+  const tabs = Array.from(document.querySelectorAll('.vr-tabs [role="tab"]'));
+  if (!tabs.length) return false;
+  e.preventDefault();
+  const i = tabs.indexOf(tab);
+  const berikut = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+  tabs[berikut]?.click();
+  document.getElementById(`vr-tab-${tabs[berikut]?.dataset.tab}`)?.focus();
+  return true;
 }
 
 function handleKey(e) {
   if (e.key === 'Escape' && ui.konfirmasi) { ui.konfirmasi = null; renderUlang(); return; }
   if (e.key === 'Escape' && ui.selected) { tutupDetail(); return; }
+  if (e.key === 'Tab' && (ui.selected || ui.konfirmasi)) { jebakFokusModal(e); return; }
+  if (tanganiPanahTab(e)) return;
   if (e.target?.id === 'vr-wave' && ui.selected && ['ArrowLeft', 'ArrowRight', 'Home', 'End', ' '].includes(e.key)) {
     e.preventDefault();
     const t = ui.audio?.currentTime || 0;
@@ -903,12 +1282,48 @@ function handleKey(e) {
 }
 
 function pasangKanvasKlik() {
+  let scrubbing = false;
+  let pointerId = null;
+  const dariPointer = e => {
+    const wave = document.getElementById('vr-wave');
+    if (!wave || !ui.selected) return;
+    seekKe(detikDariPosisi(wave, e.clientX, ui.selected.durasi));
+  };
   document.addEventListener('pointerdown', e => {
     const wave = e.target.closest?.('#vr-wave');
     if (!wave || !ui.selected) return;
-    const t = detikDariPosisi(wave, e.clientX, ui.selected.durasi);
-    seekKe(t);
+    scrubbing = true;
+    pointerId = e.pointerId;
+    try { wave.setPointerCapture?.(e.pointerId); } catch { /* pointer lama */ }
+    dariPointer(e);
   });
+  document.addEventListener('pointermove', e => {
+    if (!scrubbing || e.pointerId !== pointerId) return;
+    if (e.pointerType === 'mouse' && e.buttons === 0) { scrubbing = false; return; }
+    dariPointer(e);
+  });
+  const berhenti = e => {
+    if (e.pointerId !== pointerId) return;
+    scrubbing = false;
+    pointerId = null;
+  };
+  document.addEventListener('pointerup', berhenti);
+  document.addEventListener('pointercancel', berhenti);
+}
+
+function perbaruiStatusRekamDom(d = {}) {
+  const timer = document.getElementById('vr-timer');
+  if (timer) timer.textContent = formatWaktu(d.elapsed || 0, { milidetik: true });
+  const level = Math.max(0, Math.min(1, Number(d.level) || 0));
+  const puncak = Math.max(0, Math.min(1, Number(d.puncak) || 0));
+  const isi = document.getElementById('vr-level-fill');
+  if (isi) isi.style.width = `${Math.round(level * 100)}%`;
+  const garis = document.getElementById('vr-level-peak');
+  if (garis) garis.style.left = `${Math.round(puncak * 100)}%`;
+  const meter = document.getElementById('vr-level');
+  if (meter) meter.setAttribute('aria-valuenow', String(Math.round(level * 100)));
+  const ukuran = document.getElementById('vr-rec-size');
+  if (ukuran) ukuran.textContent = formatUkuran(d.ukuran || 0);
 }
 
 function perbaruiChipRekam() {
@@ -922,7 +1337,9 @@ function perbaruiChipRekam() {
     chip = document.createElement('div');
     chip.id = 'vr-rec-chip';
     chip.className = 'vr-rec-chip';
-    chip.innerHTML = `<span class="vr-rec-dot on"></span><span class="vr-chip-time mono"></span><button type="button" data-vr-chip="bookmark">${esc(tr('Tandai'))}</button><button type="button" data-vr-chip="stop">${esc(tr('Selesai'))}</button>`;
+    chip.setAttribute('role', 'group');
+    chip.setAttribute('aria-label', tr('Perekaman aktif'));
+    chip.innerHTML = `<span class="vr-rec-dot on" aria-hidden="true"></span><span class="vr-chip-time mono" role="status" aria-live="polite"></span><button type="button" data-vr-chip="bookmark">${esc(tr('Tandai'))}</button><button type="button" data-vr-chip="stop">${esc(tr('Selesai'))}</button>`;
     chip.addEventListener('click', e => {
       const b = e.target.closest('[data-vr-chip]');
       if (!b) return;
@@ -941,7 +1358,7 @@ export function tampilkanChipRekaman() {
 }
 
 export function hentikanPemutarRekaman() {
-  if (ui.audio) { try { ui.audio.pause(); } catch { /* abaikan */ } }
+  lepasPemutar();
   ui.trimPreview = false;
 }
 
@@ -984,16 +1401,31 @@ export function pasangEventRekaman() {
     /* Chip global berada di luar #vr-root, jadi wajib disegarkan untuk setiap
        peristiwa — terutama 'selesai' saat pengguna sedang di layar lain. */
     perbaruiChipRekam();
-    const timer = document.getElementById('vr-timer');
-    if (timer) timer.textContent = formatWaktu(d.elapsed || 0, { milidetik: true });
+    perbaruiStatusRekamDom(d);
     if (d.jenis === 'detak') { gambarSemua(); return; }
-    if (d.jenis === 'mulai') { gambarSemua(); return; }
+    if (d.jenis === 'bookmark') {
+      const c = document.getElementById('vr-bm-count');
+      if (c) c.textContent = String(d.bookmarks?.length || 0);
+      return;
+    }
+    if (d.jenis === 'peringatan-batas') {
+      toast(tr('Sisa waktu perekaman kurang dari 1 menit'));
+      return;
+    }
     if (d.jenis === 'selesai') {
-      if (d.disimpan) toast(tr('Rekaman tersimpan'));
+      if (d.disimpan) {
+        if (d.alasan === 'batas') toast(tr('Batas durasi tercapai. Rekaman disimpan otomatis.'));
+        else if (d.alasan === 'latar') toast(tr('Rekaman disimpan otomatis saat aplikasi ditinggalkan.'));
+        else if (d.alasan === 'galat') toast(tr('Perekaman sempat bermasalah; bagian yang terekam tetap disimpan.'));
+        else if (d.alasan === 'track-berakhir') toast(tr('Mikrofon berhenti; bagian yang terekam tetap disimpan.'));
+        else toast(tr('Rekaman tersimpan'));
+      } else if (d.alasan !== 'buang') toast(d.galat || tr('Tidak ada audio yang berhasil disimpan'));
       muatData({ rerender: true });
       return;
     }
-    if (d.jenis === 'galat') toast(tr('Perekaman bermasalah'));
+    if (d.jenis === 'galat') {
+      toast(d.pesan ? `${tr('Perekaman bermasalah')}: ${String(d.pesan).slice(0, 120)}` : tr('Perekaman bermasalah'));
+    }
     if (document.getElementById('vr-root')) renderUlang();
   });
   window.addEventListener('resize', gambarSemua);

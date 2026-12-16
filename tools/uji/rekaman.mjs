@@ -29,6 +29,7 @@ const {
   dukungPerekaman,
   ekstensiDariMime,
   encodeWav,
+  estimasiUkuranAudio,
   fadeChannels,
   formatWaktu,
   normalisasiBookmarks,
@@ -38,6 +39,7 @@ const {
   potongChannels,
   reduksiBisingChannels,
   namaFileAman,
+  ukurLevelTimeDomain,
 } = await import(`../../docs/rekaman/audio.js${qv}`);
 const {
   resetCacheRekamanUntukUji,
@@ -50,9 +52,11 @@ const {
   ambilMediaRekaman,
   hapusRekaman,
   tambahFolderRekaman,
+  gantiNamaFolderRekaman,
   hapusFolderRekaman,
   simpanPrefRekaman,
   ambilRingkasanRekaman,
+  ambilInfoPenyimpanan,
 } = await import(`../../docs/rekaman/simpan.js${qv}`);
 const { prosesDecodedKeWav } = await import(`../../docs/rekaman/proses.js${qv}`);
 const { analisisIntent, EN, JA } = await Promise.all([
@@ -88,6 +92,10 @@ await uji('1. format, kualitas, waktu, nama berkas & normalisasi data', () => {
   const tr = normalisasiTrim({ mulai: 8, akhir: 20 }, 12);
   assert.deepEqual(tr, { mulai: 8, akhir: 12 });
   assert.deepEqual(normalisasiMetadata({ judul: '  Halo  ', artis: 'Aku' }), { judul: 'Halo', artis: 'Aku', album: '', genre: '', tahun: '', komentar: '' });
+  assert.equal(estimasiUkuranAudio(60, 64000), 480000);
+  assert.deepEqual(ukurLevelTimeDomain(new Uint8Array([128, 128, 128, 128])), { rms: 0, level: 0, puncak: 0 });
+  const level = ukurLevelTimeDomain(new Uint8Array([128, 255, 128, 1]),);
+  assert.ok(level.rms > 0.6 && level.level <= 1 && level.puncak > 0.99);
 });
 
 await uji('2. peaks, trim, gain/fade, reduksi bising & WAV PCM valid', () => {
@@ -143,6 +151,7 @@ await uji('3. storage CRUD, folder, pref, bookmark, media & ringkasan', async ()
 
   const folder = await tambahFolderRekaman('Proyek Hara');
   assert.ok(folder.id);
+  assert.equal((await gantiNamaFolderRekaman(folder.id, 'Proyek Audio')).nama, 'Proyek Audio');
   loaded = await perbaruiRekaman(rec.id, {
     judul: 'Ide pagi v2',
     folderId: folder.id,
@@ -156,6 +165,12 @@ await uji('3. storage CRUD, folder, pref, bookmark, media & ringkasan', async ()
   await simpanPrefRekaman({ kualitas: 'tinggi', kecepatan: 1.5 });
   assert.equal((await muatStateRekaman()).pref.kualitas, 'tinggi');
   assert.equal((await daftarRekaman({ kueri: 'tindak' })).length, 1);
+  assert.equal((await daftarRekaman({ hanyaFavorit: true })).length, 0);
+  await perbaruiRekaman(rec.id, { favorit: true });
+  assert.equal((await daftarRekaman({ hanyaFavorit: true })).length, 1);
+  const info = await ambilInfoPenyimpanan();
+  assert.equal(info.jumlah, 1);
+  assert.ok(info.ukuranRekaman >= 4);
   const ring = await ambilRingkasanRekaman();
   assert.equal(ring.jumlah, 1);
   assert.equal(ring.bookmark, 1);
@@ -243,6 +258,14 @@ await uji('5. mesin perekam: mulai, pause/resume, bookmark, stop & simpan', asyn
   assert.equal(rec.sampleRate, 48000);
   assert.equal(statusPerekam().status, 'idle');
   assert.ok((await ambilMediaRekaman(rec.id)).blob.size > 0);
+
+  const sebelumBuang = (await ambilRingkasanRekaman()).jumlah;
+  await mulaiRekam({ judul: 'Dibuang', durasiMaksMenit: 15 });
+  assert.equal(statusPerekam().durasiMaksMenit, 15);
+  assert.equal(statusPerekam().bitrate, 64000);
+  assert.equal(await hentikanRekam(false), null);
+  assert.equal(statusPerekam().status, 'idle');
+  assert.equal((await ambilRingkasanRekaman()).jumlah, sebelumBuang);
 });
 
 await uji('6. render kontrak router, pustaka, detail, tab trim & tanpa dialog native', async () => {
@@ -257,6 +280,10 @@ await uji('6. render kontrak router, pustaka, detail, tab trim & tanpa dialog na
   assert.match(document.getElementById('vr-root').textContent, /Voice Recorder/);
   assert.match(document.getElementById('vr-root').textContent, /Tes rekaman/);
   assert.ok(document.querySelector('[data-vr="mulai"]'));
+  assert.ok(document.querySelector('[data-vr="toggle-favorit"]'));
+  assert.ok(document.querySelector('#vr-file'));
+  assert.ok(document.querySelector('[data-vr-pref="durasiMaksMenit"]'));
+  assert.match(document.getElementById('vr-root').textContent, /Perkiraan ukuran/);
   assert.doesNotMatch(layarSrc, /\b(?:window\.)?(?:prompt|confirm|alert)\s*\(/);
   assert.doesNotMatch(layarSrc, /\beval\s*\(|new\s+Function\s*\(/);
 
@@ -264,9 +291,13 @@ await uji('6. render kontrak router, pustaka, detail, tab trim & tanpa dialog na
   btn.click();
   await tunggu(60);
   assert.ok(document.querySelector('.vr-modal'));
+  assert.equal(document.querySelector('.vr-modal').getAttribute('aria-modal'), 'true');
+  assert.ok(document.querySelector('[data-vr="bm-prev"]'));
   document.querySelector('[data-vr="tab"][data-tab="trim"]').click();
   await tunggu(10);
   assert.match(document.querySelector('.vr-modal').textContent, /non-destruktif/);
+  assert.ok(document.querySelector('[data-vr="bagikan"]'));
+  assert.ok(document.querySelector('[data-vr="trim-dari-putar"]'));
   assert.equal(tanganiKembaliRekaman(), true);
   await tunggu(10);
   assert.equal(document.querySelector('.vr-modal'), null);

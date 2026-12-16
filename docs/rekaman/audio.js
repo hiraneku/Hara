@@ -34,10 +34,14 @@ function bisaMime(mime, MR) {
 }
 
 export function formatDidukung(MR = (typeof MediaRecorder !== 'undefined' ? MediaRecorder : null)) {
-  return FORMAT_REKAMAN.map(f => ({
+  const adaMr = !!MR;
+  const bisaCek = adaMr && typeof MR.isTypeSupported === 'function';
+  return FORMAT_REKAMAN.map((f, i) => ({
     ...f,
-    didukung: f.kandidat.some(m => bisaMime(m, MR)),
-    mimeAktual: f.kandidat.find(m => bisaMime(m, MR)) || '',
+    /* Tanpa isTypeSupported, biarkan format bawaan tetap dapat dipilih;
+       MediaRecorder akan memakai codec default perangkat. */
+    didukung: adaMr ? (bisaCek ? f.kandidat.some(m => bisaMime(m, MR)) : i === 0) : false,
+    mimeAktual: bisaCek ? (f.kandidat.find(m => bisaMime(m, MR)) || '') : '',
   }));
 }
 
@@ -45,6 +49,9 @@ export function formatDidukung(MR = (typeof MediaRecorder !== 'undefined' ? Medi
    pakai codec pertama yang tersedia dan kembalikan info fallback secara jujur. */
 export function pilihMimeRekaman(formatId = 'webm-opus', MR = (typeof MediaRecorder !== 'undefined' ? MediaRecorder : null)) {
   const pilihan = FORMAT_REKAMAN.find(f => f.id === formatId) || FORMAT_REKAMAN[0];
+  if (!MR || typeof MR.isTypeSupported !== 'function') {
+    return { mime: '', format: pilihan, fallback: false };
+  }
   const langsung = pilihan.kandidat.find(m => bisaMime(m, MR));
   if (langsung) return { mime: langsung, format: pilihan, fallback: false };
   const cadangan = MIME_CADANGAN.find(m => bisaMime(m, MR)) || '';
@@ -85,7 +92,8 @@ export function formatUkuran(byte = 0) {
   const b = Math.max(0, Number(byte) || 0);
   if (b < 1024) return `${Math.round(b)} B`;
   if (b < 1024 * 1024) return `${(b / 1024).toFixed(b < 10 * 1024 ? 1 : 0)} KB`;
-  return `${(b / (1024 * 1024)).toFixed(b < 10 * 1024 * 1024 ? 1 : 0)} MB`;
+  if (b < 1024 * 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(b < 10 * 1024 * 1024 ? 1 : 0)} MB`;
+  return `${(b / (1024 * 1024 * 1024)).toFixed(1)} GB`;
 }
 
 export function namaFileAman(nama = 'rekaman-hara') {
@@ -143,6 +151,30 @@ export function normalisasiMetadata(meta = {}) {
 
 export function jumlahChannel(channels = []) {
   return Array.isArray(channels) ? channels.length : 0;
+}
+
+/* Analisis level dari data time-domain AnalyserNode (0–255). Dipisah dari
+   perekam agar kalibrasi meter dapat diuji tanpa mikrofon/Web Audio. */
+export function ukurLevelTimeDomain(data, penguatan = 2.4) {
+  if (!data || !data.length) return { rms: 0, level: 0, puncak: 0 };
+  let jumlah = 0;
+  let puncak = 0;
+  for (let i = 0; i < data.length; i++) {
+    const v = (Number(data[i]) - 128) / 128;
+    jumlah += v * v;
+    puncak = Math.max(puncak, Math.abs(v));
+  }
+  const rms = Math.sqrt(jumlah / data.length);
+  return {
+    rms: Math.min(1, rms),
+    level: Math.min(1, rms * Math.max(0.1, Number(penguatan) || 1)),
+    puncak: Math.min(1, puncak),
+  };
+}
+
+/* Perkiraan ukuran berkas terkompresi dari durasi dan bitrate (byte). */
+export function estimasiUkuranAudio(durasiDetik = 0, bitrate = 0) {
+  return Math.max(0, Math.round((Math.max(0, Number(durasiDetik) || 0) * Math.max(0, Number(bitrate) || 0)) / 8));
 }
 
 export function buatPeaks(channels = [], bucket = 240) {

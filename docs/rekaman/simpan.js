@@ -8,6 +8,7 @@ import {
   normalisasiPeaks,
   normalisasiTrim,
 } from './audio.js?v=20261216024527';
+import { t as tr, LOKALE } from '../core/i18n.js?v=20261216024527';
 
 const DB = 'hara-rekaman-v1';
 const VERSI_DB = 1;
@@ -29,6 +30,7 @@ const PREF_DEFAULT = {
   noiseSuppression: true,
   autoGainControl: true,
   kecepatan: 1,
+  durasiMaksMenit: 0,
   sort: 'terbaru',
 };
 
@@ -115,7 +117,6 @@ function tulisRingkasan() {
 
 async function simpanRoot() {
   if (!cache) return false;
-  tulisRingkasan();
   const salinan = {
     ...cache,
     folder: cache.folder.map(f => ({ ...f })),
@@ -128,7 +129,11 @@ async function simpanRoot() {
     pref: { ...cache.pref },
   };
   /* Serialisasi tulis berurutan: pembaruan cepat (slider/pref) tidak boleh saling menimpa. */
-  antreanTulis = antreanTulis.catch(() => {}).then(() => idbSet('state', KUNCI_ROOT, salinan));
+  antreanTulis = antreanTulis.catch(() => {}).then(async () => {
+    const ok = await idbSet('state', KUNCI_ROOT, salinan);
+    if (ok !== false) tulisRingkasan();
+    return ok;
+  });
   return antreanTulis;
 }
 
@@ -176,11 +181,12 @@ function normalisasiRekamanTersimpan(r = {}) {
   };
 }
 
-export async function daftarRekaman({ folderId = '', kueri = '', urut = 'terbaru' } = {}) {
+export async function daftarRekaman({ folderId = '', kueri = '', urut = 'terbaru', hanyaFavorit = false } = {}) {
   const st = await muatStateRekaman();
   const q = String(kueri || '').trim().toLowerCase();
   const list = st.rekaman.filter(r => {
     if (folderId && folderId !== 'semua' && r.folderId !== folderId) return false;
+    if (hanyaFavorit && !r.favorit) return false;
     if (!q) return true;
     const isi = `${r.judul} ${r.catatan} ${r.metadata?.artis || ''} ${r.metadata?.album || ''} ${(r.bookmarks || []).map(b => b.label).join(' ')}`.toLowerCase();
     return isi.includes(q);
@@ -204,14 +210,20 @@ export async function tambahRekaman(meta = {}) {
   const rek = normalisasiRekamanTersimpan({
     ...meta,
     id: meta.id || uid(),
-    judul: meta.judul || `Rekaman ${new Date().toLocaleString('id-ID')}`,
+    judul: meta.judul || `${tr('Rekaman')} ${new Date().toLocaleString(LOKALE)}`,
     metadata: meta.metadata || { judul: meta.judul || '' },
     dibuat: meta.dibuat || Date.now(),
     diubah: Date.now(),
     trim: meta.trim || { mulai: 0, akhir: durasi },
   });
   st.rekaman.unshift(rek);
-  await simpanRoot();
+  try {
+    await simpanRoot();
+  } catch (e) {
+    /* Jangan sisakan metadata yatim di cache bila kuota/transaksi gagal. */
+    st.rekaman = st.rekaman.filter(r => r.id !== rek.id);
+    throw e;
+  }
   return rek;
 }
 
@@ -232,7 +244,12 @@ export async function perbaruiRekaman(id, patch = {}) {
     trim: patch.trim ? normalisasiTrim({ ...lama.trim, ...patch.trim }, durasi) : lama.trim,
   };
   st.rekaman[idx] = normalisasiRekamanTersimpan(gabung);
-  await simpanRoot();
+  try {
+    await simpanRoot();
+  } catch (e) {
+    st.rekaman[idx] = lama;
+    throw e;
+  }
   return st.rekaman[idx];
 }
 
@@ -280,7 +297,14 @@ export async function simpanRekamanDariBlob(meta = {}, blob, peaks = []) {
     ukuran: blob?.size || meta.ukuran || 0,
     mime: meta.mime || blob?.type || 'audio/wav',
   });
-  if (blob) await simpanMediaRekaman(rek.id, blob, peaks);
+  if (blob) {
+    try {
+      await simpanMediaRekaman(rek.id, blob, peaks);
+    } catch (e) {
+      await hapusRekaman(rek.id).catch(() => false);
+      throw e;
+    }
+  }
   return (await ambilRekaman(rek.id)) || rek;
 }
 
@@ -332,6 +356,41 @@ export async function ambilRingkasanRekaman() {
     bookmark: st.rekaman.reduce((s, r) => s + (r.bookmarks?.length || 0), 0),
     terbaru: st.rekaman.slice().sort((a, b) => b.dibuat - a.dibuat)[0] || null,
   };
+}
+
+export async function ambilInfoPenyimpanan() {
+  const st = await muatStateRekaman();
+  const nav = typeof navigator !== 'undefined' ? navigator : null;
+  let usage = 0;
+  let quota = 0;
+  let persisted = false;
+  let didukung = false;
+  try {
+    if (nav?.storage?.estimate) {
+      didukung = true;
+      const est = await nav.storage.estimate();
+      usage = Math.max(0, Number(est?.usage) || 0);
+      quota = Math.max(0, Number(est?.quota) || 0);
+    }
+    if (nav?.storage?.persisted) persisted = !!(await nav.storage.persisted());
+  } catch { /* browser privat: info kuota tidak tersedia */ }
+  return {
+    idb: adaIdb(),
+    didukung,
+    usage,
+    quota,
+    tersedia: quota ? Math.max(0, quota - usage) : 0,
+    persisted,
+    ukuranRekaman: st.rekaman.reduce((n, r) => n + (Number(r.ukuran) || 0), 0),
+    jumlah: st.rekaman.length,
+  };
+}
+
+/* Hanya dipanggil dari gestur pengguna (tombol), bukan diam-diam saat boot. */
+export async function mintaPenyimpananPersisten() {
+  const nav = typeof navigator !== 'undefined' ? navigator : null;
+  if (!nav?.storage?.persist) return null;
+  try { return !!(await nav.storage.persist()); } catch { return false; }
 }
 
 export function resetCacheRekamanUntukUji() {
