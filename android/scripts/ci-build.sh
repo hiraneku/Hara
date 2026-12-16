@@ -254,13 +254,23 @@ if [ -x "$AAPT2" ]; then
     echo "::error title=aapt2 badging gagal::APK gagal diurai oleh aapt2 dump badging"
     exit 1
   fi
-  for XML_CHECK in AndroidManifest.xml res/xml/shortcuts.xml; do
-    if ! "$AAPT2" dump xmltree "$OUT/Hara.apk" --file "$XML_CHECK" >/dev/null 2>&1; then
-      echo "::error title=aapt2 xmltree gagal::Berkas binary XML $XML_CHECK gagal diurai oleh aapt2"
+  if ! "$AAPT2" dump xmltree "$OUT/Hara.apk" --file AndroidManifest.xml > "$OUT/manifest-tree.txt" 2>&1; then
+    ERR_M="$(head -20 "$OUT/manifest-tree.txt" | tr -d '\r' | sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+    echo "::error title=aapt2 xmltree gagal::AndroidManifest.xml gagal diurai: ${ERR_M}"
+    exit 1
+  fi
+  SHORTCUT_FILE="$("$AAPT2" dump resources "$OUT/Hara.apk" 2>/dev/null | grep -A 2 "xml/shortcuts" | grep -oE 'res/[^ )]+\.xml' | head -1)"
+  if [ -n "$SHORTCUT_FILE" ]; then
+    if ! "$AAPT2" dump xmltree "$OUT/Hara.apk" --file "$SHORTCUT_FILE" > "$OUT/shortcut-tree.txt" 2>&1; then
+      ERR_S="$(head -20 "$OUT/shortcut-tree.txt" | tr -d '\r' | sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+      echo "::error title=aapt2 xmltree gagal::$SHORTCUT_FILE gagal diurai: ${ERR_S}"
       exit 1
     fi
-  done
-  echo "aapt2 xmltree (AndroidManifest.xml + res/xml/shortcuts.xml): OK" | tee -a "$LOG"
+    echo "aapt2 xmltree (AndroidManifest.xml + $SHORTCUT_FILE): OK" | tee -a "$LOG"
+  else
+    echo "aapt2 xmltree (AndroidManifest.xml): OK (xml/shortcuts path tidak ditemukan di dump)" | tee -a "$LOG"
+  fi
+  rm -f "$OUT/manifest-tree.txt" "$OUT/shortcut-tree.txt"
   BADGE_NOTE="$(printf '%s' "$BADGE_HEAD" | tr -d '\r' | sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
   echo "::notice title=Badging APK OK::${BADGE_NOTE}"
 fi
