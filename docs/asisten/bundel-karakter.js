@@ -52,9 +52,7 @@ export function eksporBundelKarakter(karakterId = '', {
         kompartemen: semuaKomp ? normalisasiKompartemen(p.kompartemen) : 'ordinary',
       }))
     : [];
-  const ownerBond = k.ownerBond?.aktif
-    ? eksporOwnerBond(k.id, { sertakanHashKunci: Boolean(sertakanOwnerBond) })
-    : null;
+  const ownerBond = k.ownerBond?.aktif ? eksporOwnerBond(k.id) : null;
 
   return {
     /* Kompatibel dengan pembaca Character Card V2 sekaligus membawa paket lengkap Hara */
@@ -77,7 +75,6 @@ export function eksporBundelKarakter(karakterId = '', {
         sprite: hitungJumlahSprite(k),
         sapaanAlternatif: (k.sapaanAlternatif || []).length,
         ownerBond: Boolean(ownerBond),
-        ownerBondDenganKunci: Boolean(ownerBond?.kunciAktivasi),
       },
     },
   };
@@ -168,9 +165,10 @@ export function imporBundelKarakter(input, {
       });
     }
 
-    /* 4. Impor Owner Bond (hash PBKDF2-SHA256 & preferensi familiarity opt-in) */
+    /* 4. Impor preferensi Owner Bond. Status Arsip Hira tidak pernah ikut
+       berpindah, dan hash frasa dari bundel lama sengaja diabaikan. */
     if (sertakanOwnerBond && bundle.ownerBond && typeof bundle.ownerBond === 'object') {
-      const resOb = imporOwnerBond(karakter.id, bundle.ownerBond, { sertakanHashKunci: true });
+      const resOb = imporOwnerBond(karakter.id, bundle.ownerBond);
       stats.ownerBondDiimpor = Boolean(resOb.diimpor);
     }
 

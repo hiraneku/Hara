@@ -1,13 +1,16 @@
-/* Owner Bond, Speaker Recognition, Familiarity Platonis, & Anti-Impersonation (AI Hara v3 — Fase 1):
-   - Memisahkan Owner Permanen (mis. Hira) dari lawan bicara aktif ('owner' | 'ordinary').
-   - Kredensial kata kunci aktivasi/penonaktifan disimpan TERPISAH dari DNA karakter
-     dengan PBKDF2-SHA256 + salt acak 16 byte (tidak pernah menyimpan plaintext).
-   - Verifikasi diam-diam lintas sesi & restart aplikasi (hanya kembali ke Mode Biasa
-     lewat kata kunci penonaktifan atau Secret Gesture pada avatar utama).
-   - Familiarity ordinary user bersifat opt-in, metadata saja (tanpa menyimpan transkrip),
-     dan selalu platonis (stranger -> acquaintance -> friend).
+/* Owner Bond, Arsip Hira, Familiarity Platonis, & Anti-Impersonation:
+   - Memisahkan Owner Permanen (Hira) dari lawan bicara aktif ('owner' | 'ordinary').
+   - Akses pemilik baru memakai Arsip Hira: repo hanya membawa verifier
+     PBKDF2-SHA256 + salt, sedangkan keberhasilan disimpan per perangkat.
+   - Status Arsip Hira persisten lintas sesi & restart; tidak ada jalur chat,
+     frasa penonaktifan, gestur, atau penanda perangkat lama untuk menurunkannya.
+   - Kredensial frasa lama tidak lagi disimpan, diimpor, atau dieksekusi.
+   - Familiarity ordinary user bersifat opt-in, metadata saja (tanpa menyimpan
+     transkrip), dan selalu platonis (stranger -> acquaintance -> friend).
    - Anti-impersonation: klaim teks "aku Hira" atau ubah panggilanUser tidak pernah
      membuka Mode Owner. */
+
+import { VERIFIER_ARSIP_HIRA } from './verifier-arsip-hira.js?v=20261216024527';
 
 const KUNCI_STORE = 'hara.v3.asisten.ownerBond';
 export const OWNER_BOND_SPEC = 'hara_owner_bond_v1';
@@ -178,16 +181,26 @@ export async function cocokkanHashKunci(raw, amplop) {
 
 let cacheStore = null;
 
+/* Sinkronkan status Arsip antartab PWA. Tanpa ini, tab lama yang masih
+   memegang cache ordinary dapat menimpa keberhasilan unlock dari tab lain. */
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('storage', e => {
+    if (e.key === KUNCI_STORE || e.key === null) cacheStore = null;
+  });
+}
+
 function normalisasiEntri(raw = {}) {
   const r = raw && typeof raw === 'object' ? raw : {};
   const fam = r.familiarity && typeof r.familiarity === 'object' ? r.familiarity : {};
   const tingkat = TINGKAT_FAMILIARITY.includes(fam.tingkat) ? fam.tingkat : 'acquaintance';
-  const pembicara = r.pembicaraAktif === 'owner' ? 'owner' : 'ordinary';
+  /* Status Hira hanya lahir dari keberhasilan Arsip Hira. Penanda owner atau
+     hash frasa dari versi lama sengaja TIDAK dipercaya otomatis: perangkat
+     harus membuka Arsip sekali dengan kode yang berlaku. */
+  const terverifikasiArsip = r.terverifikasiArsip === true;
   return {
-    kunciAktivasi: validasiHashKunci(r.kunciAktivasi),
-    kunciNonaktif: validasiHashKunci(r.kunciNonaktif),
-    pembicaraAktif: validasiHashKunci(r.kunciAktivasi) ? pembicara : 'ordinary',
-    diverifikasiPada: Number(r.diverifikasiPada) || 0,
+    terverifikasiArsip,
+    pembicaraAktif: terverifikasiArsip ? 'owner' : 'ordinary',
+    diverifikasiPada: terverifikasiArsip ? (Number(r.diverifikasiPada) || 0) : 0,
     familiarity: {
       aktif: typeof fam.aktif === 'boolean' ? fam.aktif : true,
       tingkat,
@@ -215,8 +228,8 @@ function muatStore() {
 }
 
 function simpanStore() {
-  if (!cacheStore) return;
-  tulisJson(KUNCI_STORE, cacheStore);
+  if (!cacheStore) return false;
+  return tulisJson(KUNCI_STORE, cacheStore);
 }
 
 function wadah(karakterId = 'maou-sylvaine') {
@@ -235,9 +248,8 @@ export function ambilStatusOwnerBond(karakterId = 'maou-sylvaine') {
   const w = wadah(karakterId);
   const kini = Date.now();
   return {
-    pembicaraAktif: w.pembicaraAktif === 'owner' && !!w.kunciAktivasi ? 'owner' : 'ordinary',
-    punyaKunciAktivasi: !!w.kunciAktivasi,
-    punyaKunciNonaktif: !!w.kunciNonaktif,
+    pembicaraAktif: w.terverifikasiArsip ? 'owner' : 'ordinary',
+    terverifikasiArsip: w.terverifikasiArsip,
     diverifikasiPada: w.diverifikasiPada,
     familiarity: { ...w.familiarity },
     gagalBeruntun: w.gagalBeruntun,
@@ -252,85 +264,10 @@ export function pembicaraAktifSekarang(karakterOrId = 'maou-sylvaine') {
   if (karakterOrId && typeof karakterOrId === 'object') {
     if (!karakterOrId.ownerBond?.aktif) return 'ordinary';
     const w = wadah(karakterOrId.id);
-    return (w.pembicaraAktif === 'owner' && !!w.kunciAktivasi) ? 'owner' : 'ordinary';
+    return w.terverifikasiArsip ? 'owner' : 'ordinary';
   }
   const w = wadah(karakterOrId);
-  return (w.pembicaraAktif === 'owner' && !!w.kunciAktivasi) ? 'owner' : 'ordinary';
-}
-
-/* Atur, ubah, atau hapus kata kunci verifikasi Owner (wajib PBKDF2-SHA256 + salt). */
-export async function aturKunciOwner(karakterId = 'maou-sylvaine', {
-  aktivasi = undefined,
-  nonaktif = undefined,
-  kunciSaatIni = '',
-  aktifkanSekarang = false,
-  lewatiCekSaatIni = false,
-} = {}) {
-  const w = wadah(karakterId);
-
-  if (w.kunciAktivasi && !lewatiCekSaatIni) {
-    const kini = Date.now();
-    if (w.tundaSampai > kini) {
-      return {
-        ok: false,
-        galat: 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.',
-        sisaDetik: Math.ceil((w.tundaSampai - kini) / 1000),
-      };
-    }
-    const cocokLama = await cocokkanHashKunci(kunciSaatIni, w.kunciAktivasi);
-    if (!cocokLama) {
-      catatGagalManual(w);
-      simpanStore();
-      return { ok: false, galat: 'Kata kunci saat ini tidak sesuai.' };
-    }
-    w.gagalBeruntun = 0;
-    w.tundaSampai = 0;
-  }
-
-  let hashAktBaru = w.kunciAktivasi;
-  let hashNonBaru = w.kunciNonaktif;
-
-  if (aktivasi !== undefined) {
-    if (aktivasi === null || String(aktivasi).trim() === '') {
-      hashAktBaru = null;
-      hashNonBaru = null;
-    } else {
-      const bersihAkt = normalisasiKataKunci(aktivasi);
-      if (bersihAkt.length < MIN_PANJANG_KUNCI || bersihAkt.length > MAKS_PANJANG_KUNCI) {
-        return { ok: false, galat: `Kata kunci aktivasi harus ${MIN_PANJANG_KUNCI}–${MAKS_PANJANG_KUNCI} karakter.` };
-      }
-      hashAktBaru = await hashKataKunci(bersihAkt);
-    }
-  }
-
-  if (nonaktif !== undefined) {
-    if (nonaktif === null || String(nonaktif).trim() === '') {
-      hashNonBaru = null;
-    } else {
-      const bersihNon = normalisasiKataKunci(nonaktif);
-      if (bersihNon.length < MIN_PANJANG_KUNCI || bersihNon.length > MAKS_PANJANG_KUNCI) {
-        return { ok: false, galat: `Kata kunci penonaktifan harus ${MIN_PANJANG_KUNCI}–${MAKS_PANJANG_KUNCI} karakter.` };
-      }
-      /* Cegah kata kunci aktivasi dan penonaktifan identik */
-      const pembandingAkt = aktivasi !== undefined && aktivasi ? normalisasiKataKunci(aktivasi) : '';
-      if ((pembandingAkt && bersihNon === pembandingAkt) || (hashAktBaru && await cocokkanHashKunci(bersihNon, hashAktBaru))) {
-        return { ok: false, galat: 'Kata kunci penonaktifan harus berbeda dari kata kunci aktivasi.' };
-      }
-      hashNonBaru = await hashKataKunci(bersihNon);
-    }
-  }
-
-  w.kunciAktivasi = hashAktBaru;
-  w.kunciNonaktif = hashAktBaru ? hashNonBaru : null;
-  if (!w.kunciAktivasi) {
-    w.pembicaraAktif = 'ordinary';
-    w.diverifikasiPada = 0;
-  } else if (aktifkanSekarang) {
-    w.pembicaraAktif = 'owner';
-    w.diverifikasiPada = Date.now();
-  }
-  simpanStore();
-  return { ok: true, status: ambilStatusOwnerBond(karakterId) };
+  return w.terverifikasiArsip ? 'owner' : 'ordinary';
 }
 
 function catatGagalManual(w) {
@@ -342,10 +279,11 @@ function catatGagalManual(w) {
   }
 }
 
-/* Verifikasi manual melalui dialog netral dari Secret Gesture avatar. */
-export async function verifikasiAktivasiManual(karakterId = 'maou-sylvaine', teks = '') {
+async function prosesBukaArsip(karakterId, kode, amplop) {
   const w = wadah(karakterId);
-  if (!w.kunciAktivasi) return { ok: false, perluSetup: true };
+  if (w.terverifikasiArsip) {
+    return { ok: true, sudahAktif: true, pembicaraBaru: 'owner' };
+  }
   const kini = Date.now();
   if (w.tundaSampai > kini) {
     return {
@@ -354,90 +292,54 @@ export async function verifikasiAktivasiManual(karakterId = 'maou-sylvaine', tek
       sisaDetik: Math.ceil((w.tundaSampai - kini) / 1000),
     };
   }
-  const cocok = await cocokkanHashKunci(teks, w.kunciAktivasi);
+  const valid = validasiHashKunci(amplop);
+  if (!valid) return { ok: false, galat: 'Verifier arsip tidak valid.' };
+
+  const cocok = await cocokkanHashKunci(kode, valid);
   if (!cocok) {
     catatGagalManual(w);
     simpanStore();
     return {
       ok: false,
       ditunda: w.tundaSampai > Date.now(),
-      sisaDetik: w.tundaSampai > Date.now() ? Math.ceil((w.tundaSampai - Date.now()) / 1000) : 0,
+      sisaDetik: w.tundaSampai > Date.now()
+        ? Math.ceil((w.tundaSampai - Date.now()) / 1000)
+        : 0,
     };
   }
+
+  const sebelumnya = {
+    terverifikasiArsip: w.terverifikasiArsip,
+    pembicaraAktif: w.pembicaraAktif,
+    diverifikasiPada: w.diverifikasiPada,
+    gagalBeruntun: w.gagalBeruntun,
+    tundaSampai: w.tundaSampai,
+  };
+  w.terverifikasiArsip = true;
   w.pembicaraAktif = 'owner';
   w.diverifikasiPada = Date.now();
   w.gagalBeruntun = 0;
   w.tundaSampai = 0;
-  simpanStore();
-  return { ok: true, pembicaraBaru: 'owner' };
+  if (!simpanStore()) {
+    Object.assign(w, sebelumnya);
+    return { ok: false, galat: 'Penyimpanan lokal tidak tersedia.' };
+  }
+  return { ok: true, pembicaraBaru: 'owner', status: ambilStatusOwnerBond(karakterId) };
 }
 
-/* Kembali ke Mode Biasa secara instan (diam-diam) tanpa memerlukan kata kunci. */
-export function nonaktifkanOwnerDiam(karakterId = 'maou-sylvaine') {
-  const w = wadah(karakterId);
-  const sebelumnya = w.pembicaraAktif;
-  w.pembicaraAktif = 'ordinary';
-  simpanStore();
-  return { ok: true, berubah: sebelumnya === 'owner', pembicaraBaru: 'ordinary' };
+/* Buka akses Hira melalui pintu Arsip tersembunyi.
+   - Satu-satunya jalur untuk menjadi owner; memakai verifier PBKDF2 beku.
+   - Status berhasil disimpan per perangkat dan tidak memiliki penonaktifan. */
+export async function bukaArsipHira(karakterId = 'maou-sylvaine', kode = '') {
+  return prosesBukaArsip(karakterId, kode, VERIFIER_ARSIP_HIRA);
 }
 
-/* Penanganan jalur Secret Gesture pada avatar utama. */
-export function aksiGestureAvatar(karakterId = 'maou-sylvaine') {
-  const w = wadah(karakterId);
-  if (w.pembicaraAktif === 'owner' && w.kunciAktivasi) {
-    nonaktifkanOwnerDiam(karakterId);
-    return { aksi: 'nonaktif', pembicaraBaru: 'ordinary' };
-  }
-  if (w.kunciAktivasi) {
-    return { aksi: 'perlu_verifikasi', pembicaraBaru: 'ordinary' };
-  }
-  return { aksi: 'perlu_setup', pembicaraBaru: 'ordinary' };
-}
-
-/* Pencegatan kata kunci rahasia paling awal di chat (sebelum masuk riwayat, memori, Lorebook, maupun LLM).
-   Hanya memproses kandidat pesan berdiri sendiri (<= 80 karakter, <= 8 kata) agar chat biasa tetap instan. */
-export async function periksaPesanKataKunci(karakterId = 'maou-sylvaine', teks = '') {
-  const w = wadah(karakterId);
-  if (!w.kunciAktivasi) return { cocok: false };
-
-  const bersih = normalisasiKataKunci(teks);
-  if (bersih.length < MIN_PANJANG_KUNCI || bersih.length > MAKS_PANJANG_KUNCI) {
-    return { cocok: false };
-  }
-  if (bersih.split(/\s+/).length > 8) {
-    return { cocok: false };
-  }
-
-  /* 1. Cek kata kunci penonaktifan lebih dulu agar aman walau diketik saat sudah ordinary */
-  if (w.kunciNonaktif && await cocokkanHashKunci(bersih, w.kunciNonaktif)) {
-    const sedangOwner = w.pembicaraAktif === 'owner';
-    w.pembicaraAktif = 'ordinary';
-    w.gagalBeruntun = 0;
-    w.tundaSampai = 0;
-    simpanStore();
-    return {
-      cocok: true,
-      aksi: sedangOwner ? 'nonaktif' : 'nonaktif_diam',
-      pembicaraBaru: 'ordinary',
-    };
-  }
-
-  /* 2. Cek kata kunci aktivasi */
-  if (await cocokkanHashKunci(bersih, w.kunciAktivasi)) {
-    const sudahOwner = w.pembicaraAktif === 'owner';
-    w.pembicaraAktif = 'owner';
-    w.diverifikasiPada = Date.now();
-    w.gagalBeruntun = 0;
-    w.tundaSampai = 0;
-    simpanStore();
-    return {
-      cocok: true,
-      aksi: sudahOwner ? 'aktivasi_ulang' : 'aktivasi',
-      pembicaraBaru: 'owner',
-    };
-  }
-
-  return { cocok: false };
+/* Injeksi verifier hanya untuk pengujian otomatis Node. Fungsi produksi di
+   browser selalu memakai VERIFIER_ARSIP_HIRA dan mengabaikan jalur ini. */
+export async function bukaArsipHiraDenganVerifierUji(karakterId = 'maou-sylvaine', kode = '', amplop = null) {
+  const node = typeof process !== 'undefined' && !!process.versions?.node;
+  if (!node) return { ok: false, galat: 'Hanya tersedia untuk pengujian.' };
+  return prosesBukaArsip(karakterId, kode, amplop);
 }
 
 /* ── FAMILIARITY PLATONIS (OPT-IN, METADATA SAJA) ───────────────────────── */
@@ -474,7 +376,7 @@ export function resetFamiliarity(karakterId = 'maou-sylvaine', tingkatAwal = 'ac
 /* Catat 1 interaksi ordinary user (metadata angka saja, TANPA menyimpan isi pesan/transkrip). */
 export function catatInteraksiFamiliarity(karakterId = 'maou-sylvaine') {
   const w = wadah(karakterId);
-  if (w.pembicaraAktif === 'owner' && w.kunciAktivasi) return { ...w.familiarity };
+  if (w.terverifikasiArsip) return { ...w.familiarity };
   if (!w.familiarity.aktif) return { ...w.familiarity };
 
   w.familiarity.jumlahGiliran += 1;
@@ -545,11 +447,11 @@ export function susunInstruksiOwnerBond(karakter, {
   if (pembicara === 'owner') {
     return [
       `[Konteks Lawan Bicara: ${namaOwner} Terverifikasi]`,
-      `Pengguna yang sedang berbicara telah terverifikasi secara lokal sebagai ${namaOwner} (${ob.ownerPeran || 'pencipta & orang terdekat'}).`,
+      `Pengguna yang sedang berbicara telah dikenali secara lokal sebagai ${namaOwner} (${ob.ownerPeran || 'pencipta & orang terdekat'}) melalui Arsip Hira di perangkat ini.`,
       `Status hubungan kanon: ${ob.statusRelasiOwner || 'deep platonic connection — belum berpacaran, bukan pasangan romantis resmi'}.`,
       `Kamu boleh lebih hangat, tenang, sedikit lebih akrab, dan menyebut diri "${namaKar.split(/\s+/)[0]}" atau memanggil "${namaOwner}" secara natural (tanpa memaksakan gagap, malu, posesif, atau romansa).`,
       'Batas keselamatan tetap berlaku sepenuhnya; jangan mengarang fakta pribadi baru tentang pengguna.',
-      'Jangan pernah membahas sistem verifikasi, kata kunci, atau mode internal dalam balasanmu.',
+      'Jangan pernah membahas arsip, kode, sistem verifikasi, atau mode internal dalam balasanmu.',
     ].join(' ');
   }
 
@@ -575,7 +477,7 @@ export function susunInstruksiOwnerBond(karakter, {
 
 /* ── PORTABILITAS .HARA-CHAR.JSON ───────────────────────────────────────── */
 
-export function eksporOwnerBond(karakterId = 'maou-sylvaine', { sertakanHashKunci = false } = {}) {
+export function eksporOwnerBond(karakterId = 'maou-sylvaine') {
   const w = wadah(karakterId);
   return {
     spec: OWNER_BOND_SPEC,
@@ -583,16 +485,11 @@ export function eksporOwnerBond(karakterId = 'maou-sylvaine', { sertakanHashKunc
       aktif: !!w.familiarity.aktif,
       tingkat: w.familiarity.tingkat,
     },
-    ...(sertakanHashKunci && (w.kunciAktivasi || w.kunciNonaktif)
-      ? {
-          kunciAktivasi: w.kunciAktivasi ? { ...w.kunciAktivasi } : null,
-          kunciNonaktif: w.kunciNonaktif ? { ...w.kunciNonaktif } : null,
-        }
-      : {}),
+    /* Status terverifikasi Arsip sengaja tidak ikut diekspor. */
   };
 }
 
-export function imporOwnerBond(karakterId = 'maou-sylvaine', data = null, { sertakanHashKunci = true } = {}) {
+export function imporOwnerBond(karakterId = 'maou-sylvaine', data = null) {
   if (!data || typeof data !== 'object') return { ok: false, diimpor: false };
   const w = wadah(karakterId);
   let diimpor = false;
@@ -604,21 +501,8 @@ export function imporOwnerBond(karakterId = 'maou-sylvaine', data = null, { sert
     diimpor = true;
   }
 
-  if (sertakanHashKunci) {
-    const hAkt = validasiHashKunci(data.kunciAktivasi);
-    const hNon = validasiHashKunci(data.kunciNonaktif);
-    if (hAkt) {
-      w.kunciAktivasi = hAkt;
-      w.kunciNonaktif = hNon || null;
-      /* Demi keamanan, hasil impor selalu mulai dari 'ordinary' sampai pemilik memverifikasi */
-      w.pembicaraAktif = 'ordinary';
-      w.diverifikasiPada = 0;
-      w.gagalBeruntun = 0;
-      w.tundaSampai = 0;
-      diimpor = true;
-    }
-  }
-
+  /* Hash frasa lama di bundel lama sengaja diabaikan. Hanya kode Arsip yang
+     berlaku, dan status terverifikasi tidak pernah berpindah perangkat. */
   if (diimpor) simpanStore();
-  return { ok: true, diimpor, punyaKunciAktivasi: !!w.kunciAktivasi };
+  return { ok: true, diimpor };
 }

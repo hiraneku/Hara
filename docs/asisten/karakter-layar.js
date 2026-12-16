@@ -19,8 +19,9 @@ import {
   eksporCharacterCardV2, svgIkonAvatar, adalahKarakterKhusus, punyaOwnerBond,
 } from './karakter.js?v=20261216024527';
 import {
-  ambilStatusOwnerBond, aturKunciOwner, aturFamiliarity, resetFamiliarity,
+  ambilStatusOwnerBond, aturFamiliarity, resetFamiliarity,
 } from './owner-bond.js?v=20261216024527';
+import { pasangPemicuArsipHira, tutupPanelArsipHira } from './arsip-hira.js?v=20261216024527';
 import {
   EKSPRESI_META, EMOSI_8_META, ambilSpriteEkspresi, hitungJumlahSprite, hitungJumlahSpriteEmosi,
 } from './ekspresi.js?v=20261216024527';
@@ -43,7 +44,7 @@ let pesanUjiInspektor = '';
 let pembicaraUjiInspektor = 'ordinary'; /* ordinary | owner — khusus pratinjau Studio Pro */
 let hasilBenchTerakhir = null;
 let hasilBenchKarId = '';
-let sertakanKunciEkspor = false;
+let sertakanPribadiEkspor = false;
 
 /* Hidrasi elemen <img data-as-avatar-ref="idb-avatar:..."> dari IndexedDB Blob (mendukung GIF animasi penuh). */
 export function hidrasiAvatarMediaDom(root = document) {
@@ -87,6 +88,7 @@ export function htmlAvatarKarakter(karakter, kelas = 'as-av', ekspresi = null) {
 }
 
 export function tutupOverlayStudio() {
+  if (tutupPanelArsipHira()) return true;
   if (modalSumberTerbuka) {
     modalSumberTerbuka = '';
     targetSpriteEkspresi = '';
@@ -587,34 +589,19 @@ function htmlKartuOwnerBond(k) {
   const labelTingkat = st.familiarity.tingkat === 'friend'
     ? tr('Teman (Platonis)')
     : (st.familiarity.tingkat === 'stranger' ? tr('Baru kenal') : tr('Kenalan'));
-  return `<section class="cs-owner-bond-card" aria-label="${esc(tr('Verifikasi Lokal & Kedekatan'))}">
+  const aktif = !!st.terverifikasiArsip;
+  return `<section class="cs-owner-bond-card" aria-label="${esc(tr('Relasi & Kedekatan'))}">
     <div class="cs-ob-hd">
-      <strong>${esc(tr('Verifikasi Lokal & Kedekatan'))}</strong>
-      <span class="cs-ob-chip">${esc(st.punyaKunciAktivasi ? tr('Frasa aktif') : tr('Belum diatur'))}</span>
+      <strong>${esc(tr('Relasi & Kedekatan'))}</strong>
+      <button type="button" class="cs-arsip-bulan" data-arsip-hira
+        aria-label="${esc(tr('Ornamen bulan'))}">
+        <svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg>
+      </button>
+      <span class="cs-ob-chip">${esc(aktif ? tr('Aktif di perangkat ini') : tr('Terkunci'))}</span>
     </div>
-    <p class="as-st-bantuan">${esc(tr('Kredensial disimpan terpisah dari DNA karakter memakai PBKDF2-SHA256 + salt acak (tidak pernah menyimpan teks asli). Perubahan tetap aman walau karakter ini bersifat khusus.'))}</p>
-    <form class="cs-ob-form" id="cs-form-owner-bond" autocomplete="off">
-      ${st.punyaKunciAktivasi ? `
-        <label class="as-field">
-          <span>${esc(tr('Frasa aktivasi saat ini'))}</span>
-          <input type="password" name="kunciSaatIni" maxlength="80" autocomplete="off" placeholder="${esc(tr('Diperlukan untuk ubah / hapus'))}">
-        </label>
-      ` : ''}
-      <div class="cs-grid-2">
-        <label class="as-field">
-          <span>${esc(st.punyaKunciAktivasi ? tr('Frasa aktivasi baru') : tr('Frasa aktivasi'))}</span>
-          <input type="password" name="aktivasi" maxlength="80" autocomplete="new-password" placeholder="${esc(tr('Minimal 3 karakter'))}">
-        </label>
-        <label class="as-field">
-          <span>${esc(tr('Frasa penonaktifan (opsional)'))}</span>
-          <input type="password" name="nonaktif" maxlength="80" autocomplete="new-password" placeholder="${esc(tr('Berbeda dari aktivasi'))}">
-        </label>
-      </div>
-      <div class="cs-ob-acts">
-        <button type="submit" class="cs-tool-btn cs-tool-primary">${esc(tr('Simpan Frasa Lokal'))}</button>
-        ${st.punyaKunciAktivasi ? `<button type="button" class="cs-tool-btn cs-tool-danger" data-cs="ob-hapus-kunci">${esc(tr('Hapus Frasa'))}</button>` : ''}
-      </div>
-    </form>
+    <p class="as-st-bantuan">${esc(aktif
+      ? tr('Akses Hira sudah aktif di perangkat ini dan tetap aktif sampai data aplikasi atau situs dihapus.')
+      : tr('Relasi khusus Hira tersimpan lokal dan terpisah dari pengguna biasa.'))}</p>
     <div class="cs-ob-sep"></div>
     <div class="cs-ob-row">
       <div>
@@ -631,8 +618,8 @@ function htmlKartuOwnerBond(k) {
     </div>
     <div class="cs-ob-sep"></div>
     <label class="cs-ob-toggle">
-      <input type="checkbox" id="cs-ob-sertakan-kunci" ${sertakanKunciEkspor ? 'checked' : ''}>
-      <span>${esc(tr('Sertakan hash frasa & seluruh kompartemen saat Ekspor Bundel (untuk pindah perangkat)'))}</span>
+      <input type="checkbox" id="cs-ob-sertakan-pribadi" ${sertakanPribadiEkspor ? 'checked' : ''}>
+      <span>${esc(tr('Sertakan memori owner & profil user saat Ekspor Bundel (cadangan pribadi)'))}</span>
     </label>
   </section>`;
 }
@@ -774,8 +761,8 @@ function unduhJsonKarakter(karakter) {
 function unduhBundelKarakter(karakter) {
   const bundel = eksporBundelKarakter(karakter.id, {
     sertakanMemoriEpisodik: true,
-    sertakanProfilUser: sertakanKunciEkspor,
-    sertakanOwnerBond: sertakanKunciEkspor,
+    sertakanProfilUser: sertakanPribadiEkspor,
+    sertakanOwnerBond: sertakanPribadiEkspor,
   });
   const json = JSON.stringify(bundel, null, 2);
   const slug = String(karakter.nama || 'hara').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'karakter';
@@ -801,34 +788,7 @@ export function pasangEventStudio() {
   if (!root || root.dataset.bound) return;
   root.dataset.bound = '1';
   hidrasiAvatarMediaDom(root);
-
-  /* Form Owner Bond lokal (terpisah dari DNA karakter khusus) */
-  const formOb = document.getElementById('cs-form-owner-bond');
-  if (formOb && !formOb.dataset.bound) {
-    formOb.dataset.bound = '1';
-    formOb.addEventListener('submit', async e => {
-      e.preventDefault();
-      const k = karakterAktif();
-      const fd = new FormData(formOb);
-      const aktivasi = String(fd.get('aktivasi') || '');
-      const nonaktif = String(fd.get('nonaktif') || '');
-      const kunciSaatIni = String(fd.get('kunciSaatIni') || '');
-      const patch = { kunciSaatIni };
-      if (aktivasi.trim()) patch.aktivasi = aktivasi;
-      if (nonaktif.trim()) patch.nonaktif = nonaktif;
-      if (!patch.aktivasi && !patch.nonaktif) {
-        toast(tr('Isi frasa aktivasi atau penonaktifan baru terlebih dahulu.'));
-        return;
-      }
-      const res = await aturKunciOwner(k.id, patch);
-      if (!res.ok) {
-        toast(tr(res.galat || 'Gagal menyimpan frasa lokal.'));
-        return;
-      }
-      toast(tr('Frasa verifikasi lokal diperbarui'));
-      segarStudio();
-    });
-  }
+  pasangPemicuArsipHira(root);
 
   /* Input teks / textarea / select */
   root.addEventListener('change', e => {
@@ -841,8 +801,8 @@ export function pasangEventStudio() {
       segarStudio();
       return;
     }
-    if (t.id === 'cs-ob-sertakan-kunci') {
-      sertakanKunciEkspor = !!t.checked;
+    if (t.id === 'cs-ob-sertakan-pribadi') {
+      sertakanPribadiEkspor = !!t.checked;
       return;
     }
 
@@ -1038,18 +998,6 @@ export async function tanganiKlikStudio(e) {
     } else {
       toast(tr('Batas maksimal karakter tercapai'));
     }
-    return true;
-  }
-  if (aksi === 'ob-hapus-kunci') {
-    const formOb = document.getElementById('cs-form-owner-bond');
-    const kunciSaatIni = String(formOb?.querySelector('[name="kunciSaatIni"]')?.value || '');
-    const res = await aturKunciOwner(k.id, { aktivasi: null, nonaktif: null, kunciSaatIni });
-    if (!res.ok) {
-      toast(tr(res.galat || 'Kata kunci saat ini tidak sesuai.'));
-      return true;
-    }
-    toast(tr('Frasa verifikasi lokal dihapus'));
-    segarStudio();
     return true;
   }
   if (aksi === 'ob-fam-reset') {

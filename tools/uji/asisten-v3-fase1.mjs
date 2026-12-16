@@ -43,12 +43,12 @@ const {
 } = await import(`../../docs/asisten/karakter.js?v=${V}`);
 
 const {
-  hashKataKunci, cocokkanHashKunci, aturKunciOwner, verifikasiAktivasiManual,
-  periksaPesanKataKunci, aksiGestureAvatar, pembicaraAktifSekarang,
+  hashKataKunci, cocokkanHashKunci, pembicaraAktifSekarang,
   ambilStatusOwnerBond, ambilFamiliarity, aturFamiliarity, resetFamiliarity,
   catatInteraksiFamiliarity, saringPanggilanUser, adalahNamaOwner,
-  resetCacheOwnerBond,
+  bukaArsipHira, bukaArsipHiraDenganVerifierUji, resetCacheOwnerBond,
 } = await import(`../../docs/asisten/owner-bond.js?v=${V}`);
+const { VERIFIER_ARSIP_HIRA } = await import(`../../docs/asisten/verifier-arsip-hira.js?v=${V}`);
 
 const {
   daftarProfilUser, tambahFaktaUser, ubahFaktaUser, hapusFaktaUser,
@@ -74,8 +74,15 @@ const {
   renderAsisten, pasangAsistenSetelahRender, kirimPesanPengguna,
 } = await import(`../../docs/asisten/layar.js?v=${V}`);
 const {
-  renderCharacterStudio, pasangEventStudio, tanganiKlikStudio,
+  renderCharacterStudio, pasangEventStudio, tanganiKlikStudio, tutupOverlayStudio,
 } = await import(`../../docs/asisten/karakter-layar.js?v=${V}`);
+const {
+  bukaPanelArsipHira, pasangPemicuArsipHira, tutupPanelArsipHira,
+} = await import(`../../docs/asisten/arsip-hira.js?v=${V}`);
+
+if (typeof globalThis.requestAnimationFrame !== 'function') {
+  globalThis.requestAnimationFrame = cb => setTimeout(cb, 0);
+}
 
 let lulus = 0;
 let gagal = 0;
@@ -147,7 +154,7 @@ await uji('1. Maou Sylvaine menggantikan Hara, migrasi v2 aman, & karakter khusu
   hapusKarakter(baru.id);
 });
 
-await uji('2. PBKDF2-SHA256 + salt acak, validasi, & rate-limit brute force', async () => {
+await uji('2. PBKDF2-SHA256, verifier beku, & throttling progresif', async () => {
   bersihTotal();
   const h1 = await hashKataKunci('angin hutan utara');
   const h2 = await hashKataKunci('angin hutan utara');
@@ -157,131 +164,127 @@ await uji('2. PBKDF2-SHA256 + salt acak, validasi, & rate-limit brute force', as
   assert.notEqual(h1.hash, h2.hash, 'Hash wajib berbeda saat salt berbeda');
   assert.equal(await cocokkanHashKunci('  ANGIN   hutan Utara!! ', h1), true);
   assert.equal(await cocokkanHashKunci('aku bilang angin hutan utara', h1), false, 'Wajib pesan berdiri sendiri');
+  assert.equal(VERIFIER_ARSIP_HIRA.alg, 'PBKDF2-SHA256');
+  assert.ok(VERIFIER_ARSIP_HIRA.iter >= 100000);
+  assert.ok(Buffer.from(VERIFIER_ARSIP_HIRA.salt, 'base64').length >= 16);
+  assert.ok(Buffer.from(VERIFIER_ARSIP_HIRA.hash, 'base64').length === 32);
 
-  /* Atur kunci aktivasi & penonaktifan */
-  const rSama = await aturKunciOwner('maou-sylvaine', { aktivasi: 'daun perak', nonaktif: 'DAUN PERAK!' });
-  assert.equal(rSama.ok, false, 'Kunci nonaktif tidak boleh identik dengan aktivasi');
+  /* Kegagalan produksi memakai verifier beku dan tidak meninggalkan plaintext. */
+  const salah = await bukaArsipHira('maou-sylvaine', 'kode produksi keliru 123');
+  assert.equal(salah.ok, false);
+  assert.equal(pembicaraAktifSekarang('maou-sylvaine'), 'ordinary');
+  assert.ok(!JSON.stringify(localStorage).includes('kode produksi keliru 123'));
 
-  const rOk = await aturKunciOwner('maou-sylvaine', { aktivasi: 'daun perak', nonaktif: 'tutup buku' });
-  assert.equal(rOk.ok, true);
-  const rawStore = localStorage.getItem('hara.v3.asisten.ownerBond') || '';
-  assert.ok(!rawStore.includes('daun perak'), 'Plaintext kunci aktivasi tidak boleh tersimpan');
-  assert.ok(!rawStore.includes('tutup buku'), 'Plaintext kunci penonaktifan tidak boleh tersimpan');
-
-  /* Ubah kunci tanpa kunci lama wajib ditolak */
-  const rTanpaLama = await aturKunciOwner('maou-sylvaine', { aktivasi: 'baru banget', kunciSaatIni: 'salah' });
-  assert.equal(rTanpaLama.ok, false);
-
-  /* Rate-limit cooldown setelah 5 percobaan manual salah */
+  /* Throttle disimpan lokal dan tetap berlaku setelah cache dimuat ulang. */
+  bersihTotal();
+  const kodeUji = 'uji throttle arsip 5521';
+  const amplopUji = await hashKataKunci(kodeUji);
   for (let i = 0; i < 5; i++) {
-    const fail = await verifikasiAktivasiManual('maou-sylvaine', `tebakan salah ${i}`);
+    const fail = await bukaArsipHiraDenganVerifierUji('maou-sylvaine', `tebakan salah ${i}`, amplopUji);
     assert.equal(fail.ok, false);
   }
   const terkunci = ambilStatusOwnerBond('maou-sylvaine');
-  assert.equal(terkunci.sedangDitunda, true, 'Cooldown wajib aktif setelah 5x gagal manual');
-  const saatCooldown = await verifikasiAktivasiManual('maou-sylvaine', 'daun perak');
+  assert.equal(terkunci.sedangDitunda, true, 'Cooldown wajib aktif setelah 5x gagal');
+  const saatCooldown = await bukaArsipHiraDenganVerifierUji('maou-sylvaine', kodeUji, amplopUji);
   assert.equal(saatCooldown.ok, false);
   assert.equal(saatCooldown.ditunda, true);
+  resetCacheOwnerBond();
+  assert.equal(ambilStatusOwnerBond('maou-sylvaine').sedangDitunda, true, 'Throttle harus persisten');
 });
 
-await uji('3. Pencegatan kata kunci sebelum riwayat/memori/LLM & persistensi lintas sesi/restart', async () => {
+await uji('3. Arsip Hira persisten per perangkat tanpa kepercayaan penanda lama', async () => {
   bersihTotal();
-  await aturKunciOwner('maou-sylvaine', { aktivasi: 'cahaya mint', nonaktif: 'selamat beristirahat' });
+  const kodeUji = 'kode uji arsip 7319';
+  const amplopUji = await hashKataKunci(kodeUji);
   pilihKarakter('maou-sylvaine');
 
-  /* Awalnya Ordinary */
+  /* Penanda owner + hash frasa dari versi lama tidak otomatis menjadi Hira. */
+  const hashLama = await hashKataKunci('frasa lama 8877');
+  localStorage.setItem('hara.v3.asisten.ownerBond', JSON.stringify({
+    'maou-sylvaine': { kunciAktivasi: hashLama, pembicaraAktif: 'owner', diverifikasiPada: 123 },
+  }));
+  resetCacheOwnerBond();
   assert.equal(pembicaraAktifSekarang('maou-sylvaine'), 'ordinary');
-  const sOrd = buatSesiBaru({ karakterId: 'maou-sylvaine', kompartemen: 'ordinary' });
-  tambahPesan(sOrd.id, { peran: 'user', teks: 'Halo dari tamu' });
+  assert.equal(ambilStatusOwnerBond('maou-sylvaine').terverifikasiArsip, false);
 
-  /* Kata kunci aktivasi di dalam kalimat panjang TIDAK boleh mengaktifkan */
-  const rBukan = await periksaPesanKataKunci('maou-sylvaine', 'hari ini aku baca kalimat cahaya mint di buku lama sekali');
-  assert.equal(rBukan.cocok, false);
+  /* API produksi memakai verifier beku; argumen ke-3 tidak bisa menggantinya. */
+  const cobaInjeksi = await bukaArsipHira('maou-sylvaine', kodeUji, { amplop: amplopUji });
+  assert.equal(cobaInjeksi.ok, false, 'Jalur produksi wajib mengabaikan verifier injeksi');
+
+  /* Awalnya Ordinary; kode salah tidak membuka akses. */
+  const gagal = await bukaArsipHiraDenganVerifierUji('maou-sylvaine', 'kode keliru', amplopUji);
+  assert.equal(gagal.ok, false);
   assert.equal(pembicaraAktifSekarang('maou-sylvaine'), 'ordinary');
 
-  /* Kata kunci penonaktifan saat masih ordinary dicegat diam tanpa membuka mode */
-  await kirimPesanPengguna('selamat beristirahat');
-  assert.equal(pembicaraAktifSekarang('maou-sylvaine'), 'ordinary');
-  const semuaOrd1 = daftarSesi('maou-sylvaine', { kompartemen: 'ordinary' });
-  assert.ok(!JSON.stringify(semuaOrd1).includes('selamat beristirahat'), 'Frasa penonaktifan tidak boleh masuk riwayat');
-
-  /* Kata kunci aktivasi berdiri sendiri -> aktif tanpa tersimpan ke riwayat! */
-  await kirimPesanPengguna('  Cahaya Mint!!  ');
+  const cocok = await bukaArsipHiraDenganVerifierUji('maou-sylvaine', kodeUji, amplopUji);
+  assert.equal(cocok.ok, true);
   assert.equal(pembicaraAktifSekarang('maou-sylvaine'), 'owner');
-  assert.ok(!localStorage.getItem('hara.v1.asisten.sesi').toLowerCase().includes('cahaya mint'), 'Frasa rahasia tidak boleh masuk riwayat chat');
-  assert.ok(!localStorage.getItem('hara.v3.asisten.memori.profil')?.toLowerCase().includes('cahaya mint'));
+  assert.equal(ambilStatusOwnerBond('maou-sylvaine').terverifikasiArsip, true);
+  assert.ok(!JSON.stringify(localStorage).includes(kodeUji), 'Kode arsip tidak boleh tersimpan sebagai plaintext');
 
-  /* Simulasi restart penuh (bersihkan seluruh cache in-memory) & buat sesi baru -> tetap Owner! */
+  /* Simulasi restart penuh & sesi baru -> tetap Owner. */
   resetCacheOwnerBond();
   resetCacheAsisten();
   resetCacheMemori();
   assert.equal(pembicaraAktifSekarang('maou-sylvaine'), 'owner');
   const sOwnerBaru = buatSesiBaru({ karakterId: 'maou-sylvaine', kompartemen: 'owner' });
-  assert.equal(sOwnerBaru.kompartemen, 'owner');
+  tambahPesan(sOwnerBaru.id, { peran: 'user', teks: 'Catatan rahasia Hira 9981' });
   assert.equal(pembicaraAktifSekarang('maou-sylvaine'), 'owner', 'Status Owner wajib persisten lintas sesi baru & restart');
 
-  /* Tambah pesan rahasia di kompartemen Owner */
-  tambahPesan(sOwnerBaru.id, { peran: 'user', teks: 'Catatan rahasia Hira 9981' });
-
-  /* Kata kunci penonaktifan -> kembali ke Ordinary & sembunyikan pesan Hira */
-  await kirimPesanPengguna('Selamat beristirahat.');
-  assert.equal(pembicaraAktifSekarang('maou-sylvaine'), 'ordinary');
   const hasilCariTamu = cariRiwayatSesi('9981', 'maou-sylvaine', { kompartemen: 'ordinary' });
   assert.equal(hasilCariTamu.length, 0, 'Pencarian Mode Biasa tidak boleh menemukan pesan Owner');
-  assert.ok(!localStorage.getItem('hara.v1.asisten.sesi').toLowerCase().includes('selamat beristirahat'));
 });
 
-await uji('4. Secret Gesture avatar utama (header/welcome, BUKAN mini) & sheet netral', async () => {
+await uji('4. Arsip Bulan tersembunyi: tekan-tahan, panel netral, kegagalan generik', async () => {
   bersihTotal();
-  await aturKunciOwner('maou-sylvaine', { aktivasi: 'langit perak', nonaktif: 'bintang padam', aktifkanSekarang: true });
   pilihKarakter('maou-sylvaine');
 
   const wrap = document.getElementById('wrap');
   wrap.innerHTML = renderAsisten();
   pasangAsistenSetelahRender();
+  assert.ok(wrap.querySelector('.as-av-expr-wrap'), 'Avatar utama header tetap ada');
+  assert.equal(wrap.querySelector('.as-av-expr-wrap')?.dataset.gestureBound, undefined, 'Secret Gesture lama wajib dilepas');
 
-  const avHeader = wrap.querySelector('.as-av-expr-wrap');
-  assert.ok(avHeader, 'Avatar utama header wajib ada');
-  assert.equal(avHeader.dataset.gestureBound, '1', 'Secret Gesture wajib terpasang di avatar header');
-  const avWelcome = wrap.querySelector('.as-welcome-aura');
-  assert.ok(avWelcome && avWelcome.dataset.gestureBound === '1', 'Secret Gesture wajib terpasang di avatar welcome');
+  /* Ornamen bulan adalah satu-satunya pemicu baru; tekan singkat tidak membuka apa pun. */
+  const host = document.createElement('div');
+  host.innerHTML = '<button type="button" data-arsip-hira>bulan</button>';
+  document.body.appendChild(host);
+  pasangPemicuArsipHira(host, { durasiMs: 25 });
+  const bulan = host.querySelector('[data-arsip-hira]');
+  bulan.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 4, clientY: 4 }));
+  await new Promise(r => setTimeout(r, 8));
+  bulan.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 0, clientX: 4, clientY: 4 }));
+  assert.equal(document.querySelector('.arsip-bulan-modal'), null, 'Tekan singkat tidak boleh membuka panel');
 
-  /* Pastikan contextmenu dicegah pada avatar header */
-  const evCtx = new Event('contextmenu', { cancelable: true, bubbles: true });
-  avHeader.dispatchEvent(evCtx);
-  assert.equal(evCtx.defaultPrevented, true, 'contextmenu wajib dicegah di avatar utama');
+  bulan.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 4, clientY: 4 }));
+  await new Promise(r => setTimeout(r, 45));
+  const modalArsip = document.querySelector('.arsip-bulan-modal');
+  assert.ok(modalArsip, 'Tekan-tahan wajib membuka panel Arsip');
+  const htmlModal = modalArsip.outerHTML.toLowerCase();
+  assert.ok(!/owner|hira|tamu|pin/.test(htmlModal), 'Markup & teks panel harus netral');
 
-  /* Ketuk cepat 3x saat Mode Owner -> diam-diam kembali ke Ordinary */
-  for (let i = 0; i < 3; i++) {
-    avHeader.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
-    avHeader.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 0 }));
-  }
+  /* Salah: respons generik, tetap tamu, dan input tidak masuk penyimpanan. */
+  const kodeSalah = 'kode panel keliru 9917';
+  const form = document.getElementById('form-arsip-bulan');
+  form.querySelector('[name="kode-arsip"]').value = kodeSalah;
+  form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  await new Promise(r => setTimeout(r, 60));
   assert.equal(pembicaraAktifSekarang('maou-sylvaine'), 'ordinary');
+  assert.ok(document.querySelector('[data-arsip-galat]').textContent.includes('tidak sesuai'));
+  assert.ok(!JSON.stringify(localStorage).includes(kodeSalah), 'Input gagal tidak boleh masuk penyimpanan');
+  assert.ok(!document.querySelector('.as-feed')?.textContent.includes(kodeSalah), 'Input gagal tidak boleh masuk chat');
 
-  /* Ketuk cepat 3x saat Mode Ordinary -> buka sheet netral tanpa label Owner/Hira/gembok */
-  const avHeader2 = document.querySelector('.as-av-expr-wrap');
-  for (let i = 0; i < 3; i++) {
-    avHeader2.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
-    avHeader2.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 0 }));
-  }
-  const modal = document.querySelector('.as-verif-modal');
-  assert.ok(modal, 'Sheet verifikasi netral wajib muncul');
-  const teksModal = modal.textContent.toLowerCase();
-  assert.ok(!teksModal.includes('owner') && !teksModal.includes('hira') && !teksModal.includes('tamu'), 'Sheet harus 100% netral');
-
-  /* Avatar mini gelembung chat TIDAK memiliki gestureBound */
-  const s = pilihSesiUntukKarakter('maou-sylvaine', { kompartemen: 'ordinary' });
-  tambahPesan(s.id, { peran: 'assistant', teks: 'Halo!' });
-  wrap.innerHTML = renderAsisten();
-  pasangAsistenSetelahRender();
-  const mini = wrap.querySelector('.as-av-mini');
-  assert.ok(mini && !mini.dataset.gestureBound, 'Avatar mini gelembung tidak boleh punya secret gesture');
-  assert.equal(aksiGestureAvatar('maou-sylvaine').aksi, 'perlu_verifikasi');
+  /* Panel dapat ditutup lewat API dan tombol kembali Studio. */
+  assert.equal(tutupPanelArsipHira(), true);
+  assert.equal(document.querySelector('.arsip-bulan-modal'), null);
+  assert.equal(bukaPanelArsipHira(), true);
+  assert.equal(tutupOverlayStudio(), true);
+  assert.equal(document.querySelector('.arsip-bulan-modal'), null);
+  host.remove();
 });
 
 await uji('5. Anti-impersonation, penolakan romansa lembut, & familiarity platonis opt-in', async () => {
   bersihTotal();
-  await aturKunciOwner('maou-sylvaine', { aktivasi: 'kunci asli' });
   const maou = pilihKarakter('maou-sylvaine');
 
   assert.equal(adalahNamaOwner('hiraaaa', 'Hira'), true);
@@ -323,7 +326,6 @@ await uji('5. Anti-impersonation, penolakan romansa lembut, & familiarity platon
 
 await uji('6. Isolasi ketat 2-kompartemen memori, tool, konteks KV-cache, & fitur app tetap terbuka', async () => {
   bersihTotal();
-  await aturKunciOwner('maou-sylvaine', { aktivasi: 'pintu timur' });
   const maou = pilihKarakter('maou-sylvaine');
 
   const fOwner = tambahFaktaUser({ kategori: 'identitas', isi: 'Rahasia pribadi Hira: alergi mangga', kompartemen: 'owner' });
@@ -385,30 +387,35 @@ await uji('6. Isolasi ketat 2-kompartemen memori, tool, konteks KV-cache, & fitu
   assert.ok(!daftarProfilUser({ kompartemen: 'owner' }).some(x => x.isi.includes('hujan sore')));
 });
 
-await uji('7. Portabilitas .hara-char.json (share default bersih, backup opt-in pulih ke Maou)', async () => {
+await uji('7. Portabilitas .hara-char.json tanpa memindahkan status Arsip Hira', async () => {
   bersihTotal();
-  await aturKunciOwner('maou-sylvaine', { aktivasi: 'kunci migrasi', nonaktif: 'pulang diam' });
+  const kodeUji = 'kode bundle arsip 6642';
+  const amplopUji = await hashKataKunci(kodeUji);
+  const buka = await bukaArsipHiraDenganVerifierUji('maou-sylvaine', kodeUji, amplopUji);
+  assert.equal(buka.ok, true);
   tambahFaktaUser({ kategori: 'identitas', isi: 'Memori khusus Hira', kompartemen: 'owner' });
   tambahEpisodikManual({ judul: 'Epi Owner', ringkasan: 'Ringkasan privat', karakterId: 'maou-sylvaine', kompartemen: 'owner' });
   tambahEpisodikManual({ judul: 'Epi Biasa', ringkasan: 'Ringkasan umum', karakterId: 'maou-sylvaine', kompartemen: 'ordinary' });
 
-  /* Ekspor berbagi (default): TANPA hash kunci & TANPA memori kompartemen owner */
+  /* Ekspor berbagi (default): TANPA memori kompartemen owner. */
   const share = eksporBundelKarakter('maou-sylvaine', { sertakanMemoriEpisodik: true, sertakanProfilUser: true });
   assert.equal(share.haraBundle.ownerBond.kunciAktivasi, undefined);
   assert.ok(!JSON.stringify(share).includes('Memori khusus Hira'));
   assert.ok(!JSON.stringify(share).includes('Ringkasan privat'));
   assert.ok(JSON.stringify(share).includes('Ringkasan umum'));
 
-  /* Ekspor cadangan perangkat (opt-in): ADA hash PBKDF2, tanpa plaintext */
+  /* Ekspor cadangan: memori owner ikut, tetapi status Arsip & kode tidak ikut. */
   const backup = eksporBundelKarakter('maou-sylvaine', {
     sertakanMemoriEpisodik: true,
     sertakanProfilUser: true,
     sertakanOwnerBond: true,
   });
-  assert.equal(backup.haraBundle.ownerBond.kunciAktivasi.alg, 'PBKDF2-SHA256');
-  assert.ok(!JSON.stringify(backup).includes('kunci migrasi'));
+  assert.equal(backup.haraBundle.ownerBond.terverifikasiArsip, undefined);
+  assert.equal(backup.haraBundle.ownerBond.kunciAktivasi, undefined);
+  assert.ok(!JSON.stringify(backup).includes(kodeUji));
+  assert.ok(JSON.stringify(backup).includes('Memori khusus Hira'));
 
-  /* Simulasikan pindah ke HP baru (storage kosong) */
+  /* Simulasikan pindah ke HP baru (storage kosong). */
   bersihTotal();
   const rImp = imporBundelKarakter(backup, {
     sertakanMemori: true,
@@ -418,20 +425,21 @@ await uji('7. Portabilitas .hara-char.json (share default bersih, backup opt-in 
   assert.equal(rImp.ok, true);
   assert.equal(rImp.khususTerlindungi, true);
   assert.equal(rImp.karakter.id, 'maou-sylvaine');
-  assert.equal(rImp.statistik.ownerBondDiimpor, true);
-  assert.equal(pembicaraAktifSekarang('maou-sylvaine'), 'ordinary', 'Hasil impor wajib mulai terkunci di ordinary');
-
-  /* Kata kunci asli langsung berfungsi di HP baru */
-  const rAkt = await periksaPesanKataKunci('maou-sylvaine', 'kunci migrasi');
-  assert.equal(rAkt.cocok, true);
-  assert.equal(rAkt.aksi, 'aktivasi');
+  assert.equal(pembicaraAktifSekarang('maou-sylvaine'), 'ordinary', 'Perangkat baru wajib mulai terkunci');
+  assert.equal(ambilStatusOwnerBond('maou-sylvaine').terverifikasiArsip, false);
   assert.ok(daftarProfilUser({ kompartemen: 'owner' }).some(x => x.isi.includes('Memori khusus Hira')));
   assert.ok(!daftarProfilUser({ kompartemen: 'ordinary' }).some(x => x.isi.includes('Memori khusus Hira')));
+
+  /* Kode yang sama tetap berlaku di perangkat baru; tidak ada aktivasi via chat. */
+  const rAkt = await bukaArsipHiraDenganVerifierUji('maou-sylvaine', kodeUji, amplopUji);
+  assert.equal(rAkt.ok, true);
+  assert.equal(pembicaraAktifSekarang('maou-sylvaine'), 'owner');
 });
 
 await uji('8. UI Chat 100% netral & Character Studio Pro read-only pada Maou Sylvaine', async () => {
   bersihTotal();
-  await aturKunciOwner('maou-sylvaine', { aktivasi: 'kunci ui', aktifkanSekarang: true });
+  const amplopUji = await hashKataKunci('ui arsip 8820');
+  await bukaArsipHiraDenganVerifierUji('maou-sylvaine', 'ui arsip 8820', amplopUji);
   pilihKarakter('maou-sylvaine');
 
   const wrap = document.getElementById('wrap');
@@ -440,14 +448,17 @@ await uji('8. UI Chat 100% netral & Character Studio Pro read-only pada Maou Syl
   assert.ok(!/Mode Owner|Mode Tamu|Verified Owner|Ordinary User/i.test(htmlOwner), 'Layar chat tidak boleh menampilkan label mode');
   assert.ok(!htmlOwner.includes('🔒'), 'Layar chat tidak boleh menampilkan ikon gembok');
 
-  /* Studio Pro menampilkan fieldset disabled untuk DNA Maou + kartu Verifikasi Lokal tetap aktif */
+  /* Studio Pro: DNA read-only, status akses lokal, dan ornamen Arsip Bulan. */
   wrap.innerHTML = renderCharacterStudio();
   pasangEventStudio();
   assert.ok(wrap.querySelector('.cs-readonly-note'), 'Catatan read-only Maou wajib muncul di Studio');
   assert.ok(wrap.querySelector('.cs-readonly-fs[disabled]'), 'Field DNA Maou wajib disabled di Studio');
   assert.equal(wrap.querySelector('[data-cs="hapus-kar"]'), null, 'Tombol Hapus tidak boleh muncul untuk Maou');
   assert.equal(wrap.querySelector('[data-cs="duplikat"]'), null, 'Tombol Duplikat tidak boleh muncul untuk Maou');
-  assert.ok(wrap.querySelector('#cs-form-owner-bond'), 'Panel Verifikasi Lokal tetap dapat diakses di Studio');
+  assert.ok(wrap.querySelector('.cs-owner-bond-card'), 'Kartu relasi lokal tetap dapat diakses di Studio');
+  assert.ok(wrap.querySelector('[data-arsip-hira]'), 'Ornamen Arsip Bulan wajib terpasang');
+  assert.equal(wrap.querySelector('#cs-form-owner-bond'), null, 'Form frasa lama wajib dihapus');
+  assert.ok(wrap.innerHTML.includes('Aktif di perangkat ini'), 'Status akses Hira persisten terlihat di Studio');
 
   /* Simulasi klik mutasi pada Studio tetap ditolak */
   const btnWarna = wrap.querySelector('[data-cs="pilih-warna"]');

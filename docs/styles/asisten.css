@@ -4416,3 +4416,119 @@ body.dark .as-bubble{
 .as-md-p{
   line-height: 1.62;
 }
+
+/* ── Arsip Bulan: pintu pemilik tersembunyi (tanpa label di layar chat) ── */
+.cs-arsip-bulan{
+  width:30px;
+  height:30px;
+  margin-left:auto;
+  display:grid;
+  place-items:center;
+  border:1px solid transparent;
+  border-radius:999px;
+  background:transparent;
+  color:var(--muted);
+  cursor:pointer;
+  touch-action:manipulation;
+  -webkit-touch-callout:none;
+  user-select:none;
+  transition:color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.cs-arsip-bulan .ico{ width:16px; height:16px; }
+.cs-arsip-bulan:hover{
+  color:var(--as-ak, var(--accent));
+  background:color-mix(in srgb, var(--as-ak, var(--accent)) 10%, transparent);
+}
+.cs-arsip-bulan:active{ transform:scale(.92); }
+.cs-arsip-bulan:focus-visible{
+  outline:2px solid color-mix(in srgb, var(--as-ak, var(--accent)) 62%, transparent);
+  outline-offset:2px;
+}
+.cs-arsip-bulan + .cs-ob-chip{ margin-left:0; }
+
+.arsip-bulan-overlay{
+  z-index:1000;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  background:rgba(12, 15, 14, .56);
+}
+.arsip-bulan-modal{
+  width:min(360px, 100%);
+  max-height:min(90dvh, 560px);
+  overflow:auto;
+  border:1px solid var(--border);
+  border-radius:20px;
+  background:var(--surface);
+  color:var(--text);
+  box-shadow:var(--shadow-modal);
+  animation:arsipBulanMasuk .22s cubic-bezier(.16,1,.3,1) both;
+}
+.arsip-bulan-hd{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  padding:18px 18px 0;
+}
+.arsip-bulan-kicker{
+  display:block;
+  margin-bottom:3px;
+  color:var(--muted);
+  font-size:11px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+.arsip-bulan-hd h2{
+  margin:0;
+  font-size:19px;
+  line-height:1.25;
+}
+.arsip-bulan-tutup{
+  width:32px;
+  height:32px;
+  flex:none;
+  display:grid;
+  place-items:center;
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:var(--bg);
+  color:var(--muted);
+  cursor:pointer;
+}
+.arsip-bulan-tutup:hover{ color:var(--text); border-color:var(--border-strong); }
+.arsip-bulan-desc{
+  margin:0;
+  color:var(--muted);
+  font-size:12.5px;
+  line-height:1.55;
+}
+.arsip-bulan-galat{
+  margin:0;
+  color:var(--danger, #b54747);
+  font-size:12.5px;
+  line-height:1.45;
+}
+.arsip-bulan-acts{
+  display:flex;
+  justify-content:flex-end;
+  gap:8px;
+  margin-top:2px;
+}
+.arsip-bulan-acts .as-btn-utama,
+.arsip-bulan-acts .as-btn-sek-pill{
+  min-height:38px;
+  align-items:center;
+}
+.arsip-bulan-acts .as-btn-utama:disabled{
+  opacity:.6;
+  cursor:wait;
+}
+@keyframes arsipBulanMasuk{
+  from{ opacity:0; transform:translateY(8px) scale(.98); }
+  to{ opacity:1; transform:translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce){
+  .arsip-bulan-modal{ animation:none; }
+  .cs-arsip-bulan{ transition:none; }
+}
