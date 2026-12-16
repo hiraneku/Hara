@@ -456,14 +456,17 @@ export function ambilPresetPribadi() {
 }
 
 function tulisPresetPribadi(daftar) {
-  try { localStorage.setItem(KUNCI_PRESET_PRIBADI, JSON.stringify(daftar.slice(0, 8))); } catch {}
+  try { localStorage.setItem(KUNCI_PRESET_PRIBADI, JSON.stringify(daftar.slice(0, 8))); return true; } catch { return false; }
 }
 
-export function simpanPresetPribadi(nama) {
+export function simpanPresetPribadi(nama, draf = null) {
   const bersih = String(nama || '').trim().slice(0, 28);
   if (!bersih) return null;
   const t = ambilTemaBeranda();
-  const snap = {
+  const snap = draf ? { widget: {
+    urutan:draf.hasil(), tampil:draf.tampil, lebar:draf.lebar, kunci:draf.kunci,
+    sambung:draf.sambung, cerdas:draf.cerdas,
+  } } : {
     latar: { mode: t.latar.mode, preset: t.latar.preset, warna1: t.latar.warna1, warna2: t.latar.warna2, pola: t.latar.pola, nuansaWaktu: t.latar.nuansaWaktu },
     bawah: { gaya: t.bawah.gaya, ukuran: t.bawah.ukuran },
     hero:  { ...t.hero },
@@ -472,10 +475,12 @@ export function simpanPresetPribadi(nama) {
     aksen: { ...t.aksen },
   };
   const daftar = ambilPresetPribadi();
-  const item = { id: 'usr-' + Date.now().toString(36), nama: bersih, warna: warnaAksenAktif(t), data: snap };
+  if (daftar.length >= 8 || (draf && !draf.aktif.length)) return null;
+  let id = 'usr-' + Date.now().toString(36);
+  while (daftar.some(item => item.id === id)) id += '-';
+  const item = { id, nama: bersih, warna: warnaAksenAktif(t), data: snap };
   daftar.unshift(item);
-  tulisPresetPribadi(daftar);
-  return item;
+  return tulisPresetPribadi(daftar) ? item : null;
 }
 
 export function terapkanPresetPribadi(id) {
@@ -497,8 +502,7 @@ export function hapusPresetPribadi(id) {
   const daftar = ambilPresetPribadi();
   const baru = daftar.filter(x => x.id !== id);
   if (baru.length === daftar.length) return false;
-  tulisPresetPribadi(baru);
-  return true;
+  return tulisPresetPribadi(baru);
 }
 
 /* ── Ekspor & Impor Setup Tema Beranda (.hara-home.json) ── */

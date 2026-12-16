@@ -62,6 +62,11 @@ export function buatDrafUrutan({ urutan, tampil, lebar, kunci, sambung, cerdas }
         (kini.tampil[id] !== false) !== (awal.tampil[id] !== false) ||
         kini.lebar[id] !== awal.lebar[id] || kini.kunci[id] !== awal.kunci[id]);
     },
+    profil({urutan,tampil,lebar,kunci,sambung,cerdas}) {
+      const ids = urutanValid(urutan, awal.ids);
+      if (!ids.some(id => tampil?.[id] === true)) return;
+      catat({ids, tampil:{...tampil}, lebar:lebarValid(lebar), kunci:kunciValid(kunci,ids), sambung, cerdas});
+    },
     pulihkan() { if (this.berubah) catat(awal); },
     get aktif() { return aktif(riwayat[indeks]); },
     get tampil() { return {...riwayat[indeks].tampil}; },

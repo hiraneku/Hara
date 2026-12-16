@@ -105,6 +105,25 @@ await tes('Galeri 5 Tema Kurasi 1-ketuk & Preset Pribadi (simpan, terapkan, hapu
   aturMod.tutupAturBeranda();
 });
 
+await tes('Profil tata letak tidak menyimpan tema atau menggusur preset lama', async () => {
+  const { buatDrafUrutan } = await import('../../docs/home/tata-letak.js');
+  const awal = temaMod.ambilTemaBeranda();
+  const draf = buatDrafUrutan(awal.widget);
+  draf.profil({...awal.widget, urutan:[...awal.widget.urutan].reverse()});
+  const profil = temaMod.simpanPresetPribadi('Uji', draf);
+  assert.deepEqual(Object.keys(profil.data), ['widget']);
+  assert.deepEqual(temaMod.ambilTemaBeranda(), awal);
+  draf.urung();
+  assert.deepEqual(draf.hasil(), awal.widget.urutan);
+  draf.ulang();
+  assert.deepEqual(draf.hasil(), profil.data.widget.urutan);
+  for (let i=1; i<8; i++) assert.ok(temaMod.simpanPresetPribadi(String(i), draf));
+  assert.equal(temaMod.simpanPresetPribadi('Penuh', draf), null);
+  const semua = temaMod.ambilPresetPribadi();
+  assert.equal(semua.at(-1).id, profil.id);
+  for (const item of semua) assert.ok(temaMod.hapusPresetPribadi(item.id));
+});
+
 await tes('Widget Coretan Cepat (auto-save + 1-ketuk jadi Catatan) & Habit Dots + Streak', async () => {
   // Aktifkan 3 widget opsional
   temaMod.simpanTemaBeranda({

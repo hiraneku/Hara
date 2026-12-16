@@ -6942,3 +6942,21 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .bh-wx-coretan :is(.bh-wx-head,.bh-wx-acts) { flex-wrap:wrap; }
 .bh-wx-coretan .bh-wx-acts { max-width:100%; }
 .bh-wx-coretan .bh-wx-btn { min-height:40px; height:auto; white-space:normal; }
+
+/* 3K — profil susunan tanpa mengubah tema. */
+.bh-intip-layout [data-susun=profil] { display:none; }
+.bh-susun-alat [data-susun=profil] { background:#335147; color:#e1ffef; }
+.bh-profil small { line-height:1.4; color:#c0d3cc; overflow-wrap:anywhere; }
+.bh-profil-daftar { flex:1; overflow:auto; overscroll-behavior:contain; min-height:96px; }
+.bh-profil-daftar > strong { display:block; margin:18px 0 10px; font-size:14px; }
+.bh-profil-daftar button {
+  width:100%; text-align:start; display:grid; grid-template-columns:1fr auto; align-items:center;
+  gap:5px; margin-bottom:8px; padding:12px; overflow-wrap:anywhere;
+  background:linear-gradient(115deg,#24443b,#202c32);
+}
+.bh-profil-daftar button:nth-child(even) { background:linear-gradient(115deg,#34354b,#222d33); }
+.bh-profil-daftar b { border-radius:12px; padding:4px 9px; background:#ffffff12; color:#c0f3d4; }
+.bh-profil-daftar small { grid-column:1/-1; font-size:12px; font-weight:400; }
+.bh-profil form { display:flex; gap:8px; }
+.bh-profil input { min-width:0; }
+.bh-profil form button { background:#b9e9cd; color:#142e23; }

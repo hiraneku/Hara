@@ -127,3 +127,7 @@ Aktifkan di kartu pertama setiap tumpukan. Saat pertama dirender, prioritas loka
 ## 3J — multi-instance terbatas: Coretan Cepat
 
 Galeri menyediakan tiga ruang tetap (15 slot total, 10 aktif bawaan). ID dan kunci lama tetap untuk ruang pertama termasuk integrasi asisten. Ruang 2 dan 3 opsional, tidak menyalin teks. Setiap ruang punya ukuran, urutan, kunci, visibilitas, tumpukan dan isi sendiri. Teks lokal tidak terenkripsi, tidak dimasukkan ke preset. Sembunyikan bukan hapus. Belum ada duplikasi bebas; catatan semat tetap tahap 5. Uji Chromium 320 px: tambah ketiganya, isi, bersihkan ruang kedua, muat ulang. Uji otomatis konversi ruang pertama tanpa mengubah kedua. Android fisik belum diuji. Berikutnya 3K preset dan profil.
+
+## 3K — profil tata letak
+
+Editor → Profil: Produktif, Belajar, Kreatif, Santai, Minimalis dan susunan preset pribadi. Profil mengganti urutan, visibilitas, lebar, kunci dan tumpukan dalam satu langkah draf, tanpa mengubah jarak atau tema. Simpan di dialog menyimpan profil secara terpisah dari Selesai. Maksimum 8 bersama preset pribadi di Atur; hapus lewat Atur sebelum menambah saat penuh. Uji Chromium 320 px: profil bawaan, simpan pribadi, urung, terapkan, batal, simpan dan muat ulang. Uji otomatis batas dan isolasi tema. Belum diuji di Android fisik. Selanjutnya 3L audit tahap 3.

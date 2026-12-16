@@ -662,7 +662,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
       if (item) {
         toast(`${tr('Preset disimpan')}: ${item.nama}`);
         render();
-      }
+      } else toast(tr('Gagal menyimpan. Periksa ruang penyimpanan dan batas 8 preset.'));
       return;
     }
     if (aksi === 'ekspor-setup') {

@@ -1,3 +1,4 @@
+import { bukaProfil } from './profil-layout.js?v=20261216024527';
 import { tampilTumpukan, lepasTumpukan } from './tumpukan.js?v=20261216024527';
 import { bukaGaleri } from './galeri-widget.js?v=20261216024527';
 import { pasangSeret } from './seret-layout.js?v=20261216024527';
@@ -44,7 +45,7 @@ export function bukaEditorLayout() {
   const lihat = tombol('lihat',t('Pratinjau'));
   const asli = tombol('asli',t('Tata letak awal'));
   const kembaliEdit = tombol('edit',t('Kembali ke editor'));
-  alat.append(pulih, lihat, asli, kembaliEdit);
+  alat.append(pulih, tombol('profil',t('Profil')), lihat, asli, kembaliEdit);
   panel.append(alat);
   const baris = new Map();
   const nonaktif = [];
@@ -210,6 +211,7 @@ export function bukaEditorLayout() {
     if (aksi === 'pulih') {
       draf.pulihkan(); perbarui(); urung.focus(); return;
     }
+    if (aksi === 'profil') { galeri = bukaProfil(draf, perbarui); return; }
     if (aksi === 'galeri') { galeri = bukaGaleri(draf, perbarui); return; }
     if (aksi === 'selesai' || aksi === 'batal') return tutup(aksi === 'selesai');
     const id = btn.closest('[data-bh-widget]')?.dataset.bhWidget;
