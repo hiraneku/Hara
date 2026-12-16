@@ -1,3 +1,4 @@
+import { RUANG_CORETAN } from './ruang-coretan.js?v=20261216024527';
 import { tampilTumpukan } from './tumpukan.js?v=20261216024527';
 import { pasanganGrid } from './tata-letak.js?v=20261216024527';
 import { tutupEditorLayout, pasangTahanLayout } from './editor-layout.js?v=20261216024527';
@@ -334,9 +335,9 @@ const registri = buatRegistri(DAFTAR_WIDGET_BERANDA, {
     render: t => `<div id="bh-kenangan-wadah">${kenanganWidgetHtml(t)}</div>`,
     muatMedia: muatUlangMediaKenangan,
   },
-  coretan: {
-    render: t => `<div id="bh-coretan-wadah">${coretanWidgetHtml(t)}</div>`,
-  },
+  ...Object.fromEntries(RUANG_CORETAN.map(id => [id, {
+    render: t => `<div id="bh-${id}-wadah">${coretanWidgetHtml(t,id)}</div>`,
+  }])),
   habit: {
     render: t => `<div id="bh-habit-wadah">${habitWidgetHtml(t)}</div>`,
   },

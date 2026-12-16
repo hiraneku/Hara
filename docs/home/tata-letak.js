@@ -1,3 +1,4 @@
+import { RUANG_CORETAN } from './ruang-coretan.js?v=20261216024527';
 /* v1 mempertahankan format urutan/tampil lama. ID baru masuk di akhir. */
 export function urutanValid(urutan, daftar) {
   const dikenal = new Set(daftar);
@@ -122,7 +123,7 @@ export function buatDrafUrutan({ urutan, tampil, lebar, kunci, sambung, cerdas }
 }
 
 // Lebar dalam grid empat kolom. Tinggi mengikuti isi dan ukuran font.
-export const BISA_RINGKAS = Object.freeze(['musik','agenda','coretan','habit','kilas']);
+export const BISA_RINGKAS = Object.freeze(['musik','agenda',...RUANG_CORETAN,'habit','kilas']);
 export function lebarValid(raw) {
   return Object.fromEntries(BISA_RINGKAS.filter(id => raw?.[id] === 2).map(id => [id, 2]));
 }

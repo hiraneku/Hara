@@ -109,7 +109,7 @@ await tes('Widget Coretan Cepat (auto-save + 1-ketuk jadi Catatan) & Habit Dots 
   // Aktifkan 3 widget opsional
   temaMod.simpanTemaBeranda({
     widget: {
-      tampil: { coretan: true, habit: true, kilas: true },
+      tampil: { coretan: true, coretan2:true, coretan3:true, habit: true, kilas: true },
     },
   });
   mountBeranda();
@@ -126,9 +126,19 @@ await tes('Widget Coretan Cepat (auto-save + 1-ketuk jadi Catatan) & Habit Dots 
   await new Promise(r => setTimeout(r, 240));
   assert.equal(extraMod.ambilCoretan(), ta.value, 'Coretan tersimpan otomatis');
 
+  for (const id of ['coretan2','coretan3']) {
+    const input = document.querySelector(`[data-ruang="${id}"] textarea`);
+    input.value = id;
+    input.dispatchEvent(new dom.window.Event('input', {bubbles:true}));
+    assert.equal(extraMod.ambilCoretan(id),id);
+  }
+  document.querySelector('[data-ruang="coretan3"] [data-bwx="coretan-hapus"]').click();
+  assert.equal(extraMod.ambilCoretan('coretan3'),'');
+  assert.equal(extraMod.ambilCoretan(),ta.value);
   const jmlSebelum = (state.notes || []).length;
   document.querySelector('[data-bwx="coretan-simpan"]')?.click();
   assert.equal((state.notes || []).length, jmlSebelum + 1, '1-ketuk membuat Catatan baru');
+  assert.equal(extraMod.ambilCoretan('coretan2'),'coretan2');
   assert.equal(extraMod.ambilCoretan(), '', 'Coretan dibersihkan setelah dijadikan Catatan');
 
   // Habit Dots: hitungStreakHabit murni + toggle kebiasaan + tambah kebiasaan baru

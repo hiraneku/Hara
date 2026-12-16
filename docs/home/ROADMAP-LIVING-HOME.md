@@ -123,3 +123,7 @@ Gunakan Tumpuk dengan atas pada widget kedua dan seterusnya. Pisahkan memutus sa
 ## 3I — tumpukan cerdas opsional
 
 Aktifkan di kartu pertama setiap tumpukan. Saat pertama dirender, prioritas lokal dimulai dengan Ringkasan (05–10), Fokus (10–17), Kebiasaan (17–21), lalu Ringkasan (21–05). Gunakan anggota lain yang relevan atau kartu pertama jika tidak cocok. Tanpa membaca isi, timer, jaringan atau rotasi saat digunakan. Pilihan manual hanya di DOM, terpisah dari pratinjau. Pemisahan menghapus opsi bila kepala tidak lagi memiliki anggota. Uji batas jam, urung, pemulihan, Chromium 320 px pukul 06:00 (pratinjau, simpan, muat ulang, pilihan manual dan batal). Android fisik/TalkBack belum diuji. Berikutnya 3J multi-instance.
+
+## 3J — multi-instance terbatas: Coretan Cepat
+
+Galeri menyediakan tiga ruang tetap (15 slot total, 10 aktif bawaan). ID dan kunci lama tetap untuk ruang pertama termasuk integrasi asisten. Ruang 2 dan 3 opsional, tidak menyalin teks. Setiap ruang punya ukuran, urutan, kunci, visibilitas, tumpukan dan isi sendiri. Teks lokal tidak terenkripsi, tidak dimasukkan ke preset. Sembunyikan bukan hapus. Belum ada duplikasi bebas; catatan semat tetap tahap 5. Uji Chromium 320 px: tambah ketiganya, isi, bersihkan ruang kedua, muat ulang. Uji otomatis konversi ruang pertama tanpa mengubah kedua. Android fisik belum diuji. Berikutnya 3K preset dan profil.

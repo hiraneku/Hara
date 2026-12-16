@@ -6938,3 +6938,7 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
   background:linear-gradient(115deg,#244b42,#242b41); border-color:#98dec482;
 }
 [data-susun=cerdas][aria-pressed=true]::before,.bh-cerdas span::before { content:'✦'; color:#b2f6d5; margin-inline-end:6px; }
+.bh-wx-coretan .bh-wx-btn[hidden] { display:none; }
+.bh-wx-coretan :is(.bh-wx-head,.bh-wx-acts) { flex-wrap:wrap; }
+.bh-wx-coretan .bh-wx-acts { max-width:100%; }
+.bh-wx-coretan .bh-wx-btn { min-height:40px; height:auto; white-space:normal; }

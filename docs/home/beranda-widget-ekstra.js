@@ -1,3 +1,4 @@
+import { RUANG_CORETAN, namaCoretan } from './ruang-coretan.js?v=20261216024527';
 /**
  * 3 Widget Opsional Beranda (Paket 4):
  *   1. Coretan Cepat (Mini Scratchpad) — auto-save + 1-ketuk ubah jadi Catatan Penuh
@@ -65,28 +66,35 @@ export function hitungStreakHabit(riwayat = [], hariIni = isoLokalHari()) {
 }
 
 /* ── 1. Coretan Cepat (Mini Scratchpad) ── */
-export function ambilCoretan() {
-  try { return String(localStorage.getItem(KUNCI_CORETAN) || ''); } catch { return ''; }
+function kunciCoretan(id) {
+  if (!RUANG_CORETAN.includes(id)) throw new RangeError('ID coretan');
+  return id === 'coretan' ? KUNCI_CORETAN : `${KUNCI_CORETAN}.${id}`;
 }
-export function simpanCoretan(teks) {
+export function ambilCoretan(id = 'coretan') {
+  const key = kunciCoretan(id);
+  try { return String(localStorage.getItem(key) || ''); } catch { return ''; }
+}
+export function simpanCoretan(teks, id = 'coretan') {
+  const key = kunciCoretan(id);
   const bersih = String(teks || '').slice(0, 1200);
-  try { localStorage.setItem(KUNCI_CORETAN, bersih); } catch {}
+  try { localStorage.setItem(key, bersih); } catch {}
   return bersih;
 }
 
-export function coretanWidgetHtml(tema) {
-  if (tema?.widget?.tampil?.coretan !== true) return '';
-  const isi = ambilCoretan();
-  return `<section class="bh-kartu bh-wx bh-wx-coretan" id="bh-wx-coretan" aria-label="${esc(tr('Coretan Cepat'))}">
+export function coretanWidgetHtml(tema, id = 'coretan') {
+  const sufiks = id === 'coretan' ? '' : `-${id}`;
+  if (tema?.widget?.tampil?.[id] !== true) return '';
+  const isi = ambilCoretan(id);
+  return `<section class="bh-kartu bh-wx bh-wx-coretan" id="bh-wx-${id}" data-ruang="${id}" aria-label="${esc(tr(namaCoretan(id)))}">
     <div class="bh-wx-head">
-      <div class="bh-wx-title">${svg('pen')}<span>${esc(tr('Coretan Cepat'))}</span></div>
+      <div class="bh-wx-title">${svg('pen')}<span>${esc(tr(namaCoretan(id)))}</span></div>
       <div class="bh-wx-acts">
-        <span class="bh-wx-cnt" id="bh-wx-ccnt">${isi.length}</span>
-        ${isi.trim() ? `<button type="button" class="bh-wx-btn" data-bwx="coretan-hapus" title="${esc(tr('Bersihkan'))}">${esc(tr('Bersihkan'))}</button>` : ''}
+        <span class="bh-wx-cnt" id="bh-wx-ccnt${sufiks}">${isi.length}</span>
+        <button type="button" class="bh-wx-btn" ${isi.trim() ? '' : 'hidden'} data-bwx="coretan-hapus" title="${esc(tr('Bersihkan'))}">${esc(tr('Bersihkan'))}</button>
         <button type="button" class="bh-wx-btn pri" data-bwx="coretan-simpan">${svg('note')}<span>${esc(tr('Jadi Catatan'))}</span></button>
       </div>
     </div>
-    <textarea class="bh-wx-ta" id="bh-wx-ta" rows="3" maxlength="1200" placeholder="${esc(tr('Tulis ide mendadak, angka sementara, atau daftar kilat…'))}">${esc(isi)}</textarea>
+    <textarea class="bh-wx-ta" id="bh-wx-ta${sufiks}" aria-label="${esc(tr(namaCoretan(id)))}" rows="3" maxlength="1200" placeholder="${esc(tr('Tulis ide mendadak, angka sementara, atau daftar kilat…'))}">${esc(isi)}</textarea>
   </section>`;
 }
 
@@ -266,10 +274,10 @@ export function kilasBalikWidgetHtml(tema) {
 }
 
 export function segarkanWidgetEkstraDOM(tema) {
-  const wCor = document.getElementById('bh-coretan-wadah');
-  if (wCor) {
-    const on = tema?.widget?.tampil?.coretan === true;
-    if (on !== !!wCor.querySelector('#bh-wx-coretan')) wCor.innerHTML = coretanWidgetHtml(tema);
+  for (const id of RUANG_CORETAN) {
+    const wadah = document.getElementById(`bh-${id}-wadah`);
+    const on = tema?.widget?.tampil?.[id] === true;
+    if (wadah && on !== !!wadah.querySelector('.bh-wx-coretan')) wadah.innerHTML = coretanWidgetHtml(tema,id);
   }
   const wHab = document.getElementById('bh-habit-wadah');
   if (wHab) {
@@ -285,20 +293,21 @@ export function segarkanWidgetEkstraDOM(tema) {
 
 /* ── Event Delegasi Global (dipasang sekali dari beranda.js) ── */
 let terpasang = false;
-let timerCoretan = null;
+
 
 export function pasangWidgetEkstraBeranda({ ambilTema } = {}) {
   if (terpasang) return;
   terpasang = true;
 
   document.addEventListener('input', e => {
-    if (cur !== 'home' || !e.target.matches?.('#bh-wx-ta')) return;
+    if (cur !== 'home' || !e.target.matches?.('.bh-wx-coretan .bh-wx-ta')) return;
+    const ruang = e.target.closest('[data-ruang]');
     const val = e.target.value;
-    const cnt = document.getElementById('bh-wx-ccnt');
-    if (cnt) cnt.textContent = String(val.length);
-    clearTimeout(timerCoretan);
-    timerCoretan = setTimeout(() => simpanCoretan(val), 200);
-    timerCoretan?.unref?.();
+    ruang.querySelector('.bh-wx-cnt').textContent = String(val.length);
+    ruang.querySelector('[data-bwx="coretan-hapus"]').hidden = !val.trim();
+    // Maksimum 1200 karakter; jangan tinggalkan penulisan tertunda saat
+    // berpindah ruang, membersihkan atau mengonversi menjadi catatan.
+    simpanCoretan(val, ruang.dataset.ruang);
   });
 
   document.addEventListener('submit', e => {
@@ -345,19 +354,22 @@ export function pasangWidgetEkstraBeranda({ ambilTema } = {}) {
     const act = e.target.closest?.('[data-bwx]');
     if (!act) return;
     const cmd = act.dataset.bwx;
+    const ruang = act.closest('[data-ruang]');
     if (cmd === 'coretan-hapus') {
-      simpanCoretan('');
-      const wCor = document.getElementById('bh-coretan-wadah');
-      if (wCor) wCor.innerHTML = coretanWidgetHtml(ambilTema?.() || { widget: { tampil: { coretan: true } } });
+      simpanCoretan('', ruang.dataset.ruang);
+      const ta = ruang.querySelector('textarea');
+      ta.value = '';
+      ruang.querySelector('.bh-wx-cnt').textContent = '0';
+      act.hidden = true;
+      ta.focus();
       toast(tr('Coretan dibersihkan'));
     } else if (cmd === 'coretan-simpan') {
-      const ta = document.getElementById('bh-wx-ta');
-      const isi = (ta ? ta.value : ambilCoretan()).trim();
+      const isi = ruang.querySelector('textarea').value.trim();
       if (!isi) { toast(tr('Coretan masih kosong')); return; }
       const barisPertama = isi.split('\n')[0].trim().slice(0, 48);
       const note = tangkapCepat({ teks: isi, judul: barisPertama, jenis: 'catatan' });
-      simpanCoretan('');
       if (note) {
+        simpanCoretan('', ruang.dataset.ruang);
         toast(tr('Coretan disimpan menjadi Catatan'));
         openNote(note.id);
         go('note');

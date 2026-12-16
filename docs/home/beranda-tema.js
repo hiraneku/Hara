@@ -1,3 +1,4 @@
+import { RUANG_CORETAN, namaCoretan } from './ruang-coretan.js?v=20261216024527';
 import { urutanValid, pindahkan, cerdasValid, sambunganValid, kunciValid, lebarValid } from './tata-letak.js?v=20261216024527';
 /* Tema & Media Beranda Kustom (100% Offline):
    - Menyimpan gambar/GIF slot Atas (Hero), Latar (Background Dasar), & Bawah di IndexedDB
@@ -42,6 +43,7 @@ export const DAFTAR_WIDGET_BERANDA = Object.freeze([
   { id: 'habit',     nama: 'Kebiasaan Harian (Habit)',     ket: 'Lingkaran kebiasaan harian & pelacak streak',  bawaan: false },
   { id: 'kilas',     nama: 'Kilas Balik Catatan',          ket: 'Temukan ulang kutipan dari arsip catatanmu',   bawaan: false },
   { id: 'alat',      nama: 'Bilah 5 Alat Utama',           ket: 'Catatan, Kalender, Tugas, Pengingat, Lainnya', bawaan: true },
+  ...RUANG_CORETAN.slice(1).map(id => ({ id, nama:namaCoretan(id), ket:'Ruang coretan terpisah. Isi tersimpan di perangkat ini.', bawaan:false })),
 ]);
 
 export const URUTAN_WIDGET_BAWAAN = Object.freeze(DAFTAR_WIDGET_BERANDA.map(w => w.id));
