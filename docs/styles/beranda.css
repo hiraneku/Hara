@@ -7084,3 +7084,22 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .mk-lirik p { white-space:pre-line; text-align:center; overflow-wrap:anywhere; max-height:24dvh; overflow:auto; margin:0; padding:12px; line-height:1.6; background:#ffffff0c; border-radius:14px; }
 [data-span="2"] .mk.mk-aura { flex-wrap:nowrap; }
 [data-span="2"] .mk-panel { flex:none; }
+
+/* Bento — ringkasan pribadi, rincian atas permintaan. */
+.bn-modul { grid-column:1/-1; min-width:0; padding:10px 16px; border-radius:21px; font-size:13px; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.bn-modul .bn-buka,.bn-pasang { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; }
+.bn-modul .bn-buka { width:100%; border:0; background:none; text-align:start; font:inherit; color:inherit; padding:6px 0; min-height:48px; }
+.bn-modul .bh-bn-dp-l small { white-space:normal; }
+.bn-modul .bh-bn-dp-r { max-width:100%; flex-wrap:wrap; }
+.bn-modul summary { border-top:1px solid color-mix(in srgb,currentColor 12%,transparent); margin-top:6px; min-height:44px; padding-block:13px 8px; font-weight:600; color:var(--accent); }
+.bn-modul :is(summary,button) { cursor:pointer; }
+.bn-modul :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.bn-modul small { display:block; color:var(--muted); }
+.bn-isi { display:grid; gap:12px; padding:6px 0 12px; }
+.bn-rel { border-radius:8px; background:color-mix(in srgb,currentColor 9%,transparent); height:7px; overflow:hidden; margin-top:6px; }
+.bn-rel i { display:block; border-radius:inherit; height:100%; background:var(--accent); }
+.bn-metrik:is(.keluar,.lebih) i { background:#e18574; }
+.bn-metrik.waspada i { background:#d9ad5b; }
+.bn-modul h4,.bn-modul ul { margin:0; padding:0; }
+.bn-modul ul { display:grid; gap:10px; }
+.bn-modul li { background:color-mix(in srgb,currentColor 5%,transparent); border-radius:14px; padding:10px 12px; }

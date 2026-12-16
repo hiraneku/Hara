@@ -397,10 +397,17 @@ await uji('18. Batch 3: OCR Daftar Item, Ringkasan Markdown, Widget Bento & Asis
   assert.equal(resOk.ok, true);
   assert.equal(muatDompet().transaksi.length, 1);
 
+  const { rincianDompet } = await import(`../../docs/home/bento-dompet.js${q}`);
+  await simpanDompet({...muatDompet(),anggaranTotal:20000,sembunyiNominal:false});
+  assert.match(rincianDompet(muatDompet().transaksi[0].tanggal), /90%/);
+  await simpanDompet({...muatDompet(),sembunyiNominal:true});
+  assert.equal(rincianDompet(),'');
+  await simpanDompet({...muatDompet(),sembunyiNominal:false});
   const bento = ringkasUntukBerandaBento('2026-12-15');
   assert.ok(bento && bento.ada && !bento.terkunci);
   setWidgetBerandaDompet(false);
   assert.equal(ringkasUntukBerandaBento('2026-12-15'), null);
+  assert.equal(rincianDompet(),'');
   setWidgetBerandaDompet(true);
 
   const d = muatDompet();

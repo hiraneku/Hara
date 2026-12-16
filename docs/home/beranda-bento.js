@@ -21,6 +21,7 @@ import { tenggatBlok } from '../notes/pengingat.js?v=20261216024527';
 import {
   ambienceKeadaan, toggleAmbienceJenis, bukaAmbience, onAmbienceUbah,
 } from '../notes/ambience-jembatan.js?v=20261216024527';
+import { rincianDompet } from './bento-dompet.js?v=20261216024527';
 import { ringkasUntukBerandaBento } from '../dompet/simpan.js?v=20261216024527';
 import { ringkasRitmeUntukBerandaBento, ubahProgresHabit } from '../ritme/simpan.js?v=20261216024527';
 import { ringkasZineUntukBeranda } from '../zine/simpan.js?v=20261216024527';
@@ -640,16 +641,19 @@ function kartuDompetRingkasHtml() {
       <span class="bh-bn-dp-r"><span class="bh-bn-dp-pill">${esc(tr('Buka'))}</span></span>
     </button>`;
   }
-  const subTxt = info.stsTersedia
+  const subTxt = info.sembunyi ? tr('Nominal disembunyikan') : info.stsTersedia
     ? `${esc(tr('Aman belanja hari ini'))}: ${esc(info.stsTeks)}${info.stsDefisit ? ` (${esc(tr('Defisit'))})` : ''}`
     : `${esc(tr('Saldo Bersih Bulan Ini'))}: ${esc(info.saldoTeks)}`;
-  return `<button type="button" class="bh-kartu bh-bn-card bh-bn-dompet" data-bn="buka-dompet" aria-label="${esc(tr('Buka Dompet'))}">
+  return `<section class="bh-kartu bn-modul">
+    <button type="button" class="bn-buka" data-bn="buka-dompet">
     <span class="bh-bn-dp-l"><strong>${esc(tr('Dompet'))}</strong><small>${subTxt}</small></span>
     <span class="bh-bn-dp-r">
-      ${info.mendesak > 0 ? `<span class="bh-bn-dp-pill warn">${esc(tr('{n} langganan H-3', { n: info.mendesak }))}</span>` : ''}
+      ${!info.sembunyi && info.mendesak > 0 ? `<span class="bh-bn-dp-pill warn">${esc(tr('{n} langganan H-3', { n: info.mendesak }))}</span>` : ''}
       <b class="bh-bn-dp-val">${esc(info.saldoTeks)}</b>
     </span>
-  </button>`;
+  </button>
+  ${info.sembunyi ? '' : `<details data-bn-dompet><summary>${tr('Rincian keuangan')}</summary><div class="bn-isi"></div></details>`}
+  </section>`;
 }
 
 function kartuRitmeRingkasHtml() {
@@ -900,6 +904,12 @@ let bentoTerpasang = false;
 export function pasangBentoBeranda() {
   if (bentoTerpasang) return;
   bentoTerpasang = true;
+  document.addEventListener('bh-dompet-privasi', segarkanBentoDOM);
+  document.addEventListener('toggle', e => {
+    const panel = e.target;
+    if (!panel.matches?.('[data-bn-dompet]')) return;
+    panel.querySelector('.bn-isi').innerHTML = panel.open ? rincianDompet() : '';
+  },true);
 
   onAmbienceUbah(() => {
     if (cur === 'home') segarkanAmbienceBentoDOM();

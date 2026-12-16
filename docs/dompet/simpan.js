@@ -32,8 +32,13 @@ export function widgetDompetBerandaAktif() {
   return bacaLS(KUNCI_WIDGET) !== '0';
 }
 
+function kabariPrivasi() {
+  if (typeof window !== 'undefined' && window.Event) window.document.dispatchEvent(new window.Event('bh-dompet-privasi'));
+}
+
 export function setWidgetBerandaDompet(aktif) {
   tulisLS(KUNCI_WIDGET, aktif ? '1' : '0');
+  kabariPrivasi();
 }
 
 export function ringkasUntukBerandaBento(hariIniISO = tanggalHariIniISO()) {
@@ -109,6 +114,7 @@ export async function simpanDompet(dataBaru = cacheData, periksa = false) {
   const lama = cacheData;
   const bersih = normalisasiDompetData(dataBaru);
   cacheData = bersih;
+  if (bersih.sembunyiNominal) kabariPrivasi();
   const json = JSON.stringify(bersih);
   if (apakahDompetTerenkripsi() && cacheFrasaAktif) {
     const frasa = cacheFrasaAktif;
@@ -200,6 +206,7 @@ export function kunciUlangDompet() {
   enkripsiEpoch++;
   cacheData = null;
   cacheFrasaAktif = '';
+  kabariPrivasi();
   undoStack = [];
   redoStack = [];
   return true;

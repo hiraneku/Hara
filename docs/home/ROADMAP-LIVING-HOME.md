@@ -199,3 +199,7 @@ Susun widget → Profil → Sertakan bilah favorit. Lima profil bawaan menyarank
 ### 5A — Pemutar musik interaktif (selesai di web)
 
 Kartu mini dengan sampul adaptif → Kontrol pemutar untuk panel lanjutan, atau ketuk judul/sampul untuk pemutar penuh. Seek setelah audio dimuat, favorit, akses layar antrean, timer 15/30/45/60 menit atau akhir lagu dan batal, lirik teks atau baris LRC sesuai offset. Memakai mesin, pengaturan fade dan timer Musik yang sama. Tidak ada interval tambahan. Chromium 320 px dengan WAV lokal: putar, jeda, seek keyboard, lirik, favorit, timer, antrean dan lebar kartu penuh/setengah. Musik A1 13/13, A3 9/9, 21 skrip Beranda, audit 8/8. Belum menguji perangkat fisik, timer hingga habis dan pemutaran latar Android. Berikutnya 5B Dompet, 5C Ritme, 5D catatan tersemat, 5E audit.
+
+### 5B — Dompet dalam Bento (selesai di web)
+
+Saldo dan aman belanja, grafik pemasukan/pengeluaran periode gajian, progres anggaran, tiga transaksi terbaru periode aktif hingga hari ini dan tiga tagihan terdekat termasuk tunggakan. Rincian hanya dirender saat dibuka. Penyembunyian nominal, penonaktifan widget dan penguncian melepas rincian. Chromium 320 px: buka, samarkan, aktifkan enkripsi dan kunci ulang. Dompet 19/19, 21 skrip Beranda, audit 8/8. Android fisik belum diuji.
