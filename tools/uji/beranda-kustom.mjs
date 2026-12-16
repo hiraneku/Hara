@@ -56,6 +56,10 @@ await uji('1. beranda-tema.js: normalisasi 3 slot, ekstraksi aksen & latar seras
     kartu: { opasitas: 5 },
     aksen: { mode: 'kustom', warna: '#8cc8f0' },
   });
+  assert.equal(norm.widget.jarak, "nyaman");
+  for (const jarak of ["ringkas", "nyaman", "lapang"]) {
+    assert.equal(T.normalisasiTemaBeranda({ widget: { jarak } }).widget.jarak, jarak);
+  }
   assert.equal(norm.atas.posX, 100);
   assert.equal(norm.atas.posY, 0);
   assert.equal(norm.atas.zoom, 180);

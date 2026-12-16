@@ -256,6 +256,15 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
       const metaMap = Object.fromEntries(DAFTAR_WIDGET_BERANDA.map(x => [x.id, x]));
       isi = `
         <div class="bh-sh-grp">
+          <div class="bh-sh-lbl" id="bh-jarak-label">${tr('Jarak antarwidget')}</div>
+          <div class="bh-jarak-pilih" role="group" aria-labelledby="bh-jarak-label">
+            ${[['ringkas', tr('Ringkas')], ['nyaman', tr('Nyaman')], ['lapang', tr('Lapang')]].map(([v, label]) => `
+              <button type="button" data-bha-set="widget.jarak" data-val="${v}" aria-pressed="${w.jarak === v}">
+                <span aria-hidden="true"><i></i><i></i><i></i></span>${label}
+              </button>`).join('')}
+          </div>
+        </div>
+        <div class="bh-sh-grp">
           <div class="bh-sh-lbl">${tr('Preset suasana 1-ketuk')}</div>
           <div class="bh-sh-presets-3">
             ${PRESET_GAYA_BERANDA.map(p => `
@@ -528,6 +537,13 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
 
     const bSet = e.target.closest('[data-bha-set]');
     if (bSet) {
+      if (bSet.dataset.bhaSet === 'widget.jarak') {
+        terapkanPath('widget.jarak', bSet.dataset.val);
+        for (const btn of bg.querySelectorAll('[data-bha-set="widget.jarak"]')) {
+          btn.setAttribute('aria-pressed', String(btn === bSet));
+        }
+        return;
+      }
       terapkanPath(bSet.dataset.bhaSet, bSet.dataset.val);
       render();
       return;

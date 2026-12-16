@@ -56,6 +56,7 @@ Coba langsung di **https://hiraneku.github.io/Hara/** — data tersimpan di pera
 Anda, tanpa akun.
 
 ## Referensi
+- [Living Home: tahapan pengembangan Beranda](docs/home/ROADMAP-LIVING-HOME.md).
 
 - [Arsitektur](docs/ARSITEKTUR.md) dan [riwayat pengembangan](ROADMAP.md).
 - [Rencana produk awal](docs/PLAN.md), [desain](docs/DESIGN.md), dan [konsep Catatan](docs/NOTES.md) adalah dokumen perencanaan, bukan inventaris fitur terkini.

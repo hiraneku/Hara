@@ -153,10 +153,12 @@ export function kumpulkanDataRingkasanHarian(sekarang = new Date(), opsi = {}) {
   let cuaca = null;
   try {
     const c = opsi.cuaca !== undefined ? opsi.cuaca : ambilRingkasanCuaca();
-    if (c && c.suhu !== null && c.suhu !== undefined) {
+    // Sumber cuaca memberikan label berformat (atau --°), bukan selalu angka.
+    const nilai = String(c?.detail?.suhu ?? c?.suhu ?? '').trim().replace(/\s*°C?$/i, '');
+    if (nilai && Number.isFinite(Number(nilai))) {
       cuaca = {
-        suhu: `${Math.round(Number(c.suhu))}°`,
-        ket: String(c.ket || '').trim(),
+        suhu: `${Math.round(Number(nilai))}°`,
+        ket: String(c.ket || c.label || '').trim(),
         kota: String(c.namaKota || '').trim(),
       };
     }

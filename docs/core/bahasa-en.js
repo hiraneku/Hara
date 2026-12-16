@@ -1575,6 +1575,8 @@ export const EN = {
   "Tampilkan nomor minggu": "Show week numbers",
   "Kepadatan": "Density",
   "Ringkas": "Compact",
+  "Jarak antarwidget": "Widget spacing",
+  "Lapang": "Spacious",
   "Nyaman": "Comfortable",
   "Cari acara atau tugas": "Search events or tasks",
   "Filter jenis agenda": "Filter item type",

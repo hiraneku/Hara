@@ -1542,6 +1542,8 @@ export const JA = {
   "Tampilkan nomor minggu": "週番号を表示",
   "Kepadatan": "表示密度",
   "Ringkas": "コンパクト",
+  "Jarak antarwidget": "ウィジェットの間隔",
+  "Lapang": "広め",
   "Nyaman": "ゆったり",
   "Cari acara atau tugas": "予定またはタスクを検索",
   "Filter jenis agenda": "項目の種類で絞り込む",

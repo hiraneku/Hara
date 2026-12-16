@@ -1,3 +1,4 @@
+import { ikutiDetak } from './detak.js?v=20261216024527';
 /* Grid Bento 2-Kolom Estetik Beranda ("Bento Glass Deck"):
    1. Kartu Kiri — Zen Focus / Pomodoro Ring:
       • Progress Ring SVG real-time dengan soft accent glow
@@ -718,17 +719,16 @@ function perbaruiDetikFokusInPlace() {
   barEl.setAttribute('stroke-dashoffset', (KEL_FOKUS * (1 - rasio)).toFixed(2));
 }
 
-let timerTick = null;
+let lepasTick = null;
 export function mulaiTickBento() {
   hentikanTickBento();
   if (!stFokus.berjalan) return;
   if (cekSelesaiFokus()) return;
-  timerTick = setInterval(perbaruiDetikFokusInPlace, 1000);
-  timerTick?.unref?.();
+  lepasTick = ikutiDetak(perbaruiDetikFokusInPlace);
 }
 
 export function hentikanTickBento() {
-  if (timerTick) { clearInterval(timerTick); timerTick = null; }
+  if (lepasTick) { lepasTick(); lepasTick = null; }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

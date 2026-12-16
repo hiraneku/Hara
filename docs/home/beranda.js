@@ -1,3 +1,4 @@
+import { ikutiDetak } from './detak.js?v=20261216024527';
 /* Beranda Hara:
    - 3 Lapis Visual Kustom (100% Offline, IndexedDB Blob):
      1. Slot Atas (Hero Gambar/GIF) yang melebur halus ke bawah
@@ -305,6 +306,7 @@ function widgetSlotHtml(id, t, idx = 0) {
 function kelasRootBeranda(t, d = new Date()) {
   const cls = [
     'beranda',
+    `bh-jarak-${t.widget.jarak}`,
     `bh-surf-${t.kartu.gaya || 'kaca'}`,
     `bh-font-${t.hero?.font || 'sans'}`,
     `bh-gerak-${t.hero?.gerak || 'halus'}`,
@@ -337,7 +339,7 @@ export function berandaView() {
     <div class="bh-bg-pola"></div>
   </div>
 
-  <div class="bh-sticky-bar" id="bh-sticky-bar" aria-hidden="true">
+  <div class="bh-sticky-bar" id="bh-sticky-bar" aria-hidden="true" inert>
     <span class="bh-sticky-jam" id="bh-sticky-jam">${hm}</span>
     <span class="bh-sticky-sapa">${escHtml(nama || 'Hara')}</span>
     <div class="bh-sticky-acts">
@@ -445,7 +447,7 @@ function segarkanSapaanDOM() {
   segarkanFokusDOM();
 }
 
-let timerJamHero = null;
+let lepasJamHero = null;
 function pulseFlipTile(node, teksBaru) {
   if (!node || node.textContent === teksBaru) return;
   node.textContent = teksBaru;
@@ -504,6 +506,7 @@ function perbaruiEfekScroll() {
   if (bar && tampil !== stickyAktif) {
     stickyAktif = tampil;
     bar.classList.toggle('tampil', tampil);
+    bar.toggleAttribute('inert', !tampil);
     bar.setAttribute('aria-hidden', tampil ? 'false' : 'true');
   }
   if (!root.classList.contains('bh-gerak-hemat') && y <= 280) {
@@ -538,12 +541,13 @@ function resetEfekScroll() {
   const bar = el('bh-sticky-bar');
   if (bar) {
     bar.classList.remove('tampil');
+    bar.setAttribute('inert', '');
     bar.setAttribute('aria-hidden', 'true');
   }
 }
 
 function hentikanTickJamHero() {
-  if (timerJamHero) { clearInterval(timerJamHero); timerJamHero = null; }
+  if (lepasJamHero) { lepasJamHero(); lepasJamHero = null; }
 }
 
 function sinkronTickJamHero(tema = ambilTemaBeranda()) {
@@ -552,12 +556,11 @@ function sinkronTickJamHero(tema = ambilTemaBeranda()) {
     return;
   }
   segarkanJamHeroDOM();
-  if (!timerJamHero) {
-    timerJamHero = setInterval(() => {
+  if (!lepasJamHero) {
+    lepasJamHero = ikutiDetak(() => {
       if (cur !== 'home') { hentikanTickJamHero(); return; }
       segarkanJamHeroDOM();
-    }, 1000);
-    timerJamHero?.unref?.();
+    });
   }
 }
 

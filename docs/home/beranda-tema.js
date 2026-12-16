@@ -27,10 +27,6 @@ export const PALET_LATAR_BERANDA = [
   { id: 'samudra', nama: 'Samudra', c1: '#0D1E24', c2: '#060D10' },
 ];
 
-export const URUTAN_WIDGET_BAWAAN = Object.freeze([
-  'spotlight', 'sahabat', 'ringkas', 'fokus', 'musik', 'agenda', 'bento', 'lanjut', 'kenangan', 'coretan', 'habit', 'kilas', 'alat',
-]);
-
 export const DAFTAR_WIDGET_BERANDA = Object.freeze([
   { id: 'spotlight', nama: 'Spotlight & Tangkap Cepat',    ket: 'Cari lintas fitur, kalkulator & tambah cepat', bawaan: true },
   { id: 'sahabat',   nama: 'Sahabat Hara (Karakter AI)',   ket: 'Sapaan karakter aktif, ekspresi & tanya kilat', bawaan: true },
@@ -46,6 +42,8 @@ export const DAFTAR_WIDGET_BERANDA = Object.freeze([
   { id: 'kilas',     nama: 'Kilas Balik Catatan',          ket: 'Temukan ulang kutipan dari arsip catatanmu',   bawaan: false },
   { id: 'alat',      nama: 'Bilah 5 Alat Utama',           ket: 'Catatan, Kalender, Tugas, Pengingat, Lainnya', bawaan: true },
 ]);
+
+export const URUTAN_WIDGET_BAWAAN = Object.freeze(DAFTAR_WIDGET_BERANDA.map(w => w.id));
 
 export const TEMA_KURASI_BERANDA = Object.freeze([
   {
@@ -247,22 +245,9 @@ export const TEMA_AWAL = Object.freeze({
     lanjut: true,      // tampilkan Strip Lanjutkan Terakhir & Studio Kreatif
   },
   widget: {
-    urutan: ['spotlight', 'sahabat', 'ringkas', 'fokus', 'musik', 'agenda', 'bento', 'lanjut', 'kenangan', 'coretan', 'habit', 'kilas', 'alat'],
-    tampil: {
-      spotlight: true,
-      sahabat: true,
-      ringkas: true,
-      fokus: true,
-      musik: true,
-      agenda: true,
-      bento: true,
-      lanjut: true,
-      kenangan: true,
-      coretan: false,
-      habit: false,
-      kilas: false,
-      alat: true,
-    },
+    jarak: 'nyaman',
+    urutan: [...URUTAN_WIDGET_BAWAAN],
+    tampil: Object.fromEntries(DAFTAR_WIDGET_BERANDA.map(w => [w.id, w.bawaan])),
   },
   aksen: {
     mode: 'bawaan',    // 'bawaan' | 'auto' | 'kustom'
@@ -303,7 +288,7 @@ export function normalisasiTemaBeranda(raw = {}) {
   const gayaKartuValid = ['kaca', 'bening', 'garis'];
   const modeAksenValid = ['bawaan', 'auto', 'kustom'];
 
-  // Normalisasi urutan widget (unik, valid, & lengkap semua 6 slot)
+  // Normalisasi urutan widget (unik, valid, & lengkap semua slot)
   const urutanMentah = Array.isArray(w.urutan) ? w.urutan.filter(id => URUTAN_WIDGET_BAWAAN.includes(id)) : [];
   const urutan = [...new Set([...urutanMentah, ...URUTAN_WIDGET_BAWAAN])];
 
@@ -313,21 +298,10 @@ export function normalisasiTemaBeranda(raw = {}) {
     if (typeof legacyVal === 'boolean') return legacyVal;
     return def;
   };
-  const tampil = {
-    spotlight: cekTampil('spotlight', c.spotlight, true),
-    sahabat:   cekTampil('sahabat', undefined, true),
-    ringkas:   cekTampil('ringkas', undefined, true),
-    fokus:     cekTampil('fokus', undefined, true),
-    musik:     cekTampil('musik', undefined, true),
-    agenda:    cekTampil('agenda', undefined, true),
-    bento:     cekTampil('bento', c.bento, true),
-    lanjut:    cekTampil('lanjut', c.lanjut, true),
-    kenangan:  cekTampil('kenangan', undefined, true),
-    coretan:   cekTampil('coretan', undefined, false),
-    habit:     cekTampil('habit', undefined, false),
-    kilas:     cekTampil('kilas', undefined, false),
-    alat:      cekTampil('alat', undefined, true),
-  };
+  const lama = { spotlight: c.spotlight, bento: c.bento, lanjut: c.lanjut };
+  const tampil = Object.fromEntries(DAFTAR_WIDGET_BERANDA.map(({ id, bawaan }) =>
+    [id, cekTampil(id, lama[id], bawaan)]));
+  const jarak = ['ringkas', 'lapang'].includes(w.jarak) ? w.jarak : 'nyaman';
 
   return {
     atas: {
@@ -384,7 +358,7 @@ export function normalisasiTemaBeranda(raw = {}) {
       bento: tampil.bento,
       lanjut: tampil.lanjut,
     },
-    widget: { urutan, tampil },
+    widget: { urutan, tampil, jarak },
     aksen: {
       mode: modeAksenValid.includes(k.mode) ? k.mode : TEMA_AWAL.aksen.mode,
       warna: cekHex(k.warna, TEMA_AWAL.aksen.warna),
@@ -408,6 +382,7 @@ export function terapkanPresetBeranda(presetId) {
       lanjut: preset.patch.widget.tampil.lanjut,
     },
     widget: {
+      jarak: cur.widget.jarak,
       urutan: [...preset.patch.widget.urutan],
       tampil: { ...cur.widget.tampil, ...preset.patch.widget.tampil },
     },
@@ -492,7 +467,7 @@ export function simpanPresetPribadi(nama) {
     bawah: { gaya: t.bawah.gaya, ukuran: t.bawah.ukuran },
     hero:  { ...t.hero },
     kartu: { ...t.kartu },
-    widget: { urutan: [...t.widget.urutan], tampil: { ...t.widget.tampil } },
+    widget: { jarak: t.widget.jarak, urutan: [...t.widget.urutan], tampil: { ...t.widget.tampil } },
     aksen: { ...t.aksen },
   };
   const daftar = ambilPresetPribadi();
@@ -512,7 +487,7 @@ export function terapkanPresetPribadi(id) {
     bawah:  { ...cur.bawah,  ...(d.bawah  || {}) },
     hero:   { ...cur.hero,   ...(d.hero   || {}) },
     kartu:  { ...cur.kartu,  ...(d.kartu  || {}) },
-    widget: d.widget ? { urutan: [...(d.widget.urutan || cur.widget.urutan)], tampil: { ...cur.widget.tampil, ...(d.widget.tampil || {}) } } : cur.widget,
+    widget: d.widget ? { jarak: d.widget.jarak ?? cur.widget.jarak, urutan: [...(d.widget.urutan || cur.widget.urutan)], tampil: { ...cur.widget.tampil, ...(d.widget.tampil || {}) } } : cur.widget,
     aksen:  { ...cur.aksen,  ...(d.aksen  || {}) },
   }));
 }

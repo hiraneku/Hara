@@ -100,6 +100,10 @@ uji('3. Pengumpulan data harian akurat & menghormati privasi catatan terkunci/sa
     cuaca: { suhu: 29, ket: 'Cerah', namaKota: 'Balikpapan' },
     agenda: [{ waktu: '10:00', judul: 'Review Desain' }],
   });
+  const cuaca = suhu => kumpulkanDataRingkasanHarian(tgl, { notes: [], agenda: [], cuaca: { suhu, label: "Cerah" } }).cuaca;
+  assert.equal(cuaca("--°"), null);
+  assert.equal(cuaca("29°C").suhu, "29°");
+  assert.equal(cuaca(0).suhu, "0°");
 
   assert.equal(data.progFokus.selesai, 1);
   assert.equal(data.progFokus.terisi, 2);

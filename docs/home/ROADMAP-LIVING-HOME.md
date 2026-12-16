@@ -1,0 +1,47 @@
+# Hara Living Home — rencana kerja dan catatan kemajuan
+
+Tujuan: ruang personal yang tenang, mudah dipakai dengan satu tangan, responsif dan tetap berguna offline. Pertanyaan layar pertama: apa yang penting sekarang, di mana melanjutkan, bagaimana mencatat? Jangan jadikan semua fitur aktif sekaligus. Lanjutkan [fondasi estetika](ROADMAP-BERANDA-ESTETIK.md), bukan membangun Beranda kedua.
+
+## Urutan kerja
+
+Setiap tahap merupakan lingkup, bukan klaim fitur sudah tersedia. Periksa implementasi sebelum menambah komponen. Catat hasil dan pekerjaan tersisa di bawah.
+
+- [x] 0. Audit web awal (validasi perangkat terpisah). Audit kode, screenshot, alur sentuh/keyboard, data ganda, startup, memori dan baterai. Bandingkan kondisi baru/kosong, pengguna lama, data banyak, offline dan kunci aktif.
+- [ ] 1. Registri widget tunggal: ID stabil, kategori, ukuran, pengaturan, privasi, sumber data, render/mount/update/unmount. Penjadwal bersama, pembaruan lokal berbasis perubahan data, lazy mount di dekat viewport, lepas timer/media saat keluar. Profil performa otomatis, hemat, seimbang, maksimal; batasi blur, GIF, canvas, partikel dan thumbnail.
+- [ ] 2. Hierarki: Hero → perintah → pendamping ringkas → favorit → Hari Ini → aktivitas/lanjutkan → ruang pribadi. Navigasi tetap mudah ditemukan. Hindari pengulangan informasi, kartu kaca dan judul berlebihan. Token warna, tipografi, jarak, radius, ikon dan elevasi bersama; kepadatan ringkas/nyaman/lapang. Umpan balik sentuhan 80–140 ms, komponen 150–240 ms, layout 200–300 ms, wallpaper 400–800 ms. Haptik opsional, hormati pengurangan gerak.
+- [ ] 3. Edit langsung via tahan lama dan tombol: grid 4 kolom ponsel (1×1, 2×1, 2×2, 4×1/2/3), drag serta alternatif tombol, ubah ukuran dan isi responsif, sembunyi, duplikasi yang didukung, kunci posisi, jarak, tambah, undo/redo, reset, pratinjau dan simpan. Tumpukan manual/cerdas opsional, indikator halaman, jangan bergeser saat disentuh.
+- [ ] 4. Dock favorit per profil, label dan ikon, badge opsional, folder, tautan langsung ke fitur, catatan, jurnal, playlist, rekaman, transaksi, percakapan, proyek, preset Renamer dan rutinitas. Direktori semua fitur memakai registri yang sama, pencarian, kategori, grid/daftar.
+- [ ] 5. Kembangkan pemutar yang ada: mini/penuh, cover adaptif, seek, favorit, antrean, timer dan lirik. Dompet: nominal tersembunyi, anggaran, aman dibelanjakan, transaksi, tagihan dan grafik. Ritme: sinkron mood, energi, kebiasaan, napas dan jurnal. Catatan semat multi-instance dengan checklist dari sumber, hormati kunci.
+- [ ] 6. Hari Ini: agenda berikutnya, progres, keterlambatan, Top 3 manual/tautan tugas, jadwal ulang dan penyelesaian dua arah. Hubungkan Pomodoro ke tugas dan statistik, tawarkan selesai/lanjut setelah sesi. Ringkasan pagi, siang, sore, malam dan jam tenang tanpa memindahkan layout mendadak.
+- [ ] 7. Hero minimal, sapaan, editorial, karakter, lanskap, pixel, compact, dashboard. Jam analog/digital/flip, font, bobot, spasi, posisi, warna, efek, detik, tanggal, 12/24 jam dan zona kedua. Playlist wallpaper lokal per fase waktu/hari/buka/cuaca/profil/tema, favorit dan acak tanpa repetisi, crossfade, lapisan PNG/mask kedalaman, kontras per area.
+- [ ] 8. Home Studio sederhana/lanjutan: pratinjau langsung, bandingkan, batal/terapkan, undo, reset per bagian, duplikat, favorit, impor/ekspor .hara-theme tanpa data privat. Palet wallpaper dengan warna terkunci; preset Signature, Soft/Liquid Glass, Minimal, Material, Paper, Midnight, OLED, Pixel, Pastel, Monochrome, Cozy, Cyber, Editorial, Character. Profil default, belajar, kerja, kreatif, santai, finansial, malam, minimalis, pribadi; jadwal waktu/hari/fokus opsional dan override manual.
+- [ ] 9. Sahabat Hara: nonaktif, avatar, compact, kartu, Hero, melayang, penuh, pixel. Persona aktif dan paket visual Maou, ekspresi ringan lokal, saran berdasarkan data berizin, chip tindakan dan tunda. Satu saran, tidak mengulang penolakan, tidak mengganggu fokus atau menyimpulkan emosi. Atur frekuensi, gerak dan jam tenang.
+- [ ] 10. Spotlight Cari/Buat/Tanya AI, suara, hasil lintas modul dengan aksi langsung. Parser lokal tanggal, transaksi, pengingat, fokus, playlist, kalkulasi, catatan, pencarian dan tema. Pratinjau serta konfirmasi perubahan penting; LLM opsional untuk ambiguitas.
+- [ ] 11. Kapsul aktivitas ganda: musik, fokus, rekaman, ekspor, Renamer, unduhan model, impor, cadangan, pembaruan. Pusat notifikasi lokal terbatas, kategori, pengelompokan, baca/hapus/tunda dan buka sumber. Jangan simpan setiap toast.
+- [ ] 12. Mode privat global/per widget, samarkan nominal, agenda, foto, mood, catatan, saran dan riwayat; opsi aktif kembali setelah background. Bukan pengganti autentikasi. Onboarding opsional berdasarkan kebutuhan, suasana dan karakter; empty state dengan satu aksi. Audit aksesibilitas menyeluruh.
+- [ ] 13. Standby jam, musik, fokus, karakter, galeri dan dashboard meja. Landscape, OLED, pergeseran anti-burn-in, redup otomatis, swipe, privasi dan tetap menyala opsional saat mengisi daya.
+- [ ] 14. Widget opsional: rekam langsung, Inbox lintas konten, lanjutkan Zine/audio/dokumen/draf, belajar, kilas balik dengan tunda/sembunyikan, penyimpanan dan cadangan, penghitung target, rutinitas pagi/belajar/kreatif/tidur dengan izin.
+- [ ] 15. Eksperimen nonbawaan: ruangan interaktif (rak, radio, jam, jurnal, jendela, kalender, celengan, meja gambar, karakter), kebun tanpa hukuman, konstelasi kenangan dan paket lingkungan karakter.
+- [ ] 16. Regresi lengkap, migrasi dan pemulihan, uji WebView Android nyata, ukur ulang dan dokumentasikan perbedaan. Pertahankan jalur kembali ke tampilan lama selama migrasi.
+
+## Syarat setiap tahap
+
+Jangan timpa pilihan lama. Satu sumber per data, tidak ada akses konten terkunci dari pratinjau, pencarian atau AI. Uji bahasa ID/EN/JA, terang/gelap, kontras wallpaper ekstrem, teks besar, keyboard, gerak terbatas, layar 320/390/768 px dan landscape. Periksa navigasi kembali, refresh dan pergantian profil. Jalankan uji Beranda dan modul terdampak. Bedakan hasil otomatis dari bukti visual/perangkat; catat apa yang belum diverifikasi.
+
+## Putaran 1 — audit kode dan fondasi awal
+
+- `beranda-tema.js`: 13 widget, 10 bawaan; Musik dan sinkronisasi tugas Top 3 sudah punya implementasi. Urutan bawaan sebelumnya diduplikasi terpisah dari daftar widget. Pertahankan urutan tersimpan dan deduplikasi saat normalisasi.
+- `beranda.js` dan `beranda-bento.js`: dua interval detik untuk Hero dan fokus. Satukan detak visual, jeda saat dokumen tersembunyi, hitung dari waktu aktual saat kembali. Sapaan/cuaca, Spotlight dan Standby masih memiliki siklus sendiri.
+- `beranda.css`: bilah gulir sebelumnya memakai target 30 px dan tombol tersembunyi masih bisa menerima Tab. Perbesar sasaran, beri pembeda pencarian dan fokus keyboard.
+- Berikutnya: validasi visual, ukur startup, petakan data mood/kebiasaan dan kontrak widget sebelum migrasi layout. Belum ada pengukuran perangkat.
+
+## Putaran 2 — kontras, data dan jarak
+
+- Chromium: sebelum perbaikan, judul gelap di atas senja, teks pencarian pucat, nama Maou terpotong dan `NaN°` dalam briefing. Koreksi kontras, pembungkusan nama dan konversi label suhu. Uji angka nol, label °C dan kondisi offline.
+- Visibilitas dan urutan bawaan bersumber dari registri. Atur Beranda → Widget menyediakan jarak 8/12/20 px; konfigurasi lama tetap 12 px. Pilihan tersedia dalam ID/EN/JA.
+- Chromium: lebar dokumen tidak melampaui 320/390/768 px dan pilihan Lapang menerapkan gap 20 px. Belum verifikasi WebView fisik, semua tema atau teks besar. Berikutnya: evaluasi tombol mengambang saat sheet terbuka, hierarki kartu, dan sumber data mood/kebiasaan.
+
+## Tahap 0 — penutupan audit web
+
+- Chromium lokal, jaringan eksternal diblokir, data awal: DOMContentLoaded 1,27–1,35 detik, heap JS dilaporkan ~15,2 MB (dua sampel, bukan tolok ukur Android). Uji buka/tutup Widget dan ketiga jarak pada 320×640, 390×844, 768×1024 dan 844×390; pilihan terakhir bertahan setelah reload. Kapsul Asisten disembunyikan selama dialog Atur agar tidak menutupi kontrol.
+- `ritme/simpan.js` sudah menjembatani `hara.beranda.bento.mood.v1` dan `hara.beranda.habit.v1` serta membaca data fokus. Jangan menduplikasi penyimpanan atau menyalin balik data terenkripsi. Uji data besar, kunci, baterai dan WebView tetap menjadi gerbang validasi tahap 5/16.
