@@ -79,3 +79,7 @@ Selaraskan teks keadaan kosong Musik, ukuran ikon ambience, angka preset fokus d
 ## Tahap 2E — interaksi mikro
 
 Centang dan progres Top 3 serta perubahan fase mengikuti aksi, bukan render rutin. Chromium: tambah prioritas, Space untuk menandai, Enter untuk ganti fase dan pemulihan fokus berhasil. Animasi fase menjadi none dengan reduced motion. 18 uji Beranda lulus.
+
+## Tahap 2F — aksesibilitas Atur Beranda
+
+Tab dengan panah/Home/End, label panel, fokus tetap di dialog, Escape bertingkat dari Intip dan fokus kembali ke pemicu. Posisi gulir dipertahankan di tab yang sama. Chromium 320/390/768/844 dan 18 uji Beranda lulus. Berikutnya 2G: audit visual akhir termasuk teks besar, kontras dan kapsul.

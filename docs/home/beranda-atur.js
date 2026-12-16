@@ -39,15 +39,19 @@ let tabAktif = 'bawah'; // 'atas' | 'latar' | 'bawah' | 'widget' | 'aksen'
 let sheetEl = null;
 let onSapaanUbahCb = null;
 
+let pemicu = null;
 export function tutupAturBeranda() {
   if (sheetEl) {
     sheetEl.remove();
     sheetEl = null;
+    if (pemicu?.isConnected) pemicu.focus?.({ preventScroll: true });
+    pemicu = null;
   }
 }
 
 export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
   tutupAturBeranda();
+  pemicu = document.activeElement;
   tabAktif = ['atas', 'latar', 'bawah', 'widget', 'aksen'].includes(tab) ? tab : 'bawah';
   onSapaanUbahCb = onSapaanUbah;
 
@@ -59,7 +63,44 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
   bg.setAttribute('aria-label', tr('Atur Beranda'));
   sheetEl = bg;
 
+  const tabTerpilih = () => bg.querySelector('[data-bha-tab][aria-selected="true"]');
+  const intip = aktif => {
+    bg.classList.toggle('bh-sh-intip', aktif);
+    bg.querySelector('.bh-sh-panel').toggleAttribute('inert', aktif);
+    bg.querySelector(aktif ? '[data-bha="intip-selesai"]' : '[data-bha="intip"]').focus();
+  };
+  bg.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (bg.classList.contains('bh-sh-intip')) intip(false);
+      else tutupAturBeranda();
+      return;
+    }
+    if (e.target.matches('[data-bha-tab]')) {
+      const tabs = [...bg.querySelectorAll('[data-bha-tab]')];
+      const i = tabs.indexOf(e.target);
+      const next = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (Number.isInteger(next)) {
+        e.preventDefault();
+        tabs[(next + tabs.length) % tabs.length].click();
+      }
+    }
+    if (e.key !== 'Tab') return;
+    const list = [...bg.querySelectorAll('button,input,select,textarea,a[href],[tabindex]')]
+      .filter(x => x.tabIndex >= 0 && !x.disabled && !x.closest('[inert]') && x.getClientRects().length);
+    const pertama = list[0], akhir = list.at(-1);
+    if (pertama && e.target === (e.shiftKey ? pertama : akhir)) {
+      e.preventDefault();
+      (e.shiftKey ? akhir : pertama).focus();
+    }
+  });
+
   const render = () => {
+    const fokus = document.activeElement;
+    const lama = bg.querySelector('.bh-sh-body');
+    const pos = lama?.scrollTop || 0;
+    const atribut = bg.contains(fokus) ? Object.entries(fokus.dataset || {}) : [];
     const t = ambilTemaBeranda();
     const aksenHex = warnaAksenAktif(t);
 
@@ -480,12 +521,25 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
         <button type="button" role="tab" aria-selected="${tabAktif === 'widget'}" class="bh-sh-tab${tabAktif === 'widget' ? ' on' : ''}" data-bha-tab="widget">${tr('Widget')}</button>
         <button type="button" role="tab" aria-selected="${tabAktif === 'aksen'}" class="bh-sh-tab${tabAktif === 'aksen' ? ' on' : ''}" data-bha-tab="aksen">${tr('Gaya')}</button>
       </nav>
-      <div class="bh-sh-body">${isi}</div>
+      <div class="bh-sh-body" role="tabpanel" id="bh-panel-atur">${isi}</div>
       <input type="file" accept="image/*,.gif,.webp,.png,.jpg,.jpeg" hidden data-bha-file="atas">
       <input type="file" accept="image/*,.gif,.webp,.png,.jpg,.jpeg" hidden data-bha-file="latar">
       <input type="file" accept="image/*,.gif,.webp,.png,.jpg,.jpeg" hidden data-bha-file="bawah">
     </div>
     <button type="button" class="bh-sh-intip-pill" data-bha="intip-selesai">${svg('eye')}<span>${tr('Kembali ke Atur Beranda')}</span></button>`;
+    for (const btn of bg.querySelectorAll('[data-bha-tab]')) {
+      btn.id = `bh-tab-${btn.dataset.bhaTab}`;
+      btn.tabIndex = btn === tabTerpilih() ? 0 : -1;
+      btn.setAttribute('aria-controls', 'bh-panel-atur');
+    }
+    const panel = bg.querySelector('.bh-sh-body');
+    panel.setAttribute('aria-labelledby', tabTerpilih().id);
+    if (lama?.getAttribute('aria-labelledby') === tabTerpilih().id) panel.scrollTop = pos;
+    if (bg.isConnected && atribut.length) {
+      const baru = [...bg.querySelectorAll('button,input,select,textarea')].find(x =>
+        atribut.every(([k,v]) => x.dataset[k] === v));
+      (baru || tabTerpilih()).focus({ preventScroll: true });
+    }
   };
 
   const terapkanPath = (path, val) => {
@@ -498,12 +552,12 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
 
   bg.addEventListener('click', async e => {
     if (e.target === bg) {
-      if (bg.classList.contains('bh-sh-intip')) { bg.classList.remove('bh-sh-intip'); return; }
+      if (bg.classList.contains('bh-sh-intip')) { intip(false); return; }
       tutupAturBeranda();
       return;
     }
     const bTab = e.target.closest('[data-bha-tab]');
-    if (bTab) { tabAktif = bTab.dataset.bhaTab; render(); return; }
+    if (bTab) { tabAktif = bTab.dataset.bhaTab; render(); tabTerpilih().focus(); return; }
 
     const bKurasi = e.target.closest('[data-bha-kurasi]');
     if (bKurasi) {
@@ -603,8 +657,8 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
     if (!bAksi) return;
     const aksi = bAksi.dataset.bha;
     if (aksi === 'tutup') { tutupAturBeranda(); return; }
-    if (aksi === 'intip') { bg.classList.add('bh-sh-intip'); return; }
-    if (aksi === 'intip-selesai') { bg.classList.remove('bh-sh-intip'); return; }
+    if (aksi === 'intip') { intip(true); return; }
+    if (aksi === 'intip-selesai') { intip(false); return; }
     if (aksi === 'simpan-preset') {
       const inp = bg.querySelector('#bha-upreset-in');
       const nama = String(inp?.value || '').trim();
@@ -812,4 +866,5 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
 
   render();
   document.body.appendChild(bg);
+  tabTerpilih().focus({ preventScroll: true });
 }

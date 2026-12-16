@@ -6700,3 +6700,12 @@ body:has(#bh-atur-bg) #ac-kapsul { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .beranda *, .bh-sh-bg * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* 2F: fokus dan label tab tetap utuh di ponsel kecil. */
+#bh-atur-bg :focus-visible { outline: 2px solid var(--bh-aksen, #b5e0c4); outline-offset: -3px; }
+#bh-atur-bg .bh-sh-tab { min-height: 38px; text-align: center; }
+#bh-atur-bg :is(.bh-sh-intip-btn,.bh-sh-x) { min-height: 36px; min-width: 36px; }
+@media (max-width: 359px) {
+  #bh-atur-bg .bh-sh-tabs-5 { display: flex; overflow-x: auto; }
+  #bh-atur-bg .bh-sh-tab { flex: 1 0 auto; padding-inline: 8px; }
+}

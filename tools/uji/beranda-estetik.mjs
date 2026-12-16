@@ -137,6 +137,9 @@ await tes('4. Bingkai Estetik Slot Bawah: Polaroid & Film 35mm', () => {
     return t;
   });
 
+  const pemicu = document.createElement('button');
+  document.body.append(pemicu);
+  pemicu.focus();
   aturMod.bukaAturBeranda({ tab: 'bawah' });
   const sh = document.getElementById('bh-atur-bg');
 
@@ -151,7 +154,17 @@ await tes('4. Bingkai Estetik Slot Bawah: Polaroid & Film 35mm', () => {
   assert.equal(slotFilm.querySelectorAll('.bh-film-perf').length, 2, 'Film 35mm memiliki 2 rel perforasi');
   assert.equal(slotFilm.querySelector('.bh-film-stamp')?.textContent, 'HARA · 35MM');
   assert.equal(slotFilm.querySelector('.bh-film-cap')?.textContent, 'Senja di Balikpapan');
-  aturMod.tutupAturBeranda();
+  const tekan = key => document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true }));
+  assert.equal(document.activeElement.dataset.bhaTab, 'bawah');
+  tekan('ArrowRight');
+  assert.equal(document.activeElement.dataset.bhaTab, 'widget');
+  sh.querySelector('[data-bha="intip"]').click();
+  assert.ok(sh.querySelector('.bh-sh-panel').hasAttribute('inert'));
+  tekan('Escape');
+  assert.equal(document.activeElement.dataset.bha, 'intip');
+  tekan('Escape');
+  assert.equal(document.activeElement, pemicu);
+  pemicu.remove();
 });
 
 await tes('5. Sticky Glass Mini-Bar muncul saat scroll & tombol cari membuka Spotlight', async () => {
