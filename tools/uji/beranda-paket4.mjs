@@ -220,6 +220,28 @@ await tes('Indikator: batas tenggat, privasi, titik, angka dan impor', async () 
   assert.equal(temaMod.imporSetupTemaBeranda(setup).tema.gayaDock.indikator,'mati');
 });
 
+await tes('Ketukan terakhir menang saat pintasan Zine masih memuat', async () => {
+  const { bukaTujuanDock, batalkanTujuanDock } = await muat('docs/home/tautan-catatan.js');
+  const key = 'hara.beranda.tautan-zine.v1';
+  const awal = localStorage.getItem(key);
+  const hasil = [];
+  const zine = {id:'u-zine',jalan:()=>hasil.push('zine')};
+  try {
+    localStorage.setItem(key,'hilang');
+    const pertama = bukaTujuanDock(zine);
+    await bukaTujuanDock({id:'u-task',jalan:()=>hasil.push('task')});
+    await pertama;
+    const kedua = bukaTujuanDock(zine);
+    batalkanTujuanDock();
+    await kedua;
+    assert.deepEqual(hasil,['task']);
+    await bukaTujuanDock(zine);
+    assert.deepEqual(hasil,['task','zine']);
+  } finally {
+    if (awal === null) localStorage.removeItem(key); else localStorage.setItem(key,awal);
+  }
+});
+
 await tes('Pintasan Catatan: cek ulang kunci, arsip, sampah dan tujuan hilang', async () => {
   const { bukaTujuanDock, layakDisematkan } = await muat('docs/home/tautan-catatan.js');
   const kunci = await muat('docs/notes/kunci.js');

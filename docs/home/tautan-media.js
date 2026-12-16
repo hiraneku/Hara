@@ -11,7 +11,7 @@ export function bacaTujuanMedia(jenis) {
 const jenisFitur = new Map([['u-music','playlist'],['u-rekaman','rekaman'],
   ['u-foto','foto'], ['u-pixel','pixel'], ['u-zine','zine'],
   ['u-renamer','renamer'], ['u-ritme','ritme']]);
-export async function bukaTujuanMedia(fitur) {
+export async function bukaTujuanMedia(fitur, berlaku = () => cur === 'home') {
   const jenis = jenisFitur.get(fitur.id);
   const id = jenis && bacaTujuanMedia(jenis);
   if (!id) return fitur.jalan();
@@ -19,41 +19,42 @@ export async function bukaTujuanMedia(fitur) {
     if (jenis === 'renamer' || jenis === 'ritme') {
       const layar = jenis === 'renamer' ? await import('../renamer/index.js?v=20261216024527')
         : await import('../ritme/layar.js?v=20261216024527');
-      if (cur !== 'home') return;
+      if (!berlaku()) return;
       if (!layar.siapkanPintasan(id)) toast(t('Tujuan pintasan tidak tersedia'));
       return fitur.jalan();
     }
     if (jenis === 'foto') {
       const layar = await import('../foto/layar.js?v=20261216024527');
-      if (cur !== 'home') return;
+      if (!berlaku()) return;
       fitur.jalan();
       return await layar.bukaProyekFoto(id);
     }
     if (jenis === 'pixel') {
       const layar = await import('../pixel/layar.js?v=20261216024527');
-      if (cur !== 'home') return;
+      if (!berlaku()) return;
       layar.antreBukaProyekPiksel(id);
       return fitur.jalan();
     }
     if (jenis === 'zine') {
       const layar = await import('../zine/layar.js?v=20261216024527');
       const target = (await daftarZine()).find(x => x.id === id);
-      if (cur !== 'home') return;
+      if (!berlaku()) return;
       if (target) layar.pilihProyekZine(target);
       else toast(t('Tujuan pintasan tidak tersedia'));
       return fitur.jalan();
     }
     if (jenis === 'playlist') {
       const layar = await import('../musik/daftar-layar.js?v=20261216024527');
-      if (cur !== 'home') return;
+      if (!berlaku()) return;
       return layar.bukaPintasanDaftar(id);
     }
     const layar = await import('../rekaman/layar.js?v=20261216024527');
-    if (cur !== 'home') return;
+    if (!berlaku()) return;
     return await layar.bukaPintasanRekaman(id);
   } catch {
+    if (!berlaku()) return;
     toast(t('Tujuan pintasan tidak tersedia'));
-    if (cur === 'home') fitur.jalan();
+    fitur.jalan();
   }
 }
 

@@ -1,4 +1,4 @@
-import { bukaTujuanDock } from './tautan-catatan.js?v=20261216024527';
+import { bukaTujuanDock, batalkanTujuanDock } from './tautan-catatan.js?v=20261216024527';
 import { bukaFolder, tutupFolder } from './folder-dock.js?v=20261216024527';
 import { state } from '../core/store.js?v=20261216024527';
 import { perbaruiIndikator } from './indikator-dock.js?v=20261216024527';
@@ -975,6 +975,7 @@ export function mulaiBeranda() {
     const b = e.target.closest('[data-bh]');
     if (!b || cur !== 'home') return;
     const a = b.dataset.bh;
+    batalkanTujuanDock();
     if (a === 'quote') gantiQuote();
     else if (a === 'cuaca') bukaCuacaSheet();
     else if (a === 'standby') bukaStandBy({ quoteFallback: tr(QUOTE[quoteIdx]) });
@@ -1005,6 +1006,7 @@ export function mulaiBeranda() {
 
   onBeforeLeave(from => {
     if (from === 'home') {
+      batalkanTujuanDock();
       tutupFolder();
       tutupEditorLayout();
       tutupAturBeranda();

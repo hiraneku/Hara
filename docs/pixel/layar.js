@@ -2421,9 +2421,16 @@ function perbaruiWarnaInPlace(u, { hueOverride = null, skipHex = false } = {}) {
   }
 }
 
+let urutanBuka = 0;
 async function bukaProyek(id) {
+  const tiket = ++urutanBuka;
   const p = await muatProyek(id);
-  if (!p) { toast(tr('Proyek tidak ditemukan')); return; }
+  if (tiket !== urutanBuka) return;
+  if (!p) {
+    toast(tr('Proyek tidak ditemukan'));
+    renderRoot();
+    return;
+  }
   resetStateProyek();
   proyekAktif = p;
   stF11.tlProyekId = p.id;
@@ -2447,7 +2454,10 @@ export function antreBukaProyekPiksel(id) {
 }
 
 export async function segarkanSesudahRender() {
-  daftarCache = await daftarProyek();
+  const tiket = ++urutanBuka;
+  const daftar = await daftarProyek();
+  if (tiket !== urutanBuka) return;
+  daftarCache = daftar;
   if (antreBukaId) {
     const target = antreBukaId;
     antreBukaId = null;
@@ -2458,6 +2468,8 @@ export async function segarkanSesudahRender() {
 }
 
 export function saatMeninggalkanPiksel() {
+  urutanBuka++;
+  antreBukaId = null;
   pemutar.berhenti();
   clearTimeout(timerSimpan);
   sinkronKelasBody(false);

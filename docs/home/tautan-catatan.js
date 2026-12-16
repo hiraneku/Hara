@@ -1,3 +1,4 @@
+import { cur } from '../core/router.js?v=20261216024527';
 import { bukaPintasanDompet } from '../dompet/layar.js?v=20261216024527';
 import { bukaTujuanMedia } from './tautan-media.js?v=20261216024527';
 import { state } from '../core/store.js?v=20261216024527';
@@ -22,8 +23,16 @@ export function layakDisematkan(n) {
   return !!(n?.id && !n.deletedAt && !n.archived && !n.trashed && !n.trashedAt && !n.locked && !punyaKunci(n));
 }
 
+// Sebuah impor atau pembacaan IndexedDB bisa selesai setelah ketukan berikutnya.
+let urutanDock = 0;
+export function batalkanTujuanDock() { urutanDock++; }
+
 export function bukaTujuanDock(fitur) {
-  if (fitur.id === 'u-asisten') return import('../asisten/layar.js?v=20261216024527').then(m => m.bukaPintasanAsisten());
+  const tiket = ++urutanDock;
+  const berlaku = () => tiket === urutanDock && cur === 'home';
+  if (fitur.id === 'u-asisten') return import('../asisten/layar.js?v=20261216024527').then(m => {
+    if (berlaku()) return m.bukaPintasanAsisten();
+  }, () => { if (berlaku()) fitur.jalan(); });
   if (fitur.id === 'u-dompet') return bukaPintasanDompet();
   if (fitur.id === 'u-notes') {
     const tujuan = tujuanCatatan();
@@ -34,7 +43,7 @@ export function bukaTujuanDock(fitur) {
       toast(t('Catatan tidak tersedia. Membuka daftar catatan.'));
     }
   }
-  return bukaTujuanMedia(fitur);
+  return bukaTujuanMedia(fitur, berlaku);
 }
 
 // Judul hanya dimuat saat pemilih dibuka. Batasi DOM untuk koleksi besar.
