@@ -604,6 +604,7 @@ export function pasangFokusBeranda({ onBerandaBerubah, onBukaRuangFokus } = {}) 
       // Hindari toggle dobel saat mengetuk tag Catatan di dalam body
       if (e.target.closest?.('[data-f3="buka-catatan"]')) return;
       const idx = Number(tombol.dataset.idx);
+      const awal = document.querySelector('.bh-f3-pbar i')?.style.width;
       const res = toggleSlotFokus(idx);
       if (!res) return;
       slotSedangEdit = -1;
@@ -611,6 +612,16 @@ export function pasangFokusBeranda({ onBerandaBerubah, onBukaRuangFokus } = {}) 
       if (res.progres.tuntasSemua) toast(tr('Semua fokus hari ini tuntas!'));
       if (res.catatanIkutBerubah && typeof onBerandaBerubah === 'function') {
         onBerandaBerubah();
+      }
+      // Sinkronisasi catatan dapat mengganti DOM untuk kedua kalinya.
+      const kartu = document.getElementById('bh-fokus-card');
+      const cek = kartu?.querySelector(`button[data-f3="toggle"][data-idx="${idx}"]`);
+      if (e.detail === 0) cek?.focus({ preventScroll: true });
+      if (!kartu?.closest('.bh-gerak-hemat') && !window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
+        const bar = kartu?.querySelector('.bh-f3-pbar i');
+        if (awal && bar) bar.animate?.([{ width: awal }, { width: bar.style.width }],
+          { duration: 240, easing: 'ease-out' });
+        if (cek?.classList.contains('on')) cek.classList.add('bh-baru-tuntas');
       }
       return;
     }

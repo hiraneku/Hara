@@ -6675,3 +6675,28 @@ body:has(#bh-atur-bg) #ac-kapsul { display: none !important; }
   .bh-bn-pulse-row { flex-direction: column; }
   .bh-bn-mood-row { gap: 2px; }
 }
+
+/* 2E — hanya respons tindakan pengguna, bukan penyegaran berkala. */
+@keyframes bh-centang-masuk {
+  0% { transform: scale(.84); }
+  60% { transform: scale(1.09); }
+  100% { transform: scale(1); }
+}
+@keyframes bh-fase-masuk {
+  from { opacity: .55; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .beranda:not(.bh-gerak-hemat) .bh-baru-tuntas { animation: bh-centang-masuk 220ms ease-out; }
+  .beranda:not(.bh-gerak-hemat) .bh-ganti-fase :is(.bh-rg-metrics,.bh-rg-prompt) {
+    animation: bh-fase-masuk 180ms cubic-bezier(.2,.7,.3,1);
+  }
+  .beranda:not(.bh-gerak-hemat) :is(.bh-bn-pre,.bh-rg-sbtn,.bh-kal-buka-btn) {
+    transition: transform 120ms ease-out, background-color 160ms ease, color 160ms ease;
+  }
+  .beranda:not(.bh-gerak-hemat) :is(.bh-bn-pre,.bh-rg-sbtn,.bh-kal-buka-btn):active { transform: scale(.96); }
+}
+.beranda.bh-gerak-hemat .bh-tumpuk :is(button,button *,input) { transition: none; animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .beranda *, .bh-sh-bg * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

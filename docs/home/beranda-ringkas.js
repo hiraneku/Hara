@@ -482,8 +482,12 @@ export function pasangRingkasBeranda({ onBerandaBerubah } = {}) {
     const aksi = tombol.dataset.rg;
 
     if (aksi === 'mode') {
+      const berubah = tombol.getAttribute('aria-selected') !== 'true';
       aturModeRingkasan(tombol.dataset.mode);
       segarkanRingkasDOM(null, { paksa: true });
+      const kartu = document.getElementById('bh-ringkas-card');
+      if (berubah) kartu?.classList.add('bh-ganti-fase');
+      if (e.detail === 0) kartu?.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
       return;
     }
 

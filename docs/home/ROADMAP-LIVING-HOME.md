@@ -75,3 +75,7 @@ Agenda menggunakan kelas kartu bersama agar teks terang tidak bertemu permukaan 
 ## Tahap 2D — Musik dan Bento
 
 Selaraskan teks keadaan kosong Musik, ukuran ikon ambience, angka preset fokus dan pembungkusan progres. Label suara tetap tersedia untuk pembaca layar. Tinjauan visual 390 px dan pemeriksaan lebar di empat ukuran; 18 uji Beranda lulus. Lanjutkan 2E: gerak dan interaksi.
+
+## Tahap 2E — interaksi mikro
+
+Centang dan progres Top 3 serta perubahan fase mengikuti aksi, bukan render rutin. Chromium: tambah prioritas, Space untuk menandai, Enter untuk ganti fase dan pemulihan fokus berhasil. Animasi fase menjadi none dengan reduced motion. 18 uji Beranda lulus.
