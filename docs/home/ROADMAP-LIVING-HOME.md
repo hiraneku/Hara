@@ -119,3 +119,7 @@ Pratinjau menyembunyikan kontrol tanpa menulis preferensi. Tombol Tata letak awa
 ## 3H — tumpukan manual
 
 Gunakan Tumpuk dengan atas pada widget kedua dan seterusnya. Pisahkan memutus sambungan ke pendahulu. Sambungan juga dilepas bila pasangan tidak lagi berurutan setelah pindah/sembunyi. Tumpukan tampil selebar baris, preferensi lebar individual tetap tersimpan. Panah dan indikator halaman tanpa rotasi otomatis; halaman aktif hanya di DOM. Chromium 320 px: gabung, navigasi pratinjau, simpan, muat ulang, ganti halaman dan pisahkan. 20 uji Beranda dan audit 8/8; TalkBack dan perangkat fisik belum diuji. Berikutnya 3I tumpukan cerdas opsional.
+
+## 3I — tumpukan cerdas opsional
+
+Aktifkan di kartu pertama setiap tumpukan. Saat pertama dirender, prioritas lokal dimulai dengan Ringkasan (05–10), Fokus (10–17), Kebiasaan (17–21), lalu Ringkasan (21–05). Gunakan anggota lain yang relevan atau kartu pertama jika tidak cocok. Tanpa membaca isi, timer, jaringan atau rotasi saat digunakan. Pilihan manual hanya di DOM, terpisah dari pratinjau. Pemisahan menghapus opsi bila kepala tidak lagi memiliki anggota. Uji batas jam, urung, pemulihan, Chromium 320 px pukul 06:00 (pratinjau, simpan, muat ulang, pilihan manual dan batal). Android fisik/TalkBack belum diuji. Berikutnya 3J multi-instance.

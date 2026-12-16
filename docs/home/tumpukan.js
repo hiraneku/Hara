@@ -1,6 +1,6 @@
 import { t } from '../core/i18n.js?v=20261216024527';
 import { DAFTAR_WIDGET_BERANDA } from './beranda-tema.js?v=20261216024527';
-import { pasanganGrid } from './tata-letak.js?v=20261216024527';
+import { pasanganGrid, halamanAwal } from './tata-letak.js?v=20261216024527';
 
 // Satu navigasi berpindah bersama halaman aktif, tanpa kloning isi atau ID.
 export function lepasTumpukan(wadah) {
@@ -8,7 +8,7 @@ export function lepasTumpukan(wadah) {
   for (const el of wadah.children) el.removeAttribute('data-terlipat');
 }
 
-export function tampilTumpukan(wadah, {sambung = {}, lebar}) {
+export function tampilTumpukan(wadah, {sambung = {}, lebar, cerdas = {}}, pratinjau = false) {
   if (!wadah) return;
   lepasTumpukan(wadah);
   const grup = [];
@@ -25,14 +25,23 @@ export function tampilTumpukan(wadah, {sambung = {}, lebar}) {
     const nav = document.createElement('div');
     nav.className = 'bh-halaman';
     nav.setAttribute('role','group');
-    nav.setAttribute('aria-label',t('Tumpukan widget'));
+    const pintar = !!cerdas[id(halaman[0])];
+    nav.classList.toggle('bh-cerdas', pintar);
+    nav.setAttribute('aria-label',t(pintar ? 'Tumpukan cerdas' : 'Tumpukan widget'));
     const status = document.createElement('span');
     status.setAttribute('aria-live','polite');
     const nama = halaman.map(slot => t(DAFTAR_WIDGET_BERANDA.find(w => w.id === id(slot)).nama));
-    let indeks = Math.max(0, halaman.findIndex(slot => id(slot) === halaman[0].dataset.pilihan));
+    // Evaluasi hanya saat tumpukan pertama kali tampil. Penyegaran tema
+    // dan pratinjau tidak boleh mengganti pilihan pengguna di Beranda.
+    const ids = halaman.map(id);
+    const data = halaman[0].dataset;
+    const tanda = `${pintar}:${ids.join(',')}`;
+    const awal = !pratinjau && data.grup === tanda ? data.pilihan
+      : pintar ? halamanAwal(ids, new Date().getHours()) : ids[0];
+    let indeks = Math.max(0, ids.indexOf(awal));
     function pilih(i, fokus) {
       indeks = (i + halaman.length) % halaman.length;
-      halaman[0].dataset.pilihan = id(halaman[indeks]);
+      if (!pratinjau) { data.grup = tanda; data.pilihan = ids[indeks]; }
       halaman.forEach((slot,j) => slot.toggleAttribute('data-terlipat', j !== indeks));
       halaman[indeks].prepend(nav);
       status.textContent = `${indeks+1} / ${halaman.length} · ${nama[indeks]}`;

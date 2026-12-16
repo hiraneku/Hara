@@ -6,6 +6,8 @@ export const EN = {
   "Tumpuk dengan atas": "Stack with previous",
   "Pisahkan": "Split stack",
   "Tumpukan widget": "Widget stack",
+  "Tumpukan cerdas": "Smart stack",
+  "Pilih halaman awal sesuai waktu lokal, tanpa rotasi otomatis.": "Choose the first page by local time. No automatic rotation.",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

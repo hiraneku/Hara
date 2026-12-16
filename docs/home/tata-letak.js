@@ -27,22 +27,37 @@ export function sambunganValid(raw, ids, tampil) {
     i && raw?.[id] === aktif[i-1] ? [[id, aktif[i-1]]] : []));
 }
 
+// Hanya kepala tumpukan yang dapat mengaktifkan pilihan kontekstual.
+export function cerdasValid(raw, sambung) {
+  return kunciValid(raw, Object.values(sambung).filter(id => !sambung[id]));
+}
+
+export function halamanAwal(ids, jam) {
+  const prioritas = jam >= 5 && jam < 10 ? ['ringkas','agenda','habit','fokus','sahabat']
+    : jam >= 10 && jam < 17 ? ['fokus','bento','agenda','lanjut','coretan','alat','spotlight']
+    : jam >= 17 && jam < 21 ? ['habit','musik','kenangan','sahabat','ringkas']
+    : ['ringkas','kilas','musik','sahabat','coretan'];
+  return prioritas.find(id => ids.includes(id)) ?? ids[0];
+}
+
 /* Hanya posisi yang terlihat boleh berubah. Snapshot tidak menyimpan isi widget. */
-export function buatDrafUrutan({ urutan, tampil, lebar, kunci, sambung }) {
-  const riwayat = [{ ids:[...urutan], sambung:sambunganValid(sambung, urutan, tampil), kunci:kunciValid(kunci, urutan), tampil:{...tampil}, lebar:lebarValid(lebar) }];
+export function buatDrafUrutan({ urutan, tampil, lebar, kunci, sambung, cerdas }) {
+  const tautan = sambunganValid(sambung, urutan, tampil);
+  const riwayat = [{ ids:[...urutan], sambung:tautan, cerdas:cerdasValid(cerdas, tautan), kunci:kunciValid(kunci, urutan), tampil:{...tampil}, lebar:lebarValid(lebar) }];
   const aktif = state => state.ids.filter(id => state.tampil[id] !== false);
   // Tetap tersedia meski snapshot pertama keluar dari batas riwayat.
   const awal = riwayat[0];
   let indeks = 0;
   function catat(next) {
     next = {...next, sambung:sambunganValid(next.sambung, next.ids, next.tampil)};
+    next.cerdas = cerdasValid(next.cerdas, next.sambung);
     riwayat.splice(++indeks, Infinity, next);
     if (indeks > 60) { riwayat.shift(); indeks--; }
   }
   return {
     get berubah() {
       const kini = riwayat[indeks];
-      return awal.ids.some((id,i) => kini.ids[i] !== id || kini.sambung[id] !== awal.sambung[id] ||
+      return awal.ids.some((id,i) => kini.ids[i] !== id || kini.cerdas[id] !== awal.cerdas[id] || kini.sambung[id] !== awal.sambung[id] ||
         (kini.tampil[id] !== false) !== (awal.tampil[id] !== false) ||
         kini.lebar[id] !== awal.lebar[id] || kini.kunci[id] !== awal.kunci[id]);
     },
@@ -55,6 +70,12 @@ export function buatDrafUrutan({ urutan, tampil, lebar, kunci, sambung }) {
       const on = kini.tampil[id] !== false;
       if (on && aktif(kini).length === 1) return;
       catat({...kini, tampil:{...kini.tampil, [id]:!on}});
+    },
+    get cerdas() { return {...riwayat[indeks].cerdas}; },
+    ubahCerdas(id) {
+      const kini = riwayat[indeks];
+      if (kini.sambung[id] || !Object.values(kini.sambung).includes(id)) return;
+      catat({...kini, cerdas:{...kini.cerdas, [id]:!kini.cerdas[id]}});
     },
     get sambung() { return {...riwayat[indeks].sambung}; },
     tumpuk(id) {

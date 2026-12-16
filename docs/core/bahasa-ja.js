@@ -6,6 +6,8 @@ export const JA = {
   "Tumpuk dengan atas": "上と重ねる",
   "Pisahkan": "分離する",
   "Tumpukan widget": "ウィジェットスタック",
+  "Tumpukan cerdas": "スマートスタック",
+  "Pilih halaman awal sesuai waktu lokal, tanpa rotasi otomatis.": "現地時刻に合わせて最初のページを選びます。自動切り替えはありません。",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

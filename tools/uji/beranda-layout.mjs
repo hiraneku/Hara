@@ -64,3 +64,14 @@ stack.tumpuk('c'); assert.deepEqual(stack.sambung,{b:'a',c:'b'});
 stack.toggle('b'); assert.deepEqual(stack.sambung,{});
 stack.urung(); stack.pindah('d','b'); assert.deepEqual(stack.sambung,{c:'b'});
 stack.pulihkan(); assert.deepEqual(stack.sambung,{b:'a'});
+
+import { halamanAwal } from '../../docs/home/tata-letak.js';
+const pilihan = ['agenda','musik','ringkas','fokus','habit'];
+assert.deepEqual([4,5,9,10,16,17,20,21].map(j => halamanAwal(pilihan,j)),
+  ['ringkas','ringkas','ringkas','fokus','fokus','habit','habit','ringkas']);
+assert.equal(halamanAwal(['alat','spotlight'],6),'alat');
+stack.ubahCerdas('b'); assert.deepEqual(stack.cerdas,{});
+stack.ubahCerdas('a'); assert.equal(stack.cerdas.a,true);
+stack.tumpuk('b'); assert.deepEqual(stack.cerdas,{});
+stack.urung(); assert.equal(stack.cerdas.a,true);
+stack.pulihkan(); assert.equal(stack.berubah,false);

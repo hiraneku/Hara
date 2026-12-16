@@ -6925,3 +6925,16 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 }
 .bh-halaman button { flex:none; width:44px; height:44px; border:0; border-radius:50%; background:#ffffff12; color:#b9e9cd; font-size:24px; cursor:pointer; }
 .bh-halaman button:focus-visible { outline:2px solid #c3f3d4; }
+
+/* 3I — pilihan waktu lokal per tumpukan */
+.bh-intip-layout [data-susun=cerdas], [data-susun=cerdas][hidden] { display:none !important; }
+.bh-wslot > [data-susun=cerdas] {
+  flex:none; width:100%; text-align:start; padding:10px 12px; margin-bottom:8px;
+  border:1px solid #ffffff29; border-radius:16px; font-size:13px; color:#effaf5;
+}
+[data-susun=cerdas] small { display:block; margin-top:4px; font-size:12px; line-height:1.45; color:#ccddd6; }
+[data-susun=cerdas]::before { content:'◇'; margin-inline-end:6px; }
+.bh-wslot > [data-susun=cerdas][aria-pressed=true], .bh-halaman.bh-cerdas {
+  background:linear-gradient(115deg,#244b42,#242b41); border-color:#98dec482;
+}
+[data-susun=cerdas][aria-pressed=true]::before,.bh-cerdas span::before { content:'✦'; color:#b2f6d5; margin-inline-end:6px; }

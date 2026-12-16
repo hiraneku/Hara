@@ -72,8 +72,13 @@ export function bukaEditorLayout() {
     petunjuk.className = 'bh-susun-petunjuk';
     petunjuk.setAttribute('role','status');
     const gabung = tombol('tumpuk',t('Tumpuk dengan atas'),`${t('Tumpuk dengan atas')}: ${t(nama)}`);
-    item.prepend(bar, gabung, petunjuk);
-    baris.set(id,{gabung,bar,judul,posisi,naik,turun,petunjuk});
+    const cerdas = tombol('cerdas', t('Tumpukan cerdas'), `${t('Tumpukan cerdas')}: ${t(nama)}`);
+    const info = document.createElement('small');
+    info.textContent = t('Pilih halaman awal sesuai waktu lokal, tanpa rotasi otomatis.');
+    cerdas.append(info);
+    cerdas.setAttribute('aria-description', info.textContent);
+    item.prepend(bar, gabung, cerdas, petunjuk);
+    baris.set(id,{cerdas,gabung,bar,judul,posisi,naik,turun,petunjuk});
   }
   document.body.classList.add('bh-menyusun');
   document.body.append(panel);
@@ -100,7 +105,7 @@ export function bukaEditorLayout() {
     lepasTumpukan(wadah);
     if (banding) susun(awal.urutan, awal.lebar, awal.tampil);
     else perbarui();
-    if (intip) tampilTumpukan(wadah, banding ? awal : draf);
+    if (intip) tampilTumpukan(wadah, banding ? awal : draf, true);
     if (jangkar && !jangkar.hidden) window.scrollBy(0, jangkar.getBoundingClientRect().top - atas);
     else wadah.scrollIntoView({block:'start'});
     (intip ? (banding || document.activeElement === asli ? asli : kembaliEdit) : lihat).focus({preventScroll:true});
@@ -111,9 +116,12 @@ export function bukaEditorLayout() {
     susun(draf.hasil(), lebar, draf.tampil);
     const aktif = draf.aktif;
     const sambung = draf.sambung;
+    const cerdas = draf.cerdas;
     const kunci = draf.kunci;
     aktif.forEach((k,i) => {
       const r = baris.get(k);
+      r.cerdas.hidden = !!sambung[k] || sambung[aktif[i+1]] !== k;
+      r.cerdas.setAttribute('aria-pressed', String(!!cerdas[k]));
       r.gabung.hidden = i === 0;
       r.gabung.setAttribute('aria-pressed', String(!!sambung[k]));
       r.gabung.textContent = t(sambung[k] ? 'Pisahkan' : 'Tumpuk dengan atas');
@@ -159,7 +167,7 @@ export function bukaEditorLayout() {
     return true;
   });
   function tutup(simpan) {
-    if (simpan && !simpanUrutan(draf.hasil(), draf.lebar, draf.tampil, draf.kunci, draf.sambung)) { toast(t('Urutan gagal disimpan')); return; }
+    if (simpan && !simpanUrutan(draf.hasil(), draf.lebar, draf.tampil, draf.kunci, draf.sambung, draf.cerdas)) { toast(t('Urutan gagal disimpan')); return; }
     if (galeri?.open) galeri.close();
     lepasTumpukan(wadah);
     if (!simpan) susun(awal.urutan, awal.lebar, awal.tampil);
@@ -168,7 +176,7 @@ export function bukaEditorLayout() {
     batal = null;
     document.removeEventListener('keydown', keyboard, true);
     wadah.removeEventListener('click', klik);
-    baris.forEach(r => { r.gabung.remove(); r.bar.remove(); r.petunjuk.remove(); });
+    baris.forEach(r => { r.cerdas.remove(); r.gabung.remove(); r.bar.remove(); r.petunjuk.remove(); });
     nonaktif.forEach(el => el.removeAttribute('inert'));
     document.body.classList.remove('bh-menyusun','bh-intip-layout');
     panel.remove();
@@ -205,6 +213,7 @@ export function bukaEditorLayout() {
     if (aksi === 'galeri') { galeri = bukaGaleri(draf, perbarui); return; }
     if (aksi === 'selesai' || aksi === 'batal') return tutup(aksi === 'selesai');
     const id = btn.closest('[data-bh-widget]')?.dataset.bhWidget;
+    if (aksi === 'cerdas') { draf.ubahCerdas(id); perbarui(); return; }
     if (aksi === 'tumpuk') { draf.tumpuk(id); perbarui(); return; }
     if (aksi === 'ukuran' || aksi === 'kunci') {
       if (aksi === 'kunci') draf.ubahKunci(id);
