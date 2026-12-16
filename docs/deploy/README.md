@@ -1,48 +1,13 @@
-# Cara menerbitkan Hara
+# Penerbitan web Hara
 
-Hara prototipe adalah **aplikasi ES modules murni** di dalam `docs/` — tanpa build,
-tanpa dependensi. GitHub Pages tinggal menyajikan folder `docs/` apa adanya.
+GitHub Pages menyajikan direktori `docs/` tanpa bundler. Di **Settings → Pages**,
+periksa sumber publikasi dan pilih `/docs` pada cabang yang ingin diterbitkan.
+Push ke cabang lain tidak otomatis memperbarui situs.
 
-## Status sekarang (21 Sep 2026)
+1. Jalankan `npm run preview` dan periksa aplikasi di port 4173.
+2. Sebelum publikasi, jalankan `node tools/version.mjs` untuk menyamakan cap
+   cache pada referensi JS, MJS dan CSS. Sertakan perubahan dalam commit.
+3. Setelah deployment Pages selesai, buka https://hiraneku.github.io/Hara/
+   dan periksa navigasi serta pemuatan modul dinamis.
 
-**GitHub Pages SUDAH AKTIF** dan menjadi alamat utama aplikasi:
-
-```
-https://hiraneku.github.io/Hara/
-```
-
-- Repo: publik (`hiraneku/Hara`)
-- Sumber: **Deploy from a branch** → branch `arena/01a07a14-hara` · folder `/docs`
-- Aplikasi penuh ada di akar URL (bukan di subfolder)
-- **Setiap push ke branch `arena/01a07a14-hara` otomatis membangun ulang situs** —
-  selesai dalam 1–2 menit. Tidak perlu langkah manual apa pun.
-
-Isi yang disajikan: **85 berkas aset** (HTML/CSS/JS, ±950 KB) — tanpa build, tanpa
-dependensi runtime. Berkas `.md` di folder itu hanya dokumen, tidak dipakai aplikasi.
-
-Karena GitHub Pages menyajikan modul ES dengan cache agresif (browser HP bisa
-menahan berkas lama berhari-hari), jalankan ini sebelum commit:
-
-```
-node tools/version.mjs
-```
-
-Skrip menempelkan `?v=<cap waktu>` ke semua import/script/link lokal (idempoten),
-sehingga pengunjung selalu mendapat versi terbaru.
-
-## Mengganti sumber / cabang
-
-Bila perlu mengarahkan ke cabang atau folder lain:
-
-1. Buka **Settings → Pages**.
-2. *Source*: **Deploy from a branch**.
-3. Pilih branch & folder (saat ini `arena/01a07a14-hara` · `/docs`) → **Save**.
-
-> Cabang `main` saat ini HANYA berisi README — jangan arahkan Pages ke `main`
-> kalau ingin aplikasinya tampil.
-
-## Catatan
-
-Setelah aplikasi React yang sebenarnya dibangun (fase 0 di `PLAN.md`), alur terbit
-diganti: `npm run build` menghasilkan `dist/`, dan `dist/` itulah yang diunggah,
-bukan lagi `docs/`.
+Build [APK dan pembaruan OTA](APK.md) terpisah dari Pages.

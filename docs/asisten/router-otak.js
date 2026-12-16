@@ -76,7 +76,7 @@ export function susunInstruksiToolCalling({ pesan = '', layarAktif = '' } = {}) 
   if (pesan && String(pesan).trim()) {
     const kat = pilihKategoriToolRelevan(pesan, layarAktif);
     if (kat.size > 0) {
-      skema = semua.filter(s => kat.has(s.kategori) || s.id === 'hara_bantuan_fitur' || s.id === 'sistem_navigasi' || s.id === 'ringkasan_hari');
+      skema = semua.filter(s => kat.has(s.kategori) || s.id === 'hara_bantuan_fitur' || s.id === 'navigasi_buka' || s.id === 'hara_ringkasan');
       if (skema.length > 26) skema = skema.slice(0, 26);
     } else if (semua.length > 26) {
       skema = semua.slice(0, 26);
@@ -482,7 +482,7 @@ export async function prosesPesanHybrid(masukan, {
     temperature: intentAnalisis.tier === 'aksi' || intentAnalisis.tier === 'mendalam'
       ? Math.min(Number(st.temperature ?? 0.7), profInf.temperature)
       : Number(st.temperature ?? 0.7),
-    thinkingMode: st.thinkingMode === 'mati' ? 'mati' : profInf.thinkingMode,
+    thinkingMode: st.thinkingMode === 'otomatis' ? profInf.thinkingMode : st.thinkingMode,
   };
   const stEfektif = mode === 'regenerate'
     ? { ...stDasar, temperature: Math.min(1.15, Math.max(0.5, Number(stDasar.temperature || 0.7) + 0.12)) }

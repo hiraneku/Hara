@@ -12,7 +12,8 @@
 
 export const ITERASI = 310000;
 export const FORMAT_CADANGAN = 'hara-cadangan-terenkripsi';
-export const MIN_FRASA = 8;
+import { MIN_FRASA } from './aturan-frasa.js?v=20261216024527';
+export { MIN_FRASA };
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();

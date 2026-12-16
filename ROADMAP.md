@@ -1,8 +1,9 @@
 # Roadmap & catatan rilis — Hara
 
-> Riwayat ronde: apa yang selesai, apa yang ditunda. Butir yang DITUNDA
-> (D18, E22–E24) tetap terbuka sampai diminta — bukan pekerjaan yang jalan
-> sendiri. Rencana jangka panjang ada di `docs/PLAN.md`.
+> **Arsip per ronde.** Status dan keputusan di bawah berlaku saat ditulis,
+> bukan daftar pekerjaan aktif. Implementasi berikutnya mencakup Asisten AI,
+> widget Android, kalender, tabel dengan rumus, serta riwayat dan diff.
+> Lihat [README](README.md) dan [registrasi modul](docs/app.js) untuk kondisi sekarang.
 
 ## Bagian A — prioritas cepat (SELESAI)
 - [x] A1. Atur ukuran teks saat membaca (A−/A+) — 15–24px, tersimpan, mode baca & tulis

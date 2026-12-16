@@ -8,8 +8,8 @@
      polyfill setengah jadi lebih berbahaya daripada pesan yang jelas. Peramban
      yang tidak punya fitur ini diberi tahu dan PDF tidak dicoba dibuka. */
 
-const URL_LIB = new URL('../../vendor/pdfjs/pdf.min.mjs', import.meta.url).href;
-const URL_WORKER = new URL('../../vendor/pdfjs/pdf.worker.min.mjs', import.meta.url).href;
+const URL_LIB = new URL('../../vendor/pdfjs/pdf.min.mjs?v=20261216024527', import.meta.url).href;
+const URL_WORKER = new URL('../../vendor/pdfjs/pdf.worker.min.mjs?v=20261216024527', import.meta.url).href;
 /* Decoder WASM untuk JBIG2 (pindai hitam-putih yang umum). Tanpanya pdf.js gagal
    menggambar halaman JBIG2 ("JBig2 failed to initialize"), dan OCR membaca kanvas kosong.
    Berkas ada di docs/vendor/pdfjs/wasm (lihat README di sana). */

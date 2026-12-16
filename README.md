@@ -1,16 +1,43 @@
 # Hara
 
-Satu aplikasi, banyak tools kecil — catatan, reminder, tugas, dan lainnya — yang berbagi
-satu core, satu pencarian, dan satu tempat penyimpanan.
+Hara menyatukan 15 modul dalam satu aplikasi web dan Android. Beranda, navigasi,
+palet perintah, tema, bahasa, dan konteks layar menghubungkan modul-modul ini.
+Daftar aktual ada di [`MODULES`](docs/app.js).
 
-- **Platform:** Web (ES modules murni, tanpa build) — nanti dibungkus jadi APK (Capacitor)
-- **Data:** local-first (IndexedDB), jalan offline, sync menyusul
-- **Stack aktual:** vanilla ES modules + localStorage/IndexedDB (lihat `docs/ARSITEKTUR.md`;
-  `docs/PLAN.md` menyimpan rencana produk yang lebih luas)
+| Kelompok | Modul |
+| --- | --- |
+| Pengetahuan dan pendamping | Catatan, Asisten |
+| Kehidupan sehari-hari | Dompet, Ritme |
+| Kreativitas dan media | Musik, Foto, Pixel, Zine & Komik, Rekaman, Audio Editor |
+| Utilitas | Renamer, QR, Dokumen, Kalkulator, Papan Klip |
 
-## Status
+Catatan memakai IndexedDB untuk data utama dan lampiran. Beberapa preferensi dan
+modul memakai localStorage. Data lokal bukan cadangan: ekspor sebelum menghapus
+data aplikasi atau berpindah dari browser ke APK.
 
-Berjalan di web dan layak dipakai harian. Yang sudah ada di modul Catatan:
+Asisten mendukung perintah lokal, persona termasuk Maou Sylvaine, memori,
+model lokal di Android yang kompatibel, dan endpoint API opsional. Mode API
+dapat mengirim pesan dan konteks ke penyedia pilihan. Cuaca, pencarian web,
+unduhan model, dan pembaruan memerlukan jaringan.
+
+## Menjalankan dan menguji
+
+Gunakan Node.js 22.22.3 atau versi kompatibel dan shell Bash untuk skrip uji.
+
+```sh
+npm ci
+npm run preview       # http://localhost:4173
+npm run test:cepat    # berkas uji tanpa referensi jsdom
+npm run test:ui       # berkas uji dengan referensi jsdom
+npm test              # seluruh tools/uji/*.mjs; JOBS=2 untuk mengurangi paralelisme
+```
+
+Web memakai ES modules tanpa bundler. Untuk Android, `npm run cap:sync` menyalin
+`docs/` ke proyek Capacitor 8 (`id.hara.app`); ini belum membangun APK.
+Widget, pintasan Android, layanan musik, dan inferensi native perlu diuji di perangkat.
+Lihat [panduan APK](docs/deploy/APK.md) dan [penerbitan web](docs/deploy/README.md).
+
+## Fitur Catatan
 
 - **Editor blok** WYSIWYG: heading, daftar & daftar bernomor, to-do (dengan tenggat),
   kutipan, callout, kode, pembatas, gambar (lebar/zona/kompresi), format inline
@@ -28,10 +55,8 @@ Berjalan di web dan layak dipakai harian. Yang sudah ada di modul Catatan:
 Coba langsung di **https://hiraneku.github.io/Hara/** — data tersimpan di perangkat
 Anda, tanpa akun.
 
-## Dokumen
+## Referensi
 
-- [`ROADMAP.md`](ROADMAP.md) — catatan rilis tiap ronde (apa yang sudah selesai)
-- [`docs/ARSITEKTUR.md`](docs/ARSITEKTUR.md) — peta folder, aturan main, cara cap versi
-- [`docs/deploy/`](docs/deploy/) — cara penerbitan ke GitHub Pages
-- `docs/PLAN.md`, `docs/NOTES.md`, `docs/DESIGN.md`, `docs/deploy/APK.md` — dokumen
-  rencana/arah jangka panjang (belum dikerjakan; lihat "nanti" di ROADMAP)
+- [Arsitektur](docs/ARSITEKTUR.md) dan [riwayat pengembangan](ROADMAP.md).
+- [Rencana produk awal](docs/PLAN.md), [desain](docs/DESIGN.md), dan [konsep Catatan](docs/NOTES.md) adalah dokumen perencanaan, bukan inventaris fitur terkini.
+- [Asisten](docs/asisten/) memuat implementasi dan roadmap per fase. [Referensi Maou](Catatan-Karakter-Maou-Sylvaine.md) membedakan kanon dari rancangan perilaku.

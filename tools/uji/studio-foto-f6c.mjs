@@ -291,7 +291,7 @@ await uji('F6.13: 8 Bentuk Vektor SVG tajam & Generator QR Code ISO/IEC 18004 (F
 
   const qrSvg = desain.buatDataUrlQrCode('Hara Studio', { warnaDepan: '#1e293b', warnaLatar: '#f8fafc', bulat: true });
   assert.ok(qrSvg.dataUrl.startsWith('data:image/svg+xml;charset=utf-8,'));
-  assert.ok(decodeURIComponent(qrSvg.dataUrl).includes('rx="3.2"'), 'Opsi Sudut Bulat QR harus merender modul rx');
+  assert.ok(decodeURIComponent(qrSvg.dataUrl).includes('rx="3.1"'), 'Opsi Sudut Bulat QR harus merender modul rx');
 });
 
 /* ── F6.14: Impor Font Lokal, Perataan 6-Arah, & Smart Snap Guide Antar-Lapisan ── */

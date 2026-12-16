@@ -308,7 +308,9 @@ await uji('UI Asisten JSDOM: buka layar, anti-XSS, kirim pesan, konfirmasi batal
 
   /* Anti-XSS pada renderer markdown */
   const htmlAman = renderTeksAman('**Halo** <img src=x onerror=alert(1)> `kode`');
-  assert.ok(htmlAman.includes('<strong>Halo</strong>'));
+  const frag = document.createElement('template');
+  frag.innerHTML = htmlAman;
+  assert.equal(frag.content.querySelector('strong')?.textContent, 'Halo');
   assert.ok(htmlAman.includes('<code class="as-code">kode</code>'));
   assert.equal(htmlAman.includes('<img'), false);
 

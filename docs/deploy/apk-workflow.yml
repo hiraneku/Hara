@@ -1,10 +1,9 @@
-# SALIN berkas ini ke .github/workflows/apk.yml (lihat docs/deploy/APK.md).
 # Logika build ada di android/scripts/ci-build.sh, jadi berkas ini jarang berubah.
 name: Build APK Hara
 
 on:
   push:
-    branches: [arena/c3f71ef0-hara, main]
+    branches: ['arena/*-hara', main]
   workflow_dispatch:
 
 permissions:

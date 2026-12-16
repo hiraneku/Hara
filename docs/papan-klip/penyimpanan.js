@@ -29,11 +29,9 @@ import {
   potongAman,
   TIPE_KLIP,
 } from './murni.js?v=20261216024527';
-import {
-  MIN_FRASA,
-  dekripsiTeks,
-  enkripsiTeks,
-} from '../core/enkripsi.js?v=20261216024527';
+import { MIN_FRASA } from '../core/aturan-frasa.js?v=20261216024527';
+
+const muatEnkripsi = () => import('../core/enkripsi.js?v=20261216024527');
 import {
   bukaCatatanTerenkripsi,
   bungkusCatatanTerenkripsi,
@@ -140,14 +138,14 @@ function adalahTerkunciLokal(obj) {
 async function bukaAmplop(amplop, frasa) {
   if (!frasa) throw salah('PERLU_FRASE', 'Papan Klip terkunci — masukkan frasa sandi.');
   let teks;
-  try { teks = await dekripsiTeks(amplop.paket, frasa); }
+  try { teks = await (await muatEnkripsi()).dekripsiTeks(amplop.paket, frasa); }
   catch { throw salah('FRASE_SALAH', 'Frasa sandi salah atau data Papan Klip rusak.'); }
   try { return normalisasiState(JSON.parse(teks)); }
   catch { throw salah('DATA_RUSAK', 'Data Papan Klip tidak dapat dibaca.'); }
 }
 
 async function bungkusState(state, frasa) {
-  const paket = await enkripsiTeks(JSON.stringify(state), frasa);
+  const paket = await (await muatEnkripsi()).enkripsiTeks(JSON.stringify(state), frasa);
   return { format: FORMAT_LOKAL, versi: 1, dibuat: new Date().toISOString(), paket };
 }
 
@@ -996,7 +994,7 @@ export async function eksporPapanKlip({ terenkripsi = false, frasa = '' } = {}) 
   const isi = JSON.stringify({ format: FORMAT_CADANGAN, versi: VERSI_PAPAN, dibuat: new Date().toISOString(), data });
   if (!terenkripsi) return isi;
   if (String(frasa || '').length < MIN_FRASA) throw salah('FRASE_PENDEK', `Frasa sandi minimal ${MIN_FRASA} karakter.`);
-  const paket = await enkripsiTeks(isi, String(frasa));
+  const paket = await (await muatEnkripsi()).enkripsiTeks(isi, String(frasa));
   return JSON.stringify({ format: FORMAT_CADANGAN_TERKUNCI, versi: 1, dibuat: new Date().toISOString(), paket }, null, 2);
 }
 
@@ -1007,7 +1005,7 @@ export async function imporPapanKlip(teks, { frasa = '', mode = 'gabung' } = {})
   if (obj.format === FORMAT_CADANGAN_TERKUNCI) {
     if (!frasa) throw salah('PERLU_FRASE', 'Cadangan ini terenkripsi — masukkan frasa sandi.');
     let isi;
-    try { isi = await dekripsiTeks(obj.paket, frasa); }
+    try { isi = await (await muatEnkripsi()).dekripsiTeks(obj.paket, frasa); }
     catch { throw salah('FRASE_SALAH', 'Frasa sandi salah atau cadangan rusak.'); }
     try { obj = JSON.parse(isi); } catch { throw salah('DATA_RUSAK', 'Isi cadangan tidak dapat dibaca.'); }
   }

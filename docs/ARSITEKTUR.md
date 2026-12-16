@@ -1,12 +1,23 @@
 # Arsitektur Kode
 
-Prototipe Hara memakai **ES modules murni** — tanpa build step. Browser memuat
+Hara memakai **ES modules murni** — tanpa build step. Browser memuat
 `app.js` sebagai `type="module"`, GitHub Pages tinggal menyajikan berkasnya apa adanya.
 
 Semua path **relatif** (`./core/...`), jadi berkas yang sama jalan di GitHub Pages
 maupun saat dibungkus jadi APK lewat Capacitor (`webDir: "docs"`).
 
-## Peta folder
+## Siklus aplikasi
+
+`docs/app.js` menyiapkan bahasa, menunggu data lokal, memulai pengingat kalender,
+lalu memanggil `init()` tiap modul dan menerapkan tema. Beranda ada di `home/`.
+Router mengatur layar; `core/konteks-layar.js` menghubungkan layar dengan Asisten.
+`core/store.js` bukan basis data tunggal semua modul: misalnya Papan Klip
+memakai `papan-klip/penyimpanan.js` dan Asisten memiliki `asisten/memori-idb.js`.
+
+`android/app/src/main/java/id/hara/app/` memuat jembatan native, widget,
+layanan musik, dan Quick Settings Tiles. Lihat [daftar modul](../README.md).
+
+## Peta folder (pilihan, berfokus pada Catatan)
 
 ```
 docs/
@@ -14,7 +25,8 @@ docs/
 ├── app.js              titik masuk: daftar modul, navigasi global, tema
 │
 ├── core/               dipakai SEMUA modul
-│   ├── store.js        state + localStorage catatan; satu pintu tulis data
+│   ├── store.js        state catatan, validasi dan migrasi
+│   ├── db-catatan.js   antrean tulis IndexedDB, migrasi dari localStorage
 │   ├── blobs.js        berkas (gambar) di IndexedDB — kuota jauh lebih besar
 │   ├── autosave.js     AUTOSAVE MANAGER: debounce, anti-race, status, flush
 │   ├── recovery.js     draf crash — satu entri, dibuang setelah save sukses

@@ -434,7 +434,10 @@ await uji('7. Optimasi Performa Qwen3.5 2B (ARM64 dotprod+fp16, FlashAttn, Smart
     riwayatPesan: [{ peran: 'user', teks: 'Halo' }, { peran: 'assistant', teks: 'Halo juga!' }],
     pesanTerbaru: 'Lagi apa',
   });
-  assert.equal(ctxPendek.pesan.length, 2, 'Percakapan pendek hanya [system, user] agar KV-Cache prefix Qwen3.5 100% stabil');
+  // Konteks dinamis boleh disisipkan sesudah prefix sistem yang stabil.
+  assert.equal(ctxPendek.pesan.at(-1).role, 'user');
+  assert.equal(ctxPendek.pesan.at(-1).content, 'Halo');
+  assert.ok(ctxPendek.pesan.slice(0, -1).every(p => p.role === 'system'));
   assert.equal(ctxPendek.pesan[0].content, ctxGiliran2.pesan[0].content, 'System prompt giliran 1 & 2 wajib identik byte-for-byte untuk KV-Cache Reuse');
   assert.ok(ctxPendek.pesan[0].content.length < 1100, 'System prompt padat untuk model 2B wajib ringkas (<1100 karakter)');
   assert.ok(java.includes('nativeEngineVersion') && java.includes('firstTokenMs'), 'LocalLlmPlugin wajib melaporkan nativeEngineVersion & decode tok/s terpisah dari prefill');

@@ -7,7 +7,7 @@ export const PETA_FITUR_HARA = Object.freeze({
   beranda: {
     nama: 'Beranda & Dasbor Fokus',
     ringkas: 'Dasbor harian personal dengan 8 tema kurasi, 5 gaya jam (tipis, editorial, mono, analog, flip), partikel atmosfer, Liquid Glass Rim, Spotlight (/), Top 3 Fokus, Mood Harian, Habit Tracker, Countdown, Coretan Cepat, Briefing AI 1-ketuk, & Mode StandBy.',
-    kemampuanAi: ['beranda_fokus_atur', 'beranda_mood_atur', 'beranda_tema_atur', 'beranda_desain_atur', 'beranda_habit_atur', 'beranda_coretan_atur', 'ringkasan_hari'],
+    kemampuanAi: ['beranda_fokus_atur', 'beranda_mood_atur', 'beranda_tema_atur', 'beranda_desain_atur', 'beranda_habit_atur', 'beranda_coretan_atur', 'hara_ringkasan'],
   },
   catatan: {
     nama: 'Catatan Kompleks & Knowledge Graph',

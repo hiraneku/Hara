@@ -19,7 +19,7 @@ function berkas(dir, keluar = []) {
     if (f.isDirectory()) {
       if (f.name === 'vendor') continue;
       berkas(p, keluar);
-    } else if (/\.(js|html)$/.test(f.name)) keluar.push(p);
+    } else if (/\.(m?js|html)$/.test(f.name)) keluar.push(p);
   }
   return keluar;
 }
@@ -30,23 +30,23 @@ for (const p of berkas('docs')) {
   let s = asli;
 
   /* import/export ... from './x.js'  →  './x.js?v=VER' */
-  s = s.replace(/(from\s+['"])(\.[^'"]+?\.js)(\?v=[^'"]*)?(['"])/g,
+  s = s.replace(/(from\s+['"])(\.[^'"]+?\.m?js)(\?v=[^'"]*)?(['"])/g,
                 (_, a, jalur, __, z) => a + jalur + '?v=' + VER + z);
 
   /* import('./x.js') dinamis */
-  s = s.replace(/(import\(\s*['"])(\.[^'"]+?\.js)(\?v=[^'"]*)?(['"]\s*\))/g,
+  s = s.replace(/(import\(\s*['"])(\.[^'"]+?\.m?js)(\?v=[^'"]*)?(['"]\s*\))/g,
                 (_, a, jalur, __, z) => a + jalur + '?v=' + VER + z);
 
   /* new URL('./pekerja.js', import.meta.url) untuk Web Worker lokal */
-  s = s.replace(/(new\s+URL\(\s*['"])(\.[^'"]+?\.js)(\?v=[^'"]*)?(['"]\s*,\s*import\.meta\.url\s*\))/g,
+  s = s.replace(/(new\s+URL\(\s*['"])(\.[^'"]+?\.m?js)(\?v=[^'"]*)?(['"]\s*,\s*import\.meta\.url\s*\))/g,
                 (_, a, jalur, __, z) => a + jalur + '?v=' + VER + z);
 
   /* importScripts('../vendor/lamejs/lame.min.js') di dalam Web Worker */
-  s = s.replace(/(importScripts\(\s*['"])(\.[^'"]+?\.js)(\?v=[^'"]*)?(['"]\s*\))/g,
+  s = s.replace(/(importScripts\(\s*['"])(\.[^'"]+?\.m?js)(\?v=[^'"]*)?(['"]\s*\))/g,
                 (_, a, jalur, __, z) => a + jalur + '?v=' + VER + z);
 
   /* <script src> dan <link href> lokal */
-  s = s.replace(/(<script[^>]+src=")(\.[^"]+?\.js)(\?v=[^"]*)?(")/g,
+  s = s.replace(/(<script[^>]+src=")(\.[^"]+?\.m?js)(\?v=[^"]*)?(")/g,
                 (_, a, jalur, __, z) => a + jalur + '?v=' + VER + z);
   s = s.replace(/(<link[^>]+href=")(\.[^"]+?\.css)(\?v=[^"]*)?(")/g,
                 (_, a, jalur, __, z) => a + jalur + '?v=' + VER + z);

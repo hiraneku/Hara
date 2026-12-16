@@ -5213,7 +5213,6 @@ export const EN = {
   "Maou tidak memakai atau menambah memori. Data lama tetap bisa dilihat, diedit, dan dihapus.": "Maou does not use or add memory. Existing data can still be viewed, edited, and deleted.",
   "Simpan Perubahan": "Save Changes",
   "Edit Memori": "Edit Memory",
-  "Batal": "Cancel",
   "Aktifkan memori jangka panjang terlebih dahulu": "Turn on long-term memory first",
   "Fakta memori belum bisa disimpan": "The memory fact could not be saved",
   "Memori diperbarui": "Memory updated",

@@ -192,8 +192,12 @@ console.log('══ 12. AUTOSAVE + reload ══');
 siap('<div class="b-p">Mulai</div>');
 taruhCaret(0,5);
 tempel('satu\ndua');
-await sleep(900);
-const raw=(await bacaCatatanIdb(w))||'';
+let raw = '';
+const batasSimpan = Date.now() + 5000;
+do {
+  await sleep(100);
+  raw = (await bacaCatatanIdb(w)) || '';
+} while (!raw.includes('Mulaisatu') && Date.now() < batasSimpan);
 ok('tersimpan otomatis', /Mulaisatu/.test(raw), raw.slice(0,80));
 ok('tersimpan sebagai blocks', /"blocks"/.test(raw));
 ok('tanpa field html', !/"html":/.test(raw));

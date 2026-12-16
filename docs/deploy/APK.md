@@ -1,7 +1,16 @@
 # Hara sebagai APK Android
 
 Hara dibungkus dengan **Capacitor 8** dan dibangun lewat **GitHub Actions**
-(templat ada di `docs/deploy/apk-workflow.yml`).
+melalui [workflow aktif](../../.github/workflows/apk.yml). Pemicu push aktif adalah
+`arena/7430b9fe-hara` dan `main`. Untuk cabang lain gunakan `workflow_dispatch`
+jika tersedia di Actions. Unduh APK dan log dari artefak `Hara-apk-<nomor>`.
+`main` menerbitkan `web-latest` sebelum Gradle dan `apk-latest` setelah build.
+Skrip `android/scripts/ci-build.sh` juga memuat pengecualian untuk cabang lama;
+periksa tujuan rilis sebelum menjalankan build manual pada cabang tersebut.
+
+[Templat usulan](apk-workflow.yml) memakai pola `arena/*-hara`. Templat ini
+belum aktif. Sebelum mengaktifkannya, batasi publikasi rilis bersama pada `main`
+agar build cabang lama tidak menimpa pembaruan pengguna.
 
 ## Cara kerja (mode bundel + pembaruan OTA)
 
@@ -14,10 +23,9 @@ Hara dibungkus dengan **Capacitor 8** dan dibangun lewat **GitHub Actions**
 - Pembaruan yang gagal dibuka dikembalikan otomatis oleh plugin.
 - Statistik Capgo dimatikan (`statsUrl: ""`). Tidak ada data yang dikirim ke Capgo.
 
-Origin WebView diset ke `hiraneku.github.io` (`server.hostname`), sama dengan
-Pages, supaya catatan di penyimpanan lokal (localStorage/IndexedDB) tetap terbaca.
-Ini belum diverifikasi di perangkat. **Sebelum pasang APK pertama kali ini,
-ekspor cadangan JSON dulu** (Pengaturan → Data → Ekspor, termasuk gambar) sebagai pengaman.
+WebView memakai hostname `hiraneku.github.io`, tetapi penyimpanan APK dan
+browser terpisah. Ekspor cadangan dari browser lalu impor ke APK dan periksa
+isinya sebelum menghapus data lama.
 
 ## Secret yang dibutuhkan
 

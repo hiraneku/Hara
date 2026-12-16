@@ -5180,7 +5180,6 @@ export const JA = {
   "Maou tidak memakai atau menambah memori. Data lama tetap bisa dilihat, diedit, dan dihapus.": "Maouはメモリを使用・追加しません。既存のデータは表示・編集・削除できます。",
   "Simpan Perubahan": "変更を保存",
   "Edit Memori": "メモリを編集",
-  "Batal": "キャンセル",
   "Aktifkan memori jangka panjang terlebih dahulu": "先に長期メモリをオンにしてください",
   "Fakta memori belum bisa disimpan": "メモリの事実を保存できませんでした",
   "Memori diperbarui": "メモリを更新しました",

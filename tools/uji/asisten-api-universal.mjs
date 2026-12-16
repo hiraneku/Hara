@@ -315,6 +315,7 @@ await uji('5. UI Layar Mesin AI: Preset 1-ketuk, anti-reset URL saat Fetch/Pilih
     if (String(u).endsWith('/models')) {
       return { ok: true, status: 200, async json() { return { data: [{ id: 'glm-5.3-flash' }, { id: 'claude-sonnet-5' }] }; } };
     }
+    if (new URL(u).hostname === 'api.open-meteo.com') return { ok: false, status: 503 };
     urlTestTerkirim = String(u);
     return { ok: true, status: 200, async json() { return { choices: [{ message: { content: 'OK' } }] }; } };
   };

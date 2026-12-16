@@ -248,7 +248,8 @@ await uji('5. JSON Tool Calling berantai oleh LLM + Proteksi Konfirmasi 1-Ketuk 
   resetCacheLlm();
   state.notes = [];
   simpanSetelanLlm({
-    modeRouter: 'otomatis',
+    modeRouter: 'llm', // Uji SSE tanpa pintasan otak instan.
+    thinkingMode: 'aktif',
     endpointAktif: true,
     endpointUrl: 'http://127.0.0.1:11434/v1/chat/completions',
     endpointModel: 'qwen3.5:2b',

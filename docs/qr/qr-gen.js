@@ -1,7 +1,7 @@
 /* QR & Barcode Toolkit — Generator QR Kustom v1–40 (ECC L/M/Q/H), Scanability Guard, SVG & HD PNG.
    Menggunakan docs/vendor/qrcode/qrcode.mjs (MIT, Kazuhiko Arase) + TextEncoder UTF-8 murni. */
 
-import qrcode from '../vendor/qrcode/qrcode.mjs?v=20261215162703';
+import qrcode from '../vendor/qrcode/qrcode.mjs?v=20261216024527';
 
 /* Pakai UTF-8 penuh agar Bahasa Indonesia, Jepang, aksen & emoji tidak rusak saat di-encode. */
 qrcode.stringToBytes = str => Array.from(new TextEncoder().encode(String(str ?? '')));

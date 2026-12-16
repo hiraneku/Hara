@@ -352,7 +352,7 @@ export function cariEpisodikRelevan(kueri = '', karakterId = '', batas = 3, {
       for (const kw of qKata.slice(0, 5)) {
         if (cocokKataKunciFuzzy(kw, korpus).cocok) cocokFuzzy++;
       }
-      if (cocokFuzzy >= 1) skor += cocokFuzzy * 10;
+      if (cocokFuzzy >= 1) skor += cocokFuzzy * (qKata.length === 1 ? 14 : 10);
     }
     const relevan = skor >= skorMinimum;
     if (relevan || (izinkanTerkunciTanpaCocok && ep.terkunci)) {

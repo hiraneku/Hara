@@ -12,7 +12,7 @@ export const RUTINITAS_BAWAAN = Object.freeze([
     deskripsi: 'Lihat ringkasan hari ini dan jadwalkan blok waktu kerja otomatis dari Top 3 Fokus.',
     bawaan: true,
     langkah: [
-      { tool: 'ringkasan_hari', args: {} },
+      { tool: 'hara_ringkasan', args: {} },
       { tool: 'kalender_time_block', args: { jamMulai: 9, jamSelesai: 19, durasiMenit: 60, maksBlok: 3 } },
     ],
   },

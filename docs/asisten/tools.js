@@ -123,7 +123,13 @@ export function batalkanAksiAgenTerakhir() {
 }
 
 /* Evaluasi ekspresi aritmetika aman (recursive descent parser — 0% eval/Function). */
+import { hitungMatematikaAman } from './kalkulator-lokal.js?v=20261216024527';
+
 export function hitungEkspresiAman(ekspresi) {
+  if (/%\s*(?:dari|of)\b/i.test(ekspresi)) {
+    const r = hitungMatematikaAman(ekspresi);
+    return r.ok && Number.isFinite(r.hasil) ? r.hasil : null;
+  }
   let s = String(ekspresi || '')
     .replace(/×/g, '*')
     .replace(/÷/g, '/')
@@ -3389,7 +3395,7 @@ const TOOL_OBSERVASI = new Set([
   'catatan_baca_struktur',
   'kalender_lihat',
   'kalender_cari_slot',
-  'ringkasan_hari',
+  'hara_ringkasan',
   'web_search',
   'baca_halaman',
   'kalkulator',
@@ -3417,8 +3423,8 @@ const POLA_DOMAIN_TOOL = [
 
 const TOOL_INTI_SELALU = new Set([
   'hara_bantuan_fitur',
-  'ringkasan_hari',
-  'sistem_navigasi',
+  'hara_ringkasan',
+  'navigasi_buka',
   'memori_ingat_otomatis',
   'dompet_ringkas',
   'ritme_ringkas',
@@ -3870,6 +3876,11 @@ export function daftarToolsOpenAi({ izinkanWeb = false, pesan = '', layarAktif =
       .sort((a, b) => b.skor - a.skor);
     const relevan = berSkor.filter(x => x.skor > 0);
     terpilih = (relevan.length ? relevan : berSkor).slice(0, batas).map(x => x.t);
+    // Bantuan tetap tersedia meski skor alat domain memenuhi seluruh slot.
+    const bantuan = REGISTRY.get('hara_bantuan_fitur');
+    if (bantuan && !terpilih.includes(bantuan)) {
+      terpilih = [...terpilih.slice(0, batas - 1), bantuan];
+    }
   }
 
   const out = [];
