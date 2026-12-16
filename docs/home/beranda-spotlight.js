@@ -19,7 +19,7 @@ import { esc } from '../core/dom.js?v=20261216024527';
 import { go, cur } from '../core/router.js?v=20261216024527';
 import { toast } from '../core/toast.js?v=20261216024527';
 import { state, save } from '../core/store.js?v=20261216024527';
-import { ambilGrupFitur } from '../core/menu-fitur.js?v=20261216024527';
+import { daftarFitur } from '../core/menu-fitur.js?v=20261216024527';
 import { openNote, newNote } from '../notes/model.js?v=20261216024527';
 import { terlihat } from '../notes/kunci.js?v=20261216024527';
 import { tangkapCepat } from '../notes/inbox-cerdas.js?v=20261216024527';
@@ -565,8 +565,7 @@ export function tutupSpotlight() {
 }
 
 function kumpulkanFitur() {
-  const grup = ambilGrupFitur();
-  const list = grup.flatMap(g => g.item.map(x => ({ ...x, grup: g.judul })));
+  const list = daftarFitur();
   list.push({
     id: '__atur-beranda',
     label: tr('Atur Beranda'),

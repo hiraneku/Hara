@@ -4035,3 +4035,24 @@ body.typewriter-on #ed > div:focus-within,body.typewriter-on #ed > div:hover{opa
 
 
 
+
+/* Direktori fitur — kategori dan mode tampilan */
+.fm-pilih { display:flex; gap:6px; margin:10px 0; }
+.fm-pilih :is(select,button) {
+  border-radius:14px; border:1px solid var(--border); background:var(--sunken);
+  color:var(--text); min-height:44px; font-size:13px; cursor:pointer;
+}
+.fm-pilih select { flex:1; min-width:0; padding:0 10px; text-overflow:ellipsis; }
+.fm-pilih button { display:grid; place-items:center; width:44px; }
+.fm-pilih .ico { width:18px; height:18px; }
+.fm-pilih [aria-pressed=true] { background:var(--accent-weak); color:var(--accent); border-color:var(--accent); }
+.fm-pilih :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.fm-jumlah { color:var(--muted); font-size:12px; font-weight:600; }
+.fm-sheet .fm-teks b { display:block; overflow-wrap:anywhere; }
+.fm-sheet .fm-baris small { display:block; overflow-wrap:anywhere; }
+@media(max-width:420px) {
+  .fm-sheet .fm-item { flex-direction:column; align-items:flex-start; gap:8px; }
+  .fm-sheet .fm-item .fm-teks { width:100%; }
+  .fm-sheet .fm-item small { -webkit-line-clamp:2; }
+}
+body:has(.fm-sheet) #ac-kapsul { display:none !important; }
