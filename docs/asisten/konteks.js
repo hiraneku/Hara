@@ -6,30 +6,30 @@
 
 import {
   susunSystemPrompt, susunPersonaAnchor, estimasiTokenTeks, karakterAktif,
-} from './karakter.js?v=20261216013918';
+} from './karakter.js?v=20261216024527';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261216013918';
+} from './latihan.js?v=20261216024527';
 import {
   cariProfilRelevan, cariEpisodikRelevan,
-} from './memori.js?v=20261216013918';
+} from './memori.js?v=20261216024527';
 import {
   pembicaraAktifSekarang, ambilFamiliarity, saringPanggilanUser, susunInstruksiOwnerBond,
-} from './owner-bond.js?v=20261216013918';
+} from './owner-bond.js?v=20261216024527';
 import {
   deteksiModeRespons, tentukanEmosiKarakter, susunBlokRuntimeDinamis, ambilRiwayatEkspresi,
-} from './persona-runtime.js?v=20261216013918';
+} from './persona-runtime.js?v=20261216024527';
 import {
   deteksiBahasaDanDialek, perkayaKueriLintasGiliran,
-} from './bahasa-cermin.js?v=20261216013918';
-import { susunBlokBrillianceDinamis } from './brilliance.js?v=20261216013918';
-import { cariVaultLokal } from './rag-lokal.js?v=20261216013918';
-import { formatKonteksLayarUntukPrompt } from '../core/konteks-layar.js?v=20261216013918';
-import { analisisMaksudPresisi, susunDirektifPresisiLayer2 } from './intent-presisi.js?v=20261216013918';
-import { cariSkillRelevan, formatSkillUntukPrompt, catatSkillDipakai } from './skill-lokal.js?v=20261216013918';
-import { susunDirektifJiwaMaou, deteksiMintaLanggarBatas } from './maou-jiwa.js?v=20261216013918';
-import { cariMemoriDalam } from './memori-idb.js?v=20261216013918';
-import { formatGrafHidupUntukPrompt } from './graf-hidup.js?v=20261216013918';
+} from './bahasa-cermin.js?v=20261216024527';
+import { susunBlokBrillianceDinamis } from './brilliance.js?v=20261216024527';
+import { cariVaultLokal } from './rag-lokal.js?v=20261216024527';
+import { formatKonteksLayarUntukPrompt } from '../core/konteks-layar.js?v=20261216024527';
+import { analisisMaksudPresisi, susunDirektifPresisiLayer2 } from './intent-presisi.js?v=20261216024527';
+import { cariSkillRelevan, formatSkillUntukPrompt, catatSkillDipakai } from './skill-lokal.js?v=20261216024527';
+import { susunDirektifJiwaMaou, deteksiMintaLanggarBatas } from './maou-jiwa.js?v=20261216024527';
+import { cariMemoriDalam } from './memori-idb.js?v=20261216024527';
+import { formatGrafHidupUntukPrompt } from './graf-hidup.js?v=20261216024527';
 
 export const PRESET_KONTEKS = Object.freeze([2048, 4096, 8192]);
 const KUNCI_BUDGET = 'hara.v3.asisten.konteksBatas';

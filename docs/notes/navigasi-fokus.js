@@ -5,22 +5,22 @@
  * #14 Bar Pindah Cepat Catatan Terakhir (Recent Notes 1-Jempol) + Peta Jaringan Sentuh Layar Penuh
  */
 
-import { state, save } from '../core/store.js?v=20261216013918';
-import { cur, go, onBeforeLeave } from '../core/router.js?v=20261216013918';
-import { bacaGulir, aturGulir, pasangPantauGulir } from '../core/scroll.js?v=20261216013918';
-import { docEl, curBlock } from './editor/caret.js?v=20261216013918';
-import { updateCount } from './editor/cleanup.js?v=20261216013918';
-import { touch } from './note-model.js?v=20261216013918';
-import { openNote } from './model.js?v=20261216013918';
-import { terlihat } from './kunci.js?v=20261216013918';
-import { modeBacaBerlaku } from './mode-baca.js?v=20261216013918';
-import { daftarRuang } from './ruang.js?v=20261216013918';
-import { pisahTautan } from './wikilink.js?v=20261216013918';
-import { openPop, closeAll } from './menus/pop.js?v=20261216013918';
-import { flush } from '../core/autosave.js?v=20261216013918';
-import { toast } from '../core/toast.js?v=20261216013918';
-import { esc } from '../core/dom.js?v=20261216013918';
-import { t as tr } from '../core/i18n.js?v=20261216013918';
+import { state, save } from '../core/store.js?v=20261216024527';
+import { cur, go, onBeforeLeave } from '../core/router.js?v=20261216024527';
+import { bacaGulir, aturGulir, pasangPantauGulir } from '../core/scroll.js?v=20261216024527';
+import { docEl, curBlock } from './editor/caret.js?v=20261216024527';
+import { updateCount } from './editor/cleanup.js?v=20261216024527';
+import { touch } from './note-model.js?v=20261216024527';
+import { openNote } from './model.js?v=20261216024527';
+import { terlihat } from './kunci.js?v=20261216024527';
+import { modeBacaBerlaku } from './mode-baca.js?v=20261216024527';
+import { daftarRuang } from './ruang.js?v=20261216024527';
+import { pisahTautan } from './wikilink.js?v=20261216024527';
+import { openPop, closeAll } from './menus/pop.js?v=20261216024527';
+import { flush } from '../core/autosave.js?v=20261216024527';
+import { toast } from '../core/toast.js?v=20261216024527';
+import { esc } from '../core/dom.js?v=20261216024527';
+import { t as tr } from '../core/i18n.js?v=20261216024527';
 
 const KUNCI_RECENT = 'hara.v1.recentNotes';
 const KUNCI_SCROLL = 'hara.v1.scrollPos';
@@ -361,7 +361,7 @@ function ekstrakWikilinkJudul(note) {
 }
 
 export function bukaGrafInteraktif() {
-  return import('./lazy-loader.js?v=20261216013918')
+  return import('./lazy-loader.js?v=20261216024527')
     .then(m => m.muatGrafCerdas())
     .then(m => m.bukaGrafCerdas())
     .catch(() => {});

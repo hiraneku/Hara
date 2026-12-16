@@ -8,14 +8,14 @@
    dipanggil tiap layar editor selesai digambar agar ukuran tersimpan
    langsung berlaku. */
 
-import { toast } from '../core/toast.js?v=20261216013918';
-import { closeAll } from './menus/pop.js?v=20261216013918';
-import { docEl } from './editor/caret.js?v=20261216013918';
-import { modeBacaBerlaku } from './mode-baca.js?v=20261216013918';
-import { bukaDaftarIsi } from './daftar-isi.js?v=20261216013918';
-import { cur, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261216013918';
-import { t as tr } from '../core/i18n.js?v=20261216013918';
-import { muatCariGanti } from './lazy-loader.js?v=20261216013918';
+import { toast } from '../core/toast.js?v=20261216024527';
+import { closeAll } from './menus/pop.js?v=20261216024527';
+import { docEl } from './editor/caret.js?v=20261216024527';
+import { modeBacaBerlaku } from './mode-baca.js?v=20261216024527';
+import { bukaDaftarIsi } from './daftar-isi.js?v=20261216024527';
+import { cur, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261216024527';
+import { t as tr } from '../core/i18n.js?v=20261216024527';
+import { muatCariGanti } from './lazy-loader.js?v=20261216024527';
 
 const KUNCI_UKUR = 'hara.baca.ukur.v1';
 /* Skala paragraf: 15px ↔ 24px (butir A1). Paragraf dasar 16px. */

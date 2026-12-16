@@ -2,8 +2,8 @@
    8 kategori wajib: Length, Weight, Temperature, Area, Volume, Speed, Data (SI/IEC), Time
    + 4 tambahan: Pressure, Energy, Angle, Currency Offline (memakai MATA_UANG_LIST Dompet!). */
 
-import { MATA_UANG_LIST } from '../dompet/logika.js?v=20261216013918';
-import { rapikanPresisi } from './mesin.js?v=20261216013918';
+import { MATA_UANG_LIST } from '../dompet/logika.js?v=20261216024527';
+import { rapikanPresisi } from './mesin.js?v=20261216024527';
 
 export const KURS_DEFAULT_IDR = Object.freeze({
   IDR: 1,

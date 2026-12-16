@@ -1,27 +1,27 @@
 /* ══ Antarmuka 4-Tab Calculator Suite Hara (Fokus Aplikasi Android & WebView) ══
    Kontrak router.js: renderKalkulator() wajib mengembalikan string HTML (<div class="kl-root" id="kl-root">...</div>). */
 
-import { esc } from '../core/dom.js?v=20261216013918';
-import { t as tr } from '../core/i18n.js?v=20261216013918';
-import { toast } from '../core/toast.js?v=20261216013918';
-import { state, save } from '../core/store.js?v=20261216013918';
-import { makeNote, makeBlock } from '../notes/note-model.js?v=20261216013918';
-import { apakahDompetTerkunci, tambahTransaksi } from '../dompet/simpan.js?v=20261216013918';
+import { esc } from '../core/dom.js?v=20261216024527';
+import { t as tr } from '../core/i18n.js?v=20261216024527';
+import { toast } from '../core/toast.js?v=20261216024527';
+import { state, save } from '../core/store.js?v=20261216024527';
+import { makeNote, makeBlock } from '../notes/note-model.js?v=20261216024527';
+import { apakahDompetTerkunci, tambahTransaksi } from '../dompet/simpan.js?v=20261216024527';
 
-import { hitungEkspresi, formatAngka } from './mesin.js?v=20261216013918';
+import { hitungEkspresi, formatAngka } from './mesin.js?v=20261216024527';
 import {
   hitungPersentase, hitungDiskon, hitungTip, hitungSplitBill,
   hitungSelisihTanggal, tambahKurangTanggal, hitungUsia,
   hitungPinjaman, hitungBungaSederhana, hitungBungaMajemukPro,
   hitungBbm, hitungBmi, hitungRasio, hitungIpk,
-} from './khusus.js?v=20261216013918';
-import { KATEGORI_KONVERTER, konversiDariSatuan, cariSatuan } from './konverter.js?v=20261216013918';
+} from './khusus.js?v=20261216024527';
+import { KATEGORI_KONVERTER, konversiDariSatuan, cariSatuan } from './konverter.js?v=20261216024527';
 import {
   muatStateKalkulator, simpanPrefKalkulator,
   catatRiwayatKalkulator, beriLabelRiwayat, hapusRiwayatItem, bersihkanRiwayatKalkulator,
   operasiMemori, ubahKursOffline, toggleFavoritUnit,
   simpanSnapshotKalkulator, hapusSnapshotKalkulator, ambilRingkasanKalkulator,
-} from './simpan.js?v=20261216013918';
+} from './simpan.js?v=20261216024527';
 
 let terpasang = false;
 

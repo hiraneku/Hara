@@ -3,15 +3,15 @@
    - Mode Triage Inbox 1-ketuk: Pindah ke Ruang, Gabung ke Catatan yang Ada,
      Jadikan Tugas di Catatan, Buka Penuh, atau Selesai (keluarkan dari Inbox). */
 
-import { state, save } from '../core/store.js?v=20261216013918';
-import { esc } from '../core/dom.js?v=20261216013918';
-import { toast } from '../core/toast.js?v=20261216013918';
-import { t as tr } from '../core/i18n.js?v=20261216013918';
-import { makeNote, makeBlock, excerptOf, touch } from './note-model.js?v=20261216013918';
-import { terlihat } from './kunci.js?v=20261216013918';
-import { daftarRuang, pindahkanCatatanKeRuang } from './ruang.js?v=20261216013918';
-import { openPop, closeAll, pop } from './menus/pop.js?v=20261216013918';
-import { tautanAman } from './url-aman.js?v=20261216013918';
+import { state, save } from '../core/store.js?v=20261216024527';
+import { esc } from '../core/dom.js?v=20261216024527';
+import { toast } from '../core/toast.js?v=20261216024527';
+import { t as tr } from '../core/i18n.js?v=20261216024527';
+import { makeNote, makeBlock, excerptOf, touch } from './note-model.js?v=20261216024527';
+import { terlihat } from './kunci.js?v=20261216024527';
+import { daftarRuang, pindahkanCatatanKeRuang } from './ruang.js?v=20261216024527';
+import { openPop, closeAll, pop } from './menus/pop.js?v=20261216024527';
+import { tautanAman } from './url-aman.js?v=20261216024527';
 
 export const TAG_INBOX = 'inbox';
 
@@ -117,7 +117,7 @@ export function triageSelesai(noteId) {
 }
 
 function segarkanDaftarJikaAktif() {
-  import('./views/list.js?v=20261216013918').then(m => {
+  import('./views/list.js?v=20261216024527').then(m => {
     const body = document.getElementById('notes-body');
     if (body && m.segarkanDaftarNotes) m.segarkanDaftarNotes();
   }).catch(() => {});
@@ -238,7 +238,7 @@ export function bukaTriageInbox() {
       if (bBuka) {
         const id = bBuka.dataset.trBuka;
         closeAll();
-        import('./model.js?v=20261216013918').then(({ openNote }) => openNote(id));
+        import('./model.js?v=20261216024527').then(({ openNote }) => openNote(id));
         return;
       }
       const bSelesai = e.target.closest?.('[data-tr-selesai]');

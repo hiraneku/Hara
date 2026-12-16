@@ -8,16 +8,16 @@
    100% Offline — Tanpa dependensi eksternal.
    ════════════════════════════════════════════════════════════════ */
 
-import { esc } from '../core/dom.js?v=20261216013918';
-import { t as tr } from '../core/i18n.js?v=20261216013918';
-import { toast } from '../core/toast.js?v=20261216013918';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261216013918';
+import { esc } from '../core/dom.js?v=20261216024527';
+import { t as tr } from '../core/i18n.js?v=20261216024527';
+import { toast } from '../core/toast.js?v=20261216024527';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261216024527';
 import {
   normalisasiResep, gabungParameterEfektif, bangunLutGabunganKurva,
   terapkanWarnaPiksel, jepit,
-} from './logika.js?v=20261216013918';
-import { semuaPreset } from './preset.js?v=20261216013918';
-import { ikon } from './ikon.js?v=20261216013918';
+} from './logika.js?v=20261216024527';
+import { semuaPreset } from './preset.js?v=20261216024527';
+import { ikon } from './ikon.js?v=20261216024527';
 
 export const SLOT_SNAPSHOT = Object.freeze(['A', 'B', 'C', 'D']);
 

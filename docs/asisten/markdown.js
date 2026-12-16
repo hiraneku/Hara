@@ -5,8 +5,8 @@
      kode inline (`...`), tebal (**...**), coret (~~...~~).
    - Gaya Roleplay Editorial: aksi/narasi (*...*) dibedakan halus dari dialog ("..." / “...”). */
 
-import { t as tr } from '../core/i18n.js?v=20261216013918';
-import { uraiBarisEkspresi } from './persona-runtime.js?v=20261216013918';
+import { t as tr } from '../core/i18n.js?v=20261216024527';
+import { uraiBarisEkspresi } from './persona-runtime.js?v=20261216024527';
 
 export function escHtml(s) {
   return String(s ?? '')
@@ -22,7 +22,7 @@ export function escHtml(s) {
    - Bekerja strictly di luar tag HTML yang sudah ada (`<strong>`, `<mark>`, `<code>`, `<em>`, `<span>`)
      sehingga 100% aman dari XSS & tidak pernah merusak atribut HTML. */
 const RE_FRASA_KRUSIAL = /\b(?:batasku\s+tetap\s+sama|yang\s+paling\s+aman|paling\s+penting|langkah\s+berikutnya|kesimpulannya|jangan\s+lupa|perlu\s+diingat|perhatikan|intinya|solusinya|hati-hati|wajib\s+tahu)\b/gi;
-const RE_MODUL_HARA = /\b(?:catatan|kalender|tugas|agenda|jadwal|pengingat|musik|playlist|lagu|dompet|anggaran|langganan|ritme|mood|kebiasaan|jurnal|refleksi|zine|komik|qr|qrcode|barcode|qris|dokumen|scanner|pdf|ocr|kalkulator|konverter|calculator|fokus|pomodoro|memori|vault|piksel|foto|notes|calendar|tasks|music|wallet|reminders|habits|diary)\b/gi;
+const RE_MODUL_HARA = /\b(?:catatan|kalender|tugas|agenda|jadwal|pengingat|musik|playlist|lagu|dompet|anggaran|langganan|ritme|mood|kebiasaan|jurnal|refleksi|zine|komik|qr|qrcode|barcode|qris|dokumen|scanner|pdf|ocr|kalkulator|konverter|calculator|rekaman|recorder|voice|audio\s+editor|waveform|mikrofon|fokus|pomodoro|memori|vault|piksel|foto|notes|calendar|tasks|music|wallet|reminders|habits|diary)\b/gi;
 const RE_ANGKA_PENTING = /(?<!\w)(?:Rp\s?\d{1,3}(?:\.\d{3})*(?:,\d+)?|\d{4}-\d{2}-\d{2}|\d{1,2}[:.]\d{2}\s?(?:WIB|WITA|WIT|AM|PM)?|\d+(?:[.,]\d+)?%|\d+\s?(?:hari|menit|jam|bulan|minggu|tahun|ribu|juta|rb|jt))(?!\w)/gi;
 const RE_KAOMOJI_MAOU = /(✧?\^~\^|\^\.\^|&gt;•&lt;|&gt;~&lt;|&gt;\/\/\/&lt;|°~°|°-°|°•°|°\^°|•~•\?|•~•|•-•|•_•|˘◡˘|˘~˘|˙~˙|¬~¬|~_~|-~-|~•~)/g;
 

@@ -5,8 +5,8 @@
    Keadaan timer hanya di memori (tidak disimpan ulang setelah aplikasi ditutup).
    Pilihan terakhir (mode dan menit) disimpan di pengaturan Musik. */
 
-import * as M from './mesin.js?v=20261216013918';
-import { TIDUR_MENIT_MAKS } from './logika.js?v=20261216013918';
+import * as M from './mesin.js?v=20261216024527';
+import { TIDUR_MENIT_MAKS } from './logika.js?v=20261216024527';
 
 export const FADE_TIDUR_DETIK = 10;
 

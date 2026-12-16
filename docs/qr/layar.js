@@ -1,29 +1,29 @@
 /* QR & Barcode Toolkit — Antarmuka Editorial 4 Tab (Scan, Buat, Riwayat, Kartu) + Jembatan Modul Hara.
    Semua teks dinamis di-escape dengan esc(), skema berbahaya diblokir, dan kunci AES-GCM dihormati penuh. */
 
-import { esc } from '../core/dom.js?v=20261216013918';
-import { t as tr } from '../core/i18n.js?v=20261216013918';
-import { toast } from '../core/toast.js?v=20261216013918';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261216013918';
-import { state, save } from '../core/store.js?v=20261216013918';
-import { makeNote, makeBlock } from '../notes/note-model.js?v=20261216013918';
-import { normalisasiAcara, timestampDariDinding } from '../notes/kalender-acara-murni.js?v=20261216013918';
-import { apakahDompetTerkunci, tambahTransaksi } from '../dompet/simpan.js?v=20261216013918';
+import { esc } from '../core/dom.js?v=20261216024527';
+import { t as tr } from '../core/i18n.js?v=20261216024527';
+import { toast } from '../core/toast.js?v=20261216024527';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261216024527';
+import { state, save } from '../core/store.js?v=20261216024527';
+import { makeNote, makeBlock } from '../notes/note-model.js?v=20261216024527';
+import { normalisasiAcara, timestampDariDinding } from '../notes/kalender-acara-murni.js?v=20261216024527';
+import { apakahDompetTerkunci, tambahTransaksi } from '../dompet/simpan.js?v=20261216024527';
 import {
   KATEGORI_QR, analisisHasilScan,
   bangunPayloadWifi, bangunPayloadVcard, bangunPayloadEvent,
   bangunPayloadEmail, bangunPayloadSms, bangunPayloadGeo, buatFileVcf,
-} from './parser.js?v=20261216013918';
-import { buatQrKustom, svgKePngDataUrl } from './qr-gen.js?v=20261216013918';
-import { FORMAT_BARCODE, buatBarcodeSvg, buatLembarLabelBarcode } from './barcode-gen.js?v=20261216013918';
+} from './parser.js?v=20261216024527';
+import { buatQrKustom, svgKePngDataUrl } from './qr-gen.js?v=20261216024527';
+import { FORMAT_BARCODE, buatBarcodeSvg, buatLembarLabelBarcode } from './barcode-gen.js?v=20261216024527';
 import {
   muatStateQr, ubahPrefQr, qrTerkunci, qrPunyaKunci,
   kunciBrankasQr, bukaBrankasQr, kunciLagiBrankasQr, hapusKunciBrankasQr,
   catatRiwayatQr, daftarRiwayatQr, togglePinRiwayatQr, hapusRiwayatQr, bersihkanRiwayatQr,
   simpanKartuQr, daftarKartuQr, hapusKartuQr,
   eksporRiwayatCsv, eksporRiwayatMarkdown, eksporJsonQr, imporJsonQr,
-} from './simpan.js?v=20261216013918';
-import { pindaiBerkasGambar, buatKontrolerKamera, bunyiDanGetarScan } from './scanner.js?v=20261216013918';
+} from './simpan.js?v=20261216024527';
+import { pindaiBerkasGambar, buatKontrolerKamera, bunyiDanGetarScan } from './scanner.js?v=20261216024527';
 
 const ui = {
   tab: 'scan',

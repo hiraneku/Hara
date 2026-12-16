@@ -7,7 +7,7 @@
      tepat di posisi koordinat kata (`itemDariHasil`) menggunakan font standar /Helvetica (WinAnsi)
      sehingga teks dapat dicari (Ctrl+F) dan disalin di semua pembaca PDF. */
 
-import { teksPdfUtf16 } from '../notes/pdf/ekspor-pdf.js?v=20261216013918';
+import { teksPdfUtf16 } from '../notes/pdf/ekspor-pdf.js?v=20261216024527';
 
 const enc = new TextEncoder();
 

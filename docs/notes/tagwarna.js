@@ -4,15 +4,15 @@
    BUKAN di isi catatan, sehingga teks #tag tetap bersih. Tanpa
    pilihan manual, warna datang dari hash nama tag (label.js). */
 
-import { state } from '../core/store.js?v=20261216013918';
-import { esc } from '../core/dom.js?v=20261216013918';
-import { toast } from '../core/toast.js?v=20261216013918';
-import { WARNA_TAG, tandaUntukCatatan, TANDA_TAG } from './label.js?v=20261216013918';
-import { tagUntukTampil } from './tags.js?v=20261216013918';
-import { openPop, closeAll } from './menus/pop.js?v=20261216013918';
-import { cur, go } from '../core/router.js?v=20261216013918';
-import { saveCatatanBuka } from './editor/cleanup.js?v=20261216013918';
-import { t as tr } from '../core/i18n.js?v=20261216013918';
+import { state } from '../core/store.js?v=20261216024527';
+import { esc } from '../core/dom.js?v=20261216024527';
+import { toast } from '../core/toast.js?v=20261216024527';
+import { WARNA_TAG, tandaUntukCatatan, TANDA_TAG } from './label.js?v=20261216024527';
+import { tagUntukTampil } from './tags.js?v=20261216024527';
+import { openPop, closeAll } from './menus/pop.js?v=20261216024527';
+import { cur, go } from '../core/router.js?v=20261216024527';
+import { saveCatatanBuka } from './editor/cleanup.js?v=20261216024527';
+import { t as tr } from '../core/i18n.js?v=20261216024527';
 
 const catatanBuka = () => state.notes.find(x => x.id === state.openId);
 

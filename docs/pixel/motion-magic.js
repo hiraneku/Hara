@@ -3,11 +3,11 @@
    - P11.2 Palette Cycling Animasi 16-bit (Live Preview + Bake ke Frame Timeline)
    - P11.3 Time-Lapse Speedpaint Recorder (sparse diff + persistensi localStorage + ekspor GIF) */
 
-import { tambahLayer, kunciCel, komposisiFrame, resolveKunciCel } from './mesin.js?v=20261216013918';
-import { tambahFrame, lepasTautanCel } from './animasi.js?v=20261216013918';
-import { encodeGifAnimasi } from './ekspor-industri.js?v=20261216013918';
-import { terdekatDiPalet } from './finishing.js?v=20261216013918';
-import { hexKeU32, u32KeHex } from './warna.js?v=20261216013918';
+import { tambahLayer, kunciCel, komposisiFrame, resolveKunciCel } from './mesin.js?v=20261216024527';
+import { tambahFrame, lepasTautanCel } from './animasi.js?v=20261216024527';
+import { encodeGifAnimasi } from './ekspor-industri.js?v=20261216024527';
+import { terdekatDiPalet } from './finishing.js?v=20261216024527';
+import { hexKeU32, u32KeHex } from './warna.js?v=20261216024527';
 
 const KEY_TL_PREFIX = 'hara.pixel.timelapse.v1.';
 

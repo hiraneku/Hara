@@ -1,18 +1,18 @@
 /* ══ Antarmuka 4-Tab Document Scanner Hara ══
    Kontrak router.js: renderDokumen() wajib mengembalikan string HTML (<div class="dk-root" id="dk-root">...</div>). */
 
-import { esc } from '../core/dom.js?v=20261216013918';
-import { t as tr } from '../core/i18n.js?v=20261216013918';
-import { toast } from '../core/toast.js?v=20261216013918';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261216013918';
-import { state, save } from '../core/store.js?v=20261216013918';
-import { makeNote, makeBlock } from '../notes/note-model.js?v=20261216013918';
-import { apakahDompetTerkunci, tambahTransaksi } from '../dompet/simpan.js?v=20261216013918';
-import { go } from '../core/router.js?v=20261216013918';
+import { esc } from '../core/dom.js?v=20261216024527';
+import { t as tr } from '../core/i18n.js?v=20261216024527';
+import { toast } from '../core/toast.js?v=20261216024527';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261216024527';
+import { state, save } from '../core/store.js?v=20261216024527';
+import { makeNote, makeBlock } from '../notes/note-model.js?v=20261216024527';
+import { apakahDompetTerkunci, tambahTransaksi } from '../dompet/simpan.js?v=20261216024527';
+import { go } from '../core/router.js?v=20261216024527';
 
-import { deteksiBatasDokumen, quadDefault, urutkanSudut } from './geometri.js?v=20261216013918';
-import { DAFTAR_FILTER_DOKUMEN, hapusLatarTandaTangan, buatTeksWatermarkKtp } from './filter.js?v=20261216013918';
-import { UKURAN_KERTAS_PT, TARGET_UKURAN_BYTE, tulisPdfDokumen, susunKtpA4Kanvas, eksporPdfTargetUkuran } from './pdf-dok.js?v=20261216013918';
+import { deteksiBatasDokumen, quadDefault, urutkanSudut } from './geometri.js?v=20261216024527';
+import { DAFTAR_FILTER_DOKUMEN, hapusLatarTandaTangan, buatTeksWatermarkKtp } from './filter.js?v=20261216024527';
+import { UKURAN_KERTAS_PT, TARGET_UKURAN_BYTE, tulisPdfDokumen, susunKtpA4Kanvas, eksporPdfTargetUkuran } from './pdf-dok.js?v=20261216024527';
 import {
   muatStateDokumen, simpanPrefDokumen, ambilMediaHalaman,
   brankasDokumenAktif, brankasDokumenTerkunci,
@@ -23,11 +23,11 @@ import {
   pindahUrutanHalaman, duplikatHalaman, gabungDokumen, pisahDokumen,
   daftarTandaTangan, simpanTandaTangan, hapusTandaTangan,
   usulkanNamaDokumen, analisisStrukUntukDompet, ambilRingkasanAmanDokumen,
-} from './simpan.js?v=20261216013918';
+} from './simpan.js?v=20261216024527';
 import {
   muatGambarKeEl, konversiImgKeDataUrl, dataUrlKeJpegBytes,
   cekQrPadaKanvas, prosesHalamanPenuh, buatKontrolerKameraDokumen,
-} from './scanner.js?v=20261216013918';
+} from './scanner.js?v=20261216024527';
 
 let kontrolerKamera = null;
 let terpasang = false;
@@ -870,9 +870,9 @@ async function jalankanOcrHalaman(d, h) {
   ui.ocrStatus = tr('Memuat mesin OCR offline...');
   gambarUlang();
   const [{ kenali, kanvasOcr }, { rapikanHasilOcrPro }, { teksDariItem }] = await Promise.all([
-    import('../notes/ocr/mesin.js?v=20261216013918'),
-    import('../notes/ocr/praolah-pro.js?v=20261216013918'),
-    import('../notes/ocr/ocr-teks.js?v=20261216013918'),
+    import('../notes/ocr/mesin.js?v=20261216024527'),
+    import('../notes/ocr/praolah-pro.js?v=20261216024527'),
+    import('../notes/ocr/ocr-teks.js?v=20261216024527'),
   ]);
   const img = await muatGambarKeEl(url);
   const k = kanvasOcr(img, img.naturalWidth || img.width, img.naturalHeight || img.height, { pro: true });

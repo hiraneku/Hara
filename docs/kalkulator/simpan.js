@@ -1,6 +1,6 @@
 /* ══ Penyimpanan Calculator Suite Hara (localStorage ringan & 100% offline) ══ */
 
-import { KURS_DEFAULT_IDR } from './konverter.js?v=20261216013918';
+import { KURS_DEFAULT_IDR } from './konverter.js?v=20261216024527';
 
 const KEY_STORE = 'hara.v1.kalkulator.v1';
 const MAKS_RIWAYAT = 150;

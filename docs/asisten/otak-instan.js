@@ -4,30 +4,30 @@
    - Fallback RAG lokal (mencari di Catatan, Agenda, Tugas, & Musik tanpa membocorkan catatan terkunci).
    - Gaya karakter personal + sapaan Living Context. */
 
-import { t as tr } from '../core/i18n.js?v=20261216013918';
-import { ambilPrefAsisten } from './simpan.js?v=20261216013918';
+import { t as tr } from '../core/i18n.js?v=20261216024527';
+import { ambilPrefAsisten } from './simpan.js?v=20261216024527';
 import {
   karakterAktif, daftarKarakter, pilihKarakter,
-} from './karakter.js?v=20261216013918';
+} from './karakter.js?v=20261216024527';
 import {
   cariExemplarRelevan, picuLorebook, cariMateriKurikulum, cocokkanPlaybookAktif,
-} from './latihan.js?v=20261216013918';
+} from './latihan.js?v=20261216024527';
 import {
   deteksiPerintahIngat, tambahFaktaUser, daftarProfilUser, cariEpisodikRelevan,
-} from './memori.js?v=20261216013918';
+} from './memori.js?v=20261216024527';
 import {
   pembicaraAktifSekarang, saringPanggilanUser, deteksiKlaimOwnerAtauRomansa,
-} from './owner-bond.js?v=20261216013918';
+} from './owner-bond.js?v=20261216024527';
 import {
   deteksiModeRespons, tentukanEmosiKarakter, deteksiTanyaIdentitasAi, normalisasiBalasanMode,
-} from './persona-runtime.js?v=20261216013918';
+} from './persona-runtime.js?v=20261216024527';
 import {
   normalisasiTeksCari, deteksiBahasaDanDialek,
-} from './bahasa-cermin.js?v=20261216013918';
-import { resetJiwaSesi, tentukanAuraMood } from './maou-jiwa.js?v=20261216013918';
-import { hitungMatematikaAman } from './kalkulator-lokal.js?v=20261216013918';
-import { cariVaultLokal, kumpulkanLivingContext, isoDariDate, skorCocokTeks } from './rag-lokal.js?v=20261216013918';
-import { jalankanTool, hitungEkspresiAman } from './tools.js?v=20261216013918';
+} from './bahasa-cermin.js?v=20261216024527';
+import { resetJiwaSesi, tentukanAuraMood } from './maou-jiwa.js?v=20261216024527';
+import { hitungMatematikaAman } from './kalkulator-lokal.js?v=20261216024527';
+import { cariVaultLokal, kumpulkanLivingContext, isoDariDate, skorCocokTeks } from './rag-lokal.js?v=20261216024527';
+import { jalankanTool, hitungEkspresiAman } from './tools.js?v=20261216024527';
 
 const NAMA_HARI_MAP = Object.freeze({
   minggu: 0, ahad: 0, sunday: 0, sun: 0, 日曜: 0,
@@ -296,7 +296,15 @@ export function analisisIntent(masukan, dasar = new Date()) {
     return { jenis: 'obrolan' };
   }
 
-  /* 0. Buka cepat modul baru (Dompet, Ritme, Zine, QR, Document Scanner, Calculator Suite) & analisis selisih tanggal deterministik */
+  /* 0. Buka cepat modul baru (Dompet, Ritme, Zine, QR, Document Scanner, Calculator Suite, Voice Recorder, Audio Editor) & analisis selisih tanggal deterministik */
+  const mBukaRekaman = rendah.match(/^(?:buka|bukakan|pindah\s+ke|tampilkan|open|go\s+to)\s+(?:voice\s*recorder|perekam\s+suara|perekam\s+audio|rekaman\s+suara|audio\s+recorder)\b/i);
+  if (mBukaRekaman) {
+    return { jenis: 'tool', tool: 'navigasi_buka', args: { layar: 'rekaman' } };
+  }
+  const mBukaEditorAudio = rendah.match(/^(?:buka|bukakan|pindah\s+ke|tampilkan|open|go\s+to)\s+(?:audio\s*editor|editor\s+audio)\b/i);
+  if (mBukaEditorAudio) {
+    return { jenis: 'tool', tool: 'navigasi_buka', args: { layar: 'audio-editor' } };
+  }
   const mBukaKalk = rendah.match(/^(?:buka|bukakan|pindah\s+ke|tampilkan|open|go\s+to)\s+(?:kalkulator|calculator(?:\s+suite)?|konverter(?:\s+satuan)?|unit\s+converter)\b/i);
   if (mBukaKalk) {
     return { jenis: 'tool', tool: 'navigasi_buka', args: { layar: 'kalkulator' } };

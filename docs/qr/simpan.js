@@ -1,7 +1,7 @@
 /* QR & Barcode Toolkit — Penyimpanan Riwayat, Kartu Cepat, Ekspor CSV/MD & Brankas AES-GCM 256-bit.
    Mengikuti pola keamanan konsisten dengan docs/dompet/simpan.js & docs/ritme/simpan.js. */
 
-import { analisisHasilScan } from './parser.js?v=20261216013918';
+import { analisisHasilScan } from './parser.js?v=20261216024527';
 
 const KUNCI_QR = 'hara.v1.qr.v1';
 const MAKS_RIWAYAT = 400;

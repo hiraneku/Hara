@@ -6,60 +6,60 @@
    - Sapaan & tanggal real-time, quote acak, cuaca (Open-Meteo), kartu musik terakhir diputar,
      ringkasan Agenda 1 baris, bilah 5 alat, transparansi kartu kaca, & warna aksen serasi. */
 
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261216013918';
-import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261216013918';
-import { bukaMenuFitur, pasangMenuFitur } from './menu-fitur.js?v=20261216013918';
-import { toast } from '../core/toast.js?v=20261216013918';
-import { namaSekarang, setNama } from './nama.js?v=20261216013918';
-import { kartuMusikHtml, sinkronAuraKartuMusik } from '../musik/kartu.js?v=20261216013918';
-import { togglePutarMusik, prevLaguMusik, nextLaguMusik } from '../musik/index.js?v=20261216013918';
-import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261216013918';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261216024527';
+import { cur, go, onAfterRender, onBeforeLeave } from '../core/router.js?v=20261216024527';
+import { bukaMenuFitur, pasangMenuFitur } from './menu-fitur.js?v=20261216024527';
+import { toast } from '../core/toast.js?v=20261216024527';
+import { namaSekarang, setNama } from './nama.js?v=20261216024527';
+import { kartuMusikHtml, sinkronAuraKartuMusik } from '../musik/kartu.js?v=20261216024527';
+import { togglePutarMusik, prevLaguMusik, nextLaguMusik } from '../musik/index.js?v=20261216024527';
+import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261216024527';
 import {
   ambilTemaBeranda, onTemaBerandaUbah, muatUrlMediaBeranda, lepaskanUrlMediaBeranda,
   warnaAksenAktif, hexKeRgbTriplet, pasanganGradasiLatar, URUTAN_WIDGET_BAWAAN,
   terapkanAutoTemaWaktu,
-} from './beranda-tema.js?v=20261216013918';
-import { modeSekarang } from '../core/theme.js?v=20261216013918';
-import { bukaAturBeranda, tutupAturBeranda } from './beranda-atur.js?v=20261216013918';
+} from './beranda-tema.js?v=20261216024527';
+import { modeSekarang } from '../core/theme.js?v=20261216024527';
+import { bukaAturBeranda, tutupAturBeranda } from './beranda-atur.js?v=20261216024527';
 import {
   spotlightPillHtml, pasangSpotlightBeranda, bukaSpotlight,
   mulaiRotasiHintSpotlight, hentikanRotasiHintSpotlight, tutupSpotlight,
-} from './beranda-spotlight.js?v=20261216013918';
+} from './beranda-spotlight.js?v=20261216024527';
 import {
   sinkronAtmosfer, hentikanAtmosfer, faseWaktuSekarang,
-} from './beranda-atmosfer.js?v=20261216013918';
+} from './beranda-atmosfer.js?v=20261216024527';
 import {
   bentoDeckHtml, pasangBentoBeranda, segarkanBentoDOM,
   mulaiTickBento, hentikanTickBento, tutupModalCountdown,
-} from './beranda-bento.js?v=20261216013918';
+} from './beranda-bento.js?v=20261216024527';
 import {
   lanjutDockHtml, pasangLanjutBeranda, segarkanLanjutDOM, muatUlangMediaLanjut,
-} from './beranda-lanjut.js?v=20261216013918';
+} from './beranda-lanjut.js?v=20261216024527';
 import {
   ambilRingkasanCuaca, ambilCuacaBeranda, onCuacaBerubah,
   bukaCuacaSheet, tutupCuacaSheet,
-} from './beranda-cuaca.js?v=20261216013918';
-import { bukaStandBy, bukaRuangFokus, tutupStandBy } from './beranda-standby.js?v=20261216013918';
+} from './beranda-cuaca.js?v=20261216024527';
+import { bukaStandBy, bukaRuangFokus, tutupStandBy } from './beranda-standby.js?v=20261216024527';
 import {
   coretanWidgetHtml, habitWidgetHtml, kilasBalikWidgetHtml,
   segarkanWidgetEkstraDOM, pasangWidgetEkstraBeranda,
-} from './beranda-widget-ekstra.js?v=20261216013918';
+} from './beranda-widget-ekstra.js?v=20261216024527';
 import {
   sahabatWidgetHtml, segarkanSahabatDOM, pasangSahabatBeranda,
-} from './beranda-sahabat.js?v=20261216013918';
-import { sinkronWidgetAndroid } from '../core/android-bridge.js?v=20261216013918';
-import { karakterAktif } from '../asisten/karakter.js?v=20261216013918';
+} from './beranda-sahabat.js?v=20261216024527';
+import { sinkronWidgetAndroid } from '../core/android-bridge.js?v=20261216024527';
+import { karakterAktif } from '../asisten/karakter.js?v=20261216024527';
 import {
   fokusWidgetHtml, segarkanFokusDOM, pasangFokusBeranda,
   ambilSlotFokus, ringkasProgresFokus,
-} from './beranda-fokus.js?v=20261216013918';
+} from './beranda-fokus.js?v=20261216024527';
 import {
   kenanganWidgetHtml, segarkanKenanganDOM, muatUlangMediaKenangan,
   lepaskanMediaKenangan, tutupLightboxKenangan, pasangKenanganBeranda,
-} from './beranda-kenangan.js?v=20261216013918';
+} from './beranda-kenangan.js?v=20261216024527';
 import {
   ringkasWidgetHtml, segarkanRingkasDOM, pasangRingkasBeranda,
-} from './beranda-ringkas.js?v=20261216013918';
+} from './beranda-ringkas.js?v=20261216024527';
 
 const escHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 

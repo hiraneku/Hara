@@ -49,6 +49,11 @@ export const PETA_FITUR_HARA = Object.freeze({
     ringkas: 'Editor zine/komik multi-halaman offline dengan 9 tata letak (termasuk 4-Koma, Splash, Diagonal), sampul & nomor halaman otomatis, filter tinta/halftone/CMYK/duotone/posterize, risograph & grain, speedline, stiker vektor, sketsa bebas, tarik ekor balon berotasi, imposition Mini-Zine 8-hal A4, storyboard otomatis dari Catatan/Ritme, serta ekspor PNG/Webtoon/PDF-1.4/CBZ/JSON.',
     kemampuanAi: ['zine_ringkas', 'zine_buat_skrip'],
   },
+  rekaman: {
+    nama: 'Voice Recorder & Audio Editor',
+    ringkas: 'Perekam suara offline dengan pause/resume, timer akurat, waveform live, pustaka folder, bookmark timestamp, catatan tertaut ke Catatan, metadata, trim non-destruktif, reduksi bising sederhana, ekspor WAV/JSON, serta Audio Editor pendamping (gain, fade, normalisasi, reduksi bising) untuk hasil olahan tanpa menimpa audio asli.',
+    kemampuanAi: ['rekaman_ringkas'],
+  },
   privasi: {
     nama: 'Privasi & Keamanan Local-First',
     ringkas: 'Seluruh data tersimpan lokal di perangkat. Catatan terkunci & Sampah tidak pernah dibaca AI/RAG/Graf Pengetahuan. Mode pencarian web offline secara default, Media Guard melindungi blok gambar/audio/tabel saat edit catatan, dan aksi destruktif wajib konfirmasi 1-ketuk.',

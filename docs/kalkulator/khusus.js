@@ -5,8 +5,8 @@
    - Bunga Sederhana & Majemuk (re-use hitungBungaMajemuk bila tanpa setoran rutin)
    - Bonus harian: BBM / Perjalanan, BMI, IPK/GPA, Rasio / Skala */
 
-import { hitungBungaMajemuk } from '../asisten/kalkulator-lokal.js?v=20261216013918';
-import { rapikanPresisi } from './mesin.js?v=20261216013918';
+import { hitungBungaMajemuk } from '../asisten/kalkulator-lokal.js?v=20261216024527';
+import { rapikanPresisi } from './mesin.js?v=20261216024527';
 
 const num = (v, def = 0) => { const n = Number(v); return Number.isFinite(n) ? n : def; };
 

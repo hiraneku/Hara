@@ -6,35 +6,35 @@
      Fase 2 (Persona & Anchor) & Fase 3 (Memori 3-Lapis, Lorebook, Exemplar, Playbooks, RAG)
      + JSON Tool Calling ke seluruh Tool Registry Hara dengan guard destruktif 1-ketuk. */
 
-import { t as tr } from '../core/i18n.js?v=20261216013918';
-import { ambilPrefAsisten } from './simpan.js?v=20261216013918';
-import { karakterAktif } from './karakter.js?v=20261216013918';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261216013918';
-import { rakitKonteksOptimal } from './konteks.js?v=20261216013918';
+import { t as tr } from '../core/i18n.js?v=20261216024527';
+import { ambilPrefAsisten } from './simpan.js?v=20261216024527';
+import { karakterAktif } from './karakter.js?v=20261216024527';
+import { kumpulkanLivingContext } from './rag-lokal.js?v=20261216024527';
+import { rakitKonteksOptimal } from './konteks.js?v=20261216024527';
 import {
   daftarSkemaTools, daftarToolsOpenAi, adalahToolObservasi, jalankanTool,
   mulaiBatchUndoAgen, selesaiBatchUndoAgen, pilihKategoriToolRelevan,
   validasiDanPerbaikiArgumenTool,
-} from './tools.js?v=20261216013918';
-import { analisisMaksudPresisi } from './intent-presisi.js?v=20261216013918';
-import { tentukanAuraMood } from './maou-jiwa.js?v=20261216013918';
+} from './tools.js?v=20261216024527';
+import { analisisMaksudPresisi } from './intent-presisi.js?v=20261216024527';
+import { tentukanAuraMood } from './maou-jiwa.js?v=20261216024527';
 import {
   analisisIntent, prosesPesanInstan, hiasBalasanKarakter,
-} from './otak-instan.js?v=20261216013918';
+} from './otak-instan.js?v=20261216024527';
 import {
   ambilSetelanLlm, statusMesinLlm, jalankanInferensiLlm, hentikanInferensiLlm, pisahThinking,
-} from './mesin-llm.js?v=20261216013918';
+} from './mesin-llm.js?v=20261216024527';
 import {
   ambilSetelanWeb, deteksiKueriWeb, cariWebPublik, cariWebMultiKueri, dekomposisiKueriWeb, formatKonteksWebUntukLlm,
-} from './cari-web.js?v=20261216013918';
+} from './cari-web.js?v=20261216024527';
 import {
   pembicaraAktifSekarang, ambilFamiliarity, saringPanggilanUser,
-} from './owner-bond.js?v=20261216013918';
+} from './owner-bond.js?v=20261216024527';
 import {
   deteksiModeRespons, tentukanEmosiKarakter, normalisasiBalasanMode,
-} from './persona-runtime.js?v=20261216013918';
-import { deteksiBahasaDanDialek } from './bahasa-cermin.js?v=20261216013918';
-import { verifikasiJawabanMandiri } from './brilliance.js?v=20261216013918';
+} from './persona-runtime.js?v=20261216024527';
+import { deteksiBahasaDanDialek } from './bahasa-cermin.js?v=20261216024527';
+import { verifikasiJawabanMandiri } from './brilliance.js?v=20261216024527';
 
 /* Deteksi apakah pesan berpotensi meminta aksi pada alat aplikasi Hara (Catatan, Kalender,
    Tugas, Musik/DSP, Beranda, Studio Kreatif, Tema, Navigasi, Memori, Kalkulator, Fitur Hara, atau Cari Web).
@@ -45,7 +45,7 @@ export function perluSkemaToolLlm(masukan = '', { catatanKonteks = null } = {}) 
   if (!s) return false;
   if (catatanKonteks) return true;
   if (/\b(?:lalu|kemudian|setelah\s+itu|habis\s+itu|and\s+then)\b|それから|そして/i.test(s)) return true;
-  return /\b(?:catatan|catat|tulis(?:kan)?|ringkas(?:kan)?|baca(?:kan)?\s+(?:catatan|isi|halaman|lirik|struktur)|cari\s+(?:catatan|file|web|berita|info|slot)|hapus|arsip|pin|sematkan|rapikan|sisip|tabel|callout|toggle|diagram|wikilink|graf|inbox|triage|agenda|jadwal|kalender|acara|meeting|rapat|slot\s+kosong|time.?block|kosong|ingatkan|pengingat|tugas|todo|to-do|checklist|centang|selesai(?:kan)?|musik|lagu|putar|play|pause|jeda|skip|tempo|pitch|semitone|slowed|reverb|nightcore|8d|lofi|lo-?fi|echo|delay|spasial|spatial|dsp|konvolusi|eq|equalizer|ekualiser|bass|treble|antrean|queue|shuffle|repeat|playlist|lirik|loop|seek|momen|sleep\s*timer|timer\s*tidur|wrapped|dj|mood|fokus|deep\s*work|ritual|top\s*3|prioritas|pomodoro|ambience|hujan|kafe|jurnal|diary|tema|gelap|terang|dark|light|beranda|jam\s+beranda|font|partikel|glass|widget|cuaca|standby|habit|kebiasaan|countdown|hitung\s*mundur|coretan|dompet|saldo|uang|pengeluaran|pemasukan|langganan|anggaran|cicilan|utang|piutang|safe.?to.?spend|ritme|energi|syukur|napas|zine|komik|storyboard|panel|balon|buka\s+(?:layar|halaman|beranda|catatan|musik|kalender|studio|renamer|pengaturan|vault|piksel|foto|standby|dompet|ritme|zine)|pindah\s+ke|hitung|kalkulator|ingat\s+bahwa|memori|rangkuman\s+hari|ringkasan\s+harian|briefing|penyimpanan|storage|cache|vault|cadangkan|backup|renamer|rename|exif|id3|regex|piksel|pixel|palet|sprite|layer|animasi|studio\s+foto|darkroom|lut|kolase|preset|filter|fitur\s+hara|kemampuan\s+hara|rutinitas|routine|makro|note|notes|calendar|schedule|task|music|theme|open\s+|navigate|delete|create|add\s+(?:note|task|event)|summarize|focus|journal)\b|メモ|ノート|予定|カレンダー|タスク|音楽|再生|テーマ|開いて|削除|作成|覚えて|計算|集中|日記/i.test(s);
+  return /\b(?:catatan|catat|tulis(?:kan)?|ringkas(?:kan)?|baca(?:kan)?\s+(?:catatan|isi|halaman|lirik|struktur)|cari\s+(?:catatan|file|web|berita|info|slot)|hapus|arsip|pin|sematkan|rapikan|sisip|tabel|callout|toggle|diagram|wikilink|graf|inbox|triage|agenda|jadwal|kalender|acara|meeting|rapat|slot\s+kosong|time.?block|kosong|ingatkan|pengingat|tugas|todo|to-do|checklist|centang|selesai(?:kan)?|musik|lagu|putar|play|pause|jeda|skip|tempo|pitch|semitone|slowed|reverb|nightcore|8d|lofi|lo-?fi|echo|delay|spasial|spatial|dsp|konvolusi|eq|equalizer|ekualiser|bass|treble|antrean|queue|shuffle|repeat|playlist|lirik|loop|seek|momen|sleep\s*timer|timer\s*tidur|wrapped|dj|mood|fokus|deep\s*work|ritual|top\s*3|prioritas|pomodoro|ambience|hujan|kafe|jurnal|diary|tema|gelap|terang|dark|light|beranda|jam\s+beranda|font|partikel|glass|widget|cuaca|standby|habit|kebiasaan|countdown|hitung\s*mundur|coretan|dompet|saldo|uang|pengeluaran|pemasukan|langganan|anggaran|cicilan|utang|piutang|safe.?to.?spend|ritme|energi|syukur|napas|zine|komik|storyboard|panel|balon|buka\s+(?:layar|halaman|beranda|catatan|musik|kalender|studio|renamer|pengaturan|vault|piksel|foto|standby|dompet|ritme|zine|rekaman|voice\s+recorder|audio\s+editor)|pindah\s+ke|hitung|kalkulator|rekaman|rekam|voice\s*recorder|audio\s*editor|ingat\s+bahwa|memori|rangkuman\s+hari|ringkasan\s+harian|briefing|penyimpanan|storage|cache|vault|cadangkan|backup|renamer|rename|exif|id3|regex|piksel|pixel|palet|sprite|layer|animasi|studio\s+foto|darkroom|lut|kolase|preset|filter|fitur\s+hara|kemampuan\s+hara|rutinitas|routine|makro|note|notes|calendar|schedule|task|music|theme|open\s+|navigate|delete|create|add\s+(?:note|task|event)|summarize|focus|journal)\b|メモ|ノート|予定|カレンダー|タスク|音楽|再生|テーマ|開いて|削除|作成|覚えて|計算|集中|日記/i.test(s);
 }
 
 /* Susun panduan singkat JSON Tool Calling agar Qwen3.5 2B dapat memanggil alat Hara secara hemat token.

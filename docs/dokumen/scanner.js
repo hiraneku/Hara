@@ -6,13 +6,13 @@ import {
   buatPelacakStabilitas,
   koreksiPerspektif,
   deteksiHalamanKosong,
-} from './geometri.js?v=20261216013918';
+} from './geometri.js?v=20261216024527';
 import {
   terapkanFilterDokumen,
   terapkanRedaksiBuffer,
   gambarWatermarkKanvas,
   gambarTandaTanganKanvas,
-} from './filter.js?v=20261216013918';
+} from './filter.js?v=20261216024527';
 
 /* Muat gambar (File/Blob/dataUrl) ke HTMLImageElement */
 export async function muatGambarKeEl(sumber) {
