@@ -1,7 +1,7 @@
 /* Modul QR & Barcode Toolkit Hara. */
-import { registerViews, onBeforeLeave } from '../core/router.js?v=20261216011832';
-import { daftarkanKonteksLayar } from '../core/konteks-layar.js?v=20261216011832';
-import { renderQr, pasangEventQr, tanganiKembaliQr, hentikanKameraQr, ambilKonteksQr } from './layar.js?v=20261216011832';
+import { registerViews, onBeforeLeave } from '../core/router.js?v=20261216013918';
+import { daftarkanKonteksLayar } from '../core/konteks-layar.js?v=20261216013918';
+import { renderQr, pasangEventQr, tanganiKembaliQr, hentikanKameraQr, ambilKonteksQr } from './layar.js?v=20261216013918';
 
 export const qrModule = {
   init() {

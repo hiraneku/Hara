@@ -2,7 +2,7 @@
    Format: EAN-13, EAN-8, UPC-A, Code-128 (Auto B/C), Code-39, ITF-14, Codabar.
    Zero dependency, standar ISO/GS1 dengan check digit otomatis & ekspor SVG vektor bersih. */
 
-import { hitungCekDigitGs1 } from './parser.js?v=20261216011832';
+import { hitungCekDigitGs1 } from './parser.js?v=20261216013918';
 
 export const FORMAT_BARCODE = Object.freeze([
   { id: 'EAN_13', label: 'EAN-13 (Produk / Buku ISBN)', contoh: '8992761136017' },

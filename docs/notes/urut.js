@@ -5,8 +5,8 @@
    dan kelompok Lainnya. Filter per-tag sudah berjalan lewat chip tag
    (stt.tag) dan tidak disentuh di sini. */
 
-import { esc } from '../core/dom.js?v=20261216011832';
-import { t as tr } from '../core/i18n.js?v=20261216011832';
+import { esc } from '../core/dom.js?v=20261216013918';
+import { t as tr } from '../core/i18n.js?v=20261216013918';
 
 const KUNCI = 'hara.v1.urut';
 

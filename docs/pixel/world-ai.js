@@ -4,10 +4,10 @@
    - P13.3 Asisten Studio Piksel (Palet Mood, Prompt Latihan Harian, Auto-Nama Layer/Tag,
            Kritik Siluet & Kontras + Integrasi opsional router-otak.js) */
 
-import { tambahLayer, kunciCel, komposisiFrame } from './mesin.js?v=20261216011832';
-import { nilaiPolaDither } from './artistik.js?v=20261216011832';
-import { deteksiCleanUp, luminansiRec709 } from './finishing.js?v=20261216011832';
-import { hexKeU32, u32KeHex, hsvKeRgb } from './warna.js?v=20261216011832';
+import { tambahLayer, kunciCel, komposisiFrame } from './mesin.js?v=20261216013918';
+import { nilaiPolaDither } from './artistik.js?v=20261216013918';
+import { deteksiCleanUp, luminansiRec709 } from './finishing.js?v=20261216013918';
+import { hexKeU32, u32KeHex, hsvKeRgb } from './warna.js?v=20261216013918';
 
 const getR = u => u & 255;
 const getG = u => (u >>> 8) & 255;
@@ -430,7 +430,7 @@ export async function tanyaAiStudio(proyek, pertanyaan = '') {
   const ringkas = `Proyek pixel art "${proyek?.nama || 'Karya'}" (${proyek?.lebar || 0}×${proyek?.tinggi || 0}, ${kritik.warnaUnik} warna, kontras ${kritik.kontras}%, skor ${kritik.skor}/100, ${kritik.orphan} orphan, ${kritik.doubles} doubles).`;
   const promptFinal = pertanyaan ? `${ringkas} Pertanyaan: ${pertanyaan}` : `${ringkas} Berikan 2 saran singkat untuk meningkatkan kualitas pixel art ini.`;
   try {
-    const router = await import('../asisten/router-otak.js?v=20261216011832');
+    const router = await import('../asisten/router-otak.js?v=20261216013918');
     if (typeof router.prosesPesanHybrid === 'function') {
       const hasil = await router.prosesPesanHybrid(promptFinal, { riwayatPesan: [] });
       const teks = hasil?.teks || hasil?.jawaban || hasil?.content || (typeof hasil === 'string' ? hasil : '');

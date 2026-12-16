@@ -1,0 +1,404 @@
+/* ══ Calculator Suite — Hara Design System (Fokus Aplikasi Android & WebView) ══ */
+
+.kl-root { width: 100%; }
+
+.kl-wrap {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 16px 14px 92px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.kl-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.kl-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(23px, 4vw, 30px);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+.kl-sub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.kl-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  padding: 4px;
+  background: var(--sunken);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.kl-tab {
+  min-height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background .14s ease, color .14s ease;
+}
+.kl-tab.on {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+}
+
+.kl-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kl-grid2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr);
+  gap: 14px;
+}
+@media (max-width: 760px) {
+  .kl-grid2 { grid-template-columns: 1fr; }
+}
+
+/* ── Layar Ekspresi & Hasil ── */
+.kl-display {
+  background: var(--sunken);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 104px;
+  justify-content: flex-end;
+}
+.kl-display-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.kl-expr {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: clamp(20px, 5vw, 28px);
+  text-align: right;
+  outline: none;
+  padding: 0;
+}
+.kl-live {
+  font-family: var(--mono);
+  font-size: clamp(16px, 3.8vw, 21px);
+  color: var(--accent);
+  text-align: right;
+  min-height: 24px;
+  word-break: break-all;
+}
+.kl-live.err {
+  font-family: inherit;
+  font-size: 12.5px;
+  color: var(--danger, #e05d5d);
+}
+
+/* ── Keypad Ramah Jempol Android (>=48dp, tanpa double-tap zoom) ── */
+.kl-mem-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.kl-mem-btn {
+  min-height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--sunken);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+.kl-mem-btn.active { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+
+.kl-sci-pad {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.kl-pad {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.kl-key {
+  min-height: 52px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 19px;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform .08s ease, background .12s ease;
+}
+.kl-key:active { transform: scale(.96); background: var(--sunken); }
+.kl-key.op {
+  background: var(--sunken);
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 20px;
+}
+.kl-key.fn {
+  min-height: 44px;
+  background: var(--sunken);
+  color: var(--text);
+  font-size: 13px;
+  font-family: var(--mono);
+  border-radius: 10px;
+}
+.kl-key.eq {
+  background: var(--accent);
+  color: var(--accent-ink, #111827);
+  border-color: transparent;
+  font-weight: 700;
+  font-size: 22px;
+}
+.kl-key.clr { color: var(--danger, #e05d5d); }
+
+/* ── Tombol, Chip & Input ── */
+.kl-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.kl-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.kl-btn {
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.kl-btn.pri {
+  background: var(--accent);
+  color: var(--accent-ink, #111827);
+  border-color: transparent;
+}
+.kl-btn.danger { color: var(--danger, #e05d5d); }
+
+.kl-chip {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--sunken);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.kl-chip.on {
+  background: var(--text);
+  color: var(--bg);
+  border-color: transparent;
+}
+.kl-chips-scroll {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.kl-chips-scroll::-webkit-scrollbar { display: none; }
+
+.kl-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--sunken);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.kl-badge.ok { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 42%, var(--border)); }
+.mono { font-family: var(--mono); }
+
+.kl-in, .kl-sel, .kl-ta {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  font-family: inherit;
+}
+.kl-ta { min-height: 92px; resize: vertical; }
+.kl-field { display: flex; flex-direction: column; gap: 4px; }
+.kl-field label { font-size: 11.5px; color: var(--muted); font-weight: 500; }
+.kl-form-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 520px) {
+  .kl-form-2 { grid-template-columns: 1fr; }
+}
+
+/* ── Kotak Hasil & Visualisasi Bunga/Pokok ── */
+.kl-result-box {
+  background: var(--sunken);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kl-result-big {
+  font-family: var(--mono);
+  font-size: clamp(20px, 4.5vw, 26px);
+  font-weight: 600;
+  color: var(--text);
+}
+.kl-bar {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: #d97706;
+  overflow: hidden;
+}
+.kl-bar-fill {
+  height: 100%;
+  background: var(--accent);
+}
+
+/* ── Kertas Hitung / Tape History ── */
+.kl-tape {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 410px;
+  overflow-y: auto;
+}
+.kl-tape-item {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  border-radius: 11px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kl-tape-expr {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.kl-tape-val {
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+
+/* ── Live Two-Way Unit Converter ── */
+.kl-conv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.kl-conv-row {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kl-conv-row.active {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.kl-conv-row input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 17px;
+  font-weight: 600;
+  outline: none;
+  padding: 2px 0;
+}
+
+.kl-table-wrap {
+  max-height: 240px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.kl-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-family: var(--mono);
+}
+.kl-table th, .kl-table td {
+  padding: 7px 9px;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+}
+.kl-table th:first-child, .kl-table td:first-child { text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kl-tab, .kl-key { transition: none; }
+}

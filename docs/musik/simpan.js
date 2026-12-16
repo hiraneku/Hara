@@ -7,9 +7,9 @@
 
    Lagu tetap ada setelah aplikasi ditutup dan dibuka lagi. */
 
-import { normalisasiAtur, ATUR_AWAL, saringLaguPerangkat, kompresGelombang, dekompresGelombang } from './logika.js?v=20261216011832';
-import { ambilSet } from './set.js?v=20261216011832';
-import { berkasAudioPerangkat } from './perangkat.js?v=20261216011832';
+import { normalisasiAtur, ATUR_AWAL, saringLaguPerangkat, kompresGelombang, dekompresGelombang } from './logika.js?v=20261216013918';
+import { ambilSet } from './set.js?v=20261216013918';
+import { berkasAudioPerangkat } from './perangkat.js?v=20261216013918';
 
 const DB = 'hara-musik';
 const TOKO = 'berkas';

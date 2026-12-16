@@ -1,44 +1,45 @@
 /* Titik masuk Hara. Daftarkan modul di sini. */
-import { load, state } from './core/store.js?v=20261216011832';
+import { load, state } from './core/store.js?v=20261216013918';
 import {
   go, onAfterRender, kembali, cur, adaInduk,
   daftarkanPenanganKembali, tanganiTombolKembaliPerangkat,
-} from './core/router.js?v=20261216011832';
-import { toast } from './core/toast.js?v=20261216011832';
-import { mulaiPengingatKalender } from './notes/kalender-pengingat.js?v=20261216011832';
-import { mulaiPembaruan, tutupDialogPembaruan } from './core/pembaruan.js?v=20261216011832';
-import { mulaiBeranda } from './home/beranda.js?v=20261216011832';
-import { terapkan as terapkanTema, toggle as toggleTema } from './core/theme.js?v=20261216011832';
-import { initPalette, daftarkanSumber, daftarkanOmnibar, bukaPalette, tutupPalette } from './core/palette.js?v=20261216011832';
-import { daftarkanKonteksLayar, ambilKonteksLayarAktif } from './core/konteks-layar.js?v=20261216011832';
-import { daftarkanGrupFitur } from './core/menu-fitur.js?v=20261216011832';
-import { buatRingkasan, buatTinjauan, itemPintar } from './notes/pintar-aksi.js?v=20261216011832';
-import { notesModule } from './notes/index.js?v=20261216011832';
-import { renamerModule, unduhLogRenamerCsv, renamerAlatCtx } from './renamer/index.js?v=20261216011832';
-import { musikModule } from './musik/index.js?v=20261216011832';
-import { fotoModule } from './foto/index.js?v=20261216011832';
-import { tanganiKembaliStudioFoto } from './foto/layar.js?v=20261216011832';
-import { pixelModule, tanganiKembaliStudioPiksel } from './pixel/index.js?v=20261216011832';
-import { asistenModule, tanganiKembaliAsisten, bukaAsistenDenganCatatan } from './asisten/index.js?v=20261216011832';
+} from './core/router.js?v=20261216013918';
+import { toast } from './core/toast.js?v=20261216013918';
+import { mulaiPengingatKalender } from './notes/kalender-pengingat.js?v=20261216013918';
+import { mulaiPembaruan, tutupDialogPembaruan } from './core/pembaruan.js?v=20261216013918';
+import { mulaiBeranda } from './home/beranda.js?v=20261216013918';
+import { terapkan as terapkanTema, toggle as toggleTema } from './core/theme.js?v=20261216013918';
+import { initPalette, daftarkanSumber, daftarkanOmnibar, bukaPalette, tutupPalette } from './core/palette.js?v=20261216013918';
+import { daftarkanKonteksLayar, ambilKonteksLayarAktif } from './core/konteks-layar.js?v=20261216013918';
+import { daftarkanGrupFitur } from './core/menu-fitur.js?v=20261216013918';
+import { buatRingkasan, buatTinjauan, itemPintar } from './notes/pintar-aksi.js?v=20261216013918';
+import { notesModule } from './notes/index.js?v=20261216013918';
+import { renamerModule, unduhLogRenamerCsv, renamerAlatCtx } from './renamer/index.js?v=20261216013918';
+import { musikModule } from './musik/index.js?v=20261216013918';
+import { fotoModule } from './foto/index.js?v=20261216013918';
+import { tanganiKembaliStudioFoto } from './foto/layar.js?v=20261216013918';
+import { pixelModule, tanganiKembaliStudioPiksel } from './pixel/index.js?v=20261216013918';
+import { asistenModule, tanganiKembaliAsisten, bukaAsistenDenganCatatan } from './asisten/index.js?v=20261216013918';
 import {
   initAsistenCepat, bukaAsistenCepat, tanganiKembaliAsistenCepat,
   segarkanKapsulAsisten, pasangHoldToTalkFab, deteksiPerintahOmnibar,
   ambilPrefOverlay, simpanPrefOverlay,
-} from './asisten/overlay-cepat.js?v=20261216011832';
-import { dompetModule, tanganiKembaliDompet } from './dompet/index.js?v=20261216011832';
-import { ritmeModule, tanganiKembaliRitme } from './ritme/index.js?v=20261216011832';
-import { zineModule, tanganiKembaliZine } from './zine/index.js?v=20261216011832';
-import { qrModule, tanganiKembaliQr } from './qr/index.js?v=20261216011832';
-import { dokumenModule, tanganiKembaliDokumen } from './dokumen/index.js?v=20261216011832';
-import { sumberTugasTerbuka } from './notes/tugas-sumber.js?v=20261216011832';
+} from './asisten/overlay-cepat.js?v=20261216013918';
+import { dompetModule, tanganiKembaliDompet } from './dompet/index.js?v=20261216013918';
+import { ritmeModule, tanganiKembaliRitme } from './ritme/index.js?v=20261216013918';
+import { zineModule, tanganiKembaliZine } from './zine/index.js?v=20261216013918';
+import { qrModule, tanganiKembaliQr } from './qr/index.js?v=20261216013918';
+import { dokumenModule, tanganiKembaliDokumen } from './dokumen/index.js?v=20261216013918';
+import { kalkulatorModule, tanganiKembaliKalkulator } from './kalkulator/index.js?v=20261216013918';
+import { sumberTugasTerbuka } from './notes/tugas-sumber.js?v=20261216013918';
 import { newNote, delNote, openNote, pinNote, arsipNote, duplikatNote }
-  from './notes/model.js?v=20261216011832';
-import { bukaJurnalHari } from './notes/harian.js?v=20261216011832';
-import { menuCatatan } from './notes/menus/note-menu.js?v=20261216011832';
-import { openPop, closeAll, penambatAdalah } from './notes/menus/pop.js?v=20261216011832';
-import { toggleBelajar, jalankanBelajarPalet } from './notes/belajar-jembatan.js?v=20261216011832';
-import { bukaDialogSampulCatatan, bukaGrafInteraktif } from './notes/navigasi-fokus.js?v=20261216011832';
-import { panelKunciCatatan, terlihat, kunciUlangSekarang, punyaKunci } from './notes/kunci.js?v=20261216011832';
+  from './notes/model.js?v=20261216013918';
+import { bukaJurnalHari } from './notes/harian.js?v=20261216013918';
+import { menuCatatan } from './notes/menus/note-menu.js?v=20261216013918';
+import { openPop, closeAll, penambatAdalah } from './notes/menus/pop.js?v=20261216013918';
+import { toggleBelajar, jalankanBelajarPalet } from './notes/belajar-jembatan.js?v=20261216013918';
+import { bukaDialogSampulCatatan, bukaGrafInteraktif } from './notes/navigasi-fokus.js?v=20261216013918';
+import { panelKunciCatatan, terlihat, kunciUlangSekarang, punyaKunci } from './notes/kunci.js?v=20261216013918';
 import {
   muatStatistik, muatFokus, muatAmbience, muatFiturLanjutan, muatAlatCerdas,
   muatShare, muatTemplat, muatKertas, muatCariGanti, muatInfoCatatan, muatRenamerAlat,
@@ -46,10 +47,10 @@ import {
   muatSplitView, muatPresentasi, muatTextExpander, muatWritingCoach, muatRiwayatDiff,
   muatTimeBlocking, muatTugasLanjutan, muatPomodoroCatatan, muatJurnalCerdas, muatBelajarCloze,
   muatPemindaiDokumen, muatAudioBab, muatEksporPro, muatImporVault, muatSoundtrackCatatan,
-} from './notes/lazy-loader.js?v=20261216011832';
-import { t as tr, setBahasa, bahasaSekarang } from './core/i18n.js?v=20261216011832';
+} from './notes/lazy-loader.js?v=20261216013918';
+import { t as tr, setBahasa, bahasaSekarang } from './core/i18n.js?v=20261216013918';
 
-const MODULES = [notesModule, renamerModule, musikModule, fotoModule, pixelModule, asistenModule, dompetModule, ritmeModule, zineModule, qrModule, dokumenModule];
+const MODULES = [notesModule, renamerModule, musikModule, fotoModule, pixelModule, asistenModule, dompetModule, ritmeModule, zineModule, qrModule, dokumenModule, kalkulatorModule];
 
 /* Kamus non-bawaan dimuat sesuai bahasa tersimpan saja; lalu data dimuat
    dengan kamus siap supaya judul/UI awal tidak berkedip bahasa. */
@@ -188,6 +189,7 @@ daftarkanSumber(() => [
   { id: 'go-zine', label: tr('Studio Zine & Komik'), hint: tr('Alat'), cari: 'komik zine panel webtoon pdf balon dialog manga', jalan: () => go('zine') },
   { id: 'go-qr', label: tr('QR & Barcode Toolkit'), hint: tr('Alat'), cari: 'qr barcode scan pindai qris wifi vcard ean code128', jalan: () => go('qr') },
   { id: 'go-dokumen', label: tr('Document Scanner'), hint: tr('Alat'), cari: 'dokumen scan pindai pdf ocr ktp tanda tangan watermark redaksi', jalan: () => go('dokumen') },
+  { id: 'go-kalkulator', label: tr('Calculator Suite'), hint: tr('Alat'), cari: 'kalkulator calculator scientific ilmiah diskon tip split bill pinjaman cicilan bunga tanggal usia konverter satuan bbm bmi ipk', jalan: () => go('kalkulator') },
   { id: 'new-note', label: tr('Catatan baru'), hint: tr('Aksi'), cari: 'tulis buat', jalan: () => newNote() },
   { id: 'new-jurnal', label: tr('Jurnal hari ini'), hint: tr('Aksi'), cari: 'harian diary', jalan: () => bukaJurnalHari() },
   { id: 'alat-regex', label: tr('Renamer: regex & pustaka pola'), hint: tr('Alat'), cari: 'regex pola pustaka', jalan: () => jalankanAlatRenamer('bukaRegex') },
@@ -209,10 +211,10 @@ daftarkanSumber(() => [
   { id: 'dikte', label: tr('Dikte: catatan baru'), hint: tr('Aksi'), cari: 'dikte suara stt bicara ketik', jalan: () => jalankanLanjutan('dikteCatatanBaru') },
   { id: 'cad-unduh', label: tr('Cadangan terenkripsi: unduh'), hint: tr('Aksi'), cari: 'cadangan backup sandi enkripsi frasa', jalan: () => jalankanLanjutan('bukaCadanganTerenkripsiDialog') },
   { id: 'cad-pulih', label: tr('Cadangan terenkripsi: pulihkan'), hint: tr('Aksi'), cari: 'cadangan backup pulihkan sandi frasa', jalan: () => jalankanLanjutan('pilihCadanganTerenkripsiUntukPulih') },
-  { id: 'vault-terpadu', label: tr('Hara Vault Terpadu'), hint: tr('Data'), cari: 'vault backup cadangan terpadu seluruh modul aes', jalan: () => import('./core/vault-terpadu.js?v=20261216011832').then(m => m.bukaModalVaultTerpadu()) },
-  { id: 'storage-health', label: tr('Kesehatan Penyimpanan'), hint: tr('Data'), cari: 'storage penyimpanan ruang cache bersih grafik', jalan: () => import('./core/vault-terpadu.js?v=20261216011832').then(m => m.bukaModalKesehatanPenyimpanan()) },
-  { id: 'musik-wrapped', label: tr('Hara Wrapped Mini'), hint: tr('Musik'), cari: 'wrapped musik rekap lagu crossfade jurnal', jalan: () => import('./musik/wrapped.js?v=20261216011832').then(m => m.bukaModalWrappedMini()) },
-  { id: 'suara-pintar', label: tr('Catatan Suara Pintar'), hint: tr('Catatan'), cari: 'suara voice dikte rekam catatan terstruktur tugas', jalan: () => import('./notes/suara-pintar.js?v=20261216011832').then(m => m.bukaModalCatatanSuaraPintar()) },
+  { id: 'vault-terpadu', label: tr('Hara Vault Terpadu'), hint: tr('Data'), cari: 'vault backup cadangan terpadu seluruh modul aes', jalan: () => import('./core/vault-terpadu.js?v=20261216013918').then(m => m.bukaModalVaultTerpadu()) },
+  { id: 'storage-health', label: tr('Kesehatan Penyimpanan'), hint: tr('Data'), cari: 'storage penyimpanan ruang cache bersih grafik', jalan: () => import('./core/vault-terpadu.js?v=20261216013918').then(m => m.bukaModalKesehatanPenyimpanan()) },
+  { id: 'musik-wrapped', label: tr('Hara Wrapped Mini'), hint: tr('Musik'), cari: 'wrapped musik rekap lagu crossfade jurnal', jalan: () => import('./musik/wrapped.js?v=20261216013918').then(m => m.bukaModalWrappedMini()) },
+  { id: 'suara-pintar', label: tr('Catatan Suara Pintar'), hint: tr('Catatan'), cari: 'suara voice dikte rekam catatan terstruktur tugas', jalan: () => import('./notes/suara-pintar.js?v=20261216013918').then(m => m.bukaModalCatatanSuaraPintar()) },
   { id: 'tenggat-tugas', label: tr('Ubah baris bertenggat jadi tugas'), hint: tr('Aksi'), cari: 'tenggat reminder tugas jadikan', jalan: () => jalankanLanjutan('jadikanBarisTenggatTugas') },
   { id: 'tabel-props', label: tr('Tabel properti'), hint: tr('Aksi'), cari: 'tabel properti database tabel kolom', jalan: () => jalankanLanjutan('bukaTabelProperti') },
   { id: 'graf-jaringan', label: tr('Peta jaringan catatan'), hint: tr('Alat'), cari: 'graf graph jaringan peta wikilink semantik yatim', jalan: () => bukaGrafInteraktif() },
@@ -236,7 +238,7 @@ daftarkanSumber(() => [
   { id: 'soundtrack', label: tr('Soundtrack Catatan (Musik Hara)'), hint: tr('Musik'), cari: 'soundtrack musik playlist lagu fokus editor', jalan: () => muatSoundtrackCatatan().then(m => m.bukaPilihSoundtrack()) },
   { id: 'log-csv', label: tr('Unduh log ganti nama (CSV)'), hint: tr('Alat'), cari: 'riwayat rename export excel', jalan: () => unduhLogRenamerCsv() },
   { id: 'stat', label: tr('Statistik & heatmap'), hint: tr('Alat'), cari: 'heatmap jurnal tugas grafik', jalan: () => muatStatistik().then(m => m.bukaStatistik()) },
-  { id: 'pintasan', label: tr('Pintasan keyboard'), hint: tr('Bantuan'), cari: 'shortcut keyboard tombol hotkey panduan', jalan: () => import('./notes/pintasan.js?v=20261216011832').then(m => m.bukaPanduanPintasan()) },
+  { id: 'pintasan', label: tr('Pintasan keyboard'), hint: tr('Bantuan'), cari: 'shortcut keyboard tombol hotkey panduan', jalan: () => import('./notes/pintasan.js?v=20261216013918').then(m => m.bukaPanduanPintasan()) },
   { id: 'theme', label: tr('Ganti tema terang / gelap'), hint: tr('Aksi'), cari: 'dark light mode', jalan: () => toggleTema() },
 ]);
 daftarkanSumber(() => state.notes
@@ -316,6 +318,7 @@ daftarkanGrupFitur(() => [
   { judul: tr('QR & Barcode Toolkit'), item: [
     { id: 'u-qr', label: tr('QR & Barcode Toolkit'), hint: tr('Scan kamera/galeri, QR kustom, barcode 1D & riwayat'), ikon: 'i-qr', utama: true, jalan: () => go('qr') },
     { id: 'u-dokumen', label: tr('Document Scanner'), hint: tr('Scan dokumen, auto-crop, OCR offline, tanda tangan & PDF'), ikon: 'i-dokumen', utama: true, jalan: () => go('dokumen') },
+    { id: 'u-kalkulator', label: tr('Calculator Suite'), hint: tr('Kalkulator dasar, ilmiah, finansial & konverter satuan live'), ikon: 'i-kalkulator', utama: true, jalan: () => go('kalkulator') },
   ] },
   { judul: tr('Ganti Nama Massal'), item: [
     { id: 'u-renamer', label: tr('Ganti Nama Massal'), hint: tr('Ubah nama banyak berkas'), ikon: 'i-rename', utama: true, jalan: () => go('renamer') },
@@ -393,7 +396,7 @@ document.addEventListener('click', e => {
       const n = state.notes.find(x => x.id === state.openId);
       const judul = (n && n.title && String(n.title).trim()) || tr('Catatan Hara');
       setTimeout(() => {
-        import('./core/android-bridge.js?v=20261216011832')
+        import('./core/android-bridge.js?v=20261216013918')
           .then(m => m.eksporPdfNative(judul))
           .catch(() => { try { window.print(); } catch {} });
       }, 60);
@@ -444,7 +447,7 @@ document.addEventListener('click', e => {
       return;
     }
     else if (a === 'aturan') {
-      import('./notes/aturan.js?v=20261216011832').then(m => m.bukaPanelAturan && m.bukaPanelAturan());
+      import('./notes/aturan.js?v=20261216013918').then(m => m.bukaPanelAturan && m.bukaPanelAturan());
       return;
     }
     else if (a === 'tenggat-tugas') { jalankanLanjutan('jadikanBarisTenggatTugas'); return; }
@@ -557,6 +560,7 @@ daftarkanPenanganKembali(() => {
   if (tanganiKembaliZine()) return true;
   if (tanganiKembaliQr()) return true;
   if (tanganiKembaliDokumen()) return true;
+  if (tanganiKembaliKalkulator()) return true;
   const pal = document.getElementById('palette') || document.getElementById('pal');
   if (pal && pal.classList.contains('on')) {
     if (typeof tutupPalette === 'function') tutupPalette();
@@ -634,6 +638,7 @@ function jalankanAksiCepat(aksi, teks = '') {
   else if (aksi === 'zine') go('zine');
   else if (aksi === 'qr' || aksi === 'qr-scan') go('qr');
   else if (aksi === 'dokumen' || aksi === 'dokumen-scan') go('dokumen');
+  else if (aksi === 'kalkulator' || aksi === 'konverter') go('kalkulator');
   else if (aksi === 'kalender') go('task');
   else if (aksi === 'jurnal') bukaJurnalHari();
   else if (aksi === 'fokus') {

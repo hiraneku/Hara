@@ -5,10 +5,10 @@
    - Manajemen halaman (urut ←/→, Sampul/Isi/Penutup, nomor halaman otomatis)
    - Mode Baca Penuh (LTR/Manga RTL, Spread 2-Hal, Webtoon) + pintasan keyboard + Undo/Redo hemat RAM */
 
-import { esc } from '../core/dom.js?v=20261216011832';
-import { t as tr } from '../core/i18n.js?v=20261216011832';
-import { toast } from '../core/toast.js?v=20261216011832';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261216011832';
+import { esc } from '../core/dom.js?v=20261216013918';
+import { t as tr } from '../core/i18n.js?v=20261216013918';
+import { toast } from '../core/toast.js?v=20261216013918';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261216013918';
 import {
   RASIO_ZINE, KERTAS_ZINE, FILTER_PANEL, JENIS_BALON, TATA_LETAK_ZINE,
   GAYA_BINGKAI, FONT_BALON, JENIS_HALAMAN_ZINE, ARAH_BACA_ZINE,
@@ -17,21 +17,21 @@ import {
   idAcakZine, tukarPanelHalaman, geserUrutanHalaman, duplikatBalonHalaman,
   geserLayerBalon, hitungBoxBalonNorm, buatPoolUndoZine,
   bangunStoryboardDariTeks, jawabTanyaZine,
-} from './logika.js?v=20261216011832';
+} from './logika.js?v=20261216013918';
 import {
   muatProyekZineAktif, simpanProyekZine, daftarProyekZineAsync, duplikatProyekZine, hapusProyekZine,
   daftarAsetStudioFoto, ambilDataUrlFoto, daftarAsetStudioPiksel,
-} from './simpan.js?v=20261216011832';
-import { kompresGambarDataUrl } from './aset-db.js?v=20261216011832';
+} from './simpan.js?v=20261216013918';
+import { kompresGambarDataUrl } from './aset-db.js?v=20261216013918';
 import {
   renderHalamanZineKeKanvas, eksporHalamanPng, eksporWebtoonPng, eksporZinePdf,
   renderMiniZineA4KeKanvas, eksporMiniZineA4Png, eksporZineCbz,
-} from './render.js?v=20261216011832';
-import { renderModalRakProyek, renderModalBaca } from './b1-ui.js?v=20261216011832';
-import { renderModalTemplateZine, renderModalMiniZine } from './b2-ui.js?v=20261216011832';
-import { renderModalEksporPro } from './b3-ui.js?v=20261216011832';
-import { state, save } from '../core/store.js?v=20261216011832';
-import { makeNote, makeBlock, plainText } from '../notes/note-model.js?v=20261216011832';
+} from './render.js?v=20261216013918';
+import { renderModalRakProyek, renderModalBaca } from './b1-ui.js?v=20261216013918';
+import { renderModalTemplateZine, renderModalMiniZine } from './b2-ui.js?v=20261216013918';
+import { renderModalEksporPro } from './b3-ui.js?v=20261216013918';
+import { state, save } from '../core/store.js?v=20261216013918';
+import { makeNote, makeBlock, plainText } from '../notes/note-model.js?v=20261216013918';
 
 let proyek = null;
 let halIdx = 0;
@@ -721,8 +721,8 @@ export function pasangEventZine() {
     }
     if (t.closest('[data-zn-sb-ritme]')) {
       const [{ apakahRitmeTerkunci, muatRitme }, { eksporRingkasanMingguanMd, tanggalHariIniISO, geserTanggalISO, infoMood }] = await Promise.all([
-        import('../ritme/simpan.js?v=20261216011832'),
-        import('../ritme/logika.js?v=20261216011832'),
+        import('../ritme/simpan.js?v=20261216013918'),
+        import('../ritme/logika.js?v=20261216013918'),
       ]);
       if (apakahRitmeTerkunci()) { toast(tr('Buka kunci Ritme Harian terlebih dulu.')); return; }
       const md = eksporRingkasanMingguanMd(muatRitme(), tanggalHariIniISO(), geserTanggalISO, infoMood);

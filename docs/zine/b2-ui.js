@@ -2,9 +2,9 @@
    - Template Narasi & Preset Edisi Siap Pakai
    - Cetak Imposition Lipat Mini-Zine 8-Halaman (1 Lembar A4) */
 
-import { esc } from '../core/dom.js?v=20261216011832';
-import { t as tr } from '../core/i18n.js?v=20261216011832';
-import { TEMPLATE_ZINE } from './logika.js?v=20261216011832';
+import { esc } from '../core/dom.js?v=20261216013918';
+import { t as tr } from '../core/i18n.js?v=20261216013918';
+import { TEMPLATE_ZINE } from './logika.js?v=20261216013918';
 
 const ico = (id, cls = 'ico') => `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
 

@@ -1,8 +1,8 @@
 /* Perpindahan layar + tumpukan riwayat navigasi + tombol Back perangkat (Android & PWA).
    Modul mendaftarkan view-nya lewat registerViews(). */
-import { t as tr } from './i18n.js?v=20261216011832';
-import { aturGulir } from './scroll.js?v=20261216011832';
-import { toast } from './toast.js?v=20261216011832';
+import { t as tr } from './i18n.js?v=20261216013918';
+import { aturGulir } from './scroll.js?v=20261216013918';
+import { toast } from './toast.js?v=20261216013918';
 
 const views  = {};
 const titles = {};
@@ -61,7 +61,7 @@ const FOTO_LAYAR = ['foto'];
 /* Persiapan ujian (C8): tiga layar dengan tombol kembali, tanpa navigasi bawah. */
 const UJIAN_LAYAR = ['ujian', 'ujian-ruang', 'ujian-latihan'];
 const ASISTEN_LAYAR = ['asisten', 'asisten-studio', 'asisten-lab', 'asisten-mesin'];
-const KREATIF_UTIL_LAYAR = ['dompet', 'ritme', 'zine', 'qr', 'dokumen'];
+const KREATIF_UTIL_LAYAR = ['dompet', 'ritme', 'zine', 'qr', 'dokumen', 'kalkulator'];
 
 const akar = v => { while (induk[v]) v = induk[v]; return v; };
 const saudara = (a, b) => akar(a) === akar(b);
@@ -70,7 +70,7 @@ const saudara = (a, b) => akar(a) === akar(b);
 export const adaInduk = () => !!(induk[cur] && views[induk[cur]]);
 
 const LAYAR_DETAIL = new Set(['editor', 'kunci']);
-const LAYAR_ALAT = new Set(['set', 'musik', 'foto', 'renamer', 'ujian', 'dashboard', 'asisten', 'dompet', 'ritme', 'zine', 'qr', 'dokumen']);
+const LAYAR_ALAT = new Set(['set', 'musik', 'foto', 'renamer', 'ujian', 'dashboard', 'asisten', 'dompet', 'ritme', 'zine', 'qr', 'dokumen', 'kalkulator']);
 const TR_KELAS = ['tr-maju', 'tr-balik', 'tr-tab'];
 
 let sudahRenderPertama = false;

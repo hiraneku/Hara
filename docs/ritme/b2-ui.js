@@ -4,13 +4,13 @@
    - #9 Modal Ritual Pernapasan SVG (4-4-4-4 / 4-7-8) + Ambience Hara
    - #10 Weekly Review & Milestones Lembut */
 
-import { esc } from '../core/dom.js?v=20261216011832';
-import { t as tr } from '../core/i18n.js?v=20261216011832';
+import { esc } from '../core/dom.js?v=20261216013918';
+import { t as tr } from '../core/i18n.js?v=20261216013918';
 import {
   infoMood, tanggalHariIniISO, geserTanggalISO,
   MODE_NAPAS, deteksiModeLembut, saranAdaptifHabit,
   ambilOnThisDay, hitungMilestonesRitme, hitungWeeklyReview,
-} from './logika.js?v=20261216011832';
+} from './logika.js?v=20261216013918';
 
 const ico = (id, cls = 'ico') => `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
 

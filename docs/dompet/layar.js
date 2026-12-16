@@ -6,11 +6,11 @@
    - #8 Deteksi "Bocor Halus", Anomali Kenaikan & Anti-Duplikat
    - #12 Brankas AES-256 Pro: Cadangan JSON terenkripsi, Auto-Lock, Ganti Frasa Sandi, Multi Undo/Redo + Toast Undo */
 
-import { esc } from '../core/dom.js?v=20261216011832';
-import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261216011832';
-import { toast } from '../core/toast.js?v=20261216011832';
-import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261216011832';
-import { go } from '../core/router.js?v=20261216011832';
+import { esc } from '../core/dom.js?v=20261216013918';
+import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261216013918';
+import { toast } from '../core/toast.js?v=20261216013918';
+import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261216013918';
+import { go } from '../core/router.js?v=20261216013918';
 import {
   MATA_UANG_LIST, KATEGORI_KELUAR, KATEGORI_MASUK, JENIS_AKUN,
   infoKategori, daftarKategoriAktif, infoJenisAkun, tanggalHariIniISO, geserBulanYYYYMM, geserTanggalISO,
@@ -21,13 +21,13 @@ import {
   ambilChipFavorit, hitungSafeToSpend, deteksiWawasanCerdas, cariTransaksiDuplikat,
   daftarTagPopuler, normalisasiTags,
   normalisasiKursManual, konversiKeDasar, bangunPratinjauImporCsv, bangunRingkasanMarkdown,
-} from './logika.js?v=20261216011832';
+} from './logika.js?v=20261216013918';
 import {
   renderAnalitikB2, renderAlertTrial, renderRingkasanEvaluasiSub,
   renderKartuKategoriKustom, renderTargetTab, renderModalB2,
-} from './b2-ui.js?v=20261216011832';
-import { renderKartuPengaturanB3, renderModalB3 } from './b3-ui.js?v=20261216011832';
-import { kompresFotoStruk, simpanStrukTx, muatStrukTx, hapusStrukTx } from './struk-db.js?v=20261216011832';
+} from './b2-ui.js?v=20261216013918';
+import { renderKartuPengaturanB3, renderModalB3 } from './b3-ui.js?v=20261216013918';
+import { kompresFotoStruk, simpanStrukTx, muatStrukTx, hapusStrukTx } from './struk-db.js?v=20261216013918';
 import {
   muatDompet, simpanDompet, apakahDompetTerenkripsi, apakahDompetTerkunci,
   aktifkanKunciDompet, bukaKunciDompet, kunciUlangDompet, nonaktifkanKunciDompet,
@@ -41,9 +41,9 @@ import {
   tambahTargetTabungan, ubahTargetTabungan, hapusTargetTabungan, setorTargetTabungan,
   tambahUtangPiutang, ubahUtangPiutang, hapusUtangPiutang, bayarUtangPiutang,
   sinkronLanggananKeKalender, adaUndoDompet, adaRedoDompet, urungkanAksiDompet, ulangiAksiDompet,
-} from './simpan.js?v=20261216011832';
-import { state, save } from '../core/store.js?v=20261216011832';
-import { makeNote, makeBlock } from '../notes/note-model.js?v=20261216011832';
+} from './simpan.js?v=20261216013918';
+import { state, save } from '../core/store.js?v=20261216013918';
+import { makeNote, makeBlock } from '../notes/note-model.js?v=20261216013918';
 
 let tabAktif = 'ringkasan';
 let bulanAktif = tanggalHariIniISO().slice(0, 7);
@@ -846,7 +846,7 @@ async function prosesOcrStruk(file) {
   statusOcr = tr('Memindai struk secara lokal…');
   segarkan();
   try {
-    const { kenali } = await import('../notes/ocr/mesin.js?v=20261216011832');
+    const { kenali } = await import('../notes/ocr/mesin.js?v=20261216013918');
     const url = URL.createObjectURL(file);
     try {
       const img = new Image();
