@@ -6766,3 +6766,33 @@ body:has(#bh-atur-bg) #ac-kapsul { display: none !important; }
 [data-susun]:disabled { opacity: .3; cursor: default; }
 [data-susun="batal"], [data-susun="selesai"] { font-size: 13px; font-weight: 650; padding-inline: 14px; }
 [data-susun="selesai"] { background: #b9e9cd; color: #133a28; }
+
+/* 3C — gagang nomor, garis sisip dan label posisi. */
+.bh-menyusun .bh-wslot { position: relative; overflow-anchor: none; }
+.bh-susun-baris .bh-susun-grip {
+  display: flex; align-items: center; justify-content: space-evenly;
+  min-width: 46px; min-height: 44px; margin-left: -6px;
+  cursor: grab; touch-action: none; user-select: none; -webkit-touch-callout: none;
+}
+.bh-susun-grip::before {
+  content: ''; width: 12px; height: 18px;
+  background: radial-gradient(circle, currentColor 1.4px, transparent 1.6px) 0 0 / 6px 6px;
+  opacity: .8;
+}
+.bh-menyusun .bh-diangkat { outline: 2px dashed #8bdab1; outline-offset: -2px; }
+.bh-diangkat .bh-susun-grip { cursor: grabbing; }
+.bh-diangkat > [inert] { opacity: .48; }
+.bh-wslot[data-sisip]::after {
+  content: ''; position: absolute; z-index: 4; pointer-events: none;
+  left: 8px; right: 8px; height: 4px; border-radius: 8px;
+  background: #95edbe; box-shadow: 0 0 0 1px #235342, 0 0 10px #74eda88c;
+}
+.bh-wslot[data-sisip="atas"]::after { top: -5px; }
+.bh-wslot[data-sisip="bawah"]::after { bottom: -5px; }
+.bh-seret-label {
+  position: fixed; z-index: 901; pointer-events: none;
+  left: 50%; transform: translateX(-50%); max-width: min(85vw, 390px);
+  padding: 10px 18px; background: #caf5db; color: #133c2b;
+  border: 1px solid #f2fff5; border-radius: 24px; box-shadow: 0 6px 20px #08150f38;
+  font-size: 13px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}

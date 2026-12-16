@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { indeksTujuan, lajuGulir } from '../../docs/home/seret-layout.js';
+const titik = [50,300,450,780];
+assert.equal(indeksTujuan(titik, 0, 299),0);
+assert.equal(indeksTujuan(titik, 0, 301),1);
+assert.equal(indeksTujuan(titik, 1, 50),1);
+assert.equal(indeksTujuan(titik, 3, 10),0);
+assert.equal(indeksTujuan(titik, 0, 900),3);
+assert.equal(lajuGulir(300,70,640),0);
+assert.equal(lajuGulir(0,70,640),-720);
+assert.equal(lajuGulir(640,70,640),720);
+assert.ok(lajuGulir(630,70,640)>lajuGulir(590,70,640));

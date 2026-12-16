@@ -95,3 +95,7 @@ Skema urutan/tampil lama dipertahankan. Normalisasi ID dan operasi pindah bersam
 ## 3B — susun widget langsung
 
 Atur → Widget → Susun widget atau tahan 600 ms pada ruang kosong. Kartu asli menjadi pratinjau noninteraktif. Panah menggeser kartu, urung/ulang mengubah draf, Batal/Escape/Back membatalkan. Selesai menulis urutan saja melalui tema terakhir. Chromium 320 px: pindah, urung, ulang, batal, simpan dan reload. Drag langsung belum termasuk (3C).
+
+## 3C — seret langsung
+
+Gagang titik di samping nomor, garis sisip dan label posisi tanpa menyalin isi widget. Gulir otomatis berbasis jarak dari tepi, satu perubahan draf per lepas. Escape/Back pertama membatalkan seret, kedua membatalkan editor. 20 uji Beranda; Chromium 320 px: mouse, emulasi sentuh, pembatalan, auto-scroll, undo/redo tombol dan simpan/muat ulang. Belum diuji di perangkat fisik. Selanjutnya 3D grid dan ukuran adaptif.

@@ -1,3 +1,4 @@
+import { pasangSeret } from './seret-layout.js?v=20261216024527';
 import { buatDrafUrutan } from './tata-letak.js?v=20261216024527';
 import { ambilTemaBeranda, DAFTAR_WIDGET_BERANDA, simpanUrutan } from './beranda-tema.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
@@ -44,6 +45,8 @@ export function bukaEditorLayout() {
     const bar = document.createElement('div');
     bar.className = 'bh-susun-baris';
     const posisi = document.createElement('b');
+    posisi.className = 'bh-susun-grip';
+    posisi.title = t('Seret untuk ubah urutan');
     const judul = document.createElement('span');
     judul.textContent = t(nama);
     const naik = tombol('naik','↑',`${t('Pindah ke atas')}: ${t(nama)}`);
@@ -79,10 +82,23 @@ export function bukaEditorLayout() {
       r.bar.scrollIntoView?.({block:'nearest'});
     }
   }
-  const kembali = daftarkanPenanganKembali(() => { tutupEditorLayout(); return true; });
+  const seret = pasangSeret(wadah, panel, (id, tujuan) => {
+    draf.pindah(id, tujuan);
+    perbarui();
+    const bar = baris.get(id).bar;
+    bar.scrollIntoView?.({block:'nearest'});
+    if (!wadah.closest('.bh-gerak-hemat') && !window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
+      bar.animate?.([{opacity:.5}, {opacity:1}], {duration:180});
+    }
+  });
+  const kembali = daftarkanPenanganKembali(() => {
+    if (!seret.batal()) tutupEditorLayout();
+    return true;
+  });
   function tutup(simpan) {
     if (simpan && !simpanUrutan(draf.hasil())) { toast(t('Urutan gagal disimpan')); return; }
     if (!simpan) susun(awal.urutan);
+    seret.lepas();
     kembali();
     batal = null;
     document.removeEventListener('keydown', keyboard, true);
@@ -94,11 +110,12 @@ export function bukaEditorLayout() {
     if (pemicu?.isConnected) pemicu.focus({preventScroll:true});
   }
   function keyboard(e) {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); tutup(false); }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (!seret.batal()) tutup(false); }
   }
   function klik(e) {
     const btn = e.target.closest('[data-susun]');
     if (!btn) return;
+    seret.batal();
     const aksi = btn.dataset.susun;
     if (aksi === 'selesai' || aksi === 'batal') return tutup(aksi === 'selesai');
     const id = btn.closest('[data-bh-widget]')?.dataset.bhWidget;
