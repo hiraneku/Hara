@@ -1,3 +1,4 @@
+import { urutanValid, pindahkan } from './tata-letak.js?v=20261216024527';
 /* Tema & Media Beranda Kustom (100% Offline):
    - Menyimpan gambar/GIF slot Atas (Hero), Latar (Background Dasar), & Bawah di IndexedDB
      sebagai Blob asli sehingga animasi GIF berjalan mulus tanpa membebani localStorage.
@@ -289,8 +290,7 @@ export function normalisasiTemaBeranda(raw = {}) {
   const modeAksenValid = ['bawaan', 'auto', 'kustom'];
 
   // Normalisasi urutan widget (unik, valid, & lengkap semua slot)
-  const urutanMentah = Array.isArray(w.urutan) ? w.urutan.filter(id => URUTAN_WIDGET_BAWAAN.includes(id)) : [];
-  const urutan = [...new Set([...urutanMentah, ...URUTAN_WIDGET_BAWAAN])];
+  const urutan = urutanValid(w.urutan, URUTAN_WIDGET_BAWAAN);
 
   // Sinkronisasi kompatibel mundur kartu.{spotlight,bento,lanjut} <-> widget.tampil
   const cekTampil = (id, legacyVal, def = true) => {
@@ -432,13 +432,7 @@ export function terapkanAutoTemaWaktu(jam = new Date().getHours()) {
 export function pindahUrutanWidget(dariId, keId) {
   if (!dariId || !keId || dariId === keId) return ambilTemaBeranda();
   return ubahTemaBeranda(cur => {
-    const arr = [...cur.widget.urutan];
-    const i = arr.indexOf(dariId);
-    const j = arr.indexOf(keId);
-    if (i < 0 || j < 0) return cur;
-    arr.splice(i, 1);
-    arr.splice(j, 0, dariId);
-    cur.widget.urutan = arr;
+    cur.widget.urutan = pindahkan(cur.widget.urutan, dariId, keId);
     return cur;
   });
 }

@@ -87,3 +87,7 @@ Tab dengan panah/Home/End, label panel, fokus tetap di dialog, Escape bertingkat
 ## Tahap 2G — audit web dan penyelesaian visual
 
 Chromium offline dengan 13 widget aktif, nama panjang, ID/EN/JA dan lebar 320/390/768/844. Tidak ditemukan overflow horizontal halaman atau slot pada dua rangkaian (ukuran asli dan simulasi font 16 px dengan tema dibalik). Perbaikan: terjemahan saat startup, sapaan dan 10 kutipan bawaan, nama kebiasaan, dan kapsul 24×48 di tepi layar kecil. Konten karakter dan kebiasaan tersimpan tidak diterjemahkan. Simulasi bukan pengganti uji font Android, wallpaper pengguna, TalkBack dan data besar di tahap 16. Navigasi favorit adaptif dan pengeditan langsung mengikuti tahap 3–4.
+
+## 3A — mesin urutan
+
+Skema urutan/tampil lama dipertahankan. Normalisasi ID dan operasi pindah bersama, draf terisolasi, posisi tersembunyi tetap dan riwayat 60 perubahan. 19 uji Beranda lulus.

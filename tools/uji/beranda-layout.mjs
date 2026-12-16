@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import { urutanValid, buatDrafUrutan } from '../../docs/home/tata-letak.js';
+const daftar = ['a','b','c','d'];
+assert.deepEqual(urutanValid(['c','c','x'], daftar), ['c','a','b','d']);
+assert.deepEqual(urutanValid(null, daftar), daftar);
+const d = buatDrafUrutan({ urutan: Object.freeze(daftar), tampil: { b:false } });
+d.pindah('a','b');
+assert.equal(d.bisaUrung,false);
+d.pindah('a','d');
+assert.deepEqual(d.hasil(), ['c','b','d','a']);
+d.urung(); assert.deepEqual(d.hasil(), daftar);
+d.ulang(); assert.deepEqual(d.aktif,['c','d','a']);
+d.urung(); d.pindah('d','a'); assert.equal(d.bisaUlang,false);
+for(let i=0;i<100;i++) d.pindah(d.aktif[0], d.aktif[2]);
+for(let i=0;i<60;i++) d.urung();
+assert.equal(d.bisaUrung,false);
+assert.equal(d.hasil()[1],'b');
