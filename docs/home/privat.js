@@ -55,7 +55,34 @@ export function aturPrivatWidget(id,aktif) {
 export function sinkronWidgetPrivat(doc) {
   const ids = privatWidget();
   for (const slot of doc.querySelectorAll('#bh-root [data-bh-widget]')) {
-    slot.toggleAttribute('data-tertutup',ids.has(slot.dataset.bhWidget));
+    slot.toggleAttribute('data-tertutup',tutupSlot(slot.dataset.bhWidget,ids));
+  }
+  const root = doc.getElementById('bh-root');
+  const jenis = daftarSamar(ids);
+  if (root && root.dataset.samar!==jenis) {
+    root.dataset.samar = jenis;
+    doc.dispatchEvent(new doc.defaultView.Event('bh-samar'));
   }
   for (const cek of doc.querySelectorAll('[data-privat-widget]')) cek.checked = ids.has(cek.dataset.privatWidget);
+}
+
+// Satu penyimpanan, ruang nama terpisah dari ID widget.
+export const kategoriPrivat = {
+  nominal:'Nominal Dompet', agenda:'Agenda dan tugas', foto:'Foto dan latar',
+  mood:'Mood dan ritme', catatan:'Catatan dan coretan', saran:'Saran pribadi', riwayat:'Riwayat Spotlight',
+};
+export function samar(...jenis) {
+  const ids = privatWidget();
+  return jenis.some(x=>ids.has('info-'+x));
+}
+export function tutupSlot(id,ids) {
+  if (ids.has(id)) return true;
+  if (id==='ringkas') return ['agenda','catatan','mood','saran','nominal'].some(x=>ids.has('info-'+x));
+  if (id==='kenangan') return ids.has('info-foto');
+  if (id==='fokus') return ids.has('info-agenda') || ids.has('info-catatan');
+  if (id==='habit') return ids.has('info-mood');
+  return ids.has('info-catatan') && /^(kilas|semat\d+|coretan\d*)$/.test(id);
+}
+export function daftarSamar(ids) {
+  return Object.keys(kategoriPrivat).filter(x=>ids.has('info-'+x)).join(' ');
 }

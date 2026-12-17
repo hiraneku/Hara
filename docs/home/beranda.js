@@ -1,4 +1,4 @@
-import { privatWidget, privatAktif, aturPrivat, sinkronPrivat, pasangPrivat } from './privat.js?v=20261216024527';
+import { daftarSamar, tutupSlot, privatWidget, privatAktif, aturPrivat, sinkronPrivat, pasangPrivat } from './privat.js?v=20261216024527';
 import { kendaliAktivitas } from './aktivitas.js?v=20261216024527';
 import { pasangKapsul, lepasKapsul } from './kapsul.js?v=20261216024527';
 import { lepasGerakSahabat } from './gerak-sahabat.js?v=20261216024527';
@@ -381,7 +381,7 @@ function widgetSlotHtml(id, t, idx, kecil, privat) {
     <svg class="ico" aria-hidden="true"><use href="#i-eye-off"/></svg>
     <div><strong>${escHtml(tr(nama))}</strong><small>${tr('Widget privat')}</small></div>
   </div>`;
-  return `<div class="bh-wslot" data-bh-widget="${id}" ${privat.has(id)?'data-tertutup':''} data-span="${kecil.has(id) ? 2 : 4}" style="--bh-i:${idx}"${tampil ? '' : ' hidden'}>${isi}</div>`;
+  return `<div class="bh-wslot" data-bh-widget="${id}" ${tutupSlot(id,privat)?'data-tertutup':''} data-span="${kecil.has(id) ? 2 : 4}" style="--bh-i:${idx}"${tampil ? '' : ' hidden'}>${isi}</div>`;
 }
 
 function kelasRootBeranda(t, d = new Date()) {
@@ -452,7 +452,7 @@ export function berandaView() {
   const kecil = pasanganGrid(urutan.filter(id => t.widget.tampil[id]), t.widget.lebar);
   const { hm } = formatJamHero(d);
 
-  return `<div class="${kelasRootBeranda(t, d)}" id="bh-root" ${privatAktif()?'data-privat':''} style="${styleTemaRoot(t)}">
+  return `<div class="${kelasRootBeranda(t, d)}" id="bh-root" data-samar="${daftarSamar(privat)}" ${privatAktif()?'data-privat':''} style="${styleTemaRoot(t)}">
   <section class="bh-tirai">
     <div>
       <svg class="ico" aria-hidden="true"><use href="#i-eye-off"/></svg>
@@ -1038,6 +1038,14 @@ function segarkanAgendaBeranda() {
 
 export function mulaiBeranda() {
   pasangPrivat();
+  document.addEventListener('bh-samar',()=>{
+    if (cur!=='home') return;
+    tutupSpotlight();
+    tutupLightboxKenangan();
+    segarkanKalender();
+    segarkanSahabatDOM();
+    document.dispatchEvent(new CustomEvent('bh-dompet-privasi'));
+  });
   if (sudahPasang) return;
   sudahPasang = true;
   onAfterSave(segarkanDasbor);

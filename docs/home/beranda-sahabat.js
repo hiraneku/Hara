@@ -1,3 +1,4 @@
+import { samar } from './privat.js?v=20261216024527';
 import { perilaku, tenangLokal, waktuSaran } from './perilaku-sahabat.js?v=20261216024527';
 import { daftarFitur } from '../core/menu-fitur.js?v=20261216024527';
 import { pesanSahabat, jedaSaran, sedangJeda } from './sapaan-sahabat.js?v=20261216024527';
@@ -163,7 +164,7 @@ export function sahabatWidgetHtml(_tema, sekarang = new Date()) {
     : panggilanMentah;
   const fokus = ambilStatusFokus();
   const p = perilaku();
-  const hening = tenangLokal(p,sekarang) || jamTenang(sekarang) || (fokus.berjalan && fokus.mode==='fokus' && fokus.sisaMs>0);
+  const hening = samar('agenda','catatan','saran','mood') || tenangLokal(p,sekarang) || jamTenang(sekarang) || (fokus.berjalan && fokus.mode==='fokus' && fokus.sisaMs>0);
   const lc = hening ? {faseWaktu:faseWaktuDariJam(sekarang.getHours())} : konteksSahabat(sekarang,pref);
   const ekspresi = tentukanEkspresiKarakter({ lc, jam: sekarang.getHours() });
   const sapa = buatSapaanKonteks(lc, { ...pref, panggilanUser: panggilan }, kar);

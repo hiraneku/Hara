@@ -7772,7 +7772,17 @@ body:not(.bh-menyusun) .bt-pindah,.bh-menyusun .bt-melayang,.bh-topbar-acts [hid
 .bh-selubung .ico { width:40px; height:40px; padding:10px; border-radius:15px; color:#d1eee6; background:#ffffff10; }
 .bh-selubung div { flex:1 1 96px; overflow-wrap:anywhere; font-size:13px; }
 .bh-selubung small { display:block; margin-top:4px; color:#c4d0d8; font-size:12px; }
-.bh-pilih-privat { margin:12px 0; border:1px solid #ffffff20; border-radius:18px; padding:0 14px; }
-.bh-pilih-privat summary { cursor:pointer; padding:15px 0; font-weight:650; }
-.bh-pilih-privat label { display:flex; gap:12px; align-items:center; min-height:46px; font-size:13px; border-top:1px solid #ffffff15; cursor:pointer; }
-.bh-pilih-privat input { flex:none; width:19px; height:19px; accent-color:#90d2c1; }
+:is(.bh-pilih-privat,.bh-samar-info) { margin:12px 0; border:1px solid #ffffff20; border-radius:18px; padding:0 14px; }
+:is(.bh-pilih-privat,.bh-samar-info) summary { cursor:pointer; padding:15px 0; font-weight:650; }
+:is(.bh-pilih-privat,.bh-samar-info) label { display:flex; gap:12px; align-items:center; min-height:46px; font-size:13px; border-top:1px solid #ffffff15; cursor:pointer; }
+:is(.bh-pilih-privat,.bh-samar-info) input { flex:none; width:19px; height:19px; accent-color:#90d2c1; }
+
+/* 12C · Sembunyikan turunan interaktif dan teks alternatif, tanpa blur. */
+#bh-root[data-samar~=foto] :is(.bh-hero-bg,.bh-depan,#bh-img-latar,#bh-bawah-wadah,.bh-ln-media),
+#bh-root[data-samar~=mood] :is(.bh-bn-mood-sec,.bn-ritme,[data-bn=buka-ritme]),
+#bh-root[data-samar~=catatan] :is(.bh-ln-note,[data-bn=buka-zine]),
+#bh-root:is([data-samar~=agenda],[data-samar~=catatan]) :is(.bh-bn-cd-main,.bh-bn-pulse-row,#bh-dasbor b),
+#bh-root:is([data-samar~=agenda],[data-samar~=catatan],[data-samar~=mood],[data-samar~=saran]) .bt-saran { display:none!important; }
+#bh-root[data-samar~=foto] .bh-hero { background:linear-gradient(160deg,#253638,#111923 45%); }
+#bh-root[data-samar~=foto] #bh-bg-layer { background:#111923; }
+.bh-bn-privat { margin:auto; padding:14px 6px; color:var(--bh-tinta-sekunder); text-align:center; font-size:13px; }

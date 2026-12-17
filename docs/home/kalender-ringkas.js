@@ -1,3 +1,4 @@
+import { samar } from './privat.js?v=20261216024527';
 /* Ringkasan kalender Beranda. Preferensi tersimpan lokal; isi hanya membaca
    catatan yang terlihat, acara, dan blok yang telah tersimpan di perangkat. */
 import { state, onAfterSave } from '../core/store.js?v=20261216024527';
@@ -129,6 +130,7 @@ function kontrolTugas(x) {
 }
 
 export function kalenderRingkasHtml(mode=ambilMode(),sekarang=new Date(),limit=8){
+  if (samar('agenda','catatan')) return `<section class="bh-kartu bh-kalender"><header class="bh-kalender-head"><b>${tr('Agenda privat')}</b><button type="button" class="bh-kal-buka-btn" data-bh="kalender">${tr('Kalender')}</button></header></section>`;
   const info=rangkumAgenda(mode,sekarang,limit),{rows,notes}=info;
   return `<section data-kal-limit="${limit}" data-kal-batas="${info.batas}" class="bh-kartu bh-kalender${rows.length?'':' bh-kalender-sepi'}" aria-label="${tr('Ringkasan kalender Beranda')}">
     <header class="bh-kalender-head">
@@ -152,7 +154,7 @@ export function segarkanKalender(mode, detak = false, lanjut = false) {
   const pilih = kartu.querySelector('[data-home-kal-mode]');
   if (detak && Date.now() < Number(kartu.dataset.kalBatas)) return;
   const limit = mode ? 8 : Number(kartu.dataset.kalLimit) || 8;
-  const html = kalenderRingkasHtml(mode || pilih.value,new Date(),limit + (lanjut ? 8 : 0));
+  const html = kalenderRingkasHtml(mode || pilih?.value || ambilMode(),new Date(),limit + (lanjut ? 8 : 0));
   const tpl = document.createElement('template');
   tpl.innerHTML = html;
   const baru = tpl.content.firstElementChild;
@@ -179,7 +181,7 @@ export function segarkanKalender(mode, detak = false, lanjut = false) {
   kartu.replaceWith(baru);
   if (lanjut) baru.querySelectorAll('.bh-kalender-buka')[limit]?.focus();
   else if (pulihkan) pulihkan.focus({preventScroll:true});
-  else if (fokus || mode) baru.querySelector('select').focus({preventScroll:true});
+  else if (fokus || mode) baru.querySelector('select')?.focus({preventScroll:true});
 }
 
 export function bindKalenderRingkas(perbarui){

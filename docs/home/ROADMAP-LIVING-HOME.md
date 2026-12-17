@@ -439,3 +439,7 @@ Tombol mata pada tanggal menyembunyikan seluruh konten Beranda di balik layar ne
 ### 12B: Privasi per widget dengan kartu pengganti adaptif
 
 Atur → Widget → Privasi widget. Pilihan perangkat terpisah dari tema dan tirai global. Sembunyikan isi slot serta Sahabat yang berpindah ke Hero/Melayang. Chromium 320 px agenda dan tiga mode Sahabat setelah muat ulang. Privasi hanya per kartu; data serupa di permukaan lain ditangani terpisah.
+
+### 12C: Samarkan tujuh kategori informasi di Beranda
+
+Kontrol terpisah untuk nominal, agenda, foto, mood, catatan, saran dan riwayat Spotlight. Redaksi Dompet serta agenda, kartu pengganti, saran nonkontekstual dan penghentian riwayat baru. Tidak mengunci modul atau hasil pencarian eksplisit. Chromium 320 px aktif/muat ulang/nonaktif, regresi Beranda, Dompet dan audit visual.

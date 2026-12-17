@@ -24,3 +24,8 @@ assert.equal(root.firstChild.dataset.bhWidget,'agenda');
 assert.equal(aturPrivatWidget('bad/id',true),false);
 assert.deepEqual([...privatWidget()],['agenda']);
 window.close();
+import { tutupSlot,daftarSamar } from '../../docs/home/privat.js';
+const info = new Set(['info-catatan','info-foto','info-nominal']);
+assert.equal(daftarSamar(info),'nominal foto catatan');
+for (const id of ['semat1','coretan3','kilas','kenangan','ringkas','fokus']) assert.ok(tutupSlot(id,info));
+for (const id of ['musik','bento','sahabat']) assert.ok(!tutupSlot(id,info));

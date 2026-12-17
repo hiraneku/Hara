@@ -1,4 +1,4 @@
-import { privatWidget, aturPrivatWidget, sinkronWidgetPrivat } from './privat.js?v=20261216024527';
+import { kategoriPrivat, privatWidget, aturPrivatWidget, sinkronWidgetPrivat } from './privat.js?v=20261216024527';
 import { perilaku, simpanPerilaku } from './perilaku-sahabat.js?v=20261216024527';
 import { panelIzinSahabat, ubahIzinSahabat } from './izin-sahabat.js?v=20261216024527';
 import { bukaStudio } from './studio.js?v=20261216024527';
@@ -337,6 +337,11 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null, presetStud
       isi = `
         <div class="bh-sh-grp">
           <button type="button" class="bh-susun-buka" data-bha="susun">${svg('grip')}${tr('Susun widget')}<span aria-hidden="true">↗</span></button>
+          <details class="bh-samar-info">
+            <summary>${tr('Samarkan informasi')}</summary>
+            <p class="bh-sh-hint">${tr('Berlaku di Beranda. Membuka fitur aslinya dapat menampilkan detail.')}</p>
+            ${Object.entries(kategoriPrivat).map(([id,nama])=>`<label><input type="checkbox" data-privat-widget="info-${id}" ${privat.has('info-'+id)?'checked':''}><span>${esc(tr(nama))}</span></label>`).join('')}
+          </details>
           <details class="bh-pilih-privat">
             <summary>${tr('Privasi widget')}</summary>
             <p class="bh-sh-hint">${tr('Centang untuk menyamarkan kartu di Beranda. Informasi yang sama bisa muncul di kartu lain.')}</p>

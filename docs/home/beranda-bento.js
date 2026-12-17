@@ -1,3 +1,4 @@
+import { samar } from './privat.js?v=20261216024527';
 import { jamTenang } from './fase-harian.js?v=20261216024527';
 import { ikutiDetak } from './detak.js?v=20261216024527';
 /* Grid Bento 2-Kolom Estetik Beranda ("Bento Glass Deck"):
@@ -684,6 +685,7 @@ function kartuKananHtml() {
         <button type="button" class="bh-bn-swb${isCd ? ' on' : ''}" data-bn-tab="countdown" title="${esc(tr('Hitung Mundur'))}" aria-label="${esc(tr('Hitung Mundur'))}">${ico('hourglass')}</button>
       </div>
     </div>
+    ${samar("agenda","catatan") && (isCd || samar("mood")) ? `<p class="bh-bn-privat">${esc(tr("Widget privat"))}</p>` : ""}
     ${isi}
   </article>`;
 }
@@ -698,6 +700,7 @@ function kartuDompetRingkasHtml() {
       <span class="bh-bn-dp-r"><span class="bh-bn-dp-pill">${esc(tr('Buka'))}</span></span>
     </button>`;
   }
+  if (samar('nominal')) info = {...info,sembunyi:true,saldoTeks:'Rp ••••••'};
   const subTxt = info.sembunyi ? tr('Nominal disembunyikan') : info.stsTersedia
     ? `${esc(tr('Aman belanja hari ini'))}: ${esc(info.stsTeks)}${info.stsDefisit ? ` (${esc(tr('Defisit'))})` : ''}`
     : `${esc(tr('Saldo Bersih Bulan Ini'))}: ${esc(info.saldoTeks)}`;

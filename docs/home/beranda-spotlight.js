@@ -1,3 +1,4 @@
+import { samar } from './privat.js?v=20261216024527';
 import { dikteSpotlight } from './dikte-spotlight.js?v=20261216024527';
 import { TEMA_STUDIO } from './tema-studio.js?v=20261216024527';
 import { PRESET_FOKUS_MENIT, ambilStatusFokus, aturPresetFokus, toggleMulaiFokus } from './beranda-bento.js?v=20261216024527';
@@ -464,6 +465,7 @@ export function cariLintasHara(query, sumber = {}) {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 function bacaRiwayat() {
+  if (samar('riwayat','catatan','agenda','nominal')) return [];
   try {
     const arr = JSON.parse(localStorage.getItem(KUNCI_RIWAYAT) || '[]');
     return Array.isArray(arr) ? arr.filter(x => typeof x === 'string' && x.trim()).slice(0, MAKS_RIWAYAT) : [];
@@ -471,6 +473,7 @@ function bacaRiwayat() {
 }
 
 function simpanRiwayat(q) {
+  if (samar('riwayat','catatan','agenda','nominal')) return;
   const s = String(q || '').trim();
   if (s.length < 2) return;
   try {
@@ -710,7 +713,7 @@ function renderHasilCari() {
   // Zero-state saat input kosong
   if (!q) {
     const riwayat = bacaRiwayat();
-    const terbaru = ambilCatatanTerbaru();
+    const terbaru = samar('catatan','riwayat','agenda') ? [] : ambilCatatanTerbaru();
     const aksiKilat = [
       { label: tr('Catatan Baru'), ico: 'note', jalan: () => { tutupSpotlight(); newNote(); } },
       { label: tr('Tugas Cepat'), ico: 'task', jalan: () => { modeAktif = 'tangkap'; stCap.jenis = 'todo'; renderModalIsi(true); } },
