@@ -1,4 +1,4 @@
-import { pasangVisual } from './kedalaman.js?v=20261216024527';
+import { pasangVisual, lepasKontras } from './kedalaman.js?v=20261216024527';
 import { opsiVisual, urlPlaylist, keluarPlaylist, cekRotasi } from './playlist.js?v=20261216024527';
 import { waktuHero, gayaJam, tanggalHero, jamKedua } from './jam-hero.js?v=20261216024527';
 import { kartuSematan, pasangSematan, sinkronSematan, tutupPemilihSematan } from './catatan-semat.js?v=20261216024527';
@@ -902,33 +902,43 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda(), { dariRenderAwal = fal
       if (!valid()) return;
       urlAtasAktif = WALLPAPER_BAWAAN;
       imgAtas.src = urlAtasAktif;
-      imgAtas.parentElement.querySelector('.bh-depan')?.remove();
+      lepasKontras();
+      const bg = imgAtas.parentElement;
+      bg.querySelector('.bh-depan')?.remove();
+      bg.querySelector('.bh-pudar')?.remove();
+      const scrim = bg.querySelector('.bh-hero-scrim');
+      if (scrim) {
+        delete scrim.dataset.sampel;
+        scrim.style.removeProperty('--pl-kontras');
+      }
+      el('bh-hero')?.classList.add('bh-hero-bawaan');
     }
     if (tok !== tokenMedia) return;
   }
 
   if (imgLatar) {
     if (tema.latar.mode === 'lanjut') {
-      imgLatar.src = urlAtasAktif;
+      if (imgLatar.getAttribute('src') !== urlAtasAktif) imgLatar.src = urlAtasAktif;
       imgLatar.hidden = false;
     } else if (tema.latar.mode === 'gambar' && tema.latar.adaMedia) {
       const urlL = await muatUrlMediaBeranda('latar');
       if (tok !== tokenMedia) return;
       if (urlL) {
-        imgLatar.src = urlL;
+        if (imgLatar.getAttribute('src') !== urlL) imgLatar.src = urlL;
         imgLatar.hidden = false;
       } else {
         imgLatar.hidden = true;
       }
     } else {
       imgLatar.hidden = true;
+      imgLatar.removeAttribute('src');
     }
   }
 
   if (imgBawah && tema.bawah.tampil && tema.bawah.adaMedia) {
     const urlB = await muatUrlMediaBeranda('bawah');
     if (tok !== tokenMedia) return;
-    if (urlB) imgBawah.src = urlB;
+    if (urlB && imgBawah.getAttribute('src') !== urlB) imgBawah.src = urlB;
   }
 }
 
@@ -1104,6 +1114,7 @@ export function mulaiBeranda() {
       hentikanAtmosfer();
       resetEfekScroll();
       tokenMedia++;
+      lepasKontras();
       keluarPlaylist();
       lepaskanUrlMediaBeranda();
       lepaskanMediaKenangan();

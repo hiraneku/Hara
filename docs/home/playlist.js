@@ -40,7 +40,16 @@ export async function urlPlaylist() {
   if (sesi !== generasi) return '';
   const id = daftar.aktif;
   const depan = daftar.items.find(x => x.id === id)?.lapisan || '';
-  if (id === aktifId && depan === lapisan) return aktifUrl || '';
+  if (id === aktifId) {
+    if (depan !== lapisan) {
+      const mask = depan && await mediaPlaylist(depan).catch(() => null);
+      if (sesi !== generasi) return '';
+      if (png) URL.revokeObjectURL(png);
+      lapisan = mask ? depan : '';
+      png = mask ? URL.createObjectURL(mask) : '';
+    }
+    return aktifUrl || '';
+  }
   const [blob,mask] = await Promise.all([id,depan].map(k => k && mediaPlaylist(k).catch(() => null)));
   if (sesi !== generasi) return '';
   lepasPlaylist();
@@ -71,8 +80,13 @@ async function gambar(file) {
   } finally { URL.revokeObjectURL(img.src); }
 }
 
-async function ubah(fn) {
-  if (sibuk) return;
+// Urutkan transaksi agar pilihan terakhir tidak hilang saat penyimpanan lambat.
+let antrean = Promise.resolve();
+function ubah(fn) {
+  antrean = antrean.then(() => transaksi(fn));
+  return antrean;
+}
+async function transaksi(fn) {
   sibuk = true;
   try {
     await muatPlaylist();
@@ -85,12 +99,15 @@ async function ubah(fn) {
     document.dispatchEvent(new window.Event('bh-playlist'));
   } catch {
     siap = null;
+    kondisiTerakhir = '';
+    await muatPlaylist();
     toast(t('Playlist gagal disimpan'));
   } finally { sibuk = false; }
 }
 
 export async function nonaktifPlaylist() {
   await muatPlaylist();
+  await antrean;
   if (daftar.aktif) return ubah(d => { d.aktif = ''; });
 }
 
@@ -191,7 +208,7 @@ export async function pasangPlaylist(panel) {
   panel.innerHTML = isi();
   panel.onclick = async e => {
     const btn = e.target.closest('[data-pl]');
-    if (!btn || sibuk) return;
+    if (!btn || (sibuk && btn.dataset.pl !== 'pilih')) return;
     const aksi = btn.dataset.pl;
     const id = btn.closest('[data-pl-id]')?.dataset.plId;
     if (aksi === 'png') return panel.querySelector('[data-pl-png]').click();
@@ -216,7 +233,7 @@ export async function pasangPlaylist(panel) {
       }
       if (aksi === 'acak') return acak(d);
       d.sisa = [];
-      if (aksi === 'pilih') d.aktif = id;
+      if (aksi === 'pilih' && item) d.aktif = id;
       if (aksi === 'mati') d.aktif = '';
       if (aksi === 'favorit') d.favorit = !d.favorit;
       if (aksi === 'bintang') item.bintang = !item.bintang;

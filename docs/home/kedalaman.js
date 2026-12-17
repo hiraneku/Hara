@@ -24,6 +24,12 @@ function kontras(bg,img,atas,depan) {
   return `linear-gradient(90deg,${warna.join(',')})`;
 }
 
+let pemantau;
+export function lepasKontras() {
+  pemantau?.disconnect();
+  pemantau = null;
+}
+
 export async function pasangVisual(img,url,atas,opsi,valid) {
   const bg = img.parentElement;
   const ganti = img.getAttribute('src') !== url;
@@ -42,14 +48,14 @@ export async function pasangVisual(img,url,atas,opsi,valid) {
     depan.alt = '';
     depan.className = 'bh-hero-img bh-depan';
     depan.src = opsi.png;
-    await depan.decode();
+    try { await depan.decode(); } catch { depan = null; }
     if (!valid()) return;
   }
   const halus = opsi.halus && !bg.closest('.bh-gerak-hemat') && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (ganti || !halus) bg.querySelector('.bh-pudar')?.remove();
   if (ganti && baru !== img) {
     img.replaceWith(baru);
     if (halus && img.naturalWidth && img.animate) {
-      bg.querySelector('.bh-pudar')?.remove();
       img.removeAttribute('id');
       img.classList.add('bh-pudar');
       baru.after(img);
@@ -64,6 +70,16 @@ export async function pasangVisual(img,url,atas,opsi,valid) {
       if (halus) depan.animate?.([{opacity:0},{opacity:1}],{duration:460});
     }
   }
+  lepasKontras();
+  const hitung = () => sesuaikanKontras(bg,baru,url,atas,opsi,depan);
+  hitung();
+  if (opsi.adaptif && typeof ResizeObserver !== 'undefined') {
+    pemantau = new ResizeObserver(hitung);
+    pemantau.observe(bg);
+  }
+}
+
+function sesuaikanKontras(bg,baru,url,atas,opsi,depan) {
   const scrim = bg.querySelector('.bh-hero-scrim');
   if (!scrim) return;
   const kunci = [url,opsi.png,atas.zoom,atas.posX,atas.posY,bg.clientWidth,bg.clientHeight].join('|');

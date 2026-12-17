@@ -782,20 +782,22 @@ export async function simpanMediaBeranda(slot, blob) {
   if (typeof blob.size === 'number' && blob.size > BATAS_UKURAN_MEDIA) {
     throw new Error('Ukuran berkas melebihi 25 MB');
   }
+  const db = await bukaDb();
+  if (db) {
+    const berhasil = await new Promise(res => {
+      try {
+        const tx = db.transaction(STORE_MEDIA, 'readwrite');
+        tx.objectStore(STORE_MEDIA).put(blob, s);
+        tx.oncomplete = () => res(true);
+        tx.onabort = tx.onerror = () => res(false);
+      } catch { res(false); }
+    });
+    if (!berhasil) return false;
+  } else if (typeof indexedDB !== 'undefined') return false;
+  // Jangan menggeser media aktif sebelum transaksi benar-benar berhasil.
   buangUrlSlot(s);
   memBlob.set(s, blob);
-  const db = await bukaDb();
-  if (!db) return true;
-  return new Promise(res => {
-    try {
-      const tx = db.transaction(STORE_MEDIA, 'readwrite');
-      tx.objectStore(STORE_MEDIA).put(blob, s);
-      tx.oncomplete = () => res(true);
-      tx.onerror = () => res(false);
-    } catch {
-      res(false);
-    }
-  });
+  return true;
 }
 
 export async function ambilMediaBeranda(slot) {
@@ -843,6 +845,7 @@ export async function muatUrlMediaBeranda(slot) {
   if (ada?.url) return ada.url;
   const blob = await ambilMediaBeranda(s);
   if (!blob) return '';
+  if (cacheUrl.has(s)) return cacheUrl.get(s).url;
   if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
     const url = URL.createObjectURL(blob);
     cacheUrl.set(s, { url, versi: ++versiCounter });
@@ -973,7 +976,7 @@ export async function ekstrakWarnaAksenDariBlob(blob) {
 /* ── API universal: pasang gambar/GIF dari Sheet Atur, Studio Piksel, atau Studio Foto ── */
 export async function pasangMediaKeBeranda(slot, blob, opsi = {}) {
   const s = validSlot(slot);
-  await simpanMediaBeranda(s, blob);
+  if (!await simpanMediaBeranda(s, blob)) throw new Error('Media gagal disimpan');
   let palet = null;
   if (s === 'atas') {
     palet = await ekstrakPaletDariBlob(blob);
