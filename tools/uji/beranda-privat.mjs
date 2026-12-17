@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { privatAktif,aturPrivat,sinkronPrivat } from '../../docs/home/privat.js';
+const {window} = new JSDOM('<main><button data-bh="tampilkan"></button><button data-bh="privat"></button></main>',{url:'https://hara.local'});
+globalThis.localStorage = window.localStorage;
+const root = window.document.querySelector('main');
+assert.equal(privatAktif(),false);
+assert.ok(aturPrivat(true));
+sinkronPrivat(root,true);
+assert.ok(root.hasAttribute('data-privat'));
+assert.equal(window.document.activeElement.dataset.bh,'tampilkan');
+delete globalThis.localStorage;
+assert.equal(aturPrivat(false),false);
+sinkronPrivat(root,true);
+assert.equal(root.hasAttribute('data-privat'),false);
+assert.equal(window.document.activeElement.dataset.bh,'privat');
+window.close();

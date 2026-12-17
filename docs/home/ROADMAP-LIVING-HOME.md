@@ -431,3 +431,7 @@ Data, berkas dan unduhan. Tunda satu jam, indikator belum dibaca, hapus massal d
 ### 11H: Audit kapsul, fokus keyboard dan pembaruan panel
 
 Panel detail tertutup tidak lagi diperbarui tiap detik. Fokus tetap di baris terkait sesudah aksi. Chromium: tiga aktivitas simulasi, 12 kombinasi ukuran dan bahasa tanpa luapan horizontal terdeteksi, baca/tunda/buka Pengaturan dan kontrol WAV/Pomodoro. Regresi Beranda dan audit visual lulus. Android fisik, TalkBack dan konsumsi daya belum diukur.
+
+### 12A: Tirai privat global untuk Beranda
+
+Tombol mata pada tanggal menyembunyikan seluruh konten Beranda di balik layar netral. Preferensi lokal terpisah dari Studio, fallback sesi, sinkron tab dan fokus keyboard. Perlindungan visual saja, bukan autentikasi. Chromium 320/390/768 px dan muat ulang, regresi Beranda.

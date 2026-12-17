@@ -1,3 +1,4 @@
+import { privatAktif, aturPrivat, sinkronPrivat, pasangPrivat } from './privat.js?v=20261216024527';
 import { kendaliAktivitas } from './aktivitas.js?v=20261216024527';
 import { pasangKapsul, lepasKapsul } from './kapsul.js?v=20261216024527';
 import { lepasGerakSahabat } from './gerak-sahabat.js?v=20261216024527';
@@ -446,7 +447,15 @@ export function berandaView() {
   const kecil = pasanganGrid(urutan.filter(id => t.widget.tampil[id]), t.widget.lebar);
   const { hm } = formatJamHero(d);
 
-  return `<div class="${kelasRootBeranda(t, d)}" id="bh-root" style="${styleTemaRoot(t)}">
+  return `<div class="${kelasRootBeranda(t, d)}" id="bh-root" ${privatAktif()?'data-privat':''} style="${styleTemaRoot(t)}">
+  <section class="bh-tirai">
+    <div>
+      <svg class="ico" aria-hidden="true"><use href="#i-eye-off"/></svg>
+      <h1>${tr('Beranda privat')}</h1>
+      <p>${tr('Konten Beranda disembunyikan. Fitur ini tidak mengunci aplikasi.')}</p>
+      <button type="button" data-bh="tampilkan">${tr('Tampilkan Beranda')}</button>
+    </div>
+  </section>
   <div class="${kelasLatar(t)}" id="bh-bg-layer" aria-hidden="true">
     <img id="bh-img-latar" class="bh-bg-img${crispLatar}" alt="" decoding="async" hidden>
     <div class="bh-bg-scrim"></div>
@@ -472,7 +481,7 @@ export function berandaView() {
     </div>
 
     <div class="bh-topbar">
-      <div class="bh-tgl">${ikon('spark')}<span id="bh-tgl">${tanggalHero(d,t.hero.tanggalHero,bahasaSekarang())}</span></div>
+      <button type="button" class="bh-tgl" data-bh="privat" title="${tr('Sembunyikan Beranda')}" aria-label="${tr('Sembunyikan Beranda')}"><svg class="ico" aria-hidden="true"><use href="#i-eye-off"/></svg><span id="bh-tgl">${tanggalHero(d,t.hero.tanggalHero,bahasaSekarang())}</span></button>
       <div class="bh-topbar-acts">
         <button type="button" class="bh-standby-btn ka-lonceng" aria-haspopup="dialog" aria-label="${tr('Pusat notifikasi')}"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg></button>
         <button type="button" class="bh-standby-btn" data-go="asisten" title="${tr('Asisten Hara')}" aria-label="${tr('Asisten Hara')}">
@@ -1023,6 +1032,7 @@ function segarkanAgendaBeranda() {
 }
 
 export function mulaiBeranda() {
+  pasangPrivat();
   if (sudahPasang) return;
   sudahPasang = true;
   onAfterSave(segarkanDasbor);
@@ -1108,7 +1118,12 @@ export function mulaiBeranda() {
     if (!b || cur !== 'home') return;
     const a = b.dataset.bh;
     batalkanTujuanDock();
-    if (a === 'quote') gantiQuote();
+    if (a === 'privat' || a === 'tampilkan') {
+      const tersimpan = aturPrivat(a==='privat');
+      sinkronPrivat(el('bh-root'),true);
+      if (!tersimpan) toast(tr('Preferensi hanya berlaku untuk sesi ini'));
+    }
+    else if (a === 'quote') gantiQuote();
     else if (a === 'cuaca') bukaCuacaSheet();
     else if (a === 'standby') bukaStandBy({ quoteFallback: tr(QUOTE[quoteIdx]) });
     else if (a === 'sticky-cari') bukaSpotlight({ mode: 'cari', onBerandaBerubah: segarkanAgendaBeranda });
