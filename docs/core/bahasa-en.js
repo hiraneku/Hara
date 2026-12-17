@@ -251,6 +251,7 @@ export const EN = {
   "Kirim ke obrolan": "Send to chat",
   "Jawaban akan terbuka di Asisten sesuai pengaturan AI-mu.": "Answers open in Assistant using your AI settings.",
   "Ganti draf pertanyaan saat ini?": "Replace your current question draft?",
+  "Ganti draf di Buat?": "Replace the draft in Create?",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

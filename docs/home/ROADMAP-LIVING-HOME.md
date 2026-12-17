@@ -383,3 +383,7 @@ Tugas membuka catatan sumber, media memakai tujuan langsung tanpa menulis pintas
 ### 10D: Cari, Buat dan Tanya AI dengan pratinjau terpisah
 
 Tiga mode dan pintasan Tanya AI. Kueri AI masuk ke draf per karakter hanya selama panel terbuka, bukan riwayat pencarian. Kirim membuka obrolan Asisten. Chromium tiga mode × lima ukuran tanpa luapan horizontal panel, 10 uji Spotlight, 26 skrip Beranda, Ambient AI 3/3 dan audit 8/8.
+
+### 10E: Parser lokal Spotlight dan pemeriksaan draf sebelum simpan
+
+Bahasa Indonesia: waktu, nominal rupiah, persen, pencarian dan playlist. Catatan, agenda dan tugas membuka Buat sebelum simpan. Transaksi, pengingat, tema dan fokus baru pratinjau, bukan eksekusi. Uji waktu lintas tahun, format ambigu, perlindungan draf, Chromium 320 px.

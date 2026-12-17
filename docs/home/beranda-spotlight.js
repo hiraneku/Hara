@@ -1,3 +1,4 @@
+import { perintahLokal } from './perintah-lokal.js?v=20261216024527';
 import { daftarMedia, bukaTujuanMedia } from './tautan-media.js?v=20261216024527';
 /* Bilah Spotlight & Tangkap Cepat Beranda ("Hara Command Bar"):
    - Kapsul kaca mengambang di Beranda dengan placeholder rotasi halus, pintasan Ctrl+K,
@@ -101,6 +102,7 @@ function formatAngka(n) {
 export function evaluasiEkspresi(raw) {
   let s = String(raw || '').trim();
   if (!s) return null;
+  s = s.replace(/^(\d+(?:[,.]\d+)?)\s*%\s+dari\s+(\d+)$/i,'$2 * $1%');
   const pakaiSamaDengan = s.startsWith('=');
   if (pakaiSamaDengan) s = s.slice(1).trim();
   if (!s) return null;
@@ -341,10 +343,12 @@ const modulMedia = {playlist:'u-music',rekaman:'u-rekaman',foto:'u-foto',zine:'u
 
 export function cariLintasHara(query, sumber = {}) {
   const qRaw = String(query || '').trim();
-  const q = siapkanKueri(qRaw);
+  const lokal = perintahLokal(qRaw);
+  const q = siapkanKueri(['cari','playlist'].includes(lokal?.jenis)?lokal.isi:qRaw);
   const hasil = {
     kalkulator: evaluasiEkspresi(qRaw),
-    perintah: uraiPerintahCepat(qRaw),
+    lokal,
+    perintah: ['agenda','todo','catatan'].includes(lokal?.jenis) ? lokal : uraiPerintahCepat(qRaw),
     perintahAi: deteksiPerintahAiSpotlight(qRaw),
     tugas: [],
     media: {},
@@ -641,6 +645,13 @@ function jalankanAksiItem(aksi) {
   aksi.jalan();
 }
 
+function periksaDraf(pr) {
+  if (stCap.teks.trim() && stCap.teks!==pr.isi && !window.confirm(tr('Ganti draf di Buat?'))) return;
+  Object.assign(stCap,{jenis:pr.jenis,teks:pr.isi,tenggat:pr.hariGeser===1?'besok':'hari',jam:pr.jam || '',bukaEditor:false});
+  modeAktif = 'tangkap';
+  renderModalIsi(true);
+}
+
 function renderHasilCari() {
   daftarAksiDom = [];
   const q = queryAktif.trim();
@@ -756,6 +767,18 @@ function renderHasilCari() {
     </div>`;
   }
 
+  const l = hasil.lokal;
+  if (l && ['transaksi','pengingat','fokus','tema'].includes(l.jenis)) {
+    const judul = l.jenis==='transaksi' ? (l.arah==='masuk'?tr('Pemasukan'):tr('Pengeluaran'))
+      : l.jenis==='pengingat'?tr('Pengingat'):l.jenis==='tema'?tr('Tema'):tr('Fokus');
+    const nilai = l.jenis==='transaksi' ? `Rp${l.nilai.toLocaleString('id-ID')}`
+      : l.jenis==='pengingat'?new Date(l.waktu).toLocaleString(lokAktif(),{dateStyle:'short',timeStyle:'short'})
+      : l.jenis==='fokus'?`${l.menit} min`:l.isi;
+    html += `<div class="bh-sp-sec"><div class="bh-sp-cmd"><span class="bh-sp-ricon">${ico('bolt')}</span>
+      <span class="bh-sp-rtxt"><b>${esc(judul)} · ${esc(nilai)}</b><small>${esc(l.jenis==='tema'?'':l.isi || '')}</small></span>
+      <span class="bh-sp-pill-go">${esc(tr('Pratinjau'))}</span></div></div>`;
+  }
+
   // 2. Aksi Smart Prefix (`todo ...`, `@ ...`, `note ...`)
   if (hasil.perintah) {
     const pr = hasil.perintah;
@@ -768,20 +791,7 @@ function renderHasilCari() {
 
     daftarAksiDom.push({
       simpanRiwayat: false,
-      jalan: () => {
-        if (pr.jenis === 'todo') {
-          simpanTugasCepat({ teks: pr.isi, tenggat: pr.hariGeser === 1 ? 'besok' : 'hari', jam: pr.jam });
-          toast(tr('Tugas ditambahkan ke Agenda'));
-        } else if (pr.jenis === 'agenda') {
-          simpanAgendaCepat({ judul: pr.isi, hariGeser: pr.hariGeser, jam: pr.jam });
-          toast(tr('Agenda ditambahkan ke Kalender'));
-        } else {
-          tangkapCepat({ teks: pr.isi, jenis: 'catatan' });
-          toast(tr('Catatan cepat disimpan ke Inbox'));
-        }
-        onSelesaiCb?.();
-        tutupSpotlight();
-      },
+      jalan: () => periksaDraf(pr),
     });
 
     html += `<div class="bh-sp-sec">
@@ -791,7 +801,7 @@ function renderHasilCari() {
           <b>${esc(labelJenis)}: "${esc(pr.isi)}"</b>
           <small>${esc(subParts.join(' · '))}</small>
         </span>
-        <span class="bh-sp-pill-go">Enter</span>
+        <span class="bh-sp-pill-go">${esc(tr('Periksa'))}</span>
       </button>
     </div>`;
   }
@@ -966,25 +976,9 @@ function renderHasilCari() {
   // Fallback selalu berguna: langsung tangkap query sebagai Catatan atau Tugas!
   if (!hasil.perintah && !hasil.kalkulator) {
     const idxCat = daftarAksiDom.length;
-    daftarAksiDom.push({
-      simpanRiwayat: false,
-      jalan: () => {
-        tangkapCepat({ teks: q, jenis: 'catatan' });
-        toast(tr('Catatan cepat disimpan ke Inbox'));
-        onSelesaiCb?.();
-        tutupSpotlight();
-      },
-    });
+    daftarAksiDom.push({simpanRiwayat:false,jalan:()=>periksaDraf({jenis:'catatan',isi:q})});
     const idxTodo = daftarAksiDom.length;
-    daftarAksiDom.push({
-      simpanRiwayat: false,
-      jalan: () => {
-        simpanTugasCepat({ teks: q, tenggat: 'hari' });
-        toast(tr('Tugas ditambahkan ke Agenda'));
-        onSelesaiCb?.();
-        tutupSpotlight();
-      },
-    });
+    daftarAksiDom.push({simpanRiwayat:false,jalan:()=>periksaDraf({jenis:'todo',isi:q})});
     html += `<div class="bh-sp-sec bh-sp-fall">
       <div class="bh-sp-sec-h"><span>${esc(tr('Buat cepat'))}</span></div>
       <div class="bh-sp-quick bh-sp-quick-2">

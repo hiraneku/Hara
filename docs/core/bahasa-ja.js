@@ -251,6 +251,7 @@ export const JA = {
   "Kirim ke obrolan": "チャットに送信",
   "Jawaban akan terbuka di Asisten sesuai pengaturan AI-mu.": "回答はAI設定に従いアシスタントに表示されます。",
   "Ganti draf pertanyaan saat ini?": "入力中の質問を置き換えますか？",
+  "Ganti draf di Buat?": "作成中の下書きを置き換えますか？",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",
