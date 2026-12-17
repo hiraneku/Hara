@@ -483,3 +483,7 @@ Timer bersama Bento, pilihan 15/25/45, jeda, istirahat, reset dan empat suara. C
 ### 13E: StandBy Maou dengan tiga potret asli
 
 Hero, Penuh, Chibi dari aset pengguna. Sapaan lokal tanpa data pribadi, gerak lembut mengikuti jam tenang, fokus dan reduced motion. Chromium 320 px: ketiga gambar termuat.
+
+### 13F: Slideshow StandBy dari foto pilihan Papan Kenangan
+
+Galeri khusus pin lokal, jeda dan navigasi, pergantian setiap 15 detik, reduced motion, pelepasan URL, penyaringan mode privat. Chromium: dua foto IndexedDB, kontrol, privasi, 16 kombinasi mode dan ukuran. Regresi Beranda dan audit visual.

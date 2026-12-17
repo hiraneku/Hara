@@ -178,6 +178,8 @@ export function tutupStandBy() {
   if (overlayEl) {
     const lama = overlayEl;
     overlayEl = null;
+    lama.lepasMeja?.();
+    window.removeEventListener("bh-privat-widget-ubah", tutupStandBy);
     lama.close?.();
     lama.remove();
     if (lama.pemicu?.isConnected) lama.pemicu.focus({preventScroll:true});
@@ -325,7 +327,7 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
         </div>
       ` : ''}
 
-      <div class="bh-sb-pill bh-sb-fok" id="bh-sb-fok">
+      <div class="bh-sb-pill bh-sb-fok" id="bh-sb-fok" ${privat.has("bento") && !modeRuangFokus ? "hidden" : ""}>
         <span class="bh-sb-fok-ico">${svg('flame')}</span>
         <div class="bh-sb-fok-info">
           <small id="bh-sb-fok-mode">${esc(fokus.mode === 'istirahat' ? tr('Istirahat') : tr('Fokus'))}</small>
@@ -573,6 +575,7 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
   document.addEventListener('keydown', onKeyGlobal,true);
 
   document.body.appendChild(bg);
+  window.addEventListener("bh-privat-widget-ubah", tutupStandBy);
   bg.showModal?.();
   bg.querySelector('[data-sb=tutup]').focus({preventScroll:true});
   resetIdle();

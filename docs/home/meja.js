@@ -1,3 +1,4 @@
+import { fotoMeja } from './beranda-kenangan.js?v=20261216024527';
 import { pesanSahabat } from './sapaan-sahabat.js?v=20261216024527';
 import { jamTenang, faseHarian } from './fase-harian.js?v=20261216024527';
 import { perilaku, tenangLokal } from './perilaku-sahabat.js?v=20261216024527';
@@ -11,6 +12,7 @@ export function modeMeja() {
   if (!privat.has('bento')) opsi.push(['fokus','Fokus']);
   if (!privat.has('musik')) opsi.push(['musik','Musik']);
   if (!privat.has('sahabat')) opsi.push(['maou','Maou']);
+  if (!privat.has('kenangan') && !samar('foto')) opsi.push(['galeri','Galeri']);
   return `<select class="sb-mode" aria-label="${t('Mode StandBy')}">${opsi.map(([id,nama])=>`<option value="${id}">${t(nama)}</option>`).join('')}</select>`;
 }
 
@@ -69,7 +71,7 @@ export function pasangMeja(bg,ctx) {
   const pilih = bg.querySelector('.sb-mode');
   if (!pilih) return ()=>{};
   const wadah = bg.querySelector('.sb-meja');
-  const pembuat = {musik:pemutar,fokus,maou};
+  const pembuat = {musik:pemutar,fokus,maou,galeri};
   let detak;
   function segar() {
     if (!detak || !bg.isConnected) return;
@@ -80,6 +82,7 @@ export function pasangMeja(bg,ctx) {
   pilih.onchange = ()=>{
     const mode = pilih.value;
     bg.dataset.meja = mode;
+    detak?.lepas?.();
     wadah.replaceChildren();
     detak = null;
     if (pembuat[mode]) {
@@ -90,6 +93,7 @@ export function pasangMeja(bg,ctx) {
       segar();
     }
   };
+  bg.lepasMeja = ()=>detak?.lepas?.();
   return segar;
 }
 
@@ -143,4 +147,57 @@ function maou(el,{timer}) {
     const p = el.querySelector('p');
     if (p.textContent!==pesan) p.textContent = pesan;
   };
+}
+
+function galeri(el,{svg}) {
+  el.innerHTML = `<div class="sm-bingkai"><img alt="" hidden><span>${t('Memuat…')}</span></div>
+    <section><time></time><h2></h2><p></p><div class="sm-aksi" hidden>
+      <button type="button" data-slide="-1" aria-label="${t('Foto sebelumnya')}">${svg('prev')}</button>
+      <button type="button" data-slide="0"></button>
+      <button type="button" data-slide="1" aria-label="${t('Foto berikutnya')}">${svg('next')}</button>
+    </div></section>`;
+  const img = el.querySelector('img');
+  const ket = el.querySelector('.sm-bingkai span');
+  const play = el.querySelector('[data-slide="0"]');
+  let list = [], idx = 0, batas, url;
+  let otomatis = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  function lepas() {
+    if (url) URL.revokeObjectURL(url);
+    url = null;
+  }
+  function kontrol() {
+    play.innerHTML = svg(otomatis?'pause':'play');
+    play.setAttribute('aria-label',t(otomatis?'Jeda':'Putar'));
+    batas = Date.now()+15000;
+  }
+  function tampil(langkah) {
+    lepas();
+    idx = (idx+langkah+list.length)%list.length;
+    const foto = list[idx];
+    ket.hidden = true;
+    img.hidden = false;
+    img.src = foto.src || (url = URL.createObjectURL(foto.blob));
+    el.querySelector('h2').textContent = foto.caption;
+    el.querySelector('p').textContent = `${idx+1} / ${list.length}`;
+    kontrol();
+  }
+  img.onerror = ()=>{ img.hidden = true; ket.hidden = false; ket.textContent = t('Foto tidak tersedia'); };
+  el.onclick = e=>{
+    const btn = e.target.closest('[data-slide]');
+    if (!btn || !list.length) return;
+    if (btn===play) { otomatis = !otomatis; kontrol(); }
+    else tampil(Number(btn.dataset.slide));
+  };
+  fotoMeja().catch(()=>[]).then(foto=>{
+    if (!el.isConnected) return;
+    list = foto;
+    if (!list.length) { ket.textContent = t('Sematkan foto di Papan Kenangan untuk memulai.'); return; }
+    el.querySelector('.sm-aksi').hidden = list.length<2;
+    tampil(0);
+  });
+  function tick() {
+    if (otomatis && list.length>1 && Date.now()>=batas) tampil(1);
+  }
+  tick.lepas = lepas;
+  return tick;
 }

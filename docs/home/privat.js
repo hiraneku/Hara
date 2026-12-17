@@ -23,6 +23,7 @@ export function pasangPrivat(lindungiPanel) {
   window.addEventListener('storage',e=>{
     if (e.key===kunciWidget || e.key===null) {
       sesiWidget = undefined;
+      window.dispatchEvent(new window.Event("bh-privat-widget-ubah"));
       sinkronWidgetPrivat(document);
     }
     if (e.key===kunci || e.key===null) {

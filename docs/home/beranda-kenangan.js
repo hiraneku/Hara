@@ -600,3 +600,14 @@ export function pasangKenanganBeranda() {
     if (e.key === 'Escape' && itemLightboxAktif) tutupLightboxKenangan();
   });
 }
+
+// StandBy hanya menerima foto yang sengaja disematkan, bukan proyek editor.
+export async function fotoMeja() {
+  const hasil = [];
+  for (const p of ambilPengaturanKenangan().pin) {
+    const src = urlGambarAman(p.dataUrl);
+    const blob = src ? null : await bacaBlobPin(p.id).catch(()=>null);
+    if (src || blob) hasil.push({src,blob,caption:p.caption});
+  }
+  return hasil;
+}
