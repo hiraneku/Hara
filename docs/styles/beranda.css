@@ -7155,3 +7155,11 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .bh-f3-stxt small { display:block; margin-top:3px; color:var(--bh-aksen); overflow:hidden; text-overflow:ellipsis; }
 .bh-f3-schip[hidden] { display:none; }
 .bh-f3-cari { box-sizing:border-box; width:100%; min-height:44px; padding:8px; margin-bottom:6px; border:1px solid rgba(255,255,255,.2); border-radius:10px; background:rgba(0,0,0,.15); color:inherit; font:inherit; }
+
+/* 6C · Aksi agenda tetap dalam alur kartu, termasuk pada setengah kolom. */
+.bh-kal-aksi,.bh-kal-aksi form { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.bh-kal-aksi details { min-width:0; max-width:100%; }
+.bh-kal-aksi details[open] { flex-basis:100%; }
+.bh-kal-aksi :is(button,summary,input) { box-sizing:border-box; min-width:0; max-width:100%; min-height:44px; padding:8px; border:0; border-radius:10px; color:inherit; font:inherit; font-size:12px; background:rgba(var(--bh-aksen-rgb),.12); cursor:pointer; overflow-wrap:anywhere; }
+.bh-kal-aksi summary { line-height:28px; background:transparent; }
+.bh-kal-aksi input { flex:1 1 135px; }

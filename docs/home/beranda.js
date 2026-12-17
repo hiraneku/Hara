@@ -918,7 +918,7 @@ export function mulaiBeranda() {
   sudahPasang = true;
   pasangSematan(ambilTemaBeranda, segarkanAgendaBeranda);
   pasangMenuFitur();
-  bindKalenderRingkas();
+  bindKalenderRingkas(segarkanAgendaBeranda);
   pasangSpotlightBeranda({ onBerandaBerubah: segarkanAgendaBeranda });
   pasangBentoBeranda();
   pasangLanjutBeranda();

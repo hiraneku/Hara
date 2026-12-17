@@ -20,6 +20,7 @@ import { toast } from '../core/toast.js?v=20261216024527';
 import { state, save, onAfterSave } from '../core/store.js?v=20261216024527';
 import { punyaKunci } from '../notes/kunci.js?v=20261216024527';
 import { plainText } from '../notes/note-model.js?v=20261216024527';
+import { aksiAgenda } from './aksi-agenda.js?v=20261216024527';
 import { tenggatBlok } from '../notes/pengingat.js?v=20261216024527';
 import { openNote } from '../notes/model.js?v=20261216024527';
 import { bukaAsistenDenganPesan } from '../asisten/layar.js?v=20261216024527';
@@ -631,6 +632,11 @@ export function pasangFokusBeranda({ onBerandaBerubah, onBukaRuangFokus } = {}) 
       if (e.target.closest?.('[data-f3="buka-catatan"]')) return;
       const idx = Number(tombol.dataset.idx);
       const awal = document.querySelector('.bh-f3-pbar i')?.style.width;
+      const item = ambilSlotFokus()[idx];
+      if (item?.noteId && !item.selesai) {
+        aksiAgenda(item.noteId,item.blockId,null,onBerandaBerubah);
+        return;
+      }
       const res = toggleSlotFokus(idx);
       if (!res) return;
       slotSedangEdit = -1;

@@ -348,3 +348,16 @@ export function jadwalUlang(content, pilihan) {
   if (j) rest = rest.slice(j.panjang).trim();
   return (pre + kata + (rest ? ' ' + rest : '')).trim();
 }
+
+// Ganti tanggal saja. Pertahankan jam, prioritas dan format isi sesudahnya.
+export function pindahTanggalTugas(content, iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const tanggal = new Date(`${iso}T12:00:00Z`);
+  if (!Number.isFinite(+tanggal) || tanggal.toISOString().slice(0,10) !== iso) return null;
+  const teks = String(content || '').trim();
+  const awal = teks.match(/^(?:!{1,3}\s+)*/)[0];
+  const isi = teks.slice(awal.length);
+  const lama = uraiTanggal(isi);
+  if (!lama || lama.aturan || !uraiTanggal(iso)) return null;
+  return awal + iso + isi.slice(lama.panjang);
+}

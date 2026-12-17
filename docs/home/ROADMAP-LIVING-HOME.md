@@ -227,3 +227,7 @@ Kartu Agenda → Agenda hari ini menyoroti kegiatan berlangsung atau jadwal berj
 ### 6B — Top 3 (selesai di web)
 
 Pertahankan tiga slot manual. Pemilih tugas dapat mencari melewati empat saran, menampilkan asal catatan dan memakai ID catatan/blok, bukan posisi daftar. Cegah sematan ganda, sinkronkan judul dan centang, periksa ulang sumber saat meneruskan tugas lama, lepaskan tautan yang tidak tersedia dari slot aktif. 23 skrip Beranda dan audit 8/8 lulus. Belum diuji di perangkat. Tahap 6C: jadwal ulang dan penyelesaian termasuk aturan berulang.
+
+### 6C — Tindakan tugas (selesai di web)
+
+Agenda: selesai dan pindah tanggal tugas sekali jalan (tanggal teks atau meta.due), pertahankan jam dan prioritas. Agenda dan Top 3 memakai jalur selesai bersama untuk aturan teks dan pengulangan metadata. Urungkan 5 detik hanya pada blok aktif yang belum berubah. Chromium 320 px: pindah, urungkan, selesai, progres dan kunci; 23 skrip Beranda, tugas 63/63, audit 8/8. Belum diuji di Android fisik. Berikutnya 6D Pomodoro.

@@ -7,7 +7,8 @@ import { toast } from '../core/toast.js?v=20261216024527';
 import { cur } from '../core/router.js?v=20261216024527';
 import { openNote } from '../notes/model.js?v=20261216024527';
 import { punyaKunci } from '../notes/kunci.js?v=20261216024527';
-import { tenggatBlok } from '../notes/pengingat.js?v=20261216024527';
+import { aksiAgenda } from './aksi-agenda.js?v=20261216024527';
+import { tenggatBlok, pindahTanggalTugas } from '../notes/pengingat.js?v=20261216024527';
 import { kejadianAcaraPadaTanggal, timestampDariDinding, labelWaktuAcara } from '../notes/kalender-acara-murni.js?v=20261216024527';
 import { tampilkanKalenderTanggal } from '../notes/views/tugas.js?v=20261216024527';
 
@@ -33,7 +34,12 @@ export function rangkumAgenda(mode=ambilMode(), sekarang=new Date(), limit=8) {
   let total = 0, selesai = 0, terlambat = 0;
   let batas = besok.getTime();
   for (const n of notes.values()) for (const blok of n.blocks || []) {
-    const x = tenggatBlok(blok);
+    if (blok?.type !== 'todo') continue;
+    let x = tenggatBlok(blok);
+    const due = blok.meta?.due;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(due)) {
+      x = {...x,waktu:new Date(`${due}T00:00:00`).getTime()};
+    }
     if (!x) continue;
     const tanggal = new Date(x.waktu);
     if (x.jam) {
@@ -50,7 +56,7 @@ export function rangkumAgenda(mode=ambilMode(), sekarang=new Date(), limit=8) {
     if (lewat) terlambat++;
     else if (x.jam) batas = Math.min(batas,at + 1);
     if (mode === 'terlambat' ? lewat : at >= awal && at < akhir) {
-      rows.push({jenis:'tugas',at,iso:isoLokal(tanggal),waktu:x.jam || '',judul:teksTodo({...x,blok}),noteId:n.id,lewat});
+      rows.push({jenis:'tugas',bid:blok.id,bisaPindah:!x.berulang && !blok.meta?.ulangKe && !blok.meta?.ulang && (!!due || !!pindahTanggalTugas(blok.content,isoLokal(tanggal))),at,iso:isoLokal(tanggal),waktu:x.jam || '',judul:teksTodo({...x,blok}),noteId:n.id,lewat});
     }
   }
   for (let i=0; mode !== 'terlambat' && i<jumlah; i++) {
@@ -112,6 +118,16 @@ function sorotan(info) {
 
 const namaMode=mode=>mode==='terlambat'?tr('Tugas terlambat'):mode==='3hari'?tr('3 hari ke depan'):mode==='7hari'?tr('7 hari ke depan'):tr('Agenda hari ini');
 const labelJenis=x=>x.jenis==='acara'?tr('Acara'):x.jenis==='fokus'?tr('Fokus'):x.jenis==='blok-tugas'?tr('Blok tugas'):tr('Tugas / tenggat');
+function kontrolTugas(x) {
+  if (!x.bid) return '';
+  return `<div class="bh-kal-aksi" data-kal-id="${esc(x.noteId)}" data-kal-bid="${esc(x.bid)}">
+    <button type="button" data-kal-selesai aria-label="${tr('Selesai')}: ${esc(x.judul)}">✓ ${tr('Selesai')}</button>
+    ${x.bisaPindah ? `<details><summary>${tr('Jadwal ulang')}</summary>
+      <form><input type="date" required value="${x.iso}" aria-label="${tr('Jadwal ulang')}: ${esc(x.judul)}">
+      <button type="submit">${tr('Simpan')}</button></form></details>` : ''}
+  </div>`;
+}
+
 export function kalenderRingkasHtml(mode=ambilMode(),sekarang=new Date(),limit=8){
   const info=rangkumAgenda(mode,sekarang,limit),{rows,notes}=info;
   return `<section data-kal-limit="${limit}" data-kal-batas="${info.batas}" class="bh-kartu bh-kalender${rows.length?'':' bh-kalender-sepi'}" aria-label="${tr('Ringkasan kalender Beranda')}">
@@ -122,7 +138,7 @@ export function kalenderRingkasHtml(mode=ambilMode(),sekarang=new Date(),limit=8
     ${mode === 'hari' ? sorotan(info) : ''}
     <div class="bh-kalender-list" aria-live="polite">${rows.length?rows.map(x=>{
       const note=notes.get(x.noteId),stamp=x.waktu?`${x.tanggal} · ${x.waktu}`:x.tanggal;
-      return `<article class="bh-kalender-item"><button type="button" class="bh-kalender-buka" ${x.lewat ? 'data-lewat' : ''} data-home-kal-date="${esc(x.iso)}" aria-label="${tr('Buka di kalender')}: ${esc(stamp)} · ${esc(x.judul)}"><span>${esc(stamp)} · ${esc(labelJenis(x))}</span><b>${esc(x.judul)}</b></button>${note?`<button type="button" class="bh-kalender-note" data-home-kal-note="${esc(note.id)}">${tr('Buka catatan terkait')}: ${esc(note.title||tr('Tanpa judul'))}</button>`:''}</article>`;
+      return `<article class="bh-kalender-item"><button type="button" class="bh-kalender-buka" ${x.lewat ? 'data-lewat' : ''} data-home-kal-date="${esc(x.iso)}" aria-label="${tr('Buka di kalender')}: ${esc(stamp)} · ${esc(x.judul)}"><span>${esc(stamp)} · ${esc(labelJenis(x))}</span><b>${esc(x.judul)}</b></button>${note?`<button type="button" class="bh-kalender-note" data-home-kal-note="${esc(note.id)}">${tr('Buka catatan terkait')}: ${esc(note.title||tr('Tanpa judul'))}</button>`:''}${kontrolTugas(x)}</article>`;
     }).join(''):`<div class="bh-kalender-kosong-row"><p class="bh-kalender-kosong">${mode==='terlambat'?tr('Tidak ada tugas terlambat.'):tr('Tidak ada agenda pada rentang ini.')}</p><button type="button" class="bh-kal-buka-btn" data-bh="kalender">${tr('Kalender')}</button></div>`}</div>
     ${info.jumlah > rows.length ? `<button type="button" class="bh-kal-total" data-kal-lanjut>${tr('Terlihat {n} dari {total}',{n:rows.length,total:info.jumlah})} · ${tr('Tampilkan lebih banyak')} ›</button>` : ''}
   </section>`;
@@ -150,9 +166,20 @@ export function segarkanKalender(mode, detak = false, lanjut = false) {
   else if (fokus || mode) baru.querySelector('select').focus({preventScroll:true});
 }
 
-export function bindKalenderRingkas(){
+export function bindKalenderRingkas(perbarui){
   if (terpasang) return;
   terpasang = true;
+  function jalankan(el,tanggal) {
+    const baris = el.closest('.bh-kal-aksi');
+    if (!baris?.isConnected || cur !== 'home') return;
+    const {kalId,kalBid} = baris.dataset;
+    if (!aksiAgenda(kalId,kalBid,tanggal,perbarui)) segarkanKalender();
+  }
+  document.addEventListener('submit',e => {
+    if (!e.target.matches('.bh-kal-aksi form')) return;
+    e.preventDefault();
+    jalankan(e.target,e.target.querySelector('input').value);
+  });
   const segar = () => { if (cur === 'home') segarkanKalender(); };
   onAfterSave(segar);
   document.addEventListener('hara-kunci-catatan',segar);
@@ -166,6 +193,7 @@ export function bindKalenderRingkas(){
     if (e.target.matches?.('[data-home-kal-mode]')) pilihMode(e.target.value);
   });
   document.addEventListener('click',e => {
+    if (e.target.closest?.('[data-kal-selesai]')) return jalankan(e.target,null);
     if (e.target.closest?.('[data-kal-lanjut]')) return segarkanKalender(undefined,false,true);
     if (e.target.closest?.('[data-kal-lewat]')) return pilihMode('terlambat');
     const note = e.target.closest?.('[data-home-kal-note]');
