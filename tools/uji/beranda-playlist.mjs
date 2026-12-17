@@ -10,3 +10,11 @@ assert.equal(rotasi.size,4);
 d.favorit=true;
 for(let i=0;i<10;i++) { const lama=d.aktif; acak(d); assert.notEqual(lama,d.aktif); assert.ok(['a','b'].includes(d.aktif)); }
 window.close();
+const {kondisi,sesuai} = await import('../../docs/home/playlist.js');
+d.mode='fase'; d.favorit=false;
+for (const [i,jam] of [5,12,16,22].entries()) assert.equal(sesuai(d,kondisi(d.mode,new Date(2026,1,1,jam))),d.items[i].id);
+d.mode='hari'; assert.equal(sesuai(d,'0'),'a');
+d.mode='cuaca'; assert.equal(sesuai(d,'rain'),'d');
+assert.equal(kondisi('cuaca',null,null,{detail:null,ikon:'cloud'}),'');
+d.mode='profil';d.aturan={profil:{kerja:'c'}};
+assert.equal(sesuai(d,'kerja'),'c'); assert.equal(sesuai(d,'lain'),'');

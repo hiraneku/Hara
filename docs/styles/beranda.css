@@ -7328,3 +7328,7 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .pl-grid span { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .pl-grid img { display:block; width:100%; border-radius:9px; margin-bottom:4px; }
 .bh-playlist[aria-busy=true] { opacity:.55; pointer-events:none; }
+.pl-mode { display:block; margin:12px 0 6px; font-size:13px; }
+.pl-mode select { width:100%; min-height:44px; margin-top:5px; }
+.pl-mode option { background:white; color:#152931; }
+.bh-playlist .bh-sh-hint { overflow-wrap:anywhere; }

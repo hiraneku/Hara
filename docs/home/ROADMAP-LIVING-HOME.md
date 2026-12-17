@@ -275,3 +275,7 @@ Atur → Gaya. WIB, WITA, WIT dan zona IANA perangkat; tanggal setempat, format 
 ### 7H: Koleksi wallpaper Hero lokal dan acak tanpa pengulangan langsung
 
 IndexedDB, hingga 24 gambar, pratinjau, favorit dan mode tunggal. Chromium 320 px: tiga gambar, favorit, acak dan reload.
+
+### 7I: Rotasi wallpaper per kunjungan, fase, hari, cuaca, profil dan tema
+
+Gunakan untuk kondisi ini mengikat pilihan ke fase/hari/cuaca, susunan widget atau tema visual. Tanpa data cuaca gambar dipertahankan. Chromium: simpan profil dan acak saat buka ulang.

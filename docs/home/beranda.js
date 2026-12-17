@@ -1,4 +1,4 @@
-import { urlPlaylist, lepasPlaylist } from './playlist.js?v=20261216024527';
+import { urlPlaylist, keluarPlaylist, cekRotasi } from './playlist.js?v=20261216024527';
 import { waktuHero, gayaJam, tanggalHero, jamKedua } from './jam-hero.js?v=20261216024527';
 import { kartuSematan, pasangSematan, sinkronSematan, tutupPemilihSematan } from './catatan-semat.js?v=20261216024527';
 import { RUANG_CATATAN } from './ruang-catatan.js?v=20261216024527';
@@ -537,6 +537,7 @@ function segarkanSapaanDOM() {
   const sJam = el('bh-sticky-jam');
   if (sJam) sJam.textContent = formatJamHero(d).hm;
   cekPeriodeBento();
+  cekRotasi();
   segarkanDasbor();
   segarkanKalender(undefined,true);
   registri.perbarui(el('bh-root'), 'waktu');
@@ -1024,11 +1025,12 @@ export function mulaiBeranda() {
 
   document.addEventListener('bh-playlist',sinkronPerforma);
   onTemaBerandaUbah(tema => {
-    if (cur === 'home') segarkanTemaDOM(tema);
+    if (cur === 'home') { segarkanTemaDOM(tema); cekRotasi(); }
   });
   onCuacaBerubah(() => {
     if (cur === 'home') {
       segarkanCuacaDOM();
+      cekRotasi();
       registri.perbarui(el('bh-root'), 'cuaca');
     }
   });
@@ -1091,7 +1093,7 @@ export function mulaiBeranda() {
       hentikanTickJamHero();
       hentikanAtmosfer();
       resetEfekScroll();
-      lepasPlaylist();
+      keluarPlaylist();
       lepaskanUrlMediaBeranda();
       lepaskanMediaKenangan();
     }
@@ -1103,6 +1105,7 @@ export function mulaiBeranda() {
     document.body.classList.toggle('layar-beranda', cur === 'home');
     if (cur === 'home') {
       resetEfekScroll();
+      cekRotasi();
       segarkanTemaDOM(ambilTemaBeranda(), { dariRenderAwal: true });
       sinkronAuraKartuMusik();
       mulaiAktivitas();
