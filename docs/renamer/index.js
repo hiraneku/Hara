@@ -1,3 +1,4 @@
+import { pantauProses } from '../core/proses.js?v=20261216024527';
 /**
  * Modul Bulk Renamer — Hara
  *
@@ -1074,26 +1075,30 @@ async function unduhArsipZip() {
 
   try {
     toast(tr('Sedang membuat arsip ZIP...'));
-    const zipEntries = [];
-    const activeItems = pipelineRes.items.filter(x => x.status !== FILE_STATUS.SKIPPED);
-    for (const item of activeItems) {
-      let contentBlob = item.file;
-      if (!contentBlob) {
-        contentBlob = new Blob([`Dummy ${item.newName}`], { type: 'text/plain' });
+    const finalZipName = await pantauProses('renamer',async progres=>{
+      const zipEntries = [];
+      const activeItems = pipelineRes.items.filter(x => x.status !== FILE_STATUS.SKIPPED);
+      for (const item of activeItems) {
+        let contentBlob = item.file;
+        if (!contentBlob) {
+          contentBlob = new Blob([`Dummy ${item.newName}`], { type: 'text/plain' });
+        }
+        const buf = await contentBlob.arrayBuffer();
+        progres(zipEntries.length+1,activeItems.length+1);
+        zipEntries.push({
+          name: item.fullTargetPath || item.newName,
+          data: buf,
+          lastModified: item.lastModified,
+        });
       }
-      const buf = await contentBlob.arrayBuffer();
-      zipEntries.push({
-        name: item.fullTargetPath || item.newName,
-        data: buf,
-        lastModified: item.lastModified,
-      });
-    }
 
-    const zipBlob = await createZipBlob(zipEntries);
-    const targetZipName = (renamerState.exportZipName || 'Arsip_Terganti_Nama.zip').trim();
-    const finalZipName = targetZipName.toLowerCase().endsWith('.zip') ? targetZipName : `${targetZipName}.zip`;
+      const zipBlob = await createZipBlob(zipEntries);
+      const targetZipName = (renamerState.exportZipName || 'Arsip_Terganti_Nama.zip').trim();
+      const finalZipName = targetZipName.toLowerCase().endsWith('.zip') ? targetZipName : `${targetZipName}.zip`;
 
-    unduh(finalZipName, zipBlob, 'application/zip');
+      unduh(finalZipName, zipBlob, 'application/zip');
+      return finalZipName;
+    });
     toast(tr('Arsip "{name}" berhasil diunduh!', { name: finalZipName }));
   } catch (e) {
     console.error(e);

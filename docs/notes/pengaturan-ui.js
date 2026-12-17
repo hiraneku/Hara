@@ -1,3 +1,4 @@
+import { pantauProses } from '../core/proses.js?v=20261216024527';
 /* Halaman Pengaturan + Data Masuk-Keluar (Ekspor/Impor/Cadangan/Sinkronisasi).
    Diekstrak dari docs/notes/index.js (Gelombang 2); modul berat (data-io.js,
    fitur-lanjutan-ui.js, sinkronisasi-ui.js) dimuat on-demand lewat lazy-loader. */
@@ -140,7 +141,7 @@ async function terapkanImporTertunda(mode, resolutions = {}) {
   if (!r) return;
   try {
     const { terapkanImpor } = await muatDataIo();
-    const h = await terapkanImpor(r, mode, resolutions);
+    const h = await pantauProses('impor',()=>terapkanImpor(r, mode, resolutions));
     if (h.conflicts?.length) { toast(tr('Pilih tindakan eksplisit untuk setiap konflik Vault.')); return; }
     toast(mode === 'timpa' && r.jenis === 'json'
       ? `${tr('Cadangan dipulihkan')}: ${tr('{n} catatan', { n: h.catatan })}, ${h.dipulihkan} ${tr('lampiran')}`
@@ -309,16 +310,16 @@ export function bindPengaturanDanData() {
       const jenis = eks.dataset.ekspor;
       muatDataIo().then(m => {
         if (jenis === 'json') {
-          m.cadanganJson().then(({ nama, teks }) => {
+          pantauProses('cadangan',()=>m.cadanganJson().then(({ nama, teks }) => {
             unduh(nama, teks, 'application/json');
             toast(`${tr('Cadangan diunduh')}: ${nama}`);
-          }).catch(() => toast(tr('Ekspor JSON gagal')));
+          })).catch(() => toast(tr('Ekspor JSON gagal')));
         } else {
-          m.eksporVaultMarkdown().then(({ nama, entri, catatan }) => {
-            if (!catatan) { toast(tr('Tidak ada catatan untuk diekspor')); return; }
+          pantauProses('ekspor',()=>m.eksporVaultMarkdown().then(({ nama, entri, catatan }) => {
+            if (!catatan) { toast(tr('Tidak ada catatan untuk diekspor')); return false; }
             unduh(nama, m.buatZip(entri), 'application/zip');
             toast(`${tr('{n} catatan', { n: catatan })} → ${nama}`);
-          }).catch(() => toast(tr('Ekspor Markdown gagal')));
+          })).catch(() => toast(tr('Ekspor Markdown gagal')));
         }
       });
       return;

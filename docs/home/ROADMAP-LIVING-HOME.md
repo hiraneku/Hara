@@ -415,3 +415,7 @@ Dua indikator, jumlah tambahan, daftar aktivitas dalam panel dan pemulihan prior
 ### 11D: Kendali jeda dan lanjut per aktivitas
 
 Kontrol sumber terpilih, validasi status serta penguncian aksi asinkron. Chromium 320 px: pilih, jeda, lanjut Pomodoro dan WAV lulus. Perekaman fisik belum diuji.
+
+### 11E: Hubungkan enam proses dengan registri aktivitas
+
+Pantau ekspor Markdown, cadangan JSON, penerapan impor, arsip ZIP Renamer, unduhan GGUF dan bundel OTA. Progres berdasarkan berkas atau byte bila tersedia, pelepasan otomatis juga saat gagal. Uji proses tumpang tindih, ZIP, cadangan, OTA.

@@ -1,3 +1,4 @@
+import { pantauProses } from '../core/proses.js?v=20261216024527';
 /* Pembaruan isi aplikasi otomatis di dalam APK (Capacitor Updater, mode "No Cloud").
 
    Kode Hara dibundel di dalam APK. Saat aplikasi dibuka / kembali aktif:
@@ -242,10 +243,12 @@ export async function cekDanUnduh(up, opsi = {}) {
   let statusAwal = bundleId ? 'siap' : 'diunduh';
 
   if (!bundleId) {
-    const info = await up.download({ version: remote.versi, url: remote.url });
-    bundleId = info && info.id;
-    if (!bundleId) throw new Error(tr('Bundel pembaruan tidak valid'));
-    localStorage.setItem(KUNCI_SIAP, JSON.stringify({ versi: remote.versi, id: bundleId }));
+    await pantauProses('pembaruan',async()=>{
+      const info = await up.download({ version: remote.versi, url: remote.url });
+      bundleId = info && info.id;
+      if (!bundleId) throw new Error(tr('Bundel pembaruan tidak valid'));
+      localStorage.setItem(KUNCI_SIAP, JSON.stringify({ versi: remote.versi, id: bundleId }));
+    });
   }
 
   /* Auto-update langsung tanpa klik repot saat pengguna berada di Beranda dan tidak ada modal terbuka. */

@@ -1,3 +1,4 @@
+import { pantauProses } from '../core/proses.js?v=20261216024527';
 /* Manajer Model Offline & Klien Inferensi LLM Universal (Fase 4 + API Universal):
    - Preset model offline resmi: Ringan (Gemma 3 1B), Direkomendasikan (Qwen3.5 2B Q4_K_M), Maksimal (Qwen3.5 4B).
    - Deteksi RAM perangkat & rekomendasi aman otomatis.
@@ -572,10 +573,13 @@ export async function unduhPresetModel(presetId, urlKustom = '') {
   const preset = PRESET_MODEL_LLM.find(p => p.id === presetId);
   if (!preset) return { ok: false, pesan: 'Preset model tidak ditemukan.' };
   try {
-    const res = await native.downloadModel({
-      id: preset.id,
-      url: urlKustom || preset.url,
-      fileName: preset.fileName,
+    const res = await pantauProses('unduhan',async progres=>{
+      const lepas = langgananProgressUnduhan(ev=>{
+        if (ev.id===preset.id) progres(ev.downloadedBytes,ev.totalBytes);
+      });
+      try {
+        return await native.downloadModel({id:preset.id,url:urlKustom || preset.url,fileName:preset.fileName});
+      } finally { lepas(); }
     });
     return { ok: !res?.paused, paused: !!res?.paused, fileName: preset.fileName, sizeBytes: res?.sizeBytes || 0 };
   } catch (e) {
