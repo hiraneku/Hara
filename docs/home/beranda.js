@@ -1,3 +1,4 @@
+import { pasangKapsul, lepasKapsul } from './kapsul.js?v=20261216024527';
 import { lepasGerakSahabat } from './gerak-sahabat.js?v=20261216024527';
 import { pilihProfil } from './jadwal-studio.js?v=20261216024527';
 import { visualProfil } from './profil-studio.js?v=20261216024527';
@@ -642,6 +643,7 @@ function perbaruiEfekScroll() {
   const tampil = y > 165;
   if (bar && tampil !== stickyAktif) {
     stickyAktif = tampil;
+    bar.dispatchEvent(new window.Event('ka-gulir'));
     bar.classList.toggle('tampil', tampil);
     bar.toggleAttribute('inert', !tampil);
     bar.setAttribute('aria-hidden', tampil ? 'false' : 'true');
@@ -1136,6 +1138,7 @@ export function mulaiBeranda() {
 
   onBeforeLeave(from => {
     if (from === 'home') {
+      lepasKapsul();
       lepasGerakSahabat();
       batalkanTujuanDock();
       tutupPemilihSematan();
@@ -1166,6 +1169,7 @@ export function mulaiBeranda() {
     document.body.classList.toggle('layar-beranda', cur === 'home');
     if (cur === 'home') {
       resetEfekScroll();
+      pasangKapsul(el('bh-root'));
       cekRotasi();
       segarkanTemaDOM(ambilTemaBeranda(), { dariRenderAwal: true });
       sinkronAuraKartuMusik();

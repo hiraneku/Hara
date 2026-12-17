@@ -403,3 +403,7 @@ Pisahkan angka judul dari jam, tolak jam ambigu dan cegah fallback sepanjang har
 ### 11A: Registri aktivitas lintas layar dan sumber waktu nyata
 
 Status sementara musik, Pomodoro dan rekaman tanpa judul atau data audio. Deduplikasi per detik, prioritas aktif sebelum jeda, lepas pendengar dan proteksi pembaruan lama. Chromium: WAV + fokus, simulasi rekaman, jeda, lepas/pasang ulang. 27 skrip Beranda. Belum menambahkan UI kapsul (11B).
+
+### 11B: Kapsul aktivitas adaptif di Hero dan bilah gulir
+
+Aktivitas utama, cincin progres, panel detail, warna per sumber, auto-hide dan mode hemat. Chromium 320 px: buka di Hero, gulir, buka di bilah, Escape, reset dan hilang. 27 skrip Beranda serta audit 8/8 lulus.
