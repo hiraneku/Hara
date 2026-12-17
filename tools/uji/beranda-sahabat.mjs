@@ -161,4 +161,34 @@ uji('8. Paket Maou memakai ilustrasi sesuai mode dan indikator malam',()=>{
     assert.ok(fs.existsSync(`docs/asisten/aset/maou-${aset}`));
   }
 });
+const {pantauSahabat,lepasGerakSahabat,rayakanSahabat} = await import(`../../docs/home/gerak-sahabat.js${vq}`);
+uji('9. Animasi mengikuti visibilitas, izin, hemat dan pelepasan kartu',()=>{
+  let lapor, lepas = 0;
+  window.IntersectionObserver = class {
+    constructor(cb) { lapor = cb; }
+    observe() {}
+    disconnect() { lepas++; }
+  };
+  Object.defineProperty(document,'hidden',{configurable:true,value:false});
+  const el = document.createElement('div');
+  document.body.append(el);
+  pantauSahabat(el);
+  lapor([{target:el,isIntersecting:true}]);
+  assert.ok(el.classList.contains('bt-hidup'));
+  rayakanSahabat();
+  assert.ok(!el.classList.contains('bt-rayakan'));
+  ubahIzinSahabat('tugas',true);
+  el.classList.add('bh-gerak-hemat');
+  rayakanSahabat();
+  assert.ok(!el.classList.contains('bt-rayakan'));
+  el.classList.remove('bh-gerak-hemat');
+  rayakanSahabat();
+  assert.ok(el.classList.contains('bt-rayakan'));
+  lapor([{target:el,isIntersecting:false}]);
+  assert.equal(el.className,'');
+  lepasGerakSahabat();
+  assert.equal(lepas,1);
+  lapor([{target:el,isIntersecting:true}]);
+  assert.equal(el.className,'');
+});
 console.log(`✓ ${lulus} uji Sahabat Hara lulus`);

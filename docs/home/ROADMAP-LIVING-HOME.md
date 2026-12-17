@@ -343,3 +343,7 @@ Atur Beranda → Widget → Sahabat Hara. Nonaktif mengikuti visibilitas widget;
 ### 9C: Paket visual Maou dari tiga ilustrasi pengguna
 
 Potret Hero, tubuh utuh pada mode Penuh dan chibi duduk Melayang memakai WebP transparan dari gambar pengguna. Tidak ada aset pixel baru. Sprite khusus tetap utama. Indikator ekspresi mengikuti waktu dan konteks berizin. Chromium 320 px memuat ketiga gambar; 26 skrip Beranda dan audit 8/8 lulus.
+
+### 9D: Gerak adaptif dan reaksi Sahabat Hara
+
+Napas, apung, irama, tempo malam, respons sentuhan dan kilau saat tugas Agenda atau Top 3 selesai dengan izin. Tanpa mengubah wajah. Pengamat dilepas saat keluar; gerak berhenti di luar layar, saat diminimalkan, tab tersembunyi, hemat dan reduced motion. 26 skrip Beranda; Chromium 320 px apung, izin, akhir perayaan, reduced motion dan minimisasi. Belum diukur di perangkat fisik.

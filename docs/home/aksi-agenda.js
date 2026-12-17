@@ -45,6 +45,7 @@ export function aksiAgenda(id,bid,tanggal,segar) {
   if (!berulang) { touch(n); save(); }
   const sesudah = JSON.stringify([b.content,b.meta]);
   segar?.();
+  if (tanggal===null) document.dispatchEvent(new window.Event('bh-tugas-tuntas'));
   toast(pesan,{label:tr('Urungkan'),cb:() => {
     if (sumber(id,bid).b !== b || JSON.stringify([b.content,b.meta]) !== sesudah) return;
     Object.assign(b,lama);

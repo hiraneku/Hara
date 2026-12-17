@@ -1,3 +1,4 @@
+import { lepasGerakSahabat } from './gerak-sahabat.js?v=20261216024527';
 import { pilihProfil } from './jadwal-studio.js?v=20261216024527';
 import { visualProfil } from './profil-studio.js?v=20261216024527';
 import { pasangVisual, lepasKontras } from './kedalaman.js?v=20261216024527';
@@ -1130,6 +1131,7 @@ export function mulaiBeranda() {
 
   onBeforeLeave(from => {
     if (from === 'home') {
+      lepasGerakSahabat();
       batalkanTujuanDock();
       tutupPemilihSematan();
       tutupFolder();

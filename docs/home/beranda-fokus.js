@@ -659,6 +659,7 @@ export function pasangFokusBeranda({ onBerandaBerubah, onBukaRuangFokus } = {}) 
       if (!res) return;
       slotSedangEdit = -1;
       segarkanFokusDOM(null, { paksa: true });
+      if (ambilSlotFokus()[idx]?.selesai) document.dispatchEvent(new window.Event('bh-tugas-tuntas'));
       if (res.progres.tuntasSemua) toast(tr('Semua fokus hari ini tuntas!'));
       if (res.catatanIkutBerubah && typeof onBerandaBerubah === 'function') {
         onBerandaBerubah();

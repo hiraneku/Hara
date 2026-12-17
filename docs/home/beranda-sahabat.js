@@ -1,3 +1,4 @@
+import { pantauSahabat, rayakanSahabat } from './gerak-sahabat.js?v=20261216024527';
 import { ambilTemaBeranda, ubahTemaBeranda } from './beranda-tema.js?v=20261216024527';
 /* Widget "Sahabat Hara" (Companion Card — Beranda Paket 5.1):
    Menghadirkan karakter aktif Asisten Hara langsung ke Beranda dengan desain
@@ -247,14 +248,16 @@ export function tempatSahabat(tema) {
   if (tombol) tombol.hidden = mode==='hero';
   slot.classList.toggle('bt-pindah',mode==='hero'||mode==='melayang');
   if (mode==='hero' && bar && kartu) {
-    if (kartu.classList.contains('bt-sylvaine')) root.querySelector('#bh-hero').append(kartu);
-    else bar.prepend(kartu);
+    const potret = kartu.classList.contains('bt-sylvaine');
+    const target = potret ? root.querySelector('#bh-hero') : bar;
+    if (target !== kartu.parentElement) target[potret?'append':'prepend'](kartu);
   }
   if (mode==='melayang' && kartu) {
-    root.append(kartu);
+    if (kartu.parentElement!==root) root.append(kartu);
     kartu.classList.toggle('bt-kiri',tema.sahabat.kiri);
   }
   asal.dataset.mode = mode;
+  pantauSahabat(kartu);
 }
 
 export function segarkanSahabatDOM(tema = ambilTemaBeranda()) {
@@ -263,14 +266,25 @@ export function segarkanSahabatDOM(tema = ambilTemaBeranda()) {
   const inputLama = document.getElementById('bh-sahabat-input');
   const draf = inputLama ? inputLama.value : '';
   const lama = document.getElementById('bh-sahabat-card');
+  const html = sahabatWidgetHtml(tema);
+  // Pembaruan waktu yang identik tidak mengulang animasi atau memutus input.
+  if (lama && wadah.htmlSahabat === html) return tempatSahabat(tema);
+  wadah.htmlSahabat = html;
+  const mengetik = inputLama && document.activeElement === inputLama;
   const kecil = lama?.classList.contains('bt-kecil');
   lama?.remove();
-  wadah.innerHTML = sahabatWidgetHtml(tema);
+  wadah.innerHTML = html;
   if (kecil && tema.sahabat.mode==='melayang') kecilkan(wadah.querySelector('[data-comp="kecil"]'),true);
   tempatSahabat(tema);
-  if (draf) {
+  if (draf || mengetik) {
     const inputBaru = document.getElementById('bh-sahabat-input');
-    if (inputBaru) inputBaru.value = draf;
+    if (inputBaru) {
+      inputBaru.value = draf;
+      if (mengetik) {
+        inputBaru.focus({preventScroll:true});
+        inputBaru.setSelectionRange(inputLama.selectionStart,inputLama.selectionEnd);
+      }
+    }
   }
 }
 
@@ -289,6 +303,7 @@ export function putarKarakterBeranda() {
 
 function kecilkan(btn,kecil) {
   btn.parentElement.classList.toggle('bt-kecil',kecil);
+  if (btn.isConnected) pantauSahabat(btn.parentElement);
   btn.textContent = kecil?'✦':'−';
   btn.setAttribute('aria-label',tr(kecil?'Perbesar':'Kecilkan'));
 }
@@ -297,6 +312,12 @@ let sudahPasang = false;
 export function pasangSahabatBeranda() {
   if (sudahPasang) return;
   sudahPasang = true;
+  document.addEventListener('bh-tugas-tuntas',rayakanSahabat);
+  const akhiri = e => {
+    if (e.animationName==='bt-perayaan') e.target.closest('#bh-sahabat-card')?.classList.remove('bt-rayakan');
+  };
+  document.addEventListener('animationend',akhiri);
+  document.addEventListener('animationcancel',akhiri);
 
   document.addEventListener('click', e => {
     const el = e.target.closest?.('[data-comp]');
