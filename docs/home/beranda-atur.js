@@ -1,4 +1,4 @@
-import { kategoriPrivat, privatWidget, aturPrivatWidget, sinkronWidgetPrivat } from './privat.js?v=20261216024527';
+import { pilihanPrivat, jedaPrivat, simpanJedaPrivat, kategoriPrivat, privatWidget, aturPrivatWidget, sinkronWidgetPrivat } from './privat.js?v=20261216024527';
 import { perilaku, simpanPerilaku } from './perilaku-sahabat.js?v=20261216024527';
 import { panelIzinSahabat, ubahIzinSahabat } from './izin-sahabat.js?v=20261216024527';
 import { bukaStudio } from './studio.js?v=20261216024527';
@@ -337,6 +337,13 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null, presetStud
       isi = `
         <div class="bh-sh-grp">
           <button type="button" class="bh-susun-buka" data-bha="susun">${svg('grip')}${tr('Susun widget')}<span aria-hidden="true">↗</span></button>
+          <div class="bh-privat-auto">
+            <label for="bh-privat-jeda">${tr('Privasi otomatis')}</label>
+            <select id="bh-privat-jeda" aria-describedby="bh-privat-ket">
+              ${['mati','langsung','30','60','300'].map(k=>`<option value="${k}" ${jedaPrivat()===k?'selected':''}>${esc(tr(pilihanPrivat[k]))}</option>`).join('')}
+            </select>
+            <p id="bh-privat-ket" class="bh-sh-hint">${tr('Sembunyikan Beranda saat kembali dari latar belakang. Ini bukan kunci aplikasi.')}</p>
+          </div>
           <details class="bh-samar-info">
             <summary>${tr('Samarkan informasi')}</summary>
             <p class="bh-sh-hint">${tr('Berlaku di Beranda. Membuka fitur aslinya dapat menampilkan detail.')}</p>
@@ -922,6 +929,10 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null, presetStud
       if (simpanDock(t => {
         t.dock = pilihDock(dockValid(t.dock, tujuanDock()), Number(e.target.dataset.dock), e.target.value);
       })) tutupGayaDock();
+      return;
+    }
+    if (e.target.id==='bh-privat-jeda') {
+      if (!simpanJedaPrivat(e.target.value)) toast(tr('Preferensi hanya berlaku untuk sesi ini'));
       return;
     }
     if (e.target.matches('[data-privat-widget]')) {

@@ -29,3 +29,23 @@ const info = new Set(['info-catatan','info-foto','info-nominal']);
 assert.equal(daftarSamar(info),'nominal foto catatan');
 for (const id of ['semat1','coretan3','kilas','kenangan','ringkas','fokus']) assert.ok(tutupSlot(id,info));
 for (const id of ['musik','bento','sahabat']) assert.ok(!tutupSlot(id,info));
+import { pantauPrivat,simpanJedaPrivat,jedaPrivat } from '../../docs/home/privat.js';
+const w = new JSDOM('<main id="bh-root"></main>',{url:'https://hara.local',pretendToBeVisual:true}).window;
+globalThis.localStorage = w.localStorage;
+assert.equal(jedaPrivat(),'mati');
+assert.equal(simpanJedaPrivat('10'),false);
+let kini = 1000;
+const lepas = pantauPrivat(w.document,()=>{},()=>kini);
+for (const mode of ['mati','langsung','30','60','300']) {
+  simpanJedaPrivat(mode);
+  for (const duree of [0,Number(mode)*1000-1,Number(mode)*1000].filter(x=>x>=0)) {
+    aturPrivat(false);
+    w.dispatchEvent(new w.Event('pagehide'));
+    assert.equal(privatAktif(),mode==='langsung');
+    kini += duree;
+    w.dispatchEvent(new w.Event('pagehide'));
+    w.dispatchEvent(new w.Event('pageshow'));
+    assert.equal(privatAktif(),mode==='langsung'||duree>=Number(mode)*1000);
+  }
+}
+lepas(); w.close();

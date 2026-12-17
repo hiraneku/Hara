@@ -1,4 +1,4 @@
-import { daftarSamar, tutupSlot, privatWidget, privatAktif, aturPrivat, sinkronPrivat, pasangPrivat } from './privat.js?v=20261216024527';
+import { pantauPrivat, daftarSamar, tutupSlot, privatWidget, privatAktif, aturPrivat, sinkronPrivat, pasangPrivat } from './privat.js?v=20261216024527';
 import { kendaliAktivitas } from './aktivitas.js?v=20261216024527';
 import { pasangKapsul, lepasKapsul } from './kapsul.js?v=20261216024527';
 import { lepasGerakSahabat } from './gerak-sahabat.js?v=20261216024527';
@@ -1038,6 +1038,11 @@ function segarkanAgendaBeranda() {
 
 export function mulaiBeranda() {
   pasangPrivat();
+  pantauPrivat(document,()=>{
+    if (cur!=='home' || !el('bh-root')) return;
+    document.querySelector('#bh-root .ka-kabar[open]')?.close();
+    tutupPanelBeranda();
+  });
   document.addEventListener('bh-samar',()=>{
     if (cur!=='home') return;
     tutupSpotlight();
@@ -1166,20 +1171,23 @@ export function mulaiBeranda() {
     else if (a === 'musik-next') nextLaguMusik();
   });
 
+  function tutupPanelBeranda() {
+    batalkanTujuanDock();
+    tutupPemilihSematan();
+    tutupFolder();
+    tutupEditorLayout();
+    tutupAturBeranda();
+    tutupCuacaSheet();
+    tutupStandBy();
+    tutupSpotlight();
+    tutupModalCountdown();
+    tutupLightboxKenangan();
+  }
   onBeforeLeave(from => {
     if (from === 'home') {
       lepasKapsul();
       lepasGerakSahabat();
-      batalkanTujuanDock();
-      tutupPemilihSematan();
-      tutupFolder();
-      tutupEditorLayout();
-      tutupAturBeranda();
-      tutupCuacaSheet();
-      tutupStandBy();
-      tutupSpotlight();
-      tutupModalCountdown();
-      tutupLightboxKenangan();
+      tutupPanelBeranda();
       hentikanAktivitas();
       hentikanTickBento();
       hentikanTickJamHero();

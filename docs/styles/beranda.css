@@ -7786,3 +7786,6 @@ body:not(.bh-menyusun) .bt-pindah,.bh-menyusun .bt-melayang,.bh-topbar-acts [hid
 #bh-root[data-samar~=foto] .bh-hero { background:linear-gradient(160deg,#253638,#111923 45%); }
 #bh-root[data-samar~=foto] #bh-bg-layer { background:#111923; }
 .bh-bn-privat { margin:auto; padding:14px 6px; color:var(--bh-tinta-sekunder); text-align:center; font-size:13px; }
+.bh-privat-auto { margin:14px 0; padding:14px; border-radius:18px; border:1px solid #ffffff20; background:#94e2c80a; }
+.bh-privat-auto label { font-weight:650; }
+.bh-privat-auto select { display:block; width:100%; min-height:44px; padding:0 12px; margin:10px 0 6px; border:1px solid #ffffff30; border-radius:12px; color:#f5faf6; background:#253434; font-size:14px; }

@@ -86,3 +86,65 @@ export function tutupSlot(id,ids) {
 export function daftarSamar(ids) {
   return Object.keys(kategoriPrivat).filter(x=>ids.has('info-'+x)).join(' ');
 }
+
+const kunciOtomatis = 'hara.privat.otomatis.v1';
+const kunciPergi = 'hara.privat.pergi.v1';
+export const pilihanPrivat = Object.freeze({mati:'Nonaktif',langsung:'Langsung',30:'30 detik',60:'1 menit',300:'5 menit'});
+let sesiOtomatis;
+export function jedaPrivat() {
+  if (sesiOtomatis) return sesiOtomatis;
+  try {
+    const nilai = localStorage.getItem(kunciOtomatis);
+    if (Object.hasOwn(pilihanPrivat,nilai)) return nilai;
+  } catch {}
+  return 'mati';
+}
+export function simpanJedaPrivat(nilai) {
+  if (!Object.hasOwn(pilihanPrivat,nilai)) return false;
+  try {
+    localStorage.setItem(kunciOtomatis,nilai);
+    sesiOtomatis = undefined;
+    return true;
+  } catch { sesiOtomatis = nilai; return false; }
+}
+
+// Timer browser dapat dibekukan. Periksa waktu nyata sebelum menampilkan kembali
+// halaman, dengan penanda per tab untuk pemulihan WebView yang dimuat ulang.
+export function pantauPrivat(doc,tutup, jam=Date.now) {
+  const win = doc.defaultView;
+  let sejak;
+  try {
+    const waktu = Number(win.sessionStorage.getItem(kunciPergi));
+    if (Number.isSafeInteger(waktu) && waktu>0) sejak = waktu;
+  } catch {}
+  function lindungi() {
+    aturPrivat(true);
+    sinkronPrivat(doc.getElementById('bh-root'));
+    tutup();
+  }
+  function pergi() {
+    const mode = jedaPrivat();
+    if (mode==='mati' || sejak!==undefined) return;
+    sejak = jam();
+    try { win.sessionStorage.setItem(kunciPergi,String(sejak)); } catch {}
+    if (mode==='langsung') lindungi();
+  }
+  function kembali() {
+    if (doc.hidden || sejak===undefined) return;
+    const lama = jam()-sejak;
+    sejak = undefined;
+    try { win.sessionStorage.removeItem(kunciPergi); } catch {}
+    const mode = jedaPrivat();
+    if (mode!=='mati' && (mode==='langsung' || lama<0 || lama>=Number(mode)*1000)) lindungi();
+  }
+  function perubahan() { if (doc.hidden) pergi(); else kembali(); }
+  doc.addEventListener('visibilitychange',perubahan);
+  win.addEventListener('pagehide',pergi);
+  win.addEventListener('pageshow',kembali);
+  perubahan();
+  return ()=>{
+    doc.removeEventListener('visibilitychange',perubahan);
+    win.removeEventListener('pagehide',pergi);
+    win.removeEventListener('pageshow',kembali);
+  };
+}

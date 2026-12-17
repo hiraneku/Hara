@@ -443,3 +443,7 @@ Atur → Widget → Privasi widget. Pilihan perangkat terpisah dari tema dan tir
 ### 12C: Samarkan tujuh kategori informasi di Beranda
 
 Kontrol terpisah untuk nominal, agenda, foto, mood, catatan, saran dan riwayat Spotlight. Redaksi Dompet serta agenda, kartu pengganti, saran nonkontekstual dan penghentian riwayat baru. Tidak mengunci modul atau hasil pencarian eksplisit. Chromium 320 px aktif/muat ulang/nonaktif, regresi Beranda, Dompet dan audit visual.
+
+### 12D: Privasi Beranda otomatis setelah masuk latar belakang
+
+Pilihan nonaktif, langsung, 30 detik, 1 dan 5 menit. Penanda waktu per tab tanpa polling. Tutup panel Beranda saat tirai aktif. Batas waktu dan peristiwa ganda diuji; Chromium 320 px simulasi pagehide/pageshow: Spotlight tertutup dan Pomodoro tetap berjalan. Belum diuji pada WebView fisik.
