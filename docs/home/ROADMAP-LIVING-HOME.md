@@ -18,7 +18,7 @@ Setiap tahap merupakan lingkup, bukan klaim fitur sudah tersedia. Periksa implem
 - [x] 9. Sahabat Hara: nonaktif, avatar, compact, kartu, Hero, melayang, penuh, pixel. Persona aktif dan paket visual Maou, ekspresi ringan lokal, saran berdasarkan data berizin, chip tindakan dan tunda. Satu saran, tidak mengulang penolakan, tidak mengganggu fokus atau menyimpulkan emosi. Atur frekuensi, gerak dan jam tenang.
 - [x] 10. Spotlight Cari/Buat/Tanya AI, suara, hasil lintas modul dengan aksi langsung. Parser lokal tanggal, transaksi, pengingat, fokus, playlist, kalkulasi, catatan, pencarian dan tema. Pratinjau serta konfirmasi perubahan penting; LLM opsional untuk ambiguitas.
 - [x] 11. Kapsul aktivitas ganda: musik, fokus, rekaman, ekspor, Renamer, unduhan model, impor, cadangan, pembaruan. Pusat notifikasi lokal terbatas, kategori, pengelompokan, baca/hapus/tunda dan buka sumber. Jangan simpan setiap toast.
-- [ ] 12. Mode privat global/per widget, samarkan nominal, agenda, foto, mood, catatan, saran dan riwayat; opsi aktif kembali setelah background. Bukan pengganti autentikasi. Onboarding opsional berdasarkan kebutuhan, suasana dan karakter; empty state dengan satu aksi. Audit aksesibilitas menyeluruh.
+- [x] 12. Mode privat global/per widget, samarkan nominal, agenda, foto, mood, catatan, saran dan riwayat; opsi aktif kembali setelah background. Bukan pengganti autentikasi. Onboarding opsional berdasarkan kebutuhan, suasana dan karakter; empty state dengan satu aksi. Audit aksesibilitas menyeluruh.
 - [ ] 13. Standby jam, musik, fokus, karakter, galeri dan dashboard meja. Landscape, OLED, pergeseran anti-burn-in, redup otomatis, swipe, privasi dan tetap menyala opsional saat mengisi daya.
 - [ ] 14. Widget opsional: rekam langsung, Inbox lintas konten, lanjutkan Zine/audio/dokumen/draf, belajar, kilas balik dengan tunda/sembunyikan, penyimpanan dan cadangan, penghitung target, rutinitas pagi/belajar/kreatif/tidur dengan izin.
 - [ ] 15. Eksperimen nonbawaan: ruangan interaktif (rak, radio, jam, jurnal, jendela, kalender, celengan, meja gambar, karakter), kebun tanpa hukuman, konstelasi kenangan dan paket lingkungan karakter.
@@ -459,3 +459,7 @@ Lima palet Studio, mode Sahabat, skala serta posisi melayang. Contoh visual deng
 ### 12G: Satu ajakan kontekstual untuk widget kosong
 
 Agenda, Top 3, Musik, Kenangan, Kilas Balik dan kondisi kosong Habit. Pertahankan draf Spotlight yang belum selesai. Chromium 320 px: lima kartu tanpa luapan, formulir agenda dan catatan, editor fokus serta pemilih foto. Regresi Beranda dan audit visual.
+
+### 12H: Audit privasi, pintasan dan aksesibilitas Beranda
+
+Blokir Spotlight saat tirai aktif, cegah palet ganda dan pendengar berulang, tutup panel saat tab lain mengaktifkan privasi. Fokus keyboard dan target sentuh bilah atas. Chromium: 12 kombinasi bahasa/ukuran dengan teks pilihan 20 px, 96 kombinasi Sahabat, background simulasi dan reg­resi 30 skrip Beranda, audit 8/8. Tahap 12 web selesai. TalkBack, Android fisik dan memori jangka panjang belum diuji.

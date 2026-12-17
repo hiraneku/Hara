@@ -167,6 +167,8 @@ export const initPalette = () => {
   document.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K')) {
       e.preventDefault();
+      // Di Beranda, pintasan ini ditangani Spotlight.
+      if (document.getElementById('bh-root')) return;
       terbuka ? tutupPalette() : bukaPalette();
     }
   });

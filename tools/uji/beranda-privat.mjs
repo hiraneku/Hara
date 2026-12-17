@@ -49,3 +49,17 @@ for (const mode of ['mati','langsung','30','60','300']) {
   }
 }
 lepas(); w.close();
+
+// Perubahan tab lain harus menutup panel, bukan hanya menyembunyikan widget.
+import { pasangPrivat } from '../../docs/home/privat.js';
+const tab = new JSDOM('<main id="bh-root"></main>',{url:'https://hara.local'}).window;
+Object.assign(globalThis,{window:tab,document:tab.document,localStorage:tab.localStorage});
+let ditutup = 0;
+pasangPrivat(()=>ditutup++);
+for (const aktif of [true,false]) {
+  aturPrivat(aktif);
+  tab.dispatchEvent(new tab.StorageEvent('storage',{key:'hara.beranda.privat.v1'}));
+  assert.equal(tab.document.querySelector('main').hasAttribute('data-privat'),aktif);
+  assert.equal(ditutup,1);
+}
+tab.close();

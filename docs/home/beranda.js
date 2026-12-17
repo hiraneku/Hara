@@ -1,3 +1,4 @@
+import { tutupPalette } from '../core/palette.js?v=20261216024527';
 import { pantauPrivat, daftarSamar, tutupSlot, privatWidget, privatAktif, aturPrivat, sinkronPrivat, pasangPrivat } from './privat.js?v=20261216024527';
 import { kendaliAktivitas } from './aktivitas.js?v=20261216024527';
 import { pasangKapsul, lepasKapsul } from './kapsul.js?v=20261216024527';
@@ -1037,12 +1038,17 @@ function segarkanAgendaBeranda() {
 }
 
 export function mulaiBeranda() {
-  pasangPrivat();
-  pantauPrivat(document,()=>{
+  if (sudahPasang) return;
+  sudahPasang = true;
+  function lindungiPanel() {
     if (cur!=='home' || !el('bh-root')) return;
     document.querySelector('#bh-root .ka-kabar[open]')?.close();
+    tutupPalette();
     tutupPanelBeranda();
-  });
+    el('bh-root')?.querySelector('[data-bh=tampilkan]')?.focus({preventScroll:true});
+  }
+  pasangPrivat(lindungiPanel);
+  pantauPrivat(document,lindungiPanel);
   document.addEventListener('bh-samar',()=>{
     if (cur!=='home') return;
     tutupSpotlight();
@@ -1051,8 +1057,6 @@ export function mulaiBeranda() {
     segarkanSahabatDOM();
     document.dispatchEvent(new CustomEvent('bh-dompet-privasi'));
   });
-  if (sudahPasang) return;
-  sudahPasang = true;
   onAfterSave(segarkanDasbor);
   document.addEventListener('hara-kunci-catatan',segarkanDasbor);
   pasangSematan(ambilTemaBeranda, segarkanAgendaBeranda);

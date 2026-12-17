@@ -19,7 +19,7 @@ export function sinkronPrivat(root, fokus=false) {
   root.toggleAttribute('data-privat',aktif);
   if (fokus) root.querySelector(aktif?'[data-bh=tampilkan]':'[data-bh=privat]')?.focus();
 }
-export function pasangPrivat() {
+export function pasangPrivat(lindungiPanel) {
   window.addEventListener('storage',e=>{
     if (e.key===kunciWidget || e.key===null) {
       sesiWidget = undefined;
@@ -28,6 +28,7 @@ export function pasangPrivat() {
     if (e.key===kunci || e.key===null) {
       sementara = undefined;
       sinkronPrivat(document.getElementById('bh-root'));
+      if (privatAktif()) lindungiPanel?.();
     }
   });
 }

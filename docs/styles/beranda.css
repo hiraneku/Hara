@@ -7832,3 +7832,17 @@ body:not(.bh-menyusun) .bt-pindah,.bh-menyusun .bt-melayang,.bh-topbar-acts [hid
 .bh-ajakan:focus-visible { outline:2px solid #bdebdc; outline-offset:2px; }
 .bh-ajakan:active { background:#243e3e; }
 .bh-wslot[data-span="2"] .bh-ajakan { flex-wrap:wrap; }
+
+/* 12H · Fokus yang terlihat dan sasaran sentuh pada layar sempit. */
+.bh-topbar :is(.bh-standby-btn,.bh-atur-btn) { min-width:44px; min-height:44px; }
+.bh-topbar-acts { flex-shrink:0; }
+@media(max-width:440px) {
+  .bh-topbar-acts { gap:4px; }
+  .bh-topbar .bh-atur-btn { justify-content:center; padding:0; }
+  .bh-topbar .bh-atur-btn span { display:none; }
+}
+:is(.bh-panduan,.bh-pilih-privat,.bh-samar-info,.bh-privat-auto,.bh-topbar,.bh-tirai,.ka-kabar,.ka-panel) :focus-visible {
+  outline:2px solid #e5fff9; outline-offset:2px; box-shadow:0 0 0 5px #0b2030;
+}
+:is(.bh-pilih-privat,.bh-samar-info) label span,.bh-tirai div,.bh-panduan button { min-width:0; overflow-wrap:anywhere; }
+.bh-panduan summary,.bh-pilih-privat summary,.bh-samar-info summary { min-height:44px; }

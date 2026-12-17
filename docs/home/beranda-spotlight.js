@@ -1273,6 +1273,7 @@ function perbaruiSorotanFokus() {
 }
 
 export function bukaSpotlight({ mode = 'cari', jenisAwal = null, onBerandaBerubah = null } = {}) {
+  if (document.querySelector('#bh-root[data-privat]')) return;
   tutupSpotlight();
   if (mode==='tangkap' && ['agenda','catatan'].includes(jenisAwal)) {
     if (stCap.teks.trim() && stCap.jenis!==jenisAwal) {
@@ -1475,7 +1476,7 @@ export function pasangSpotlightBeranda({ onBerandaBerubah = null } = {}) {
   });
 
   document.addEventListener('keydown', e => {
-    if (cur !== 'home') return;
+    if (cur !== 'home' || document.querySelector('#bh-root[data-privat],#bh-atur-bg,.ka-kabar[open]')) return;
     const tag = (e.target?.tagName || '').toUpperCase();
     const sedangKetik = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
