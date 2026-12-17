@@ -1,3 +1,4 @@
+import { modeMeja, pasangMeja } from './meja.js?v=20261216024527';
 import { ikutiDetak } from './detak.js?v=20261216024527';
 import { samar, privatAktif, privatWidget } from './privat.js?v=20261216024527';
 /**
@@ -133,9 +134,10 @@ function infoMusikSekarang() {
   if (!lagu) return null;
   const putar = k.id === lagu.id && k.status === 'putar';
   const pos = k.id === lagu.id ? (k.posisi || 0) : (S.aturLagu(lagu.id).posisi || 0);
-  const dur = lagu.durasi || 0;
+  const siap = k.id===lagu.id && ['putar','jeda'].includes(k.status);
+  const dur = (siap && k.durasi) || lagu.durasi || 0;
   const pct = dur > 0 ? Math.min(100, (pos / dur) * 100) : 0;
-  return { id: lagu.id, nama: lagu.nama, putar, pct, bisaGanti: S.daftarLagu().length > 1 };
+  return { id: lagu.id, nama: lagu.nama, artis:lagu.artis, siap, pos, dur, putar, pct, bisaGanti: S.daftarLagu().length > 1 };
 }
 
 let overlayEl = null;
@@ -279,7 +281,7 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
     </div>
 
     <header class="bh-sb-top" id="bh-sb-top">
-      <div class="bh-sb-badge">${esc(modeRuangFokus ? tr('Ruang Fokus') : tr('StandBy'))}</div>
+      ${modeRuangFokus?`<div class="bh-sb-badge">${esc(tr('Ruang Fokus'))}</div>`:modeMeja()}
       <div class="bh-sb-acts">
         ${modeRuangFokus?'':`<button type="button" class="bh-sb-btn" data-sb="bersih" aria-pressed="${!!pref.bersih}" title="${esc(tr('Hanya jam'))}" aria-label="${esc(tr('Hanya jam'))}"><svg class="bh-sb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg></button>`}
         <button type="button" class="bh-sb-btn" data-sb="gaya" aria-haspopup="dialog" title="${esc(tr('Ganti gaya jam'))}" aria-label="${esc(tr('Ganti gaya jam'))}">${svg('font')}<span data-sb-gaya-lbl>${esc(tr(LABEL_GAYA_STANDBY[pref.gaya] || 'Tipis'))}</span></button>
@@ -288,6 +290,7 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
       </div>
     </header>
 
+    <div class="sb-meja"></div>
     <main class="bh-sb-mid">
       <div class="bh-sb-date" id="bh-sb-date">${esc(formatTanggal(d))}</div>
       <div class="bh-sb-clock" role="timer" aria-label="${hm}" aria-live="off">
@@ -334,6 +337,7 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
     </footer>
     ${galeriJam(pref.gaya)}
   `;
+  const segarMeja = pasangMeja(bg,{musik:infoMusikSekarang,svg,seek:M.seek});
   const galeri = bg.querySelector('.sb-galeri');
   const jamUtama = bg.querySelector('.bh-sb-clock');
   function orbit(waktu) {
@@ -429,7 +433,8 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
       chip.classList.toggle('on', ambSt.status === 'putar' && ambSt.suara === chip.dataset.suara);
     }
 
-    const m = infoMusikSekarang();
+    segarMeja();
+    const m = musik && infoMusikSekarang();
     if (m) {
       const mj = bg.querySelector('#bh-sb-mus-judul');
       if (mj && mj.textContent !== m.nama) mj.textContent = m.nama;
@@ -439,6 +444,7 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
       if (mBtn) {
         const ingin = m.putar ? 'pause' : 'play';
         if (mBtn.dataset.ico !== ingin) {
+          mBtn.setAttribute('aria-label',tr(m.putar?'Jeda':'Putar'));
           mBtn.dataset.ico = ingin;
           mBtn.innerHTML = svg(ingin);
         }
@@ -486,7 +492,7 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
       btn.setAttribute('aria-pressed',String(pref.dim));
       return;
     }
-    if (cmd === 'mus-play') { togglePutarMusik(); setTimeout(perbaruiInPlace, 40); return; }
+    if (cmd === 'mus-play') { togglePutarMusik(infoMusikSekarang()?.id); setTimeout(perbaruiInPlace, 40); return; }
     if (cmd === 'mus-prev') { prevLaguMusik(); setTimeout(perbaruiInPlace, 80); return; }
     if (cmd === 'mus-next') { nextLaguMusik(); setTimeout(perbaruiInPlace, 80); return; }
     if (cmd === 'fok-play') { toggleMulaiFokus(); perbaruiInPlace(); return; }

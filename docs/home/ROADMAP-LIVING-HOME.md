@@ -471,3 +471,7 @@ Dialog layar penuh dengan kontrol sentuh, halo tema, garis detik, tanggal lintas
 ### 13B: Galeri sepuluh gaya jam StandBy
 
 Pemilih visual langsung, kompatibel preferensi lama. Orbital jam/menit/detik, Stacked, Neon, Minimal, OLED, animasi Flip dengan reduced motion. Chromium 40 kombinasi tanpa luapan dialog utama, Escape kembali dari galeri, regresi Beranda dan audit visual.
+
+### 13C: StandBy Music dan pemilih mode meja
+
+Sampul dan rona lokal dengan fallback piringan, judul, artis, seek, transport dan jam kecil. Chromium WAV: jeda, seek 0,1 detik, lanjut.
