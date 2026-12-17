@@ -120,4 +120,20 @@ tes('5. CSS Spotlight & i18n EN/JA lengkap tanpa merusak fondasi Beranda', () =>
   }
 });
 
+tes('6. Normalisasi, urutan kata dan peringkat lintas kolom',()=>{
+  const hasil = cariLintasHara('  ＳＥＮＪＡ   biru ',{
+    notes:[{id:'isi',title:'Biru',blocks:[{content:'senja'}]},
+      {id:'balik',title:'Biru di Senja'},{id:'tepat',title:'Senja biru'},{id:'kurang',title:'Senja'}],
+    lagu:[{id:'1',judul:'Biru',artis:'Senja'}],
+  });
+  assert.deepEqual(hasil.catatan.map(x=>x.id),['tepat','balik','isi']);
+  assert.equal(hasil.musik.length,1);
+});
+tes('7. Sumber tersembunyi tidak muncul lewat agenda terkait',()=>{
+  const notes = [{locked:true},{trashed:true},{archived:true},{deletedAt:10},{}]
+    .map((n,i)=>({...n,id:String(i),title:'Senja'}));
+  const hasil = cariLintasHara('senja',{notes,acara:notes.map(n=>({id:n.id,judul:n.title,catatanId:n.id}))});
+  assert.deepEqual(hasil.catatan.map(x=>x.id),['4']);
+  assert.deepEqual(hasil.agenda.map(x=>x.id),['4']);
+});
 console.log(`✅ Semua ${lulus} pengujian Beranda Spotlight & Quick Capture Pill LULUS!`);

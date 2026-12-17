@@ -367,3 +367,7 @@ Tampilan → Saran, animasi & jam tenang. Saran nonaktif, tiap tiga jam, per jam
 ### 9H: Audit Sahabat, isolasi draf dan cadangan ilustrasi
 
 Draf per karakter hanya selama Beranda terpasang. Aset paket gagal dimuat kembali ke avatar. Chromium 8 mode × 3 bahasa × 4 ukuran tanpa kartu ganda atau luapan horizontal kartu, simulasi galat gambar, pergantian draf, 15 tema × 4 ukuran. 26 skrip Beranda, 13 uji Sahabat dan audit 8/8. Tahap 9 web selesai; Android fisik, TalkBack dan baterai belum diuji.
+
+### 10A: Fondasi pencarian Spotlight multikata dan privasi sumber
+
+Normalisasi NFKC, urutan bebas hingga 12 kata, skor lintas kolom, sorotan sebelum escape. Agenda tertaut hanya dari catatan terlihat. Abaikan penyelesaian asinkron modal lama dan Enter saat komposisi IME. Chromium 320 px buka ulang, sorot dan Escape; 26 skrip Beranda dan audit 8/8 lulus.

@@ -288,14 +288,32 @@ function teksCatatan(n) {
   return parts.join(' · ').trim();
 }
 
-function skorCocok(q, utama, tambahan = '') {
-  const u = String(utama || '').toLowerCase();
-  const t = String(tambahan || '').toLowerCase();
-  if (u === q) return 100;
-  if (u.startsWith(q)) return 85;
-  if (u.includes(q)) return 65;
-  if (t.includes(q)) return 35;
-  return 0;
+const bentukCari = nilai => String(nilai ?? '').normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
+function siapkanKueri(raw) {
+  const frasa = bentukCari(raw);
+  const kata = [...new Set(frasa.split(' '))];
+  return {frasa,kata};
+}
+function skorCocok({frasa,kata}, utama, tambahan = '') {
+  const u = bentukCari(utama);
+  if (u===frasa) return 100;
+  if (u.startsWith(frasa)) return 85;
+  if (u.includes(frasa)) return 65;
+  const t = bentukCari(tambahan);
+  const frasaSub = t.includes(frasa);
+  if (kata.length<2 || kata.length>12) return frasaSub ? 35 : 0;
+  let judul = 0;
+  for (const token of kata) {
+    if (u.includes(token)) judul++;
+    else if (!t.includes(token)) return 0;
+  }
+  if (judul===kata.length) return 55;
+  if (judul) return 36 + Math.round(15*judul/kata.length);
+  return frasaSub ? 35 : 25;
+}
+
+function bolehCari(n,cek = terlihat) {
+  return !!n?.id && !n.locked && !n.deletedAt && !n.archived && !n.trashed && !n.trashedAt && cek(n);
 }
 
 /**
@@ -320,7 +338,7 @@ export function deteksiPerintahAiSpotlight(raw) {
  */
 export function cariLintasHara(query, sumber = {}) {
   const qRaw = String(query || '').trim();
-  const q = qRaw.toLowerCase();
+  const q = siapkanKueri(qRaw);
   const hasil = {
     kalkulator: evaluasiEkspresi(qRaw),
     perintah: uraiPerintahCepat(qRaw),
@@ -331,12 +349,13 @@ export function cariLintasHara(query, sumber = {}) {
     piksel: [],
     fitur: [],
   };
-  if (!q) return hasil;
+  if (!q.frasa) return hasil;
 
   // 1. Catatan aktif (menghormati kunci privasi)
+  const tersedia = new Set();
   for (const n of (sumber.notes || [])) {
-    if (!n || n.deletedAt || n.archived) continue;
-    if (sumber.cekTerlihat && !sumber.cekTerlihat(n)) continue;
+    if (!bolehCari(n,sumber.cekTerlihat)) continue;
+    tersedia.add(n.id);
     const judul = n.title || tr('Tanpa judul');
     const isi = teksCatatan(n);
     const tags = Array.isArray(n.tags) ? n.tags.map(t => `#${t}`).join(' ') : '';
@@ -344,7 +363,7 @@ export function cariLintasHara(query, sumber = {}) {
     if (skor > 0) {
       hasil.catatan.push({
         id: n.id, judul, cuplikan: isi.slice(0, 88),
-        tags: (n.tags || []).slice(0, 3), skor, diubah: n.updated || 0,
+        tags: Array.isArray(n.tags) ? n.tags.slice(0,3) : [], skor, diubah: n.updatedAt || n.updated || 0,
       });
     }
   }
@@ -353,7 +372,7 @@ export function cariLintasHara(query, sumber = {}) {
 
   // 2. Agenda Kalender mandiri
   for (const a of (sumber.acara || [])) {
-    if (!a || !a.judul) continue;
+    if (!a?.judul || (a.catatanId && !tersedia.has(a.catatanId))) continue;
     const skor = skorCocok(q, a.judul, `${a.kategori || ''} ${a.tanggalMulai || ''}`);
     if (skor > 0) {
       hasil.agenda.push({
@@ -546,10 +565,13 @@ const stCap = {
 };
 
 function sorotTeks(teks, q) {
-  const aman = esc(teks);
-  if (!q || q.length < 2) return aman;
-  const re = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
-  return aman.replace(re, '<mark class="bh-sp-mark">$1</mark>');
+  // Sorot sebelum escape agar entitas seperti &amp; tidak terbelah.
+  const kata = [...new Set(q.trim().split(/\s+/u))].filter(k=>k.length>=2 && k.length<=128)
+    .slice(0,12).sort((a,b)=>b.length-a.length);
+  if (!kata.length) return esc(teks);
+  const pola = kata.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');
+  return String(teks).split(new RegExp(`(${pola})`,'giu')).map((x,i)=>
+    i%2 ? `<mark class="bh-sp-mark">${esc(x)}</mark>` : esc(x)).join('');
 }
 
 export function spotlightTerbuka() {
@@ -562,6 +584,7 @@ export function tutupSpotlight() {
     overlayEl = null;
   }
   daftarAksiDom = [];
+  cachePiksel = [];
 }
 
 function kumpulkanFitur() {
@@ -578,7 +601,7 @@ function kumpulkanFitur() {
 
 function ambilCatatanTerbaru() {
   return (state.notes || [])
-    .filter(n => n && !n.deletedAt && !n.archived && terlihat(n))
+    .filter(n => bolehCari(n))
     .slice()
     .sort((a, b) => (b.updated || 0) - (a.updated || 0))
     .slice(0, 3);
@@ -1086,9 +1109,10 @@ export function bukaSpotlight({ mode = 'cari', onBerandaBerubah = null } = {}) {
 
   // Muat daftar proyek Studio Piksel secara asinkron tanpa menunda pembukaan modal
   daftarProyekPiksel().then(list => {
+    if (overlayEl !== bg) return;
     cachePiksel = Array.isArray(list) ? list : [];
     if (overlayEl && modeAktif === 'cari' && queryAktif.trim()) segarkanDaftarCariSaja();
-  }).catch(() => { cachePiksel = []; });
+  }).catch(() => { if (overlayEl === bg) cachePiksel = []; });
 
   bg.addEventListener('click', e => {
     if (e.target === bg || e.target.closest('[data-sp-tutup]')) { tutupSpotlight(); return; }
@@ -1170,6 +1194,7 @@ export function bukaSpotlight({ mode = 'cari', onBerandaBerubah = null } = {}) {
   });
 
   bg.addEventListener('keydown', e => {
+    if (e.isComposing || e.keyCode===229) return;
     if (e.key === 'Escape') { e.preventDefault(); tutupSpotlight(); return; }
     if (e.key === 'Tab') {
       e.preventDefault();
