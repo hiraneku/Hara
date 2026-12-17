@@ -7705,3 +7705,21 @@ body:not(.bh-menyusun) .bt-pindah,.bh-menyusun .bt-melayang,.bh-topbar-acts [hid
 .ka-panel progress::-webkit-progress-value { background:var(--ka); border-radius:20px; }
 .ka-panel progress::-moz-progress-bar { background:var(--ka); border-radius:20px; }
 .ka-panel progress:indeterminate { background:repeating-linear-gradient(115deg,var(--ka) 0 4px,#ffffff18 4px 9px); }
+
+/* 11C · Aktivitas pendamping, tanpa menambah baris di Hero. */
+.ka-pil em:not([hidden]) { display:flex; align-items:center; gap:4px; padding-left:9px; border-left:1px solid #fff3; font-style:normal; color:#d6e6ff; }
+.ka-pil em[data-jenis=musik] { color:#c9baff; }
+.ka-pil em[data-jenis=rekaman] { color:#ffacb4; }
+.ka-pil em[data-jenis=fokus] { color:#92e4cd; }
+.ka-panel { max-height:min(55dvh,400px); overflow:auto; overscroll-behavior:contain; }
+.ka-pilih:not(:empty) { display:grid; gap:4px; margin-top:10px; }
+.ka-panel button { min-height:44px; padding:6px 10px; border:1px solid transparent; border-radius:13px; background:#ffffff0c; color:#eeeefa; font:inherit; text-align:left; }
+.ka-panel button[aria-pressed=true] { color:var(--ka); border-color:currentColor; background:#ffffff12; }
+.ka-ada .ka-pil:has(em:not([hidden])) :is(span,time),.ka-pil:has(em:not([hidden])) span { display:none; }
+@media(max-width:409px){
+ .ka-ada .ka-pil:has(em:not([hidden])) i { width:26px; height:26px; flex:none; }
+ .ka-ada .ka-pil:has(em:not([hidden])) i svg { padding:3px; }
+ .ka-ada .ka-pil em:not([hidden]) { padding-left:3px; gap:1px; }
+ .ka-ada .ka-pil:has(em:not([hidden])) { gap:3px; }
+ .ka-ada .ka-pil em small { display:none; }
+}

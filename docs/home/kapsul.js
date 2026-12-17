@@ -35,6 +35,10 @@ export function pasangKapsul(root) {
   panel.hidden = true;
   atas.after(panel);
   panel.innerHTML = '<div><strong></strong><span></span></div><progress max="100"></progress><small></small>';
+  const pilihan = document.createElement('section');
+  pilihan.className = 'ka-pilih';
+  panel.append(pilihan);
+  let utama;
   const tombol = [false,true].map(ringkas=>{
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -42,6 +46,9 @@ export function pasangKapsul(root) {
     btn.setAttribute('aria-controls',panel.id);
     btn.setAttribute('aria-expanded','false');
     btn.innerHTML = `<i><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></i><span></span><b></b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+    const kedua = document.createElement('em');
+    kedua.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><time></time><small></small>';
+    btn.lastElementChild.before(kedua);
     if (ringkas) bar.prepend(btn); else atas.after(btn);
     btn.onclick = ()=>{
       if (!panel.hidden) return tutup();
@@ -64,7 +71,29 @@ export function pasangKapsul(root) {
   document.addEventListener('focusin',luar);
   document.addEventListener('keydown',tombolEsc);
   bar.addEventListener('ka-gulir',tutup);
-  const stop = aktivitas.ikuti(([a])=>{
+  function tampil(daftar) {
+    if (!daftar.some(x=>x.jenis===utama)) utama = null;
+    const a = daftar.find(x=>x.jenis===utama) || daftar[0];
+    const b = daftar.find(x=>x!==a);
+    // Pertahankan tombol dan fokus keyboard saat detik atau prioritas berubah.
+    const kunci = daftar.map(x=>x.jenis).sort().join(',');
+    if (pilihan.dataset.kunci!==kunci) {
+      pilihan.dataset.kunci = kunci;
+      pilihan.replaceChildren();
+      if (b) for (const item of daftar) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.jenis = item.jenis;
+        btn.onclick = ()=>{ utama = item.jenis; tampil(aktivitas.baca()); };
+        pilihan.append(btn);
+      }
+    }
+    for (const btn of pilihan.children) {
+      const item = daftar.find(x=>x.jenis===btn.dataset.jenis);
+      const info = infoKapsul(item);
+      btn.textContent = `${info.judul} · ${info.fase} · ${info.nilai}`;
+      btn.setAttribute('aria-pressed',String(item===a));
+    }
     bar.classList.toggle('ka-ada',!!a);
     tombol.forEach(btn=>{btn.hidden = !a;});
     if (!a) return tutup();
@@ -77,7 +106,18 @@ export function pasangKapsul(root) {
       btn.dataset.status = a.status;
       btn.querySelector('span').textContent = judul;
       btn.querySelector('b').textContent = nilai;
-      btn.setAttribute('aria-label',`${judul} · ${fase} · ${nilai}`);
+      const kedua = btn.querySelector('em');
+      kedua.hidden = !b;
+      let label = `${judul} · ${fase} · ${nilai}`;
+      if (b) {
+        const info = infoKapsul(b);
+        kedua.dataset.jenis = b.jenis;
+        kedua.querySelector('path').setAttribute('d',ikon[b.jenis] || ikon.proses);
+        kedua.querySelector('time').textContent = info.nilai;
+        kedua.querySelector('small').textContent = daftar.length>2?`+${daftar.length-2}`:'';
+        label += `, ${info.judul} · ${info.fase} · ${info.nilai}`;
+      }
+      btn.setAttribute('aria-label',label);
       btn.style.setProperty('--ka-progres',`${persen??0}%`);
     }
     panel.dataset.jenis = a.jenis;
@@ -87,7 +127,8 @@ export function pasangKapsul(root) {
     progress.setAttribute('aria-label',judul);
     if (persen===null) progress.removeAttribute('value'); else progress.value = persen;
     panel.querySelector('small').textContent = detail;
-  });
+  }
+  const stop = aktivitas.ikuti(tampil);
   bersihkan = ()=>{
     stop(); lepasBack();
     document.removeEventListener('pointerdown',luar,true);

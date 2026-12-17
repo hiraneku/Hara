@@ -407,3 +407,7 @@ Status sementara musik, Pomodoro dan rekaman tanpa judul atau data audio. Dedupl
 ### 11B: Kapsul aktivitas adaptif di Hero dan bilah gulir
 
 Aktivitas utama, cincin progres, panel detail, warna per sumber, auto-hide dan mode hemat. Chromium 320 px: buka di Hero, gulir, buka di bilah, Escape, reset dan hilang. 27 skrip Beranda serta audit 8/8 lulus.
+
+### 11C: Kapsul ganda dan pilihan aktivitas utama
+
+Dua indikator, jumlah tambahan, daftar aktivitas dalam panel dan pemulihan prioritas saat sumber hilang. Uji DOM pergantian dan pelepasan lulus.
