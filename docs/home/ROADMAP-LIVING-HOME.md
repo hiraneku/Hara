@@ -311,3 +311,7 @@ Home Studio → Tema. Sampel lokal 32×32 dari gambar Hero aktif. Aksen dan dua 
 ### 8F: Hara Signature, Soft Glass, Liquid Glass, Minimal dan Material
 
 Galeri Essential dan Klasik. Preset hanya menyentuh visual, mempertahankan warna terkunci, isi dan susunan widget.
+
+### 8G: Koleksi Paper, Midnight, OLED, Pixel dan Pastel
+
+Atmosphere: tekstur kertas gelap, langit malam, latar hitam OLED, geometri piksel dan gradasi pastel. Tidak menghapus wallpaper.

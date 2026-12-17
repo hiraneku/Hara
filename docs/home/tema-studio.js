@@ -22,6 +22,18 @@ export const KOLEKSI = [
     tema('material','Material',['#233B37','#0B2125','#9BEADA'],
       {layout:'dashboard',jam:'digital'},{opasitas:82}),
   ]},
+  {nama:'Atmosphere',items:[
+    tema('paper','Paper',['#504335','#241E19','#F6D7A1'],
+      {layout:'editorial',font:'serif',jam:'analog',warnaJam:'emas'},{opasitas:74,gaya:'garis'},'grain'),
+    tema('midnight','Midnight',['#141D43','#060818','#BDC9FF'],
+      {layout:'lanskap',jam:'tipis',partikel:'bintang',warnaJam:'es'},{opasitas:60,rim:true},'pijar'),
+    tema('oled','OLED',['#000000','#000000','#D7EDDF'],
+      {layout:'compact',jam:'mono'},{opasitas:82,gaya:'garis'}),
+    tema('pixel','Pixel',['#322A50','#131329','#FFD193'],
+      {layout:'pixel',font:'mono',jam:'flip',warnaJam:'emas'},{opasitas:68,gaya:'garis'},'titik'),
+    tema('pastel','Pastel',['#674B68','#28314E','#FFD1E0'],
+      {layout:'sapaan',font:'santai',jam:'analog',partikel:'sakura'},{opasitas:46,rim:true},'pijar'),
+  ]},
 ];
 export const TEMA_STUDIO = KOLEKSI.flatMap(x => x.items);
 export const corakValid = id => TEMA_STUDIO.some(x => x.id === id) ? id : '';
