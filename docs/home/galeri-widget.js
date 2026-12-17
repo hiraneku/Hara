@@ -42,7 +42,7 @@ export function bukaGaleri(draf, perbarui) {
     const grupId = Object.keys(kategori).find(k=>kategori[k].includes(id)) || 'pribadi';
     const el = document.createElement('article');
     el.dataset.jenis = grupId;
-    el.innerHTML = `<div class="bh-galeri-seni" aria-hidden="true"><svg viewBox="0 0 120 60">${gambar[id] || (id.startsWith('coretan') ? gambar.coretan : '')}</svg></div>
+    el.innerHTML = `<div class="bh-galeri-seni" aria-hidden="true"><svg viewBox="0 0 120 60">${gambar[id] || (id.startsWith('semat') ? gambar.fokus : id.startsWith('coretan') ? gambar.coretan : '')}</svg></div>
       <strong>${esc(t(nama))}</strong><small>${esc(t(ket))}</small>
       <div class="bh-galeri-ukuran">${t('Lebar widget')}: ${BISA_RINGKAS.includes(id) ? '½ · 1' : '1'}</div><button type="button" data-widget-id="${id}"></button>`;
     daftar.append(el);

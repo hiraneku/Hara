@@ -207,3 +207,9 @@ Saldo dan aman belanja, grafik pemasukan/pengeluaran periode gajian, progres ang
 ### 5C — Ritme dalam Bento (selesai di web)
 
 Mood Pulse mengisi slot check-in saat ini (energi awal 3 bila belum ada), mempertahankan catatan dan tag. Energi 1–5, progres kebiasaan terjadwal, centang dan ukuran ±1 sesuai hari istirahat. Jurnal membuka kolom refleksi dan Napas membuka latihan tanpa menjalankannya. Konten jurnal tidak ditampilkan di Bento. Hapus cermin mood dan habit sesudah aktivasi enkripsi berhasil; tutup rincian dan blokir input ketika terkunci. Widget Habit terpisah mengarah ke Ritme bila terenkripsi. Chromium 320 px: mood, energi, cek/ukur, jurnal, napas, enkripsi, kunci ulang dan regresi pintasan 4F.6. Ritme 16/16, Asisten 5 + 7, 21 skrip Beranda dan audit 8/8. Android fisik dan TalkBack belum diuji. Berikutnya 5D catatan tersemat, 5E audit.
+
+### 5D — Catatan tersemat (selesai di web)
+
+Atur → Widget → aktifkan Catatan tersemat 1–3, lalu pilih catatan dari kartu. Tiga slot opsional, lebar penuh/½, dukungan tumpukan lewat editor. Mode Judul saja, Cuplikan (180 karakter dan 3 tugas) atau Daftar centang (30 tugas pertama). Ketuk judul untuk seluruh isi. Checklist memakai ID blok dan fungsi Tugas yang sama, termasuk pengulangan; sinkron setelah penyimpanan. Pemilih judul memakai pencarian dan 40 hasil per halaman. Hanya ID dan mode lokal, tidak disalin ke tema/profil. Kunci meski sesi terbuka, arsip dan sampah memblokir pratinjau dan interaksi. Lepas sematan tidak menghapus sumber.
+
+Chromium 320 px: tiga mode, dua lebar, centang lintas kartu, muat ulang, lepas dan buka sumber. 21 skrip Beranda termasuk Paket 4 15/15, kunci 20/20, tugas berulang 14/14, tugas lanjut 34/34, audit 8/8. Android fisik dan TalkBack belum diuji. Berikutnya 5E audit integrasi.

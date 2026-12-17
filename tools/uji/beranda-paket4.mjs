@@ -329,6 +329,53 @@ await tes('Pintasan playlist hanya menyimpan ID lokal dan dapat dipulihkan', asy
   } finally { bg.remove(); hapusDaftar(id); }
 });
 
+await tes('Catatan tersemat: privasi, dua kartu, centang dua arah dan mode judul', async () => {
+  const { makeNote } = await muat('docs/notes/note-model.js');
+  const { save } = await muat('docs/core/store.js');
+  const kunci = await muat('docs/notes/kunci.js');
+  const lama = state.notes;
+  const note = makeNote({id:'semat-privat',title:'<b>Rencana</b>',blocks:[
+    {type:'paragraph',content:'Cuplikan asli'}, {type:'todo',content:'Beli teh'},
+  ]});
+  const cari = slot => document.querySelector(`[data-semat="${slot}"]`);
+  try {
+    state.notes = [note];
+    for (const slot of ['semat1','semat2','semat3']) {
+      localStorage.setItem(`hara.beranda.${slot}.v1`,JSON.stringify({id:note.id,gaya:slot === 'semat3' ? 'judul' : 'ringkas'}));
+    }
+    temaMod.simpanTemaBeranda({widget:{tampil:{semat1:true,semat2:true,semat3:true}}});
+    mountBeranda();
+    assert.ok(!cari('semat1').querySelector('b'));
+    assert.ok(cari('semat1').textContent.includes('Cuplikan asli'));
+    assert.ok(!cari('semat3').textContent.includes('Cuplikan asli'));
+    assert.ok(!JSON.stringify(temaMod.eksporSetupTemaBeranda()).includes(note.id));
+    await muat('docs/notes/views/tugas.js');
+    cari('semat1').querySelector('input').click();
+    await new Promise(r => setTimeout(r,20));
+    assert.equal(note.blocks[1].meta.checked,true);
+    assert.ok(cari('semat2').querySelector('input').checked);
+    note.blocks[1].meta.checked = false;
+    note.title = 'Revisi';
+    save();
+    assert.ok(!cari('semat1').querySelector('input').checked);
+    assert.ok(cari('semat2').textContent.includes('Revisi'));
+    for (const field of ['archived','deletedAt']) {
+      note[field] = 1; save();
+      assert.ok(!cari('semat3').textContent.includes('Revisi'));
+      note[field] = null; save();
+    }
+    await kunci.pasangKunci(note.id,'1234');
+    kunci.bukaSesi(note.id);
+    assert.ok(!cari('semat1').textContent.includes('Revisi'));
+    save();
+    assert.ok(!cari('semat2').textContent.includes('Beli teh'));
+  } finally {
+    kunci.lepasKunci(note.id);
+    state.notes = lama;
+    for (const slot of ['semat1','semat2','semat3']) localStorage.removeItem(`hara.beranda.${slot}.v1`);
+  }
+});
+
 await tes('Widget Coretan Cepat (auto-save + 1-ketuk jadi Catatan) & Habit Dots + Streak', async () => {
   // Aktifkan 3 widget opsional
   temaMod.simpanTemaBeranda({

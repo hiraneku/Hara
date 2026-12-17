@@ -1,3 +1,5 @@
+import { kartuSematan, pasangSematan, sinkronSematan, tutupPemilihSematan } from './catatan-semat.js?v=20261216024527';
+import { RUANG_CATATAN } from './ruang-catatan.js?v=20261216024527';
 import { bukaTujuanDock, batalkanTujuanDock } from './tautan-catatan.js?v=20261216024527';
 import { bukaFolder, tutupFolder } from './folder-dock.js?v=20261216024527';
 import { state } from '../core/store.js?v=20261216024527';
@@ -333,6 +335,9 @@ const registri = buatRegistri(DAFTAR_WIDGET_BERANDA, {
     render: t => `<div id="bh-kenangan-wadah">${kenanganWidgetHtml(t)}</div>`,
     muatMedia: muatUlangMediaKenangan,
   },
+  ...Object.fromEntries(RUANG_CATATAN.map(id => [id, {
+    render: t => `<div id="bh-${id}-wadah">${t.widget.tampil[id] ? kartuSematan(id) : ''}</div>`,
+  }])),
   ...Object.fromEntries(RUANG_CORETAN.map(id => [id, {
     render: t => `<div id="bh-${id}-wadah">${coretanWidgetHtml(t,id)}</div>`,
   }])),
@@ -721,6 +726,7 @@ function sinkronOpsional(tema) {
     }
   }
 
+  sinkronSematan(tema);
   segarkanWidgetEkstraDOM(tema);
 }
 
@@ -911,6 +917,7 @@ function segarkanAgendaBeranda() {
 export function mulaiBeranda() {
   if (sudahPasang) return;
   sudahPasang = true;
+  pasangSematan(ambilTemaBeranda, segarkanAgendaBeranda);
   pasangMenuFitur();
   bindKalenderRingkas();
   pasangSpotlightBeranda({ onBerandaBerubah: segarkanAgendaBeranda });
@@ -1009,6 +1016,7 @@ export function mulaiBeranda() {
   onBeforeLeave(from => {
     if (from === 'home') {
       batalkanTujuanDock();
+      tutupPemilihSematan();
       tutupFolder();
       tutupEditorLayout();
       tutupAturBeranda();

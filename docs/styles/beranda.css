@@ -7113,3 +7113,23 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .bn-ritme ul { max-height:38dvh; overflow:auto; padding:4px; }
 .bn-energi,.bn-jalan { display:flex; gap:4px; flex-wrap:wrap; }
 .bn-energi button,.bn-jalan button { flex:1; }
+
+/* 5D — Catatan tersemat. */
+.bh-semat { padding:12px 16px 16px; border-radius:22px; overflow-wrap:anywhere; }
+.bh-semat header { display:flex; align-items:center; justify-content:space-between; gap:4px; }
+.bh-semat small { font-weight:600; font-size:12px; line-height:1.45; color:var(--accent); }
+.bh-semat button { background:none; color:inherit; border:0; min-height:44px; padding:0; cursor:pointer; overflow-wrap:anywhere; }
+.bh-semat header button { min-width:44px; border-radius:50%; background:var(--accent-weak); color:var(--accent); }
+.bh-semat-judul { text-align:start; width:100%; font-size:17px; font-weight:700; line-height:1.35; }
+.bh-semat p { font-size:14px; line-height:1.55; margin:4px 0 12px; }
+.bh-semat progress { accent-color:var(--accent); width:40%; height:8px; }
+.bh-semat-list { overflow:auto; max-height:32dvh; margin-top:6px; }
+.bh-semat label { display:flex; align-items:center; gap:10px; min-height:44px; border-top:1px solid color-mix(in srgb,currentColor 12%,transparent); font-size:14px; cursor:pointer; padding:6px 3px; }
+.bh-semat input { flex:none; width:20px; height:20px; margin:0; accent-color:var(--accent); }
+.bh-semat input:checked + span { text-decoration:line-through; color:var(--muted); }
+.bh-semat :focus-visible { outline:2px solid var(--accent); }
+.bh-semat-pilih select { min-height:44px; padding:8px; color:inherit; background:#263c36; border-radius:12px; border:1px solid #ffffff25; }
+.bh-semat-pilih .bh-tautan-isi { min-height:0; overflow:auto; }
+.bh-semat-pilih .bh-tautan-daftar { max-height:none; }
+.bh-semat-pilih button { min-height:44px; }
+.bh-semat-pilih [aria-pressed=true] { background:#335147; color:#d6f9e5; }

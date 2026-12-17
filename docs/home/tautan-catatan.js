@@ -54,70 +54,83 @@ export function pasangPemilihCatatan(bg) {
     const isi = panel.querySelector('.bh-tautan-isi');
     isi.replaceChildren();
     if (!panel.open) return;
-    const awal = tujuanCatatan();
-    const nama = n => n.title?.trim() || t('Tanpa judul');
-    const catatan = state.notes.filter(layakDisematkan);
-    const cari = document.createElement('input');
-    cari.type = 'search';
-    cari.className = 'bh-sh-in';
-    cari.placeholder = t('Cari catatan');
-    cari.setAttribute('aria-label',cari.placeholder);
-    const daftar = document.createElement('div');
-    daftar.className = 'bh-tautan-daftar';
-    const status = document.createElement('small');
-    status.setAttribute('role','status');
-    function tombol(teks, jenis, id) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.dataset.tujuan = jenis;
-      btn.textContent = teks;
-      btn.setAttribute('aria-pressed', String(awal.jenis === jenis && awal.id === id));
-      btn.onclick = () => {
-        if (id && !layakDisematkan(state.notes.find(n => n.id === id))) {
-          status.textContent = t('Catatan tidak tersedia');
-          btn.remove();
-          return;
-        }
-        try {
-          if (jenis === 'daftar') localStorage.removeItem(KEY);
-          else localStorage.setItem(KEY, JSON.stringify({jenis,id}));
-        } catch { status.textContent = t('Pengaturan gagal disimpan'); return; }
-        awal.jenis = jenis;
-        awal.id = id;
-        isi.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',String(b === btn)));
-        status.textContent = t('Pintasan diperbarui');
-      };
-      return btn;
-    }
-    let offset = 0;
-    const halaman = document.createElement('div');
-    halaman.className = 'bh-tautan-halaman';
-    function arah(delta, label) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.textContent = label;
-      btn.onclick = () => { offset += delta; render(); };
-      return btn;
-    }
-    const balik = arah(-40,t('Sebelumnya'));
-    const lanjut = arah(40,t('Berikutnya'));
-    halaman.append(balik, lanjut);
-    function render() {
-      const q = cari.value.trim().toLowerCase();
-      const hasil = catatan.filter(n => layakDisematkan(n) && nama(n).toLowerCase().includes(q));
-      const aktif = hasil.findIndex(n => n.id === awal.id);
-      if (aktif > 0) hasil.unshift(...hasil.splice(aktif,1));
-      if (offset >= hasil.length) offset = 0;
-      halaman.hidden = hasil.length <= 40;
-      balik.disabled = !offset;
-      lanjut.disabled = offset + 40 >= hasil.length;
-      daftar.replaceChildren(...hasil.slice(offset,offset+40).map(n => tombol(nama(n),'catatan',n.id)));
-      daftar.scrollTop = 0;
-      status.textContent = hasil.length ? `${offset+1}–${Math.min(offset+40,hasil.length)} / ${hasil.length}` : t('Catatan tidak tersedia');
-    }
-    cari.oninput = () => { offset = 0; render(); };
-    isi.append(tombol(t('Daftar catatan'),'daftar'),tombol(t('Jurnal hari ini'),'jurnal'),cari,daftar,halaman,status);
-    render();
-    if (awal.id && !catatan.some(n => n.id === awal.id)) status.textContent = t('Catatan tidak tersedia');
+    isiPemilihCatatan(isi, tujuanCatatan());
   },true);
+}
+
+export function isiPemilihCatatan(isi, awal, pilih) {
+  const nama = n => n.title?.trim() || t('Tanpa judul');
+  let catatan = state.notes.filter(layakDisematkan);
+  const cari = document.createElement('input');
+  cari.type = 'search';
+  cari.className = 'bh-sh-in';
+  cari.placeholder = t('Cari catatan');
+  cari.setAttribute('aria-label',cari.placeholder);
+  const daftar = document.createElement('div');
+  daftar.className = 'bh-tautan-daftar';
+  const status = document.createElement('small');
+  status.setAttribute('role','status');
+  function tombol(teks, jenis, id) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.tujuan = jenis;
+    btn.textContent = teks;
+    btn.setAttribute('aria-pressed', String(awal.jenis === jenis && awal.id === id));
+    btn.onclick = () => {
+      if (id && !layakDisematkan(state.notes.find(n => n.id === id))) {
+        status.textContent = t('Catatan tidak tersedia');
+        btn.remove();
+        return;
+      }
+      if (pilih) { pilih(id); return; }
+      try {
+        if (jenis === 'daftar') localStorage.removeItem(KEY);
+        else localStorage.setItem(KEY, JSON.stringify({jenis,id}));
+      } catch { status.textContent = t('Pengaturan gagal disimpan'); return; }
+      awal.jenis = jenis;
+      awal.id = id;
+      isi.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',String(b === btn)));
+      status.textContent = t('Pintasan diperbarui');
+    };
+    return btn;
+  }
+  let offset = 0;
+  const halaman = document.createElement('div');
+  halaman.className = 'bh-tautan-halaman';
+  function arah(delta, label) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = label;
+    btn.onclick = () => { offset += delta; render(); };
+    return btn;
+  }
+  const balik = arah(-40,t('Sebelumnya'));
+  const lanjut = arah(40,t('Berikutnya'));
+  halaman.append(balik, lanjut);
+  function render() {
+    const q = cari.value.trim().toLowerCase();
+    const hasil = catatan.filter(n => layakDisematkan(n) && nama(n).toLowerCase().includes(q));
+    const aktif = hasil.findIndex(n => n.id === awal.id);
+    if (aktif > 0) hasil.unshift(...hasil.splice(aktif,1));
+    if (offset >= hasil.length) offset = 0;
+    halaman.hidden = hasil.length <= 40;
+    balik.disabled = !offset;
+    lanjut.disabled = offset + 40 >= hasil.length;
+    daftar.replaceChildren(...hasil.slice(offset,offset+40).map(n => tombol(nama(n),'catatan',n.id)));
+    daftar.scrollTop = 0;
+    status.textContent = hasil.length ? `${offset+1}–${Math.min(offset+40,hasil.length)} / ${hasil.length}` : t('Catatan tidak tersedia');
+  }
+  cari.oninput = () => { offset = 0; render(); };
+  if (!pilih) isi.append(tombol(t('Daftar catatan'),'daftar'),tombol(t('Jurnal hari ini'),'jurnal'));
+  isi.append(cari,daftar,halaman,status);
+  render();
+  if (awal.id && !catatan.some(n => n.id === awal.id)) status.textContent = t('Catatan tidak tersedia');
+  return () => {
+    catatan = state.notes.filter(layakDisematkan);
+    const atas = daftar.scrollTop;
+    const indeks = [...daftar.children].indexOf(document.activeElement);
+    render();
+    daftar.scrollTop = atas;
+    if (indeks >= 0) (daftar.children[indeks] || cari).focus({preventScroll:true});
+  };
 }

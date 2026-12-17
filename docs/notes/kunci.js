@@ -64,6 +64,7 @@ function tulisPeta(peta) {
     _petaRaw = raw;
     _petaCache = salin;
     _petaIds = new Set(Object.keys(salin));
+    if (typeof window !== 'undefined' && window.Event) window.document.dispatchEvent(new window.Event('hara-kunci-catatan'));
   } catch (e) {
     _petaRaw = undefined;
   }

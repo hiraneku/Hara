@@ -1,3 +1,4 @@
+import { RUANG_CATATAN, namaSematan } from './ruang-catatan.js?v=20261216024527';
 import { navigasiProfil, denganNavigasi, dockValid, gayaDockValid } from './dock.js?v=20261216024527';
 import { RUANG_CORETAN, namaCoretan } from './ruang-coretan.js?v=20261216024527';
 import { urutanValid, pindahkan, cerdasValid, sambunganValid, kunciValid, lebarValid } from './tata-letak.js?v=20261216024527';
@@ -45,6 +46,7 @@ export const DAFTAR_WIDGET_BERANDA = Object.freeze([
   { id: 'kilas',     nama: 'Kilas Balik Catatan',          ket: 'Temukan ulang kutipan dari arsip catatanmu',   bawaan: false },
   { id: 'alat',      nama: 'Bilah 5 Alat Utama',           ket: 'Catatan, Kalender, Tugas, Pengingat, Lainnya', bawaan: true },
   ...RUANG_CORETAN.slice(1).map(id => ({ id, nama:namaCoretan(id), ket:'Ruang coretan terpisah. Isi tersimpan di perangkat ini.', bawaan:false })),
+  ...RUANG_CATATAN.map(id => ({ id, nama:namaSematan(id), ket:'Pilih catatan dan centang tugas langsung dari Beranda.', bawaan:false })),
 ]);
 
 export const URUTAN_WIDGET_BAWAAN = Object.freeze(DAFTAR_WIDGET_BERANDA.map(w => w.id));
