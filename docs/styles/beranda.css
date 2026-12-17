@@ -7568,3 +7568,37 @@ body:not(.bh-menyusun) .bt-pindah,.bh-menyusun .bt-melayang,.bh-topbar-acts [hid
     &.bt-rayakan .bh-comp-av-wrap::after { content:'✦'; position:absolute; top:12%; left:0; font-size:19px; color:#fff1bb; text-shadow:12px 16px #f4b8c7,-6px 28px #c9ffef; pointer-events:none; animation:bt-kilau 1s ease-out both; }
   }
 }
+
+/* Sahabat · percakapan di bawah langit senja */
+#bh-sahabat-card.bh-sahabat { padding:0 0 12px; gap:0; container-type:inline-size; color:#fff8fa; background:radial-gradient(ellipse at 92% 18%,#855e78,transparent 50%),linear-gradient(165deg,#35334c,#171c2c 76%); border:1px solid #ebc5de40; }
+.bt-langit { display:flex; align-items:center; position:relative; isolation:isolate; padding:10px 16px 0; gap:12px; }
+.bt-langit::before { content:'✧'; position:absolute; pointer-events:none; top:8%; left:55%; font-size:19px; color:#ffe5bb; text-shadow:32px 35px #ffdafa66,-15px 92px #fff5; }
+.bt-langit button { color:inherit; min-height:44px; display:flex; gap:8px; padding:0; align-items:center; text-align:left; border:0; background:none; cursor:pointer; }
+.bt-pesan { flex:1; min-width:0; overflow-wrap:anywhere; }
+.bt-langit .bt-identitas { font:600 14px/1.25 system-ui; color:#f8d3df; }
+.bt-langit .bh-comp-ico { width:15px; height:15px; flex:none; }
+.bt-langit .bt-sapa { font:500 clamp(17px,5.3cqi,22px)/1.34 Georgia,serif; text-wrap:pretty; }
+.bt-langit .bt-atur { color:#bce4de; font:600 12px system-ui; gap:2px; }
+.bt-pesan small { display:block; margin-top:8px; color:#e8d7e8; }
+.bt-senja .bt-langit { padding:8px 0 0 18px; min-height:195px; gap:0; }
+.bt-senja .bt-pesan { flex:0 0 52%; z-index:1; }
+.bt-senja .bt-potret { position:absolute; inset:0 0 0 auto; width:48%; overflow:hidden; justify-content:center; }
+.bt-senja .bh-comp-av-wrap,.bt-senja .bh-comp-av { height:100%; width:100%; border:none; border-radius:0; box-shadow:none; background:none; }
+.bt-senja .bh-comp-av-img { object-fit:cover; object-position:50% 25%; mask-image:linear-gradient(to top,transparent,#000 30%),linear-gradient(to right,transparent,#000 15%); mask-composite:intersect; }
+.bt-senja .bh-comp-expr-dot { bottom:12px; right:14px; }
+.bt-senja .bt-langit::before { left:56%; top:58%; z-index:1; text-shadow:none; }
+.bt-penuh .bt-langit { flex-direction:column; text-align:center; }
+.bt-penuh .bt-pesan button { margin:auto; text-align:center; }
+.bt-cepat { margin:0 14px; }
+.bt-cepat summary { display:flex; align-items:center; min-height:44px; gap:8px; font:500 13px system-ui; cursor:pointer; color:#e2dbe8; border-top:1px solid #ffffff1a; }
+.bt-cepat summary::after { content:'+'; margin-left:auto; font-size:19px; }
+.bt-cepat[open] summary::after { content:'−'; }
+.bt-cepat .bh-comp-chips { margin-bottom:12px; }
+#bh-sahabat-form { margin:0 12px; background:#0d1021a6; }
+#bh-sahabat-form input::placeholder { color:#c1bdcd; }
+#bh-sahabat-form .bh-comp-send { width:44px; height:44px; background:#c5ede5; color:#192b30; }
+@container (max-width:245px) {
+  .bt-senja .bt-langit,.bt-kartu .bt-langit { flex-direction:column; padding:10px; }
+  .bt-senja .bt-potret { position:relative; width:100%; height:156px; }
+  .bt-senja .bt-pesan { flex:auto; width:100%; }
+}

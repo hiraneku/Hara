@@ -24,7 +24,7 @@ import { buatSapaanKonteks } from '../asisten/otak-instan.js?v=20261216024527';
 import {
   tentukanEkspresiKarakter, ambilSpriteEkspresi, EKSPRESI_META,
 } from '../asisten/ekspresi.js?v=20261216024527';
-import { statusMesinLlm, bersihkanKvCacheLokal } from '../asisten/mesin-llm.js?v=20261216024527';
+import { bersihkanKvCacheLokal } from '../asisten/mesin-llm.js?v=20261216024527';
 import { bukaAsistenDenganPesan } from '../asisten/layar.js?v=20261216024527';
 import { PREFIX_AVATAR_IDB, ambilUrlAvatarTerCache, muatUrlAvatarMedia } from '../asisten/media-chat.js?v=20261216024527';
 import { namaSekarang } from './nama.js?v=20261216024527';
@@ -110,7 +110,7 @@ export function ringkasSuasanaSahabat(lc = null, ekspresi = EKSPRESI_META.menyap
   };
 }
 
-const paketMaou = {hero:'hero.webp',penuh:'penuh.webp',melayang:'chibi.webp'};
+const paketMaou = {kartu:'hero.webp',hero:'hero.webp',penuh:'penuh.webp',melayang:'chibi.webp'};
 function htmlAvatarSahabat(karakter, ekspresi, mode) {
   const sprite = ambilSpriteEkspresi(karakter, ekspresi);
   const av = karakter?.avatar || { jenis: 'ikon', ikon: 'hara', dataUrl: '' };
@@ -173,61 +173,35 @@ export function sahabatWidgetHtml(_tema, sekarang = new Date()) {
       ${mode==='melayang'?`<button type="button" data-comp="pindah" aria-label="${tr('Pindahkan')}">↔</button><button type="button" data-comp="kecil" aria-label="${tr('Kecilkan')}">−</button>`:''}</div>`;
   }
   const aksi = susunAksiCepatSahabat(lc, kar);
-  const stMesin = statusMesinLlm();
   const subIdentitas = kar.relasi?.status
     ? `${kar.relasi.status}${kar.relasi.moodDefault ? ` · ${kar.relasi.moodDefault}` : ''}`
     : (kar.tagline || tr('Sahabat AI Lokal'));
 
-  const teksGelembung = sapa.sub || sapa.judul;
-  const labelMesin = stMesin.jenis === 'instan' ? tr('0 MB Instan') : stMesin.label;
-
-  return `<section class="bh-kartu bh-sahabat bt-${mode}" id="bh-sahabat-card" style="--bh-comp-ak:${esc(aksen)};--bh-comp-rgb:${rgb}" aria-label="${esc(tr('Sahabat Hara'))}">
-    <div class="bh-comp-aura" aria-hidden="true"></div>
-    <header class="bh-comp-hd">
-      <button type="button" class="bh-comp-id" data-comp="buka" title="${esc(tr('Buka obrolan dengan {nama}', { nama: kar.nama }))}">
-        ${htmlAvatarSahabat(kar, ekspresi,mode)}
-        <div class="bh-comp-meta">
-          <div class="bh-comp-nama-row">
-            <strong class="bh-comp-nama">${esc(kar.nama)}</strong>
-            <span class="bh-comp-suasana" title="${esc(tr(ekspresi.label))}">
-              <span aria-hidden="true">${esc(suasana.ikon)}</span>
-              <span>${esc(suasana.teks)}</span>
-            </span>
-          </div>
-          <div class="bh-comp-sub">${esc(subIdentitas)}</div>
-        </div>
-      </button>
-      <div class="bh-comp-acts">
-        ${semuaKar.length > 1 ? `
-          <button type="button" class="bh-comp-btn" data-comp="ganti-kar" title="${esc(tr('Ganti karakter berikutnya'))}" aria-label="${esc(tr('Ganti karakter berikutnya'))}">
-            ${svgIco(ICO.tukar)}
-          </button>
-        ` : ''}
-        <button type="button" class="bh-comp-btn bh-comp-btn-buka" data-comp="buka" title="${esc(tr('Buka obrolan'))}" aria-label="${esc(tr('Buka obrolan'))}">
-          ${svgIco(ICO.chat)}
+  const label = tr('Buka obrolan dengan {nama}', {nama:kar.nama});
+  const adegan = mode==='kartu' && kar.id===ID_KARAKTER_UTAMA && kar.avatar?.dataUrl==='asisten/aset/maou-avatar.jpg';
+  return `<section class="bh-kartu bh-sahabat bt-${mode}${adegan?' bt-senja':''}" id="bh-sahabat-card" style="--bh-comp-ak:${esc(aksen)};--bh-comp-rgb:${rgb}" aria-label="${esc(tr('Sahabat Hara'))}">
+    <div class="bt-langit">
+      <button type="button" class="bt-potret" data-comp="buka" aria-label="${esc(label)}">${htmlAvatarSahabat(kar,ekspresi,mode)}</button>
+      <div class="bt-pesan">
+        <button type="button" class="bt-identitas" data-comp="${semuaKar.length>1?'ganti-kar':'buka'}" title="${esc(subIdentitas)}" aria-label="${esc(kar.nama)} · ${esc(semuaKar.length>1?tr('Ganti karakter berikutnya'):label)}">
+          ${esc(kar.nama)}${semuaKar.length>1?svgIco(ICO.tukar):''}
         </button>
+        <button type="button" data-comp="buka" class="bt-sapa">${esc(sapa.judul)}</button>
+        ${lc.musik || lc.agendaHariIni?.length || lc.tugasTerbuka>=3 ? `<small>${esc(suasana.ikon)} ${esc(suasana.teks)}</small>`:''}
+        <button type="button" data-bh="atur-sahabat" class="bt-atur">${tr('Tampilan')} ${svgIco(ICO.panah)}</button>
       </div>
-    </header>
-
-    <button type="button" class="bh-comp-bubble" data-comp="buka" title="${esc(tr('Lanjutkan obrolan dengan {nama}', { nama: kar.nama }))}">
-      <span class="bh-comp-quote-txt">“${esc(teksGelembung)}”</span>
-      <span class="bh-comp-bubble-foot">
-        <span class="bh-comp-live-dot" aria-hidden="true"></span>
-        <span>${esc(labelMesin)}</span>
-        <span class="bh-comp-bubble-go">${esc(tr('Ngobrol'))} ${svgIco(ICO.panah, 'bh-comp-panah')}</span>
-      </span>
-    </button>
-
-    <div class="bh-comp-chips" role="list">
+    </div>
+    <details class="bt-cepat"><summary>${tr('Aksi cepat')}</summary>
+    <div class="bh-comp-chips">
       ${aksi.map(a => `<button type="button" class="bh-comp-chip" data-comp="cepat" data-teks="${esc(a.teks)}">
         <span class="bh-comp-chip-ico" aria-hidden="true">${esc(a.ikon)}</span>
         <span>${esc(a.label)}</span>
       </button>`).join('')}
-    </div>
+    </div></details>
 
     <form class="bh-comp-form" id="bh-sahabat-form" autocomplete="off">
       <input type="text" class="bh-comp-input" id="bh-sahabat-input" maxlength="400"
-        placeholder="${esc(tr('Tanya {nama} sesuatu…', { nama: kar.nama }))}"
+        placeholder="${esc(tr('Tulis pesan…'))}"
         aria-label="${esc(tr('Tanya {nama} sesuatu…', { nama: kar.nama }))}">
       <button type="submit" class="bh-comp-send" aria-label="${esc(tr('Kirim ke {nama}', { nama: kar.nama }))}">
         ${svgIco(ICO.kirim)}
@@ -271,9 +245,12 @@ export function segarkanSahabatDOM(tema = ambilTemaBeranda()) {
   if (lama && wadah.htmlSahabat === html) return tempatSahabat(tema);
   wadah.htmlSahabat = html;
   const mengetik = inputLama && document.activeElement === inputLama;
+  const terbuka = lama?.querySelector('.bt-cepat')?.open;
   const kecil = lama?.classList.contains('bt-kecil');
   lama?.remove();
   wadah.innerHTML = html;
+  const cepat = wadah.querySelector('.bt-cepat');
+  if (cepat && terbuka) cepat.open = true;
   if (kecil && tema.sahabat.mode==='melayang') kecilkan(wadah.querySelector('[data-comp="kecil"]'),true);
   tempatSahabat(tema);
   if (draf || mengetik) {

@@ -347,3 +347,7 @@ Potret Hero, tubuh utuh pada mode Penuh dan chibi duduk Melayang memakai WebP tr
 ### 9D: Gerak adaptif dan reaksi Sahabat Hara
 
 Napas, apung, irama, tempo malam, respons sentuhan dan kilau saat tugas Agenda atau Top 3 selesai dengan izin. Tanpa mengubah wajah. Pengamat dilepas saat keluar; gerak berhenti di luar layar, saat diminimalkan, tab tersembunyi, hemat dan reduced motion. 26 skrip Beranda; Chromium 320 px apung, izin, akhir perayaan, reduced motion dan minimisasi. Belum diukur di perangkat fisik.
+
+### 9D.1: Rombak kartu Sahabat dengan potret Maou dan akses tampilan langsung
+
+Mode Kartu menampilkan ilustrasi pengguna dengan gerak adaptif, sapaan persona dan akses Tampilan. Aksi cepat bisa dibuka, nama mesin disembunyikan. Chromium 320 dan 390 px, 26 skrip Beranda serta audit 8/8 lulus.

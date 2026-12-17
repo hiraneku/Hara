@@ -208,6 +208,7 @@ export const JA = {
   "Pixel": "Pixel",
   "Melayang": "フロート",
   "Avatar": "アバター",
+  "Tulis pesan…": "メッセージを入力…",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

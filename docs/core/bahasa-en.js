@@ -208,6 +208,7 @@ export const EN = {
   "Pixel": "Pixel",
   "Melayang": "Floating",
   "Avatar": "Avatar",
+  "Tulis pesan…": "Write a message…",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

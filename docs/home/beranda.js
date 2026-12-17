@@ -1105,6 +1105,7 @@ export function mulaiBeranda() {
     else if (a === 'standby') bukaStandBy({ quoteFallback: tr(QUOTE[quoteIdx]) });
     else if (a === 'sticky-cari') bukaSpotlight({ mode: 'cari', onBerandaBerubah: segarkanAgendaBeranda });
     else if (a === 'atur') bukaAturBeranda({ tab: 'latar', onSapaanUbah: segarkanSapaanDOM });
+    else if (a === 'atur-sahabat') bukaAturBeranda({ tab: 'widget', onSapaanUbah: segarkanSapaanDOM });
     else if (a === 'atur-bawah') bukaAturBeranda({ tab: 'bawah', onSapaanUbah: segarkanSapaanDOM });
     else if (a === 'nama') bukaAturBeranda({ tab: 'aksen', onSapaanUbah: segarkanSapaanDOM });
     else if (a === 'hero-tugas') go('task');
