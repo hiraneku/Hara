@@ -7670,3 +7670,5 @@ body:not(.bh-menyusun) .bt-pindah,.bh-menyusun .bt-melayang,.bh-topbar-acts [hid
 .sp-ingat .bh-sp-cap-foot { flex-wrap:wrap; }
 .sp-ingat .bh-sp-cap-foot button { min-height:44px; flex:1; justify-content:center; }
 [data-sp-periksa] .bh-sp-pill-go { max-width:30%; white-space:normal; text-align:center; }
+.bh-sp-box [data-sp-mic][aria-pressed=true] { background:#763449; color:#fff; box-shadow:0 0 0 3px #f09bb52e; }
+@media(max-width:380px){ .bh-sp-box .bh-sp-head { padding-inline:6px; gap:3px; } .bh-sp-box .bh-sp-tab span { white-space:normal; } }

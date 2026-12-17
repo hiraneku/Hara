@@ -83,17 +83,19 @@ export function tersediaDikte() {
  * Mulai mendengarkan. `onHasil(teks)` dipanggil dengan hasil akhir (bukan sementara).
  * Mengembalikan { berhenti() } atau null bila tidak didukung.
  */
-export function mulaiDikte({ bahasa = 'id-ID', onHasil, onGagal } = {}) {
+export function mulaiDikte({ bahasa = 'id-ID', onHasil, onGagal, onSelesai } = {}) {
   const native = pluginNative('SpeechRecognition');
   if (native) {
     let berhenti = false;
     (async () => {
       try {
         const izin = native.requestPermissions ? await native.requestPermissions() : null;
+        if (berhenti) return;
         if (izin && izin.speechRecognition && izin.speechRecognition !== 'granted') throw new Error('izin ditolak');
         const { matches: daftar } = await native.start({ language: bahasa, maxResults: 1, partialResults: false, popup: false });
         if (!berhenti && daftar && daftar[0] && onHasil) onHasil(daftar[0]);
-      } catch (e) { if (onGagal) onGagal(e); }
+      } catch (e) { if (!berhenti && onGagal) onGagal(e); }
+      finally { if (!berhenti) onSelesai?.(); }
     })();
     return { berhenti() { berhenti = true; native.stop?.(); } };
   }
@@ -108,6 +110,7 @@ export function mulaiDikte({ bahasa = 'id-ID', onHasil, onGagal } = {}) {
     if (teks && onHasil) onHasil(teks);
   };
   r.onerror = e => { if (onGagal) onGagal(new Error(e.error || 'gagal')); };
+  r.onend = () => onSelesai?.();
   r.start();
   return { berhenti() { try { r.stop(); } catch (e) { /* sudah berhenti */ } } };
 }

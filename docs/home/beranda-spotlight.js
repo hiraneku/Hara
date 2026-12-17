@@ -1,3 +1,6 @@
+import { dikteSpotlight } from './dikte-spotlight.js?v=20261216024527';
+import { TEMA_STUDIO } from './tema-studio.js?v=20261216024527';
+import { PRESET_FOKUS_MENIT, ambilStatusFokus, aturPresetFokus, toggleMulaiFokus } from './beranda-bento.js?v=20261216024527';
 import { perintahLokal } from './perintah-lokal.js?v=20261216024527';
 import { daftarMedia, bukaTujuanMedia } from './tautan-media.js?v=20261216024527';
 /* Bilah Spotlight & Tangkap Cepat Beranda ("Hara Command Bar"):
@@ -27,7 +30,7 @@ import { terlihat } from '../notes/kunci.js?v=20261216024527';
 import { tangkapCepat } from '../notes/inbox-cerdas.js?v=20261216024527';
 import { normalisasiAcara, timestampDariDinding } from '../notes/kalender-acara-murni.js?v=20261216024527';
 import * as MusikSimpan from '../musik/simpan.js?v=20261216024527';
-import { mainkanLagu } from '../musik/aksi.js?v=20261216024527';
+import { mainkanLagu, mainkanDaftar } from '../musik/aksi.js?v=20261216024527';
 import { daftarProyek as daftarProyekPiksel } from '../pixel/simpan.js?v=20261216024527';
 import { antreBukaProyekPiksel } from '../pixel/layar.js?v=20261216024527';
 import { bukaAturBeranda } from './beranda-atur.js?v=20261216024527';
@@ -39,6 +42,7 @@ const KUNCI_RIWAYAT = 'hara.beranda.spotlight.riwayat.v1';
 const MAKS_RIWAYAT = 5;
 
 const ICO = {
+  mic:'<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   spark: '<path d="M12 3l1.7 5L19 9.8l-5.3 1.7L12 17l-1.7-5.5L5 9.8l5.3-1.8z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -607,6 +611,7 @@ export function spotlightTerbuka() {
 
 export function tutupSpotlight() {
   if (overlayEl) {
+    overlayEl.stopDikte?.();
     overlayEl.lepasViewport?.();
     const pemicu = overlayEl.pemicu;
     overlayEl.remove();
@@ -814,9 +819,25 @@ function renderHasilCari() {
       : l.jenis==='pengingat'?new Date(Math.ceil(l.waktu/60000)*60000).toLocaleString(lokAktif(),{dateStyle:'short',timeStyle:'short'})
       : l.jenis==='fokus'?`${l.menit} min`:l.isi;
     const transaksi = l.jenis==='transaksi';
-    const aktif = transaksi || l.jenis==='pengingat';
+    const tema = l.jenis==='tema' && TEMA_STUDIO.find(x=>[x.id,x.nama].some(n=>bentukCari(n)===bentukCari(l.isi)));
+    const fokus = l.jenis==='fokus' && PRESET_FOKUS_MENIT.includes(l.menit);
+    const aktif = transaksi || l.jenis==='pengingat' || tema || fokus;
+    const detail = aktif ? l.isi : l.jenis==='tema'?tr('Tema tidak ditemukan'):tr('Pilih 15, 25 atau 45 menit');
     const idx = daftarAksiDom.length;
     if (aktif) daftarAksiDom.push({simpanRiwayat:false,jalan:async()=>{
+      if (tema) {
+        tutupSpotlight();
+        return bukaAturBeranda({presetStudio:tema});
+      }
+      if (fokus) {
+        const sesi = ambilStatusFokus();
+        if (sesi.berjalan || sesi.mode!=='fokus' || sesi.sisaMs<sesi.totalMs) return toast(tr('Selesaikan sesi sebelumnya terlebih dahulu.'));
+        if (!window.confirm(tr('Mulai fokus {n} menit?',{n:l.menit}))) return;
+        aturPresetFokus(l.menit);
+        toggleMulaiFokus();
+        tutupSpotlight();
+        return;
+      }
       if (!transaksi) return periksaPengingat(bg,l);
       const dompet = await import('../dompet/layar.js?v=20261216024527').catch(()=>null);
       if (overlayEl!==bg || modeAktif!=='cari' || queryAktif.trim()!==q) return;
@@ -827,7 +848,7 @@ function renderHasilCari() {
     const tag = aktif?'button':'div';
     html += `<div class="bh-sp-sec"><${tag} class="bh-sp-cmd${aktif && idx===fokusIdx?' on':''}" ${aktif?`type="button" data-sp-idx="${idx}" data-sp-periksa="${l.jenis}"`:''}>
       <span class="bh-sp-ricon">${ico(transaksi?'calc':'clock')}</span>
-      <span class="bh-sp-rtxt"><b>${esc(judul)} · ${esc(nilai)}</b><small>${esc(l.jenis==='tema'?'':l.isi || '')}</small></span>
+      <span class="bh-sp-rtxt"><b>${esc(judul)} · ${esc(nilai)}</b><small>${esc(tema?'':detail || '')}</small></span>
       <span class="bh-sp-pill-go">${esc(transaksi?tr('Periksa di Dompet'):aktif?tr('Periksa'):tr('Pratinjau'))}</span></${tag}></div>`;
   }
 
@@ -859,7 +880,7 @@ function renderHasilCari() {
   }
 
   // 2b. Perintah Alami Agen AI (Ambient AI Spotlight)
-  if (hasil.perintahAi) {
+  if (hasil.perintahAi && !l) {
     const pAi = hasil.perintahAi.perintah;
     const namaAi = karakterAktif()?.nama || 'Hara';
     const idx = daftarAksiDom.length;
@@ -890,6 +911,7 @@ function renderHasilCari() {
     if (!items?.length) return '';
     const fitur = fiturDaftar.find(f=>f.id===modulMedia[jenis]);
     if (jenis!=='tugas' && !fitur) return '';
+    const putar = jenis==='playlist' && l?.jenis==='playlist';
     const baris = items.map(item=>{
       const idx = daftarAksiDom.length;
       daftarAksiDom.push({simpanRiwayat:false,jalan:()=>{
@@ -900,14 +922,16 @@ function renderHasilCari() {
           return openNote(item.id);
         }
         tutupSpotlight();
+        if (putar) return mainkanDaftar(item.id,0);
         return bukaTujuanMedia(fitur,()=>cur==='home' && !overlayEl,item.id);
       }});
       return `<button type="button" class="bh-sp-row${idx===fokusIdx?' on':''}" data-sp-idx="${idx}">
         <span class="bh-sp-ricon">${ico(ikon)}</span><span class="bh-sp-rtxt"><b>${sorotTeks(item.nama,q)}</b>
-        ${item.sub?`<small>${esc(item.sub)}</small>`:''}</span><span class="bh-sp-rarr">${ico('arrow')}</span></button>`;
+        ${putar?`<small>${esc(tr('Putar'))}</small>`:item.sub?`<small>${esc(item.sub)}</small>`:''}</span><span class="bh-sp-rarr">${ico('arrow')}</span></button>`;
     });
     return `<div class="bh-sp-sec" data-sp-group="${jenis}"><div class="bh-sp-sec-h"><span>${esc(label)}</span><em>${items.length}</em></div><div class="bh-sp-list">${baris.join('')}</div></div>`;
   }
+  if (l?.jenis==='playlist') html += kelompok('playlist',tr('Daftar putar'),'music',hasil.media.playlist);
   html += kelompok('tugas',tr('Tugas terbuka'),'task',hasil.tugas);
   // 3. Catatan
   if (hasil.catatan.length) {
@@ -999,7 +1023,7 @@ function renderHasilCari() {
     </div>`;
   }
 
-  html += kelompok('playlist',tr('Daftar putar'),'music',hasil.media.playlist);
+  if (l?.jenis!=='playlist') html += kelompok('playlist',tr('Daftar putar'),'music',hasil.media.playlist);
   html += kelompok('rekaman',tr('Rekaman'),'music',hasil.media.rekaman);
   html += kelompok('foto',tr('Proyek foto'),'pixel',hasil.media.foto);
   html += kelompok('zine',tr('Proyek Zine'),'note',hasil.media.zine);
@@ -1155,6 +1179,7 @@ function renderModalIsi(fokusInput = false) {
   if (!overlayEl) return;
   if (fokusIdx >= daftarAksiDom.length) fokusIdx = 0;
 
+  overlayEl.stopDikte?.();
   const box = overlayEl.querySelector('.bh-sp-box');
   if (!box) return;
 
@@ -1164,6 +1189,7 @@ function renderModalIsi(fokusInput = false) {
         ${[['cari','search',tr('Cari')],['tangkap','plus',tr('Buat')],['ai','spark',tr('Tanya AI')]].map(([id,ikon,label])=>`
           <button type="button" class="bh-sp-tab${modeAktif===id?' on':''}" data-sp-mode="${id}" aria-pressed="${modeAktif===id}">${ico(ikon)}<span>${esc(label)}</span></button>`).join('')}
       </div>
+      <button type="button" class="bh-sp-x" data-sp-mic aria-label="${esc(tr('Dikte'))}" aria-pressed="false">${ico('mic')}</button>
       <button type="button" class="bh-sp-x" data-sp-tutup data-tutup aria-label="${esc(tr('Tutup'))}">${ico('x')}</button>
     </div>
 
@@ -1288,6 +1314,8 @@ export function bukaSpotlight({ mode = 'cari', onBerandaBerubah = null } = {}) {
   bg.addEventListener('click', e => {
     if (e.target === bg || e.target.closest('[data-sp-tutup]')) { tutupSpotlight(); return; }
 
+    if (e.target.closest('[data-sp-mic]')) return dikteSpotlight(bg,lokAktif());
+    bg.stopDikte?.();
     if (e.target.closest('[data-sp-kirim]')) return kirimAi();
     const modeBtn = e.target.closest('[data-sp-mode]');
     if (modeBtn) {
@@ -1356,6 +1384,7 @@ export function bukaSpotlight({ mode = 'cari', onBerandaBerubah = null } = {}) {
   });
 
   bg.addEventListener('input', e => {
+    bg.stopDikte?.();
     if (e.target.id==='bh-sp-judul') bg.pengingat.judul = e.target.value;
     else if (e.target.id==='bh-sp-waktu') bg.pengingat.waktu = e.target.value;
     else if (e.target.id==='bh-sp-ai-in') {

@@ -154,8 +154,9 @@ function detail(tab,d) {
     `<label class="hs-rim"><input type="checkbox" data-hs-input="kartu.rim" ${d.kartu.rim?'checked':''}>${t('Tepi kartu')}</label>`;
 }
 
-export function bukaStudio(bg,tutup) {
+export function bukaStudio(bg,tutup,preset) {
   const model = buatStudio();
+  if (preset) model.ubah(preset.patch);
   const panel = document.createElement('section');
   panel.className = 'hs-panel';
   bg.setAttribute('aria-label','Home Studio');

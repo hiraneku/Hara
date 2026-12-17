@@ -60,7 +60,7 @@ export function tutupAturBeranda() {
   }
 }
 
-export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
+export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null, presetStudio = null } = {}) {
   tutupAturBeranda();
   pemicu = document.activeElement;
   tabAktif = ['atas', 'latar', 'bawah', 'widget', 'aksen'].includes(tab) ? tab : 'bawah';
@@ -1024,5 +1024,6 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
 
   render();
   document.body.appendChild(bg);
+  if (presetStudio) return bukaStudio(bg,tutupAturBeranda,presetStudio);
   tabTerpilih().focus({ preventScroll: true });
 }

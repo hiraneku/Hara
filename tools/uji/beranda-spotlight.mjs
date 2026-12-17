@@ -244,4 +244,23 @@ tes('13. Pengingat menolak waktu lampau, simpan satu tenggat setelah konfirmasi'
   assert.equal(tugas.sisa,'minum air');
   assert.equal(new Date(tugas.waktu).getFullYear(),tahun);
 });
+tes('14. Dikte hanya mengisi draf dan mengabaikan hasil setelah ganti mode',()=>{
+  let rec;
+  window.SpeechRecognition = class { start(){rec=this;} stop(){} };
+  bukaSpotlight();
+  const klik = q=>document.querySelector(q).click();
+  klik('[data-sp-mic]');
+  rec.onresult({results:[[{transcript:'ganti tema midnight'}]]});
+  assert.ok(document.querySelector('[data-sp-periksa=tema]'));
+  assert.ok(!document.querySelector('.hs-panel'));
+  klik('[data-sp-mic]');
+  klik('[data-sp-mode=ai]');
+  rec.onresult({results:[[{transcript:'terlambat'}]]});
+  assert.equal(document.querySelector('#bh-sp-ai-in').value,'');
+  klik('[data-sp-mic]');
+  rec.onend();
+  assert.equal(document.querySelector('[data-sp-mic]').getAttribute('aria-pressed'),'false');
+  tutupSpotlight();
+  delete window.SpeechRecognition;
+});
 console.log(`✅ Semua ${lulus} pengujian Beranda Spotlight & Quick Capture Pill LULUS!`);

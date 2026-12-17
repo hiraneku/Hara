@@ -391,3 +391,7 @@ Bahasa Indonesia: waktu, nominal rupiah, persen, pencarian dan playlist. Catatan
 ### 10F: Draf transaksi Dompet dan pengingat bertenggat dari Spotlight
 
 Periksa di Dompet membuka formulir IDR tanpa menyimpan otomatis. Pengingat relatif menjadi tugas dengan tanggal dan jam lokal yang bisa diedit, bukan alarm OS. Chromium 320 px: tolak waktu lampau, simpan tugas, periksa transaksi tanpa penulisan dan simpan satu kali. 26 skrip Beranda, Dompet 19/19, audit 8/8.
+
+### 10G: Dikte Spotlight dan aksi fokus, tema serta playlist
+
+Mikrofon mengisi draf aktif, tidak mengirim. Bergantung dukungan perangkat; uji suara simulasi. Pratinjau Home Studio, konfirmasi preset Pomodoro dengan proteksi sesi, putar playlist yang dipilih. Chromium 320 px pratinjau Midnight dan batal, fokus 45 menit. 26 skrip Beranda, enkripsi-suara 24/24, audit 8/8.
