@@ -21,9 +21,41 @@ export function sinkronPrivat(root, fokus=false) {
 }
 export function pasangPrivat() {
   window.addEventListener('storage',e=>{
+    if (e.key===kunciWidget || e.key===null) {
+      sesiWidget = undefined;
+      sinkronWidgetPrivat(document);
+    }
     if (e.key===kunci || e.key===null) {
       sementara = undefined;
       sinkronPrivat(document.getElementById('bh-root'));
     }
   });
+}
+
+const kunciWidget = 'hara.beranda.privat.widget.v1';
+let sesiWidget;
+const valid = id=>typeof id==='string' && /^[a-z][a-z0-9-]{0,31}$/.test(id);
+export function privatWidget() {
+  if (sesiWidget) return new Set(sesiWidget);
+  try {
+    const ids = JSON.parse(localStorage.getItem(kunciWidget));
+    return new Set(Array.isArray(ids)?ids.filter(valid):[]);
+  } catch { return new Set(); }
+}
+export function aturPrivatWidget(id,aktif) {
+  if (!valid(id)) return false;
+  const ids = privatWidget();
+  if (aktif) ids.add(id); else ids.delete(id);
+  try {
+    localStorage.setItem(kunciWidget,JSON.stringify([...ids]));
+    sesiWidget = undefined;
+    return true;
+  } catch { sesiWidget = ids; return false; }
+}
+export function sinkronWidgetPrivat(doc) {
+  const ids = privatWidget();
+  for (const slot of doc.querySelectorAll('#bh-root [data-bh-widget]')) {
+    slot.toggleAttribute('data-tertutup',ids.has(slot.dataset.bhWidget));
+  }
+  for (const cek of doc.querySelectorAll('[data-privat-widget]')) cek.checked = ids.has(cek.dataset.privatWidget);
 }

@@ -435,3 +435,7 @@ Panel detail tertutup tidak lagi diperbarui tiap detik. Fokus tetap di baris ter
 ### 12A: Tirai privat global untuk Beranda
 
 Tombol mata pada tanggal menyembunyikan seluruh konten Beranda di balik layar netral. Preferensi lokal terpisah dari Studio, fallback sesi, sinkron tab dan fokus keyboard. Perlindungan visual saja, bukan autentikasi. Chromium 320/390/768 px dan muat ulang, regresi Beranda.
+
+### 12B: Privasi per widget dengan kartu pengganti adaptif
+
+Atur → Widget → Privasi widget. Pilihan perangkat terpisah dari tema dan tirai global. Sembunyikan isi slot serta Sahabat yang berpindah ke Hero/Melayang. Chromium 320 px agenda dan tiga mode Sahabat setelah muat ulang. Privasi hanya per kartu; data serupa di permukaan lain ditangani terpisah.

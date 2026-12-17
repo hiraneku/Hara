@@ -1,3 +1,4 @@
+import { privatWidget, aturPrivatWidget, sinkronWidgetPrivat } from './privat.js?v=20261216024527';
 import { perilaku, simpanPerilaku } from './perilaku-sahabat.js?v=20261216024527';
 import { panelIzinSahabat, ubahIzinSahabat } from './izin-sahabat.js?v=20261216024527';
 import { bukaStudio } from './studio.js?v=20261216024527';
@@ -331,10 +332,16 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null, presetStud
       `;
     } else if (tabAktif === 'widget') {
       const w = t.widget;
+      const privat = privatWidget();
       const metaMap = Object.fromEntries(DAFTAR_WIDGET_BERANDA.map(x => [x.id, x]));
       isi = `
         <div class="bh-sh-grp">
           <button type="button" class="bh-susun-buka" data-bha="susun">${svg('grip')}${tr('Susun widget')}<span aria-hidden="true">↗</span></button>
+          <details class="bh-pilih-privat">
+            <summary>${tr('Privasi widget')}</summary>
+            <p class="bh-sh-hint">${tr('Centang untuk menyamarkan kartu di Beranda. Informasi yang sama bisa muncul di kartu lain.')}</p>
+            ${w.urutan.filter(id=>metaMap[id]).map(id=>`<label><input type="checkbox" data-privat-widget="${id}" ${privat.has(id)?'checked':''}><span>${esc(tr(metaMap[id].nama))}</span></label>`).join('')}
+          </details>
           ${panelIzinSahabat(t)}
           ${pengaturanDock(t.dock, t.gayaDock)}
           <div class="bh-sh-lbl" id="bh-jarak-label">${tr('Jarak antarwidget')}</div>
@@ -910,6 +917,11 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null, presetStud
       if (simpanDock(t => {
         t.dock = pilihDock(dockValid(t.dock, tujuanDock()), Number(e.target.dataset.dock), e.target.value);
       })) tutupGayaDock();
+      return;
+    }
+    if (e.target.matches('[data-privat-widget]')) {
+      if (!aturPrivatWidget(e.target.dataset.privatWidget,e.target.checked)) toast(tr('Preferensi hanya berlaku untuk sesi ini'));
+      sinkronWidgetPrivat(document);
       return;
     }
     const wchk = e.target.closest('[data-bha-wchk]');

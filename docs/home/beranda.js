@@ -1,4 +1,4 @@
-import { privatAktif, aturPrivat, sinkronPrivat, pasangPrivat } from './privat.js?v=20261216024527';
+import { privatWidget, privatAktif, aturPrivat, sinkronPrivat, pasangPrivat } from './privat.js?v=20261216024527';
 import { kendaliAktivitas } from './aktivitas.js?v=20261216024527';
 import { pasangKapsul, lepasKapsul } from './kapsul.js?v=20261216024527';
 import { lepasGerakSahabat } from './gerak-sahabat.js?v=20261216024527';
@@ -372,12 +372,16 @@ const registri = buatRegistri(DAFTAR_WIDGET_BERANDA, {
   },
  });
 
-function widgetSlotHtml(id, t, idx, kecil) {
+function widgetSlotHtml(id, t, idx, kecil, privat) {
   const widget = registri.ambil(id);
   if (!widget) return '';
   const tampil = t.widget?.tampil?.[id] !== false;
-  const isi = widget.render(t);
-  return `<div class="bh-wslot" data-bh-widget="${id}" data-span="${kecil.has(id) ? 2 : 4}" style="--bh-i:${idx}"${tampil ? '' : ' hidden'}>${isi}</div>`;
+  const nama = DAFTAR_WIDGET_BERANDA.find(x=>x.id===id).nama;
+  const isi = widget.render(t)+`<div class="bh-selubung">
+    <svg class="ico" aria-hidden="true"><use href="#i-eye-off"/></svg>
+    <div><strong>${escHtml(tr(nama))}</strong><small>${tr('Widget privat')}</small></div>
+  </div>`;
+  return `<div class="bh-wslot" data-bh-widget="${id}" ${privat.has(id)?'data-tertutup':''} data-span="${kecil.has(id) ? 2 : 4}" style="--bh-i:${idx}"${tampil ? '' : ' hidden'}>${isi}</div>`;
 }
 
 function kelasRootBeranda(t, d = new Date()) {
@@ -441,6 +445,7 @@ export function berandaView() {
   const nama = namaSekarang();
   const crispAtas = t.atas.pixelArt ? ' bh-crisp' : '';
   const crispLatar = (t.latar.mode === 'gambar' && t.latar.pixelArt) || (t.latar.mode === 'lanjut' && t.atas.pixelArt) ? ' bh-crisp' : '';
+  const privat = privatWidget();
   const tinggiAtas = `bh-hero-${t.atas.tinggi || 'normal'}`;
   const pakaiBawaanAtas = !t.atas.adaMedia;
   const urutan = t.widget?.urutan || URUTAN_WIDGET_BAWAAN;
@@ -517,7 +522,7 @@ export function berandaView() {
 
     <button type="button" id="bh-direktori" data-bh="direktori" ${perluDirektori(t.widget) ? '' : 'hidden'}>${ikon('grid')}${tr('Semua fitur')}</button>
     <div class="bh-tumpuk" id="bh-tumpuk">
-      ${urutan.map((id, idx) => widgetSlotHtml(id, t, idx, kecil)).join('')}
+      ${urutan.map((id, idx) => widgetSlotHtml(id, t, idx, kecil, privat)).join('')}
     </div>
   </div>
 
