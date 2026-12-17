@@ -1,3 +1,4 @@
+import { pengaturanJam } from './jam-hero.js?v=20261216024527';
 import { pemilihHero } from './hero-layout.js?v=20261216024527';
 import { pasangPemilihMedia } from './tautan-media.js?v=20261216024527';
 import { pasangPemilihCatatan } from './tautan-catatan.js?v=20261216024527';
@@ -448,12 +449,14 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
               ['mono', 'Mono Retro'],
               ['analog', 'Analog'],
               ['flip', 'Flip Clock'],
+              ['digital', 'Digital'],
             ].map(([v, l]) =>
-              `<button type="button" class="bh-sh-seg-b${h.jam === v ? ' on' : ''}" data-bha-set="hero.jam" data-val="${v}">${tr(l)}</button>`
+              `<button type="button" class="bh-sh-seg-b${h.jam === v ? ' on' : ''}" aria-pressed="${h.jam === v}" data-bha-set="hero.jam" data-val="${v}">${tr(l)}</button>`
             ).join('')}
           </div>
         </div>
 
+        ${pengaturanJam(h,tr)}
         <div class="bh-sh-grp">
           <label class="bh-sh-lbl" for="bha-quote">${tr('Quote / mantra pribadi (opsional)')}</label>
           <input id="bha-quote" type="text" class="bh-sh-in" maxlength="120" placeholder="${tr('Kosongkan untuk quote acak bawaan…')}" value="${esc(h.quoteKustom)}" data-bha-quote>

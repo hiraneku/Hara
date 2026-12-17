@@ -236,6 +236,8 @@ export const TEMA_AWAL = Object.freeze({
     caption: '',
   },
   hero: {
+    formatJam: '24',
+    detik: 'on',
     layout: 'klasik',
     jam: 'mati',        // 'mati' | 'tipis' | 'mono' | 'analog' | 'flip'
     quoteKustom: '',    // mantra / kutipan kustom (kosong = quote acak bawaan)
@@ -289,7 +291,7 @@ export function normalisasiTemaBeranda(raw = {}) {
   const polaValid = ['mati', 'pijar', 'titik', 'grain'];
   const gayaValid = ['kartu', 'menyatu', 'polaroid', 'film'];
   const ukuranValid = ['kecil', 'sedang', 'besar'];
-  const jamValid = ['mati', 'tipis', 'mono', 'analog', 'flip'];
+  const jamValid = ['mati', 'tipis', 'mono', 'analog', 'flip', 'digital'];
   const fontValid = ['sans', 'serif', 'mono', 'santai'];
   const partikelValid = ['mati', 'auto', 'kunang', 'hujan', 'sakura', 'bintang'];
   const gerakValid = ['halus', 'hemat', 'maksimal', 'auto'];
@@ -353,6 +355,8 @@ export function normalisasiTemaBeranda(raw = {}) {
       caption: String(b.caption || '').trim().slice(0, 48),
     },
     hero: {
+      formatJam: ['24', '12'].includes(h.formatJam) ? h.formatJam : '24',
+      detik: ['on', 'off'].includes(h.detik) ? h.detik : 'on',
       layout: gayaHero(h.layout),
       jam: jamValid.includes(h.jam) ? h.jam : TEMA_AWAL.hero.jam,
       quoteKustom: String(h.quoteKustom || '').trim().slice(0, 120),

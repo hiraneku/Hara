@@ -18,3 +18,9 @@ for (const [layout] of HERO) {
 }
 console.log(HERO.length,'tata letak Hero lulus');
 window.close();
+const {waktuHero} = await import('../../docs/home/jam-hero.js');
+for (const [jam,hm,periode] of [[0,'12:05','AM'],[12,'12:05','PM'],[23,'11:05','PM']]) {
+  const hasil = waktuHero(new Date(2026,0,1,jam,5),{formatJam:'12'});
+  assert.equal(hasil.hm,hm);
+  assert.equal(hasil.periode,periode);
+}

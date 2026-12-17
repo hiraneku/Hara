@@ -259,3 +259,7 @@ Ilustrasi SVG lokal Tunas, perbukitan dan lembah piksel; tanpa layanan eksternal
 ### 7D: Hero Kompak dan Dasbor interaktif
 
 Atur → Atas: sembilan tata letak termasuk Klasik. Dasbor menyediakan Agenda, progres tugas hari ini dan pencarian. Pemeriksaan Chromium 320/390/768/844 × 9 gaya × 5 mode jam, persistensi, navigasi tugas; 24 skrip Beranda dan audit 8/8. Android fisik belum diuji. Selanjutnya 7E jam.
+
+### 7E: Jam digital, dial analog bermenit, detik dan format 12/24
+
+Atur → Gaya. Pertahankan mode lama dan animasi flip hemat gerak. Uji tengah malam dan tengah hari.

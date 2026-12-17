@@ -1,3 +1,4 @@
+import { waktuHero } from './jam-hero.js?v=20261216024527';
 import { kartuSematan, pasangSematan, sinkronSematan, tutupPemilihSematan } from './catatan-semat.js?v=20261216024527';
 import { RUANG_CATATAN } from './ruang-catatan.js?v=20261216024527';
 import { bukaTujuanDock, batalkanTujuanDock } from './tautan-catatan.js?v=20261216024527';
@@ -233,9 +234,10 @@ function formatJamHero(d = new Date()) {
 
 function dialAnalogSvg(d, cls = 'bh-jam-svg', idPrefix = 'bh-jam') {
   const { jamDeg, menitDeg, detikDeg } = hitungSudutJarumJam(d);
-  const ticks = Array.from({ length: 12 }, (_, i) => {
-    const utama = i % 3 === 0;
-    return `<line x1="50" y1="${utama ? 8 : 10}" x2="50" y2="${utama ? 16 : 14}" class="bh-an-tk${utama ? ' maj' : ''}" transform="rotate(${i * 30} 50 50)"/>`;
+  const ticks = Array.from({ length: 60 }, (_, i) => {
+    if (i % 5) return `<path d="M50 9v2" stroke="currentColor" opacity=".4" transform="rotate(${i * 6} 50 50)"/>`;
+    const utama = i % 15 === 0;
+    return `<line x1="50" y1="${utama ? 8 : 10}" x2="50" y2="${utama ? 16 : 14}" class="bh-an-tk${utama ? ' maj' : ''}" transform="rotate(${i * 6} 50 50)"/>`;
   }).join('');
   return `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true">
     <circle cx="50" cy="50" r="46" class="bh-an-face"/>
@@ -248,9 +250,19 @@ function dialAnalogSvg(d, cls = 'bh-jam-svg', idPrefix = 'bh-jam') {
 }
 
 function jamHeroHtml(tema, d = new Date()) {
+  const h = tema.hero;
+  if (h.jam === 'mati') return '';
+  const waktu = waktuHero(d,h);
+  return `<div class="bh-arloji" data-format="${h.formatJam}" data-detik="${h.detik}">
+    ${mukaJam(tema,d,waktu)}
+    <small id="bh-periode">${waktu.periode}</small>
+  </div>`;
+}
+
+function mukaJam(tema,d,waktu) {
   const mode = tema?.hero?.jam || 'mati';
   if (mode === 'mati') return '';
-  const { jam, mnt, hm, det } = formatJamHero(d);
+  const { jam, mnt, hm, det } = waktu;
 
   if (mode === 'analog') {
     return `<button type="button" class="bh-jam bh-jam-analog" id="bh-jam" data-jam-mode="analog" data-bh="standby" title="${tr('Buka Mode StandBy')}" aria-label="${tr('Buka Mode StandBy')}">
@@ -544,9 +556,15 @@ function pulseFlipTile(node, teksBaru) {
 
 function segarkanJamHeroDOM() {
   const d = new Date();
-  const { jam, mnt, hm, det } = formatJamHero(d);
+  const muka = document.querySelector('#bh-jam-wadah .bh-arloji');
+  const { jam, mnt, hm, det, periode } = waktuHero(d,{formatJam:muka?.dataset.format});
+  const label = el('bh-periode');
+  if (label && label.textContent !== periode) label.textContent = periode;
+  const baca = el('bh-jam');
+  const nama = `${hm} ${periode} · ${tr('Buka Mode StandBy')}`;
+  if (baca && baca.getAttribute('aria-label') !== nama) baca.setAttribute('aria-label',nama);
   const hmEl = el('bh-jam-hm');
-  const detEl = el('bh-jam-det');
+  const detEl = muka?.dataset.detik === 'off' ? null : el('bh-jam-det');
   if (hmEl && hmEl.textContent !== hm) hmEl.textContent = hm;
 
   const jamBtn = el('bh-jam');
@@ -563,13 +581,13 @@ function segarkanJamHeroDOM() {
   } else if (mode === 'flip') {
     pulseFlipTile(el('bh-jam-fh'), jam);
     pulseFlipTile(el('bh-jam-fm'), mnt);
-    pulseFlipTile(detEl, det);
+    if (detEl) pulseFlipTile(detEl, det);
   } else if (detEl && detEl.textContent !== det) {
     detEl.textContent = det;
   }
 
   const sJam = el('bh-sticky-jam');
-  if (sJam && sJam.textContent !== hm) sJam.textContent = hm;
+  if (sJam) sJam.textContent = formatJamHero(d).hm;
 }
 
 /* ── Parallax Hero ringan + Sticky Glass Mini-Bar saat scroll (1 listener pasif, rAF-batched) ── */
@@ -789,7 +807,8 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda(), { dariRenderAwal = fal
     const modeJam = tema.hero?.jam || 'mati';
     const jamAda = jamWadah.querySelector('#bh-jam');
     const modeSekarang = jamAda ? (jamAda.dataset.jamMode || 'tipis') : 'mati';
-    if (modeJam !== modeSekarang) {
+    const jamLama = jamWadah.querySelector('.bh-arloji');
+    if (modeJam !== modeSekarang || (jamLama && (jamLama.dataset.format !== tema.hero.formatJam || jamLama.dataset.detik !== tema.hero.detik))) {
       jamWadah.innerHTML = jamHeroHtml(tema);
     }
   }
