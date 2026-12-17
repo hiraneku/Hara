@@ -18,7 +18,7 @@ import * as M from './mesin.js?v=20261216024527';
 import * as S from './simpan.js?v=20261216024527';
 import { formatWaktu, laguTerakhir, hueDariId } from './logika.js?v=20261216024527';
 import { ikon } from './ikon.js?v=20261216024527';
-import { pustakaPerangkatTersedia } from './perangkat.js?v=20261216024527';
+import { ajakanKosong } from '../home/kosong.js?v=20261216024527';
 import { warnaAtmosferSampul, segarSampul } from './sampul-dom.js?v=20261216024527';
 
 /* Lagu yang ditampilkan: yang sedang aktif di mesin, yang terakhir diputar, atau yang terakhir diimpor. */
@@ -63,14 +63,7 @@ export function kartuMusikHtml() {
   const x = laguKartu();
   if (!x) {
     return `<section class="bh-kartu mk mk-kosong" aria-label="${tr('Musik')}">
-      <button type="button" class="mk-buka" data-bh="musik-buka">
-        <span class="mk-art mk-art-kosong" aria-hidden="true">${ikon('nota')}</span>
-        <span class="mk-info">
-          <span class="mk-label">${tr('Musik')}</span>
-          <span class="mk-judul">${tr('Belum ada lagu')}</span>
-          <span class="mk-sub">${tr(pustakaPerangkatTersedia() ? 'Lagu di penyimpanan akan dimuat otomatis saat Musik dibuka' : 'Ketuk untuk impor lagu dari perangkat')}</span>
-        </span>
-      </button>
+      ${ajakanKosong('musik')}
     </section>`;
   }
   const { k, posisi, durasi, loaded } = posisiDurasi(x);

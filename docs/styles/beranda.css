@@ -7821,3 +7821,14 @@ body:not(.bh-menyusun) .bt-pindah,.bh-menyusun .bt-melayang,.bh-topbar-acts [hid
 .bp-contoh strong { font:600 19px/1.2 Georgia,serif; }
 .bp-contoh :is(span,small) { font:12px system-ui; color:#eeeaf4; }
 .bp-contoh img { max-width:45%; object-fit:contain; align-self:flex-end; }
+
+/* 12G · Satu ajakan per kartu kosong */
+.bh-pb-acts[hidden],.bh-top3:has(.bh-ajakan) :is(.bh-f3-pbar,.bh-f3-hint) { display:none; }
+.bh-pb-empty:has(.bh-ajakan) { display:block; }
+.bh-kartu .bh-ajakan { display:flex; align-items:center; gap:12px; width:100%; min-height:84px; padding:14px; text-align:left; border:1px solid #ffffff1c; border-radius:var(--bh-radius-inset); background:linear-gradient(115deg,rgba(var(--bh-aksen-rgb),.13),transparent),#10172280; color:#ebeff5; font:500 13px/1.45 system-ui; cursor:pointer; }
+.bh-ajakan .ico { flex:none; box-sizing:border-box; width:42px; height:42px; padding:10px; border-radius:15px; background:#ffffff12; color:#cdebe1; }
+.bh-ajakan strong { display:block; margin-top:4px; color:#bdebdc; font-weight:650; }
+.bh-ajakan i { font-style:normal; margin-left:3px; }
+.bh-ajakan:focus-visible { outline:2px solid #bdebdc; outline-offset:2px; }
+.bh-ajakan:active { background:#243e3e; }
+.bh-wslot[data-span="2"] .bh-ajakan { flex-wrap:wrap; }

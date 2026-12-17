@@ -1,3 +1,4 @@
+import { ajakanKosong } from './kosong.js?v=20261216024527';
 /**
  * Beranda Paket 5.3 — Widget "Papan Kenangan" (Photo & Pixel Pinboard)
  *
@@ -345,26 +346,6 @@ function renderKartuKenangan(item, idx, gaya) {
   </button>`;
 }
 
-function renderKosongKenangan(gaya) {
-  return `<div class="bh-pb-empty">
-    <button type="button" class="bh-pb-ecard" data-pb="pilih-foto">
-      <span class="bh-pb-eorb">${svg('plus')}</span>
-      <b>${esc(tr('Sematkan Foto'))}</b>
-      <small>${esc(tr('Pilih momen favorit dari galeri'))}</small>
-    </button>
-    <button type="button" class="bh-pb-ecard" data-pb="studio" data-rute="pixel">
-      <span class="bh-pb-eorb">${svg('pixel')}</span>
-      <b>${esc(tr('Karya Piksel'))}</b>
-      <small>${esc(tr('Otomatis tampil saat kamu berkarya'))}</small>
-    </button>
-    <button type="button" class="bh-pb-ecard" data-pb="studio" data-rute="foto">
-      <span class="bh-pb-eorb">${svg('foto')}</span>
-      <b>${esc(tr('Studio Foto'))}</b>
-      <small>${esc(gaya === 'film' ? tr('Tampil sebagai rol film 35mm') : tr('Tampil dalam bingkai Polaroid'))}</small>
-    </button>
-  </div>`;
-}
-
 export function kenanganWidgetHtml(_tema) {
   const cfg = ambilPengaturanKenangan();
   let foto = [];
@@ -385,7 +366,7 @@ export function kenanganWidgetHtml(_tema) {
         <span>${esc(tr('Papan Kenangan'))}</span>
         ${items.length ? `<span class="bh-pb-cnt">${items.length}</span>` : ''}
       </div>
-      <div class="bh-pb-acts">
+      <div class="bh-pb-acts" ${items.length?'':'hidden'}>
         <button type="button" class="bh-pb-btn" data-pb="ganti-gaya" title="${esc(tr('Ubah gaya bingkai'))}">
           ${svg(ikonGaya, 'bh-pb-bico')}<span>${esc(labelGaya)}</span>
         </button>
@@ -397,7 +378,7 @@ export function kenanganWidgetHtml(_tema) {
     <input type="file" id="bh-pb-file" accept="image/*" hidden>
     ${items.length
       ? `<div class="bh-pb-rail gaya-${cfg.gaya}" role="list">${items.map((it, i) => renderKartuKenangan(it, i, cfg.gaya)).join('')}</div>`
-      : renderKosongKenangan(cfg.gaya)}
+      : `<div class="bh-pb-empty">${ajakanKosong('foto')}</div>`}
   </section>`;
 }
 

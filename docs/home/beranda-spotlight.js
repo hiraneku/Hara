@@ -1272,8 +1272,15 @@ function perbaruiSorotanFokus() {
   });
 }
 
-export function bukaSpotlight({ mode = 'cari', onBerandaBerubah = null } = {}) {
+export function bukaSpotlight({ mode = 'cari', jenisAwal = null, onBerandaBerubah = null } = {}) {
   tutupSpotlight();
+  if (mode==='tangkap' && ['agenda','catatan'].includes(jenisAwal)) {
+    if (stCap.teks.trim() && stCap.jenis!==jenisAwal) {
+      toast(tr('Selesaikan draf sebelumnya terlebih dahulu.'));
+    } else if (!stCap.teks.trim()) {
+      Object.assign(stCap,{jenis:jenisAwal,jam:'',tenggat:'hari'});
+    }
+  }
   modeAktif = ['tangkap','ai'].includes(mode) ? mode : 'cari';
   queryAktif = '';
   fokusIdx = 0;

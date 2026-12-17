@@ -1,3 +1,4 @@
+import { ajakanKosong } from './kosong.js?v=20261216024527';
 import { apakahRitmeTerenkripsi, muatRitme, toggleHabitTanggal } from '../ritme/simpan.js?v=20261216024527';
 import { RUANG_CORETAN, namaCoretan } from './ruang-coretan.js?v=20261216024527';
 /**
@@ -165,6 +166,7 @@ export function habitWidgetHtml(tema) {
   if (apakahRitmeTerenkripsi()) return `<button id="bh-wx-habit" class="bh-kartu bh-wx" data-bn="buka-ritme">${esc(tr('Buka Ritme Harian'))}</button>`;
   const hari = isoLokalHari();
   const daftar = ambilDaftarHabit();
+  if (!daftar.length && !modeEditHabit) return `<section id="bh-wx-habit" class="bh-kartu bh-wx">${ajakanKosong('habit')}</section>`;
   const selesaiCnt = daftar.filter(h => h.riwayat.includes(hari)).length;
   const pct = daftar.length ? Math.round((selesaiCnt / daftar.length) * 100) : 0;
 
@@ -267,7 +269,7 @@ export function kilasBalikWidgetHtml(tema) {
       <div class="bh-wx-head">
         <div class="bh-wx-title">${svg('spark')}<span>${esc(tr('Kilas Balik Catatan'))}</span></div>
       </div>
-      <p class="bh-wx-empty">${esc(tr('Tulis beberapa catatan agar kutipan arsipmu muncul kembali di sini.'))}</p>
+      ${ajakanKosong('catatan')}
     </section>`;
   }
   return `<section class="bh-kartu bh-wx bh-wx-kilas" id="bh-wx-kilas" aria-label="${esc(tr('Kilas Balik Catatan'))}">

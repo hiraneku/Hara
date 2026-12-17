@@ -1150,6 +1150,9 @@ export function mulaiBeranda() {
     else if (a === 'atur-bawah') bukaAturBeranda({ tab: 'bawah', onSapaanUbah: segarkanSapaanDOM });
     else if (a === 'nama') bukaAturBeranda({ tab: 'aksen', onSapaanUbah: segarkanSapaanDOM });
     else if (a === 'hero-tugas') go('task');
+    else if (a==='buat-agenda' || a==='buat-catatan') {
+      bukaSpotlight({mode:'tangkap',jenisAwal:a==='buat-agenda'?'agenda':'catatan',onBerandaBerubah:segarkanAgendaBeranda});
+    }
     else if (a === 'kalender') {
       go('task');
       setTimeout(() => {

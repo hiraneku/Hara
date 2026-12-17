@@ -455,3 +455,7 @@ Atur → Widget → Personalisasi Beranda. Lima kebutuhan, pratinjau daftar urut
 ### 12F: Palet suasana dan pratinjau karakter dalam panduan
 
 Lima palet Studio, mode Sahabat, skala serta posisi melayang. Contoh visual dengan aset asli Maou. Tidak mengubah karakter aktif atau izin. Uji kegagalan simpan dan pemulihan ukuran; Chromium 320 px Midnight, melayang kiri besar, muat ulang dan regresi panduan. Audit visual 8/8.
+
+### 12G: Satu ajakan kontekstual untuk widget kosong
+
+Agenda, Top 3, Musik, Kenangan, Kilas Balik dan kondisi kosong Habit. Pertahankan draf Spotlight yang belum selesai. Chromium 320 px: lima kartu tanpa luapan, formulir agenda dan catatan, editor fokus serta pemilih foto. Regresi Beranda dan audit visual.

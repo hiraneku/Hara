@@ -1,3 +1,4 @@
+import { ajakanKosong } from './kosong.js?v=20261216024527';
 /**
  * Beranda Paket 5.2 — Widget "Top 3 Fokus Hari Ini" (Daily Focus Pin)
  *
@@ -544,9 +545,9 @@ export function fokusWidgetHtml(_tema, sekarang = new Date()) {
     <div class="bh-f3-pbar" aria-hidden="true"><i style="width:${prog.persen}%"></i></div>
     ${carryHtml}
     ${saranHtml}
-    <ol class="bh-f3-list">
+    ${!prog.terisi && !carry && !saran.length && slotSedangEdit<0 ? ajakanKosong('fokus') : `<ol class="bh-f3-list">
       ${[0, 1, 2].map(i => renderBarisSlot(i, slot[i])).join('')}
-    </ol>
+    </ol>`}
     <div class="bh-f3-foot">
       ${footInfo}
       <div class="bh-f3-dots" aria-label="${esc(tr('Ritme fokus 7 hari'))}">

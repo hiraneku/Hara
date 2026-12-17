@@ -1,3 +1,4 @@
+import { ajakanKosong } from './kosong.js?v=20261216024527';
 import { samar } from './privat.js?v=20261216024527';
 /* Ringkasan kalender Beranda. Preferensi tersimpan lokal; isi hanya membaca
    catatan yang terlihat, acara, dan blok yang telah tersimpan di perangkat. */
@@ -141,7 +142,7 @@ export function kalenderRingkasHtml(mode=ambilMode(),sekarang=new Date(),limit=8
     <div class="bh-kalender-list" aria-live="polite">${rows.length?rows.map(x=>{
       const note=notes.get(x.noteId),stamp=x.waktu?`${x.tanggal} · ${x.waktu}`:x.tanggal;
       return `<article class="bh-kalender-item"><button type="button" class="bh-kalender-buka" ${x.lewat ? 'data-lewat' : ''} data-home-kal-date="${esc(x.iso)}" aria-label="${tr('Buka di kalender')}: ${esc(stamp)} · ${esc(x.judul)}"><span>${esc(stamp)} · ${esc(labelJenis(x))}</span><b>${esc(x.judul)}</b></button>${note?`<button type="button" class="bh-kalender-note" data-home-kal-note="${esc(note.id)}">${tr('Buka catatan terkait')}: ${esc(note.title||tr('Tanpa judul'))}</button>`:''}${kontrolTugas(x)}</article>`;
-    }).join(''):`<div class="bh-kalender-kosong-row"><p class="bh-kalender-kosong">${mode==='terlambat'?tr('Tidak ada tugas terlambat.'):tr('Tidak ada agenda pada rentang ini.')}</p><button type="button" class="bh-kal-buka-btn" data-bh="kalender">${tr('Kalender')}</button></div>`}</div>
+    }).join(''):ajakanKosong(mode==='hari'||mode==='terlambat'?mode:'agenda')}</div>
     ${info.jumlah > rows.length ? `<button type="button" class="bh-kal-total" data-kal-lanjut>${tr('Terlihat {n} dari {total}',{n:rows.length,total:info.jumlah})} · ${tr('Tampilkan lebih banyak')} ›</button>` : ''}
   </section>`;
 }
