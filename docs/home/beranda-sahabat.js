@@ -13,7 +13,7 @@ import { t as tr } from '../core/i18n.js?v=20261216024527';
 import { go, cur } from '../core/router.js?v=20261216024527';
 import { toast } from '../core/toast.js?v=20261216024527';
 import {
-  karakterAktif, daftarKarakter, pilihKarakter, svgIkonAvatar,
+  ID_KARAKTER_UTAMA, karakterAktif, daftarKarakter, pilihKarakter, svgIkonAvatar,
 } from '../asisten/karakter.js?v=20261216024527';
 import {
   ambilPrefAsisten, pilihSesiUntukKarakter,
@@ -109,10 +109,15 @@ export function ringkasSuasanaSahabat(lc = null, ekspresi = EKSPRESI_META.menyap
   };
 }
 
-function htmlAvatarSahabat(karakter, ekspresi) {
+const paketMaou = {hero:'hero.webp',penuh:'penuh.webp',melayang:'chibi.webp'};
+function htmlAvatarSahabat(karakter, ekspresi, mode) {
   const sprite = ambilSpriteEkspresi(karakter, ekspresi);
   const av = karakter?.avatar || { jenis: 'ikon', ikon: 'hara', dataUrl: '' };
-  const url = sprite || ((av.jenis === 'gambar' || av.jenis === 'piksel') ? av.dataUrl : '');
+  let url = sprite || ((av.jenis === 'gambar' || av.jenis === 'piksel') ? av.dataUrl : '');
+  if (karakter.id===ID_KARAKTER_UTAMA && url==='asisten/aset/maou-avatar.jpg' && paketMaou[mode]) {
+    url = `asisten/aset/maou-${paketMaou[mode]}`;
+  }
+  const asli = url === `asisten/aset/maou-${paketMaou[mode]}`;
   const crisp = (av.jenis === 'piksel' && !sprite) ? ' bh-crisp' : '';
   let inner = svgIkonAvatar(av.ikon);
   if (url) {
@@ -132,7 +137,7 @@ function htmlAvatarSahabat(karakter, ekspresi) {
       inner = `<img src="${esc(url)}" alt="${esc(karakter.nama)}" class="bh-comp-av-img${crisp}" decoding="async">`;
     }
   }
-  return `<div class="bh-comp-av-wrap bh-comp-expr-${esc(ekspresi.id)}">
+  return `<div class="bh-comp-av-wrap${asli?' bt-asli':''} bh-comp-expr-${esc(ekspresi.id)}">
     <div class="bh-comp-av">${inner}</div>
     <span class="bh-comp-expr-dot" title="${esc(tr(ekspresi.label))}" aria-label="${esc(tr(ekspresi.label))}">${esc(ekspresi.ikon)}</span>
   </div>`;
@@ -149,7 +154,7 @@ export function sahabatWidgetHtml(_tema, sekarang = new Date()) {
   const panggilan = kar.ownerBond?.aktif
     ? saringPanggilanUser(panggilanMentah, { pembicara: pembicaraAktifSekarang(kar), ownerNama: kar.ownerBond.ownerNama })
     : panggilanMentah;
-  const lc = ['avatar','hero','melayang'].includes(mode) ? {} : konteksSahabat(sekarang,pref);
+  const lc = konteksSahabat(sekarang,pref);
   const ekspresi = tentukanEkspresiKarakter({ lc, jam: sekarang.getHours() });
   const sapa = buatSapaanKonteks(lc, { ...pref, panggilanUser: panggilan }, kar);
   const suasana = ringkasSuasanaSahabat(lc, ekspresi);
@@ -158,10 +163,11 @@ export function sahabatWidgetHtml(_tema, sekarang = new Date()) {
   const rgb = hexKeRgb(aksen);
 
   if (mode!=='penuh' && mode!=='kartu') {
-    const mini = mode==='compact' || mode==='pixel';
+    const potret = mode==='hero' && kar.id===ID_KARAKTER_UTAMA && kar.avatar?.dataUrl==='asisten/aset/maou-avatar.jpg';
+    const mini = potret || mode==='compact' || mode==='pixel';
     const label = tr('Buka obrolan dengan {nama}',{nama:kar.nama});
-    return `<div id="bh-sahabat-card" class="bh-teman bt-${mode}" style="--bh-comp-rgb:${rgb}">
-      <button type="button" data-comp="buka" aria-label="${esc(label)}">${htmlAvatarSahabat(kar,ekspresi)}
+    return `<div id="bh-sahabat-card" class="bh-teman bt-${mode}${potret?' bt-sylvaine':''}" style="--bh-comp-rgb:${rgb}">
+      <button type="button" data-comp="buka" aria-label="${esc(label)}">${htmlAvatarSahabat(kar,ekspresi,mode)}
       ${mini?`<span><strong>${esc(kar.nama)}</strong><span>${esc(sapa.judul)}</span></span>`:''}</button>
       ${mode==='melayang'?`<button type="button" data-comp="pindah" aria-label="${tr('Pindahkan')}">↔</button><button type="button" data-comp="kecil" aria-label="${tr('Kecilkan')}">−</button>`:''}</div>`;
   }
@@ -178,7 +184,7 @@ export function sahabatWidgetHtml(_tema, sekarang = new Date()) {
     <div class="bh-comp-aura" aria-hidden="true"></div>
     <header class="bh-comp-hd">
       <button type="button" class="bh-comp-id" data-comp="buka" title="${esc(tr('Buka obrolan dengan {nama}', { nama: kar.nama }))}">
-        ${htmlAvatarSahabat(kar, ekspresi)}
+        ${htmlAvatarSahabat(kar, ekspresi,mode)}
         <div class="bh-comp-meta">
           <div class="bh-comp-nama-row">
             <strong class="bh-comp-nama">${esc(kar.nama)}</strong>
@@ -240,7 +246,10 @@ export function tempatSahabat(tema) {
   const kartu = document.getElementById('bh-sahabat-card');
   if (tombol) tombol.hidden = mode==='hero';
   slot.classList.toggle('bt-pindah',mode==='hero'||mode==='melayang');
-  if (mode==='hero' && bar && kartu) bar.prepend(kartu);
+  if (mode==='hero' && bar && kartu) {
+    if (kartu.classList.contains('bt-sylvaine')) root.querySelector('#bh-hero').append(kartu);
+    else bar.prepend(kartu);
+  }
   if (mode==='melayang' && kartu) {
     root.append(kartu);
     kartu.classList.toggle('bt-kiri',tema.sahabat.kiri);

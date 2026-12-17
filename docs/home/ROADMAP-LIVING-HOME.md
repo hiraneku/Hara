@@ -339,3 +339,7 @@ Atur Beranda → Widget. Judul/waktu agenda, jumlah tugas dan lagu aktif nonakti
 ### 9B: Delapan mode tampilan Sahabat Hara
 
 Atur Beranda → Widget → Sahabat Hara. Nonaktif mengikuti visibilitas widget; avatar, ringkas, kartu, penuh, pixel, Hero menggantikan pintasan Asisten, melayang dapat dipindah kiri/kanan dan dikecilkan. 26 skrip Beranda, audit 8/8 dan Chromium 320 px: pergantian delapan mode tanpa duplikasi, posisi setelah reload, minimisasi.
+
+### 9C: Paket visual Maou dari tiga ilustrasi pengguna
+
+Potret Hero, tubuh utuh pada mode Penuh dan chibi duduk Melayang memakai WebP transparan dari gambar pengguna. Tidak ada aset pixel baru. Sprite khusus tetap utama. Indikator ekspresi mengikuti waktu dan konteks berizin. Chromium 320 px memuat ketiga gambar; 26 skrip Beranda dan audit 8/8 lulus.

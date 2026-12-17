@@ -7531,3 +7531,19 @@ body:not(.bh-menyusun) .bt-pindah,.bh-menyusun .bt-melayang,.bh-topbar-acts [hid
 @media (max-height:450px) {
   .bt-melayang { flex-direction:row; bottom:calc(82px + env(safe-area-inset-bottom)); }
 }
+
+/* Sylvaine · potret terpisah dari area jam. */
+#bh-hero .bt-sylvaine { position:relative; z-index:1; margin:6px auto 0; max-width:560px; }
+.bt-sylvaine button { width:100%; text-align:left; padding:0 14px; gap:12px; border-radius:24px; background:radial-gradient(ellipse at 18% 90%,#f5c9da47,transparent 55%),linear-gradient(100deg,#30263045,#302630dc); }
+.bt-sylvaine .bh-comp-av-wrap,.bt-sylvaine .bh-comp-av { width:clamp(80px,26vw,126px); height:clamp(100px,32vw,156px); border:0; border-radius:0; background:none; box-shadow:none; }
+.bt-sylvaine .bh-comp-av-img { object-fit:contain; object-position:center bottom; mask-image:linear-gradient(black 80%,transparent); }
+.bt-sylvaine strong { color:#d6f6ed; font:600 18px/1.5 Georgia,serif; }
+.bt-sylvaine strong::before { content:'✦ '; color:#f4b8c7; font-size:12px; }
+.bt-sylvaine button>span>* { white-space:normal; overflow-wrap:anywhere; }
+.bt-penuh .bt-asli,.bt-penuh .bt-asli .bh-comp-av { width:120px; height:clamp(290px,43vh,416px); border:0; border-radius:0; box-shadow:none; background:none; }
+.bt-asli .bh-comp-av-img { object-fit:contain; filter:drop-shadow(0 4px 6px #38263338); }
+.bt-penuh .bt-asli .bh-comp-expr-dot,.bt-sylvaine .bt-asli .bh-comp-expr-dot { display:grid; top:12%; bottom:auto; background:#392f40; color:#ffe5ef; }
+.bt-melayang .bt-asli,.bt-melayang .bt-asli .bh-comp-av { width:64px; height:76px; border:0; border-radius:0; background:none; box-shadow:none; }
+.bt-melayang:has(.bt-asli):not(.bt-kecil) { background:linear-gradient(#30263000 35%,#302630e8 68%); border-color:transparent; box-shadow:none; }
+.bt-asli.bh-comp-expr-musik .bh-comp-expr-dot { color:#b8ffdf; }
+.bt-asli.bh-comp-expr-larut .bh-comp-expr-dot { color:#e8ceff; }

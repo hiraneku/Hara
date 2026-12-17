@@ -150,4 +150,15 @@ uji('7. Mode Sahabat: satu tampilan, formulir hanya untuk kartu dan penuh',()=>{
   tema.widget.tampil.sahabat = false;
   assert.equal(sahabatWidgetHtml(tema),'');
 });
+uji('8. Paket Maou memakai ilustrasi sesuai mode dan indikator malam',()=>{
+  pilihKarakter('maou-sylvaine');
+  const tema = ambilTemaBeranda();
+  for (const [mode,aset] of Object.entries({hero:'hero.webp',penuh:'penuh.webp',melayang:'chibi.webp',pixel:'avatar.jpg'})) {
+    tema.sahabat.mode = mode;
+    const html = sahabatWidgetHtml(tema,new Date(2026,0,1,23));
+    assert.ok(html.includes(`asisten/aset/maou-${aset}`));
+    assert.ok(html.includes('bh-comp-expr-larut'));
+    assert.ok(fs.existsSync(`docs/asisten/aset/maou-${aset}`));
+  }
+});
 console.log(`✓ ${lulus} uji Sahabat Hara lulus`);
