@@ -418,6 +418,7 @@ function cekSelesaiFokus() {
   stFokus.totalMs = durasiModeMs();
   stFokus.sisaMs = stFokus.totalMs;
   simpanFokus();
+  if (baruSelesaiFokus) document.dispatchEvent(new window.Event('bh-fokus-berubah'));
   if (!jamTenang()) bunyiLoncengZen();
   toast(baruSelesaiFokus ? tr('Sesi fokus selesai! Waktunya istirahat 5 menit.') : tr('Istirahat selesai — siap fokus lagi!'));
   segarBagian('bh-bn-fokus', kartuFokusHtml);

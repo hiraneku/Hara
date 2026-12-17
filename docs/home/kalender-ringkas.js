@@ -161,8 +161,24 @@ export function segarkanKalender(mode, detak = false, lanjut = false) {
     return;
   }
   const fokus = kartu.contains(document.activeElement);
+  // Pertahankan draf hanya bila tugas dan tanggal sumber belum berubah.
+  let pulihkan;
+  if (!mode) {
+    const daftar = [...baru.querySelectorAll('.bh-kal-aksi')];
+    for (const panel of kartu.querySelectorAll('.bh-kal-aksi details[open]')) {
+      const {kalId,kalBid} = panel.parentElement.dataset;
+      const tujuan = daftar.find(x => x.dataset.kalId === kalId && x.dataset.kalBid === kalBid);
+      const input = panel.querySelector('input');
+      const baruInput = tujuan?.querySelector('input');
+      if (!baruInput || baruInput.defaultValue !== input.defaultValue) continue;
+      tujuan.querySelector('details').open = true;
+      baruInput.value = input.value;
+      if (panel.contains(document.activeElement)) pulihkan = baruInput;
+    }
+  }
   kartu.replaceWith(baru);
   if (lanjut) baru.querySelectorAll('.bh-kalender-buka')[limit]?.focus();
+  else if (pulihkan) pulihkan.focus({preventScroll:true});
   else if (fokus || mode) baru.querySelector('select').focus({preventScroll:true});
 }
 

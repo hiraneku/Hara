@@ -91,7 +91,7 @@ function bacaStore() {
   return { hari: {}, abaikanCarry: {} };
 }
 
-function tulisStore(store) {
+function tulisStore(store, beriTahu = true) {
   // Pangkas riwayat lama agar localStorage tetap super ramping
   const kunciHari = Object.keys(store.hari || {}).sort().slice(-MAKS_HARI_RIWAYAT);
   const hariBaru = {};
@@ -101,6 +101,7 @@ function tulisStore(store) {
   for (const k of kunciAbai) abaiBaru[k] = true;
   try {
     localStorage.setItem(KUNCI_TOP3, JSON.stringify({ hari: hariBaru, abaikanCarry: abaiBaru }));
+    if (beriTahu) queueMicrotask(() => document.dispatchEvent(new window.Event('bh-fokus-berubah')));
   } catch {}
 }
 
@@ -149,7 +150,7 @@ export function ambilSlotFokus(hariIso = isoHariFokus(), opsi = {}) {
     const berubah = sinkronDariCatatan(slot, opsi.notes, opsi.cekTerlihat);
     if (berubah) {
       store.hari[hariIso] = slot;
-      tulisStore(store);
+      tulisStore(store,false);
     }
   }
   return slot;
@@ -563,13 +564,33 @@ export function segarkanFokusDOM(tema, opsi = {}) {
     const aktif = document.activeElement;
     if (aktif && aktif.classList && aktif.classList.contains('bh-f3-inp')) return;
   }
+  const lama = !opsi.paksa && wadah.querySelector('.bh-f3-cari');
+  const fokusCari = lama && document.activeElement === lama;
+  const gulir = wadah.querySelector('.bh-f3-saran-list')?.scrollTop;
   wadah.innerHTML = fokusWidgetHtml(tema);
+  const baru = lama && wadah.querySelector('.bh-f3-cari');
+  if (baru) {
+    baru.value = lama.value;
+    filterSaran(baru);
+    wadah.querySelector('.bh-f3-saran-list').scrollTop = gulir;
+    if (fokusCari) {
+      baru.focus({preventScroll:true});
+      baru.setSelectionRange(lama.selectionStart,lama.selectionEnd);
+    }
+  }
   if (opsi.fokusInput && slotSedangEdit >= 0) {
     const inp = document.getElementById(`bh-f3-inp-${slotSedangEdit}`);
     if (inp) {
       inp.focus();
       try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch {}
     }
+  }
+}
+
+function filterSaran(input) {
+  const kata = input.value.trim().toLowerCase();
+  for (const tombol of input.closest('.bh-f3-saran').querySelectorAll('.bh-f3-schip')) {
+    tombol.hidden = !tombol.textContent.toLowerCase().includes(kata);
   }
 }
 
@@ -580,10 +601,7 @@ export function pasangFokusBeranda({ onBerandaBerubah, onBukaRuangFokus } = {}) 
   terpasangFokus = true;
   document.addEventListener('input', e => {
     if (!e.target.matches?.('.bh-f3-cari')) return;
-    const kata = e.target.value.trim().toLowerCase();
-    for (const tombol of e.target.closest('.bh-f3-saran').querySelectorAll('.bh-f3-schip')) {
-      tombol.hidden = !tombol.textContent.toLowerCase().includes(kata);
-    }
+    filterSaran(e.target);
   });
   onAfterSave(() => {
     if (cur === 'home') segarkanFokusDOM();

@@ -28,7 +28,7 @@ import { bukaAsistenDenganPesan } from '../asisten/layar.js?v=20261216024527';
 import { statusMesinLlm, jalankanInferensiLlm, pisahThinking } from '../asisten/mesin-llm.js?v=20261216024527';
 import { karakterAktif } from '../asisten/karakter.js?v=20261216024527';
 import { ambilRingkasanCuaca } from './beranda-cuaca.js?v=20261216024527';
-import { dataRingkasanKalender } from './kalender-ringkas.js?v=20261216024527';
+import { rangkumAgenda } from './kalender-ringkas.js?v=20261216024527';
 import { hitungProgresTugas, DAFTAR_MOOD } from './beranda-bento.js?v=20261216024527';
 import {
   isoHariFokus, ambilSlotFokus, ringkasProgresFokus, cariCarryOverFokus,
@@ -166,10 +166,16 @@ export function kumpulkanDataRingkasanHarian(sekarang = new Date(), opsi = {}) {
     }
   } catch {}
 
-  let agenda = [];
-  try {
-    agenda = Array.isArray(opsi.agenda) ? opsi.agenda : (dataRingkasanKalender('hari', sekarang) || []);
-  } catch {}
+  let agenda = [], jumlahAgenda = 0, sorotan = null;
+  if (Array.isArray(opsi.agenda)) {
+    agenda = opsi.agenda;
+    jumlahAgenda = agenda.length;
+  } else {
+    const info = rangkumAgenda('hari',sekarang);
+    agenda = info.rows;
+    jumlahAgenda = info.jumlah;
+    sorotan = info.berikut;
+  }
 
   const slotFokus = ambilSlotFokus(hariIso, { notes, cekTerlihat });
   const progFokus = ringkasProgresFokus(slotFokus);
@@ -195,7 +201,7 @@ export function kumpulkanDataRingkasanHarian(sekarang = new Date(), opsi = {}) {
     tanggalLengkap: formatTanggalLengkap(sekarang),
     modeOtomatis: tentukanModeRingkasan(sekarang),
     cuaca,
-    agenda,
+    agenda, jumlahAgenda, sorotan,
     slotFokus,
     progFokus,
     carryOver,
@@ -300,9 +306,9 @@ export async function buatBriefingAiInline(mode = modeAktif(), sekarang = new Da
   const kunci = `${data.hariIso}:${mode}`;
 
   if (!st.siapLlm) {
-    const jmlAgenda = data.agendaHariIni?.length || 0;
-    const jmlFokus = data.fokus?.terisi || 0;
-    const selesaiFokus = data.fokus?.selesai || 0;
+    const jmlAgenda = data.jumlahAgenda;
+    const jmlFokus = data.progFokus.terisi;
+    const selesaiFokus = data.progFokus.selesai;
     const teksFallback = mode === 'pagi'
       ? tr('{nama}: Selamat pagi! Hari ini ada {a} agenda dan {f} prioritas fokus. Mulai dari langkah paling ringan dulu agar ritmemu tetap tenang.', {
           nama: kar.nama, a: jmlAgenda, f: jmlFokus,
@@ -339,8 +345,9 @@ export function ringkasWidgetHtml(_tema, sekarang = new Date()) {
   const judul = tenang && !modeOverride ? tr('Jam tenang') : fase === 'siang' ? tr('Progres siang')
     : fase === 'sore' ? tr('Prioritas sore') : adalahPagi ? tr('Briefing Pagi') : tr('Rekap Malam');
 
-  const agendaPertama = data.agenda[0]
-    ? `${data.agenda[0].waktu ? data.agenda[0].waktu + ' · ' : ''}${data.agenda[0].judul}`
+  const utama = data.sorotan || data.agenda[0];
+  const agendaPertama = utama
+    ? `${utama.waktu ? utama.waktu + ' · ' : ''}${utama.judul}`
     : tr('Jadwal lengang hari ini');
 
   const fokusTerbuka = (data.slotFokus || []).filter(x => x && !x.selesai).length;
@@ -362,7 +369,7 @@ export function ringkasWidgetHtml(_tema, sekarang = new Date()) {
       <div class="bh-rg-m">
         <span class="bh-rg-mico">${svg('cal')}</span>
         <div class="bh-rg-mtxt">
-          <b>${esc(tr('{n} agenda').replace('{n}', String(data.agenda.length)))}</b>
+          <b>${esc(tr('{n} agenda').replace('{n}', String(data.jumlahAgenda)))}</b>
           <small>${esc(agendaPertama)}</small>
         </div>
       </div>
@@ -484,6 +491,10 @@ let ringkasTerpasang = false;
 export function pasangRingkasBeranda({ onBerandaBerubah } = {}) {
   if (ringkasTerpasang) return;
   ringkasTerpasang = true;
+  document.addEventListener('bh-fokus-berubah', () => {
+    cacheBriefingAi = { kunci:'', teks:'', sedangMuat:false };
+    if (cur === 'home') segarkanRingkasDOM();
+  });
   document.addEventListener('change', e => {
     if (!e.target.matches?.('[data-rg-tenang]')) return;
     if (!aturTenang(e.target.checked)) toast(tr('Pengaturan gagal disimpan'));
