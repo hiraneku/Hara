@@ -7846,3 +7846,38 @@ body:not(.bh-menyusun) .bt-pindah,.bh-menyusun .bt-melayang,.bh-topbar-acts [hid
 }
 :is(.bh-pilih-privat,.bh-samar-info) label span,.bh-tirai div,.bh-panduan button { min-width:0; overflow-wrap:anywhere; }
 .bh-panduan summary,.bh-pilih-privat summary,.bh-samar-info summary { min-height:44px; }
+
+/* 13A · StandBy — bidang jam, halo warna tema dan kontrol meja */
+body:has(#bh-standby-bg) { overflow:hidden; }
+#bh-standby-bg { box-sizing:border-box; width:100%; height:100dvh; max-width:none; max-height:none; border:none; margin:0; overflow:auto; overscroll-behavior:contain; color-scheme:dark; }
+#bh-standby-bg::backdrop { background:#070b13; }
+.bh-sb-bg:not(.bh-sb-dim) .bh-sb-scrim { background:radial-gradient(ellipse at 50% 40%,rgba(var(--bh-aksen-rgb),.14),transparent 58%),linear-gradient(#070c16b5,#0b112157 40%,#080c16dd 90%); }
+.bh-sb-bg .bh-sb-top { margin-inline:auto; width:min(100%,1000px); flex:none; }
+.bh-sb-bg .bh-sb-badge { border:none; background:none; padding:0; color:#e0e6ee; font:650 11px system-ui; letter-spacing:.13em; }
+.bh-sb-badge::before { content:'✦'; color:var(--bh-aksen); margin-right:7px; }
+.bh-sb-bg .bh-sb-acts { gap:3px; padding:3px; border-radius:40px; background:#101725b0; border:1px solid #ffffff21; }
+.bh-sb-bg .bh-sb-btn { justify-content:center; min-width:44px; height:44px; padding:0 11px; background:none; border:none; }
+.bh-sb-bg .bh-sb-btn[aria-pressed=true],.bh-sb-bg .bh-sb-btn:hover { background:#ffffff19; color:#fff; }
+.bh-sb-bg .bh-sb-close { background:#ffffff10; }
+.bh-sb-bg .bh-sb-ico { width:18px; height:18px; }
+.bh-sb-bg button:focus-visible { outline:2px solid white; outline-offset:2px; }
+.bh-sb-bg.bh-sb-idle .bh-sb-top:has(:focus-visible) { opacity:1; }
+.bh-sb-bg .bh-sb-mid { flex:1 0 auto; gap:clamp(10px,2dvh,22px); }
+.bh-sb-bg .bh-sb-date { font:500 clamp(14px,3vw,20px) system-ui; color:#eef0f6; letter-spacing:.055em; }
+.bh-sb-bg:not(.bh-sb-focus-mode).bh-sb-tipis .bh-sb-hm { font:300 clamp(72px,min(24vw,30dvh),226px)/1 system-ui; letter-spacing:-.065em; font-variant-numeric:tabular-nums; }
+.bh-sb-bg .bh-sb-det { font-variant-numeric:tabular-nums; }
+.sb-menit { width:min(45vw,230px); background:#ffffff30; height:2px; border-radius:2px; margin-bottom:6px; }
+.sb-menit i { display:block; height:100%; transform-origin:left; background:var(--bh-aksen); box-shadow:0 0 10px rgba(var(--bh-aksen-rgb),.55); }
+.bh-sb-bg .bh-sb-mantra { max-width:min(90%,36ch); overflow-wrap:anywhere; text-wrap:balance; }
+.bh-sb-bg .bh-sb-pill { border-radius:26px; padding:12px 15px; background:linear-gradient(115deg,rgba(var(--bh-aksen-rgb),.09),transparent),#111725c9; box-shadow:0 12px 32px #0003,inset 0 1px #ffffff0d; }
+.bh-sb-bg .bh-sb-cbtn { width:44px; height:44px; flex:none; }
+.bh-sb-bg[data-bersih] :is(.bh-sb-mantra,.bh-sb-dock,.bh-sb-meta) { display:none; }
+.bh-sb-bg[data-bersih] .bh-sb-mid { padding-bottom:62px; }
+@media(max-width:440px){ .bh-sb-bg [data-sb-gaya-lbl] { display:none; } .bh-sb-bg .bh-sb-badge { letter-spacing:.02em; font-size:10px; } }
+@media(max-height:490px){
+ #bh-standby-bg { padding-block:calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-bottom)); }
+ .bh-sb-bg .bh-sb-mid { gap:5px; padding:6px 0; }
+ .bh-sb-bg .bh-sb-mantra { display:none; }
+ .bh-sb-bg .bh-sb-pill { padding-block:6px; }
+}
+@media(prefers-reduced-motion:reduce){ #bh-standby-bg,#bh-standby-bg * { animation:none!important; transition:none!important; } }

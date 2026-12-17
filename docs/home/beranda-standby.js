@@ -1,3 +1,5 @@
+import { ikutiDetak } from './detak.js?v=20261216024527';
+import { samar, privatAktif, privatWidget } from './privat.js?v=20261216024527';
 /**
  * Mode "StandBy / Meja Kerja" (Ambient Fullscreen Desk Clock)
  * - Wallpaper/GIF pilihan pengguna + Jam raksasa (3 gaya: Tipis · Editorial · Mono)
@@ -87,6 +89,7 @@ function muatPref() {
     return {
       gaya: GAYA_JAM_STANDBY.includes(raw?.gaya) ? raw.gaya : 'tipis',
       dim: !!raw?.dim,
+      bersih: raw?.bersih===true,
     };
   } catch {
     return { gaya: 'tipis', dim: false };
@@ -126,17 +129,19 @@ function infoMusikSekarang() {
 }
 
 let overlayEl = null;
-let tickTimer = null;
+let lepasDetak = null;
 let idleTimer = null;
 let wakeLockRef = null;
 let onKeyGlobal = null;
 
-async function mintaWakeLock() {
+async function mintaWakeLock(bg) {
   try {
     if (typeof navigator !== 'undefined' && navigator.wakeLock?.request) {
-      wakeLockRef = await navigator.wakeLock.request('screen');
+      const lock = await navigator.wakeLock.request('screen');
+      if (overlayEl!==bg || document.hidden) { await lock.release(); return; }
+      wakeLockRef = lock;
     }
-  } catch { wakeLockRef = null; }
+  } catch { /* Izin opsional; pertahankan sesi baru. */ }
 }
 
 function lepasWakeLock() {
@@ -151,16 +156,19 @@ export function standbyTerbuka() {
 }
 
 export function tutupStandBy() {
-  if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+  lepasDetak?.(); lepasDetak = null;
   if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
   if (onKeyGlobal) {
-    document.removeEventListener('keydown', onKeyGlobal);
+    document.removeEventListener('keydown', onKeyGlobal,true);
     onKeyGlobal = null;
   }
   lepasWakeLock();
   if (overlayEl) {
-    overlayEl.remove();
+    const lama = overlayEl;
     overlayEl = null;
+    lama.close?.();
+    lama.remove();
+    if (lama.pemicu?.isConnected) lama.pemicu.focus({preventScroll:true});
   }
 }
 
@@ -171,18 +179,24 @@ export function bukaRuangFokus(fokusIdx = 0, opsi = {}) {
 export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = false, onFokusBerubah = null } = {}) {
   tutupStandBy();
 
+  if (privatAktif()) return;
+  const privat = privatWidget();
+  const tanpaFoto = samar('foto');
   const pref = muatPref();
   const tema = ambilTemaBeranda();
   const aksen = warnaAksenAktif(tema);
   const rgb = hexKeRgbTriplet(aksen);
   const d = new Date();
   const { jam, mnt, hm, det } = formatJam(d);
-  const cuaca = ambilRingkasanCuaca();
-  const mantra = String(tema.hero?.quoteKustom || '').trim() || quoteFallback;
+  const teksCuaca = ()=>{
+    const c = ambilRingkasanCuaca();
+    return c.detail ? `${c.suhu} · ${c.label} · ${c.namaKota}` : c.namaKota;
+  };
+  const mantra = samar('catatan','saran') ? '' : String(tema.hero?.quoteKustom || '').trim() || quoteFallback;
 
   let idxFokusAktif = Number.isInteger(fokusIdx) && fokusIdx >= 0 && fokusIdx <= 2 ? fokusIdx : -1;
   const ambilItemAktif = () => {
-    if (idxFokusAktif < 0) return null;
+    if (idxFokusAktif < 0 || privat.has('fokus') || samar('agenda','catatan')) return null;
     const slot = ambilSlotFokus();
     return slot[idxFokusAktif] ? { idx: idxFokusAktif, item: slot[idxFokusAktif], slot } : null;
   };
@@ -194,7 +208,10 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
     toggleMulaiFokus();
   }
 
-  const bg = document.createElement('div');
+  const bg = document.createElement('dialog');
+  bg.pemicu = document.activeElement;
+  bg.toggleAttribute('data-bersih',!modeRuangFokus && !!pref.bersih);
+  bg.addEventListener('cancel',e=>{ e.preventDefault(); tutupStandBy(); });
   bg.id = 'bh-standby-bg';
   bg.className = `bh-sb-bg bh-sb-${pref.gaya}${pref.dim ? ' bh-sb-dim' : ''}${modeRuangFokus ? ' bh-sb-focus-mode' : ''}`;
   bg.setAttribute('role', 'dialog');
@@ -203,8 +220,8 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
   bg.setAttribute('style', `--bh-aksen:${aksen};--bh-aksen-rgb:${rgb}`);
   overlayEl = bg;
 
-  const imgHeroAktif = document.getElementById('bh-img-atas')?.getAttribute('src') || WALLPAPER_BAWAAN;
-  const musik = infoMusikSekarang();
+  const imgHeroAktif = tanpaFoto ? WALLPAPER_BAWAAN : document.getElementById('bh-img-atas')?.getAttribute('src') || WALLPAPER_BAWAAN;
+  const musik = privat.has('musik') ? null : infoMusikSekarang();
   const fokus = ambilStatusFokus();
   const amb = ambienceKeadaan();
   const persenTimer = Math.max(0, Math.min(100, Math.round((1 - (fokus.sisaMs / Math.max(1000, fokus.totalMs))) * 100)));
@@ -254,8 +271,9 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
     <header class="bh-sb-top" id="bh-sb-top">
       <div class="bh-sb-badge">${esc(modeRuangFokus ? tr('Ruang Fokus') : tr('StandBy'))}</div>
       <div class="bh-sb-acts">
+        ${modeRuangFokus?'':`<button type="button" class="bh-sb-btn" data-sb="bersih" aria-pressed="${!!pref.bersih}" title="${esc(tr('Hanya jam'))}" aria-label="${esc(tr('Hanya jam'))}"><svg class="bh-sb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg></button>`}
         <button type="button" class="bh-sb-btn" data-sb="gaya" title="${esc(tr('Ganti gaya jam'))}" aria-label="${esc(tr('Ganti gaya jam'))}">${svg('font')}<span data-sb-gaya-lbl>${esc(tr(LABEL_GAYA_STANDBY[pref.gaya] || 'Tipis'))}</span></button>
-        <button type="button" class="bh-sb-btn${pref.dim ? ' on' : ''}" data-sb="dim" title="${esc(tr('Mode redup malam'))}" aria-label="${esc(tr('Mode redup malam'))}">${svg('moon')}</button>
+        <button type="button" class="bh-sb-btn${pref.dim ? ' on' : ''}" data-sb="dim" aria-pressed="${pref.dim}" title="${esc(tr('Mode redup malam'))}" aria-label="${esc(tr('Mode redup malam'))}">${svg('moon')}</button>
         <button type="button" class="bh-sb-btn bh-sb-close" data-sb="tutup" data-tutup aria-label="${esc(tr('Tutup'))}">${svg('x')}</button>
       </div>
     </header>
@@ -272,7 +290,8 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
         </div>
         <span class="bh-sb-hm" id="bh-sb-hm">${hm}</span><span class="bh-sb-det" id="bh-sb-det">${det}</span>
       </div>
-      <div class="bh-sb-meta" id="bh-sb-meta">${esc(`${cuaca.suhu} · ${cuaca.label} · ${cuaca.namaKota}`)}</div>
+      <div class="sb-menit" aria-hidden="true"><i style="transform:scaleX(${Number(det)/60})"></i></div>
+      <div class="bh-sb-meta" id="bh-sb-meta">${esc(teksCuaca())}</div>
       <div id="bh-sb-ftarget-wadah">${renderPanelTargetFokus()}</div>
       ${(!modeRuangFokus && mantra) ? `<p class="bh-sb-mantra">${esc(mantra)}</p>` : ''}
     </main>
@@ -314,10 +333,21 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
     idleTimer?.unref?.();
   };
 
+  let hari = d.toDateString();
+  let menit = d.getMinutes();
   const perbaruiInPlace = () => {
     if (overlayEl !== bg || !bg.isConnected) return;
     const now = new Date();
     const { jam: j2, mnt: m2, hm: h2, det: s2 } = formatJam(now);
+    if (menit!==now.getMinutes()) {
+      menit = now.getMinutes();
+      bg.querySelector('#bh-sb-meta').textContent = teksCuaca();
+    }
+    if (hari!==now.toDateString()) {
+      hari = now.toDateString();
+      bg.querySelector('#bh-sb-date').textContent = formatTanggal(now);
+    }
+    bg.querySelector('.sb-menit i').style.transform = `scaleX(${now.getSeconds()/60})`;
     const hmEl = bg.querySelector('#bh-sb-hm');
     const detEl = bg.querySelector('#bh-sb-det');
     if (hmEl && hmEl.textContent !== h2) hmEl.textContent = h2;
@@ -397,11 +427,19 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
       if (lbl) lbl.textContent = tr(LABEL_GAYA_STANDBY[pref.gaya] || 'Tipis');
       return;
     }
+    if (cmd === 'bersih') {
+      pref.bersih = !pref.bersih;
+      bg.toggleAttribute('data-bersih',pref.bersih);
+      btn.setAttribute('aria-pressed',String(pref.bersih));
+      simpanPref(pref);
+      return;
+    }
     if (cmd === 'dim') {
       pref.dim = !pref.dim;
       simpanPref(pref);
       bg.classList.toggle('bh-sb-dim', pref.dim);
       btn.classList.toggle('on', pref.dim);
+      btn.setAttribute('aria-pressed',String(pref.dim));
       return;
     }
     if (cmd === 'mus-play') { togglePutarMusik(); setTimeout(perbaruiInPlace, 40); return; }
@@ -470,19 +508,25 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
   });
 
   onKeyGlobal = e => {
+    resetIdle();
+    if (e.key==='/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='k')) {
+      e.preventDefault(); e.stopImmediatePropagation(); return;
+    }
     if (e.key === 'Escape' && overlayEl === bg) {
       e.preventDefault();
       tutupStandBy();
     }
   };
-  document.addEventListener('keydown', onKeyGlobal);
+  document.addEventListener('keydown', onKeyGlobal,true);
 
   document.body.appendChild(bg);
+  bg.showModal?.();
+  bg.querySelector('[data-sb=tutup]').focus({preventScroll:true});
   resetIdle();
-  mintaWakeLock();
+  mintaWakeLock(bg);
 
   // Pastikan gambar Hero kustom termuat bila belum ada src
-  if (tema.atas.adaMedia && (!imgHeroAktif || imgHeroAktif === WALLPAPER_BAWAAN)) {
+  if (!tanpaFoto && tema.atas.adaMedia && (!imgHeroAktif || imgHeroAktif === WALLPAPER_BAWAAN)) {
     muatUrlMediaBeranda('atas').then(url => {
       if (url && overlayEl === bg) {
         const img = bg.querySelector('#bh-sb-img');
@@ -491,6 +535,5 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
     });
   }
 
-  tickTimer = setInterval(perbaruiInPlace, 1000);
-  tickTimer?.unref?.();
+  lepasDetak = ikutiDetak(perbaruiInPlace);
 }

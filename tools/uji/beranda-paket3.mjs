@@ -177,6 +177,13 @@ await tes('3. Mode StandBy / Meja Kerja: buka, 3 gaya jam, mode redup malam, kon
   assert.ok((sb.querySelector('#bh-sb-meta')?.textContent || '').includes('Tokyo'), 'Meta cuaca menampilkan kota aktif');
   assert.equal(sb.querySelector('#bh-sb-mus-judul')?.textContent, 'Desk Ambient', 'Kontrol Musik mini tampil');
 
+  const bersih = sb.querySelector('[data-sb="bersih"]');
+  bersih.click();
+  assert.equal(bersih.getAttribute('aria-pressed'),'true');
+  assert.ok(sb.hasAttribute('data-bersih'));
+  bersih.click();
+  assert.ok(!sb.hasAttribute('data-bersih'));
+
   // Siklus 3 gaya jam: tipis -> editorial -> mono
   sb.querySelector('[data-sb="gaya"]')?.click();
   assert.ok(sb.classList.contains('bh-sb-editorial'));

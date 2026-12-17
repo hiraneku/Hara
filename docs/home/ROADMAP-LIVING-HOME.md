@@ -463,3 +463,7 @@ Agenda, Top 3, Musik, Kenangan, Kilas Balik dan kondisi kosong Habit. Pertahanka
 ### 12H: Audit privasi, pintasan dan aksesibilitas Beranda
 
 Blokir Spotlight saat tirai aktif, cegah palet ganda dan pendengar berulang, tutup panel saat tab lain mengaktifkan privasi. Fokus keyboard dan target sentuh bilah atas. Chromium: 12 kombinasi bahasa/ukuran dengan teks pilihan 20 px, 96 kombinasi Sahabat, background simulasi dan reg­resi 30 skrip Beranda, audit 8/8. Tahap 12 web selesai. TalkBack, Android fisik dan memori jangka panjang belum diuji.
+
+### 13A: Fondasi StandBy adaptif dan mode Hanya jam
+
+Dialog layar penuh dengan kontrol sentuh, halo tema, garis detik, tanggal lintas hari dan mode jam bersih tersimpan. Detak bersama dan pelepasan wake lock terlambat. Chromium 320/390/768/844 px tanpa luapan pada tampilan awal; Escape, pintasan dan persistensi. Regresi Beranda dan audit visual.

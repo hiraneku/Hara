@@ -333,6 +333,7 @@ export const JA = {
   "Tambah kebiasaan": "習慣を追加",
   "Temukan musik untuk menemani harimu.": "今日にぴったりの音楽を。",
   "Selesaikan draf sebelumnya terlebih dahulu.": "先に前の下書きを完成させてください。",
+  "Hanya jam": "時計のみ",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

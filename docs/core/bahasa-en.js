@@ -333,6 +333,7 @@ export const EN = {
   "Tambah kebiasaan": "Add habit",
   "Temukan musik untuk menemani harimu.": "Find music for your day.",
   "Selesaikan draf sebelumnya terlebih dahulu.": "Finish your previous draft first.",
+  "Hanya jam": "Clock only",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",
