@@ -399,3 +399,7 @@ Mikrofon mengisi draf aktif, tidak mengirim. Bergantung dukungan perangkat; uji 
 ### 10H: Audit Spotlight, validasi jadwal dan privasi riwayat
 
 Pisahkan angka judul dari jam, tolak jam ambigu dan cegah fallback sepanjang hari. Kueri AI dan perintah lokal tidak dimasukkan ke riwayat baru. Chromium: playlist WAV, transaksi, pengingat, tema, fokus dan 45 kombinasi panel/bahasa/ukuran tanpa luapan horizontal. 26 skrip Beranda, Spotlight 15, Dompet 19, enkripsi-suara 24, Ambient AI 3 dan audit 8 lulus. Tahap 10 web selesai; suara simulasi, WebView dan mikrofon fisik belum diverifikasi.
+
+### 11A: Registri aktivitas lintas layar dan sumber waktu nyata
+
+Status sementara musik, Pomodoro dan rekaman tanpa judul atau data audio. Deduplikasi per detik, prioritas aktif sebelum jeda, lepas pendengar dan proteksi pembaruan lama. Chromium: WAV + fokus, simulasi rekaman, jeda, lepas/pasang ulang. 27 skrip Beranda. Belum menambahkan UI kapsul (11B).

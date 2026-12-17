@@ -8,6 +8,7 @@ import { toast } from './core/toast.js?v=20261216024527';
 import { mulaiPengingatKalender } from './notes/kalender-pengingat.js?v=20261216024527';
 import { mulaiPembaruan, tutupDialogPembaruan } from './core/pembaruan.js?v=20261216024527';
 import { mulaiBeranda } from './home/beranda.js?v=20261216024527';
+import { mulaiAktivitas } from './home/aktivitas.js?v=20261216024527';
 import { terapkan as terapkanTema, toggle as toggleTema } from './core/theme.js?v=20261216024527';
 import { initPalette, daftarkanSumber, daftarkanOmnibar, bukaPalette, tutupPalette } from './core/palette.js?v=20261216024527';
 import { daftarkanKonteksLayar, ambilKonteksLayarAktif } from './core/konteks-layar.js?v=20261216024527';
@@ -628,6 +629,7 @@ if (!adalahApkAndroid && typeof history !== 'undefined' && typeof history.pushSt
 }
 
 mulaiBeranda();
+mulaiAktivitas();
 go('home');
 
 /* C3.35: Tampilkan bilah soundtrack mini secara lazy + sesuaikan kapsul asisten cepat */
