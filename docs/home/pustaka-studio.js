@@ -37,15 +37,20 @@ export function imporTema(teks) {
   }
   return valid;
 }
+function bacaKoleksi() {
+  const list = JSON.parse(localStorage.getItem(KEY) ?? '[]');
+  if (!Array.isArray(list) || list.length > 24) throw Error();
+  return list.map(x=>{
+    if (typeof x?.id !== 'string' || !/^[a-f0-9]{24}$/.test(x.id) || typeof x.nama !== 'string' || !x.visual) throw Error();
+    return {id:x.id,nama:x.nama.slice(0,40),favorit:!!x.favorit,visual:visualPublik(x.visual)};
+  });
+}
 export function pustaka() {
-  try {
-    const list = JSON.parse(localStorage.getItem(KEY) || '[]');
-    return list.filter(x=>x && /^[a-f0-9]{24}$/.test(x.id) && typeof x.nama === 'string').slice(0,24)
-      .map(x=>({id:x.id,nama:x.nama.slice(0,40),favorit:!!x.favorit,visual:visualPublik(x.visual)}));
-  } catch { return []; }
+  try { return bacaKoleksi(); } catch { return []; }
 }
 export function simpanKoleksi(aksi,id,nama,tema) {
-  const list = pustaka();
+  // Jangan timpa koleksi yang gagal dibaca dengan daftar kosong.
+  const list = bacaKoleksi();
   const item = list.find(x=>x.id===id);
   if (aksi==='baru' || aksi==='salin') {
     if (list.length >= 24) throw Error('penuh');

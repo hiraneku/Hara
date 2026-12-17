@@ -19,7 +19,8 @@ export function panelProfil(p,fokus) {
     ${kosong?`<option value="">${t(kosong)}</option>`:''}
     ${PROFIL.map(([id,l,corak])=>`<option value="${id}" ${p[k]===id?'selected':''}>${t(l)}${corak?' · '+TEMA_STUDIO.find(x=>x.id===corak).nama:''}</option>`).join('')}</select></label>`;
   const aktif = pilihProfil(p,new Date(),fokus);
-  const nama = PROFIL.find(x=>x[0]===aktif)[1];
+  const tersedia = aktif !== 'pribadi' || daftar.some(x=>x.id===p.pribadi);
+  const nama = PROFIL.find(x=>x[0]===(tersedia ? aktif : 'dasar'))[1];
   const hari = new Intl.DateTimeFormat(bahasaSekarang(),{weekday:'short'});
   return `<section class="hs-profil">
     <strong>${t('Profil aktif')}: ${t(nama)}</strong>

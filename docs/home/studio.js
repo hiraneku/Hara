@@ -159,7 +159,7 @@ export function bukaStudio(bg,tutup) {
   const panel = document.createElement('section');
   panel.className = 'hs-panel';
   bg.setAttribute('aria-label','Home Studio');
-  let tab = 'tema', lanjut = false;
+  let tab = 'tema', lanjut = false, dasar = false;
   let grup = Math.max(0,koleksi.findIndex(g => g.items.some(x => x.id === model.tema.kartu.corak)));
   bg.classList.add('hs-aktif');
   bg.querySelector('.bh-sh-panel')?.setAttribute('inert','');
@@ -174,7 +174,12 @@ export function bukaStudio(bg,tutup) {
   let raf;
   function tampilkan(sebelum = false) {
     if (raf) window.cancelAnimationFrame(raf);
-    const update = () => { raf = 0; kirim(sebelum ? model.awal : model.tema); };
+    const update = () => {
+      raf = 0;
+      const tema = sebelum ? model.awal : model.tema;
+      // Hanya salinan pratinjau, bukan draf atau riwayat yang disimpan.
+      kirim(dasar ? {...tema,profilStudio:{...tema.profilStudio,manual:'dasar'}} : tema);
+    };
     if (window.requestAnimationFrame) raf = window.requestAnimationFrame(update);
     else update();
     banding.querySelector('[data-hs=awal]').setAttribute('aria-pressed',String(sebelum));
@@ -199,6 +204,9 @@ export function bukaStudio(bg,tutup) {
     const scroll = panel.querySelector('.hs-isi')?.scrollTop || 0;
     const d = model.tema;
     panel.style.setProperty('--hs',warnaAksenAktif(d));
+    const p = d.profilStudio;
+    const adaProfil = p.manual ? p.manual !== 'dasar' : p.otomatis || p.fokus;
+    if (!adaProfil || tab === 'profil') dasar = false;
     panel.innerHTML = `<header><strong>Home Studio</strong><small>${t(model.berubah?'Draf':'Tersimpan')}</small>
         <button type="button" data-hs="urung" aria-label="${t('Urungkan')}" title="${t('Urungkan')}" ${model.bisaUrung?'':'disabled'}>↶</button>
         <button type="button" data-hs="ulang" aria-label="${t('Ulangi perubahan')}" title="${t('Ulangi perubahan')}" ${model.bisaUlang?'':'disabled'}>↷</button></header>
@@ -206,6 +214,7 @@ export function bukaStudio(bg,tutup) {
       <nav aria-label="Home Studio">${Object.entries(bagian).filter(([k])=>cakupan[k]).map(([k,l])=>`<button type="button" data-hs-tab="${k}" aria-pressed="${tab===k}">${t(l)}</button>`).join('')}</nav>
       <div class="hs-isi">${tab==='tema'?`<button type="button" class="hs-pintu" data-hs-tab="pribadi">${t('Tema pribadi')} ›</button> <button type="button" class="hs-pintu" data-hs-tab="profil">${t('Profil visual')} ›</button>`:''}
         ${!cakupan[tab]?`<button type="button" class="hs-pintu" data-hs-tab="tema">‹ ${t('Tema')}</button>`:''}
+        ${adaProfil && tab !== 'profil' ? `<button type="button" class="hs-pintu" data-hs="dasar" aria-pressed="${dasar}">${t('Pratinjau tema dasar tanpa profil')}</button>` : ''}
         ${isi(tab,d,grup)}${lanjut && cakupan[tab] ? `<div class="hs-detail">${detail(tab,d)}</div>` : ''}
         <button type="button" data-hs="reset" ${tab==='pribadi'?'hidden':''}>${t('Reset bagian')} · ${t(bagian[tab])}</button></div>
       <div role="status"></div>
@@ -273,6 +282,7 @@ export function bukaStudio(bg,tutup) {
       banding.querySelector('[data-hs=akhir]').focus();
       return;
     }
+    if (a.hs === 'dasar') dasar = !dasar;
     if (a.hs === 'batal') return tutup();
     if (a.hs === 'simpan') {
       const gagal = model.terapkan();

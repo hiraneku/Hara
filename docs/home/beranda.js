@@ -528,7 +528,7 @@ function segarkanCuacaDOM() {
   if (ikonEl) ikonEl.outerHTML = ikon(c.ikon, 'bh-cuaca-ikon');
   // Sinkronkan partikel mode 'auto' bila cuaca baru saja diperbarui
   if (cur === 'home') {
-    const t = ambilTemaBeranda();
+    const t = visualProfil(temaStudio || ambilTemaBeranda(),profilKini);
     if (t.hero?.partikel === 'auto') {
       sinkronAtmosfer(el('bh-partikel-canvas'), 'auto', {
         cuacaIkon: c.ikon,

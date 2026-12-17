@@ -198,6 +198,7 @@ export const EN = {
   "Profil terjadwal": "Scheduled profile",
   "Pilih hari mulai. Jam yang sama berarti sehari penuh.": "Select start days. Equal times mean all day.",
   "Finansial": "Finance",
+  "Pratinjau tema dasar tanpa profil": "Preview base theme without profiles",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

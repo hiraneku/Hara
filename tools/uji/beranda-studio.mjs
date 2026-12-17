@@ -99,6 +99,21 @@ simpanKoleksi('favorit',id);
 assert.equal(pustaka()[1].favorit,true);
 simpanKoleksi('hapus',id);
 assert.equal(pustaka().length,1);
+{
+  const key = 'hara.studio.pustaka.v1';
+  const {visualProfil} = await import('../../docs/home/profil-studio.js');
+  const m = buatStudio();
+  m.ubah({profilStudio:{manual:'pribadi',pribadi:pustaka()[0].id}});
+  const d = m.tema;
+  assert.doesNotMatch(eksporTema(d),/profilStudio|pribadi/);
+  assert.equal(visualProfil(d,'pribadi').hero.layout,pustaka()[0].visual.hero.layout);
+  for (const gagal of ['{','null','[{}]']) {
+    localStorage.setItem(key,gagal);
+    assert.equal(visualProfil(d,'pribadi'),d);
+    assert.throws(()=>simpanKoleksi('baru',null,'Baru',d));
+    assert.equal(localStorage.getItem(key),gagal);
+  }
+}
 window.close();
 
 // Senin malam sampai Selasa pagi; akhir eksklusif dan manual di atas fokus.

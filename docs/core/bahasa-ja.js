@@ -198,6 +198,7 @@ export const JA = {
   "Profil terjadwal": "予定のプロフィール",
   "Pilih hari mulai. Jam yang sama berarti sehari penuh.": "開始曜日を選択。同じ時刻は終日を意味します。",
   "Finansial": "家計",
+  "Pratinjau tema dasar tanpa profil": "プロフィールなしで基本テーマをプレビュー",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",
