@@ -270,6 +270,7 @@ export const JA = {
   "Unduhan": "ダウンロード",
   "Cadangan": "バックアップ",
   "Pembaruan": "更新",
+  "Kontrol tidak tersedia": "操作できません",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

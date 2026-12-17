@@ -24,7 +24,7 @@ export function infoKapsul(a) {
 
 let bersihkan;
 export function lepasKapsul() { bersihkan?.(); }
-export function pasangKapsul(root) {
+export function pasangKapsul(root, kendali) {
   lepasKapsul();
   const bar = root?.querySelector('.bh-sticky-bar');
   const atas = root?.querySelector('.bh-topbar');
@@ -37,7 +37,24 @@ export function pasangKapsul(root) {
   panel.innerHTML = '<div><strong></strong><span></span></div><progress max="100"></progress><small></small>';
   const pilihan = document.createElement('section');
   pilihan.className = 'ka-pilih';
-  panel.append(pilihan);
+  const aksi = document.createElement('button');
+  aksi.type = 'button';
+  aksi.className = 'ka-aksi';
+  const pesan = document.createElement('small');
+  pesan.setAttribute('role','status');
+  panel.append(aksi,pesan,pilihan);
+  let terpilih;
+  aksi.onclick = async()=>{
+    if (aksi.disabled || !terpilih) return;
+    const sumber = terpilih;
+    utama = sumber.jenis;
+    aksi.disabled = true;
+    pesan.textContent = '';
+    try {
+      if (await kendali(sumber)===false) pesan.textContent = t('Kontrol tidak tersedia');
+    } catch { pesan.textContent = t('Kontrol tidak tersedia'); }
+    finally { aksi.disabled = false; }
+  };
   let utama;
   const tombol = [false,true].map(ringkas=>{
     const btn = document.createElement('button');
@@ -96,7 +113,12 @@ export function pasangKapsul(root) {
     }
     bar.classList.toggle('ka-ada',!!a);
     tombol.forEach(btn=>{btn.hidden = !a;});
+    if (terpilih?.jenis!==a?.jenis) pesan.textContent = '';
+    terpilih = a;
     if (!a) return tutup();
+    aksi.hidden = !kendali || !['musik','fokus','rekaman'].includes(a.jenis) || !['aktif','jeda'].includes(a.status);
+    const teks = a.status==='aktif'?t('Jeda'):t('Lanjutkan');
+    if (aksi.textContent!==teks) aksi.textContent = teks;
     const {judul,nilai,detail,persen,fase} = infoKapsul(a);
     for (const btn of tombol) {
       if (btn.dataset.jenis!==a.jenis) {

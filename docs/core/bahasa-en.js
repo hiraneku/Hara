@@ -270,6 +270,7 @@ export const EN = {
   "Unduhan": "Downloads",
   "Cadangan": "Backup",
   "Pembaruan": "Update",
+  "Kontrol tidak tersedia": "Control unavailable",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

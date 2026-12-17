@@ -1,3 +1,4 @@
+import { kendaliAktivitas } from './aktivitas.js?v=20261216024527';
 import { pasangKapsul, lepasKapsul } from './kapsul.js?v=20261216024527';
 import { lepasGerakSahabat } from './gerak-sahabat.js?v=20261216024527';
 import { pilihProfil } from './jadwal-studio.js?v=20261216024527';
@@ -1169,7 +1170,7 @@ export function mulaiBeranda() {
     document.body.classList.toggle('layar-beranda', cur === 'home');
     if (cur === 'home') {
       resetEfekScroll();
-      pasangKapsul(el('bh-root'));
+      pasangKapsul(el('bh-root'), kendaliAktivitas);
       cekRotasi();
       segarkanTemaDOM(ambilTemaBeranda(), { dariRenderAwal: true });
       sinkronAuraKartuMusik();

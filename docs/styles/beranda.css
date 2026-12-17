@@ -7723,3 +7723,5 @@ body:not(.bh-menyusun) .bt-pindah,.bh-menyusun .bt-melayang,.bh-topbar-acts [hid
  .ka-ada .ka-pil:has(em:not([hidden])) { gap:3px; }
  .ka-ada .ka-pil em small { display:none; }
 }
+.ka-panel button.ka-aksi { width:100%; margin:10px 0 2px; background:var(--ka); color:#111a24; text-align:center; }
+.ka-panel button.ka-aksi[hidden] { display:none; }

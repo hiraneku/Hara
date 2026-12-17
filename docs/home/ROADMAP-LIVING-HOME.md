@@ -411,3 +411,7 @@ Aktivitas utama, cincin progres, panel detail, warna per sumber, auto-hide dan m
 ### 11C: Kapsul ganda dan pilihan aktivitas utama
 
 Dua indikator, jumlah tambahan, daftar aktivitas dalam panel dan pemulihan prioritas saat sumber hilang. Uji DOM pergantian dan pelepasan lulus.
+
+### 11D: Kendali jeda dan lanjut per aktivitas
+
+Kontrol sumber terpilih, validasi status serta penguncian aksi asinkron. Chromium 320 px: pilih, jeda, lanjut Pomodoro dan WAV lulus. Perekaman fisik belum diuji.

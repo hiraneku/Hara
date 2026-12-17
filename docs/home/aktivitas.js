@@ -1,7 +1,7 @@
 import { aktivitas } from '../core/aktivitas.js?v=20261216024527';
-import { keadaan, dengar } from '../musik/mesin.js?v=20261216024527';
-import { statusPerekam } from '../rekaman/perekam.js?v=20261216024527';
-import { ambilStatusFokus } from './beranda-bento.js?v=20261216024527';
+import { keadaan, dengar, togglePutar } from '../musik/mesin.js?v=20261216024527';
+import { statusPerekam, jedaRekam, lanjutRekam } from '../rekaman/perekam.js?v=20261216024527';
+import { ambilStatusFokus, toggleMulaiFokus } from './beranda-bento.js?v=20261216024527';
 import { ikutiDetak } from './detak.js?v=20261216024527';
 
 // Posisi dan total media dalam detik. Fokus juga memakai waktu berlalu.
@@ -54,4 +54,24 @@ export function mulaiAktivitas() {
   };
   segarkan();
   return lepas;
+}
+
+// Jangan memulai sesi baru bila sumber sudah berakhir saat tombol disentuh.
+export async function kendaliAktivitas({jenis,status}) {
+  if (jenis==='musik') {
+    const k = keadaan();
+    if (k.status!==(status==='aktif'?'putar':'jeda')) return false;
+    return togglePutar();
+  }
+  if (jenis==='rekaman') {
+    const k = statusPerekam();
+    if (k.terinterupsi || k.status!==(status==='aktif'?'rekam':'jeda')) return false;
+    return status==='aktif'?jedaRekam():lanjutRekam();
+  }
+  if (jenis==='fokus') {
+    const k = ambilStatusFokus();
+    if (k.sisaMs<=1000 || statusAktivitas('fokus',k)?.status!==status) return false;
+    return toggleMulaiFokus();
+  }
+  return false;
 }
