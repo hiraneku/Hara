@@ -7789,3 +7789,21 @@ body:not(.bh-menyusun) .bt-pindah,.bh-menyusun .bt-melayang,.bh-topbar-acts [hid
 .bh-privat-auto { margin:14px 0; padding:14px; border-radius:18px; border:1px solid #ffffff20; background:#94e2c80a; }
 .bh-privat-auto label { font-weight:650; }
 .bh-privat-auto select { display:block; width:100%; min-height:44px; padding:0 12px; margin:10px 0 6px; border:1px solid #ffffff30; border-radius:12px; color:#f5faf6; background:#253434; font-size:14px; }
+
+/* 12E · Panduan tanpa perubahan sampai diterapkan */
+.bh-panduan { margin:0 0 14px; border:1px solid #ffffff26; border-radius:22px; background:linear-gradient(115deg,#282034,#1a2233); color:#faf6ff; }
+.bh-panduan summary { display:flex; align-items:center; min-height:88px; padding:14px 76px 14px 16px; border-radius:21px; cursor:pointer; background:linear-gradient(90deg,#352744 15%,transparent 80%),url('../asisten/aset/maou-chibi.webp') right 6px center / auto 80px no-repeat; font-size:16px; font-weight:650; }
+.bh-panduan summary small { display:block; margin-top:5px; font:12px system-ui; color:#e1cefa; }
+.bh-panduan summary small::after { content:'  ＋'; }
+.bh-panduan[open] summary small::after { content:'  −'; }
+.bh-panduan h4,.bh-panduan p,.bh-panduan ol,.bp-pilih,.bp-aksi { margin:12px 14px; }
+.bh-panduan h4 { font-size:15px; }
+.bh-panduan p,.bh-panduan li { font:13px/1.5 system-ui; color:#d7d5e5; }
+.bh-panduan ol { padding:8px 12px 8px 34px; background:#10142480; border-radius:16px; }
+.bh-panduan li { padding:4px; }
+.bh-panduan li.bp-baru { color:#a9efd9; font-weight:650; }
+.bp-pilih,.bp-aksi { display:flex; flex-wrap:wrap; gap:6px; }
+.bh-panduan button { flex:auto; min-height:44px; padding:8px 10px; color:inherit; background:#ffffff0e; border:1px solid #ffffff20; border-radius:15px; font:600 13px system-ui; }
+.bh-panduan button[aria-pressed=true],.bh-panduan button[data-bp=simpan] { background:#e2ccfa; color:#30213e; }
+.bh-panduan button[aria-pressed=true]::before { content:'✓ '; }
+.bh-panduan button:disabled { opacity:.5; }

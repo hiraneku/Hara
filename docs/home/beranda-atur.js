@@ -1,3 +1,4 @@
+import { panelPanduan, pasangPanduan } from './panduan.js?v=20261216024527';
 import { pilihanPrivat, jedaPrivat, simpanJedaPrivat, kategoriPrivat, privatWidget, aturPrivatWidget, sinkronWidgetPrivat } from './privat.js?v=20261216024527';
 import { perilaku, simpanPerilaku } from './perilaku-sahabat.js?v=20261216024527';
 import { panelIzinSahabat, ubahIzinSahabat } from './izin-sahabat.js?v=20261216024527';
@@ -22,7 +23,7 @@ import { toast } from '../core/toast.js?v=20261216024527';
 import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261216024527';
 import { namaSekarang, setNama } from './nama.js?v=20261216024527';
 import {
-  ambilTemaBeranda, ubahTemaBeranda, pasangMediaKeBeranda, resetSlotBeranda,
+  ambilTemaBeranda, simpanUrutan, ubahTemaBeranda, pasangMediaKeBeranda, resetSlotBeranda,
   terapkanPresetBeranda, terapkanTemaKurasi, pindahUrutanWidget,
   ambilPresetPribadi, simpanPresetPribadi, terapkanPresetPribadi, hapusPresetPribadi,
   eksporSetupTemaBeranda, imporSetupTemaBeranda,
@@ -336,6 +337,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null, presetStud
       const metaMap = Object.fromEntries(DAFTAR_WIDGET_BERANDA.map(x => [x.id, x]));
       isi = `
         <div class="bh-sh-grp">
+          ${panelPanduan(tr)}
           <button type="button" class="bh-susun-buka" data-bha="susun">${svg('grip')}${tr('Susun widget')}<span aria-hidden="true">↗</span></button>
           <div class="bh-privat-auto">
             <label for="bh-privat-jeda">${tr('Privasi otomatis')}</label>
@@ -595,6 +597,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null, presetStud
       btn.tabIndex = btn === tabTerpilih() ? 0 : -1;
       btn.setAttribute('aria-controls', 'bh-panel-atur');
     }
+    pasangPanduan(bg,{ambil:ambilTemaBeranda,simpan:simpanUrutan,selesai:tutupAturBeranda,daftar:DAFTAR_WIDGET_BERANDA,tr});
     const panel = bg.querySelector('.bh-sh-body');
     panel.setAttribute('aria-labelledby', tabTerpilih().id);
     if (lama?.getAttribute('aria-labelledby') === tabTerpilih().id) panel.scrollTop = pos;
