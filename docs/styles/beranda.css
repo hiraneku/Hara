@@ -7363,3 +7363,21 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .hs-galeri i { position:absolute; left:10%; top:24%; width:36%; height:6%; background:var(--hs-c); border-radius:6px; }
 .hs-galeri i+i { top:40%; width:24%; opacity:.6; }
 .hs-galeri i:last-child { top:62%; width:80%; height:26%; opacity:.2; }
+
+/* 8B · Kontrol bertingkat */
+.hs-mode { background:#080f175c; display:flex; padding:3px; border-radius:14px; }
+.hs-mode button { flex:1; border:0; background:transparent; }
+.hs-detail { margin-top:14px; border-top:1px solid #fff2; padding-top:12px; }
+.hs-detail .bh-sh-lbl { margin-top:10px; }
+.hs-kontrol { display:grid; grid-template-columns:1fr auto; font-size:13px; align-items:center; margin-top:8px; }
+.hs-kontrol input { grid-column:1/-1; width:100%; height:44px; margin:0; accent-color:#bfe6d3; cursor:pointer; }
+.hs-kontrol input[type=color] { background:none; border:0; padding:0; }
+.hs-kontrol output { font:12px monospace; color:#cee8da; }
+.hs-rim { min-height:44px; display:flex; gap:8px; align-items:center; font-size:13px; }
+.hs-rim input { accent-color:#bfe6d3; width:18px; height:18px; }
+.hs-panel .bh-hpilih button[aria-pressed=true] { color:#fff; }
+@media (max-height:520px) {
+  .hs-aktif .hs-panel { max-height:94dvh; gap:4px; padding:8px; }
+  .hs-panel header strong { font-size:16px; }
+  .hs-panel nav button,.hs-mode button { min-height:35px; }
+}

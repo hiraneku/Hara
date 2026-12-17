@@ -291,3 +291,7 @@ Antrean pilihan playlist, pertahankan gambar utama ketika lapisan berubah, isola
 ### 8A: Fondasi Home Studio dan navigasi visual
 
 Masuk melalui Atur → Home Studio. Panel tema visual terpisah dari tindakan langsung media dan pengaturan cepat.
+
+### 8B: Mode Sederhana dan Lanjutan dengan draf bersama
+
+Lima bagian visual: tema, Hero, jam, latar dan kartu. Mode lanjutan menambahkan kontrol rinci tanpa membuang draf.
