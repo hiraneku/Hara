@@ -382,6 +382,7 @@ function kelasRootBeranda(t, d = new Date()) {
     `bh-font-${t.hero?.font || 'sans'}`,
     `bh-gerak-${profilEfektif(t.hero?.gerak)}`,
   ];
+  if (t.kartu.corak) cls.push(`bh-tema-${t.kartu.corak}`);
   if (t.kartu?.rim !== false) cls.push('bh-rim-on');
   if (t.kartu?.frostTerang !== false && modeSekarang() === 'light') cls.push('bh-light-frost');
   if (adalahAndroid()) cls.push('bh-android');

@@ -1,3 +1,4 @@
+import { corakValid } from './tema-studio.js?v=20261216024527';
 import { zonaValidHero } from './jam-hero.js?v=20261216024527';
 import { gayaHero } from './hero-layout.js?v=20261216024527';
 import { RUANG_CATATAN, namaSematan } from './ruang-catatan.js?v=20261216024527';
@@ -255,6 +256,7 @@ export const TEMA_AWAL = Object.freeze({
     gerak: 'halus',     // 'halus' | 'hemat' (hemat matikan parallax/stagger/partikel & ringan GPU)
   },
   kartu: {
+    corak: '',
     opasitas: 52,      // 18..82 % transparansi kartu kaca
     gaya: 'kaca',      // 'kaca' | 'bening' | 'garis'
     rim: true,         // kilau tepi kaca Liquid Glass Rim (tanpa backdrop berlapis)
@@ -383,6 +385,7 @@ export function normalisasiTemaBeranda(raw = {}) {
       gerak: gerakValid.includes(h.gerak) ? h.gerak : TEMA_AWAL.hero.gerak,
     },
     kartu: {
+      corak: corakValid(c.corak),
       opasitas: klamp(c.opasitas, 18, 82, TEMA_AWAL.kartu.opasitas),
       gaya: gayaKartuValid.includes(c.gaya) ? c.gaya : TEMA_AWAL.kartu.gaya,
       rim: c.rim !== false,
@@ -433,6 +436,7 @@ export function terapkanPresetBeranda(presetId) {
 export function paduVisual(tema,patch) {
   const baru = {...tema};
   for (const [k,v] of Object.entries(patch)) baru[k] = {...tema[k],...v};
+  if (patch.kartu && patch.hero && patch.aksen && !patch.kartu.corak) baru.kartu.corak = '';
   const kunci = tema.aksen.kunciWarna;
   if (patch.aksen && kunci.includes('aksen')) {
     baru.aksen.mode = tema.aksen.mode;

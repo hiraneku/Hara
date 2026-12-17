@@ -176,6 +176,7 @@ export const EN = {
   "Kunci warna": "Lock colors",
   "Wallpaper belum dapat dibaca": "Wallpaper unavailable",
   "Semua warna terkunci": "All colors locked",
+  "Koleksi tema": "Theme collection",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

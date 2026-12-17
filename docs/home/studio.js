@@ -1,3 +1,4 @@
+import { KOLEKSI } from './tema-studio.js?v=20261216024527';
 import { pengaturanJam } from './jam-hero.js?v=20261216024527';
 import { paduVisual, pasanganGradasiLatar, gelapkanHex, ekstrakWarnaAksenDariRgba, ekstrakWarnaLatarDariRgba } from './beranda-tema.js?v=20261216024527';
 import { ambilTemaBeranda, normalisasiTemaBeranda, simpanTemaBeranda, warnaAksenAktif, TEMA_AWAL, TEMA_KURASI_BERANDA } from './beranda-tema.js?v=20261216024527';
@@ -10,11 +11,11 @@ const sama = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 const cakupan = {
   // Galeri mengubah beberapa bagian sekaligus; reset mengikuti atribut preset.
   tema:{aksen:['mode','warna'],hero:['font','jam','partikel'],
-    latar:['mode','preset','warna1','warna2','pola','nuansaWaktu'],kartu:['gaya','opasitas','rim']},
+    latar:['mode','preset','warna1','warna2','pola','nuansaWaktu'],kartu:['gaya','opasitas','rim','corak']},
   hero:{hero:['layout'],atas:['zoom','posX','posY','gelap','tinggi']},
   jam:{hero:['jam','formatJam','detik','hurufJam','bobotJam','spasiJam','posisiJam','warnaJam','efekJam','tanggalHero','zonaKedua']},
   latar:{latar:['mode','warna1','warna2','preset','pola','nuansaWaktu'],hero:['partikel']},
-  kartu:{kartu:['gaya','opasitas','rim'],widget:['jarak']},
+  kartu:{kartu:['gaya','opasitas','rim','corak'],widget:['jarak']},
 };
 
 export function buatStudio() {
@@ -94,18 +95,21 @@ function palet(d) {
     }).join('')}</div></div>`;
 }
 
-function galeri(tema) {
-  return `<div class="hs-galeri">${TEMA_KURASI_BERANDA.map(x => {
+const koleksi = [...KOLEKSI,{nama:'Klasik',items:TEMA_KURASI_BERANDA}];
+function galeri(tema,grup) {
+  return `<div class="hs-koleksi" role="group" aria-label="${t('Koleksi tema')}">
+    ${koleksi.map(({nama},i) => `<button type="button" data-hs-grup="${i}" aria-pressed="${grup===i}">${t(nama)}</button>`).join('')}
+  </div><div class="hs-galeri">${koleksi[grup].items.map(x => {
     const [a,b,c] = x.swatch;
-    const cocok = Object.entries(x.patch).every(([k,v]) => Object.entries(v).every(([p,n]) => tema[k][p] === n));
+    const cocok = tema.kartu.corak ? tema.kartu.corak === x.id : Object.entries(x.patch).every(([k,v]) => Object.entries(v).every(([p,n]) => tema[k][p] === n));
     return `<button type="button" data-hs-tema="${x.id}" aria-pressed="${cocok}">
       <span style="--hs-a:${a};--hs-b:${b};--hs-c:${c}" aria-hidden="true"><i></i><i></i><i></i></span>${esc(x.nama)}</button>`;
   }).join('')}</div>`;
 }
 
 const bagian = {tema:'Tema',hero:'Atas',jam:'Jam',latar:'Latar',kartu:'Kartu'};
-function isi(tab,d) {
-  if (tab === 'tema') return palet(d) + galeri(d);
+function isi(tab,d,grup) {
+  if (tab === 'tema') return galeri(d,grup) + palet(d);
   if (tab === 'hero') return pemilihHero(d.hero.layout,t);
   if (tab === 'jam') return pilih(d,'hero.jam','Jam',[['mati','Mati'],['tipis','Tipis Modern'],['digital','Digital'],['analog','Analog'],['mono','Mono Retro'],['flip','Flip Clock']]);
   if (tab === 'latar') return pilih(d,'latar.pola','Tekstur & nuansa halus',[['mati','Polos'],['pijar','Pijar'],['titik','Titik'],['grain','Grain']]);
@@ -146,6 +150,7 @@ export function bukaStudio(bg,tutup) {
   panel.className = 'hs-panel';
   bg.setAttribute('aria-label','Home Studio');
   let tab = 'tema', lanjut = false;
+  let grup = Math.max(0,koleksi.findIndex(g => g.items.some(x => x.id === model.tema.kartu.corak)));
   bg.classList.add('hs-aktif');
   bg.querySelector('.bh-sh-panel')?.setAttribute('inert','');
   bg.append(panel);
@@ -189,7 +194,7 @@ export function bukaStudio(bg,tutup) {
         <button type="button" data-hs="ulang" aria-label="${t('Ulangi perubahan')}" title="${t('Ulangi perubahan')}" ${model.bisaUlang?'':'disabled'}>↷</button></header>
       <div class="hs-mode">${['Sederhana','Lanjutan'].map((l,i)=>`<button type="button" data-hs-mode="${i}" aria-pressed="${lanjut===!!i}">${t(l)}</button>`).join('')}</div>
       <nav aria-label="Home Studio">${Object.entries(bagian).map(([k,l])=>`<button type="button" data-hs-tab="${k}" aria-pressed="${tab===k}">${t(l)}</button>`).join('')}</nav>
-      <div class="hs-isi">${isi(tab,d)}${lanjut ? `<div class="hs-detail">${detail(tab,d)}</div>` : ''}
+      <div class="hs-isi">${isi(tab,d,grup)}${lanjut ? `<div class="hs-detail">${detail(tab,d)}</div>` : ''}
         <button type="button" data-hs="reset">${t('Reset bagian')} · ${t(bagian[tab])}</button></div>
       <div role="status"></div>
       <footer><button type="button" data-hs="batal">${t('Batal')}</button>
@@ -277,7 +282,11 @@ export function bukaStudio(bg,tutup) {
     model.akhiriGeser();
     if (a.hsMode) lanjut = a.hsMode === '1';
     if (a.hsTab) tab = a.hsTab;
-    if (a.hsTema) model.ubah(TEMA_KURASI_BERANDA.find(x=>x.id===a.hsTema).patch);
+    if (a.hsGrup !== undefined) grup = Number(a.hsGrup);
+    if (a.hsTema) {
+      const item = koleksi[grup].items.find(x=>x.id===a.hsTema);
+      model.ubah(item.patch);
+    }
     const path = a.hsSet || a.bhaSet;
     if (path) {
       const [k,p] = path.split('.');

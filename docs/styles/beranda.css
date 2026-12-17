@@ -7426,3 +7426,19 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .hs-warna code { display:block; font-size:10px; margin-top:3px; color:#ccd4d7; }
 .hs-palet [data-hs=ekstrak] { padding-inline:10px; background:#d9fff10e; color:#ceefdf; }
 .hs-kontrol input:disabled { cursor:not-allowed; opacity:.55; }
+
+/* 8F · Essential */
+.hs-koleksi { display:flex; gap:5px; overflow-x:auto; margin-bottom:9px; scrollbar-width:thin; }
+.hs-koleksi button { flex:1 0 auto; padding-inline:9px; }
+.hs-panel .hs-palet { margin-top:14px; padding-top:10px; border-top:1px solid #fff2; }
+.hs-galeri [data-hs-tema=signature] span { background:radial-gradient(ellipse at 50% 20%,#ffffff26,transparent 65%),linear-gradient(145deg,var(--hs-a),var(--hs-b)); }
+.hs-galeri [data-hs-tema=signature] i { left:50%; transform:translateX(-50%); }
+.hs-galeri [data-hs-tema=liquid] i:last-child { border:1px solid #fff9; opacity:.6; background:linear-gradient(115deg,#fff8,transparent); }
+.hs-galeri [data-hs-tema=soft] i:first-child { border-radius:50%; width:20px; height:20px; top:12%; }
+.hs-galeri [data-hs-tema=material] i:last-child { border-radius:25px; opacity:.55; }
+.hs-galeri [data-hs-tema=minimal] i:last-child { background:transparent; border:1px solid #fff; }
+.beranda.bh-tema-signature .bh-tumpuk .bh-kartu { border-radius:23px; border-color:#c1f3df33; background-image:linear-gradient(120deg,#b1faca0f,transparent 72%); }
+.beranda.bh-tema-soft .bh-tumpuk .bh-kartu { border-radius:26px; background-image:linear-gradient(145deg,#dddcff16,#a2adfc08); box-shadow:0 8px 24px #090e2638,inset 0 1px #fff3; }
+.beranda.bh-tema-liquid .bh-tumpuk .bh-kartu { border-radius:25px; border-color:#c7ffff4d; background-image:linear-gradient(120deg,#d8fdff18,transparent 42%,#c4aaff0e); box-shadow:inset 0 2px #edffff36,inset 0 -1px #91bbe040,0 14px 28px -16px #02071b9c; }
+.beranda.bh-tema-minimal .bh-tumpuk .bh-kartu { border-radius:12px; border-color:#fff2; box-shadow:none; }
+.beranda.bh-tema-material .bh-tumpuk .bh-kartu { border-radius:26px 26px 12px 26px; background-color:#1b3334; border-color:transparent; box-shadow:0 2px 3px #08151440; }

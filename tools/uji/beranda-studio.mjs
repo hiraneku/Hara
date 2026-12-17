@@ -66,4 +66,17 @@ assert.equal(palet.tema.latar.warna1,'#040506');
 assert.equal(palet.tema.latar.warna2,hasil.latar.warna2);
 palet.urung();
 assert.deepEqual(palet.tema.aksen.kunciWarna,['aksen','warna1']);
+const {TEMA_STUDIO} = await import('../../docs/home/tema-studio.js');
+assert.equal(new Set(TEMA_STUDIO.map(x=>x.id)).size,TEMA_STUDIO.length);
+for (const {id,patch} of TEMA_STUDIO) {
+  const m = buatStudio();
+  m.ubah(patch);
+  assert.equal(m.tema.kartu.corak,id);
+  for (const [k,values] of Object.entries(patch)) for (const [p,val] of Object.entries(values)) assert.equal(m.tema[k][p],val);
+  m.urung();
+  assert.deepEqual(m.tema,m.awal);
+  palet.ubah(patch);
+  assert.equal(palet.tema.aksen.warna,'#ABCDEF');
+  assert.equal(palet.tema.latar.warna1,'#040506');
+}
 window.close();

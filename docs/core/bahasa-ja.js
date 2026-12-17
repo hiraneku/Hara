@@ -176,6 +176,7 @@ export const JA = {
   "Kunci warna": "色を固定",
   "Wallpaper belum dapat dibaca": "壁紙を読み込めません",
   "Semua warna terkunci": "すべての色が固定されています",
+  "Koleksi tema": "テーマコレクション",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

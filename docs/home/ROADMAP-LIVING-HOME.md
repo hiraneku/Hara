@@ -307,3 +307,7 @@ Pratinjau menggunakan Beranda asli tanpa menulis tema, satu pembaruan per frame.
 ### 8E: Palet wallpaper lokal dan kunci warna independen
 
 Home Studio → Tema. Sampel lokal 32×32 dari gambar Hero aktif. Aksen dan dua ujung gradasi dapat dikunci saat mencoba palet dan tema.
+
+### 8F: Hara Signature, Soft Glass, Liquid Glass, Minimal dan Material
+
+Galeri Essential dan Klasik. Preset hanya menyentuh visual, mempertahankan warna terkunci, isi dan susunan widget.
