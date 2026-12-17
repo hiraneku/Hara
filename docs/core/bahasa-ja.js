@@ -243,6 +243,8 @@ export const JA = {
   "Jam yang sama berarti sepanjang hari.": "同じ時刻は終日です。",
   "Cari di Hara…": "Haraで検索…",
   "Pilihan Spotlight": "Spotlightモード",
+  "Proyek foto": "写真プロジェクト",
+  "Proyek Zine": "Zineプロジェクト",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

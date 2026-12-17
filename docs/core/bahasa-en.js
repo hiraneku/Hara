@@ -243,6 +243,8 @@ export const EN = {
   "Jam yang sama berarti sepanjang hari.": "Matching times mean all day.",
   "Cari di Hara…": "Search Hara…",
   "Pilihan Spotlight": "Spotlight modes",
+  "Proyek foto": "Photo projects",
+  "Proyek Zine": "Zine projects",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

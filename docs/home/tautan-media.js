@@ -11,9 +11,9 @@ export function bacaTujuanMedia(jenis) {
 const jenisFitur = new Map([['u-music','playlist'],['u-rekaman','rekaman'],
   ['u-foto','foto'], ['u-pixel','pixel'], ['u-zine','zine'],
   ['u-renamer','renamer'], ['u-ritme','ritme']]);
-export async function bukaTujuanMedia(fitur, berlaku = () => cur === 'home') {
+export async function bukaTujuanMedia(fitur, berlaku = () => cur === 'home', tujuan) {
   const jenis = jenisFitur.get(fitur.id);
-  const id = jenis && bacaTujuanMedia(jenis);
+  const id = tujuan ?? (jenis && bacaTujuanMedia(jenis));
   if (!id) return fitur.jalan();
   try {
     if (jenis === 'renamer' || jenis === 'ritme') {

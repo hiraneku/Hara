@@ -147,4 +147,19 @@ tes('8. Pilihan mode, Tab dan komposisi IME tidak menjalankan aksi pertama',()=>
   assert.ok(spotlightTerbuka());
   bg.querySelector('[data-sp-tutup]').click();
 });
+tes('9. Tugas terbuka mengikuti akses induk; media hanya mengembalikan metadata',()=>{
+  const todo = {type:'todo',content:'<b>Senja</b> biru'};
+  const jenis = ['playlist','rekaman','foto','zine'];
+  const media = Object.fromEntries(jenis.map(k=>[k,Array.from({length:6},(_,i)=>({id:k+i,nama:'Biru senja',blob:'privat'}))]));
+  const hasil = cariLintasHara('biru senja',{media,notes:[
+    {id:'a',title:'Buku',blocks:[todo,{...todo,meta:{checked:true}}]},
+    {id:'b',locked:true,blocks:[todo]}, {id:'c',trashed:true,blocks:[todo]},
+  ]});
+  assert.deepEqual(hasil.tugas.map(x=>x.nama),['Senja biru']);
+  for (const k of jenis) {
+    assert.equal(hasil.media[k].length,4);
+    assert.equal(hasil.media[k][0].id,k+'0');
+    assert.ok(!('blob' in hasil.media[k][0]));
+  }
+});
 console.log(`✅ Semua ${lulus} pengujian Beranda Spotlight & Quick Capture Pill LULUS!`);

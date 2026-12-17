@@ -375,3 +375,7 @@ Normalisasi NFKC, urutan bebas hingga 12 kata, skor lintas kolom, sorotan sebelu
 ### 10B: Revamp panel Spotlight adaptif dan navigasi keyboard
 
 Panel bawah ponsel, tengah layar lebar, tinggi mengikuti visualViewport. Pintasan berwarna, fokus terlihat, Tab dan Shift+Tab, tombol Enter mengikuti fokus. Kapsul tidak lagi menutupi panel. Chromium 320×760, 390×844, 768×1024, 844×390 dan 320×330 tanpa luapan horizontal panel untuk dua mode. Keyboard fisik Android belum diuji.
+
+### 10C: Hasil Spotlight untuk tugas, playlist, rekaman, foto dan Zine
+
+Tugas membuka catatan sumber, media memakai tujuan langsung tanpa menulis pintasan Dock. Pemuatan metadata setelah kueri, hasil dibatasi dan aksi baru tidak mencatat kueri. 26 skrip Beranda, audit 8/8, Chromium 320 px tugas dan navigasi playlist dengan Dock tetap.

@@ -1,3 +1,4 @@
+import { daftarMedia, bukaTujuanMedia } from './tautan-media.js?v=20261216024527';
 /* Bilah Spotlight & Tangkap Cepat Beranda ("Hara Command Bar"):
    - Kapsul kaca mengambang di Beranda dengan placeholder rotasi halus, pintasan Ctrl+K,
      dan tombol '+' Tangkap Cepat 1-ketuk.
@@ -336,6 +337,8 @@ export function deteksiPerintahAiSpotlight(raw) {
 /**
  * Pencarian lintas seluruh data lokal Hara (pure, mudah diuji unit).
  */
+const modulMedia = {playlist:'u-music',rekaman:'u-rekaman',foto:'u-foto',zine:'u-zine'};
+
 export function cariLintasHara(query, sumber = {}) {
   const qRaw = String(query || '').trim();
   const q = siapkanKueri(qRaw);
@@ -343,6 +346,8 @@ export function cariLintasHara(query, sumber = {}) {
     kalkulator: evaluasiEkspresi(qRaw),
     perintah: uraiPerintahCepat(qRaw),
     perintahAi: deteksiPerintahAiSpotlight(qRaw),
+    tugas: [],
+    media: {},
     catatan: [],
     agenda: [],
     musik: [],
@@ -357,6 +362,12 @@ export function cariLintasHara(query, sumber = {}) {
     if (!bolehCari(n,sumber.cekTerlihat)) continue;
     tersedia.add(n.id);
     const judul = n.title || tr('Tanpa judul');
+    for (const b of Array.isArray(n.blocks) ? n.blocks : []) {
+      if (b?.type!=='todo' || b.meta?.checked) continue;
+      const teks = kupasHtml(b.content);
+      const skor = teks && skorCocok(q,teks);
+      if (skor) hasil.tugas.push({id:n.id, nama:teks, sub:judul, skor});
+    }
     const isi = teksCatatan(n);
     const tags = Array.isArray(n.tags) ? n.tags.map(t => `#${t}`).join(' ') : '';
     const skor = skorCocok(q, judul, `${tags} ${isi}`);
@@ -369,6 +380,18 @@ export function cariLintasHara(query, sumber = {}) {
   }
   hasil.catatan.sort((a, b) => b.skor - a.skor || b.diubah - a.diubah);
   hasil.catatan = hasil.catatan.slice(0, 5);
+
+  hasil.tugas.sort((a,b)=>b.skor-a.skor);
+  hasil.tugas = hasil.tugas.slice(0,5);
+  for (const jenis of Object.keys(modulMedia)) {
+    const list = [];
+    for (const item of sumber.media?.[jenis] || []) {
+      if (!item?.id || !item.nama) continue;
+      const skor = skorCocok(q,item.nama);
+      if (skor) list.push({id:item.id,nama:item.nama,skor});
+    }
+    hasil.media[jenis] = list.sort((a,b)=>b.skor-a.skor).slice(0,4);
+  }
 
   // 2. Agenda Kalender mandiri
   for (const a of (sumber.acara || [])) {
@@ -684,13 +707,24 @@ function renderHasilCari() {
     return html;
   }
 
-  // Pencarian lintas ekosistem
+  // Muat metadata hanya setelah ada kueri, sekali per modal.
+  const bg = overlayEl;
+  if (!bg.media) {
+    bg.media = {};
+    Promise.allSettled(Object.keys(modulMedia).map(async jenis=>{
+      const list = await daftarMedia(jenis);
+      if (bg===overlayEl) bg.media[jenis] = list;
+    })).then(()=>{
+      if (bg===overlayEl && modeAktif==='cari' && queryAktif.trim()) segarkanDaftarCariSaja(true);
+    });
+  }
   const hasil = cariLintasHara(q, {
     notes: state.notes || [],
     cekTerlihat: terlihat,
     acara: state.acaraKalender || [],
     lagu: MusikSimpan.daftarLagu?.() || [],
     proyekPiksel: cachePiksel,
+    media: bg.media,
     fitur: fiturDaftar,
   });
 
@@ -786,6 +820,29 @@ function renderHasilCari() {
     </div>`;
   }
 
+  function kelompok(jenis,label,ikon,items) {
+    if (!items?.length) return '';
+    const fitur = fiturDaftar.find(f=>f.id===modulMedia[jenis]);
+    if (jenis!=='tugas' && !fitur) return '';
+    const baris = items.map(item=>{
+      const idx = daftarAksiDom.length;
+      daftarAksiDom.push({simpanRiwayat:false,jalan:()=>{
+        if (jenis==='tugas') {
+          const n = state.notes.find(x=>x.id===item.id);
+          if (!bolehCari(n)) return segarkanDaftarCariSaja();
+          tutupSpotlight();
+          return openNote(item.id);
+        }
+        tutupSpotlight();
+        return bukaTujuanMedia(fitur,()=>cur==='home' && !overlayEl,item.id);
+      }});
+      return `<button type="button" class="bh-sp-row${idx===fokusIdx?' on':''}" data-sp-idx="${idx}">
+        <span class="bh-sp-ricon">${ico(ikon)}</span><span class="bh-sp-rtxt"><b>${sorotTeks(item.nama,q)}</b>
+        ${item.sub?`<small>${esc(item.sub)}</small>`:''}</span><span class="bh-sp-rarr">${ico('arrow')}</span></button>`;
+    });
+    return `<div class="bh-sp-sec" data-sp-group="${jenis}"><div class="bh-sp-sec-h"><span>${esc(label)}</span><em>${items.length}</em></div><div class="bh-sp-list">${baris.join('')}</div></div>`;
+  }
+  html += kelompok('tugas',tr('Tugas terbuka'),'task',hasil.tugas);
   // 3. Catatan
   if (hasil.catatan.length) {
     html += `<div class="bh-sp-sec">
@@ -875,6 +932,11 @@ function renderHasilCari() {
       </div>
     </div>`;
   }
+
+  html += kelompok('playlist',tr('Daftar putar'),'music',hasil.media.playlist);
+  html += kelompok('rekaman',tr('Rekaman'),'music',hasil.media.rekaman);
+  html += kelompok('foto',tr('Proyek foto'),'pixel',hasil.media.foto);
+  html += kelompok('zine',tr('Proyek Zine'),'note',hasil.media.zine);
 
   // 7. Fitur Hara
   if (hasil.fitur.length) {
@@ -1059,10 +1121,25 @@ function renderModalIsi(fokusInput = false) {
   }
 }
 
-function segarkanDaftarCariSaja() {
-  fokusIdx = 0;
+function segarkanDaftarCariSaja(asinkron = false) {
+  if (!asinkron) fokusIdx = 0;
   const body = document.getElementById('bh-sp-body');
-  if (body) { body.innerHTML = renderHasilCari(); body.scrollTop = 0; }
+  if (body) {
+    const posisi = asinkron ? body.scrollTop : 0;
+    const aktif = asinkron && body.contains(document.activeElement);
+    const lama = asinkron && (aktif || fokusIdx>0) && body.querySelector(aktif?':focus':'.on[data-sp-idx]');
+    const label = lama?.textContent;
+    body.innerHTML = renderHasilCari();
+    body.scrollTop = posisi;
+    if (label) {
+      const target = [...body.querySelectorAll('[data-sp-idx]')].find(x=>x.textContent===label);
+      if (target) {
+        fokusIdx = Number(target.dataset.spIdx);
+        perbaruiSorotanFokus();
+        if (aktif) target.focus({preventScroll:true});
+      }
+    }
+  }
   const inbar = overlayEl?.querySelector('.bh-sp-inbar');
   if (inbar) {
     const adaClr = inbar.querySelector('[data-sp-clr-in]');
@@ -1131,7 +1208,7 @@ export function bukaSpotlight({ mode = 'cari', onBerandaBerubah = null } = {}) {
   daftarProyekPiksel().then(list => {
     if (overlayEl !== bg) return;
     cachePiksel = Array.isArray(list) ? list : [];
-    if (overlayEl && modeAktif === 'cari' && queryAktif.trim()) segarkanDaftarCariSaja();
+    if (overlayEl && modeAktif === 'cari' && queryAktif.trim()) segarkanDaftarCariSaja(true);
   }).catch(() => { if (overlayEl === bg) cachePiksel = []; });
 
   bg.addEventListener('click', e => {
