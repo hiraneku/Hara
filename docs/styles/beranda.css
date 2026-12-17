@@ -7953,3 +7953,18 @@ body:has(#bh-standby-bg) { overflow:hidden; }
 .sm-fokus .sm-aksi button { padding-inline:10px; font:600 13px system-ui; }
 .sm-fokus .sm-aksi :is([aria-pressed=true],[data-sb=fok-play]) { color:#102321; background:#b5e8d8; }
 @media (orientation:landscape) and (min-width:600px){ .sm-cincin { width:min(36vw,60dvh,360px); } .sm-cincin strong { font-size:min(8vw,13dvh,78px); } }
+.sm-maou::before { content:''; position:absolute; inset:0; z-index:-1; background:radial-gradient(ellipse at 42% 33%,#755672b8,#251e37ba 50%,#111729 95%); }
+.sm-potret { height:min(43dvh,90vw,470px); width:100%; display:grid; place-items:end center; position:relative; }
+.sm-potret::before { content:''; position:absolute; height:95%; aspect-ratio:1; max-width:98%; border:1px solid #ffecde52; border-radius:50%; background:radial-gradient(#ffcab34d,#cfaff41f); box-shadow:0 0 72px #f2cff429; }
+.sm-potret img { position:absolute; bottom:0; width:100%; height:100%; object-fit:contain; object-position:bottom; filter:drop-shadow(0 6px 10px #120f2933); }
+.sm-maou[data-potret=hero] img { mask-image:linear-gradient(black 83%,transparent); }
+.sm-maou h2 { font:500 clamp(28px,6vw,44px) Georgia,serif; color:#fff0e7; }
+.sm-maou .sm-aksi { gap:5px; }
+.sm-maou [aria-pressed=true] { color:#382445; background:#f8ddea; }
+@media (prefers-reduced-motion:no-preference){ .sm-hidup img { animation:sm-napas var(--sm-napas) ease-in-out infinite; transform-origin:bottom; } }
+@keyframes sm-napas { 50% { transform:translateY(-1%) scale(1.012); } }
+@media (orientation:landscape) and (min-width:600px){ .sm-potret { height:min(64dvh,40vw,470px); } }
+.sm-maou[data-potret=hero] .sm-potret { width:min(100%,43dvh,470px); height:auto; aspect-ratio:1; border-radius:50%; overflow:hidden; border:1px solid #ffecde66; box-shadow:0 0 62px #e9ccff26; }
+.sm-maou[data-potret=hero] .sm-potret::before { height:100%; max-width:100%; border:none; }
+.sm-maou[data-potret=hero] img { height:108%; mask-image:none; object-fit:cover; object-position:top; }
+@media (orientation:landscape) and (min-width:600px){ .sm-maou[data-potret=hero] .sm-potret { width:min(100%,62dvh,420px); } }

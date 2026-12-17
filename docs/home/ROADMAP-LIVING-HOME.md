@@ -479,3 +479,7 @@ Sampul dan rona lokal dengan fallback piringan, judul, artis, seek, transport da
 ### 13D: StandBy Focus dengan cincin waktu dan ambience
 
 Timer bersama Bento, pilihan 15/25/45, jeda, istirahat, reset dan empat suara. Chromium 320 px: 45 menit, mulai, proteksi reset, jeda dan sinkron istirahat.
+
+### 13E: StandBy Maou dengan tiga potret asli
+
+Hero, Penuh, Chibi dari aset pengguna. Sapaan lokal tanpa data pribadi, gerak lembut mengikuti jam tenang, fokus dan reduced motion. Chromium 320 px: ketiga gambar termuat.

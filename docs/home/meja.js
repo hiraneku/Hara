@@ -1,3 +1,6 @@
+import { pesanSahabat } from './sapaan-sahabat.js?v=20261216024527';
+import { jamTenang, faseHarian } from './fase-harian.js?v=20261216024527';
+import { perilaku, tenangLokal } from './perilaku-sahabat.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 import { pasangSampul, terapkanAtmosfer } from '../musik/sampul-dom.js?v=20261216024527';
 import { samar, privatWidget } from './privat.js?v=20261216024527';
@@ -7,6 +10,7 @@ export function modeMeja() {
   const opsi = [['jam','Jam']];
   if (!privat.has('bento')) opsi.push(['fokus','Fokus']);
   if (!privat.has('musik')) opsi.push(['musik','Musik']);
+  if (!privat.has('sahabat')) opsi.push(['maou','Maou']);
   return `<select class="sb-mode" aria-label="${t('Mode StandBy')}">${opsi.map(([id,nama])=>`<option value="${id}">${t(nama)}</option>`).join('')}</select>`;
 }
 
@@ -65,7 +69,7 @@ export function pasangMeja(bg,ctx) {
   const pilih = bg.querySelector('.sb-mode');
   if (!pilih) return ()=>{};
   const wadah = bg.querySelector('.sb-meja');
-  const pembuat = {musik:pemutar,fokus};
+  const pembuat = {musik:pemutar,fokus,maou};
   let detak;
   function segar() {
     if (!detak || !bg.isConnected) return;
@@ -111,5 +115,32 @@ function fokus(el,{timer,svg,suara}) {
       b.disabled = f.berjalan;
       if (b.dataset.menit) b.setAttribute('aria-pressed',String(f.mode==='fokus' && f.totalMs===Number(b.dataset.menit)*60000));
     }
+  };
+}
+
+function maou(el,{timer}) {
+  const gaya = {hero:'Hero',penuh:'Penuh',chibi:'Chibi'};
+  const pref = perilaku();
+  el.innerHTML = `<div class="sm-potret"><img alt="Maou Sylvaine" decoding="async"></div>
+    <section><time></time><h2>Maou Sylvaine</h2><p></p>
+    <div class="sm-aksi">${Object.entries(gaya).map(([id,nama])=>`<button type="button" data-potret="${id}">${t(nama)}</button>`).join('')}</div></section>`;
+  const img = el.querySelector('img');
+  function pilih(id) {
+    if (!Object.hasOwn(gaya,id)) return;
+    el.dataset.potret = id;
+    img.src = `asisten/aset/maou-${id}.webp`;
+    for (const b of el.querySelectorAll('button')) b.setAttribute('aria-pressed',String(id===b.dataset.potret));
+  }
+  el.onclick = e=>pilih(e.target.closest('button')?.dataset.potret);
+  pilih('hero');
+  el.style.setProperty('--sm-napas',pref.gerak==='halus'?'10s':'6s');
+  return ()=>{
+    const now = new Date();
+    const hening = jamTenang(now) || tenangLokal(pref,now) || timer().berjalan;
+    el.classList.toggle('sm-hidup',!hening && pref.gerak!=='mati');
+    const faseWaktu = now.getHours()<4?'larut':faseHarian(now);
+    const pesan = pesanSahabat({faseWaktu},now,{maou:true,hening}).teks;
+    const p = el.querySelector('p');
+    if (p.textContent!==pesan) p.textContent = pesan;
   };
 }
