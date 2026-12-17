@@ -1,8 +1,7 @@
 import { faseHarian } from './fase-harian.js?v=20261216024527';
 import { ambilRingkasanCuaca } from './beranda-cuaca.js?v=20261216024527';
-import { ambilTemaBeranda } from './beranda-tema.js?v=20261216024527';
 import { bahasaSekarang } from '../core/i18n.js?v=20261216024527';
-import { mediaPlaylist, BATAS_UKURAN_MEDIA } from './beranda-tema.js?v=20261216024527';
+import { ambilTemaBeranda, mediaPlaylist, BATAS_UKURAN_MEDIA } from './beranda-tema.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 import { toast } from '../core/toast.js?v=20261216024527';
 import { esc } from '../core/dom.js?v=20261216024527';
@@ -25,22 +24,32 @@ export function acak(d) {
 }
 
 let aktifUrl, aktifId, generasi = 0;
+let png = '', lapisan = '';
+export function opsiVisual() {
+  return {png,halus:daftar.halus !== false,adaptif:!!daftar.aktif && daftar.adaptif !== false};
+}
 export function lepasPlaylist() {
   generasi++;
   if (aktifUrl) URL.revokeObjectURL(aktifUrl);
-  aktifId = aktifUrl = '';
+  if (png) URL.revokeObjectURL(png);
+  png = lapisan = aktifId = aktifUrl = '';
 }
 export async function urlPlaylist() {
   const sesi = ++generasi;
   await muatPlaylist();
   if (sesi !== generasi) return '';
   const id = daftar.aktif;
-  if (id === aktifId) return aktifUrl || "";
-  const blob = id && await mediaPlaylist(id).catch(() => null);
+  const depan = daftar.items.find(x => x.id === id)?.lapisan || '';
+  if (id === aktifId && depan === lapisan) return aktifUrl || '';
+  const [blob,mask] = await Promise.all([id,depan].map(k => k && mediaPlaylist(k).catch(() => null)));
   if (sesi !== generasi) return '';
   lepasPlaylist();
   if (!blob) return '';
   aktifId = id;
+  if (mask) {
+    lapisan = depan;
+    png = URL.createObjectURL(mask);
+  }
   aktifUrl = URL.createObjectURL(blob);
   return aktifUrl;
 }
@@ -57,7 +66,8 @@ async function gambar(file) {
     const skala = Math.max(c.width/img.naturalWidth,c.height/img.naturalHeight);
     const w = img.naturalWidth*skala, h = img.naturalHeight*skala;
     c.getContext('2d').drawImage(img,(144-w)/2,(84-h)/2,w,h);
-    return {id:crypto.randomUUID(),nama:file.name,mini:c.toDataURL('image/jpeg',.75)};
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(16)),x => x.toString(16).padStart(2,'0')).join('');
+    return {id,nama:file.name,mini:c.toDataURL('image/jpeg',.75)};
   } finally { URL.revokeObjectURL(img.src); }
 }
 
@@ -79,7 +89,8 @@ async function ubah(fn) {
   } finally { sibuk = false; }
 }
 
-export function nonaktifPlaylist() {
+export async function nonaktifPlaylist() {
+  await muatPlaylist();
   if (daftar.aktif) return ubah(d => { d.aktif = ''; });
 }
 
@@ -115,8 +126,8 @@ export function sesuai(d,kunci) {
   return items[urutan % items.length]?.id || '';
 }
 
-let masuk = false;
-export function keluarPlaylist() { masuk = false; lepasPlaylist(); }
+let masuk = false, kondisiTerakhir = '';
+export function keluarPlaylist() { masuk = false; kondisiTerakhir = ''; lepasPlaylist(); }
 export async function cekRotasi() {
   await muatPlaylist();
   if (sibuk || !daftar.aktif) return;
@@ -126,8 +137,15 @@ export async function cekRotasi() {
   }
   masuk = true;
   if (!daftar.mode || ['manual','buka'].includes(daftar.mode)) return;
-  const id = sesuai(daftar,sekarang(daftar.mode));
-  if (id && id !== daftar.aktif) await ubah(d => { d.aktif = id; });
+  const k = sekarang(daftar.mode);
+  if (!k || kondisiTerakhir === daftar.mode+k) return;
+  kondisiTerakhir = daftar.mode+k;
+  const id = sesuai(daftar,k);
+  if (id && id !== daftar.aktif) {
+    await ubah(d => { d.aktif = id; });
+    const panel = document.querySelector('.bh-playlist');
+    if (panel) panel.innerHTML = isi();
+  }
 }
 
 function rotasi(d) {
@@ -138,19 +156,28 @@ function rotasi(d) {
   const nama = d.items.find(x => x.id === d.aturan?.[d.mode]?.[k])?.nama;
   return `<label class="pl-mode">${t('Rotasi wallpaper')}<select class="bh-sh-in" data-pl-mode>
     ${Object.entries(mode).map(([id,l]) => `<option value="${id}" ${id===d.mode?'selected':''}>${t(l)}</option>`).join('')}
-    </select></label>${k ? `<p class="bh-sh-hint">${esc(label)} · ${esc(nama || t('Belum dipasangkan'))}</p>
+    </select></label>${k ? `<p class="bh-sh-hint">${label ? esc(label)+' · ' : ''}${esc(nama || t('Belum dipasangkan'))}</p>
     <button type="button" data-pl="ikat">${t('Gunakan untuk kondisi ini')}</button>` : ''}`;
 }
 
 function isi() {
   const d = daftar;
+  const item = d.items.find(x => x.id === d.aktif);
   return `<div class="bh-sh-lbl">${t('Playlist wallpaper')} · ${d.items.length}/24</div>
+    <p class="bh-sh-hint">${t('Maks. 24 gambar · 25 MB per gambar')}</p>
     <input type="file" hidden multiple data-pl-file accept="image/jpeg,image/png,image/webp,image/gif">
     <div class="pl-aksi"><button type="button" data-pl="tambah">＋ ${t('Tambah gambar')}</button>
     ${d.items.length ? `<button type="button" data-pl="acak">⤨ ${t('Acak')}</button>
       <button type="button" data-pl="favorit" aria-pressed="${!!d.favorit}">★ ${t('Favorit saja')}</button>
       <button type="button" data-pl="mati" aria-pressed="${!d.aktif}">${t('Tanpa playlist')}</button>` : ''}</div>
     ${rotasi(d)}
+    ${item ? `<div class="pl-efek">
+      <label><input type="checkbox" data-pl-efek="halus" ${d.halus !== false?'checked':''}>${t('Transisi lembut')}</label>
+      <label><input type="checkbox" data-pl-efek="adaptif" ${d.adaptif !== false?'checked':''}>${t('Kontras per area')}</label>
+      <input type="file" hidden data-pl-png="${item.id}" accept="image/png">
+      <div class="pl-aksi"><button type="button" data-pl="png">＋ ${t('Lapisan PNG transparan')}</button>
+      ${item.lapisan ? `<button type="button" data-pl="lepas">${t('Lepas lapisan')}</button>` : ''}</div>
+      <p class="bh-sh-hint">${t('Pilih PNG transparan dengan rasio yang sama.')}</p></div>` : ''}
     <div class="pl-grid">${d.items.map(x => `<div data-pl-id="${x.id}">
       <button type="button" data-pl="pilih" aria-pressed="${d.aktif===x.id}"><img alt="" src="${x.mini}"><span>${esc(x.nama)}</span></button>
       <button type="button" data-pl="bintang" aria-label="${t('Favorit')}: ${esc(x.nama)}" aria-pressed="${!!x.bintang}">${x.bintang?'★':'☆'}</button>
@@ -167,10 +194,18 @@ export async function pasangPlaylist(panel) {
     if (!btn || sibuk) return;
     const aksi = btn.dataset.pl;
     const id = btn.closest('[data-pl-id]')?.dataset.plId;
+    if (aksi === 'png') return panel.querySelector('[data-pl-png]').click();
     if (aksi === 'tambah') return panel.querySelector('[data-pl-file]').click();
     if (aksi === 'hapus' && !confirm(t('Hapus gambar dari playlist?'))) return;
+    const gulir = panel.querySelector('.pl-grid').scrollTop;
     await ubah((d,berkas) => {
       const item = d.items.find(x => x.id === id);
+      if (aksi === 'lepas') {
+        const x = d.items.find(x => x.id === d.aktif);
+        berkas.push([x.lapisan,null]);
+        delete x.lapisan;
+        return;
+      }
       if (aksi === 'ikat') {
         const k = sekarang(d.mode);
         if (!k) return;
@@ -190,20 +225,30 @@ export async function pasangPlaylist(panel) {
         for (const aturan of Object.values(d.aturan || {})) {
           for (const k of Object.keys(aturan)) if (aturan[k] === id) delete aturan[k];
         }
+        if (item.lapisan) berkas.push([item.lapisan,null]);
         berkas.push([id,null]);
         if (d.aktif === id) d.aktif = d.items[0]?.id || '';
       }
       if (!d.items.some(x => x.bintang)) d.favorit = false;
     });
     panel.innerHTML = isi();
+    panel.querySelector('.pl-grid').scrollTop = gulir;
     panel.querySelector(`${id ? `[data-pl-id="${id}"] ` : ''}[data-pl="${aksi}"]`)?.focus({preventScroll:true});
   };
   panel.onchange = async e => {
+    if (e.target.matches('[data-pl-efek]')) {
+      const k = e.target.dataset.plEfek;
+      await ubah(d => { d[k] = e.target.checked; });
+      e.target.checked = daftar[k] !== false;
+      return;
+    }
     if (e.target.matches('[data-pl-mode]')) {
       const nilai = e.target.value;
       await ubah(d => {
         d.mode = nilai;
-        d.aktif = sesuai(d,sekarang(nilai)) || d.aktif;
+        const k = sekarang(nilai);
+        kondisiTerakhir = nilai+k;
+        d.aktif = sesuai(d,k) || d.aktif;
       });
       panel.innerHTML = isi();
       panel.querySelector('[data-pl-mode]')?.focus({preventScroll:true});
@@ -213,6 +258,15 @@ export async function pasangPlaylist(panel) {
     if (!files.length) return;
     panel.setAttribute('aria-busy','true');
     await ubah(async (d,berkas) => {
+      if (e.target.matches('[data-pl-png]')) {
+        const x = d.items.find(x => x.id === e.target.dataset.plPng);
+        if (!x || files[0].type !== 'image/png') throw Error();
+        const layer = await gambar(files[0]);
+        if (x.lapisan) berkas.push([x.lapisan,null]);
+        x.lapisan = layer.id;
+        berkas.push([layer.id,files[0]]);
+        return;
+      }
       if (files.length+d.items.length > 24) throw Error();
       for (const file of files) {
         const item = await gambar(file);

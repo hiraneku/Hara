@@ -1,4 +1,5 @@
-import { urlPlaylist, keluarPlaylist, cekRotasi } from './playlist.js?v=20261216024527';
+import { pasangVisual } from './kedalaman.js?v=20261216024527';
+import { opsiVisual, urlPlaylist, keluarPlaylist, cekRotasi } from './playlist.js?v=20261216024527';
 import { waktuHero, gayaJam, tanggalHero, jamKedua } from './jam-hero.js?v=20261216024527';
 import { kartuSematan, pasangSematan, sinkronSematan, tutupPemilihSematan } from './catatan-semat.js?v=20261216024527';
 import { RUANG_CATATAN } from './ruang-catatan.js?v=20261216024527';
@@ -894,7 +895,16 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda(), { dariRenderAwal = fal
     if (tok !== tokenMedia) return;
     urlAtasAktif = url || WALLPAPER_BAWAAN;
     el('bh-hero')?.classList.toggle('bh-hero-bawaan', !url);
-    if (imgAtas.getAttribute('src') !== urlAtasAktif) imgAtas.src = urlAtasAktif;
+    const valid = () => tok === tokenMedia && imgAtas.isConnected;
+    try {
+      await pasangVisual(imgAtas,urlAtasAktif,tema.atas,opsiVisual(),valid);
+    } catch {
+      if (!valid()) return;
+      urlAtasAktif = WALLPAPER_BAWAAN;
+      imgAtas.src = urlAtasAktif;
+      imgAtas.parentElement.querySelector('.bh-depan')?.remove();
+    }
+    if (tok !== tokenMedia) return;
   }
 
   if (imgLatar) {
@@ -1093,6 +1103,7 @@ export function mulaiBeranda() {
       hentikanTickJamHero();
       hentikanAtmosfer();
       resetEfekScroll();
+      tokenMedia++;
       keluarPlaylist();
       lepaskanUrlMediaBeranda();
       lepaskanMediaKenangan();

@@ -18,3 +18,7 @@ d.mode='cuaca'; assert.equal(sesuai(d,'rain'),'d');
 assert.equal(kondisi('cuaca',null,null,{detail:null,ikon:'cloud'}),'');
 d.mode='profil';d.aturan={profil:{kerja:'c'}};
 assert.equal(sesuai(d,'kerja'),'c'); assert.equal(sesuai(d,'lain'),'');
+const {kegelapan} = await import('../../docs/home/kedalaman.js');
+const [kiri,tengah,kanan] = kegelapan([0,0,0,255,128,128,128,255,255,255,255,255]);
+assert.equal(kiri,0);
+assert.ok(kanan>tengah && tengah>kiri);

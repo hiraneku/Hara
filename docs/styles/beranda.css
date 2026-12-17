@@ -7332,3 +7332,11 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .pl-mode select { width:100%; min-height:44px; margin-top:5px; }
 .pl-mode option { background:white; color:#152931; }
 .bh-playlist .bh-sh-hint { overflow-wrap:anywhere; }
+
+/* 7J · Bidang depan memakai kanal alfa PNG. Kontrol selalu di atasnya. */
+.bh-hero-bg :is(.bh-pudar,.bh-depan) { position:absolute; inset:0; pointer-events:none; }
+.bh-hero-bg .bh-depan { transform:translateY(calc(var(--bh-par-y,0px) * .35)) scale(var(--bh-atas-zoom)); }
+.bh-hero-scrim::before { content:''; position:absolute; inset:0; background:var(--pl-kontras,transparent); }
+.pl-efek { margin-top:10px; border-block:1px solid #9994; padding-bottom:6px; }
+.pl-efek label { display:flex; align-items:center; min-height:44px; gap:8px; font-size:13px; }
+.pl-efek input[type=checkbox] { width:18px; height:18px; }

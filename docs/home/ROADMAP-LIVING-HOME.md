@@ -279,3 +279,7 @@ IndexedDB, hingga 24 gambar, pratinjau, favorit dan mode tunggal. Chromium 320 p
 ### 7I: Rotasi wallpaper per kunjungan, fase, hari, cuaca, profil dan tema
 
 Gunakan untuk kondisi ini mengikat pilihan ke fase/hari/cuaca, susunan widget atau tema visual. Tanpa data cuaca gambar dipertahankan. Chromium: simpan profil dan acak saat buka ulang.
+
+### 7J: Crossfade Hero, kedalaman PNG dan kontras adaptif tiga area
+
+Playlist Hero: dekode sebelum mengganti, transisi 520 ms kecuali mode hemat/reduced motion, lapisan alfa PNG per wallpaper dan sampel 24×12 untuk gelap kiri/tengah/kanan. Chromium 320 px: impor, pilih, favorit, rotasi saat masuk, pengaitan profil, PNG setelah reload dan dilepas, kontras, reduced motion dan kembali ke gambar tunggal. 25 skrip Beranda, audit 8/8. Belum diuji pada Android fisik atau penggunaan panjang. Berikutnya 7K.
