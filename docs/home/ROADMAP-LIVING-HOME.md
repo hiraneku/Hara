@@ -359,3 +359,7 @@ Dua variasi per fase, prioritas agenda satu jam ke depan, tugas, lalu musik. Sar
 ### 9F: Tindakan langsung, Pomodoro dan jeda saran Sahabat
 
 Kartu dan Penuh: akses kalender, tugas, musik serta mulai/lanjut fokus. Nanti menjeda semua saran 30 menit, tutup sampai tengah malam lokal. Hanya waktu kedaluwarsa disimpan. Chromium 320 px tugas, tunda, draf terjaga dan mulai fokus lulus.
+
+### 9G: Preferensi saran, gerak, ukuran dan jam tenang Sahabat
+
+Tampilan → Saran, animasi & jam tenang. Saran nonaktif, tiap tiga jam, per jam (15 menit pertama) atau selalu. Ukuran Hero Maou, Penuh dan Melayang. Gerak nonaktif, lembut atau normal. Jam tambahan lintas malam; fokus dan jam tenang menghentikan animasi. Chromium 320 px dan reload, 26 skrip Beranda serta audit 8/8 lulus.

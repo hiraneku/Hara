@@ -7611,3 +7611,11 @@ body:not(.bh-menyusun) .bt-pindah,.bh-menyusun .bt-melayang,.bh-topbar-acts [hid
 .bt-saran button:first-child { color:#17312f; background:#bfeadf; font-weight:650; }
 .bt-saran button[data-comp=tutup] { background:none; border-color:transparent; }
 .bt-saran button:active { filter:brightness(.85); }
+
+.bt-pilihan { border-block:1px solid #ffffff24; margin-block:10px; padding-block:4px; }
+.bt-pilihan summary { padding:14px 0; font:600 13px system-ui; color:#c5ede5; cursor:pointer; }
+.bt-pilihan select,.bh-izin-sahabat .bt-pilihan input[type=time] { color-scheme:dark; background:#1d2530; color:white; min-height:44px; width:54%; flex:0 0 54%; min-width:0; border:1px solid #ffffff28; border-radius:12px; padding:6px; box-sizing:border-box; font-size:13px; }
+#bh-sahabat-card[data-ukuran=kecil] { --bt-skala:.8; }
+#bh-sahabat-card[data-ukuran=besar] { --bt-skala:1.2; }
+#bh-sahabat-card:is(.bt-melayang,.bt-penuh,.bt-sylvaine) .bh-comp-av-wrap { zoom:var(--bt-skala,1); }
+#bh-sahabat-card[data-gerak=halus] .bt-asli .bh-comp-av-img { animation-duration:10s!important; }

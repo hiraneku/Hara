@@ -4,7 +4,7 @@ import { izinSahabat } from './izin-sahabat.js?v=20261216024527';
 let kartu, pengamat, terlihat = false;
 function sinkron() {
   if (!kartu) return;
-  const aktif = terlihat && !document.hidden && !kartu.classList.contains('bt-kecil');
+  const aktif = kartu.dataset.gerak!=='mati' && terlihat && !document.hidden && !kartu.classList.contains('bt-kecil');
   kartu.classList.toggle('bt-hidup',aktif);
   if (!aktif) kartu.classList.remove('bt-rayakan');
 }

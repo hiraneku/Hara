@@ -1,3 +1,4 @@
+import { panelPerilaku } from './perilaku-sahabat.js?v=20261216024527';
 import { pilihanSahabat } from './mode-sahabat.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 import { ambilPrefAsisten } from '../asisten/simpan.js?v=20261216024527';
@@ -49,7 +50,7 @@ export function konteksSahabat(waktu,pref) {
 export function panelIzinSahabat(tema) {
   const pref = ambilPrefAsisten(), izin = izinSahabat(pref), boleh = batas(pref);
   const label = {agenda:t('Judul dan waktu agenda hari ini'),tugas:t('Jumlah tugas terbuka'),musik:t('Judul lagu yang diputar')};
-  return `<fieldset class="bh-izin-sahabat"><legend>${t('Sahabat Hara')}</legend>${pilihanSahabat(tema)}
+  return `<fieldset class="bh-izin-sahabat"><legend>${t('Sahabat Hara')}</legend>${pilihanSahabat(tema)}${panelPerilaku()}
     <p class="bh-sh-hint">${t('Pilih data yang boleh muncul di kartu Beranda. Izin obrolan diatur terpisah di Asisten.')}</p>
     ${sumber.map(k=>`<label><span>${label[k]}${boleh[k]?'':`<small>${t('Dibatasi oleh Asisten')}</small>`}</span><input type="checkbox" data-izin-sahabat="${k}" ${izin[k]?'checked':''} ${boleh[k]?'':'disabled'}></label>`).join('')}
   </fieldset>`;

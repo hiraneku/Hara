@@ -1,3 +1,4 @@
+import { perilaku, simpanPerilaku } from './perilaku-sahabat.js?v=20261216024527';
 import { panelIzinSahabat, ubahIzinSahabat } from './izin-sahabat.js?v=20261216024527';
 import { bukaStudio } from './studio.js?v=20261216024527';
 import { pasangPlaylist, nonaktifPlaylist } from './playlist.js?v=20261216024527';
@@ -875,6 +876,19 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
   });
 
   bg.addEventListener('change', async e => {
+    const pref = e.target.dataset.btPref;
+    if (pref) {
+      const x = e.target;
+      const prop = x.type==='checkbox'?'checked':'value';
+      if (!simpanPerilaku(pref,x[prop])) {
+        x[prop] = perilaku()[pref];
+        toast(tr('Pengaturan gagal disimpan'));
+        return;
+      }
+      if (pref==='tenang') x.closest('details').querySelector('div').hidden = !x.checked;
+      document.dispatchEvent(new window.Event('bh-izin-sahabat'));
+      return;
+    }
     const k = e.target.dataset.izinSahabat;
     if (k) {
       if (ubahIzinSahabat(k,e.target.checked)) document.dispatchEvent(new window.Event('bh-izin-sahabat'));

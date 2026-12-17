@@ -220,4 +220,18 @@ uji('11. Tunda tepat 30 menit atau sampai tengah malam lokal',()=>{
   assert.ok(sedangJeda(new Date(2026,11,17,23,59)));
   assert.ok(!sedangJeda(new Date(2026,11,18)));
 });
+const {perilaku,simpanPerilaku,tenangLokal,waktuSaran} = await import(`../../docs/home/perilaku-sahabat.js${vq}`);
+uji('12. Preferensi lokal, batas waktu saran dan jam tenang lintas malam',()=>{
+  const jam = (h,m=0)=>new Date(2026,11,17,h,m);
+  assert.ok(!simpanPerilaku('mulai','25:00'));
+  assert.ok(simpanPerilaku('tenang',true));
+  assert.ok(simpanPerilaku('saran','jarang'));
+  const p = perilaku();
+  assert.ok(tenangLokal(p,jam(22)) && tenangLokal(p,jam(5,59)));
+  assert.ok(!tenangLokal(p,jam(6)));
+  assert.ok(waktuSaran(p,jam(9,14)));
+  assert.ok(!waktuSaran(p,jam(9,15)) && !waktuSaran(p,jam(10)));
+  p.akhir=p.mulai;
+  assert.ok(tenangLokal(p,jam(12)));
+});
 console.log(`✓ ${lulus} uji Sahabat Hara lulus`);

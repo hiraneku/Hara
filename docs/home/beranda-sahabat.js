@@ -1,3 +1,4 @@
+import { perilaku, tenangLokal, waktuSaran } from './perilaku-sahabat.js?v=20261216024527';
 import { daftarFitur } from '../core/menu-fitur.js?v=20261216024527';
 import { pesanSahabat, jedaSaran, sedangJeda } from './sapaan-sahabat.js?v=20261216024527';
 import { jamTenang } from './fase-harian.js?v=20261216024527';
@@ -161,11 +162,12 @@ export function sahabatWidgetHtml(_tema, sekarang = new Date()) {
     ? saringPanggilanUser(panggilanMentah, { pembicara: pembicaraAktifSekarang(kar), ownerNama: kar.ownerBond.ownerNama })
     : panggilanMentah;
   const fokus = ambilStatusFokus();
-  const hening = jamTenang(sekarang) || (fokus.berjalan && fokus.mode==='fokus' && fokus.sisaMs>0);
+  const p = perilaku();
+  const hening = tenangLokal(p,sekarang) || jamTenang(sekarang) || (fokus.berjalan && fokus.mode==='fokus' && fokus.sisaMs>0);
   const lc = hening ? {faseWaktu:faseWaktuDariJam(sekarang.getHours())} : konteksSahabat(sekarang,pref);
   const ekspresi = tentukanEkspresiKarakter({ lc, jam: sekarang.getHours() });
   const sapa = buatSapaanKonteks(lc, { ...pref, panggilanUser: panggilan }, kar);
-  const pesan = pesanSahabat(sedangJeda(sekarang)?{faseWaktu:lc.faseWaktu}:lc,sekarang,{maou:kar.id===ID_KARAKTER_UTAMA,nama:panggilan,salam:sapa.judul,hening});
+  const pesan = pesanSahabat(!waktuSaran(p,sekarang) || sedangJeda(sekarang)?{faseWaktu:lc.faseWaktu}:lc,sekarang,{maou:kar.id===ID_KARAKTER_UTAMA,nama:panggilan,salam:sapa.judul,hening});
 
   const aksen = kar.aksen || '#3F6F5B';
   const rgb = hexKeRgb(aksen);
@@ -247,6 +249,13 @@ export function tempatSahabat(tema) {
     kartu.classList.toggle('bt-kiri',tema.sahabat.kiri);
   }
   asal.dataset.mode = mode;
+  if (kartu) {
+    const p = perilaku();
+    kartu.dataset.ukuran = p.ukuran;
+    const f = ambilStatusFokus();
+    const diam = tenangLokal(p,new Date()) || jamTenang() || (f.berjalan && f.mode==='fokus' && f.sisaMs>0);
+    kartu.dataset.gerak = diam ? 'mati' : p.gerak;
+  }
   pantauSahabat(kartu);
 }
 
@@ -325,7 +334,7 @@ export function pasangSahabatBeranda() {
     }
     if (aksi==='fokus') {
       const f = ambilStatusFokus();
-      if (!f.berjalan && f.mode==='fokus' && !jamTenang()) toggleMulaiFokus();
+      if (!tenangLokal(perilaku(),new Date()) && !f.berjalan && f.mode==='fokus' && !jamTenang()) toggleMulaiFokus();
       return;
     }
     if (aksi==='musik') return go('musik');
