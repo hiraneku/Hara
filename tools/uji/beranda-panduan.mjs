@@ -29,10 +29,12 @@ const pilih = (id,nilai)=>{
 doc.querySelector('[data-bp-tema=midnight]').click();
 pilih('mode','melayang'); pilih('sisi','kiri'); pilih('ukuran','besar');
 assert.equal(ukuran,'normal');
+assert.equal(doc.querySelectorAll(".bh-panduan li").length,6);
 doc.querySelector('[data-bp=simpan]').click();
 assert.equal(hasil.kartu.corak,'midnight');
 assert.equal(hasil.sahabat.kiri,true);
 assert.equal(ukuran,'normal');
+assert.equal(doc.querySelectorAll(".bh-panduan li").length,6);
 assert.equal(asal.sahabat.mode,'kartu');
 assert.equal(doc.querySelector('[role=status]').textContent,'Pengaturan gagal disimpan');
 window.close();

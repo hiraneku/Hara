@@ -100,7 +100,7 @@ export function pasangPanduan(bg,{ambil,simpan,paduVisual,perilaku,simpanPerilak
     const list = panel.querySelector('ol');
     list.replaceChildren();
     for (const id of urutan.filter(id=>w.tampil[id])) {
-      const li = document.createElement('li');
+      const li = panel.ownerDocument.createElement('li');
       li.textContent = tr(daftar.find(x=>x.id===id).nama);
       li.classList.toggle('bp-baru',urutan.indexOf(id)<lamaUrutan.indexOf(id));
       list.append(li);
