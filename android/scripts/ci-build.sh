@@ -304,6 +304,24 @@ echo "::notice title=APK Siap::bytes=${APK_BYTES} | sha256=${APK_SHA256} | mode_
 ls -l "$OUT/Hara.apk" | tee -a "$LOG"
 
 # Rilis APK publik untuk branch sesi (web-latest sudah diterbitkan di awal sebelum Gradle).
+if [ "${GITHUB_REF:-}" = "refs/heads/arena/9191becd-hara" ]; then
+  # Satu URL per build: jangan timpa APK saat pengguna sedang mengunduh.
+  set -e
+  TAG="apk-9191becd-${GITHUB_RUN_NUMBER}"
+  test -n "${HARA_KS_PATH:-}" && test -x "$APKSIGNER" || exit 1
+  "$APKSIGNER" verify --min-sdk-version 36 --max-sdk-version 36 "$OUT/Hara.apk" || exit 1
+  "$ZIPALIGN" -c -P 16 4 "$OUT/Hara.apk" || exit 1
+  APK_NOTE="Hara ${HARA_VERSION_NAME} · ${GITHUB_SHA::7} · ${APK_BYTES} byte. Unduh Hara.apk langsung, bukan Source code. SHA-256: ${APK_SHA256}"
+  gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --draft --title "Hara ${HARA_VERSION_NAME} (Arena)" --notes "$APK_NOTE" || exit 1
+  gh release upload "$TAG" "$OUT/Hara.apk" --clobber || exit 1
+  DIGEST=$(gh release view "$TAG" --json assets --jq '.assets[] | select(.name=="Hara.apk") | .digest')
+  if [ "$DIGEST" != "sha256:$APK_SHA256" ]; then
+    echo "::error::SHA-256 APK di GitHub tidak cocok"
+    exit 1
+  fi
+  gh release edit "$TAG" --draft=false --notes "$APK_NOTE" || exit 1
+fi
+
 if [ "${GITHUB_REF:-}" = "refs/heads/arena/7430b9fe-hara" ] && [ -n "${GH_TOKEN:-}" ]; then
   TAG=apk-arena-7430b9fe
   APK_NOTE="APK langsung dari branch Arena, commit ${GITHUB_SHA::7} (run #${GITHUB_RUN_NUMBER}). Versi: 1.0.${GITHUB_RUN_NUMBER}. Ukuran: ${APK_BYTES} byte. SHA-256: \`${APK_SHA256}\`. Ditandatangani v1+v2+v3 & terverifikasi unzip + zipalign + aapt2 (badging & xmltree) + apksigner."
