@@ -1,3 +1,4 @@
+import { urlPlaylist, lepasPlaylist } from './playlist.js?v=20261216024527';
 import { waktuHero, gayaJam, tanggalHero, jamKedua } from './jam-hero.js?v=20261216024527';
 import { kartuSematan, pasangSematan, sinkronSematan, tutupPemilihSematan } from './catatan-semat.js?v=20261216024527';
 import { RUANG_CATATAN } from './ruang-catatan.js?v=20261216024527';
@@ -886,15 +887,13 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda(), { dariRenderAwal = fal
   const tok = ++tokenMedia;
   let urlAtasAktif = WALLPAPER_BAWAAN;
   if (imgAtas) {
-    if (tema.atas.adaMedia) {
-      const url = await muatUrlMediaBeranda('atas');
-      if (tok !== tokenMedia) return;
-      urlAtasAktif = url || WALLPAPER_BAWAAN;
-      imgAtas.src = urlAtasAktif;
-      if (!url && hero) hero.classList.add('bh-hero-bawaan');
-    } else {
-      if (imgAtas.getAttribute('src') !== WALLPAPER_BAWAAN) imgAtas.src = WALLPAPER_BAWAAN;
-    }
+    const pilihan = await urlPlaylist();
+    if (tok !== tokenMedia) return;
+    const url = pilihan || (tema.atas.adaMedia && await muatUrlMediaBeranda('atas'));
+    if (tok !== tokenMedia) return;
+    urlAtasAktif = url || WALLPAPER_BAWAAN;
+    el('bh-hero')?.classList.toggle('bh-hero-bawaan', !url);
+    if (imgAtas.getAttribute('src') !== urlAtasAktif) imgAtas.src = urlAtasAktif;
   }
 
   if (imgLatar) {
@@ -1023,6 +1022,7 @@ export function mulaiBeranda() {
   window.matchMedia?.('(prefers-reduced-motion: reduce)')?.addEventListener?.('change', sinkronPerforma);
   window.navigator.connection?.addEventListener?.('change', sinkronPerforma);
 
+  document.addEventListener('bh-playlist',sinkronPerforma);
   onTemaBerandaUbah(tema => {
     if (cur === 'home') segarkanTemaDOM(tema);
   });
@@ -1091,6 +1091,7 @@ export function mulaiBeranda() {
       hentikanTickJamHero();
       hentikanAtmosfer();
       resetEfekScroll();
+      lepasPlaylist();
       lepaskanUrlMediaBeranda();
       lepaskanMediaKenangan();
     }

@@ -7317,3 +7317,14 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .bh-arloji.posisiJam-kanan #bh-zona { text-align:end; }
 .bh-arloji.posisiJam-kiri #bh-zona { text-align:start; }
 .bh-topbar .bh-tgl { min-width:0; overflow-wrap:anywhere; }
+
+/* 7H · Koleksi wallpaper lokal */
+.pl-aksi { display:flex; flex-wrap:wrap; gap:6px; }
+.bh-playlist button { border:1px solid #9995; border-radius:12px; font:inherit; font-size:12px; min-height:44px; cursor:pointer; color:inherit; background:transparent; padding:6px 9px; }
+.bh-playlist [aria-pressed=true] { background:#cbe9dc; color:#153934; border-color:#598e78; }
+.pl-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(106px,1fr)); gap:8px; max-height:42vh; overflow:auto; margin-top:10px; }
+.pl-grid>div { display:grid; grid-template-columns:1fr 1fr; gap:3px; }
+.pl-grid [data-pl=pilih] { grid-column:1/-1; min-width:0; padding:4px; }
+.pl-grid span { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.pl-grid img { display:block; width:100%; border-radius:9px; margin-bottom:4px; }
+.bh-playlist[aria-busy=true] { opacity:.55; pointer-events:none; }

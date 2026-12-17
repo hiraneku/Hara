@@ -1025,3 +1025,27 @@ export async function resetSlotBeranda(slot) {
     return t;
   });
 }
+
+// Katalog dan perubahan blob playlist harus berhasil dalam transaksi yang sama.
+export async function mediaPlaylist(kunci, perubahan) {
+  const db = await bukaDb();
+  if (!db) throw new Error('IndexedDB');
+  return new Promise((resolve,reject) => {
+    const tx = db.transaction(STORE_MEDIA,perubahan ? 'readwrite' : 'readonly');
+    const media = tx.objectStore(STORE_MEDIA);
+    const req = media.get('playlist:'+kunci);
+    tx.onabort = () => reject(tx.error || new Error('Playlist'));
+    tx.oncomplete = () => resolve(req.result);
+    if (perubahan) req.onsuccess = () => {
+      try {
+        const {katalog,berkas} = perubahan;
+        if ((req.result?.versi || 0) !== katalog.versi-1) return tx.abort();
+        for (const [id,blob] of berkas) {
+          if (blob) media.put(blob,'playlist:'+id);
+          else media.delete('playlist:'+id);
+        }
+        media.put(katalog,'playlist:'+kunci);
+      } catch { tx.abort(); }
+    };
+  });
+}

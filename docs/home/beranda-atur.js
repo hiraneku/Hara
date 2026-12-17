@@ -1,3 +1,4 @@
+import { pasangPlaylist, nonaktifPlaylist } from './playlist.js?v=20261216024527';
 import { pengaturanJam } from './jam-hero.js?v=20261216024527';
 import { pemilihHero } from './hero-layout.js?v=20261216024527';
 import { pasangPemilihMedia } from './tautan-media.js?v=20261216024527';
@@ -138,6 +139,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
       const a = t.atas;
       isi = `
         ${pemilihHero(t.hero.layout,tr)}
+        <div class="bh-sh-grp bh-playlist"></div>
         <div class="bh-sh-row-acts">
           <button type="button" class="bh-sh-btn pri" data-bha="pilih-atas">${svg('img')}<span>${tr('Pilih Gambar / GIF')}</span></button>
           ${a.adaMedia ? `<button type="button" class="bh-sh-btn" data-bha="reset-atas">${svg('reset')}<span>${tr('Bawaan')}</span></button>` : ''}
@@ -561,6 +563,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
       <input type="file" accept="image/*,.gif,.webp,.png,.jpg,.jpeg" hidden data-bha-file="bawah">
     </div>
     <button type="button" class="bh-sh-intip-pill" data-bha="intip-selesai">${svg('eye')}<span>${tr('Kembali ke Atur Beranda')}</span></button>`;
+    pasangPlaylist(bg.querySelector('.bh-playlist'));
     for (const btn of bg.querySelectorAll('[data-bha-tab]')) {
       btn.id = `bh-tab-${btn.dataset.bhaTab}`;
       btn.tabIndex = btn === tabTerpilih() ? 0 : -1;
@@ -774,6 +777,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
     if (aksi === 'pilih-latar') { bg.querySelector('[data-bha-file="latar"]')?.click(); return; }
     if (aksi === 'pilih-bawah') { bg.querySelector('[data-bha-file="bawah"]')?.click(); return; }
     if (aksi === 'reset-atas') {
+      await nonaktifPlaylist();
       await resetSlotBeranda('atas');
       toast(tr('Gambar atas dikembalikan ke bawaan'));
       render();
@@ -912,6 +916,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
       }
       try {
         await pasangMediaKeBeranda(slot, file);
+        if (slot === 'atas') await nonaktifPlaylist();
         const msg = slot === 'atas'
           ? tr('Gambar atas Beranda diperbarui')
           : slot === 'latar'
