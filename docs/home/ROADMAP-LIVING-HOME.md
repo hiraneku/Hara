@@ -487,3 +487,7 @@ Hero, Penuh, Chibi dari aset pengguna. Sapaan lokal tanpa data pribadi, gerak le
 ### 13F: Slideshow StandBy dari foto pilihan Papan Kenangan
 
 Galeri khusus pin lokal, jeda dan navigasi, pergantian setiap 15 detik, reduced motion, pelepasan URL, penyaringan mode privat. Chromium: dua foto IndexedDB, kontrol, privasi, 16 kombinasi mode dan ukuran. Regresi Beranda dan audit visual.
+
+### 13G: Dasbor meja adaptif dengan agenda dan kontrol langsung
+
+Jam, cuaca, jadwal aktif/berikut, progres tugas, timer dan musik. Abaikan sumber privat, segarkan agenda pada batas waktu dan kunci catatan. Chromium 4 ukuran, data uji agenda dan tugas, WAV, kontrol Pomodoro; regresi Beranda dan audit visual.

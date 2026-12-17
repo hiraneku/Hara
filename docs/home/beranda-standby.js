@@ -1,3 +1,4 @@
+import { rangkumAgenda } from './kalender-ringkas.js?v=20261216024527';
 import { modeMeja, pasangMeja } from './meja.js?v=20261216024527';
 import { ikutiDetak } from './detak.js?v=20261216024527';
 import { samar, privatAktif, privatWidget } from './privat.js?v=20261216024527';
@@ -339,7 +340,7 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
     </footer>
     ${galeriJam(pref.gaya)}
   `;
-  const segarMeja = pasangMeja(bg,{musik:infoMusikSekarang,svg,seek:M.seek,timer:ambilStatusFokus,suara:SUARA_AMBIENCE_CEPAT});
+  const segarMeja = pasangMeja(bg,{agenda:rangkumAgenda,cuaca:ambilRingkasanCuaca,tanggal:formatTanggal,musik:infoMusikSekarang,svg,seek:M.seek,timer:ambilStatusFokus,suara:SUARA_AMBIENCE_CEPAT});
   const galeri = bg.querySelector('.sb-galeri');
   const jamUtama = bg.querySelector('.bh-sb-clock');
   function orbit(waktu) {

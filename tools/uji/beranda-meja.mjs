@@ -10,7 +10,7 @@ for (const caption of ['Satu','Dua']) await tambahPinKenangan({caption,dataUrl:'
 const bg = document.body;
 bg.innerHTML = `${modeMeja()}<div class="sb-meja"></div><span id="bh-sb-hm">09:30</span>`;
 const pilih = bg.querySelector('select');
-assert.equal(pilih.options.length,5);
+assert.equal(pilih.options.length,6);
 const tick = pasangMeja(bg,{svg:()=>''});
 pilih.value='galeri'; pilih.onchange();
 await new Promise(r=>setImmediate(r));
@@ -25,5 +25,31 @@ tick(); assert.equal(judul(),'Satu');
 Date.now = now;
 bg.lepasMeja();
 for (const id of ['info-foto','bento','musik','sahabat']) aturPrivatWidget(id,true);
-assert.equal(JSDOM.fragment(modeMeja()).querySelectorAll('option').length,1);
+assert.equal(JSDOM.fragment(modeMeja()).querySelectorAll("option").length,2);
+const {dasbor} = await import('../../docs/home/dasbor-meja.js');
+const el = document.createElement('div');
+const ctx = {tanggal:()=>'',cuaca:()=>({namaKota:'Kota',label:'Cerah'}),svg:()=>''};
+{
+  aturPrivatWidget('info-agenda',true);
+  const privat = dasbor(el,ctx);
+  privat();
+  assert.equal(el.querySelectorAll('article').length,0);
+  privat.lepas();
+}
+localStorage.clear();
+let hitung = 0;
+const update = dasbor(el,{...ctx,agenda:()=>{
+  hitung++;
+  return {total:4,selesai:3,batas:Infinity,berikut:{judul:'<img>',waktu:'19:30'}};
+},musik:()=>null,timer:()=>({mode:'fokus',berjalan:false,teks:'25:00'})});
+update(); update();
+assert.equal(hitung,1);
+assert.equal(el.querySelector('.sd-agenda strong').textContent,'<img>');
+assert.equal(el.querySelector('progress').value,.75);
+assert.equal(el.querySelector('.sd-musik button').hidden,true);
+document.dispatchEvent(new window.Event('hara-kunci-catatan'));
+assert.equal(hitung,2);
+update.lepas();
+document.dispatchEvent(new window.Event('hara-kunci-catatan'));
+assert.equal(hitung,2);
 window.close();

@@ -1,3 +1,4 @@
+import { dasbor } from './dasbor-meja.js?v=20261216024527';
 import { fotoMeja } from './beranda-kenangan.js?v=20261216024527';
 import { pesanSahabat } from './sapaan-sahabat.js?v=20261216024527';
 import { jamTenang, faseHarian } from './fase-harian.js?v=20261216024527';
@@ -8,7 +9,7 @@ import { samar, privatWidget } from './privat.js?v=20261216024527';
 
 export function modeMeja() {
   const privat = privatWidget();
-  const opsi = [['jam','Jam']];
+  const opsi = [['jam','Jam'],['dasbor','Dasbor']];
   if (!privat.has('bento')) opsi.push(['fokus','Fokus']);
   if (!privat.has('musik')) opsi.push(['musik','Musik']);
   if (!privat.has('sahabat')) opsi.push(['maou','Maou']);
@@ -71,12 +72,13 @@ export function pasangMeja(bg,ctx) {
   const pilih = bg.querySelector('.sb-mode');
   if (!pilih) return ()=>{};
   const wadah = bg.querySelector('.sb-meja');
-  const pembuat = {musik:pemutar,fokus,maou,galeri};
+  const pembuat = {musik:pemutar,fokus,maou,galeri,dasbor};
   let detak;
   function segar() {
     if (!detak || !bg.isConnected) return;
     const jam = wadah.querySelector('time');
-    if (jam) jam.textContent = bg.querySelector('#bh-sb-hm').textContent;
+    const waktu = bg.querySelector('#bh-sb-hm').textContent;
+    if (jam && jam.textContent!==waktu) jam.textContent = waktu;
     detak();
   }
   pilih.onchange = ()=>{

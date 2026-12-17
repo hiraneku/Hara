@@ -339,6 +339,8 @@ export const EN = {
   "Foto berikutnya": "Next photo",
   "Foto tidak tersedia": "Photo unavailable",
   "Sematkan foto di Papan Kenangan untuk memulai.": "Pin photos to your memory board to get started.",
+  "Tidak ada jadwal berikutnya.": "No more timed events today.",
+  "Tidak ada tugas hari ini.": "No tasks today.",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

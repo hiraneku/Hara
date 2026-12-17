@@ -339,6 +339,8 @@ export const JA = {
   "Foto berikutnya": "次の写真",
   "Foto tidak tersedia": "写真を表示できません",
   "Sematkan foto di Papan Kenangan untuk memulai.": "思い出ボードに写真を追加してください。",
+  "Tidak ada jadwal berikutnya.": "今日の時間指定の予定はありません。",
+  "Tidak ada tugas hari ini.": "今日のタスクはありません。",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",
