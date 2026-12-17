@@ -218,7 +218,7 @@ export function sahabatWidgetHtml(_tema, sekarang = new Date()) {
     </div></details>
 
     <form class="bh-comp-form" id="bh-sahabat-form" autocomplete="off">
-      <input type="text" class="bh-comp-input" id="bh-sahabat-input" maxlength="400"
+      <input type="text" class="bh-comp-input" id="bh-sahabat-input" data-pemilik="${esc(kar.id)}" maxlength="400"
         placeholder="${esc(tr('Tulis pesan…'))}"
         aria-label="${esc(tr('Tanya {nama} sesuatu…', { nama: kar.nama }))}">
       <button type="submit" class="bh-comp-send" aria-label="${esc(tr('Kirim ke {nama}', { nama: kar.nama }))}">
@@ -263,12 +263,15 @@ export function segarkanSahabatDOM(tema = ambilTemaBeranda()) {
   const wadah = document.getElementById('bh-sahabat-wadah');
   if (!wadah) return;
   const inputLama = document.getElementById('bh-sahabat-input');
-  const draf = inputLama ? inputLama.value : '';
+
   const lama = document.getElementById('bh-sahabat-card');
   const html = sahabatWidgetHtml(tema);
   // Pembaruan waktu yang identik tidak mengulang animasi atau memutus input.
   if (lama && wadah.htmlSahabat === html) return tempatSahabat(tema);
   wadah.htmlSahabat = html;
+  // Hanya selama tampilan Beranda ini hidup. Jangan tulis pesan ke penyimpanan.
+  const draf = wadah.drafSahabat ??= new Map();
+  if (inputLama?.value) draf.set(inputLama.dataset.pemilik,inputLama.value);
   const mengetik = inputLama && document.activeElement === inputLama;
   const terbuka = lama?.querySelector('.bt-cepat')?.open;
   const kecil = lama?.classList.contains('bt-kecil');
@@ -278,14 +281,14 @@ export function segarkanSahabatDOM(tema = ambilTemaBeranda()) {
   if (cepat && terbuka) cepat.open = true;
   if (kecil && tema.sahabat.mode==='melayang') kecilkan(wadah.querySelector('[data-comp="kecil"]'),true);
   tempatSahabat(tema);
-  if (draf || mengetik) {
-    const inputBaru = document.getElementById('bh-sahabat-input');
-    if (inputBaru) {
-      inputBaru.value = draf;
-      if (mengetik) {
-        inputBaru.focus({preventScroll:true});
-        inputBaru.setSelectionRange(inputLama.selectionStart,inputLama.selectionEnd);
-      }
+  const inputBaru = wadah.querySelector('#bh-sahabat-input');
+  if (inputBaru) {
+    const id = inputBaru.dataset.pemilik;
+    inputBaru.value = draf.get(id) || '';
+    draf.delete(id);
+    if (mengetik && id===inputLama.dataset.pemilik) {
+      inputBaru.focus({preventScroll:true});
+      inputBaru.setSelectionRange(inputLama.selectionStart,inputLama.selectionEnd);
     }
   }
 }
@@ -314,6 +317,12 @@ let sudahPasang = false;
 export function pasangSahabatBeranda() {
   if (sudahPasang) return;
   sudahPasang = true;
+  document.addEventListener('error',e=>{
+    const img = e.target;
+    if (!img.matches?.('#bh-sahabat-card .bt-asli img')) return;
+    img.closest('.bt-asli').classList.remove('bt-asli');
+    img.src = 'asisten/aset/maou-avatar.jpg';
+  },true);
   document.addEventListener('bh-tugas-tuntas',rayakanSahabat);
   const akhiri = e => {
     if (e.animationName==='bt-perayaan') e.target.closest('#bh-sahabat-card')?.classList.remove('bt-rayakan');
@@ -369,6 +378,7 @@ export function pasangSahabatBeranda() {
     if (!form || form.id !== 'bh-sahabat-form' || cur !== 'home') return;
     e.preventDefault();
     const inp = document.getElementById('bh-sahabat-input');
+    if (inp?.dataset.pemilik!==karakterAktif().id) return segarkanSahabatDOM();
     const teks = String(inp?.value || '').trim();
     if (!teks) {
       go('asisten');

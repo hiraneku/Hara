@@ -30,7 +30,7 @@ const {
   buatKarakter, karakterAktif, pilihKarakter, resetCacheKarakter,
 } = await import(`../../docs/asisten/karakter.js${vq}`);
 const {
-  sahabatWidgetHtml, susunAksiCepatSahabat, ringkasSuasanaSahabat, putarKarakterBeranda,
+  segarkanSahabatDOM, sahabatWidgetHtml, susunAksiCepatSahabat, ringkasSuasanaSahabat, putarKarakterBeranda,
 } = await import(`../../docs/home/beranda-sahabat.js${vq}`);
 const { EN } = await import(`../../docs/core/bahasa-en.js${vq}`);
 const { JA } = await import(`../../docs/core/bahasa-ja.js${vq}`);
@@ -233,5 +233,29 @@ uji('12. Preferensi lokal, batas waktu saran dan jam tenang lintas malam',()=>{
   assert.ok(!waktuSaran(p,jam(9,15)) && !waktuSaran(p,jam(10)));
   p.akhir=p.mulai;
   assert.ok(tenangLokal(p,jam(12)));
+});
+uji('13. Draf tidak berpindah pemilik dan bertahan saat mode berganti',()=>{
+  const w = document.createElement('div');
+  w.id = 'bh-sahabat-wadah';
+  document.body.append(w);
+  const tema = ambilTemaBeranda();
+  const input = ()=>w.querySelector('#bh-sahabat-input');
+  const awal = karakterAktif().id;
+  segarkanSahabatDOM(tema);
+  input().value = 'Draf pribadi';
+  tema.sahabat.mode = 'avatar';
+  segarkanSahabatDOM(tema);
+  putarKarakterBeranda();
+  tema.sahabat.mode = 'kartu';
+  segarkanSahabatDOM(tema);
+  assert.equal(input().value,'');
+  pilihKarakter(awal);
+  segarkanSahabatDOM(tema);
+  assert.equal(input().value,'Draf pribadi');
+  input().value = '';
+  tema.sahabat.mode = 'penuh';
+  segarkanSahabatDOM(tema);
+  assert.equal(input().value,'');
+  w.remove();
 });
 console.log(`✓ ${lulus} uji Sahabat Hara lulus`);
