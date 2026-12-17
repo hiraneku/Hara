@@ -451,3 +451,7 @@ Pilihan nonaktif, langsung, 30 detik, 1 dan 5 menit. Penanda waktu per tab tanpa
 ### 12E: Panduan opsional prioritas widget Beranda
 
 Atur → Widget → Personalisasi Beranda. Lima kebutuhan, pratinjau daftar urutan, Lewati tanpa menulis dan Terapkan eksplisit. Pertahankan slot tersembunyi, terkunci dan tumpukan. Chromium 320 px lewati/terapkan/muat ulang, regresi Beranda dan audit visual.
+
+### 12F: Palet suasana dan pratinjau karakter dalam panduan
+
+Lima palet Studio, mode Sahabat, skala serta posisi melayang. Contoh visual dengan aset asli Maou. Tidak mengubah karakter aktif atau izin. Uji kegagalan simpan dan pemulihan ukuran; Chromium 320 px Midnight, melayang kiri besar, muat ulang dan regresi panduan. Audit visual 8/8.

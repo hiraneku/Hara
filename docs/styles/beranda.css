@@ -7807,3 +7807,17 @@ body:not(.bh-menyusun) .bt-pindah,.bh-menyusun .bt-melayang,.bh-topbar-acts [hid
 .bh-panduan button[aria-pressed=true],.bh-panduan button[data-bp=simpan] { background:#e2ccfa; color:#30213e; }
 .bh-panduan button[aria-pressed=true]::before { content:'✓ '; }
 .bh-panduan button:disabled { opacity:.5; }
+
+/* 12F · Palet Studio dan contoh karakter lokal */
+.bp-pal,.bp-opsi,.bp-contoh { margin:12px 14px; }
+.bp-pal { display:grid; grid-template-columns:repeat(auto-fit,minmax(100px,1fr)); gap:6px; }
+.bp-pal button i { display:block; height:30px; border-radius:9px; margin-bottom:6px; }
+.bp-pal button[aria-pressed=true]::before { content:none; }
+.bp-opsi label:not([hidden]) { display:grid; gap:5px; margin-top:10px; font-size:13px; }
+.bp-opsi select { width:100%; min-height:44px; padding:6px 10px; color:#faf6ff; background:#262337; border:1px solid #fff3; border-radius:13px; }
+.bp-contoh { display:flex; align-items:center; justify-content:space-between; min-height:125px; border-radius:18px; border:1px solid #fff2; overflow:hidden; background:#181a29; }
+.bp-contoh.bp-kiri { flex-direction:row-reverse; }
+.bp-contoh div { display:grid; gap:5px; padding:12px; overflow-wrap:anywhere; min-width:0; }
+.bp-contoh strong { font:600 19px/1.2 Georgia,serif; }
+.bp-contoh :is(span,small) { font:12px system-ui; color:#eeeaf4; }
+.bp-contoh img { max-width:45%; object-fit:contain; align-self:flex-end; }

@@ -23,7 +23,7 @@ import { toast } from '../core/toast.js?v=20261216024527';
 import { simpanBerkasPerangkat } from '../core/unduh-berkas.js?v=20261216024527';
 import { namaSekarang, setNama } from './nama.js?v=20261216024527';
 import {
-  ambilTemaBeranda, simpanUrutan, ubahTemaBeranda, pasangMediaKeBeranda, resetSlotBeranda,
+  ambilTemaBeranda, simpanTemaBeranda, paduVisual, ubahTemaBeranda, pasangMediaKeBeranda, resetSlotBeranda,
   terapkanPresetBeranda, terapkanTemaKurasi, pindahUrutanWidget,
   ambilPresetPribadi, simpanPresetPribadi, terapkanPresetPribadi, hapusPresetPribadi,
   eksporSetupTemaBeranda, imporSetupTemaBeranda,
@@ -597,7 +597,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null, presetStud
       btn.tabIndex = btn === tabTerpilih() ? 0 : -1;
       btn.setAttribute('aria-controls', 'bh-panel-atur');
     }
-    pasangPanduan(bg,{ambil:ambilTemaBeranda,simpan:simpanUrutan,selesai:tutupAturBeranda,daftar:DAFTAR_WIDGET_BERANDA,tr});
+    pasangPanduan(bg,{ambil:ambilTemaBeranda,simpan:simpanTemaBeranda,paduVisual,perilaku,simpanPerilaku,selesai:tutupAturBeranda,daftar:DAFTAR_WIDGET_BERANDA,tr});
     const panel = bg.querySelector('.bh-sh-body');
     panel.setAttribute('aria-labelledby', tabTerpilih().id);
     if (lama?.getAttribute('aria-labelledby') === tabTerpilih().id) panel.scrollTop = pos;
