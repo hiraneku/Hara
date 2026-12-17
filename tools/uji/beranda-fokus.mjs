@@ -154,6 +154,7 @@ uji('4. Tarik dari Tugas Catatan + privasi ketat + sinkron centang 2-arah', () =
 
   const idx = sematTugasKeFokus(saran[0], hari);
   assert.equal(idx, 0, 'tugas tersemat di slot 0');
+  assert.equal(sematTugasKeFokus(saran[0],hari),-1);
 
   // Toggle dari Beranda -> harus menyinkronkan block.meta.checked di Catatan
   const res = toggleSlotFokus(0, hari, { notes: catatanMock, cekTerlihat, simpanCatatan: false });
@@ -162,7 +163,13 @@ uji('4. Tarik dari Tugas Catatan + privasi ketat + sinkron centang 2-arah', () =
 
   // Ubah di Catatan -> ambilSlotFokus harus menyinkronkan balik ke Beranda
   catatanMock[2].blocks[0].meta.checked = false;
+  assert.ok(catatanMock[2].blocks[0].meta.done);
+  catatanMock[2].blocks[0].content = 'Revisi desain';
   const slotSegar = ambilSlotFokus(hari, { notes: catatanMock, cekTerlihat });
+  assert.equal(slotSegar[0].teks,'Revisi desain');
+  catatanMock[2].trashed = true;
+  assert.equal(toggleSlotFokus(0,hari,{notes:catatanMock,cekTerlihat}),null);
+  assert.equal(ambilSlotFokus(hari,{notes:catatanMock,cekTerlihat})[0],null);
   assert.equal(slotSegar[0].selesai, false, 'perubahan dari Catatan tersinkron balik ke Beranda');
 });
 

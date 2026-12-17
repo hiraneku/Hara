@@ -17,8 +17,8 @@ import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261216024527';
 import { esc } from '../core/dom.js?v=20261216024527';
 import { cur } from '../core/router.js?v=20261216024527';
 import { toast } from '../core/toast.js?v=20261216024527';
-import { state, save } from '../core/store.js?v=20261216024527';
-import { terlihat } from '../notes/kunci.js?v=20261216024527';
+import { state, save, onAfterSave } from '../core/store.js?v=20261216024527';
+import { punyaKunci } from '../notes/kunci.js?v=20261216024527';
 import { plainText } from '../notes/note-model.js?v=20261216024527';
 import { tenggatBlok } from '../notes/pengingat.js?v=20261216024527';
 import { openNote } from '../notes/model.js?v=20261216024527';
@@ -114,20 +114,27 @@ function pastikanSlot3(arr) {
 /**
  * Sinkronkan status `checked` dari Catatan bila fokus tertaut ke blok todo yang terlihat.
  */
+const terlihat = n => !punyaKunci(n);
+function sumberAktif(n, cek = terlihat) {
+  return n && !n.locked && !n.trashed && !n.trashedAt && !n.deletedAt && !n.archived && (!cek || cek(n));
+}
+
 function sinkronDariCatatan(slot, notes = state.notes || [], cekTerlihat = terlihat) {
   let berubah = false;
-  for (const item of slot) {
-    if (!item || !item.noteId || !item.blockId) continue;
-    const note = (notes || []).find(n => n && n.id === item.noteId && !n.deletedAt && !n.archived);
-    if (!note || (cekTerlihat && !cekTerlihat(note))) continue;
-    const blok = (note.blocks || []).find(b => b && b.id === item.blockId && b.type === 'todo');
-    if (!blok) continue;
-    const cek = !!(blok.meta && blok.meta.checked);
-    if (item.selesai !== cek) {
-      item.selesai = cek;
+  slot.forEach((item,i) => {
+    if (!item?.noteId) return;
+    const note = notes.find(n => n?.id === item.noteId);
+    const blok = sumberAktif(note,cekTerlihat) && note.blocks?.find(b => b?.id === item.blockId && b.type === 'todo');
+    const teks = blok && plainText({blocks:[blok]}).trim().slice(0,MAKS_TEKS);
+    if (!teks) {
+      slot[i] = null;
+      berubah = true;
+    } else if (item.teks !== teks || item.selesai !== !!blok.meta?.checked) {
+      item.teks = teks;
+      item.selesai = !!blok.meta?.checked;
       berubah = true;
     }
-  }
+  });
   return berubah;
 }
 
@@ -194,6 +201,7 @@ export function toggleSlotFokus(indeks, hariIso = isoHariFokus(), opsi = {}) {
   if (indeks < 0 || indeks >= MAKS_SLOT) return null;
   const store = bacaStore();
   const slot = pastikanSlot3(store.hari[hariIso]);
+  sinkronDariCatatan(slot, opsi.notes, opsi.cekTerlihat);
   const item = slot[indeks];
   if (!item) return null;
   item.selesai = !item.selesai;
@@ -210,6 +218,8 @@ export function toggleSlotFokus(indeks, hariIso = isoHariFokus(), opsi = {}) {
       if (blok) {
         if (!blok.meta) blok.meta = {};
         blok.meta.checked = item.selesai;
+        if (item.selesai) blok.meta.done = Date.now();
+        else delete blok.meta.done;
         note.updated = Date.now();
         catatanIkutBerubah = true;
         if (opsi.simpanCatatan !== false) {
@@ -250,6 +260,7 @@ export function cariCarryOverFokus(hariIso = isoHariFokus()) {
   for (let mundur = 1; mundur <= 7; mundur++) {
     const tglLalu = geserHariIso(hariIso, -mundur);
     const slotLalu = pastikanSlot3(store.hari[tglLalu]);
+    sinkronDariCatatan(slotLalu);
     const terisiLalu = slotLalu.filter(Boolean);
     if (!terisiLalu.length) continue;
     const belum = terisiLalu.filter(x => !x.selesai && !teksSudahAda.has(x.teks.toLowerCase()));
@@ -316,10 +327,9 @@ export function ambilSaranTugasFokus(
   const kandidat = [];
 
   for (const n of (notes || [])) {
-    if (!n || n.deletedAt || n.archived) continue;
-    if (cekTerlihat && !cekTerlihat(n)) continue;
+    if (!sumberAktif(n,cekTerlihat)) continue;
     for (const b of (n.blocks || [])) {
-      if (!b || b.type !== 'todo') continue;
+      if (!b?.id || b.type !== 'todo') continue;
       if (b.meta && b.meta.checked) continue;
       const teks = plainText({ blocks: [b] }).trim().slice(0, MAKS_TEKS);
       if (!teks) continue;
@@ -344,7 +354,7 @@ export function ambilSaranTugasFokus(
   }
 
   kandidat.sort((a, b) => (b.skor - a.skor) || (b.updated - a.updated));
-  return kandidat.slice(0, 4);
+  return kandidat;
 }
 
 /**
@@ -353,6 +363,7 @@ export function ambilSaranTugasFokus(
 export function sematTugasKeFokus(tugas, hariIso = isoHariFokus()) {
   if (!tugas || !tugas.teks) return -1;
   const slot = ambilSlotFokus(hariIso, { sinkronCatatan: false });
+  if (slot.some(x => x && x.noteId === tugas.noteId && x.blockId === tugas.blockId)) return -1;
   const idxKosong = slot.findIndex(x => !x);
   if (idxKosong < 0) return -1;
   simpanSlotFokus(idxKosong, tugas.teks, {
@@ -488,11 +499,12 @@ export function fokusWidgetHtml(_tema, sekarang = new Date()) {
   const saranHtml = (bukaSaranTugas && saran.length) ? `
     <div class="bh-f3-saran" aria-label="${esc(tr('Tarik dari Tugas'))}">
       <div class="bh-f3-saran-lbl">${esc(tr('Pilih tugas untuk disematkan:'))}</div>
+      ${saran.length > 4 ? `<input type="search" class="bh-f3-cari" aria-label="${esc(tr('Cari tugas'))}" placeholder="${esc(tr('Cari tugas'))}">` : ''}
       <div class="bh-f3-saran-list">
-        ${saran.map((s, idx) => `
-          <button type="button" class="bh-f3-schip" data-f3="semat-tugas" data-sidx="${idx}">
+        ${saran.map(s => `
+          <button type="button" class="bh-f3-schip" data-f3="semat-tugas" data-note="${esc(s.noteId)}" data-block="${esc(s.blockId)}">
             ${svg('plus', 'bh-f3-tico')}
-            <span class="bh-f3-stxt">${esc(s.teks)}</span>
+            <span class="bh-f3-stxt">${esc(s.teks)}<small>${esc(s.judulCatatan)}</small></span>
             ${s.hariIni ? `<em class="bh-f3-sbadge">${esc(tr('Hari ini'))}</em>` : ''}
           </button>`).join('')}
       </div>
@@ -565,6 +577,20 @@ let terpasangFokus = false;
 export function pasangFokusBeranda({ onBerandaBerubah, onBukaRuangFokus } = {}) {
   if (terpasangFokus) return;
   terpasangFokus = true;
+  document.addEventListener('input', e => {
+    if (!e.target.matches?.('.bh-f3-cari')) return;
+    const kata = e.target.value.trim().toLowerCase();
+    for (const tombol of e.target.closest('.bh-f3-saran').querySelectorAll('.bh-f3-schip')) {
+      tombol.hidden = !tombol.textContent.toLowerCase().includes(kata);
+    }
+  });
+  onAfterSave(() => {
+    if (cur === 'home') segarkanFokusDOM();
+  });
+  document.addEventListener('hara-kunci-catatan', () => {
+    slotSedangEdit = -1;
+    segarkanFokusDOM(null,{paksa:true});
+  });
 
   document.addEventListener('click', e => {
     const tombol = e.target.closest?.('[data-f3]');
@@ -657,9 +683,9 @@ export function pasangFokusBeranda({ onBerandaBerubah, onBukaRuangFokus } = {}) 
     }
 
     if (aksi === 'semat-tugas') {
-      const sidx = Number(tombol.dataset.sidx);
+
       const daftar = ambilSaranTugasFokus(state.notes || [], new Date(), terlihat);
-      const pilih = daftar[sidx];
+      const pilih = daftar.find(x => x.noteId === tombol.dataset.note && x.blockId === tombol.dataset.block);
       if (pilih && sematTugasKeFokus(pilih) >= 0) {
         const sisaKosong = ambilSlotFokus(isoHariFokus(), { sinkronCatatan: false }).some(x => !x);
         if (!sisaKosong) bukaSaranTugas = false;
@@ -671,7 +697,7 @@ export function pasangFokusBeranda({ onBerandaBerubah, onBukaRuangFokus } = {}) 
 
     if (aksi === 'buka-catatan') {
       const noteId = tombol.dataset.note;
-      if (noteId) openNote(noteId);
+      if (sumberAktif(state.notes.find(n => n.id === noteId))) openNote(noteId);
       return;
     }
 

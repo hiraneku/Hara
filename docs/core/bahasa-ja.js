@@ -111,6 +111,7 @@ export const JA = {
   "Tugas hari ini": "今日のタスク",
   "Terlambat: {n}": "期限切れ：{n}",
   "Terlihat {n} dari {total}": "{total} 件中 {n} 件を表示",
+  "Cari tugas": "タスクを検索",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

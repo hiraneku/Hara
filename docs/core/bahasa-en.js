@@ -111,6 +111,7 @@ export const EN = {
   "Tugas hari ini": "Today’s tasks",
   "Terlambat: {n}": "Overdue: {n}",
   "Terlihat {n} dari {total}": "Showing {n} of {total}",
+  "Cari tugas": "Search tasks",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

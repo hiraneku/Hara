@@ -7148,3 +7148,10 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .bh-kal-total { background:rgba(var(--bh-aksen-rgb),.12); width:100%; margin-top:8px; }
 .bh-kalender-list { grid-template-columns:minmax(0,1fr); }
 .bh-kalender-item [data-lewat] { border-inline-start:2px solid #e99d68; }
+
+/* Top 3: daftar tugas tetap ringkas saat sumbernya banyak. */
+.bh-f3-saran-list { max-height: min(42vh, 290px); overflow-y: auto; overscroll-behavior: contain; }
+.bh-f3-schip { min-height: 48px; flex-shrink: 0; }
+.bh-f3-stxt small { display:block; margin-top:3px; color:var(--bh-aksen); overflow:hidden; text-overflow:ellipsis; }
+.bh-f3-schip[hidden] { display:none; }
+.bh-f3-cari { box-sizing:border-box; width:100%; min-height:44px; padding:8px; margin-bottom:6px; border:1px solid rgba(255,255,255,.2); border-radius:10px; background:rgba(0,0,0,.15); color:inherit; font:inherit; }

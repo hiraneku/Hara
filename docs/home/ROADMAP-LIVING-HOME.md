@@ -223,3 +223,7 @@ Chromium 320 px: tiga mode, dua lebar, centang lintas kartu, muat ulang, lepas d
 ### 6A — Agenda Hari Ini (selesai di web)
 
 Kartu Agenda → Agenda hari ini menyoroti kegiatan berlangsung atau jadwal berjam berikutnya, progres tugas bertenggat hari ini (termasuk yang selesai), dan pintasan Tugas terlambat. Jam lokal untuk tenggat eksplisit, tugas tanpa jam baru terlambat besok. Acara sepanjang hari tetap di daftar. Hitung dari seluruh data aktif, tampilkan delapan baris per tahap. Catatan berkunci meski sesi terbuka, arsip, sampah, dan tautan yang tidak tersedia dikecualikan. Perbarui setelah simpan, perubahan kunci, atau batas waktu lewat detak sapaan. Chromium 320 px penuh/½, pilih mode, simpan, kunci dan buka kalender. 23 skrip Beranda, uji tambahan Asia/Makassar, audit 8/8. Android fisik dan TalkBack belum diuji. Selanjutnya 6B Top 3, 6C jadwal ulang, 6D Pomodoro, 6E ringkasan adaptif, 6F audit.
+
+### 6B — Top 3 (selesai di web)
+
+Pertahankan tiga slot manual. Pemilih tugas dapat mencari melewati empat saran, menampilkan asal catatan dan memakai ID catatan/blok, bukan posisi daftar. Cegah sematan ganda, sinkronkan judul dan centang, periksa ulang sumber saat meneruskan tugas lama, lepaskan tautan yang tidak tersedia dari slot aktif. 23 skrip Beranda dan audit 8/8 lulus. Belum diuji di perangkat. Tahap 6C: jadwal ulang dan penyelesaian termasuk aturan berulang.
