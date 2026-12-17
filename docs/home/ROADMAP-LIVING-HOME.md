@@ -231,3 +231,7 @@ Pertahankan tiga slot manual. Pemilih tugas dapat mencari melewati empat saran, 
 ### 6C — Tindakan tugas (selesai di web)
 
 Agenda: selesai dan pindah tanggal tugas sekali jalan (tanggal teks atau meta.due), pertahankan jam dan prioritas. Agenda dan Top 3 memakai jalur selesai bersama untuk aturan teks dan pengulangan metadata. Urungkan 5 detik hanya pada blok aktif yang belum berubah. Chromium 320 px: pindah, urungkan, selesai, progres dan kunci; 23 skrip Beranda, tugas 63/63, audit 8/8. Belum diuji di Android fisik. Berikutnya 6D Pomodoro.
+
+### 6D — Pomodoro tertaut (selesai di web)
+
+Timer Bento memilih tugas catatan aktif atau tanpa tugas. Pilihan terkunci selama sesi dan jeda. Hitung sesi penuh dan menit per pasangan ID per hari tanpa menyimpan judul di timer. Saat tuntas: istirahat, lanjut fokus, atau tuntaskan melalui aksi Agenda dengan Urungkan. Chromium waktu simulasi dua sesi 15 menit, lanjut, selesai, urungkan; 23 skrip Beranda termasuk pergantian hari dan istirahat, audit 8/8. Belum diuji di Android fisik. Berikutnya 6E ringkasan adaptif.

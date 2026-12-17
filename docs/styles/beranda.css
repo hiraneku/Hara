@@ -7163,3 +7163,9 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .bh-kal-aksi :is(button,summary,input) { box-sizing:border-box; min-width:0; max-width:100%; min-height:44px; padding:8px; border:0; border-radius:10px; color:inherit; font:inherit; font-size:12px; background:rgba(var(--bh-aksen-rgb),.12); cursor:pointer; overflow-wrap:anywhere; }
 .bh-kal-aksi summary { line-height:28px; background:transparent; }
 .bh-kal-aksi input { flex:1 1 135px; }
+
+/* 6D · Tugas Pomodoro */
+.bn-target { display:grid; grid-template-columns:minmax(0,1fr); gap:5px; width:100%; min-width:0; }
+.bn-target :is(select,button) { width:100%; min-width:0; min-height:44px; border:0; background:rgba(var(--bh-aksen-rgb),.13); border-radius:12px; color:inherit; padding:6px; font:inherit; font-size:12px; overflow-wrap:anywhere; cursor:pointer; }
+.bn-target option { color:#222; background:white; }
+.bn-target small { font-size:11px; text-align:center; color:var(--bh-aksen); overflow-wrap:anywhere; }

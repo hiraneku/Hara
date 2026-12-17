@@ -15,7 +15,7 @@ const kunci = await muat('notes/kunci');
 const cari = sel => document.querySelector(sel);
 const tick = () => new Promise(resolve => setTimeout(resolve,0));
 const Asli = Date;
-let kini = new Asli(2026,11,16,10,59);
+let kini = new Asli(2026,11,16,10,30);
 globalThis.Date = class extends Asli {
   constructor(...args) { super(...(args.length ? args : [kini.getTime()])); }
   static now() { return kini.getTime(); }
@@ -34,7 +34,25 @@ try {
   assert.ok(dp.textContent.includes('Sarapan privat'));
   assert.ok(!rt.innerHTML.includes('Jurnal rahasia'));
   assert.ok(cari('[data-bn-energi="4"][aria-pressed=true]'));
+  const {state} = await muat('core/store');
+  state.notes = [{id:'t',blocks:[{id:'b',type:'todo',content:'Rencana pribadi'}]}];
   B.aturPresetFokus(15);
+  const pilih = cari('[data-bn-target]');
+  pilih.selectedIndex = 1;
+  pilih.dispatchEvent(new window.Event('change',{bubbles:true}));
+  B.toggleMulaiFokus();
+  assert.ok(cari('[data-bn-target]').disabled);
+  kini = new Asli(+kini + 900001);
+  B.mulaiTickBento();
+  B.mulaiTickBento();
+  assert.match(cari('.bn-target small').textContent,/1× · 15m/);
+  assert.ok(cari('[data-bn=target-done]'));
+  assert.ok(!localStorage.getItem('hara.beranda.bento.fokus.v1').includes('Rencana pribadi'));
+  B.toggleMulaiFokus();
+  kini = new Asli(+kini + 300001);
+  B.mulaiTickBento();
+  assert.match(cari('.bn-target small').textContent,/1× · 15m/);
+  kini = new Asli(2026,11,16,10,59);
   B.segarkanPulse();
   assert.equal(cari('[data-bn-dompet]'),dp);
   assert.equal(cari('[data-bn-ritme]'),rt);
@@ -52,6 +70,7 @@ try {
   assert.ok(cari('[data-bn-dompet]').textContent.includes('Sarapan privat'));
   kini = new Asli(2026,11,17,0,1);
   B.cekPeriodeBento();
+  assert.equal(cari('.bn-target small'),null);
   assert.equal(cari('[data-bn-mood].on'),null);
   assert.equal(cari('[data-rt-item]').dataset.rtHari,'2026-12-17');
   await D.simpanDompet({...D.muatDompet(),sembunyiNominal:true});

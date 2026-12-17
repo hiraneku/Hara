@@ -920,7 +920,7 @@ export function mulaiBeranda() {
   pasangMenuFitur();
   bindKalenderRingkas(segarkanAgendaBeranda);
   pasangSpotlightBeranda({ onBerandaBerubah: segarkanAgendaBeranda });
-  pasangBentoBeranda();
+  pasangBentoBeranda(segarkanAgendaBeranda);
   pasangLanjutBeranda();
   pasangWidgetEkstraBeranda({ ambilTema: ambilTemaBeranda });
   pasangSahabatBeranda();

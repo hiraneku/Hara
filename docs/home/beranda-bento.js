@@ -15,7 +15,9 @@ import { t as tr, bahasaSekarang } from '../core/i18n.js?v=20261216024527';
 import { esc } from '../core/dom.js?v=20261216024527';
 import { go, cur } from '../core/router.js?v=20261216024527';
 import { toast } from '../core/toast.js?v=20261216024527';
-import { state } from '../core/store.js?v=20261216024527';
+import { aksiAgenda } from './aksi-agenda.js?v=20261216024527';
+import { plainText } from '../notes/note-model.js?v=20261216024527';
+import { state, onAfterSave } from '../core/store.js?v=20261216024527';
 import { punyaKunci } from '../notes/kunci.js?v=20261216024527';
 import { tenggatBlok } from '../notes/pengingat.js?v=20261216024527';
 import {
@@ -231,6 +233,7 @@ function defaultFokus() {
     hari: isoLokal(),
     sesiHari: 0,
     menitHari: 0,
+    tugas: '', perTugas: {}, tawarkan: false,
   };
 }
 
@@ -238,6 +241,7 @@ function muatFokus() {
   const f = { ...defaultFokus(), ...(bacaJson(KUNCI_FOKUS, null) || {}) };
   const hariIni = isoLokal();
   if (f.hari !== hariIni) {
+    f.perTugas = {};
     f.hari = hariIni;
     f.sesiHari = 0;
     f.menitHari = 0;
@@ -306,6 +310,7 @@ function formatMmSs(ms) {
 export function aturPresetFokus(menit) {
   if (!PRESET_FOKUS_MENIT.includes(menit)) return;
   hentikanTickBento();
+  stFokus.tawarkan = false;
   stFokus.mode = 'fokus';
   stFokus.menitPreset = menit;
   stFokus.berjalan = false;
@@ -317,6 +322,7 @@ export function aturPresetFokus(menit) {
 }
 
 export function toggleModeFokus() {
+  stFokus.tawarkan = false;
   hentikanTickBento();
   stFokus.mode = stFokus.mode === 'fokus' ? 'istirahat' : 'fokus';
   stFokus.berjalan = false;
@@ -328,9 +334,11 @@ export function toggleModeFokus() {
 }
 
 export function toggleMulaiFokus() {
+  if (cekSelesaiFokus()) return;
+  stFokus.tawarkan = false;
   const hariIni = isoLokal();
   if (stFokus.hari !== hariIni) {
-    stFokus.hari = hariIni;
+    stFokus.perTugas = {}; stFokus.hari = hariIni;
     stFokus.sesiHari = 0;
     stFokus.menitHari = 0;
   }
@@ -353,6 +361,7 @@ export function toggleMulaiFokus() {
 }
 
 export function resetFokus() {
+  stFokus.tawarkan = false;
   stFokus.berjalan = false;
   stFokus.endAt = 0;
   stFokus.totalMs = durasiModeMs();
@@ -381,6 +390,7 @@ function cekSelesaiFokus() {
     stFokus.sisaMs = sisa;
     return false;
   }
+  const hariSelesai = isoLokal(new Date(stFokus.endAt));
   // Sesi tuntas!
   hentikanTickBento();
   stFokus.berjalan = false;
@@ -388,9 +398,18 @@ function cekSelesaiFokus() {
   const baruSelesaiFokus = stFokus.mode === 'fokus';
   if (baruSelesaiFokus) {
     const hariIni = isoLokal();
-    if (stFokus.hari !== hariIni) { stFokus.hari = hariIni; stFokus.sesiHari = 0; stFokus.menitHari = 0; }
-    stFokus.sesiHari += 1;
-    stFokus.menitHari += Math.round(stFokus.totalMs / 60000);
+    if (stFokus.hari !== hariIni) { stFokus.perTugas = {}; stFokus.hari = hariIni; stFokus.sesiHari = 0; stFokus.menitHari = 0; }
+    stFokus.tawarkan = !!tugasAktif();
+    if (hariSelesai === hariIni) {
+      const menit = Math.round(stFokus.totalMs / 60000);
+      stFokus.sesiHari++;
+      stFokus.menitHari += menit;
+      if (stFokus.tawarkan) {
+        const data = stFokus.perTugas[stFokus.tugas] ||= {sesi:0,menit:0};
+        data.sesi++;
+        data.menit += menit;
+      }
+    }
     stFokus.mode = 'istirahat';
   } else {
     stFokus.mode = 'fokus';
@@ -460,6 +479,38 @@ const KEL_FOKUS = 2 * Math.PI * R_FOKUS;
 const R_PULSE = 25;
 const KEL_PULSE = 2 * Math.PI * R_PULSE;
 
+// Simpan pasangan ID saja; nama selalu dibaca dari catatan yang boleh tampil.
+function daftarFokus() {
+  const hasil = [];
+  for (const n of state.notes || []) {
+    if (!n?.id || n.deletedAt || n.archived || n.trashed || n.trashedAt || n.locked || punyaKunci(n)) continue;
+    for (const b of n.blocks || []) {
+      if (!b?.id || b.type !== 'todo' || b.meta?.checked) continue;
+      const teks = plainText({blocks:[b]}).trim();
+      if (teks) hasil.push({id:JSON.stringify([n.id,b.id]),note:n.id,bid:b.id,teks,judul:n.title});
+    }
+  }
+  return hasil;
+}
+const tugasAktif = (daftar = daftarFokus()) => daftar.find(x => x.id === stFokus.tugas);
+const bolehPilih = () => !stFokus.berjalan && stFokus.sisaMs === stFokus.totalMs;
+
+function pilihanFokus() {
+  const daftar = daftarFokus();
+  if (!daftar.length) return '';
+  const aktif = tugasAktif(daftar);
+  const data = aktif && stFokus.perTugas[aktif.id];
+  return `<div class="bn-target">
+    <select aria-label="${tr('Tugas fokus')}" data-bn-target ${bolehPilih() ? '' : 'disabled'}>
+      <option value="">${tr('Tanpa tugas')}</option>
+      ${daftar.map(x => `<option value="${esc(x.id)}" ${x === aktif ? 'selected' : ''}>${esc(x.teks)}${x.judul ? ' · '+esc(x.judul) : ''}</option>`).join('')}
+    </select>
+    ${data ? `<small>${tr('Tugas fokus')} · ${Number(data.sesi)}× · ${Number(data.menit)}m</small>` : ''}
+    ${aktif && stFokus.tawarkan ? `<button type="button" data-bn="target-done">✓ ${tr('Tuntaskan tugas')}</button>
+      <button type="button" data-bn="target-next">${tr('Lanjut fokus')}</button>` : ''}
+  </div>`;
+}
+
 function kartuFokusHtml() {
   const sisa = stFokus.berjalan ? Math.max(0, stFokus.endAt - Date.now()) : stFokus.sisaMs;
   const total = Math.max(1000, stFokus.totalMs || durasiModeMs());
@@ -478,6 +529,7 @@ function kartuFokusHtml() {
       </span>
     </div>
 
+    ${pilihanFokus()}
     <div class="bh-bn-ring-wrap">
       <svg class="bh-bn-ring" viewBox="0 0 84 84" aria-hidden="true">
         <circle class="bh-bn-trk" cx="42" cy="42" r="${R_FOKUS}"/>
@@ -707,7 +759,7 @@ export function cekPeriodeBento() {
   if (!deck || deck.dataset.periode === periodeBento()) return;
   const hariBaru = !deck.dataset.periode?.startsWith(isoLokal());
   if (hariBaru && stFokus.hari !== isoLokal()) {
-    stFokus.hari = isoLokal();
+    stFokus.perTugas = {}; stFokus.hari = isoLokal();
     stFokus.sesiHari = stFokus.menitHari = 0;
     simpanFokus();
   }
@@ -938,9 +990,27 @@ export function bukaModalCountdown({ editId = null } = {}) {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 let bentoTerpasang = false;
-export function pasangBentoBeranda() {
+export function pasangBentoBeranda(perbarui) {
   if (bentoTerpasang) return;
   bentoTerpasang = true;
+  function sinkronTarget() {
+    if (stFokus.tugas && !tugasAktif()) {
+      stFokus.tugas = '';
+      stFokus.tawarkan = false;
+      simpanFokus();
+    }
+    segarBagian('bh-bn-fokus', kartuFokusHtml);
+  }
+  onAfterSave(sinkronTarget);
+  document.addEventListener('hara-kunci-catatan',sinkronTarget);
+  document.addEventListener('change',e => {
+    if (!e.target.matches?.('#bh-bn-fokus [data-bn-target]') || !bolehPilih()) return;
+    stFokus.tugas = e.target.value;
+    stFokus.tawarkan = false;
+    simpanFokus();
+    sinkronTarget();
+    document.querySelector('[data-bn-target]')?.focus({preventScroll:true});
+  });
   document.addEventListener('hara-kunci-catatan', segarkanPulse);
   document.addEventListener('bh-habit-ubah', segarkanBentoDOM);
   document.addEventListener('bh-ritme-kunci', segarkanBentoDOM);
@@ -1006,7 +1076,15 @@ export function pasangBentoBeranda() {
     const act = e.target.closest?.('[data-bn]');
     if (!act) return;
     const cmd = act.dataset.bn;
-    if (cmd === 'play-fokus') toggleMulaiFokus();
+    if (cmd === 'target-done' || cmd === 'target-next') {
+      const x = tugasAktif();
+      if (!x || !stFokus.tawarkan) return;
+      stFokus.tawarkan = false;
+      simpanFokus();
+      if (cmd === 'target-done') aksiAgenda(x.note,x.bid,null,perbarui);
+      else { aturPresetFokus(stFokus.menitPreset); toggleMulaiFokus(); }
+    }
+    else if (cmd === 'play-fokus') toggleMulaiFokus();
     else if (cmd === 'reset-fokus') resetFokus();
     else if (cmd === 'toggle-mode') toggleModeFokus();
     else if (cmd === 'amb-atur') bukaAmbience();
