@@ -34,6 +34,18 @@ export const KOLEKSI = [
     tema('pastel','Pastel',['#674B68','#28314E','#FFD1E0'],
       {layout:'sapaan',font:'santai',jam:'analog',partikel:'sakura'},{opasitas:46,rim:true},'pijar'),
   ]},
+  {nama:'Persona',items:[
+    tema('monochrome','Monochrome',['#303134','#111214','#E4E4E4'],
+      {layout:'minimal',jam:'digital',warnaJam:'putih'},{opasitas:64,gaya:'garis'}),
+    tema('cozy','Cozy',['#58382C','#21191C','#FFCE96'],
+      {layout:'klasik',font:'santai',jam:'tipis',warnaJam:'emas',partikel:'kunang'},{opasitas:62},'grain'),
+    tema('neon','Cyber',['#162044','#0A0D21','#74F5EC'],
+      {layout:'dashboard',font:'mono',jam:'mono',warnaJam:'aksen',efekJam:'cahaya'},{opasitas:65,gaya:'garis'},'titik'),
+    tema('editorial','Editorial',['#472332','#17121D','#F4D4BC'],
+      {layout:'editorial',font:'serif',jam:'tipis',warnaJam:'putih'},{opasitas:72,gaya:'garis'}),
+    tema('character','Character',['#254A46','#132530','#FFDC9E'],
+      {layout:'karakter',font:'santai',jam:'digital',warnaJam:'emas'},{opasitas:54,rim:true},'pijar'),
+  ]},
 ];
 export const TEMA_STUDIO = KOLEKSI.flatMap(x => x.items);
 export const corakValid = id => TEMA_STUDIO.some(x => x.id === id) ? id : '';

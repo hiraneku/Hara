@@ -315,3 +315,7 @@ Galeri Essential dan Klasik. Preset hanya menyentuh visual, mempertahankan warna
 ### 8G: Koleksi Paper, Midnight, OLED, Pixel dan Pastel
 
 Atmosphere: tekstur kertas gelap, langit malam, latar hitam OLED, geometri piksel dan gradasi pastel. Tidak menghapus wallpaper.
+
+### 8H: Monochrome, Cozy, Cyber, Editorial dan Character di Home Studio
+
+Koleksi Persona. Chromium: 15 tema × 320/390/768/844, draf tanpa tulis otomatis, kunci aksen, simpan, reload dan kembali ke Klasik. 26 skrip Beranda dan audit 8/8. Android fisik belum diuji. Selanjutnya 8I tema pribadi.

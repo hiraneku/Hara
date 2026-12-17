@@ -54,7 +54,7 @@ reset.ubah({hero:{layout:'pixel',jam:'analog'},latar:{mode:'gradasi',warna1:'#ff
 reset.reset('tema');
 assert.equal(reset.tema.latar.mode,'bawaan');
 assert.equal(reset.tema.kartu.opasitas,52);
-assert.equal(reset.tema.hero.layout,'pixel');
+assert.equal(reset.tema.hero.layout,'klasik');
 const {paletWallpaper} = await import('../../docs/home/studio.js');
 const palet = buatStudio();
 palet.ubah({aksen:{mode:'kustom',warna:'#ABCDEF'},latar:{mode:'gradasi',preset:'kustom',warna1:'#040506'}});
@@ -67,12 +67,18 @@ assert.equal(palet.tema.latar.warna2,hasil.latar.warna2);
 palet.urung();
 assert.deepEqual(palet.tema.aksen.kunciWarna,['aksen','warna1']);
 const {TEMA_STUDIO} = await import('../../docs/home/tema-studio.js');
+assert.equal(TEMA_STUDIO.length,15);
 assert.equal(new Set(TEMA_STUDIO.map(x=>x.id)).size,TEMA_STUDIO.length);
 for (const {id,patch} of TEMA_STUDIO) {
   const m = buatStudio();
   m.ubah(patch);
   assert.equal(m.tema.kartu.corak,id);
   for (const [k,values] of Object.entries(patch)) for (const [p,val] of Object.entries(values)) assert.equal(m.tema[k][p],val);
+  m.reset('tema');
+  assert.equal(m.tema.kartu.corak,'');
+  assert.equal(m.tema.hero.efekJam,'auto');
+  m.urung();
+  assert.equal(m.tema.kartu.corak,id);
   m.urung();
   assert.deepEqual(m.tema,m.awal);
   palet.ubah(patch);

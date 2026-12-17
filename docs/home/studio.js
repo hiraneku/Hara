@@ -10,7 +10,7 @@ const sama = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 // Reset hanya atribut visual yang dimiliki bagian ini, bukan media atau isi widget.
 const cakupan = {
   // Galeri mengubah beberapa bagian sekaligus; reset mengikuti atribut preset.
-  tema:{aksen:['mode','warna'],hero:['font','jam','partikel'],
+  tema:{aksen:['mode','warna'],hero:['font','jam','partikel','layout','warnaJam','efekJam'],
     latar:['mode','preset','warna1','warna2','pola','nuansaWaktu'],kartu:['gaya','opasitas','rim','corak']},
   hero:{hero:['layout'],atas:['zoom','posX','posY','gelap','tinggi']},
   jam:{hero:['jam','formatJam','detik','hurufJam','bobotJam','spasiJam','posisiJam','warnaJam','efekJam','tanggalHero','zonaKedua']},
@@ -292,7 +292,7 @@ export function bukaStudio(bg,tutup) {
       const [k,p] = path.split('.');
       model.ubah({[k]:{[p]:a.val}});
     }
-    render(!!a.hsTab);
+    render(!!a.hsTab || a.hsGrup !== undefined);
   };
   render();
 }
