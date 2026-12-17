@@ -250,7 +250,7 @@ export function uraiPerintahCepat(raw) {
   let jenis = null;
   let isi = '';
   const mTodo = s.match(/^(?:todo|tugas|t:)\s+(.+)$/i);
-  const mAgenda = s.match(/^(?:@|agenda|a:)\s*(.+)$/i);
+  const mAgenda = s.match(/^(?:@\s*|agenda\s+|a:\s*)(.+)$/i);
   const mNote = s.match(/^(?:note|catatan|n:)\s+(.+)$/i);
 
   if (mTodo) { jenis = 'todo'; isi = mTodo[1].trim(); }
@@ -264,6 +264,10 @@ export function uraiPerintahCepat(raw) {
   let jam = '';
 
   if (jenis === 'todo' || jenis === 'agenda') {
+    // Jangan turunkan waktu tidak valid menjadi agenda sepanjang hari.
+    const waktu = isi.match(/\b\d{1,2}[:.]\d{1,2}\b/g) || [];
+    if (waktu.length>1 || (waktu.length && !/^([01]?\d|2[0-3])[:.][0-5]\d$/.test(waktu[0]))) return null;
+    if (/\b(?:jam|pukul)\s+\d/i.test(isi) || (isi.match(/\b(?:hari ini|besok|today|tomorrow)\b/gi)||[]).length>1) return null;
     if (/\b(besok|tomorrow|明日)\b/i.test(isi)) {
       hariGeser = 1;
       isi = isi.replace(/\b(besok|tomorrow|明日)\b/i, '').replace(/\s+/g, ' ').trim();
@@ -492,6 +496,7 @@ function simpanAgendaCepat({ judul, hariGeser = 0, jam = '' }) {
       acara = normalisasiAcara({ judul: teks, sepanjangHari: false, mulai, selesai, zonaWaktu: zona, kategori: 'personal' });
     }
   }
+  if (jam && !acara) return null;
   if (!acara) {
     acara = normalisasiAcara({ judul: teks, sepanjangHari: true, tanggalMulai: iso, tanggalAkhir: iso, zonaWaktu: zona, kategori: 'personal' });
   }
@@ -618,6 +623,7 @@ export function tutupSpotlight() {
     if (pemicu?.isConnected) pemicu.focus?.({preventScroll:true});
     overlayEl = null;
   }
+  queryAktif = '';
   daftarAksiDom = [];
   cachePiksel = [];
 }
@@ -644,7 +650,8 @@ function ambilCatatanTerbaru() {
 
 function jalankanAksiItem(aksi) {
   if (!aksi) return;
-  if (queryAktif.trim().length >= 2 && aksi.simpanRiwayat !== false) {
+  if (queryAktif.trim().length >= 2 && aksi.simpanRiwayat !== false &&
+      !perintahLokal(queryAktif) && !deteksiPerintahAiSpotlight(queryAktif)) {
     simpanRiwayat(queryAktif.trim());
   }
   aksi.jalan();
@@ -1146,7 +1153,10 @@ function submitTangkapCepat() {
     toast(tr('Tugas ditambahkan ke Agenda'));
   } else {
     const hariGeser = stCap.tenggat === 'besok' ? 1 : 0;
-    simpanAgendaCepat({ judul: teks.split('\n')[0], hariGeser, jam: stCap.jam });
+    if (!simpanAgendaCepat({ judul: teks.split('\n')[0], hariGeser, jam: stCap.jam })) {
+      toast(tr('Waktu tidak valid'));
+      return;
+    }
     stCap.teks = '';
     onSelesaiCb?.();
     tutupSpotlight();

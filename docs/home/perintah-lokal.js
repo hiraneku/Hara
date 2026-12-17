@@ -29,13 +29,18 @@ export function perintahLokal(raw,sekarang = new Date()) {
   }
   if (/^(?:note|catatan|n:) /i.test(s)) return null;
   const hari = s.match(/\b(besok|hari ini)\b/gi) || [];
-  const jam = s.match(/\b(?:jam |pukul )?(\d{1,2})(?:[:.](\d{2}))?(?: (pagi|siang|sore|malam))?\b/i);
-  if (jam && (hari.length || /^(?:jam|pukul|agenda|tugas|todo) /i.test(s)) && (jam[2] || jam[3] || /^(jam|pukul)/i.test(jam[0]))) {
+  // Abaikan angka biasa seperti nomor ruang; hanya satu waktu yang tegas.
+  const waktu = [...s.matchAll(/\b(?:jam |pukul )?(\d{1,2})(?:[:.](\d{2}))?(?: (pagi|siang|sore|malam))?(?![:.]\d)\b/gi)]
+    .filter(x=>x[2] || x[3] || /^(jam|pukul)/i.test(x[0]));
+  const jam = waktu[0];
+  if (waktu.length>1) return null;
+  if (jam && (hari.length || /^(?:jam|pukul|agenda|tugas|todo) /i.test(s))) {
     let h = +jam[1];
     const fase = jam[3]?.toLowerCase();
     if (hari.length>1 || h>23 || +jam[2]>59 || (fase && (h<1 || h>12))) return null;
-    if (fase) h = h%12 + (fase==='pagi' || (fase==='malam' && h===12)?0:12);
-    const isi = s.replace(jam[0],' ').replace(/\b(besok|hari ini)\b/i,' ').replace(/^(?:agenda|tugas|todo) /i,'').replace(/\s+/g,' ').trim();
+    if (fase==='pagi' || (fase==='malam' && h===12)) h %= 12;
+    else if (fase && !(fase==='siang' && h===11)) h = h%12 + 12;
+    const isi = (s.slice(0,jam.index)+' '+s.slice(jam.index+jam[0].length)).replace(/\b(besok|hari ini)\b/i,' ').replace(/^(?:agenda|tugas|todo) /i,'').replace(/\s+/g,' ').trim();
     if (!isi || /\b(?:jam|pukul) \d|\d[:.]\d\d/.test(isi)) return null;
     return {jenis:/^(todo|tugas) /i.test(s)?'todo':'agenda',isi,hariGeser:hari[0]?.toLowerCase()==='besok'?1:0,jam:`${String(h).padStart(2,'0')}:${jam[2]||'00'}`};
   }

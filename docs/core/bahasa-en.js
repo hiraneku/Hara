@@ -266,6 +266,7 @@ export const EN = {
   "Selesaikan sesi sebelumnya terlebih dahulu.": "Finish the current session first.",
   "Pilih 15, 25 atau 45 menit": "Choose 15, 25 or 45 minutes",
   "Tema tidak ditemukan": "Theme not found",
+  "Waktu tidak valid": "Invalid time",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

@@ -266,6 +266,7 @@ export const JA = {
   "Selesaikan sesi sebelumnya terlebih dahulu.": "先に現在のセッションを終了してください。",
   "Pilih 15, 25 atau 45 menit": "15、25、45分から選択",
   "Tema tidak ditemukan": "テーマが見つかりません",
+  "Waktu tidak valid": "時刻が正しくありません",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

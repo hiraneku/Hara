@@ -263,4 +263,14 @@ tes('14. Dikte hanya mengisi draf dan mengabaikan hasil setelah ganti mode',()=>
   tutupSpotlight();
   delete window.SpeechRecognition;
 });
+tes('15. Nomor ruang bukan jam dan jadwal ambigu tidak menjadi agenda sepanjang hari',()=>{
+  const pr = cariLintasHara('Agenda ruang 2 besok jam 7 malam').perintah;
+  assert.equal(pr.isi,'ruang 2');
+  assert.equal(pr.jam,'19:00');
+  assert.equal(perintahLokal('Rapat besok pukul 11 siang').jam,'11:00');
+  for (const q of ['agenda rapat 25:00','agenda rapat jam 26','@ 08:00 09:00 rapat',
+    'agenda besok hari ini rapat','agendaku','tugas besok jam 8 jam 9 rapat']) {
+    assert.equal(cariLintasHara(q).perintah,null,q);
+  }
+});
 console.log(`✅ Semua ${lulus} pengujian Beranda Spotlight & Quick Capture Pill LULUS!`);
