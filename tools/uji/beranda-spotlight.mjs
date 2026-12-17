@@ -222,4 +222,26 @@ tes('12. Memilih agenda membuka draf tanpa menyimpan',()=>{
   assert.ok(document.querySelector('[data-sp-tg=besok].on'));
   tutupSpotlight();
 });
+const {state:store} = await import('../../docs/core/store.js?v=20261216024527');
+const {tenggatBlok} = await import('../../docs/notes/pengingat.js?v=20261216024527');
+tes('13. Pengingat menolak waktu lampau, simpan satu tenggat setelah konfirmasi',()=>{
+  const awal = store.notes.length;
+  bukaSpotlight();
+  const el = q=>document.querySelector(q);
+  el('#bh-sp-in').value = 'ingatkan aku 30 menit lagi minum air';
+  el('#bh-sp-in').dispatchEvent(new dom.window.Event('input',{bubbles:true}));
+  el('[data-sp-periksa=pengingat]').click();
+  assert.equal(el('#bh-sp-judul').value,'minum air');
+  el('#bh-sp-waktu').value = '2000-01-01T00:00';
+  el('[data-sp-simpan]').click();
+  assert.equal(store.notes.length,awal);
+  const tahun = new Date().getFullYear()+1;
+  el('#bh-sp-waktu').value = `${tahun}-01-01T07:15`;
+  el('[data-sp-simpan]').click();
+  assert.equal(store.notes.length,awal+1);
+  const tugas = tenggatBlok(store.notes[0].blocks[0]);
+  assert.equal(tugas.jam,'07:15');
+  assert.equal(tugas.sisa,'minum air');
+  assert.equal(new Date(tugas.waktu).getFullYear(),tahun);
+});
 console.log(`✅ Semua ${lulus} pengujian Beranda Spotlight & Quick Capture Pill LULUS!`);

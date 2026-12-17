@@ -330,6 +330,18 @@ function renderRingkasan(data, ring, mendatang, saldoAkun, periode, petaAkun) {
 // Jangan membaca transaksi sebelum renderDompet melewati layar kunci.
 let dariPintasan = false;
 let detailPintasan = '';
+// Draf dari Spotlight hanya berisi masukan pengguna. renderDompet tetap
+// memeriksa kunci sebelum mengakses akun atau menampilkan formulir.
+export function periksaTransaksiSpotlight({isi,nilai,arah}) {
+  if (!isi?.trim() || !Number.isSafeInteger(nilai) || nilai<=0 || !['masuk','keluar'].includes(arah)) return;
+  dariPintasan = false;
+  detailPintasan = '';
+  pendingStrukDataUrl = '';
+  modal = {jenis:'tx',data:{...deteksiKategori(isi,arah),judul:isi,nominal:nilai,
+    mataUangAsal:'IDR',tanggal:tanggalHariIniISO()}};
+  go('dompet');
+}
+
 export function bukaPintasanDompet() {
   dariPintasan = true;
   detailPintasan = '';

@@ -645,8 +645,47 @@ function jalankanAksiItem(aksi) {
   aksi.jalan();
 }
 
+function waktuForm(ms) {
+  const d = new Date(ms);
+  return `${isoLokal(d)}T${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+function periksaPengingat(bg,l) {
+  if (bg.pengingat && !window.confirm(tr('Ganti draf pengingat?'))) return;
+  bg.pengingat = {judul:l.isi,waktu:waktuForm(Math.ceil(l.waktu/60000)*60000)};
+  modeAktif = 'tangkap';
+  renderModalIsi(true);
+}
+
+function panelPengingat({judul,waktu}) {
+  return `<div class="bh-sp-cap sp-ingat">
+    <label>${esc(tr('Judul pengingat'))}<input class="bh-sp-ta" id="bh-sp-judul" maxlength="160" required value="${esc(judul)}"></label>
+    <label>${esc(tr('Tanggal dan jam lokal'))}<input class="bh-sp-ta" id="bh-sp-waktu" type="datetime-local" required value="${esc(waktu)}"></label>
+    <small>${esc(tr('Disimpan sebagai tugas bertenggat di Pengingat.'))}</small>
+    <div class="bh-sp-cap-foot"><button type="button" class="bh-sp-qchip" data-sp-kembali>${esc(tr('Kembali ke Buat'))}</button>
+      <button type="button" class="bh-sp-save" data-sp-simpan>${esc(tr('Simpan'))}</button></div></div>`;
+}
+
+function simpanPengingat() {
+  const judul = overlayEl.querySelector('#bh-sp-judul');
+  const waktu = overlayEl.querySelector('#bh-sp-waktu');
+  const isi = judul.value.trim();
+  if (!isi) { toast(tr('Tulis sesuatu terlebih dahulu')); judul.focus(); return; }
+  const ms = new Date(waktu.value).getTime();
+  if (!(ms>Date.now()) || waktuForm(ms)!==waktu.value) {
+    toast(tr('Pilih waktu yang akan datang')); waktu.focus(); return;
+  }
+  const teks = `${waktu.value.replace('T',' ')} ${isi}`;
+  if (!tangkapCepat({teks,judul:isi,jenis:'todo'})) return;
+  tutupSpotlight();
+  onSelesaiCb?.();
+  toast(tr('Pengingat disimpan'));
+}
+
 function periksaDraf(pr) {
   if (stCap.teks.trim() && stCap.teks!==pr.isi && !window.confirm(tr('Ganti draf di Buat?'))) return;
+  if (overlayEl.pengingat && !window.confirm(tr('Ganti draf pengingat?'))) return;
+  overlayEl.pengingat = null;
   Object.assign(stCap,{jenis:pr.jenis,teks:pr.isi,tenggat:pr.hariGeser===1?'besok':'hari',jam:pr.jam || '',bukaEditor:false});
   modeAktif = 'tangkap';
   renderModalIsi(true);
@@ -772,11 +811,24 @@ function renderHasilCari() {
     const judul = l.jenis==='transaksi' ? (l.arah==='masuk'?tr('Pemasukan'):tr('Pengeluaran'))
       : l.jenis==='pengingat'?tr('Pengingat'):l.jenis==='tema'?tr('Tema'):tr('Fokus');
     const nilai = l.jenis==='transaksi' ? `Rp${l.nilai.toLocaleString('id-ID')}`
-      : l.jenis==='pengingat'?new Date(l.waktu).toLocaleString(lokAktif(),{dateStyle:'short',timeStyle:'short'})
+      : l.jenis==='pengingat'?new Date(Math.ceil(l.waktu/60000)*60000).toLocaleString(lokAktif(),{dateStyle:'short',timeStyle:'short'})
       : l.jenis==='fokus'?`${l.menit} min`:l.isi;
-    html += `<div class="bh-sp-sec"><div class="bh-sp-cmd"><span class="bh-sp-ricon">${ico('bolt')}</span>
+    const transaksi = l.jenis==='transaksi';
+    const aktif = transaksi || l.jenis==='pengingat';
+    const idx = daftarAksiDom.length;
+    if (aktif) daftarAksiDom.push({simpanRiwayat:false,jalan:async()=>{
+      if (!transaksi) return periksaPengingat(bg,l);
+      const dompet = await import('../dompet/layar.js?v=20261216024527').catch(()=>null);
+      if (overlayEl!==bg || modeAktif!=='cari' || queryAktif.trim()!==q) return;
+      tutupSpotlight();
+      if (dompet) dompet.periksaTransaksiSpotlight(l);
+      else go('dompet');
+    }});
+    const tag = aktif?'button':'div';
+    html += `<div class="bh-sp-sec"><${tag} class="bh-sp-cmd${aktif && idx===fokusIdx?' on':''}" ${aktif?`type="button" data-sp-idx="${idx}" data-sp-periksa="${l.jenis}"`:''}>
+      <span class="bh-sp-ricon">${ico(transaksi?'calc':'clock')}</span>
       <span class="bh-sp-rtxt"><b>${esc(judul)} · ${esc(nilai)}</b><small>${esc(l.jenis==='tema'?'':l.isi || '')}</small></span>
-      <span class="bh-sp-pill-go">${esc(tr('Pratinjau'))}</span></div></div>`;
+      <span class="bh-sp-pill-go">${esc(transaksi?tr('Periksa di Dompet'):aktif?tr('Periksa'):tr('Pratinjau'))}</span></${tag}></div>`;
   }
 
   // 2. Aksi Smart Prefix (`todo ...`, `@ ...`, `note ...`)
@@ -996,6 +1048,7 @@ function renderHasilCari() {
 }
 
 function renderFormTangkap() {
+  if (overlayEl.pengingat) return panelPengingat(overlayEl.pengingat);
   const j = stCap.jenis;
   const placeholder = j === 'todo'
     ? tr('Tulis satu atau beberapa tugas (tiap baris jadi checklist)…')
@@ -1049,6 +1102,7 @@ function renderFormTangkap() {
 }
 
 function submitTangkapCepat() {
+  if (overlayEl?.pengingat) return simpanPengingat();
   const inp = document.getElementById('bh-sp-cap-in');
   const teks = (inp ? inp.value : stCap.teks).trim();
   if (!teks) { toast(tr('Tulis sesuatu terlebih dahulu')); inp?.focus(); return; }
@@ -1128,7 +1182,7 @@ function renderModalIsi(fokusInput = false) {
   if (fokusInput) {
     requestAnimationFrame(() => {
       if (!box.isConnected) return;
-      const target = document.getElementById(modeAktif === 'cari' ? 'bh-sp-in' : modeAktif==='ai' ? 'bh-sp-ai-in' : 'bh-sp-cap-in');
+      const target = document.getElementById(modeAktif === 'cari' ? 'bh-sp-in' : modeAktif==='ai' ? 'bh-sp-ai-in' : overlayEl.pengingat ? 'bh-sp-judul' : 'bh-sp-cap-in');
       if (target) {
         target.focus();
         if (target.setSelectionRange) {
@@ -1291,13 +1345,20 @@ export function bukaSpotlight({ mode = 'cari', onBerandaBerubah = null } = {}) {
       return;
     }
 
+    if (e.target.closest('[data-sp-kembali]')) {
+      bg.pengingat = null;
+      renderModalIsi(true);
+      return;
+    }
     if (e.target.closest('[data-sp-simpan]')) {
       submitTangkapCepat();
     }
   });
 
   bg.addEventListener('input', e => {
-    if (e.target.id==='bh-sp-ai-in') {
+    if (e.target.id==='bh-sp-judul') bg.pengingat.judul = e.target.value;
+    else if (e.target.id==='bh-sp-waktu') bg.pengingat.waktu = e.target.value;
+    else if (e.target.id==='bh-sp-ai-in') {
       bg.drafAi.set(e.target.dataset.pemilik,e.target.value);
       bg.querySelector('[data-sp-kirim]').disabled = !e.target.value.trim();
     } else if (e.target.id === 'bh-sp-in') {

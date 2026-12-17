@@ -387,3 +387,7 @@ Tiga mode dan pintasan Tanya AI. Kueri AI masuk ke draf per karakter hanya selam
 ### 10E: Parser lokal Spotlight dan pemeriksaan draf sebelum simpan
 
 Bahasa Indonesia: waktu, nominal rupiah, persen, pencarian dan playlist. Catatan, agenda dan tugas membuka Buat sebelum simpan. Transaksi, pengingat, tema dan fokus baru pratinjau, bukan eksekusi. Uji waktu lintas tahun, format ambigu, perlindungan draf, Chromium 320 px.
+
+### 10F: Draf transaksi Dompet dan pengingat bertenggat dari Spotlight
+
+Periksa di Dompet membuka formulir IDR tanpa menyimpan otomatis. Pengingat relatif menjadi tugas dengan tanggal dan jam lokal yang bisa diedit, bukan alarm OS. Chromium 320 px: tolak waktu lampau, simpan tugas, periksa transaksi tanpa penulisan dan simpan satu kali. 26 skrip Beranda, Dompet 19/19, audit 8/8.

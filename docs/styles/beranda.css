@@ -7662,3 +7662,11 @@ body:not(.bh-menyusun) .bt-pindah,.bh-menyusun .bt-melayang,.bh-topbar-acts [hid
 .sp-tanya button { justify-content:center; min-height:48px; border:0; border-radius:16px; background:#e2ccfa; color:#312340; cursor:pointer; }
 .sp-tanya button:disabled { background:#ffffff12; color:#b3aebd; cursor:default; }
 @media(max-width:420px){ .bh-sp-box .bh-sp-tab { flex-direction:column; gap:3px; font-size:12px; } .bh-sp-box .bh-sp-tab span { white-space:nowrap; } }
+
+/* Draf pengingat dan transaksi */
+.sp-ingat label { display:grid; grid-template-columns:minmax(0,1fr); gap:7px; font-size:13px; }
+.sp-ingat input { min-width:0; color-scheme:dark; font-size:16px; }
+.sp-ingat small { color:#bed1d2; line-height:1.5; }
+.sp-ingat .bh-sp-cap-foot { flex-wrap:wrap; }
+.sp-ingat .bh-sp-cap-foot button { min-height:44px; flex:1; justify-content:center; }
+[data-sp-periksa] .bh-sp-pill-go { max-width:30%; white-space:normal; text-align:center; }
