@@ -423,3 +423,7 @@ Pantau ekspor Markdown, cadangan JSON, penerapan impor, arsip ZIP Renamer, unduh
 ### 11F: Pusat notifikasi lokal terbatas di Beranda
 
 Lonceng membuka 30 hasil proses terakhir selama maksimal 7 hari, tanpa nama berkas, isi galat atau toast. Tidak mencatat jeda, ekspor kosong dan konflik impor. Uji batas dan kedaluwarsa, Chromium 320/390/768 px, regresi Beranda dan audit 8/8 lulus.
+
+### 11G: Kelompok, baca, tunda, hapus dan buka sumber notifikasi
+
+Data, berkas dan unduhan. Tunda satu jam, indikator belum dibaca, hapus massal dengan konfirmasi dan navigasi sumber. Uji batas waktu dan identitas saat waktu sama, dialog tiga ukuran Chromium.
