@@ -7280,3 +7280,33 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .bh-arloji .bh-jam-digital { display:flex; align-items:baseline; gap:5px; margin-bottom:7px; font:600 clamp(30px,8vw,46px)/1.1 system-ui; letter-spacing:-.05em; text-shadow:0 2px 10px #0008; }
 .bh-jam-digital .bh-jam-det { font-size:.46em; color:var(--bh-aksen); }
 .bh-jam-flip .bh-flip-card { min-width:0; }
+
+/* 7F · Variabel lokal: tidak mengubah jam StandBy atau widget lain. */
+.bh-jgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(112px,1fr)); gap:12px; }
+.bh-jgrid label { font-size:12px; min-width:0; }
+.bh-jgrid select { margin-top:5px; width:100%; min-height:44px; font-size:14px; }
+.bh-jgrid option { background:white; color:#172329; }
+.bh-arloji.posisiJam-kiri,.bh-arloji.posisiJam-tengah,.bh-arloji.posisiJam-kanan { width:100%; }
+.bh-arloji.posisiJam-kiri { justify-content:start; }
+.bh-arloji.posisiJam-tengah { justify-content:center; }
+.bh-arloji.posisiJam-kanan { justify-content:end; }
+.hurufJam-sans { --jh-face:system-ui,sans-serif; }
+.hurufJam-serif { --jh-face:var(--serif); }
+.hurufJam-mono { --jh-face:ui-monospace,monospace; }
+.bobotJam-300 { --jh-weight:300; }
+.bobotJam-500 { --jh-weight:500; }
+.bobotJam-700 { --jh-weight:700; }
+.spasiJam-rapat { --jh-track:-.055em; }
+.spasiJam-lebar { --jh-track:.055em; }
+.warnaJam-putih { --jh-ink:#fff; }
+.warnaJam-aksen { --jh-ink:var(--bh-aksen); }
+.warnaJam-emas { --jh-ink:#ffda94; }
+.warnaJam-es { --jh-ink:#b9edff; }
+#bh-jam-wadah .bh-arloji:not(.hurufJam-auto) :is(.bh-jam-hm,.bh-flip-card,.bh-jam-det) { font-family:var(--jh-face); }
+#bh-jam-wadah .bh-arloji:not(.bobotJam-auto) :is(.bh-jam-hm,.bh-flip-card,.bh-jam-det) { font-weight:var(--jh-weight); }
+#bh-jam-wadah .bh-arloji:not(.spasiJam-auto) :is(.bh-jam-hm,.bh-flip-card) { letter-spacing:var(--jh-track); }
+#bh-jam-wadah .bh-arloji:not(.warnaJam-auto) :is(.bh-jam,.bh-jam-hm,.bh-flip-card,.bh-jam-det,.bh-flip-sep,small) { color:var(--jh-ink); }
+.bh-arloji:not(.warnaJam-auto) :is(.bh-an-h,.bh-an-m) { stroke:var(--jh-ink); }
+.bh-arloji.efekJam-bayang .bh-jam { filter:drop-shadow(0 3px 4px #000c); }
+.bh-arloji.efekJam-cahaya .bh-jam { filter:drop-shadow(0 0 7px var(--jh-ink,var(--bh-aksen))); }
+.bh-arloji.efekJam-kaca .bh-jam { background:#162637a6; border:1px solid #ffffff38; padding:6px; border-radius:14px; }

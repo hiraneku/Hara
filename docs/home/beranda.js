@@ -1,4 +1,4 @@
-import { waktuHero } from './jam-hero.js?v=20261216024527';
+import { waktuHero, gayaJam } from './jam-hero.js?v=20261216024527';
 import { kartuSematan, pasangSematan, sinkronSematan, tutupPemilihSematan } from './catatan-semat.js?v=20261216024527';
 import { RUANG_CATATAN } from './ruang-catatan.js?v=20261216024527';
 import { bukaTujuanDock, batalkanTujuanDock } from './tautan-catatan.js?v=20261216024527';
@@ -253,7 +253,7 @@ function jamHeroHtml(tema, d = new Date()) {
   const h = tema.hero;
   if (h.jam === 'mati') return '';
   const waktu = waktuHero(d,h);
-  return `<div class="bh-arloji" data-format="${h.formatJam}" data-detik="${h.detik}">
+  return `<div class="bh-arloji ${gayaJam(h)}" data-format="${h.formatJam}" data-detik="${h.detik}">
     ${mukaJam(tema,d,waktu)}
     <small id="bh-periode">${waktu.periode}</small>
   </div>`;
@@ -808,6 +808,7 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda(), { dariRenderAwal = fal
     const jamAda = jamWadah.querySelector('#bh-jam');
     const modeSekarang = jamAda ? (jamAda.dataset.jamMode || 'tipis') : 'mati';
     const jamLama = jamWadah.querySelector('.bh-arloji');
+    if (jamLama) jamLama.className = `bh-arloji ${gayaJam(tema.hero)}`;
     if (modeJam !== modeSekarang || (jamLama && (jamLama.dataset.format !== tema.hero.formatJam || jamLama.dataset.detik !== tema.hero.detik))) {
       jamWadah.innerHTML = jamHeroHtml(tema);
     }

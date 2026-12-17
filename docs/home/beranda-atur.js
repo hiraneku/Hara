@@ -838,6 +838,10 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
   });
 
   bg.addEventListener('change', async e => {
+    if (e.target.matches('[data-jam-pilih]')) {
+      terapkanPath('hero.' + e.target.dataset.jamPilih,e.target.value);
+      return;
+    }
     if (e.target.matches('[data-label-dock]')) {
       simpanDock(t => { t.gayaDock.label = e.target.checked; });
       return;

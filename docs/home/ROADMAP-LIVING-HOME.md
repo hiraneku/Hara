@@ -263,3 +263,7 @@ Atur → Atas: sembilan tata letak termasuk Klasik. Dasbor menyediakan Agenda, p
 ### 7E: Jam digital, dial analog bermenit, detik dan format 12/24
 
 Atur → Gaya. Pertahankan mode lama dan animasi flip hemat gerak. Uji tengah malam dan tengah hari.
+
+### 7F: Tipografi, posisi, palet dan efek jam Hero
+
+Pengaturan lokal jam tidak mengubah StandBy. 24 skrip Beranda lulus termasuk pembaruan jumlah pilihan jam.

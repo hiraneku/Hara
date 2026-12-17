@@ -202,7 +202,7 @@ await uji('6. Ekspor & Impor Setup Tema (.hara-home.json) + jaga media lokal + v
   assert.equal(temaMod.imporSetupTemaBeranda(JSON.stringify({ format: 'lain', tema: {} })).ok, false);
 });
 
-await uji('7. Sheet Atur Beranda tab Gaya & Aksen memuat 8 tema, 5 jam, rim toggle, & ekspor/impor', () => {
+await uji('7. Sheet Atur Beranda tab Gaya & Aksen memuat 8 tema, 6 pilihan jam, rim toggle, & ekspor/impor', () => {
   localStorage.clear();
   mountBeranda();
   aturMod.bukaAturBeranda({ tab: 'aksen' });
@@ -210,7 +210,7 @@ await uji('7. Sheet Atur Beranda tab Gaya & Aksen memuat 8 tema, 5 jam, rim togg
   assert.ok(bg);
 
   assert.equal(bg.querySelectorAll('[data-bha-kurasi]').length, 8);
-  assert.equal(bg.querySelectorAll('[data-bha-set="hero.jam"]').length, 5);
+  assert.equal(bg.querySelectorAll('[data-bha-set="hero.jam"]').length, 6);
   assert.ok(bg.querySelector('[data-bha-chk="kartu.rim"]'));
   assert.ok(bg.querySelector('[data-bha="ekspor-setup"]'));
   assert.ok(bg.querySelector('[data-bha="impor-setup"]'));

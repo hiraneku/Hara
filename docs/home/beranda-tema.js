@@ -238,6 +238,12 @@ export const TEMA_AWAL = Object.freeze({
   hero: {
     formatJam: '24',
     detik: 'on',
+    hurufJam: 'auto',
+    bobotJam: 'auto',
+    spasiJam: 'auto',
+    posisiJam: 'auto',
+    warnaJam: 'auto',
+    efekJam: 'auto',
     layout: 'klasik',
     jam: 'mati',        // 'mati' | 'tipis' | 'mono' | 'analog' | 'flip'
     quoteKustom: '',    // mantra / kutipan kustom (kosong = quote acak bawaan)
@@ -357,6 +363,12 @@ export function normalisasiTemaBeranda(raw = {}) {
     hero: {
       formatJam: ['24', '12'].includes(h.formatJam) ? h.formatJam : '24',
       detik: ['on', 'off'].includes(h.detik) ? h.detik : 'on',
+      hurufJam: ['auto', 'sans', 'serif', 'mono'].includes(h.hurufJam) ? h.hurufJam : 'auto',
+      bobotJam: ['auto', '300', '500', '700'].includes(h.bobotJam) ? h.bobotJam : 'auto',
+      spasiJam: ['auto', 'rapat', 'lebar'].includes(h.spasiJam) ? h.spasiJam : 'auto',
+      posisiJam: ['auto', 'kiri', 'tengah', 'kanan'].includes(h.posisiJam) ? h.posisiJam : 'auto',
+      warnaJam: ['auto', 'putih', 'aksen', 'emas', 'es'].includes(h.warnaJam) ? h.warnaJam : 'auto',
+      efekJam: ['auto', 'bayang', 'cahaya', 'kaca'].includes(h.efekJam) ? h.efekJam : 'auto',
       layout: gayaHero(h.layout),
       jam: jamValid.includes(h.jam) ? h.jam : TEMA_AWAL.hero.jam,
       quoteKustom: String(h.quoteKustom || '').trim().slice(0, 120),
