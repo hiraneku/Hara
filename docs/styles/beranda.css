@@ -7604,3 +7604,10 @@ body:not(.bh-menyusun) .bt-pindah,.bh-menyusun .bt-melayang,.bh-topbar-acts [hid
 }
 .bt-pesan small { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .bt-cepat[hidden] { display:none; }
+
+.bt-saran { display:flex; flex-wrap:wrap; gap:6px; margin:4px 12px 10px; }
+.bt-cepat .bt-saran { margin-inline:0; }
+.bt-saran button { flex:1 1 110px; min-height:44px; padding:6px 9px; border:1px solid #d8cae42e; background:#fff1; color:#eee6f6; border-radius:15px; font:500 12px/1.35 system-ui; cursor:pointer; }
+.bt-saran button:first-child { color:#17312f; background:#bfeadf; font-weight:650; }
+.bt-saran button[data-comp=tutup] { background:none; border-color:transparent; }
+.bt-saran button:active { filter:brightness(.85); }

@@ -1,6 +1,7 @@
-import { pesanSahabat } from './sapaan-sahabat.js?v=20261216024527';
+import { daftarFitur } from '../core/menu-fitur.js?v=20261216024527';
+import { pesanSahabat, jedaSaran, sedangJeda } from './sapaan-sahabat.js?v=20261216024527';
 import { jamTenang } from './fase-harian.js?v=20261216024527';
-import { ambilStatusFokus } from './beranda-bento.js?v=20261216024527';
+import { ambilStatusFokus, toggleMulaiFokus } from './beranda-bento.js?v=20261216024527';
 import { faseWaktuDariJam } from '../asisten/rag-lokal.js?v=20261216024527';
 import { pantauSahabat, rayakanSahabat } from './gerak-sahabat.js?v=20261216024527';
 import { ambilTemaBeranda, ubahTemaBeranda } from './beranda-tema.js?v=20261216024527';
@@ -164,7 +165,7 @@ export function sahabatWidgetHtml(_tema, sekarang = new Date()) {
   const lc = hening ? {faseWaktu:faseWaktuDariJam(sekarang.getHours())} : konteksSahabat(sekarang,pref);
   const ekspresi = tentukanEkspresiKarakter({ lc, jam: sekarang.getHours() });
   const sapa = buatSapaanKonteks(lc, { ...pref, panggilanUser: panggilan }, kar);
-  const pesan = pesanSahabat(lc,sekarang,{maou:kar.id===ID_KARAKTER_UTAMA,nama:panggilan,salam:sapa.judul,hening});
+  const pesan = pesanSahabat(sedangJeda(sekarang)?{faseWaktu:lc.faseWaktu}:lc,sekarang,{maou:kar.id===ID_KARAKTER_UTAMA,nama:panggilan,salam:sapa.judul,hening});
 
   const aksen = kar.aksen || '#3F6F5B';
   const rgb = hexKeRgb(aksen);
@@ -179,6 +180,8 @@ export function sahabatWidgetHtml(_tema, sekarang = new Date()) {
       ${mode==='melayang'?`<button type="button" data-comp="pindah" aria-label="${tr('Pindahkan')}">↔</button><button type="button" data-comp="kecil" aria-label="${tr('Kecilkan')}">−</button>`:''}</div>`;
   }
   const aksi = susunAksiCepatSahabat(lc, kar);
+  const tujuan = {agenda:tr('Kalender'),tugas:tr('Lihat tugas'),musik:tr('Buka musik')};
+  const mulai = fokus.mode==='fokus' && !fokus.berjalan ? `<button type="button" data-comp="fokus">${tr(fokus.sisaMs<fokus.totalMs?'Lanjut fokus':'Mulai fokus')} · ${esc(fokus.teks)}</button>` : '';
   const subIdentitas = kar.relasi?.status
     ? `${kar.relasi.status}${kar.relasi.moodDefault ? ` · ${kar.relasi.moodDefault}` : ''}`
     : (kar.tagline || tr('Sahabat AI Lokal'));
@@ -197,7 +200,14 @@ export function sahabatWidgetHtml(_tema, sekarang = new Date()) {
         <button type="button" data-bh="atur-sahabat" class="bt-atur">${tr('Tampilan')} ${svgIco(ICO.panah)}</button>
       </div>
     </div>
+    ${pesan.jenis?`<div class="bt-saran">
+      <button type="button" data-comp="${pesan.jenis}">${tujuan[pesan.jenis]}</button>
+      ${pesan.jenis==='tugas'?mulai:''}
+      <button type="button" data-comp="nanti">${tr('Nanti · 30 mnt')}</button>
+      <button type="button" data-comp="tutup">${tr('Tutup hari ini')}</button>
+    </div>`:''}
     <details class="bt-cepat" ${hening?'hidden':''}><summary>${tr('Aksi cepat')}</summary>
+    ${pesan.jenis!=='tugas' && mulai?`<div class="bt-saran">${mulai}</div>`:''}
     <div class="bh-comp-chips">
       ${aksi.map(a => `<button type="button" class="bh-comp-chip" data-comp="cepat" data-teks="${esc(a.teks)}">
         <span class="bh-comp-chip-ico" aria-hidden="true">${esc(a.ikon)}</span>
@@ -306,6 +316,24 @@ export function pasangSahabatBeranda() {
     const el = e.target.closest?.('[data-comp]');
     if (!el || cur !== 'home') return;
     const aksi = el.dataset.comp;
+    if (aksi==='nanti' || aksi==='tutup') {
+      if (!jedaSaran(aksi)) return toast(tr('Pengaturan gagal disimpan'));
+      segarkanSahabatDOM();
+      document.querySelector('#bh-sahabat-card .bt-sapa')?.focus({preventScroll:true});
+      toast(tr(aksi==='nanti'?'Saran dijeda 30 menit':'Saran disembunyikan sampai besok'));
+      return;
+    }
+    if (aksi==='fokus') {
+      const f = ambilStatusFokus();
+      if (!f.berjalan && f.mode==='fokus' && !jamTenang()) toggleMulaiFokus();
+      return;
+    }
+    if (aksi==='musik') return go('musik');
+    if (aksi==='agenda' || aksi==='tugas') {
+      const id = aksi==='agenda'?'u-kal':'u-task';
+      const fitur = daftarFitur().find(x=>x.id===id);
+      return fitur ? fitur.jalan() : go('task');
+    }
     if (aksi === 'pindah') {
       if (!ubahTemaBeranda(t=>{ t.sahabat.kiri = !t.sahabat.kiri; })) toast(tr('Pengaturan gagal disimpan'));
       return;

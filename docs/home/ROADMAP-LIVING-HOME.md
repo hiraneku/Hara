@@ -355,3 +355,7 @@ Mode Kartu menampilkan ilustrasi pengguna dengan gerak adaptif, sapaan persona d
 ### 9E: Sapaan lokal Maou dan satu saran berizin
 
 Dua variasi per fase, prioritas agenda satu jam ke depan, tugas, lalu musik. Saran dan aksi cepat disembunyikan selama fokus atau jam tenang. Tanpa menyimpan riwayat. Uji batas waktu dan prioritas.
+
+### 9F: Tindakan langsung, Pomodoro dan jeda saran Sahabat
+
+Kartu dan Penuh: akses kalender, tugas, musik serta mulai/lanjut fokus. Nanti menjeda semua saran 30 menit, tutup sampai tengah malam lokal. Hanya waktu kedaluwarsa disimpan. Chromium 320 px tugas, tunda, draf terjaga dan mulai fokus lulus.

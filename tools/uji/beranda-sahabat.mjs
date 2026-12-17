@@ -210,4 +210,14 @@ uji('10. Satu saran, batas agenda, fase dan jam tenang',()=>{
   d.setDate(18);
   assert.notEqual(pagi,pilih().teks);
 });
+const {jedaSaran,sedangJeda} = await import(`../../docs/home/sapaan-sahabat.js${vq}`);
+uji('11. Tunda tepat 30 menit atau sampai tengah malam lokal',()=>{
+  const d = new Date(2026,11,17,23,45);
+  assert.ok(jedaSaran('nanti',d));
+  assert.ok(sedangJeda(new Date(+d+1799999)));
+  assert.ok(!sedangJeda(new Date(+d+1800000)));
+  assert.ok(jedaSaran('tutup',d));
+  assert.ok(sedangJeda(new Date(2026,11,17,23,59)));
+  assert.ok(!sedangJeda(new Date(2026,11,18)));
+});
 console.log(`✓ ${lulus} uji Sahabat Hara lulus`);

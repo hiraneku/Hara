@@ -14,10 +14,23 @@ export function pesanSahabat(lc,waktu,{maou,nama,salam,hening}) {
   let saran;
   if (dekat) saran = {jenis:'agenda',teks:t('Sebentar lagi ada agenda. Mau lihat jadwalnya?'),detail:dekat.judul};
   else if (lc.tugasTerbuka>0) saran = {jenis:'tugas',teks:t('Ada {n} tugas terbuka. Kita pilih satu dulu?',{n:lc.tugasTerbuka})};
-  else if (lc.musik?.sedangPutar) saran = {jenis:'musik',teks:t('Mau ngobrol tentang lagu ini?'),detail:lc.musik.judul};
+  else if (lc.musik?.sedangPutar) saran = {jenis:'musik',teks:t('Mau dengarkan musik bersama?'),detail:lc.musik.judul};
   if (saran) return maou ? saran : {...saran,teks:salam,detail:saran.teks};
   if (!maou) return {teks:salam};
   const hari = Date.UTC(waktu.getFullYear(),waktu.getMonth(),waktu.getDate())/86400000;
   const pilihan = sapaan[lc.faseWaktu] || sapaan.larut;
   return {teks:t(pilihan[Math.abs(hari)%pilihan.length],{nama:nama?`, ${nama}`:''})};
+}
+
+// Hanya batas waktu lokal, tanpa judul, isi tugas atau identitas karakter.
+const BATAS = 'hara.sahabat.jeda.v1';
+export function jedaSaran(aksi,waktu = new Date()) {
+  if (!['nanti','tutup'].includes(aksi)) return false;
+  const akhir = aksi==='nanti' ? +waktu + 30*60000 : new Date(+waktu).setHours(24,0,0,0);
+  try { localStorage.setItem(BATAS,String(akhir)); return true; }
+  catch { return false; }
+}
+export function sedangJeda(waktu) {
+  try { return Number(localStorage.getItem(BATAS)) > +waktu; }
+  catch { return true; }
 }
