@@ -267,3 +267,7 @@ Atur → Gaya. Pertahankan mode lama dan animasi flip hemat gerak. Uji tengah ma
 ### 7F: Tipografi, posisi, palet dan efek jam Hero
 
 Pengaturan lokal jam tidak mengubah StandBy. 24 skrip Beranda lulus termasuk pembaruan jumlah pilihan jam.
+
+### 7G: Zona kedua dan format tanggal lokal Hero
+
+Atur → Gaya. WIB, WITA, WIT dan zona IANA perangkat; tanggal setempat, format ringkas, lengkap atau numerik. Uji lintas tahun, DST dan nilai impor. Chromium 9 tata letak × 5 jam aktif × 4 lebar (320/390/768/844), 12 jam, WITA, tanpa detik, muat ulang. 24 skrip Beranda dan audit 8/8. Android fisik belum diuji. Berikutnya 7H playlist wallpaper.

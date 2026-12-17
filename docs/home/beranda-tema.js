@@ -1,3 +1,4 @@
+import { zonaValidHero } from './jam-hero.js?v=20261216024527';
 import { gayaHero } from './hero-layout.js?v=20261216024527';
 import { RUANG_CATATAN, namaSematan } from './ruang-catatan.js?v=20261216024527';
 import { navigasiProfil, denganNavigasi, dockValid, gayaDockValid } from './dock.js?v=20261216024527';
@@ -236,6 +237,7 @@ export const TEMA_AWAL = Object.freeze({
     caption: '',
   },
   hero: {
+    zonaKedua: '',
     formatJam: '24',
     detik: 'on',
     hurufJam: 'auto',
@@ -244,6 +246,7 @@ export const TEMA_AWAL = Object.freeze({
     posisiJam: 'auto',
     warnaJam: 'auto',
     efekJam: 'auto',
+    tanggalHero: 'auto',
     layout: 'klasik',
     jam: 'mati',        // 'mati' | 'tipis' | 'mono' | 'analog' | 'flip'
     quoteKustom: '',    // mantra / kutipan kustom (kosong = quote acak bawaan)
@@ -361,6 +364,7 @@ export function normalisasiTemaBeranda(raw = {}) {
       caption: String(b.caption || '').trim().slice(0, 48),
     },
     hero: {
+      zonaKedua: zonaValidHero(h.zonaKedua),
       formatJam: ['24', '12'].includes(h.formatJam) ? h.formatJam : '24',
       detik: ['on', 'off'].includes(h.detik) ? h.detik : 'on',
       hurufJam: ['auto', 'sans', 'serif', 'mono'].includes(h.hurufJam) ? h.hurufJam : 'auto',
@@ -369,6 +373,7 @@ export function normalisasiTemaBeranda(raw = {}) {
       posisiJam: ['auto', 'kiri', 'tengah', 'kanan'].includes(h.posisiJam) ? h.posisiJam : 'auto',
       warnaJam: ['auto', 'putih', 'aksen', 'emas', 'es'].includes(h.warnaJam) ? h.warnaJam : 'auto',
       efekJam: ['auto', 'bayang', 'cahaya', 'kaca'].includes(h.efekJam) ? h.efekJam : 'auto',
+      tanggalHero: ['auto', 'pendek', 'panjang', 'angka'].includes(h.tanggalHero) ? h.tanggalHero : 'auto',
       layout: gayaHero(h.layout),
       jam: jamValid.includes(h.jam) ? h.jam : TEMA_AWAL.hero.jam,
       quoteKustom: String(h.quoteKustom || '').trim().slice(0, 120),

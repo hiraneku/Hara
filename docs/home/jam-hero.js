@@ -36,6 +36,39 @@ export function pengaturanJam(h,tr) {
     ${pilihan(h,tr,'warnaJam','Warna jam',[['auto', 'Otomatis'], ['putih', 'Putih'], ['aksen', 'Aksen'], ['emas', 'Emas'], ['es', 'Es']])}
     ${pilihan(h,tr,'efekJam','Efek jam',[['auto', 'Otomatis'], ['bayang', 'Bayangan'], ['cahaya', 'Cahaya'], ['kaca', 'Kaca']])}
   </div></div>`
-  // opsi
-  ;
+  + `<div class="bh-sh-grp bh-jgrid">
+    ${pilihan(h,tr,'tanggalHero','Format tanggal',[['auto','Bawaan'],['pendek','Ringkas'],['panjang','Lengkap'],['angka','Numerik']])}
+    ${pilihan(h,tr,'zonaKedua','Zona waktu kedua',[['','Mati'],...zonaHero])}
+  </div>`;
+}
+
+const populer = [
+  ['Asia/Jakarta','Jakarta · WIB'],['Asia/Makassar','Makassar · WITA'],['Asia/Jayapura','Jayapura · WIT'],
+  ['UTC','UTC'],['Asia/Singapore','Singapore'],['Asia/Tokyo','Tokyo'],['Asia/Seoul','Seoul'],
+  ['Asia/Dubai','Dubai'],['Europe/London','London'],['Europe/Paris','Paris'],
+  ['America/New_York','New York'],['America/Los_Angeles','Los Angeles'],['Australia/Sydney','Sydney'],
+];
+const zonaHero = new Map(populer);
+for (const id of Intl.supportedValuesOf?.('timeZone') || []) {
+  if (!zonaHero.has(id)) zonaHero.set(id,id.replaceAll('_',' '));
+}
+export const zonaValidHero = id => zonaHero.has(id) ? id : '';
+
+export function jamKedua(d,id,format,bahasa) {
+  if (!zonaHero.has(id)) return '';
+  const kota = zonaHero.get(id).split('/').pop();
+  const waktu = new Intl.DateTimeFormat(bahasa,{
+    timeZone:id,day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:format === '12' ? 'h12' : 'h23',
+  }).format(d);
+  return `${kota} · ${waktu}`;
+}
+
+export function tanggalHero(d,mode,bahasa) {
+  const opsi = {
+    auto:{weekday:'short',day:'numeric',month:'short',year:'numeric'},
+    pendek:{day:'numeric',month:'short'},
+    panjang:{weekday:'long',day:'numeric',month:'long',year:'numeric'},
+    angka:{day:'2-digit',month:'2-digit',year:'numeric'},
+  };
+  return new Intl.DateTimeFormat(bahasa,opsi[mode] || opsi.auto).format(d);
 }

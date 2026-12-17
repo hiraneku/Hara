@@ -7310,3 +7310,10 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .bh-arloji.efekJam-bayang .bh-jam { filter:drop-shadow(0 3px 4px #000c); }
 .bh-arloji.efekJam-cahaya .bh-jam { filter:drop-shadow(0 0 7px var(--jh-ink,var(--bh-aksen))); }
 .bh-arloji.efekJam-kaca .bh-jam { background:#162637a6; border:1px solid #ffffff38; padding:6px; border-radius:14px; }
+
+/* 7G · Tanggal lokal dan zona kedua */
+#bh-zona { flex:1 0 100%; min-width:0; margin:0 0 9px; color:#fff; text-shadow:0 1px 5px #000; font:500 12px/1.45 system-ui,sans-serif; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.bh-arloji.posisiJam-tengah #bh-zona { text-align:center; }
+.bh-arloji.posisiJam-kanan #bh-zona { text-align:end; }
+.bh-arloji.posisiJam-kiri #bh-zona { text-align:start; }
+.bh-topbar .bh-tgl { min-width:0; overflow-wrap:anywhere; }

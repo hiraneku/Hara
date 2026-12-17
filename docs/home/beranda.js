@@ -1,4 +1,4 @@
-import { waktuHero, gayaJam } from './jam-hero.js?v=20261216024527';
+import { waktuHero, gayaJam, tanggalHero, jamKedua } from './jam-hero.js?v=20261216024527';
 import { kartuSematan, pasangSematan, sinkronSematan, tutupPemilihSematan } from './catatan-semat.js?v=20261216024527';
 import { RUANG_CATATAN } from './ruang-catatan.js?v=20261216024527';
 import { bukaTujuanDock, batalkanTujuanDock } from './tautan-catatan.js?v=20261216024527';
@@ -256,6 +256,7 @@ function jamHeroHtml(tema, d = new Date()) {
   return `<div class="bh-arloji ${gayaJam(h)}" data-format="${h.formatJam}" data-detik="${h.detik}">
     ${mukaJam(tema,d,waktu)}
     <small id="bh-periode">${waktu.periode}</small>
+    ${h.zonaKedua ? `<span id="bh-zona" data-zona="${h.zonaKedua}">${escHtml(jamKedua(d,h.zonaKedua,h.formatJam,bahasaSekarang()))}</span>` : ''}
   </div>`;
 }
 
@@ -448,7 +449,7 @@ export function berandaView() {
     </div>
 
     <div class="bh-topbar">
-      <div class="bh-tgl">${ikon('spark')}<span id="bh-tgl">${tanggal(d)}</span></div>
+      <div class="bh-tgl">${ikon('spark')}<span id="bh-tgl">${tanggalHero(d,t.hero.tanggalHero,bahasaSekarang())}</span></div>
       <div class="bh-topbar-acts">
         <button type="button" class="bh-standby-btn" data-go="asisten" title="${tr('Asisten Hara')}" aria-label="${tr('Asisten Hara')}">
           ${ikon('spark')}
@@ -531,7 +532,7 @@ function segarkanSapaanDOM() {
       return;
     }
   }
-  if (el('bh-tgl')) el('bh-tgl').textContent = tanggal(d);
+  if (el('bh-tgl')) el('bh-tgl').textContent = tanggalHero(d,ambilTemaBeranda().hero.tanggalHero,bahasaSekarang());
   const sJam = el('bh-sticky-jam');
   if (sJam) sJam.textContent = formatJamHero(d).hm;
   cekPeriodeBento();
@@ -558,6 +559,14 @@ function segarkanJamHeroDOM() {
   const d = new Date();
   const muka = document.querySelector('#bh-jam-wadah .bh-arloji');
   const { jam, mnt, hm, det, periode } = waktuHero(d,{formatJam:muka?.dataset.format});
+  const zona = el('bh-zona');
+  if (zona) {
+    const menit = String(Math.floor(d.getTime()/60000));
+    if (zona.dataset.menit !== menit) {
+      zona.textContent = jamKedua(d,zona.dataset.zona,muka.dataset.format,bahasaSekarang());
+      zona.dataset.menit = menit;
+    }
+  }
   const label = el('bh-periode');
   if (label && label.textContent !== periode) label.textContent = periode;
   const baca = el('bh-jam');
@@ -587,7 +596,8 @@ function segarkanJamHeroDOM() {
   }
 
   const sJam = el('bh-sticky-jam');
-  if (sJam) sJam.textContent = formatJamHero(d).hm;
+  const lokal = formatJamHero(d).hm;
+  if (sJam && sJam.textContent !== lokal) sJam.textContent = lokal;
 }
 
 /* ── Parallax Hero ringan + Sticky Glass Mini-Bar saat scroll (1 listener pasif, rAF-batched) ── */
@@ -802,6 +812,7 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda(), { dariRenderAwal = fal
   });
 
   // Jam live minimalis (Tipis / Mono / Analog / Flip) & Quote kustom di Hero
+  if (el('bh-tgl')) el('bh-tgl').textContent = tanggalHero(new Date(),tema.hero.tanggalHero,bahasaSekarang());
   const jamWadah = el('bh-jam-wadah');
   if (jamWadah) {
     const modeJam = tema.hero?.jam || 'mati';
@@ -809,7 +820,10 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda(), { dariRenderAwal = fal
     const modeSekarang = jamAda ? (jamAda.dataset.jamMode || 'tipis') : 'mati';
     const jamLama = jamWadah.querySelector('.bh-arloji');
     if (jamLama) jamLama.className = `bh-arloji ${gayaJam(tema.hero)}`;
-    if (modeJam !== modeSekarang || (jamLama && (jamLama.dataset.format !== tema.hero.formatJam || jamLama.dataset.detik !== tema.hero.detik))) {
+    const zonaLama = jamWadah.querySelector('#bh-zona')?.dataset.zona || '';
+    if (modeJam !== modeSekarang || (jamLama && (
+      zonaLama !== tema.hero.zonaKedua || jamLama.dataset.format !== tema.hero.formatJam ||
+      jamLama.dataset.detik !== tema.hero.detik))) {
       jamWadah.innerHTML = jamHeroHtml(tema);
     }
   }

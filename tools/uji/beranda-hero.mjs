@@ -24,3 +24,12 @@ for (const [jam,hm,periode] of [[0,'12:05','AM'],[12,'12:05','PM'],[23,'11:05','
   assert.equal(hasil.hm,hm);
   assert.equal(hasil.periode,periode);
 }
+const {jamKedua,tanggalHero} = await import('../../docs/home/jam-hero.js');
+const malam = new Date('2026-12-31T16:05:00Z');
+assert.match(jamKedua(malam,'Asia/Makassar','24','en'),/Jan 1.*00:05/);
+assert.match(jamKedua(malam,'Asia/Jakarta','24','en'),/Dec 31.*23:05/);
+assert.match(jamKedua(malam,'Asia/Jayapura','12','en'),/01:05 AM/);
+assert.match(jamKedua(new Date('2026-07-01T12:00Z'),'Europe/London','24','en'),/13:00/);
+assert.equal(normal({hero:{zonaKedua:'invalid',warnaJam:'url()'}}).hero.zonaKedua,'');
+assert.equal(normal({hero:{warnaJam:'url()'}}).hero.warnaJam,'auto');
+assert.match(tanggalHero(new Date(2026,11,1),'panjang','id'),/Desember/);
