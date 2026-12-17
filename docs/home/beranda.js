@@ -534,7 +534,7 @@ function segarkanSapaanDOM() {
       return;
     }
   }
-  if (el('bh-tgl')) el('bh-tgl').textContent = tanggalHero(d,ambilTemaBeranda().hero.tanggalHero,bahasaSekarang());
+  if (el('bh-tgl')) el('bh-tgl').textContent = tanggalHero(d,(temaStudio || ambilTemaBeranda()).hero.tanggalHero,bahasaSekarang());
   const sJam = el('bh-sticky-jam');
   if (sJam) sJam.textContent = formatJamHero(d).hm;
   cekPeriodeBento();
@@ -783,10 +783,12 @@ function sinkronOpsional(tema) {
   segarkanWidgetEkstraDOM(tema);
 }
 
+let temaStudio = null;
 let tokenMedia = 0;
 async function segarkanTemaDOM(tema = ambilTemaBeranda(), { dariRenderAwal = false } = {}) {
   const root = el('bh-root');
   if (!root) return;
+  if (temaStudio) tema = temaStudio;
   if (!dariRenderAwal) {
     root.setAttribute('style', styleTemaRoot(tema));
     root.className = kelasRootBeranda(tema);
@@ -839,7 +841,7 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda(), { dariRenderAwal = fal
   }
 
   // Urutan & visibilitas slot widget
-  if (!document.body.classList.contains('bh-menyusun')) {
+  if (!temaStudio && !document.body.classList.contains('bh-menyusun')) {
     sinkronOpsional(tema);
     segarkanTumpukWidgetDOM(tema);
     tampilTumpukan(el('bh-tumpuk'), tema.widget);
@@ -1043,6 +1045,10 @@ export function mulaiBeranda() {
   window.matchMedia?.('(prefers-reduced-motion: reduce)')?.addEventListener?.('change', sinkronPerforma);
   window.navigator.connection?.addEventListener?.('change', sinkronPerforma);
 
+  document.addEventListener('bh-studio-pratinjau',e => {
+    temaStudio = e.detail;
+    if (cur === 'home') segarkanTemaDOM(temaStudio || ambilTemaBeranda());
+  });
   document.addEventListener('bh-playlist',sinkronPerforma);
   onTemaBerandaUbah(tema => {
     if (cur === 'home') { segarkanTemaDOM(tema); cekRotasi(); }

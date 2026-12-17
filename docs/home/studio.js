@@ -75,6 +75,35 @@ export function bukaStudio(bg,tutup) {
   let tab = 'tema', lanjut = false;
   bg.classList.add('hs-aktif');
   bg.append(panel);
+  const banding = document.createElement('div');
+  banding.className = 'hs-banding-bar';
+  banding.innerHTML = `<button type="button" data-hs="awal">${t('Sebelum')}</button>
+    <button type="button" data-hs="akhir">${t('Sesudah')}</button>
+    <button type="button" data-hs="kembali">${t('Kembali ke editor')}</button>`;
+  bg.append(banding);
+  const kirim = detail => document.dispatchEvent(new window.CustomEvent('bh-studio-pratinjau',{detail}));
+  let raf;
+  function tampilkan(sebelum = false) {
+    if (raf) window.cancelAnimationFrame(raf);
+    const update = () => { raf = 0; kirim(sebelum ? model.awal : model.tema); };
+    if (window.requestAnimationFrame) raf = window.requestAnimationFrame(update);
+    else update();
+    banding.querySelector('[data-hs=awal]').setAttribute('aria-pressed',String(sebelum));
+    banding.querySelector('[data-hs=akhir]').setAttribute('aria-pressed',String(!sebelum));
+  }
+  bg.lepasStudio = () => {
+    if (raf) window.cancelAnimationFrame(raf);
+    kirim(null);
+  };
+  banding.onclick = e => {
+    const aksi = e.target.closest('button')?.dataset.hs;
+    if (!aksi) return;
+    tampilkan(aksi === 'awal');
+    if (aksi === 'kembali') {
+      bg.classList.remove('hs-banding');
+      panel.querySelector('[data-hs=banding]').focus();
+    }
+  };
   function render(pindah = false) {
     const aktif = document.activeElement;
     const atribut = panel.contains(aktif) ? Object.entries(aktif.dataset) : [];
@@ -87,7 +116,9 @@ export function bukaStudio(bg,tutup) {
       <div class="hs-isi">${isi(tab,d)}${lanjut ? `<div class="hs-detail">${detail(tab,d)}</div>` : ''}</div>
       <div role="status"></div>
       <footer><button type="button" data-hs="batal">${t('Batal')}</button>
+        <button type="button" data-hs="banding">${t('Bandingkan')}</button>
         <button type="button" data-hs="simpan" ${model.berubah?'':'disabled'}>${t('Terapkan')}</button></footer>`;
+    tampilkan();
     if (!pindah) panel.querySelector('.hs-isi').scrollTop = scroll;
     const target = atribut.length && [...panel.querySelectorAll('button,input,select')].find(x=>atribut.every(([k,v])=>x.dataset[k]===v));
     (target || panel.querySelector('[data-hs-tab][aria-pressed=true]')).focus({preventScroll:true});
@@ -101,6 +132,7 @@ export function bukaStudio(bg,tutup) {
     if (k === 'aksen') patch.mode = 'kustom';
     if (k === 'latar') Object.assign(patch,{preset:'kustom',mode:'gradasi'});
     model.ubah({[k]:patch});
+    tampilkan();
     const output = x.parentElement.querySelector('output');
     if (output) output.textContent = val + (x.type==='range'?'%':'');
     panel.style.setProperty('--hs',warnaAksenAktif(model.tema));
@@ -119,6 +151,11 @@ export function bukaStudio(bg,tutup) {
     const btn = e.target.closest('button');
     if (!btn) return;
     const a = btn.dataset;
+    if (a.hs === 'banding') {
+      bg.classList.add('hs-banding');
+      banding.querySelector('[data-hs=akhir]').focus();
+      return;
+    }
     if (a.hs === 'batal') return tutup();
     if (a.hs === 'simpan') {
       const gagal = model.terapkan();

@@ -295,3 +295,7 @@ Masuk melalui Atur → Home Studio. Panel tema visual terpisah dari tindakan lan
 ### 8B: Mode Sederhana dan Lanjutan dengan draf bersama
 
 Lima bagian visual: tema, Hero, jam, latar dan kartu. Mode lanjutan menambahkan kontrol rinci tanpa membuang draf.
+
+### 8C: Pratinjau Home Studio serta perbandingan sebelum dan sesudah
+
+Pratinjau menggunakan Beranda asli tanpa menulis tema, satu pembaruan per frame. Escape kembali dari perbandingan, batal memulihkan tema tersimpan.

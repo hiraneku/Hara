@@ -7381,3 +7381,18 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
   .hs-panel header strong { font-size:16px; }
   .hs-panel nav button,.hs-mode button { min-height:35px; }
 }
+
+/* 8C · Pratinjau langsung di Beranda yang sama, bukan salinan konten. */
+#bh-atur-bg.hs-aktif { background:linear-gradient(transparent 25%,#060f1a55); }
+.hs-aktif .hs-panel { max-height:min(62dvh,570px); }
+.hs-banding-bar { display:none; }
+#bh-atur-bg.hs-banding { background:transparent; }
+.hs-banding .hs-panel { display:none; }
+.hs-banding .hs-banding-bar { display:flex; background:#111c26f5; padding:5px; border-radius:19px; gap:4px; box-shadow:0 6px 22px #0006; max-width:100%; }
+.hs-banding-bar button { cursor:pointer; min-width:0; overflow-wrap:anywhere; font:600 12px system-ui; color:#f7faf9; border:0; border-radius:14px; background:#fff1; padding:7px 10px; min-height:44px; }
+.hs-banding-bar [aria-pressed=true] { color:#162821; background:#c9eedf; }
+@media (min-width:900px) {
+  #bh-atur-bg.hs-aktif:not(.hs-banding) { justify-content:flex-end; align-items:center; }
+  .hs-aktif .hs-panel { max-height:88dvh; width:min(400px,42vw); }
+}
+@media (max-height:520px) { .hs-aktif .hs-panel { max-height:92dvh; } }

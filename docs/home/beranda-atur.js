@@ -50,6 +50,7 @@ let onSapaanUbahCb = null;
 let pemicu = null;
 export function tutupAturBeranda() {
   if (sheetEl) {
+    sheetEl.lepasStudio?.();
     sheetEl.remove();
     sheetEl = null;
     if (pemicu?.isConnected) pemicu.focus?.({ preventScroll: true });
@@ -104,7 +105,8 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
-      if (bg.classList.contains('bh-sh-intip')) intip(false);
+      if (bg.classList.contains('hs-banding')) bg.querySelector('[data-hs=kembali]').click();
+      else if (bg.classList.contains('bh-sh-intip')) intip(false);
       else tutupAturBeranda();
       return;
     }
