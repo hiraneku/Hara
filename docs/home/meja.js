@@ -5,6 +5,7 @@ import { samar, privatWidget } from './privat.js?v=20261216024527';
 export function modeMeja() {
   const privat = privatWidget();
   const opsi = [['jam','Jam']];
+  if (!privat.has('bento')) opsi.push(['fokus','Fokus']);
   if (!privat.has('musik')) opsi.push(['musik','Musik']);
   return `<select class="sb-mode" aria-label="${t('Mode StandBy')}">${opsi.map(([id,nama])=>`<option value="${id}">${t(nama)}</option>`).join('')}</select>`;
 }
@@ -64,7 +65,7 @@ export function pasangMeja(bg,ctx) {
   const pilih = bg.querySelector('.sb-mode');
   if (!pilih) return ()=>{};
   const wadah = bg.querySelector('.sb-meja');
-  const pembuat = {musik:pemutar};
+  const pembuat = {musik:pemutar,fokus};
   let detak;
   function segar() {
     if (!detak || !bg.isConnected) return;
@@ -86,4 +87,29 @@ export function pasangMeja(bg,ctx) {
     }
   };
   return segar;
+}
+
+function fokus(el,{timer,svg,suara}) {
+  el.innerHTML = `<div class="sm-cincin"><div><small></small><strong role="timer"></strong></div></div>
+    <section><time></time><div class="sm-aksi">${[15,25,45].map(m=>`<button type="button" data-sb="fok-preset" data-menit="${m}">${m} m</button>`).join('')}</div>
+    <div class="sm-aksi"><button type="button" data-sb="fok-reset" aria-label="${t('Ulang timer')}">${svg('reset')}</button>
+    <button type="button" data-sb="fok-play"></button><button type="button" data-sb="fok-mode"></button></div>
+    <div class="sm-aksi" role="group" aria-label="${t('Suara latar')}">${suara.map(s=>`<button type="button" data-sb="amb-pilih" data-suara="${s.id}">${t(s.label)}</button>`).join('')}</div></section>`;
+  return ()=>{
+    const f = timer();
+    el.querySelector('strong').textContent = f.teks;
+    el.querySelector('small').textContent = t(f.mode==='fokus'?'Fokus':'Istirahat');
+    el.querySelector('.sm-cincin').style.setProperty('--sisa',`${100*f.sisaMs/f.totalMs}%`);
+    const main = el.querySelector('[data-sb=fok-play]');
+    if (main.dataset.aktif!==String(f.berjalan)) {
+      main.dataset.aktif = String(f.berjalan);
+      main.innerHTML = svg(f.berjalan?'pause':'play');
+      main.setAttribute('aria-label',t(f.berjalan?'Jeda fokus':'Mulai fokus'));
+    }
+    el.querySelector('[data-sb=fok-mode]').textContent = t(f.mode==='fokus'?'Istirahat':'Fokus');
+    for (const b of el.querySelectorAll('[data-menit],[data-sb=fok-mode],[data-sb=fok-reset]')) {
+      b.disabled = f.berjalan;
+      if (b.dataset.menit) b.setAttribute('aria-pressed',String(f.mode==='fokus' && f.totalMs===Number(b.dataset.menit)*60000));
+    }
+  };
 }

@@ -337,7 +337,7 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
     </footer>
     ${galeriJam(pref.gaya)}
   `;
-  const segarMeja = pasangMeja(bg,{musik:infoMusikSekarang,svg,seek:M.seek});
+  const segarMeja = pasangMeja(bg,{musik:infoMusikSekarang,svg,seek:M.seek,timer:ambilStatusFokus,suara:SUARA_AMBIENCE_CEPAT});
   const galeri = bg.querySelector('.sb-galeri');
   const jamUtama = bg.querySelector('.bh-sb-clock');
   function orbit(waktu) {
@@ -421,6 +421,7 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
     if (fp) {
       const inginIkon = f.berjalan ? 'pause' : 'play';
       if (fp.dataset.ico !== inginIkon) {
+        fp.setAttribute('aria-label',tr(f.berjalan?'Jeda fokus':'Mulai fokus'));
         fp.dataset.ico = inginIkon;
         fp.innerHTML = svg(inginIkon);
       }
@@ -430,6 +431,7 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
     const ambBtn = bg.querySelector('#bh-sb-amb');
     if (ambBtn) ambBtn.classList.toggle('on', ambSt.status === 'putar');
     for (const chip of bg.querySelectorAll('[data-sb="amb-pilih"]')) {
+      chip.setAttribute('aria-pressed',String(ambSt.status==='putar' && ambSt.suara===chip.dataset.suara));
       chip.classList.toggle('on', ambSt.status === 'putar' && ambSt.suara === chip.dataset.suara);
     }
 

@@ -475,3 +475,7 @@ Pemilih visual langsung, kompatibel preferensi lama. Orbital jam/menit/detik, St
 ### 13C: StandBy Music dan pemilih mode meja
 
 Sampul dan rona lokal dengan fallback piringan, judul, artis, seek, transport dan jam kecil. Chromium WAV: jeda, seek 0,1 detik, lanjut.
+
+### 13D: StandBy Focus dengan cincin waktu dan ambience
+
+Timer bersama Bento, pilihan 15/25/45, jeda, istirahat, reset dan empat suara. Chromium 320 px: 45 menit, mulai, proteksi reset, jeda dan sinkron istirahat.

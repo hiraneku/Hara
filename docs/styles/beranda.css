@@ -7945,3 +7945,11 @@ body:has(#bh-standby-bg) { overflow:hidden; }
 .sm-aksi [data-sb=mus-play] { width:62px; height:62px; border-radius:50%; background:#fafaff; color:#18162b; }
 .sm-aksi button:disabled { opacity:.35; }
 @media (orientation:landscape) and (min-width:600px){ .sb-meja>div { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; } .sm-art { width:min(36vw,64dvh,380px); } }
+.sm-cincin { width:min(68vw,38dvh,370px); aspect-ratio:1; border-radius:50%; padding:7px; background:conic-gradient(#a2e5d1 var(--sisa),#ffffff20 0); box-shadow:0 0 50px #99dcbb22; }
+.sm-cincin div { height:100%; border-radius:50%; background:radial-gradient(#203633,#0c181e); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; }
+.sm-cincin small { font:600 14px system-ui; color:#b5e8d8; letter-spacing:.12em; text-transform:uppercase; }
+.sm-cincin strong { font:500 min(15vw,9dvh,76px) system-ui; font-variant-numeric:tabular-nums; }
+.sm-fokus .sm-aksi { gap:6px; }
+.sm-fokus .sm-aksi button { padding-inline:10px; font:600 13px system-ui; }
+.sm-fokus .sm-aksi :is([aria-pressed=true],[data-sb=fok-play]) { color:#102321; background:#b5e8d8; }
+@media (orientation:landscape) and (min-width:600px){ .sm-cincin { width:min(36vw,60dvh,360px); } .sm-cincin strong { font-size:min(8vw,13dvh,78px); } }
