@@ -580,7 +580,10 @@ export function spotlightTerbuka() {
 
 export function tutupSpotlight() {
   if (overlayEl) {
+    overlayEl.lepasViewport?.();
+    const pemicu = overlayEl.pemicu;
     overlayEl.remove();
+    if (pemicu?.isConnected) pemicu.focus?.({preventScroll:true});
     overlayEl = null;
   }
   daftarAksiDom = [];
@@ -1022,9 +1025,9 @@ function renderModalIsi(fokusInput = false) {
 
   box.innerHTML = `
     <div class="bh-sp-head">
-      <div class="bh-sp-tabs" role="tablist">
-        <button type="button" class="bh-sp-tab${modeAktif === 'cari' ? ' on' : ''}" data-sp-mode="cari">${ico('search')}<span>${esc(tr('Spotlight'))}</span></button>
-        <button type="button" class="bh-sp-tab${modeAktif === 'tangkap' ? ' on' : ''}" data-sp-mode="tangkap">${ico('plus')}<span>${esc(tr('Tangkap Cepat'))}</span></button>
+      <div class="bh-sp-tabs" role="group" aria-label="${esc(tr('Pilihan Spotlight'))}">
+        <button type="button" class="bh-sp-tab${modeAktif === 'cari' ? ' on' : ''}" data-sp-mode="cari" aria-pressed="${modeAktif==='cari'}">${ico('search')}<span>${esc(tr('Spotlight'))}</span></button>
+        <button type="button" class="bh-sp-tab${modeAktif === 'tangkap' ? ' on' : ''}" data-sp-mode="tangkap" aria-pressed="${modeAktif==='tangkap'}">${ico('plus')}<span>${esc(tr('Tangkap'))}</span></button>
       </div>
       <button type="button" class="bh-sp-x" data-sp-tutup data-tutup aria-label="${esc(tr('Tutup'))}">${ico('x')}</button>
     </div>
@@ -1033,7 +1036,7 @@ function renderModalIsi(fokusInput = false) {
       <div class="bh-sp-inbar">
         <span class="bh-sp-in-ico">${ico('spark')}</span>
         <input id="bh-sp-in" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search"
-          placeholder="${esc(tr('Cari catatan, lagu, fitur, atau ketik = 12*8…'))}"
+          placeholder="${esc(tr('Cari di Hara…'))}"
           value="${esc(queryAktif)}" aria-label="${esc(tr('Cari di Hara'))}">
         ${queryAktif ? `<button type="button" class="bh-sp-in-clr" data-sp-clr-in aria-label="${esc(tr('Hapus teks'))}">${ico('x')}</button>` : ''}
       </div>
@@ -1043,6 +1046,7 @@ function renderModalIsi(fokusInput = false) {
 
   if (fokusInput) {
     requestAnimationFrame(() => {
+      if (!box.isConnected) return;
       const target = document.getElementById(modeAktif === 'cari' ? 'bh-sp-in' : 'bh-sp-cap-in');
       if (target) {
         target.focus();
@@ -1058,7 +1062,7 @@ function renderModalIsi(fokusInput = false) {
 function segarkanDaftarCariSaja() {
   fokusIdx = 0;
   const body = document.getElementById('bh-sp-body');
-  if (body) body.innerHTML = renderHasilCari();
+  if (body) { body.innerHTML = renderHasilCari(); body.scrollTop = 0; }
   const inbar = overlayEl?.querySelector('.bh-sp-inbar');
   if (inbar) {
     const adaClr = inbar.querySelector('[data-sp-clr-in]');
@@ -1103,6 +1107,22 @@ export function bukaSpotlight({ mode = 'cari', onBerandaBerubah = null } = {}) {
     if (cs.getPropertyValue('--bh-aksen-rgb')) bg.style.setProperty('--bh-aksen-rgb', cs.getPropertyValue('--bh-aksen-rgb'));
   }
 
+  bg.pemicu = document.activeElement;
+  const viewport = window.visualViewport;
+  if (viewport) {
+    const ukur = () => {
+      bg.style.top = `${viewport.offsetTop}px`;
+      bg.style.height = `${viewport.height}px`;
+    };
+    ukur();
+    viewport.addEventListener('resize',ukur);
+    viewport.addEventListener('scroll',ukur);
+    bg.lepasViewport = () => {
+      viewport.removeEventListener('resize',ukur);
+      viewport.removeEventListener('scroll',ukur);
+    };
+  }
+  bg.classList.toggle('sp-hemat',!!rootBh?.classList.contains('bh-gerak-hemat'));
   overlayEl = bg;
   document.body.appendChild(bg);
   renderModalIsi(true);
@@ -1197,15 +1217,16 @@ export function bukaSpotlight({ mode = 'cari', onBerandaBerubah = null } = {}) {
     if (e.isComposing || e.keyCode===229) return;
     if (e.key === 'Escape') { e.preventDefault(); tutupSpotlight(); return; }
     if (e.key === 'Tab') {
-      e.preventDefault();
-      const ta = document.getElementById('bh-sp-cap-in');
-      if (ta) stCap.teks = ta.value;
-      modeAktif = modeAktif === 'cari' ? 'tangkap' : 'cari';
-      fokusIdx = 0;
-      renderModalIsi(true);
+      const urut = [...bg.querySelectorAll('button,input,textarea,select,a[href]')]
+        .filter(el=>!el.disabled && el.tabIndex>=0 && el.getClientRects().length);
+      const pertama = urut[0], terakhir = urut.at(-1);
+      if (pertama && e.target === (e.shiftKey ? pertama : terakhir)) {
+        e.preventDefault();
+        (e.shiftKey ? terakhir : pertama).focus();
+      }
       return;
     }
-    if (modeAktif === 'cari') {
+    if (modeAktif === 'cari' && e.target.id==='bh-sp-in') {
       if (e.key === 'ArrowDown' && daftarAksiDom.length) {
         e.preventDefault();
         fokusIdx = (fokusIdx + 1) % daftarAksiDom.length;

@@ -241,6 +241,8 @@ export const JA = {
   "Saran berkala tampil 15 menit mulai pukul 00.00, lalu setiap 1 atau 3 jam. Ukuran berlaku untuk Hero, Penuh dan Melayang.": "定期提案は0時から1時間または3時間ごとに15分間表示。サイズはヒーロー、フル、フロートに適用。",
   "Jam tenang tambahan": "追加の静かな時間",
   "Jam yang sama berarti sepanjang hari.": "同じ時刻は終日です。",
+  "Cari di Hara…": "Haraで検索…",
+  "Pilihan Spotlight": "Spotlightモード",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

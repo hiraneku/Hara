@@ -241,6 +241,8 @@ export const EN = {
   "Saran berkala tampil 15 menit mulai pukul 00.00, lalu setiap 1 atau 3 jam. Ukuran berlaku untuk Hero, Penuh dan Melayang.": "Timed suggestions appear for 15 minutes every 1 or 3 hours from midnight. Size applies to Hero, Full and Floating.",
   "Jam tenang tambahan": "Extra quiet hours",
   "Jam yang sama berarti sepanjang hari.": "Matching times mean all day.",
+  "Cari di Hara…": "Search Hara…",
+  "Pilihan Spotlight": "Spotlight modes",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

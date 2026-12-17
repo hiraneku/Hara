@@ -136,4 +136,15 @@ tes('7. Sumber tersembunyi tidak muncul lewat agenda terkait',()=>{
   assert.deepEqual(hasil.catatan.map(x=>x.id),['4']);
   assert.deepEqual(hasil.agenda.map(x=>x.id),['4']);
 });
+tes('8. Pilihan mode, Tab dan komposisi IME tidak menjalankan aksi pertama',()=>{
+  bukaSpotlight();
+  const bg = document.getElementById('bh-sp-bg');
+  const input = bg.querySelector('#bh-sp-in');
+  assert.equal(bg.querySelector('[aria-pressed=true]').dataset.spMode,'cari');
+  input.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'Tab',bubbles:true}));
+  assert.equal(bg.querySelector('#bh-sp-in'),input);
+  input.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'Enter',bubbles:true,isComposing:true}));
+  assert.ok(spotlightTerbuka());
+  bg.querySelector('[data-sp-tutup]').click();
+});
 console.log(`✅ Semua ${lulus} pengujian Beranda Spotlight & Quick Capture Pill LULUS!`);

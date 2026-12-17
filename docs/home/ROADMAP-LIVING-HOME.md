@@ -371,3 +371,7 @@ Draf per karakter hanya selama Beranda terpasang. Aset paket gagal dimuat kembal
 ### 10A: Fondasi pencarian Spotlight multikata dan privasi sumber
 
 Normalisasi NFKC, urutan bebas hingga 12 kata, skor lintas kolom, sorotan sebelum escape. Agenda tertaut hanya dari catatan terlihat. Abaikan penyelesaian asinkron modal lama dan Enter saat komposisi IME. Chromium 320 px buka ulang, sorot dan Escape; 26 skrip Beranda dan audit 8/8 lulus.
+
+### 10B: Revamp panel Spotlight adaptif dan navigasi keyboard
+
+Panel bawah ponsel, tengah layar lebar, tinggi mengikuti visualViewport. Pintasan berwarna, fokus terlihat, Tab dan Shift+Tab, tombol Enter mengikuti fokus. Kapsul tidak lagi menutupi panel. Chromium 320×760, 390×844, 768×1024, 844×390 dan 320×330 tanpa luapan horizontal panel untuk dua mode. Keyboard fisik Android belum diuji.
