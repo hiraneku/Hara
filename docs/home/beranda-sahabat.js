@@ -3,7 +3,7 @@
    Editorial Glass yang hidup, personal, dan tetap super ringan (60fps mobile):
    - Avatar + Sprite Pack Ekspresi Dinamis (6 suasana real-time + cincin aura karakter).
    - Quick Character Switcher 1-ketuk langsung di kartu (sinkron dengan sesi karakter).
-   - Sapaan adaptif Living Context (menghormati saklar privasi Musik/Kalender/Mood).
+   - Sapaan adaptif Living Context (menghormati saklar privasi Beranda dan Asisten).
    - Chip aksi cepat kontekstual 1-ketuk + kotak Tanya Kilat yang langsung mengirim
      pesan ke layar Asisten Hara. */
 
@@ -17,7 +17,7 @@ import {
 import {
   ambilPrefAsisten, pilihSesiUntukKarakter,
 } from '../asisten/simpan.js?v=20261216024527';
-import { kumpulkanLivingContext } from '../asisten/rag-lokal.js?v=20261216024527';
+import { konteksSahabat } from './izin-sahabat.js?v=20261216024527';
 import { buatSapaanKonteks } from '../asisten/otak-instan.js?v=20261216024527';
 import {
   tentukanEkspresiKarakter, ambilSpriteEkspresi, EKSPRESI_META,
@@ -146,12 +146,7 @@ export function sahabatWidgetHtml(_tema, sekarang = new Date()) {
   const panggilan = kar.ownerBond?.aktif
     ? saringPanggilanUser(panggilanMentah, { pembicara: pembicaraAktifSekarang(kar), ownerNama: kar.ownerBond.ownerNama })
     : panggilanMentah;
-  const lc = kumpulkanLivingContext(sekarang, {
-    ...pref,
-    panggilanUser: panggilan,
-    pembicara: kar.ownerBond?.aktif ? pembicaraAktifSekarang(kar) : 'ordinary',
-    ownerNama: kar.ownerBond?.aktif ? kar.ownerBond.ownerNama : '',
-  });
+  const lc = konteksSahabat(sekarang,pref);
   const ekspresi = tentukanEkspresiKarakter({ lc, jam: sekarang.getHours() });
   const sapa = buatSapaanKonteks(lc, { ...pref, panggilanUser: panggilan }, kar);
   const suasana = ringkasSuasanaSahabat(lc, ekspresi);

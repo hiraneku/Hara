@@ -331,3 +331,7 @@ Home Studio → Tema → Profil visual. Prioritas manual, sesi fokus berjalan, s
 ### 8K: Audit integrasi Home Studio dan isolasi pratinjau profil
 
 Pratinjau dasar dan perbandingan tanpa mengubah profil tersimpan. Partikel cuaca mengikuti tampilan aktif. Profil pribadi tanpa sumber kembali ke bawaan; kegagalan membaca koleksi tidak boleh menimpa penyimpanan. 26 skrip Beranda, audit 8/8, Chromium 15 tema × 4 ukuran, kunci, koleksi, bandingkan, batal, terapkan dan reload lulus. Tahap 8 web selesai; perangkat fisik belum diuji.
+
+### 9A: Izin lokal terpisah untuk kartu Sahabat Hara
+
+Atur Beranda → Widget. Judul/waktu agenda, jumlah tugas dan lagu aktif nonaktif secara bawaan, mengikuti batas Asisten. Kartu tidak mengambil konteks obrolan penuh atau mood. Izin di luar tema. 26 skrip Beranda, audit 8/8 dan Chromium 320 px (aktifkan, reload, cabut, blokir global) lulus.

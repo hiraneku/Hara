@@ -125,4 +125,18 @@ uji('5. Anti-XSS total & paritas 100% kamus i18n EN & JA untuk docs/home/beranda
 });
 
 pilihKarakter('hara');
-console.log(`\n✓ Semua ${lulus} uji Beranda Paket 5.1 (Sahabat Hara) lulus!`);
+
+const {izinSahabat,ubahIzinSahabat,konteksSahabat} = await import(`../../docs/home/izin-sahabat.js${vq}`);
+uji('6. Izin kartu terpisah dan tunduk pada batas Asisten',()=>{
+  const mati = {agenda:false,tugas:false,musik:false};
+  assert.deepEqual(izinSahabat(),mati);
+  for (const k of Object.keys(mati)) assert.ok(ubahIzinSahabat(k,true));
+  assert.deepEqual(izinSahabat(),{agenda:true,tugas:true,musik:true});
+  assert.deepEqual(izinSahabat({izinKonteksHidup:true,izinKalender:false,izinMusik:false}),{...mati,tugas:true});
+  assert.deepEqual(Object.keys(konteksSahabat(new Date(),{izinKonteksHidup:false})),['faseWaktu']);
+  assert.equal(ubahIzinSahabat('mood',true),false);
+  localStorage.setItem('hara.sahabat.izin.v1','{');
+  assert.deepEqual(izinSahabat(),mati);
+  localStorage.removeItem('hara.sahabat.izin.v1');
+});
+console.log(`✓ ${lulus} uji Sahabat Hara lulus`);

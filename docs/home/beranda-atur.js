@@ -1,3 +1,4 @@
+import { panelIzinSahabat, ubahIzinSahabat } from './izin-sahabat.js?v=20261216024527';
 import { bukaStudio } from './studio.js?v=20261216024527';
 import { pasangPlaylist, nonaktifPlaylist } from './playlist.js?v=20261216024527';
 import { pengaturanJam } from './jam-hero.js?v=20261216024527';
@@ -333,6 +334,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
       isi = `
         <div class="bh-sh-grp">
           <button type="button" class="bh-susun-buka" data-bha="susun">${svg('grip')}${tr('Susun widget')}<span aria-hidden="true">↗</span></button>
+          ${panelIzinSahabat()}
           ${pengaturanDock(t.dock, t.gayaDock)}
           <div class="bh-sh-lbl" id="bh-jarak-label">${tr('Jarak antarwidget')}</div>
           <div class="bh-jarak-pilih" role="group" aria-labelledby="bh-jarak-label">
@@ -848,6 +850,15 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
   });
 
   bg.addEventListener('change', async e => {
+    const k = e.target.dataset.izinSahabat;
+    if (k) {
+      if (ubahIzinSahabat(k,e.target.checked)) document.dispatchEvent(new window.Event('bh-izin-sahabat'));
+      else {
+        e.target.checked = !e.target.checked;
+        toast(tr('Pengaturan gagal disimpan'));
+      }
+      return;
+    }
     if (e.target.matches('[data-jam-pilih]')) {
       terapkanPath('hero.' + e.target.dataset.jamPilih,e.target.value);
       return;

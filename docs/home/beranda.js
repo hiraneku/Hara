@@ -1026,6 +1026,7 @@ export function mulaiBeranda() {
   pasangLanjutBeranda();
   pasangWidgetEkstraBeranda({ ambilTema: ambilTemaBeranda });
   pasangSahabatBeranda();
+  document.addEventListener('bh-izin-sahabat',()=>segarkanSahabatDOM());
   pasangRingkasBeranda({ onBerandaBerubah: segarkanAgendaBeranda });
   pasangFokusBeranda({
     onBerandaBerubah: segarkanAgendaBeranda,
