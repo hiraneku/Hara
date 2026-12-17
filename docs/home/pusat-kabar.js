@@ -37,7 +37,8 @@ export function pasangPusatKabar(root) {
     const isi = dialog.querySelector('ol');
     const format = new Intl.DateTimeFormat(document.documentElement.lang||'id',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
     dialog.querySelector('p').textContent = data.length?t('Di perangkat ini · 7 hari terakhir'):t('Belum ada notifikasi');
-    const fokus = document.activeElement?.dataset.aksi;
+    const fokus = dialog.contains(document.activeElement) && document.activeElement.dataset.aksi;
+    const indeks = [...isi.children].indexOf(document.activeElement?.closest('li'));
     const id = document.activeElement?.closest('li')?.dataset.id;
     isi.replaceChildren();
     const menu = dialog.querySelector('footer') || document.createElement('footer');
@@ -75,7 +76,11 @@ export function pasangPusatKabar(root) {
       }
     }
     if (aktif.length<data.length) dialog.querySelector('p').textContent += ` · ${t('Ditunda')}: ${data.length-aktif.length}`;
-    if (fokus) (isi.querySelector(`li[data-id="${id}"] [data-aksi="${fokus}"]`) || isi.querySelector('button') || tutup).focus({preventScroll:true});
+    if (fokus) {
+      const baris = [...isi.children].find(li=>li.dataset.id===id) || isi.children[Math.min(indeks,isi.children.length-1)];
+      const sasaran = [...(baris || menu).querySelectorAll('button')].find(el=>el.dataset.aksi===fokus);
+      (sasaran || baris?.querySelector('button') || tutup).focus({preventScroll:true});
+    }
   }
   function segarkan() { tampil(bacaKabar()); }
   document.addEventListener('visibilitychange',segarkan);

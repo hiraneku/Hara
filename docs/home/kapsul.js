@@ -73,6 +73,7 @@ export function pasangKapsul(root, kendali) {
       if (!panel.hidden) return tutup();
       btn.after(panel);
       panel.hidden = false;
+      tampil(aktivitas.baca());
       btn.setAttribute('aria-expanded','true');
     };
     return btn;
@@ -94,6 +95,36 @@ export function pasangKapsul(root, kendali) {
     if (!daftar.some(x=>x.jenis===utama)) utama = null;
     const a = daftar.find(x=>x.jenis===utama) || daftar[0];
     const b = daftar.find(x=>x!==a);
+    bar.classList.toggle('ka-ada',!!a);
+    tombol.forEach(btn=>{btn.hidden = !a;});
+    if (terpilih?.jenis!==a?.jenis) pesan.textContent = '';
+    terpilih = a;
+    if (!a) return tutup();
+    const {judul,nilai,detail,persen,fase} = infoKapsul(a);
+    for (const btn of tombol) {
+      if (btn.dataset.jenis!==a.jenis) {
+        btn.dataset.jenis = a.jenis;
+        btn.querySelector('path').setAttribute('d',ikon[a.jenis] || ikon.proses);
+      }
+      btn.dataset.status = a.status;
+      const nama = btn.querySelector('span');
+      if (nama.textContent!==judul) nama.textContent = judul;
+      btn.querySelector('b').textContent = nilai;
+      const kedua = btn.querySelector('em');
+      kedua.hidden = !b;
+      let label = `${judul} · ${fase} · ${nilai}`;
+      if (b) {
+        const info = infoKapsul(b);
+        kedua.dataset.jenis = b.jenis;
+        kedua.querySelector('path').setAttribute('d',ikon[b.jenis] || ikon.proses);
+        kedua.querySelector('time').textContent = info.nilai;
+        kedua.querySelector('small').textContent = daftar.length>2?`+${daftar.length-2}`:'';
+        label += `, ${info.judul} · ${info.fase} · ${info.nilai}`;
+      }
+      btn.setAttribute('aria-label',label);
+      btn.style.setProperty('--ka-progres',`${persen??0}%`);
+    }
+    if (panel.hidden) return;
     // Pertahankan tombol dan fokus keyboard saat detik atau prioritas berubah.
     const kunci = daftar.map(x=>x.jenis).sort().join(',');
     if (pilihan.dataset.kunci!==kunci) {
@@ -113,37 +144,9 @@ export function pasangKapsul(root, kendali) {
       btn.textContent = `${info.judul} · ${info.fase} · ${info.nilai}`;
       btn.setAttribute('aria-pressed',String(item===a));
     }
-    bar.classList.toggle('ka-ada',!!a);
-    tombol.forEach(btn=>{btn.hidden = !a;});
-    if (terpilih?.jenis!==a?.jenis) pesan.textContent = '';
-    terpilih = a;
-    if (!a) return tutup();
     aksi.hidden = !kendali || !['musik','fokus','rekaman'].includes(a.jenis) || !['aktif','jeda'].includes(a.status);
     const teks = a.status==='aktif'?t('Jeda'):t('Lanjutkan');
     if (aksi.textContent!==teks) aksi.textContent = teks;
-    const {judul,nilai,detail,persen,fase} = infoKapsul(a);
-    for (const btn of tombol) {
-      if (btn.dataset.jenis!==a.jenis) {
-        btn.dataset.jenis = a.jenis;
-        btn.querySelector('path').setAttribute('d',ikon[a.jenis] || ikon.proses);
-      }
-      btn.dataset.status = a.status;
-      btn.querySelector('span').textContent = judul;
-      btn.querySelector('b').textContent = nilai;
-      const kedua = btn.querySelector('em');
-      kedua.hidden = !b;
-      let label = `${judul} · ${fase} · ${nilai}`;
-      if (b) {
-        const info = infoKapsul(b);
-        kedua.dataset.jenis = b.jenis;
-        kedua.querySelector('path').setAttribute('d',ikon[b.jenis] || ikon.proses);
-        kedua.querySelector('time').textContent = info.nilai;
-        kedua.querySelector('small').textContent = daftar.length>2?`+${daftar.length-2}`:'';
-        label += `, ${info.judul} · ${info.fase} · ${info.nilai}`;
-      }
-      btn.setAttribute('aria-label',label);
-      btn.style.setProperty('--ka-progres',`${persen??0}%`);
-    }
     panel.dataset.jenis = a.jenis;
     panel.querySelector('strong').textContent = judul;
     panel.querySelector('span').textContent = fase;

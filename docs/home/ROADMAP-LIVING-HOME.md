@@ -17,7 +17,7 @@ Setiap tahap merupakan lingkup, bukan klaim fitur sudah tersedia. Periksa implem
 - [x] 8. Home Studio sederhana/lanjutan: pratinjau langsung, bandingkan, batal/terapkan, undo, reset per bagian, duplikat, favorit, impor/ekspor .hara-theme tanpa data privat. Palet wallpaper dengan warna terkunci; preset Signature, Soft/Liquid Glass, Minimal, Material, Paper, Midnight, OLED, Pixel, Pastel, Monochrome, Cozy, Cyber, Editorial, Character. Profil default, belajar, kerja, kreatif, santai, finansial, malam, minimalis, pribadi; jadwal waktu/hari/fokus opsional dan override manual.
 - [x] 9. Sahabat Hara: nonaktif, avatar, compact, kartu, Hero, melayang, penuh, pixel. Persona aktif dan paket visual Maou, ekspresi ringan lokal, saran berdasarkan data berizin, chip tindakan dan tunda. Satu saran, tidak mengulang penolakan, tidak mengganggu fokus atau menyimpulkan emosi. Atur frekuensi, gerak dan jam tenang.
 - [x] 10. Spotlight Cari/Buat/Tanya AI, suara, hasil lintas modul dengan aksi langsung. Parser lokal tanggal, transaksi, pengingat, fokus, playlist, kalkulasi, catatan, pencarian dan tema. Pratinjau serta konfirmasi perubahan penting; LLM opsional untuk ambiguitas.
-- [ ] 11. Kapsul aktivitas ganda: musik, fokus, rekaman, ekspor, Renamer, unduhan model, impor, cadangan, pembaruan. Pusat notifikasi lokal terbatas, kategori, pengelompokan, baca/hapus/tunda dan buka sumber. Jangan simpan setiap toast.
+- [x] 11. Kapsul aktivitas ganda: musik, fokus, rekaman, ekspor, Renamer, unduhan model, impor, cadangan, pembaruan. Pusat notifikasi lokal terbatas, kategori, pengelompokan, baca/hapus/tunda dan buka sumber. Jangan simpan setiap toast.
 - [ ] 12. Mode privat global/per widget, samarkan nominal, agenda, foto, mood, catatan, saran dan riwayat; opsi aktif kembali setelah background. Bukan pengganti autentikasi. Onboarding opsional berdasarkan kebutuhan, suasana dan karakter; empty state dengan satu aksi. Audit aksesibilitas menyeluruh.
 - [ ] 13. Standby jam, musik, fokus, karakter, galeri dan dashboard meja. Landscape, OLED, pergeseran anti-burn-in, redup otomatis, swipe, privasi dan tetap menyala opsional saat mengisi daya.
 - [ ] 14. Widget opsional: rekam langsung, Inbox lintas konten, lanjutkan Zine/audio/dokumen/draf, belajar, kilas balik dengan tunda/sembunyikan, penyimpanan dan cadangan, penghitung target, rutinitas pagi/belajar/kreatif/tidur dengan izin.
@@ -427,3 +427,7 @@ Lonceng membuka 30 hasil proses terakhir selama maksimal 7 hari, tanpa nama berk
 ### 11G: Kelompok, baca, tunda, hapus dan buka sumber notifikasi
 
 Data, berkas dan unduhan. Tunda satu jam, indikator belum dibaca, hapus massal dengan konfirmasi dan navigasi sumber. Uji batas waktu dan identitas saat waktu sama, dialog tiga ukuran Chromium.
+
+### 11H: Audit kapsul, fokus keyboard dan pembaruan panel
+
+Panel detail tertutup tidak lagi diperbarui tiap detik. Fokus tetap di baris terkait sesudah aksi. Chromium: tiga aktivitas simulasi, 12 kombinasi ukuran dan bahasa tanpa luapan horizontal terdeteksi, baca/tunda/buka Pengaturan dan kontrol WAV/Pomodoro. Regresi Beranda dan audit visual lulus. Android fisik, TalkBack dan konsumsi daya belum diukur.
