@@ -1032,6 +1032,7 @@ export function mulaiBeranda() {
   pasangWidgetEkstraBeranda({ ambilTema: ambilTemaBeranda });
   pasangSahabatBeranda();
   document.addEventListener('bh-izin-sahabat',()=>segarkanSahabatDOM());
+  document.addEventListener('bh-jam-tenang',()=>segarkanSahabatDOM());
   pasangRingkasBeranda({ onBerandaBerubah: segarkanAgendaBeranda });
   pasangFokusBeranda({
     onBerandaBerubah: segarkanAgendaBeranda,
@@ -1075,7 +1076,10 @@ export function mulaiBeranda() {
     temaStudio = e.detail;
     if (cur === 'home') segarkanTemaDOM(temaStudio || ambilTemaBeranda());
   });
-  document.addEventListener('bh-profil-fokus',cekProfil);
+  document.addEventListener('bh-profil-fokus',()=>{
+    cekProfil();
+    if (cur==='home') segarkanSahabatDOM();
+  });
   document.addEventListener('bh-playlist',sinkronPerforma);
   onTemaBerandaUbah(tema => {
     if (cur === 'home') { segarkanTemaDOM(tema); cekRotasi(); }

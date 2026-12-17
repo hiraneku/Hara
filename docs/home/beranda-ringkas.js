@@ -498,6 +498,7 @@ export function pasangRingkasBeranda({ onBerandaBerubah } = {}) {
   document.addEventListener('change', e => {
     if (!e.target.matches?.('[data-rg-tenang]')) return;
     if (!aturTenang(e.target.checked)) toast(tr('Pengaturan gagal disimpan'));
+    document.dispatchEvent(new window.Event("bh-jam-tenang"));
     segarkanRingkasDOM(null,{paksa:true});
     document.querySelector('[data-rg-tenang]')?.focus({preventScroll:true});
   });

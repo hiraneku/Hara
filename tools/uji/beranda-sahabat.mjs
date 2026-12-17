@@ -191,4 +191,23 @@ uji('9. Animasi mengikuti visibilitas, izin, hemat dan pelepasan kartu',()=>{
   lapor([{target:el,isIntersecting:true}]);
   assert.equal(el.className,'');
 });
+const {pesanSahabat} = await import(`../../docs/home/sapaan-sahabat.js${vq}`);
+uji('10. Satu saran, batas agenda, fase dan jam tenang',()=>{
+  const d = new Date(2026,11,17,9);
+  const agenda = {judul:'Rapat',mulai:+d+3600000};
+  const lc = {faseWaktu:'pagi',agendaHariIni:[agenda],tugasTerbuka:2,musik:{sedangPutar:true,judul:'Lagu'}};
+  const pilih = hening=>pesanSahabat(lc,d,{maou:true,hening});
+  assert.equal(pilih().jenis,'agenda');
+  assert.equal(pilih(true).jenis,undefined);
+  agenda.mulai++;
+  assert.equal(pilih().jenis,'tugas');
+  agenda.mulai = +d-1000;
+  lc.tugasTerbuka = 0;
+  assert.equal(pilih().jenis,'musik');
+  delete lc.musik;
+  const pagi = pilih().teks;
+  assert.equal(pagi,pilih().teks);
+  d.setDate(18);
+  assert.notEqual(pagi,pilih().teks);
+});
 console.log(`✓ ${lulus} uji Sahabat Hara lulus`);

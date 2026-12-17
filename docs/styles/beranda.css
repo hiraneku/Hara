@@ -7602,3 +7602,5 @@ body:not(.bh-menyusun) .bt-pindah,.bh-menyusun .bt-melayang,.bh-topbar-acts [hid
   .bt-senja .bt-potret { position:relative; width:100%; height:156px; }
   .bt-senja .bt-pesan { flex:auto; width:100%; }
 }
+.bt-pesan small { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.bt-cepat[hidden] { display:none; }

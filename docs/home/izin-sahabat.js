@@ -34,7 +34,7 @@ export function ubahIzinSahabat(k,aktif) {
 export function konteksSahabat(waktu,pref) {
   const izin = izinSahabat(pref);
   const lc = {faseWaktu:faseWaktuDariJam(waktu.getHours())};
-  if (izin.agenda) lc.agendaHariIni = agendaPadaTanggal(isoDariDate(waktu)).map(({judul,waktuLabel})=>({judul,waktuLabel}));
+  if (izin.agenda) lc.agendaHariIni = agendaPadaTanggal(isoDariDate(waktu)).map(({judul,mulai,sepanjangHari})=>({judul,mulai,sepanjangHari}));
   if (izin.tugas) lc.tugasTerbuka = daftarTugasTerbuka().length;
   if (izin.musik) {
     const k = keadaan();

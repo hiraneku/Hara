@@ -1,3 +1,7 @@
+import { pesanSahabat } from './sapaan-sahabat.js?v=20261216024527';
+import { jamTenang } from './fase-harian.js?v=20261216024527';
+import { ambilStatusFokus } from './beranda-bento.js?v=20261216024527';
+import { faseWaktuDariJam } from '../asisten/rag-lokal.js?v=20261216024527';
 import { pantauSahabat, rayakanSahabat } from './gerak-sahabat.js?v=20261216024527';
 import { ambilTemaBeranda, ubahTemaBeranda } from './beranda-tema.js?v=20261216024527';
 /* Widget "Sahabat Hara" (Companion Card — Beranda Paket 5.1):
@@ -155,10 +159,12 @@ export function sahabatWidgetHtml(_tema, sekarang = new Date()) {
   const panggilan = kar.ownerBond?.aktif
     ? saringPanggilanUser(panggilanMentah, { pembicara: pembicaraAktifSekarang(kar), ownerNama: kar.ownerBond.ownerNama })
     : panggilanMentah;
-  const lc = konteksSahabat(sekarang,pref);
+  const fokus = ambilStatusFokus();
+  const hening = jamTenang(sekarang) || (fokus.berjalan && fokus.mode==='fokus' && fokus.sisaMs>0);
+  const lc = hening ? {faseWaktu:faseWaktuDariJam(sekarang.getHours())} : konteksSahabat(sekarang,pref);
   const ekspresi = tentukanEkspresiKarakter({ lc, jam: sekarang.getHours() });
   const sapa = buatSapaanKonteks(lc, { ...pref, panggilanUser: panggilan }, kar);
-  const suasana = ringkasSuasanaSahabat(lc, ekspresi);
+  const pesan = pesanSahabat(lc,sekarang,{maou:kar.id===ID_KARAKTER_UTAMA,nama:panggilan,salam:sapa.judul,hening});
 
   const aksen = kar.aksen || '#3F6F5B';
   const rgb = hexKeRgb(aksen);
@@ -169,7 +175,7 @@ export function sahabatWidgetHtml(_tema, sekarang = new Date()) {
     const label = tr('Buka obrolan dengan {nama}',{nama:kar.nama});
     return `<div id="bh-sahabat-card" class="bh-teman bt-${mode}${potret?' bt-sylvaine':''}" style="--bh-comp-rgb:${rgb}">
       <button type="button" data-comp="buka" aria-label="${esc(label)}">${htmlAvatarSahabat(kar,ekspresi,mode)}
-      ${mini?`<span><strong>${esc(kar.nama)}</strong><span>${esc(sapa.judul)}</span></span>`:''}</button>
+      ${mini?`<span><strong>${esc(kar.nama)}</strong><span>${esc(pesan.teks)}</span></span>`:''}</button>
       ${mode==='melayang'?`<button type="button" data-comp="pindah" aria-label="${tr('Pindahkan')}">↔</button><button type="button" data-comp="kecil" aria-label="${tr('Kecilkan')}">−</button>`:''}</div>`;
   }
   const aksi = susunAksiCepatSahabat(lc, kar);
@@ -186,12 +192,12 @@ export function sahabatWidgetHtml(_tema, sekarang = new Date()) {
         <button type="button" class="bt-identitas" data-comp="${semuaKar.length>1?'ganti-kar':'buka'}" title="${esc(subIdentitas)}" aria-label="${esc(kar.nama)} · ${esc(semuaKar.length>1?tr('Ganti karakter berikutnya'):label)}">
           ${esc(kar.nama)}${semuaKar.length>1?svgIco(ICO.tukar):''}
         </button>
-        <button type="button" data-comp="buka" class="bt-sapa">${esc(sapa.judul)}</button>
-        ${lc.musik || lc.agendaHariIni?.length || lc.tugasTerbuka>=3 ? `<small>${esc(suasana.ikon)} ${esc(suasana.teks)}</small>`:''}
+        <button type="button" data-comp="buka" class="bt-sapa">${esc(pesan.teks)}</button>
+        ${pesan.detail ? `<small>${esc(pesan.detail)}</small>`:''}
         <button type="button" data-bh="atur-sahabat" class="bt-atur">${tr('Tampilan')} ${svgIco(ICO.panah)}</button>
       </div>
     </div>
-    <details class="bt-cepat"><summary>${tr('Aksi cepat')}</summary>
+    <details class="bt-cepat" ${hening?'hidden':''}><summary>${tr('Aksi cepat')}</summary>
     <div class="bh-comp-chips">
       ${aksi.map(a => `<button type="button" class="bh-comp-chip" data-comp="cepat" data-teks="${esc(a.teks)}">
         <span class="bh-comp-chip-ico" aria-hidden="true">${esc(a.ikon)}</span>

@@ -351,3 +351,7 @@ Napas, apung, irama, tempo malam, respons sentuhan dan kilau saat tugas Agenda a
 ### 9D.1: Rombak kartu Sahabat dengan potret Maou dan akses tampilan langsung
 
 Mode Kartu menampilkan ilustrasi pengguna dengan gerak adaptif, sapaan persona dan akses Tampilan. Aksi cepat bisa dibuka, nama mesin disembunyikan. Chromium 320 dan 390 px, 26 skrip Beranda serta audit 8/8 lulus.
+
+### 9E: Sapaan lokal Maou dan satu saran berizin
+
+Dua variasi per fase, prioritas agenda satu jam ke depan, tugas, lalu musik. Saran dan aksi cepat disembunyikan selama fokus atau jam tenang. Tanpa menyimpan riwayat. Uji batas waktu dan prioritas.
