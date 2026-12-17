@@ -334,6 +334,7 @@ export const EN = {
   "Temukan musik untuk menemani harimu.": "Find music for your day.",
   "Selesaikan draf sebelumnya terlebih dahulu.": "Finish your previous draft first.",
   "Hanya jam": "Clock only",
+  "Gaya jam": "Clock styles",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

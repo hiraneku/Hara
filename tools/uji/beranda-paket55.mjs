@@ -134,9 +134,9 @@ await uji('4. Hero render Jam Analog SVG & Flip Clock split-flap + transisi in-p
   assert.equal(document.querySelector('#bh-jam'), null);
 });
 
-await uji('5. Mode StandBy mendukung 5 gaya jam (tipis → editorial → mono → analog → flip)', () => {
+await uji('5. StandBy: galeri 10 gaya dan kompatibilitas lima jam awal', () => {
   localStorage.clear();
-  assert.deepEqual([...standbyMod.GAYA_JAM_STANDBY], ['tipis', 'editorial', 'mono', 'analog', 'flip']);
+  assert.deepEqual([...standbyMod.GAYA_JAM_STANDBY], ['tipis', 'editorial', 'mono', 'analog', 'flip', 'minimal', 'orbital', 'stacked', 'neon', 'oled']);
 
   standbyMod.bukaStandBy();
   const bg = document.querySelector('#bh-standby-bg');
@@ -146,15 +146,27 @@ await uji('5. Mode StandBy mendukung 5 gaya jam (tipis → editorial → mono �
 
   assert.ok(bg.classList.contains('bh-sb-tipis'));
   btnGaya.click();
+  bg.querySelector('[data-jam="editorial"]').click();
   assert.ok(bg.classList.contains('bh-sb-editorial'));
   btnGaya.click();
+  bg.querySelector('[data-jam="mono"]').click();
   assert.ok(bg.classList.contains('bh-sb-mono'));
   btnGaya.click();
+  bg.querySelector('[data-jam="analog"]').click();
   assert.ok(bg.classList.contains('bh-sb-analog'));
   assert.ok(bg.querySelector('.bh-sb-analog-svg'));
   btnGaya.click();
+  bg.querySelector('[data-jam="flip"]').click();
   assert.ok(bg.classList.contains('bh-sb-flip'));
   assert.ok(bg.querySelector('#bh-sb-fh') && bg.querySelector('#bh-sb-fm') && bg.querySelector('#bh-sb-fs'));
+  for (const id of standbyMod.GAYA_JAM_STANDBY.slice(5)) {
+    btnGaya.click();
+    const item = bg.querySelector(`[data-jam="${id}"]`);
+    item.click();
+    assert.equal(item.getAttribute("aria-pressed"),"true");
+    assert.ok(bg.classList.contains(`bh-sb-${id}`));
+    assert.equal(bg.querySelectorAll("[data-jam][aria-pressed=true]").length,1);
+  }
 
   standbyMod.tutupStandBy();
 });

@@ -186,8 +186,10 @@ await tes('3. Mode StandBy / Meja Kerja: buka, 3 gaya jam, mode redup malam, kon
 
   // Siklus 3 gaya jam: tipis -> editorial -> mono
   sb.querySelector('[data-sb="gaya"]')?.click();
+  sb.querySelector('[data-jam="editorial"]').click();
   assert.ok(sb.classList.contains('bh-sb-editorial'));
   sb.querySelector('[data-sb="gaya"]')?.click();
+  sb.querySelector('[data-jam="mono"]').click();
   assert.ok(sb.classList.contains('bh-sb-mono'));
 
   // Toggle Mode Redup Malam (Dim)

@@ -467,3 +467,7 @@ Blokir Spotlight saat tirai aktif, cegah palet ganda dan pendengar berulang, tut
 ### 13A: Fondasi StandBy adaptif dan mode Hanya jam
 
 Dialog layar penuh dengan kontrol sentuh, halo tema, garis detik, tanggal lintas hari dan mode jam bersih tersimpan. Detak bersama dan pelepasan wake lock terlambat. Chromium 320/390/768/844 px tanpa luapan pada tampilan awal; Escape, pintasan dan persistensi. Regresi Beranda dan audit visual.
+
+### 13B: Galeri sepuluh gaya jam StandBy
+
+Pemilih visual langsung, kompatibel preferensi lama. Orbital jam/menit/detik, Stacked, Neon, Minimal, OLED, animasi Flip dengan reduced motion. Chromium 40 kombinasi tanpa luapan dialog utama, Escape kembali dari galeri, regresi Beranda dan audit visual.
