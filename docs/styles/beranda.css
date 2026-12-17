@@ -7396,3 +7396,25 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
   .hs-aktif .hs-panel { max-height:88dvh; width:min(400px,42vw); }
 }
 @media (max-height:520px) { .hs-aktif .hs-panel { max-height:92dvh; } }
+
+/* 8D · Riwayat draf */
+.hs-panel header small { margin-right:auto; }
+.hs-panel header button { font-size:22px; width:44px; line-height:1; }
+.hs-panel [data-hs=reset] { width:100%; margin-top:14px; border-style:dashed; color:#ecd7bd; }
+@media (max-width:360px) {
+  .hs-panel { padding:10px; gap:7px; }
+  .hs-panel header strong { font-size:18px; }
+  .hs-panel nav button,.hs-panel footer button { padding:4px; font-size:11px; }
+}
+@media (max-height:420px) {
+  .hs-panel { gap:3px; }
+  .hs-panel header button { min-height:32px; font-size:17px; }
+  .hs-panel header small { display:none; }
+  .hs-panel header strong { margin-right:auto; }
+}
+.hs-panel button,.hs-banding-bar button { text-align:center; }
+.hs-panel header strong { white-space:nowrap; }
+.hs-panel small { overflow-wrap:anywhere; }
+.hs-panel header button { flex-shrink:0; }
+.hs-mode button[aria-pressed=true] { color:#d3f9e7; }
+.hs-galeri button[aria-pressed=true] span::after { content:'✓'; position:absolute; right:5px; bottom:5px; width:21px; line-height:21px; border-radius:50%; color:#122b24; background:#d5f7e7; }

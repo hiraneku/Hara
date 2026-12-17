@@ -299,3 +299,7 @@ Lima bagian visual: tema, Hero, jam, latar dan kartu. Mode lanjutan menambahkan 
 ### 8C: Pratinjau Home Studio serta perbandingan sebelum dan sesudah
 
 Pratinjau menggunakan Beranda asli tanpa menulis tema, satu pembaruan per frame. Escape kembali dari perbandingan, batal memulihkan tema tersimpan.
+
+### 8D: Riwayat draf, reset bagian, batal dan terapkan dengan pemeriksaan konflik
+
+30 langkah undo/redo; satu geseran satu langkah. Reset visual mempertahankan media, catatan dan navigasi. Chromium 320/390/768/844: mode, panel, perbandingan, batal, reset, simpan, reload, kuota dan konflik. 26 skrip Beranda dan audit 8/8. Android fisik dan TalkBack belum diuji. Berikutnya 8E palet wallpaper.

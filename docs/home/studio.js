@@ -1,24 +1,66 @@
 import { pengaturanJam } from './jam-hero.js?v=20261216024527';
-import { ambilTemaBeranda, normalisasiTemaBeranda, simpanTemaBeranda, warnaAksenAktif, TEMA_KURASI_BERANDA } from './beranda-tema.js?v=20261216024527';
+import { ambilTemaBeranda, normalisasiTemaBeranda, simpanTemaBeranda, warnaAksenAktif, TEMA_AWAL, TEMA_KURASI_BERANDA } from './beranda-tema.js?v=20261216024527';
 import { pemilihHero } from './hero-layout.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 import { esc } from '../core/dom.js?v=20261216024527';
 
 const sama = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+// Reset hanya atribut visual yang dimiliki bagian ini, bukan media atau isi widget.
+const cakupan = {
+  // Galeri mengubah beberapa bagian sekaligus; reset mengikuti atribut preset.
+  tema:{aksen:['mode','warna'],hero:['font','jam','partikel'],
+    latar:['mode','preset','warna1','warna2','pola','nuansaWaktu'],kartu:['gaya','opasitas','rim']},
+  hero:{hero:['layout'],atas:['zoom','posX','posY','gelap','tinggi']},
+  jam:{hero:['jam','formatJam','detik','hurufJam','bobotJam','spasiJam','posisiJam','warnaJam','efekJam','tanggalHero','zonaKedua']},
+  latar:{latar:['mode','warna1','warna2','preset','pola','nuansaWaktu'],hero:['partikel']},
+  kartu:{kartu:['gaya','opasitas','rim'],widget:['jarak']},
+};
+
 export function buatStudio() {
   const awal = ambilTemaBeranda();
-  let draf = awal;
+  let draf = awal, grup = '';
+  const lalu = [], depan = [];
   return {
     get awal() { return awal; },
     get tema() { return draf; },
     get berubah() { return !sama(awal,draf); },
-    ubah(patch) {
+    get bisaUrung() { return !!lalu.length; },
+    get bisaUlang() { return !!depan.length; },
+    urung() {
+      if (!lalu.length) return;
+      grup = '';
+      depan.push(draf);
+      draf = lalu.pop();
+    },
+    ulang() {
+      if (!depan.length) return;
+      grup = '';
+      lalu.push(draf);
+      draf = depan.pop();
+    },
+    reset(tab) {
+      const patch = {};
+      for (const [k,keys] of Object.entries(cakupan[tab])) {
+        patch[k] = Object.fromEntries(keys.map(p => [p,TEMA_AWAL[k][p]]));
+      }
+      this.ubah(patch);
+    },
+    akhiriGeser() { grup = ''; },
+    ubah(patch, id = '') {
       const baru = {...draf};
       for (const [bagian,isi] of Object.entries(patch)) baru[bagian] = {...draf[bagian],...isi};
-      draf = normalisasiTemaBeranda(baru);
+      const hasil = normalisasiTemaBeranda(baru);
+      if (sama(hasil,draf)) return;
+      if (!id || id !== grup) {
+        lalu.push(draf);
+        if (lalu.length > 30) lalu.shift();
+      }
+      grup = id;
+      depan.length = 0;
+      draf = hasil;
     },
     terapkan() {
-      if (!sama(awal,ambilTemaBeranda())) return 'Tema berubah di tempat lain';
+      if (!sama(awal,ambilTemaBeranda())) return 'Tema berubah di tempat lain. Batalkan dan buka ulang Studio.';
       return simpanTemaBeranda(draf) ? '' : 'Pengaturan gagal disimpan';
     },
   };
@@ -72,8 +114,10 @@ export function bukaStudio(bg,tutup) {
   const model = buatStudio();
   const panel = document.createElement('section');
   panel.className = 'hs-panel';
+  bg.setAttribute('aria-label','Home Studio');
   let tab = 'tema', lanjut = false;
   bg.classList.add('hs-aktif');
+  bg.querySelector('.bh-sh-panel')?.setAttribute('inert','');
   bg.append(panel);
   const banding = document.createElement('div');
   banding.className = 'hs-banding-bar';
@@ -110,10 +154,13 @@ export function bukaStudio(bg,tutup) {
     const scroll = panel.querySelector('.hs-isi')?.scrollTop || 0;
     const d = model.tema;
     panel.style.setProperty('--hs',warnaAksenAktif(d));
-    panel.innerHTML = `<header><strong>Home Studio</strong><small>${t(model.berubah?'Draf':'Tersimpan')}</small></header>
+    panel.innerHTML = `<header><strong>Home Studio</strong><small>${t(model.berubah?'Draf':'Tersimpan')}</small>
+        <button type="button" data-hs="urung" aria-label="${t('Urungkan')}" title="${t('Urungkan')}" ${model.bisaUrung?'':'disabled'}>↶</button>
+        <button type="button" data-hs="ulang" aria-label="${t('Ulangi perubahan')}" title="${t('Ulangi perubahan')}" ${model.bisaUlang?'':'disabled'}>↷</button></header>
       <div class="hs-mode">${['Sederhana','Lanjutan'].map((l,i)=>`<button type="button" data-hs-mode="${i}" aria-pressed="${lanjut===!!i}">${t(l)}</button>`).join('')}</div>
       <nav aria-label="Home Studio">${Object.entries(bagian).map(([k,l])=>`<button type="button" data-hs-tab="${k}" aria-pressed="${tab===k}">${t(l)}</button>`).join('')}</nav>
-      <div class="hs-isi">${isi(tab,d)}${lanjut ? `<div class="hs-detail">${detail(tab,d)}</div>` : ''}</div>
+      <div class="hs-isi">${isi(tab,d)}${lanjut ? `<div class="hs-detail">${detail(tab,d)}</div>` : ''}
+        <button type="button" data-hs="reset">${t('Reset bagian')} · ${t(bagian[tab])}</button></div>
       <div role="status"></div>
       <footer><button type="button" data-hs="batal">${t('Batal')}</button>
         <button type="button" data-hs="banding">${t('Bandingkan')}</button>
@@ -121,7 +168,7 @@ export function bukaStudio(bg,tutup) {
     tampilkan();
     if (!pindah) panel.querySelector('.hs-isi').scrollTop = scroll;
     const target = atribut.length && [...panel.querySelectorAll('button,input,select')].find(x=>atribut.every(([k,v])=>x.dataset[k]===v));
-    (target || panel.querySelector('[data-hs-tab][aria-pressed=true]')).focus({preventScroll:true});
+    (target && !target.disabled ? target : panel.querySelector('[data-hs-tab][aria-pressed=true]')).focus({preventScroll:true});
   }
   panel.oninput = e => {
     const x = e.target;
@@ -131,7 +178,9 @@ export function bukaStudio(bg,tutup) {
     const patch = {[p]:val};
     if (k === 'aksen') patch.mode = 'kustom';
     if (k === 'latar') Object.assign(patch,{preset:'kustom',mode:'gradasi'});
-    model.ubah({[k]:patch});
+    model.ubah({[k]:patch},x.dataset.hsInput);
+    panel.querySelector('[data-hs=urung]').disabled = !model.bisaUrung;
+    panel.querySelector('[data-hs=ulang]').disabled = !model.bisaUlang;
     tampilkan();
     const output = x.parentElement.querySelector('output');
     if (output) output.textContent = val + (x.type==='range'?'%':'');
@@ -141,11 +190,20 @@ export function bukaStudio(bg,tutup) {
   };
   panel.onchange = e => {
     const x = e.target;
+    if (x.dataset.hsInput) {
+      model.akhiriGeser();
+      if (tab === 'tema') render();
+    }
     if (x.dataset.jamPilih) {
       e.stopPropagation();
       model.ubah({hero:{[x.dataset.jamPilih]:x.value}});
       render();
     }
+  };
+  panel.onkeydown = e => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 'z') return;
+    e.preventDefault();
+    panel.querySelector(e.shiftKey ? '[data-hs=ulang]' : '[data-hs=urung]').click();
   };
   panel.onclick = e => {
     const btn = e.target.closest('button');
@@ -163,6 +221,10 @@ export function bukaStudio(bg,tutup) {
       else tutup();
       return;
     }
+    if (a.hs === 'urung') model.urung();
+    if (a.hs === 'ulang') model.ulang();
+    if (a.hs === 'reset') model.reset(tab);
+    model.akhiriGeser();
     if (a.hsMode) lanjut = a.hsMode === '1';
     if (a.hsTab) tab = a.hsTab;
     if (a.hsTema) model.ubah(TEMA_KURASI_BERANDA.find(x=>x.id===a.hsTema).patch);
