@@ -7471,3 +7471,15 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .beranda.bh-tema-editorial .bh-tumpuk .bh-kartu { border-radius:3px; border-color:#f2cdb328; border-block-start-color:#f4d4bc8c; box-shadow:none; }
 .beranda.bh-tema-editorial :is(.bh-f3-title,.bh-rg-tmeta b,.bh-kal-judul b) { font-family:var(--serif); letter-spacing:.03em; }
 .beranda.bh-tema-character .bh-tumpuk .bh-kartu { border-radius:25px 25px 25px 8px; background-image:radial-gradient(ellipse at 0 0,#82cab51c,transparent 65%); border-color:#ffdc9e38; }
+
+/* 8I · Bibliotek lokal */
+.hs-panel .hs-pintu { color:#c8eddb; margin-bottom:8px; padding-inline:12px; }
+.hs-pribadi p { font-size:12px; color:#ccd7d6; line-height:1.5; }
+.hs-nama,.hs-pribadi article { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; }
+.hs-nama input { width:100%; min-width:0; }
+.hs-pribadi article { border-top:1px solid #fff2; padding:10px 0; }
+.hs-pribadi [data-lib=pakai] { display:flex; align-items:center; gap:10px; text-align:left; }
+.hs-pribadi i { flex:none; width:30px; height:30px; border:3px solid; border-radius:50%; }
+.hs-pribadi [data-lib=favorit] { width:44px; color:#ffdc97; font-size:19px; }
+.hs-pribadi article div { grid-column:1/-1; display:grid; grid-template-columns:repeat(4,1fr); gap:3px; }
+.hs-pribadi article div button { padding-inline:2px; font-size:11px; }

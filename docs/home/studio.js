@@ -1,3 +1,4 @@
+import { aksiPustaka, koleksiHtml } from './pustaka-studio.js?v=20261216024527';
 import { KOLEKSI } from './tema-studio.js?v=20261216024527';
 import { pengaturanJam } from './jam-hero.js?v=20261216024527';
 import { paduVisual, pasanganGradasiLatar, gelapkanHex, ekstrakWarnaAksenDariRgba, ekstrakWarnaLatarDariRgba } from './beranda-tema.js?v=20261216024527';
@@ -107,8 +108,9 @@ function galeri(tema,grup) {
   }).join('')}</div>`;
 }
 
-const bagian = {tema:'Tema',hero:'Atas',jam:'Jam',latar:'Latar',kartu:'Kartu'};
+const bagian = {pribadi:'Tema pribadi',tema:'Tema',hero:'Atas',jam:'Jam',latar:'Latar',kartu:'Kartu'};
 function isi(tab,d,grup) {
+  if (tab === 'pribadi') return koleksiHtml();
   if (tab === 'tema') return galeri(d,grup) + palet(d);
   if (tab === 'hero') return pemilihHero(d.hero.layout,t);
   if (tab === 'jam') return pilih(d,'hero.jam','Jam',[['mati','Mati'],['tipis','Tipis Modern'],['digital','Digital'],['analog','Analog'],['mono','Mono Retro'],['flip','Flip Clock']]);
@@ -193,9 +195,11 @@ export function bukaStudio(bg,tutup) {
         <button type="button" data-hs="urung" aria-label="${t('Urungkan')}" title="${t('Urungkan')}" ${model.bisaUrung?'':'disabled'}>↶</button>
         <button type="button" data-hs="ulang" aria-label="${t('Ulangi perubahan')}" title="${t('Ulangi perubahan')}" ${model.bisaUlang?'':'disabled'}>↷</button></header>
       <div class="hs-mode">${['Sederhana','Lanjutan'].map((l,i)=>`<button type="button" data-hs-mode="${i}" aria-pressed="${lanjut===!!i}">${t(l)}</button>`).join('')}</div>
-      <nav aria-label="Home Studio">${Object.entries(bagian).map(([k,l])=>`<button type="button" data-hs-tab="${k}" aria-pressed="${tab===k}">${t(l)}</button>`).join('')}</nav>
-      <div class="hs-isi">${isi(tab,d,grup)}${lanjut ? `<div class="hs-detail">${detail(tab,d)}</div>` : ''}
-        <button type="button" data-hs="reset">${t('Reset bagian')} · ${t(bagian[tab])}</button></div>
+      <nav aria-label="Home Studio">${Object.entries(bagian).filter(([k])=>k!=='pribadi').map(([k,l])=>`<button type="button" data-hs-tab="${k}" aria-pressed="${tab===k}">${t(l)}</button>`).join('')}</nav>
+      <div class="hs-isi">${tab==='tema'?`<button type="button" class="hs-pintu" data-hs-tab="pribadi">${t('Tema pribadi')} ›</button>`:''}
+        ${tab==='pribadi'?`<button type="button" class="hs-pintu" data-hs-tab="tema">‹ ${t('Tema')}</button>`:''}
+        ${isi(tab,d,grup)}${lanjut && tab!=='pribadi' ? `<div class="hs-detail">${detail(tab,d)}</div>` : ''}
+        <button type="button" data-hs="reset" ${tab==='pribadi'?'hidden':''}>${t('Reset bagian')} · ${t(bagian[tab])}</button></div>
       <div role="status"></div>
       <footer><button type="button" data-hs="batal">${t('Batal')}</button>
         <button type="button" data-hs="banding">${t('Bandingkan')}</button>
@@ -203,7 +207,7 @@ export function bukaStudio(bg,tutup) {
     tampilkan();
     if (!pindah) panel.querySelector('.hs-isi').scrollTop = scroll;
     const target = atribut.length && [...panel.querySelectorAll('button,input,select')].find(x=>atribut.every(([k,v])=>x.dataset[k]===v));
-    (target && !target.disabled ? target : panel.querySelector('[data-hs-tab][aria-pressed=true]')).focus({preventScroll:true});
+    (target && !target.disabled ? target : panel.querySelector('[data-hs-tab][aria-pressed=true],.hs-pintu')).focus({preventScroll:true});
   }
   panel.oninput = e => {
     const x = e.target;
@@ -228,6 +232,7 @@ export function bukaStudio(bg,tutup) {
   };
   panel.onchange = e => {
     const x = e.target;
+    if (x.matches('[data-lib-file]')) return aksiPustaka(x,panel,model,render);
     if (x.dataset.hsInput) {
       model.akhiriGeser();
       if (tab === 'tema') render();
@@ -239,6 +244,7 @@ export function bukaStudio(bg,tutup) {
     }
   };
   panel.onkeydown = e => {
+    if (e.target.matches('[data-lib-nama]')) return;
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 'z') return;
     e.preventDefault();
     panel.querySelector(e.shiftKey ? '[data-hs=ulang]' : '[data-hs=urung]').click();
@@ -247,6 +253,7 @@ export function bukaStudio(bg,tutup) {
     const btn = e.target.closest('button');
     if (!btn) return;
     const a = btn.dataset;
+    if (a.lib) return aksiPustaka(btn,panel,model,render);
     if (a.hs === 'banding') {
       bg.classList.add('hs-banding');
       banding.querySelector('[data-hs=akhir]').focus();
@@ -278,7 +285,7 @@ export function bukaStudio(bg,tutup) {
     }
     if (a.hs === 'urung') model.urung();
     if (a.hs === 'ulang') model.ulang();
-    if (a.hs === 'reset') model.reset(tab);
+    if (a.hs === 'reset' && cakupan[tab]) model.reset(tab);
     model.akhiriGeser();
     if (a.hsMode) lanjut = a.hsMode === '1';
     if (a.hsTab) tab = a.hsTab;

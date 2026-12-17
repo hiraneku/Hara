@@ -85,4 +85,18 @@ for (const {id,patch} of TEMA_STUDIO) {
   assert.equal(palet.tema.aksen.warna,'#ABCDEF');
   assert.equal(palet.tema.latar.warna1,'#040506');
 }
+const {eksporTema,imporTema,simpanKoleksi,pustaka} = await import('../../docs/home/pustaka-studio.js');
+const rahasia = {hero:{quoteKustom:'RAHASIA',zonaKedua:'Asia/Jakarta'},bawah:{caption:'RAHASIA'},atas:{adaMedia:true}};
+const json = eksporTema(rahasia);
+assert.doesNotMatch(json,/RAHASIA|Jakarta|adaMedia|dock|caption/);
+assert.equal(eksporTema(imporTema(json)),json);
+assert.throws(()=>imporTema(json.replace('"visual":','"visual":null,"extra":')));
+assert.throws(()=>imporTema(json.replace('klasik','takvalid')));
+simpanKoleksi('baru',null,'Tema saya',rahasia);
+const id = pustaka()[0].id;
+simpanKoleksi('salin',id);
+simpanKoleksi('favorit',id);
+assert.equal(pustaka()[1].favorit,true);
+simpanKoleksi('hapus',id);
+assert.equal(pustaka().length,1);
 window.close();

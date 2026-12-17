@@ -319,3 +319,7 @@ Atmosphere: tekstur kertas gelap, langit malam, latar hitam OLED, geometri pikse
 ### 8H: Monochrome, Cozy, Cyber, Editorial dan Character di Home Studio
 
 Koleksi Persona. Chromium: 15 tema × 320/390/768/844, draf tanpa tulis otomatis, kunci aksen, simpan, reload dan kembali ke Klasik. 26 skrip Beranda dan audit 8/8. Android fisik belum diuji. Selanjutnya 8I tema pribadi.
+
+### 8I: Koleksi tema pribadi, duplikasi, favorit dan berkas .hara-theme
+
+Tema → Tema pribadi. Koleksi lokal 24 entri disimpan terpisah dari draf. Ekspor hanya atribut gaya, tanpa nama, kutipan, zona kedua, media dan navigasi. Impor tervalidasi masuk draf. Chromium: buat, favorit, salin, ekspor, impor, terapkan, reload.
