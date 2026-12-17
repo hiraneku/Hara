@@ -124,6 +124,8 @@ export const EN = {
   "Tata letak Hero": "Hero layout",
   "Minimal": "Minimal",
   "Sapaan": "Greeting",
+  "Kompak": "Compact",
+  "Dasbor": "Dashboard",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

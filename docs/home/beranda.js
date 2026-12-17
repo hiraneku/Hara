@@ -2,7 +2,7 @@ import { kartuSematan, pasangSematan, sinkronSematan, tutupPemilihSematan } from
 import { RUANG_CATATAN } from './ruang-catatan.js?v=20261216024527';
 import { bukaTujuanDock, batalkanTujuanDock } from './tautan-catatan.js?v=20261216024527';
 import { bukaFolder, tutupFolder } from './folder-dock.js?v=20261216024527';
-import { state } from '../core/store.js?v=20261216024527';
+import { state, onAfterSave } from '../core/store.js?v=20261216024527';
 import { perbaruiIndikator } from './indikator-dock.js?v=20261216024527';
 import { isiDock, tujuanDock } from './dock.js?v=20261216024527';
 import { RUANG_CORETAN } from './ruang-coretan.js?v=20261216024527';
@@ -28,7 +28,7 @@ import { toast } from '../core/toast.js?v=20261216024527';
 import { namaSekarang, setNama } from './nama.js?v=20261216024527';
 import { kartuMusikHtml, sinkronAuraKartuMusik } from '../musik/kartu.js?v=20261216024527';
 import { togglePutarMusik, prevLaguMusik, nextLaguMusik } from '../musik/index.js?v=20261216024527';
-import { kalenderRingkasHtml, bindKalenderRingkas, segarkanKalender } from './kalender-ringkas.js?v=20261216024527';
+import { rangkumAgenda, kalenderRingkasHtml, bindKalenderRingkas, segarkanKalender } from './kalender-ringkas.js?v=20261216024527';
 import {
   ambilTemaBeranda, onTemaBerandaUbah, muatUrlMediaBeranda, lepaskanUrlMediaBeranda,
   warnaAksenAktif, hexKeRgbTriplet, pasanganGradasiLatar, URUTAN_WIDGET_BAWAAN, DAFTAR_WIDGET_BERANDA,
@@ -375,6 +375,27 @@ function kelasRootBeranda(t, d = new Date()) {
 }
 
 /* ── tampilan ── */
+function dasborHero() {
+  const {jumlah,total,selesai} = rangkumAgenda('hari');
+  return `<button type="button" data-bh="kalender"><span>${tr('Agenda')}</span><b>${jumlah}</b></button>
+    <button type="button" data-bh="hero-tugas"><span>${tr('Tugas hari ini')}</span><b>${selesai}/${total}</b></button>
+    <button type="button" data-bh="sticky-cari"><span>${tr('Cari')}</span>${ikon('spark')}</button>`;
+}
+
+function segarkanDasbor() {
+  const panel = el('bh-dasbor');
+  if (!panel) return;
+  if (el('bh-hero')?.dataset.layout !== 'dashboard') {
+    if (panel.childElementCount) panel.replaceChildren();
+    return;
+  }
+  const hasil = dasborHero();
+  if (panel.innerHTML === hasil) return;
+  const aksi = panel.contains(document.activeElement) && document.activeElement.dataset.bh;
+  panel.innerHTML = hasil;
+  if (aksi) panel.querySelector(`[data-bh="${aksi}"]`)?.focus({preventScroll:true});
+}
+
 export function berandaView() {
   if (ambilTemaBeranda().latar?.autoTemaWaktu) terapkanAutoTemaWaktu();
   const c = isiCuaca();
@@ -446,6 +467,7 @@ export function berandaView() {
         <div class="bh-lokasi">${ikon('pin')}<span id="bh-lokasi-nama">${escHtml(c.namaKota)}</span></div>
       </button>
     </header>
+    <div id="bh-dasbor">${t.hero.layout === 'dashboard' ? dasborHero() : ''}</div>
 
     <button type="button" id="bh-direktori" data-bh="direktori" ${perluDirektori(t.widget) ? '' : 'hidden'}>${ikon('grid')}${tr('Semua fitur')}</button>
     <div class="bh-tumpuk" id="bh-tumpuk">
@@ -501,6 +523,7 @@ function segarkanSapaanDOM() {
   const sJam = el('bh-sticky-jam');
   if (sJam) sJam.textContent = formatJamHero(d).hm;
   cekPeriodeBento();
+  segarkanDasbor();
   segarkanKalender(undefined,true);
   registri.perbarui(el('bh-root'), 'waktu');
   const dock = el('bh-tumpuk')?.querySelector('.bh-alat');
@@ -743,6 +766,7 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda(), { dariRenderAwal = fal
     const hero = el('bh-hero');
     if (hero) {
       hero.dataset.layout = tema.hero.layout;
+      segarkanDasbor();
       hero.classList.remove('bh-hero-ringkas', 'bh-hero-normal', 'bh-hero-tinggi');
       hero.classList.add(`bh-hero-${tema.atas.tinggi || 'normal'}`);
       hero.classList.toggle('bh-hero-bawaan', !tema.atas.adaMedia);
@@ -917,6 +941,8 @@ function segarkanAgendaBeranda() {
 export function mulaiBeranda() {
   if (sudahPasang) return;
   sudahPasang = true;
+  onAfterSave(segarkanDasbor);
+  document.addEventListener('hara-kunci-catatan',segarkanDasbor);
   pasangSematan(ambilTemaBeranda, segarkanAgendaBeranda);
   pasangMenuFitur();
   bindKalenderRingkas(segarkanAgendaBeranda);
@@ -992,6 +1018,7 @@ export function mulaiBeranda() {
     else if (a === 'atur') bukaAturBeranda({ tab: 'latar', onSapaanUbah: segarkanSapaanDOM });
     else if (a === 'atur-bawah') bukaAturBeranda({ tab: 'bawah', onSapaanUbah: segarkanSapaanDOM });
     else if (a === 'nama') bukaAturBeranda({ tab: 'aksen', onSapaanUbah: segarkanSapaanDOM });
+    else if (a === 'hero-tugas') go('task');
     else if (a === 'kalender') {
       go('task');
       setTimeout(() => {

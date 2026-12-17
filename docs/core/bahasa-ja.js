@@ -124,6 +124,8 @@ export const JA = {
   "Tata letak Hero": "ヘッダーのレイアウト",
   "Minimal": "ミニマル",
   "Sapaan": "あいさつ",
+  "Kompak": "コンパクト",
+  "Dasbor": "ダッシュボード",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",
