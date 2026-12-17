@@ -7483,3 +7483,11 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .hs-pribadi [data-lib=favorit] { width:44px; color:#ffdc97; font-size:19px; }
 .hs-pribadi article div { grid-column:1/-1; display:grid; grid-template-columns:repeat(4,1fr); gap:3px; }
 .hs-pribadi article div button { padding-inline:2px; font-size:11px; }
+
+/* 8J · Profil visual */
+.hs-profil { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; font-size:13px; }
+.hs-profil p { font-size:12px; line-height:1.5; margin:0; color:#cedbd7; }
+.hs-profil .bh-sh-in { box-sizing:border-box; width:100%; min-width:0; min-height:44px; margin-top:4px; color-scheme:dark; }
+.hs-profil option { background:#151d25; color:white; }
+.hs-jam { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.hs-hari { display:grid; grid-template-columns:repeat(auto-fit,minmax(56px,1fr)); gap:4px; }

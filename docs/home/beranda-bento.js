@@ -268,7 +268,10 @@ let tabKanan = (() => {
   catch { return 'pulse'; }
 })();
 
-function simpanFokus() { tulisJson(KUNCI_FOKUS, stFokus); }
+function simpanFokus() {
+  tulisJson(KUNCI_FOKUS, stFokus);
+  document.dispatchEvent(new window.Event('bh-profil-fokus'));
+}
 function simpanCountdown() { tulisJson(KUNCI_COUNTDOWN, stCountdown); }
 function simpanTabKanan() { try { localStorage.setItem(KUNCI_TAB_KANAN, tabKanan); } catch {} }
 

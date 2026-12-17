@@ -1,3 +1,5 @@
+import { pilihProfil } from './jadwal-studio.js?v=20261216024527';
+import { visualProfil } from './profil-studio.js?v=20261216024527';
 import { pasangVisual, lepasKontras } from './kedalaman.js?v=20261216024527';
 import { opsiVisual, urlPlaylist, keluarPlaylist, cekRotasi } from './playlist.js?v=20261216024527';
 import { waktuHero, gayaJam, tanggalHero, jamKedua } from './jam-hero.js?v=20261216024527';
@@ -48,7 +50,7 @@ import {
 } from './beranda-atmosfer.js?v=20261216024527';
 import {
   bentoDeckHtml, pasangBentoBeranda, segarkanPulse, cekPeriodeBento,
-  mulaiTickBento, hentikanTickBento, tutupModalCountdown,
+  ambilStatusFokus, mulaiTickBento, hentikanTickBento, tutupModalCountdown,
 } from './beranda-bento.js?v=20261216024527';
 import {
   lanjutDockHtml, pasangLanjutBeranda, segarkanLanjutDOM, muatUlangMediaLanjut,
@@ -412,11 +414,26 @@ function segarkanDasbor() {
   if (aksi) panel.querySelector(`[data-bh="${aksi}"]`)?.focus({preventScroll:true});
 }
 
+let profilKini = 'dasar';
+function profilSekarang(tema) {
+  const f = ambilStatusFokus();
+  return pilihProfil(tema.profilStudio,new Date(),f.berjalan && f.mode==='fokus' && f.sisaMs>0);
+}
+function denganProfil(tema) {
+  profilKini = profilSekarang(tema);
+  return visualProfil(tema,profilKini);
+}
+function cekProfil() {
+  if (cur !== 'home') return;
+  const tema = temaStudio || ambilTemaBeranda();
+  if (profilSekarang(tema) !== profilKini) segarkanTemaDOM(tema);
+}
+
 export function berandaView() {
   if (ambilTemaBeranda().latar?.autoTemaWaktu) terapkanAutoTemaWaktu();
   const c = isiCuaca();
   const d = new Date();
-  const t = ambilTemaBeranda();
+  const t = denganProfil(ambilTemaBeranda());
   const nama = namaSekarang();
   const crispAtas = t.atas.pixelArt ? ' bh-crisp' : '';
   const crispLatar = (t.latar.mode === 'gambar' && t.latar.pixelArt) || (t.latar.mode === 'lanjut' && t.atas.pixelArt) ? ' bh-crisp' : '';
@@ -535,7 +552,8 @@ function segarkanSapaanDOM() {
       return;
     }
   }
-  if (el('bh-tgl')) el('bh-tgl').textContent = tanggalHero(d,(temaStudio || ambilTemaBeranda()).hero.tanggalHero,bahasaSekarang());
+  cekProfil();
+  if (el('bh-tgl')) el('bh-tgl').textContent = tanggalHero(d,visualProfil(temaStudio || ambilTemaBeranda(),profilKini).hero.tanggalHero,bahasaSekarang());
   const sJam = el('bh-sticky-jam');
   if (sJam) sJam.textContent = formatJamHero(d).hm;
   cekPeriodeBento();
@@ -789,7 +807,7 @@ let tokenMedia = 0;
 async function segarkanTemaDOM(tema = ambilTemaBeranda(), { dariRenderAwal = false } = {}) {
   const root = el('bh-root');
   if (!root) return;
-  if (temaStudio) tema = temaStudio;
+  tema = denganProfil(temaStudio || tema);
   if (!dariRenderAwal) {
     root.setAttribute('style', styleTemaRoot(tema));
     root.className = kelasRootBeranda(tema);
@@ -1050,6 +1068,7 @@ export function mulaiBeranda() {
     temaStudio = e.detail;
     if (cur === 'home') segarkanTemaDOM(temaStudio || ambilTemaBeranda());
   });
+  document.addEventListener('bh-profil-fokus',cekProfil);
   document.addEventListener('bh-playlist',sinkronPerforma);
   onTemaBerandaUbah(tema => {
     if (cur === 'home') { segarkanTemaDOM(tema); cekRotasi(); }

@@ -323,3 +323,7 @@ Koleksi Persona. Chromium: 15 tema × 320/390/768/844, draf tanpa tulis otomatis
 ### 8I: Koleksi tema pribadi, duplikasi, favorit dan berkas .hara-theme
 
 Tema → Tema pribadi. Koleksi lokal 24 entri disimpan terpisah dari draf. Ekspor hanya atribut gaya, tanpa nama, kutipan, zona kedua, media dan navigasi. Impor tervalidasi masuk draf. Chromium: buat, favorit, salin, ekspor, impor, terapkan, reload.
+
+### 8J: Profil visual manual, Pomodoro dan jadwal mingguan
+
+Home Studio → Tema → Profil visual. Prioritas manual, sesi fokus berjalan, satu rentang mingguan lokal, tema dasar. Lapisan visual mengikuti kunci warna tanpa menulis ulang tema saat berganti. Uji batas lintas malam, prioritas, sehari penuh dan Chromium 320 px simpan/muat ulang.

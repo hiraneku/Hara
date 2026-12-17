@@ -100,3 +100,22 @@ assert.equal(pustaka()[1].favorit,true);
 simpanKoleksi('hapus',id);
 assert.equal(pustaka().length,1);
 window.close();
+
+// Senin malam sampai Selasa pagi; akhir eksklusif dan manual di atas fokus.
+{
+  const {aturanStudio,pilihProfil} = await import('../../docs/home/jadwal-studio.js');
+  const p = aturanStudio({otomatis:true,hari:[1],fokus:'belajar'});
+  const cek = (hari,jam,fokus=false) => pilihProfil(p,new Date(2024,0,hari,jam),fokus);
+  assert.equal(cek(8,5),'dasar');
+  assert.equal(cek(8,19),'malam');
+  assert.equal(cek(9,0),'malam');
+  assert.equal(cek(9,6),'dasar');
+  assert.equal(cek(9,20),'dasar');
+  assert.equal(cek(9,0,true),'belajar');
+  p.manual='kerja';
+  assert.equal(cek(9,0,true),'kerja');
+  p.manual='';
+  p.akhir=p.mulai;
+  assert.equal(cek(8,0),'malam');
+  assert.equal(cek(9,0),'dasar');
+}

@@ -1,3 +1,4 @@
+import { aturanStudio } from './jadwal-studio.js?v=20261216024527';
 import { corakValid } from './tema-studio.js?v=20261216024527';
 import { zonaValidHero } from './jam-hero.js?v=20261216024527';
 import { gayaHero } from './hero-layout.js?v=20261216024527';
@@ -328,6 +329,7 @@ export function normalisasiTemaBeranda(raw = {}) {
 
   const sambung = sambunganValid(w.sambung, urutan, tampil);
   return {
+    profilStudio: aturanStudio(raw?.profilStudio),
     atas: {
       adaMedia: !!a.adaMedia,
       posX: klamp(a.posX, 0, 100, TEMA_AWAL.atas.posX),
@@ -566,6 +568,7 @@ export function eksporSetupTemaBeranda({ nama = 'Setup Beranda Hara', sertakanPr
     },
     bawah: { ...t.bawah, adaMedia: false },
   });
+  delete temaBersih.profilStudio;
   const namaBersih = String(nama || 'Setup Beranda Hara').trim().slice(0, 48) || 'Setup Beranda Hara';
   return {
     format: FORMAT_SETUP_TEMA,
@@ -591,6 +594,7 @@ export function imporSetupTemaBeranda(sumber) {
   const temaBaru = normalisasiTemaBeranda(obj.tema);
   const diterapkan = ubahTemaBeranda(cur => ({
     ...temaBaru,
+    profilStudio:cur.profilStudio,
     // Impor tema tidak boleh mengaktifkan penghitung pribadi.
     gayaDock: { ...temaBaru.gayaDock, indikator:cur.gayaDock.indikator },
     // Pertahankan status media lokal agar wallpaper/GIF perangkat saat ini tidak rusak

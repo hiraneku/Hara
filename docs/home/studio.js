@@ -1,3 +1,6 @@
+import { panelProfil } from './profil-studio.js?v=20261216024527';
+import { aturanStudio } from './jadwal-studio.js?v=20261216024527';
+import { ambilStatusFokus } from './beranda-bento.js?v=20261216024527';
 import { aksiPustaka, koleksiHtml } from './pustaka-studio.js?v=20261216024527';
 import { KOLEKSI } from './tema-studio.js?v=20261216024527';
 import { pengaturanJam } from './jam-hero.js?v=20261216024527';
@@ -42,6 +45,7 @@ export function buatStudio() {
       draf = depan.pop();
     },
     reset(tab) {
+      if (tab === 'profil') return this.ubah({profilStudio:aturanStudio()});
       const patch = {};
       for (const [k,keys] of Object.entries(cakupan[tab])) {
         patch[k] = Object.fromEntries(keys.map(p => [p,TEMA_AWAL[k][p]]));
@@ -108,8 +112,12 @@ function galeri(tema,grup) {
   }).join('')}</div>`;
 }
 
-const bagian = {pribadi:'Tema pribadi',tema:'Tema',hero:'Atas',jam:'Jam',latar:'Latar',kartu:'Kartu'};
+const bagian = {profil:'Profil visual',pribadi:'Tema pribadi',tema:'Tema',hero:'Atas',jam:'Jam',latar:'Latar',kartu:'Kartu'};
 function isi(tab,d,grup) {
+  if (tab === 'profil') {
+    const f = ambilStatusFokus();
+    return panelProfil(d.profilStudio,f.berjalan && f.mode==='fokus' && f.sisaMs>0);
+  }
   if (tab === 'pribadi') return koleksiHtml();
   if (tab === 'tema') return galeri(d,grup) + palet(d);
   if (tab === 'hero') return pemilihHero(d.hero.layout,t);
@@ -195,10 +203,10 @@ export function bukaStudio(bg,tutup) {
         <button type="button" data-hs="urung" aria-label="${t('Urungkan')}" title="${t('Urungkan')}" ${model.bisaUrung?'':'disabled'}>↶</button>
         <button type="button" data-hs="ulang" aria-label="${t('Ulangi perubahan')}" title="${t('Ulangi perubahan')}" ${model.bisaUlang?'':'disabled'}>↷</button></header>
       <div class="hs-mode">${['Sederhana','Lanjutan'].map((l,i)=>`<button type="button" data-hs-mode="${i}" aria-pressed="${lanjut===!!i}">${t(l)}</button>`).join('')}</div>
-      <nav aria-label="Home Studio">${Object.entries(bagian).filter(([k])=>k!=='pribadi').map(([k,l])=>`<button type="button" data-hs-tab="${k}" aria-pressed="${tab===k}">${t(l)}</button>`).join('')}</nav>
-      <div class="hs-isi">${tab==='tema'?`<button type="button" class="hs-pintu" data-hs-tab="pribadi">${t('Tema pribadi')} ›</button>`:''}
-        ${tab==='pribadi'?`<button type="button" class="hs-pintu" data-hs-tab="tema">‹ ${t('Tema')}</button>`:''}
-        ${isi(tab,d,grup)}${lanjut && tab!=='pribadi' ? `<div class="hs-detail">${detail(tab,d)}</div>` : ''}
+      <nav aria-label="Home Studio">${Object.entries(bagian).filter(([k])=>cakupan[k]).map(([k,l])=>`<button type="button" data-hs-tab="${k}" aria-pressed="${tab===k}">${t(l)}</button>`).join('')}</nav>
+      <div class="hs-isi">${tab==='tema'?`<button type="button" class="hs-pintu" data-hs-tab="pribadi">${t('Tema pribadi')} ›</button> <button type="button" class="hs-pintu" data-hs-tab="profil">${t('Profil visual')} ›</button>`:''}
+        ${!cakupan[tab]?`<button type="button" class="hs-pintu" data-hs-tab="tema">‹ ${t('Tema')}</button>`:''}
+        ${isi(tab,d,grup)}${lanjut && cakupan[tab] ? `<div class="hs-detail">${detail(tab,d)}</div>` : ''}
         <button type="button" data-hs="reset" ${tab==='pribadi'?'hidden':''}>${t('Reset bagian')} · ${t(bagian[tab])}</button></div>
       <div role="status"></div>
       <footer><button type="button" data-hs="batal">${t('Batal')}</button>
@@ -232,6 +240,12 @@ export function bukaStudio(bg,tutup) {
   };
   panel.onchange = e => {
     const x = e.target;
+    if (x.dataset.profil) {
+      if (x.type === 'time' && !x.value) return render();
+      model.ubah({profilStudio:{[x.dataset.profil]:x.type === 'checkbox' ? x.checked : x.value}});
+      render();
+      return;
+    }
     if (x.matches('[data-lib-file]')) return aksiPustaka(x,panel,model,render);
     if (x.dataset.hsInput) {
       model.akhiriGeser();
@@ -285,7 +299,13 @@ export function bukaStudio(bg,tutup) {
     }
     if (a.hs === 'urung') model.urung();
     if (a.hs === 'ulang') model.ulang();
-    if (a.hs === 'reset' && cakupan[tab]) model.reset(tab);
+    if (a.hs === 'reset' && tab !== 'pribadi') model.reset(tab);
+    if (a.hsHari !== undefined) {
+      const hari = new Set(model.tema.profilStudio.hari);
+      const i = Number(a.hsHari);
+      if (hari.has(i)) hari.delete(i); else hari.add(i);
+      model.ubah({profilStudio:{hari:[...hari]}});
+    }
     model.akhiriGeser();
     if (a.hsMode) lanjut = a.hsMode === '1';
     if (a.hsTab) tab = a.hsTab;
