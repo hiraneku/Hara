@@ -1,6 +1,9 @@
 // Satu katalog untuk normalisasi tema, pemilih dan tampilan langsung.
 export const HERO = [
   ['klasik','Klasik'],
+  ['minimal','Minimal'],
+  ['sapaan','Sapaan'],
+  ['editorial','Editorial'],
 ];
 export const gayaHero = nilai => HERO.some(([id]) => id === nilai) ? nilai : 'klasik';
 

@@ -122,6 +122,8 @@ export const EN = {
   "Waktunya beristirahat": "Time to rest",
   "Sisa fokus: {n}": "Priorities left: {n}",
   "Tata letak Hero": "Hero layout",
+  "Minimal": "Minimal",
+  "Sapaan": "Greeting",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

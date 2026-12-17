@@ -247,3 +247,7 @@ Ringkasan memakai total dan sorotan Agenda lintas batas delapan baris. Perbaiki 
 ### 7A: Fondasi tata letak Hero
 
 Katalog bersama, pemilih Atas dan penerapan langsung. Tema lama atau nilai asing kembali ke Klasik.
+
+### 7B: Hero Minimal, Sapaan dan Editorial
+
+Hierarki sederhana, sapaan terpusat dan komposisi tipografi majalah dengan pemisah. Kontrol jam, nama, kutipan dan cuaca tetap tersedia.

@@ -122,6 +122,8 @@ export const JA = {
   "Waktunya beristirahat": "ひと休みしましょう",
   "Sisa fokus: {n}": "残りの優先事項：{n}",
   "Tata letak Hero": "ヘッダーのレイアウト",
+  "Minimal": "ミニマル",
+  "Sapaan": "あいさつ",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",
