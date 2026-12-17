@@ -7178,3 +7178,13 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .bh-rg-tenang { display:flex; align-items:center; min-height:44px; gap:8px; font-size:12px; cursor:pointer; overflow-wrap:anywhere; }
 .bh-rg-tenang input { flex:none; width:18px; height:18px; accent-color:var(--bh-aksen); }
 .bh-ringkas[data-tenang=true] { animation:none; }
+
+/* 7A · Katalog Hero. Miniatur memakai aksen aktif, tanpa gambar jaringan. */
+.bh-hpilih { display:grid; grid-template-columns:repeat(auto-fit,minmax(82px,1fr)); gap:7px; }
+.bh-hpilih button { position:relative; background:transparent; color:inherit; border:1px solid #9995; border-radius:14px; padding:5px 5px 8px; font:inherit; font-size:12px; cursor:pointer; overflow-wrap:anywhere; }
+.bh-hpilih [aria-pressed=true] { border-color:currentColor; font-weight:700; }
+.bh-hpilih [aria-pressed=true]::after { content:'✓'; position:absolute; top:1px; right:1px; border-radius:50%; background:#dcf5dc; color:#193331; width:18px; line-height:18px; }
+.bh-hpilih span { display:block; height:52px; position:relative; border-radius:10px; margin-bottom:6px; overflow:hidden; background:linear-gradient(145deg,#536d70,#1b2d38); }
+.bh-hpilih i { position:absolute; background:#fff9eb; left:10%; top:32%; width:45%; height:5px; border-radius:3px; }
+.bh-hpilih i+i { top:53%; width:30%; height:3px; opacity:.65; }
+.bh-hpilih i:last-child { left:68%; top:30%; width:20%; height:38%; background:#e6f7e5a6; }

@@ -1,3 +1,4 @@
+import { gayaHero } from './hero-layout.js?v=20261216024527';
 import { RUANG_CATATAN, namaSematan } from './ruang-catatan.js?v=20261216024527';
 import { navigasiProfil, denganNavigasi, dockValid, gayaDockValid } from './dock.js?v=20261216024527';
 import { RUANG_CORETAN, namaCoretan } from './ruang-coretan.js?v=20261216024527';
@@ -235,6 +236,7 @@ export const TEMA_AWAL = Object.freeze({
     caption: '',
   },
   hero: {
+    layout: 'klasik',
     jam: 'mati',        // 'mati' | 'tipis' | 'mono' | 'analog' | 'flip'
     quoteKustom: '',    // mantra / kutipan kustom (kosong = quote acak bawaan)
     font: 'sans',       // 'sans' | 'serif' | 'mono' | 'santai'
@@ -351,6 +353,7 @@ export function normalisasiTemaBeranda(raw = {}) {
       caption: String(b.caption || '').trim().slice(0, 48),
     },
     hero: {
+      layout: gayaHero(h.layout),
       jam: jamValid.includes(h.jam) ? h.jam : TEMA_AWAL.hero.jam,
       quoteKustom: String(h.quoteKustom || '').trim().slice(0, 120),
       font: fontValid.includes(h.font) ? h.font : TEMA_AWAL.hero.font,

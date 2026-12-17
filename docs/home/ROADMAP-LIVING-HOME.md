@@ -243,3 +243,7 @@ Otomatis: pagi 04, siang 11 (progres Top 3), sore 15 (prioritas terbuka), malam 
 ### 6F — Audit Today Hub (selesai di web)
 
 Ringkasan memakai total dan sorotan Agenda lintas batas delapan baris. Perbaiki angka briefing lokal, segarkan rekap setelah Top 3 berubah dan sesi berakhir. Pertahankan pencarian saat detak serta draf tanggal selama sumber tetap cocok. Chromium 320 px: pencarian dan semat, sesi simulasi 15 + 15 menit, rekap langsung, selesai/urungkan, draf saat simpan, mode otomatis dan jam tenang. 23 skrip Beranda, tugas 63/63, kunci 20/20, audit 8/8. Belum diuji di Android fisik, TalkBack atau sesi latar panjang. Selanjutnya tahap 7 Hero dan wallpaper.
+
+### 7A: Fondasi tata letak Hero
+
+Katalog bersama, pemilih Atas dan penerapan langsung. Tema lama atau nilai asing kembali ke Klasik.

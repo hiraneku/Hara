@@ -121,6 +121,7 @@ export const EN = {
   "Senyapkan bel fokus": "Mute focus chime",
   "Waktunya beristirahat": "Time to rest",
   "Sisa fokus: {n}": "Priorities left: {n}",
+  "Tata letak Hero": "Hero layout",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

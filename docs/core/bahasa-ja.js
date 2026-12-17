@@ -121,6 +121,7 @@ export const JA = {
   "Senyapkan bel fokus": "集中タイマーを消音",
   "Waktunya beristirahat": "ひと休みしましょう",
   "Sisa fokus: {n}": "残りの優先事項：{n}",
+  "Tata letak Hero": "ヘッダーのレイアウト",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

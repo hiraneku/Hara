@@ -1,3 +1,4 @@
+import { pemilihHero } from './hero-layout.js?v=20261216024527';
 import { pasangPemilihMedia } from './tautan-media.js?v=20261216024527';
 import { pasangPemilihCatatan } from './tautan-catatan.js?v=20261216024527';
 import { DOCK_AWAL, dockValid, editorDock, tujuanDock, pengaturanDock, pilihDock } from './dock.js?v=20261216024527';
@@ -135,6 +136,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
     if (tabAktif === 'atas') {
       const a = t.atas;
       isi = `
+        ${pemilihHero(t.hero.layout,tr)}
         <div class="bh-sh-row-acts">
           <button type="button" class="bh-sh-btn pri" data-bha="pilih-atas">${svg('img')}<span>${tr('Pilih Gambar / GIF')}</span></button>
           ${a.adaMedia ? `<button type="button" class="bh-sh-btn" data-bha="reset-atas">${svg('reset')}<span>${tr('Bawaan')}</span></button>` : ''}

@@ -406,7 +406,7 @@ export function berandaView() {
     </div>
   </div>
 
-  <div class="bh-hero ${tinggiAtas}${pakaiBawaanAtas ? ' bh-hero-bawaan' : ''}" id="bh-hero">
+  <div class="bh-hero ${tinggiAtas}${pakaiBawaanAtas ? ' bh-hero-bawaan' : ''}" id="bh-hero" data-layout="${t.hero.layout}">
     <div class="bh-hero-bg" aria-hidden="true">
       <img id="bh-img-atas" class="bh-hero-img${crispAtas}" src="${pakaiBawaanAtas ? WALLPAPER_BAWAAN : ''}" alt="" decoding="async">
       <canvas id="bh-partikel-canvas" class="bh-partikel" aria-hidden="true" hidden></canvas>
@@ -742,6 +742,7 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda(), { dariRenderAwal = fal
 
     const hero = el('bh-hero');
     if (hero) {
+      hero.dataset.layout = tema.hero.layout;
       hero.classList.remove('bh-hero-ringkas', 'bh-hero-normal', 'bh-hero-tinggi');
       hero.classList.add(`bh-hero-${tema.atas.tinggi || 'normal'}`);
       hero.classList.toggle('bh-hero-bawaan', !tema.atas.adaMedia);
