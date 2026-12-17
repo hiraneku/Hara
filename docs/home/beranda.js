@@ -65,7 +65,7 @@ import {
   segarkanWidgetEkstraDOM, pasangWidgetEkstraBeranda,
 } from './beranda-widget-ekstra.js?v=20261216024527';
 import {
-  sahabatWidgetHtml, segarkanSahabatDOM, pasangSahabatBeranda,
+  tempatSahabat, sahabatWidgetHtml, segarkanSahabatDOM, pasangSahabatBeranda,
 } from './beranda-sahabat.js?v=20261216024527';
 import { sinkronWidgetAndroid } from '../core/android-bridge.js?v=20261216024527';
 import { karakterAktif } from '../asisten/karakter.js?v=20261216024527';
@@ -863,6 +863,10 @@ async function segarkanTemaDOM(tema = ambilTemaBeranda(), { dariRenderAwal = fal
   if (!temaStudio && !document.body.classList.contains('bh-menyusun')) {
     sinkronOpsional(tema);
     segarkanTumpukWidgetDOM(tema);
+    const mode = tema.widget.tampil.sahabat ? tema.sahabat.mode : 'mati';
+    const lama = el('bh-sahabat-wadah')?.dataset.mode;
+    if (lama && lama!==mode) segarkanSahabatDOM(tema);
+    else tempatSahabat(tema);
     tampilTumpukan(el('bh-tumpuk'), tema.widget);
   }
   pemantau.forEach(p => p.sinkron());
@@ -1041,6 +1045,7 @@ export function mulaiBeranda() {
   document.addEventListener('bh-ritme-mood', () => segarkanRingkasDOM());
   document.addEventListener('bh-ritme-kunci', () => segarkanRingkasDOM());
   document.addEventListener('bh-editor-selesai', () => {
+    segarkanSahabatDOM();
     sinkronOpsional(ambilTemaBeranda());
     pemantau.forEach(p => p.sinkron());
   });

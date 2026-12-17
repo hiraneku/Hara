@@ -1,3 +1,4 @@
+import { ambilTemaBeranda, ubahTemaBeranda } from './beranda-tema.js?v=20261216024527';
 /* Widget "Sahabat Hara" (Companion Card — Beranda Paket 5.1):
    Menghadirkan karakter aktif Asisten Hara langsung ke Beranda dengan desain
    Editorial Glass yang hidup, personal, dan tetap super ringan (60fps mobile):
@@ -139,6 +140,8 @@ function htmlAvatarSahabat(karakter, ekspresi) {
 
 /* Render HTML Widget Sahabat Hara untuk Beranda. */
 export function sahabatWidgetHtml(_tema, sekarang = new Date()) {
+  const mode = _tema?.sahabat?.mode || 'kartu';
+  if (_tema?.widget?.tampil?.sahabat === false) return '';
   const kar = karakterAktif();
   const semuaKar = daftarKarakter();
   const pref = ambilPrefAsisten();
@@ -146,15 +149,24 @@ export function sahabatWidgetHtml(_tema, sekarang = new Date()) {
   const panggilan = kar.ownerBond?.aktif
     ? saringPanggilanUser(panggilanMentah, { pembicara: pembicaraAktifSekarang(kar), ownerNama: kar.ownerBond.ownerNama })
     : panggilanMentah;
-  const lc = konteksSahabat(sekarang,pref);
+  const lc = ['avatar','hero','melayang'].includes(mode) ? {} : konteksSahabat(sekarang,pref);
   const ekspresi = tentukanEkspresiKarakter({ lc, jam: sekarang.getHours() });
   const sapa = buatSapaanKonteks(lc, { ...pref, panggilanUser: panggilan }, kar);
   const suasana = ringkasSuasanaSahabat(lc, ekspresi);
-  const aksi = susunAksiCepatSahabat(lc, kar);
-  const stMesin = statusMesinLlm();
+
   const aksen = kar.aksen || '#3F6F5B';
   const rgb = hexKeRgb(aksen);
 
+  if (mode!=='penuh' && mode!=='kartu') {
+    const mini = mode==='compact' || mode==='pixel';
+    const label = tr('Buka obrolan dengan {nama}',{nama:kar.nama});
+    return `<div id="bh-sahabat-card" class="bh-teman bt-${mode}" style="--bh-comp-rgb:${rgb}">
+      <button type="button" data-comp="buka" aria-label="${esc(label)}">${htmlAvatarSahabat(kar,ekspresi)}
+      ${mini?`<span><strong>${esc(kar.nama)}</strong><span>${esc(sapa.judul)}</span></span>`:''}</button>
+      ${mode==='melayang'?`<button type="button" data-comp="pindah" aria-label="${tr('Pindahkan')}">↔</button><button type="button" data-comp="kecil" aria-label="${tr('Kecilkan')}">−</button>`:''}</div>`;
+  }
+  const aksi = susunAksiCepatSahabat(lc, kar);
+  const stMesin = statusMesinLlm();
   const subIdentitas = kar.relasi?.status
     ? `${kar.relasi.status}${kar.relasi.moodDefault ? ` · ${kar.relasi.moodDefault}` : ''}`
     : (kar.tagline || tr('Sahabat AI Lokal'));
@@ -162,7 +174,7 @@ export function sahabatWidgetHtml(_tema, sekarang = new Date()) {
   const teksGelembung = sapa.sub || sapa.judul;
   const labelMesin = stMesin.jenis === 'instan' ? tr('0 MB Instan') : stMesin.label;
 
-  return `<section class="bh-kartu bh-sahabat" id="bh-sahabat-card" style="--bh-comp-ak:${esc(aksen)};--bh-comp-rgb:${rgb}" aria-label="${esc(tr('Sahabat Hara'))}">
+  return `<section class="bh-kartu bh-sahabat bt-${mode}" id="bh-sahabat-card" style="--bh-comp-ak:${esc(aksen)};--bh-comp-rgb:${rgb}" aria-label="${esc(tr('Sahabat Hara'))}">
     <div class="bh-comp-aura" aria-hidden="true"></div>
     <header class="bh-comp-hd">
       <button type="button" class="bh-comp-id" data-comp="buka" title="${esc(tr('Buka obrolan dengan {nama}', { nama: kar.nama }))}">
@@ -217,12 +229,36 @@ export function sahabatWidgetHtml(_tema, sekarang = new Date()) {
   </section>`;
 }
 
-export function segarkanSahabatDOM(tema) {
+export function tempatSahabat(tema) {
+  const root = document.getElementById('bh-root');
+  const asal = document.getElementById('bh-sahabat-wadah');
+  const slot = asal?.closest('[data-bh-widget]');
+  if (!root || !slot) return;
+  const mode = tema.widget.tampil.sahabat ? tema.sahabat.mode : 'mati';
+  const bar = root.querySelector('.bh-topbar-acts');
+  const tombol = bar?.querySelector('[data-go="asisten"]');
+  const kartu = document.getElementById('bh-sahabat-card');
+  if (tombol) tombol.hidden = mode==='hero';
+  slot.classList.toggle('bt-pindah',mode==='hero'||mode==='melayang');
+  if (mode==='hero' && bar && kartu) bar.prepend(kartu);
+  if (mode==='melayang' && kartu) {
+    root.append(kartu);
+    kartu.classList.toggle('bt-kiri',tema.sahabat.kiri);
+  }
+  asal.dataset.mode = mode;
+}
+
+export function segarkanSahabatDOM(tema = ambilTemaBeranda()) {
   const wadah = document.getElementById('bh-sahabat-wadah');
   if (!wadah) return;
   const inputLama = document.getElementById('bh-sahabat-input');
   const draf = inputLama ? inputLama.value : '';
+  const lama = document.getElementById('bh-sahabat-card');
+  const kecil = lama?.classList.contains('bt-kecil');
+  lama?.remove();
   wadah.innerHTML = sahabatWidgetHtml(tema);
+  if (kecil && tema.sahabat.mode==='melayang') kecilkan(wadah.querySelector('[data-comp="kecil"]'),true);
+  tempatSahabat(tema);
   if (draf) {
     const inputBaru = document.getElementById('bh-sahabat-input');
     if (inputBaru) inputBaru.value = draf;
@@ -242,6 +278,11 @@ export function putarKarakterBeranda() {
   return terpilih;
 }
 
+function kecilkan(btn,kecil) {
+  btn.parentElement.classList.toggle('bt-kecil',kecil);
+  btn.textContent = kecil?'✦':'−';
+  btn.setAttribute('aria-label',tr(kecil?'Perbesar':'Kecilkan'));
+}
 let sudahPasang = false;
 
 export function pasangSahabatBeranda() {
@@ -252,6 +293,11 @@ export function pasangSahabatBeranda() {
     const el = e.target.closest?.('[data-comp]');
     if (!el || cur !== 'home') return;
     const aksi = el.dataset.comp;
+    if (aksi === 'pindah') {
+      if (!ubahTemaBeranda(t=>{ t.sahabat.kiri = !t.sahabat.kiri; })) toast(tr('Pengaturan gagal disimpan'));
+      return;
+    }
+    if (aksi === 'kecil') return kecilkan(el,!el.parentElement.classList.contains('bt-kecil'));
     if (aksi === 'buka') {
       go('asisten');
       return;

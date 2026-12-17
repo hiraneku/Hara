@@ -334,7 +334,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
       isi = `
         <div class="bh-sh-grp">
           <button type="button" class="bh-susun-buka" data-bha="susun">${svg('grip')}${tr('Susun widget')}<span aria-hidden="true">↗</span></button>
-          ${panelIzinSahabat()}
+          ${panelIzinSahabat(t)}
           ${pengaturanDock(t.dock, t.gayaDock)}
           <div class="bh-sh-lbl" id="bh-jarak-label">${tr('Jarak antarwidget')}</div>
           <div class="bh-jarak-pilih" role="group" aria-labelledby="bh-jarak-label">
@@ -596,6 +596,31 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
   bg.addEventListener('click', async e => {
     if (bg.classList.contains('hs-aktif')) return;
     if (e.target.closest('[data-bha=studio]')) { bukaStudio(bg,tutupAturBeranda); return; }
+    const pilihan = e.target.closest('[data-mode-sahabat],[data-sisi-sahabat]');
+    if (pilihan) {
+      const mode = pilihan.dataset.modeSahabat;
+      const lama = ambilTemaBeranda();
+      if (mode==='mati' && lama.widget.tampil.sahabat && Object.values(lama.widget.tampil).filter(Boolean).length<=1) {
+        toast(tr('Sisakan minimal satu widget'));
+        return;
+      }
+      const hasil = ubahTemaBeranda(t=>{
+        if (!mode) t.sahabat.kiri = !t.sahabat.kiri;
+        else {
+          t.widget.tampil.sahabat = mode!=='mati';
+          if (mode!=='mati') t.sahabat.mode = mode;
+        }
+      });
+      if (!hasil) return toast(tr('Pengaturan gagal disimpan'));
+      bg.querySelector('.bh-izin-sahabat').outerHTML = panelIzinSahabat(ambilTemaBeranda());
+      const cek = bg.querySelector('[data-bha-wchk="sahabat"]');
+      if (cek) {
+        cek.checked = mode!=='mati';
+        cek.closest('.bh-sh-wrow')?.classList.toggle('off',!cek.checked);
+      }
+      bg.querySelector(mode ? `[data-mode-sahabat="${mode}"]` : '[data-sisi-sahabat]')?.focus({preventScroll:true});
+      return;
+    }
     const indikator = e.target.closest('[data-indikator-dock]');
     if (indikator) {
       simpanDock(t => { t.gayaDock.indikator = indikator.dataset.indikatorDock; });
@@ -888,6 +913,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
         return t;
       });
       if (!hasil) { wchk.checked = !on; toast(tr('Pengaturan gagal disimpan')); return; }
+      if (id==='sahabat') bg.querySelector('.bh-izin-sahabat').outerHTML = panelIzinSahabat(ambilTemaBeranda());
       wchk.closest('.bh-sh-wrow')?.classList.toggle('off', !on);
       return;
     }

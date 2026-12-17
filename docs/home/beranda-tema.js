@@ -1,3 +1,4 @@
+import { gayaSahabat } from './mode-sahabat.js?v=20261216024527';
 import { aturanStudio } from './jadwal-studio.js?v=20261216024527';
 import { corakValid } from './tema-studio.js?v=20261216024527';
 import { zonaValidHero } from './jam-hero.js?v=20261216024527';
@@ -329,6 +330,7 @@ export function normalisasiTemaBeranda(raw = {}) {
 
   const sambung = sambunganValid(w.sambung, urutan, tampil);
   return {
+    sahabat: gayaSahabat(raw?.sahabat),
     profilStudio: aturanStudio(raw?.profilStudio),
     atas: {
       adaMedia: !!a.adaMedia,

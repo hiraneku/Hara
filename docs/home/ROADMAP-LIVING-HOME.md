@@ -335,3 +335,7 @@ Pratinjau dasar dan perbandingan tanpa mengubah profil tersimpan. Partikel cuaca
 ### 9A: Izin lokal terpisah untuk kartu Sahabat Hara
 
 Atur Beranda → Widget. Judul/waktu agenda, jumlah tugas dan lagu aktif nonaktif secara bawaan, mengikuti batas Asisten. Kartu tidak mengambil konteks obrolan penuh atau mood. Izin di luar tema. 26 skrip Beranda, audit 8/8 dan Chromium 320 px (aktifkan, reload, cabut, blokir global) lulus.
+
+### 9B: Delapan mode tampilan Sahabat Hara
+
+Atur Beranda → Widget → Sahabat Hara. Nonaktif mengikuti visibilitas widget; avatar, ringkas, kartu, penuh, pixel, Hero menggantikan pintasan Asisten, melayang dapat dipindah kiri/kanan dan dikecilkan. 26 skrip Beranda, audit 8/8 dan Chromium 320 px: pergantian delapan mode tanpa duplikasi, posisi setelah reload, minimisasi.

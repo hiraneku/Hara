@@ -139,4 +139,15 @@ uji('6. Izin kartu terpisah dan tunduk pada batas Asisten',()=>{
   assert.deepEqual(izinSahabat(),mati);
   localStorage.removeItem('hara.sahabat.izin.v1');
 });
+uji('7. Mode Sahabat: satu tampilan, formulir hanya untuk kartu dan penuh',()=>{
+  const tema = ambilTemaBeranda();
+  for (const mode of ['avatar','compact','hero','pixel','melayang','penuh','kartu']) {
+    tema.sahabat.mode = mode;
+    const html = sahabatWidgetHtml(tema);
+    assert.ok(html.includes(`bt-${mode}`));
+    assert.equal(html.includes('bh-sahabat-form'),['penuh','kartu'].includes(mode));
+  }
+  tema.widget.tampil.sahabat = false;
+  assert.equal(sahabatWidgetHtml(tema),'');
+});
 console.log(`✓ ${lulus} uji Sahabat Hara lulus`);
