@@ -1,3 +1,4 @@
+import { catatKabar } from './kabar.js?v=20261216024527';
 import { aktivitas } from './aktivitas.js?v=20261216024527';
 
 // Satu indikator per jenis. Jika beberapa pekerjaan bertumpuk, tampilkan yang terbaru.
@@ -16,7 +17,12 @@ export async function pantauProses(jenis, kerja) {
   }
   progres(0,0);
   try {
-    return await kerja(progres);
+    const hasil = await kerja(progres);
+    if (hasil!==false && !hasil?.paused && !hasil?.conflicts?.length) catatKabar(jenis);
+    return hasil;
+  } catch (err) {
+    catatKabar(jenis,true);
+    throw err;
   } finally {
     grup.tugas.splice(grup.tugas.indexOf(tugas),1);
     if (grup.tugas.length) grup.sumber.ubah(grup.tugas.at(-1));

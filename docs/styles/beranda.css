@@ -7725,3 +7725,20 @@ body:not(.bh-menyusun) .bt-pindah,.bh-menyusun .bt-melayang,.bh-topbar-acts [hid
 }
 .ka-panel button.ka-aksi { width:100%; margin:10px 0 2px; background:var(--ka); color:#111a24; text-align:center; }
 .ka-panel button.ka-aksi[hidden] { display:none; }
+
+/* 11F · Riwayat lokal */
+.ka-lonceng { position:relative; }
+.ka-lonceng .ico { width:17px; height:17px; }
+.ka-lonceng.ada-kabar::after { content:''; position:absolute; right:6px; top:5px; width:7px; height:7px; border-radius:50%; background:var(--bh-aksen); box-shadow:0 0 0 2px #161c24; }
+.ka-kabar { box-sizing:border-box; margin:auto; width:min(420px,92vw); max-height:74dvh; padding:0 18px 16px; border:1px solid #ffffff26; border-radius:26px; background:#171d27; color:#fbfbff; box-shadow:0 18px 60px #0006; overscroll-behavior:contain; }
+.ka-kabar::backdrop { background:#060914aa; backdrop-filter:blur(5px); }
+.ka-kabar header,.ka-kabar li { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.ka-kabar header { position:sticky; top:0; background:#171d27; padding-top:10px; }
+.ka-kabar h2 { font-size:19px; margin:0; }
+.ka-kabar button { width:44px; height:44px; border-radius:50%; background:#fff1; border:none; color:inherit; font-size:24px; }
+.ka-kabar ol { padding:0; margin:0; }
+.ka-kabar li { padding:14px 0; border-top:1px solid #ffffff18; font-size:14px; }
+.ka-kabar time,.ka-kabar p { display:block; color:#c1c9d9; font-size:12px; margin-top:4px; }
+.ka-kabar span { color:#9ee7ce; font-size:12px; }
+.ka-kabar .gagal span { color:#ffb2bc; }
+@media(max-width:380px){ .bh-topbar .bh-atur-btn span { display:none; } }

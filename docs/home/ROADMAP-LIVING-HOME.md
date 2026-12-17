@@ -419,3 +419,7 @@ Kontrol sumber terpilih, validasi status serta penguncian aksi asinkron. Chromiu
 ### 11E: Hubungkan enam proses dengan registri aktivitas
 
 Pantau ekspor Markdown, cadangan JSON, penerapan impor, arsip ZIP Renamer, unduhan GGUF dan bundel OTA. Progres berdasarkan berkas atau byte bila tersedia, pelepasan otomatis juga saat gagal. Uji proses tumpang tindih, ZIP, cadangan, OTA.
+
+### 11F: Pusat notifikasi lokal terbatas di Beranda
+
+Lonceng membuka 30 hasil proses terakhir selama maksimal 7 hari, tanpa nama berkas, isi galat atau toast. Tidak mencatat jeda, ekspor kosong dan konflik impor. Uji batas dan kedaluwarsa, Chromium 320/390/768 px, regresi Beranda dan audit 8/8 lulus.

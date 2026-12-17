@@ -1,3 +1,4 @@
+import { pasangPusatKabar } from './pusat-kabar.js?v=20261216024527';
 import { aktivitas } from '../core/aktivitas.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 import { daftarkanPenanganKembali } from '../core/router.js?v=20261216024527';
@@ -29,6 +30,7 @@ export function pasangKapsul(root, kendali) {
   const bar = root?.querySelector('.bh-sticky-bar');
   const atas = root?.querySelector('.bh-topbar');
   if (!bar || !atas) return;
+  const lepasPusat = pasangPusatKabar(root);
   const panel = document.createElement('div');
   panel.className = 'ka-panel';
   panel.id = 'ka-detail';
@@ -152,7 +154,7 @@ export function pasangKapsul(root, kendali) {
   }
   const stop = aktivitas.ikuti(tampil);
   bersihkan = ()=>{
-    stop(); lepasBack();
+    lepasPusat(); stop(); lepasBack();
     document.removeEventListener('pointerdown',luar,true);
     document.removeEventListener('focusin',luar);
     document.removeEventListener('keydown',tombolEsc);

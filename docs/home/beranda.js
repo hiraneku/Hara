@@ -474,6 +474,7 @@ export function berandaView() {
     <div class="bh-topbar">
       <div class="bh-tgl">${ikon('spark')}<span id="bh-tgl">${tanggalHero(d,t.hero.tanggalHero,bahasaSekarang())}</span></div>
       <div class="bh-topbar-acts">
+        <button type="button" class="bh-standby-btn ka-lonceng" aria-haspopup="dialog" aria-label="${tr('Pusat notifikasi')}"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg></button>
         <button type="button" class="bh-standby-btn" data-go="asisten" title="${tr('Asisten Hara')}" aria-label="${tr('Asisten Hara')}">
           ${ikon('spark')}
         </button>
