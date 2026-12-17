@@ -1,3 +1,4 @@
+import { bukaStudio } from './studio.js?v=20261216024527';
 import { pasangPlaylist, nonaktifPlaylist } from './playlist.js?v=20261216024527';
 import { pengaturanJam } from './jam-hero.js?v=20261216024527';
 import { pemilihHero } from './hero-layout.js?v=20261216024527';
@@ -550,6 +551,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
           <button type="button" class="bh-sh-x" data-bha="tutup" data-tutup aria-label="${tr('Tutup')}">${svg('x')}</button>
         </div>
       </header>
+      <button type="button" class="hs-masuk" data-bha="studio">${svg('spark')} Home Studio <span>${tr('Edit tanpa menyimpan langsung')} ›</span></button>
       <nav class="bh-sh-tabs bh-sh-tabs-5" role="tablist">
         <button type="button" role="tab" aria-selected="${tabAktif === 'atas'}" class="bh-sh-tab${tabAktif === 'atas' ? ' on' : ''}" data-bha-tab="atas">${tr('Atas')}</button>
         <button type="button" role="tab" aria-selected="${tabAktif === 'latar'}" class="bh-sh-tab${tabAktif === 'latar' ? ' on' : ''}" data-bha-tab="latar">${tr('Latar')}</button>
@@ -588,6 +590,8 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null } = {}) {
   };
 
   bg.addEventListener('click', async e => {
+    if (bg.classList.contains('hs-aktif')) return;
+    if (e.target.closest('[data-bha=studio]')) { bukaStudio(bg,tutupAturBeranda); return; }
     const indikator = e.target.closest('[data-indikator-dock]');
     if (indikator) {
       simpanDock(t => { t.gayaDock.indikator = indikator.dataset.indikatorDock; });

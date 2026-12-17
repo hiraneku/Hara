@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {JSDOM} from 'jsdom';
+const {window} = new JSDOM('',{url:'https://hara.local'});
+Object.assign(globalThis,{window,CustomEvent:window.CustomEvent,document:window.document,localStorage:window.localStorage});
+const {buatStudio} = await import('../../docs/home/studio.js');
+const d = buatStudio();
+d.ubah({hero:{layout:'pixel'}});
+assert.equal(d.tema.hero.layout,'pixel');
+assert.equal(buatStudio().tema.hero.layout,'klasik');
+assert.equal(d.terapkan(),'');
+assert.equal(buatStudio().tema.hero.layout,'pixel');
+window.close();

@@ -287,3 +287,7 @@ Playlist Hero: dekode sebelum mengganti, transisi 520 ms kecuali mode hemat/redu
 ### 7K — Audit Hero & Wallpaper (selesai di web)
 
 Antrean pilihan playlist, pertahankan gambar utama ketika lapisan berubah, isolasi kegagalan dekode PNG, lepaskan pengamat kontras dan hitung ulang saat dimensi berubah. Cache gambar tunggal diperbarui setelah transaksi berhasil. Chromium: 15 pilihan cepat, perubahan 320→844, kuota dan reload, transaksi dibatalkan, lapisan, reduced motion serta 180 kombinasi Hero/jam/lebar. 25 skrip Beranda dan audit 8/8 lulus. Android fisik, TalkBack, baterai dan memori jangka panjang belum diuji. Berikutnya 8 Home Studio.
+
+### 8A: Fondasi Home Studio dan navigasi visual
+
+Masuk melalui Atur → Home Studio. Panel tema visual terpisah dari tindakan langsung media dan pengaturan cepat.
