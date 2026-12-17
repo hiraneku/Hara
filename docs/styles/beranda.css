@@ -7216,3 +7216,22 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .bh-hpilih [data-val=editorial] span { background:linear-gradient(145deg,#925d48,#372b32); }
 .bh-hpilih [data-val=editorial] i:first-child { height:9px; }
 .bh-hpilih [data-val=editorial] span::after { content:''; position:absolute; inset:18% 8%; border-block:1px solid #fff8; }
+
+/* 7C · Illustrasi lokal, tanpa animasi atau lapisan di atas kontrol. */
+.bh-hpilih [data-val=karakter] span::after,.bh-hero[data-layout=karakter] .bh-atas::after { content:''; background:url('./hero/tunas.svg') center/contain no-repeat; }
+.bh-hpilih [data-val=karakter] span::after { position:absolute; inset:6% 0 3% 48%; }
+.bh-hpilih :is([data-val=karakter],[data-val=lanskap],[data-val=pixel]) i:last-child { display:none; }
+.bh-hero[data-layout=karakter] .bh-atas::after { order:1; width:clamp(88px,24vw,154px); aspect-ratio:8/7; filter:drop-shadow(0 5px 9px #0003); }
+.bh-hero[data-layout=karakter] .bh-cuaca { order:2; }
+.bh-hero[data-layout=karakter] .bh-sapa { font-weight:600; color:#fff2d7; }
+.bh-hero[data-layout=lanskap] .bh-atas { padding-top:clamp(64px,19vw,152px); align-items:end; }
+.bh-hero[data-layout=lanskap] .bh-atas::before,.bh-hpilih [data-val=lanskap] span { background:url('./hero/bukit.svg') bottom/100% 72% no-repeat,linear-gradient(transparent,#192e3c99); }
+.bh-hpilih [data-val=lanskap] span { background-color:#cd9977; }
+.bh-hero[data-layout=lanskap] .bh-atas::before { inset:0 -24px -15px; mask-image:linear-gradient(#000 88%,transparent); }
+.bh-hero[data-layout=lanskap] .bh-atas::after { content:''; position:absolute; z-index:-2; right:19%; top:10%; width:clamp(44px,12vw,80px); aspect-ratio:1; border-radius:50%; background:#ffe2ab; box-shadow:0 0 48px #ffc178aa; }
+.bh-hero[data-layout=pixel] .bh-atas::before,.bh-hpilih [data-val=pixel] span { background:url('./hero/pixel.svg') right bottom/contain no-repeat,linear-gradient(135deg,#18203ddb,#604673ac); image-rendering:pixelated; }
+.bh-hero[data-layout=pixel] .bh-atas { padding:10px 4px clamp(32px,9vw,70px); margin-top:20px; }
+.bh-hero[data-layout=pixel] .bh-atas::before { border:2px solid #c9bef288; box-shadow:inset 0 -4px #0d1839; }
+.bh-hero[data-layout=pixel] .bh-sapa { font:700 clamp(20px,5vw,30px)/1.16 monospace; text-shadow:2px 3px #282042; }
+.bh-hero[data-layout=pixel] .bh-cuaca { border-radius:0; box-shadow:3px 3px #181832; background:#232442db; }
+.bh-hero[data-layout=pixel] .bh-quote { font:12px/1.5 monospace; }

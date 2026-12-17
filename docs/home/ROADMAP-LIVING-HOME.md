@@ -251,3 +251,7 @@ Katalog bersama, pemilih Atas dan penerapan langsung. Tema lama atau nilai asing
 ### 7B: Hero Minimal, Sapaan dan Editorial
 
 Hierarki sederhana, sapaan terpusat dan komposisi tipografi majalah dengan pemisah. Kontrol jam, nama, kutipan dan cuaca tetap tersedia.
+
+### 7C: Hero Karakter, Lanskap dan Piksel
+
+Ilustrasi SVG lokal Tunas, perbukitan dan lembah piksel; tanpa layanan eksternal atau animasi tambahan.

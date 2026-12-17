@@ -4,6 +4,9 @@ export const HERO = [
   ['minimal','Minimal'],
   ['sapaan','Sapaan'],
   ['editorial','Editorial'],
+  ['karakter','Karakter'],
+  ['lanskap','Lanskap'],
+  ['pixel','Piksel'],
 ];
 export const gayaHero = nilai => HERO.some(([id]) => id === nilai) ? nilai : 'klasik';
 
