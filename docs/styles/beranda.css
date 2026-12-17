@@ -7133,3 +7133,18 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .bh-semat-pilih .bh-tautan-daftar { max-height:none; }
 .bh-semat-pilih button { min-height:44px; }
 .bh-semat-pilih [aria-pressed=true] { background:#335147; color:#d6f9e5; }
+
+/* 6A · Agenda hari ini */
+.bh-hari { display:grid; gap:10px; padding-top:10px; min-width:0; grid-template-columns:minmax(0,1fr); }
+.bh-kalender :is(button,select) { min-height:44px; }
+.bh-kalender :focus-visible { outline:2px solid var(--bh-aksen); outline-offset:2px; }
+.bh-hari button,.bh-kal-total { font:inherit; font-size:13px; border:0; cursor:pointer; color:inherit; border-radius:14px; overflow-wrap:anywhere; padding:10px 12px; }
+.bh-hari-next { text-align:start; background:linear-gradient(115deg,rgba(var(--bh-aksen-rgb),.2),rgba(var(--bh-aksen-rgb),.045)); box-shadow:inset 3px 0 var(--bh-aksen); }
+.bh-hari-next span { color:var(--bh-aksen); font-size:12px; line-height:1.5; }
+.bh-hari-next strong { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:16px; line-height:1.35; margin-top:4px; }
+.bh-hari-progres { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:5px; font-size:12px; font-variant-numeric:tabular-nums; }
+.bh-hari-progres progress { width:100%; height:8px; accent-color:var(--bh-aksen); }
+.bh-hari [data-kal-lewat] { justify-self:start; background:rgba(233,157,104,.16); border:1px solid rgba(233,157,104,.26); }
+.bh-kal-total { background:rgba(var(--bh-aksen-rgb),.12); width:100%; margin-top:8px; }
+.bh-kalender-list { grid-template-columns:minmax(0,1fr); }
+.bh-kalender-item [data-lewat] { border-inline-start:2px solid #e99d68; }

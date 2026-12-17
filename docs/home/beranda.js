@@ -28,7 +28,7 @@ import { toast } from '../core/toast.js?v=20261216024527';
 import { namaSekarang, setNama } from './nama.js?v=20261216024527';
 import { kartuMusikHtml, sinkronAuraKartuMusik } from '../musik/kartu.js?v=20261216024527';
 import { togglePutarMusik, prevLaguMusik, nextLaguMusik } from '../musik/index.js?v=20261216024527';
-import { kalenderRingkasHtml, bindKalenderRingkas } from './kalender-ringkas.js?v=20261216024527';
+import { kalenderRingkasHtml, bindKalenderRingkas, segarkanKalender } from './kalender-ringkas.js?v=20261216024527';
 import {
   ambilTemaBeranda, onTemaBerandaUbah, muatUrlMediaBeranda, lepaskanUrlMediaBeranda,
   warnaAksenAktif, hexKeRgbTriplet, pasanganGradasiLatar, URUTAN_WIDGET_BAWAAN, DAFTAR_WIDGET_BERANDA,
@@ -315,10 +315,7 @@ const registri = buatRegistri(DAFTAR_WIDGET_BERANDA, {
   agenda: {
     render: t => kalenderRingkasHtml(),
     sumber: ['agenda'],
-    update(slot) {
-      const kal = slot.querySelector('.bh-kalender');
-      if (kal) kal.outerHTML = kalenderRingkasHtml();
-    },
+    update: () => segarkanKalender(),
   },
   bento: {
     render: t => `<div id="bh-bento-wadah">${bentoDeckHtml(t)}</div>`,
@@ -504,6 +501,7 @@ function segarkanSapaanDOM() {
   const sJam = el('bh-sticky-jam');
   if (sJam) sJam.textContent = formatJamHero(d).hm;
   cekPeriodeBento();
+  segarkanKalender(undefined,true);
   registri.perbarui(el('bh-root'), 'waktu');
   const dock = el('bh-tumpuk')?.querySelector('.bh-alat');
   if (dock && dock.dataset.hari !== d.toDateString()) {
