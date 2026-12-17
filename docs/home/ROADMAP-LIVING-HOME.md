@@ -235,3 +235,7 @@ Agenda: selesai dan pindah tanggal tugas sekali jalan (tanggal teks atau meta.du
 ### 6D — Pomodoro tertaut (selesai di web)
 
 Timer Bento memilih tugas catatan aktif atau tanpa tugas. Pilihan terkunci selama sesi dan jeda. Hitung sesi penuh dan menit per pasangan ID per hari tanpa menyimpan judul di timer. Saat tuntas: istirahat, lanjut fokus, atau tuntaskan melalui aksi Agenda dengan Urungkan. Chromium waktu simulasi dua sesi 15 menit, lanjut, selesai, urungkan; 23 skrip Beranda termasuk pergantian hari dan istirahat, audit 8/8. Belum diuji di Android fisik. Berikutnya 6E ringkasan adaptif.
+
+### 6E — Ringkasan adaptif (selesai di web)
+
+Otomatis: pagi 04, siang 11 (progres Top 3), sore 15 (prioritas terbuka), malam 19 waktu lokal. Pertahankan dua format jurnal dan pilihan manual Pagi/Malam. Jam tenang opsional 22–06 meredam bel timer Bento saja, bukan alarm perangkat. Tidak memindah widget. Uji batas fase dan tengah malam, 23 skrip Beranda, audit 8/8, Chromium 320 px saklar dan kembali otomatis. Android fisik belum diuji. Berikutnya 6F audit Today Hub.

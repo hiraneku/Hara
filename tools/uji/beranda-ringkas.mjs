@@ -56,6 +56,22 @@ uji('1. Slot widget "ringkas" terdaftar di beranda-tema.js & aktif default', () 
   assert.equal(tema.widget.tampil.ringkas, true, 'tampil.ringkas aktif default');
 });
 
+const {aturTenang,jamTenang} = await import(`../../docs/home/fase-harian.js${vq}`);
+uji('6E. Empat fase dan jam tenang lintas tengah malam', () => {
+  const saat = h => new Date(2026,11,11,h);
+  aturModeRingkasan('');
+  for (const [h,fase] of [[3,'malam'],[4,'pagi'],[11,'siang'],[15,'sore'],[19,'malam']]) {
+    const html = ringkasWidgetHtml(null,saat(h));
+    assert.ok(html.includes(`data-fase="${fase}"`));
+    assert.equal(html.match(/aria-selected="true"/g).length,1);
+  }
+  aturTenang(true);
+  for (const h of [21,22,0,5,6]) assert.equal(jamTenang(saat(h)),h>=22 || h<6);
+  assert.match(ringkasWidgetHtml(null,saat(23)),/Waktunya beristirahat/);
+  aturTenang(false);
+  assert.equal(jamTenang(saat(23)),false);
+});
+
 uji('2. Adaptasi fase waktu Pagi ↔ Malam & override manual', () => {
   assert.equal(tentukanModeRingkasan(new Date(2026, 11, 11, 7, 30)), 'pagi');
   assert.equal(tentukanModeRingkasan(new Date(2026, 11, 11, 16, 59)), 'pagi');

@@ -7169,3 +7169,12 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .bn-target :is(select,button) { width:100%; min-width:0; min-height:44px; border:0; background:rgba(var(--bh-aksen-rgb),.13); border-radius:12px; color:inherit; padding:6px; font:inherit; font-size:12px; overflow-wrap:anywhere; cursor:pointer; }
 .bn-target option { color:#222; background:white; }
 .bn-target small { font-size:11px; text-align:center; color:var(--bh-aksen); overflow-wrap:anywhere; }
+
+/* 6E · Ringkasan adaptif */
+.bh-ringkas .bh-rg-seg { max-width:100%; flex-wrap:wrap; }
+.bh-ringkas .bh-rg-sbtn { min-height:40px; overflow-wrap:anywhere; }
+.bh-rg-fase { padding:10px 12px; border-radius:12px; background:rgba(var(--bh-aksen-rgb),.12); font-size:13px; overflow-wrap:anywhere; }
+.bh-rg-fase strong,.bh-rg-fase progress { display:block; margin-top:5px; width:100%; accent-color:var(--bh-aksen); }
+.bh-rg-tenang { display:flex; align-items:center; min-height:44px; gap:8px; font-size:12px; cursor:pointer; overflow-wrap:anywhere; }
+.bh-rg-tenang input { flex:none; width:18px; height:18px; accent-color:var(--bh-aksen); }
+.bh-ringkas[data-tenang=true] { animation:none; }

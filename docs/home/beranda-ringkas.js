@@ -1,3 +1,4 @@
+import { faseHarian, jamTenang, pilihanTenang, aturTenang } from './fase-harian.js?v=20261216024527';
 /**
  * Beranda Paket 5.4 — Widget "Ringkasan Harian Adaptif" (Morning Briefing & Evening Wrap-Up)
  *
@@ -19,7 +20,7 @@ import { esc } from '../core/dom.js?v=20261216024527';
 import { cur } from '../core/router.js?v=20261216024527';
 import { toast } from '../core/toast.js?v=20261216024527';
 import { state, save } from '../core/store.js?v=20261216024527';
-import { terlihat } from '../notes/kunci.js?v=20261216024527';
+import { punyaKunci } from '../notes/kunci.js?v=20261216024527';
 import { makeNote } from '../notes/note-model.js?v=20261216024527';
 import { openNote, findNote } from '../notes/model.js?v=20261216024527';
 import { markdownKeBlokCatatan } from '../asisten/simpan-catatan.js?v=20261216024527';
@@ -149,7 +150,7 @@ function bacaMoodHari(hariIso) {
 export function kumpulkanDataRingkasanHarian(sekarang = new Date(), opsi = {}) {
   const hariIso = isoHariFokus(sekarang);
   const notes = opsi.notes || state.notes || [];
-  const cekTerlihat = opsi.cekTerlihat !== undefined ? opsi.cekTerlihat : terlihat;
+  const cekTerlihat = opsi.cekTerlihat !== undefined ? opsi.cekTerlihat : n => !punyaKunci(n);
 
   let cuaca = null;
   try {
@@ -313,7 +314,7 @@ export async function buatBriefingAiInline(mode = modeAktif(), sekarang = new Da
     return { ok: true, teks: teksFallback, sumber: 'instan' };
   }
 
-  cacheBriefingAi = { kunci, teks: '', sedangMuat: true };
+  const permintaan = cacheBriefingAi = { kunci, teks: '', sedangMuat: true };
   const instruksi = mode === 'pagi'
     ? 'Berikan Morning Briefing hangat & tajam dalam 3–4 kalimat (tanpa markdown panjang): soroti 1 prioritas utama hari ini dan 1 tips ritme tenang.'
     : 'Berikan Evening Wrap-Up hangat dalam 3–4 kalimat: apresiasi progres hari ini dan 1 saran ringan sebelum tidur.';
@@ -325,14 +326,18 @@ export async function buatBriefingAiInline(mode = modeAktif(), sekarang = new Da
   });
   const { jawaban } = pisahThinking(res.teks || '');
   const teks = jawaban.trim() || tr('Briefing AI siap dilanjutkan di layar Asisten.');
-  cacheBriefingAi = { kunci, teks, sedangMuat: false };
+  if (cacheBriefingAi === permintaan) cacheBriefingAi = { kunci, teks, sedangMuat: false };
   return { ok: true, teks, sumber: 'llm', mesin: res.mesin || st.label };
 }
 
 export function ringkasWidgetHtml(_tema, sekarang = new Date()) {
   const data = kumpulkanDataRingkasanHarian(sekarang);
   const mode = modeAktif(sekarang);
+  const fase = modeOverride || faseHarian(sekarang);
+  const tenang = jamTenang(sekarang);
   const adalahPagi = mode === 'pagi';
+  const judul = tenang && !modeOverride ? tr('Jam tenang') : fase === 'siang' ? tr('Progres siang')
+    : fase === 'sore' ? tr('Prioritas sore') : adalahPagi ? tr('Briefing Pagi') : tr('Rekap Malam');
 
   const agendaPertama = data.agenda[0]
     ? `${data.agenda[0].waktu ? data.agenda[0].waktu + ' · ' : ''}${data.agenda[0].judul}`
@@ -416,21 +421,26 @@ export function ringkasWidgetHtml(_tema, sekarang = new Date()) {
        <button type="button" class="bh-rg-btn" data-rg="simpan-jurnal" title="${esc(tr('Simpan salinan terbaru ke Jurnal'))}">${svg('check', 'bh-rg-bico')}<span>${esc(tr('Simpan Lagi'))}</span></button>`
     : `<button type="button" class="bh-rg-btn pri" data-rg="simpan-jurnal">${svg('journal', 'bh-rg-bico')}<span>${esc(tr('Simpan ke Jurnal'))}</span></button>`;
 
-  return `<section class="bh-kartu bh-ringkas mode-${mode}" id="bh-ringkas-card" aria-label="${esc(adalahPagi ? tr('Briefing Pagi') : tr('Rekap Malam'))}">
+  return `<section class="bh-kartu bh-ringkas mode-${mode}" id="bh-ringkas-card" data-hari="${data.hariIso}" data-fase="${fase}" data-tenang="${tenang}" aria-label="${esc(judul)}">
     <div class="bh-rg-head">
       <div class="bh-rg-title">
         <span class="bh-rg-badge-ico">${svg(adalahPagi ? 'sunrise' : 'moon')}</span>
         <div class="bh-rg-tmeta">
-          <b>${esc(adalahPagi ? tr('Briefing Pagi') : tr('Rekap Malam'))}</b>
+          <b>${esc(judul)}</b>
           <small>${esc(data.tanggalLengkap)}</small>
         </div>
       </div>
       <div class="bh-rg-seg" role="tablist" aria-label="${esc(tr('Mode ringkasan'))}">
-        <button type="button" class="bh-rg-sbtn${adalahPagi ? ' on' : ''}" data-rg="mode" data-mode="pagi" role="tab" aria-selected="${adalahPagi ? 'true' : 'false'}">${esc(tr('Pagi'))}</button>
-        <button type="button" class="bh-rg-sbtn${!adalahPagi ? ' on' : ''}" data-rg="mode" data-mode="malam" role="tab" aria-selected="${!adalahPagi ? 'true' : 'false'}">${esc(tr('Malam'))}</button>
+        <button type="button" class="bh-rg-sbtn${!modeOverride ? ' on' : ''}" data-rg="mode" data-mode="auto" role="tab" aria-selected="${!modeOverride}">${esc(tr('Otomatis'))}</button>
+        <button type="button" class="bh-rg-sbtn${modeOverride === 'pagi' ? ' on' : ''}" data-rg="mode" data-mode="pagi" role="tab" aria-selected="${modeOverride === 'pagi'}">${esc(tr('Pagi'))}</button>
+        <button type="button" class="bh-rg-sbtn${modeOverride === 'malam' ? ' on' : ''}" data-rg="mode" data-mode="malam" role="tab" aria-selected="${modeOverride === 'malam'}">${esc(tr('Malam'))}</button>
       </div>
     </div>
+    ${tenang && !modeOverride ? `<div class="bh-rg-fase">${tr('Waktunya beristirahat')}</div>`
+      : fase === 'siang' ? `<div class="bh-rg-fase">${tr('Top 3 Fokus')} · ${data.progFokus.selesai}/${data.progFokus.terisi}<progress aria-label="${tr('Top 3 Fokus')}" value="${data.progFokus.selesai}" max="${data.progFokus.terisi || 3}"></progress></div>`
+      : fase === 'sore' ? `<div class="bh-rg-fase">${tr('Sisa fokus: {n}',{n:fokusTerbuka})}<strong>${esc(data.slotFokus.find(x => x && !x.selesai)?.teks || '')}</strong></div>` : ''}
     ${isiUtama}
+    <label class="bh-rg-tenang"><input type="checkbox" data-rg-tenang ${pilihanTenang() ? 'checked' : ''}><span>${tr('Senyapkan bel fokus')} · 22:00–06:00</span></label>
     ${(() => {
       const k = `${data.hariIso}:${mode}`;
       if (cacheBriefingAi.kunci !== k || (!cacheBriefingAi.sedangMuat && !cacheBriefingAi.teks)) return '';
@@ -459,7 +469,14 @@ export function segarkanRingkasDOM(tema, opsi = {}) {
     const aktif = document.activeElement;
     if (aktif && aktif.hasAttribute?.('data-rg-input')) return;
   }
+  const aktif = document.activeElement;
+  const kontrol = wadah.contains(aktif) ? aktif : null;
   wadah.innerHTML = ringkasWidgetHtml(tema);
+  if (!opsi.paksa && kontrol) {
+    const sama = [...wadah.querySelectorAll('[data-rg],[data-rg-tenang]')].find(el =>
+      el.dataset.rg === kontrol.dataset.rg && el.dataset.mode === kontrol.dataset.mode);
+    sama?.focus({preventScroll:true});
+  }
 }
 
 let ringkasTerpasang = false;
@@ -467,12 +484,22 @@ let ringkasTerpasang = false;
 export function pasangRingkasBeranda({ onBerandaBerubah } = {}) {
   if (ringkasTerpasang) return;
   ringkasTerpasang = true;
+  document.addEventListener('change', e => {
+    if (!e.target.matches?.('[data-rg-tenang]')) return;
+    if (!aturTenang(e.target.checked)) toast(tr('Pengaturan gagal disimpan'));
+    segarkanRingkasDOM(null,{paksa:true});
+    document.querySelector('[data-rg-tenang]')?.focus({preventScroll:true});
+  });
+  document.addEventListener('hara-kunci-catatan', () => {
+    cacheBriefingAi = { kunci:'', teks:'', sedangMuat:false };
+    segarkanRingkasDOM(null,{paksa:true});
+  });
 
   document.addEventListener('input', e => {
     const inp = e.target;
     if (!inp?.hasAttribute?.('data-rg-input') || cur !== 'home') return;
     const bidang = inp.getAttribute('data-rg-input');
-    const hariIso = isoHariFokus();
+    const hariIso = inp.closest('#bh-ringkas-card')?.dataset.hari || isoHariFokus();
     if (bidang === 'intensi') simpanCatatanRefleksiHari(hariIso, { intensi: inp.value });
     else if (bidang === 'refleksi') simpanCatatanRefleksiHari(hariIso, { refleksi: inp.value });
   });

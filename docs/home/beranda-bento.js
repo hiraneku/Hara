@@ -1,3 +1,4 @@
+import { jamTenang } from './fase-harian.js?v=20261216024527';
 import { ikutiDetak } from './detak.js?v=20261216024527';
 /* Grid Bento 2-Kolom Estetik Beranda ("Bento Glass Deck"):
    1. Kartu Kiri — Zen Focus / Pomodoro Ring:
@@ -417,7 +418,7 @@ function cekSelesaiFokus() {
   stFokus.totalMs = durasiModeMs();
   stFokus.sisaMs = stFokus.totalMs;
   simpanFokus();
-  bunyiLoncengZen();
+  if (!jamTenang()) bunyiLoncengZen();
   toast(baruSelesaiFokus ? tr('Sesi fokus selesai! Waktunya istirahat 5 menit.') : tr('Istirahat selesai — siap fokus lagi!'));
   segarBagian('bh-bn-fokus', kartuFokusHtml);
   return true;
