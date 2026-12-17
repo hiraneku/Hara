@@ -524,7 +524,7 @@ export function spotlightPillHtml(tema) {
         <span class="bh-spot-hint" id="bh-spot-hint">${esc(tr(PETUNJUK_ROTASI[hintIdx]))}</span>
         <kbd class="bh-spot-kbd" aria-hidden="true">Ctrl K</kbd>
       </button>
-      <button type="button" class="bh-spot-ai" data-go="asisten" title="${esc(tr('Tanya {nama}', { nama: namaAi }))}" aria-label="${esc(tr('Tanya {nama}', { nama: namaAi }))}">
+      <button type="button" class="bh-spot-ai" data-bh-sp="buka-ai" title="${esc(tr('Tanya {nama}', { nama: namaAi }))}" aria-label="${esc(tr('Tanya {nama}', { nama: namaAi }))}">
         ${ico('spark')}
         <span>${esc(tr('Tanya {nama}', { nama: namaAi }))}</span>
       </button>
@@ -570,7 +570,7 @@ export function hentikanRotasiHintSpotlight() {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 let overlayEl = null;
-let modeAktif = 'cari'; // 'cari' | 'tangkap'
+let modeAktif = 'cari'; // 'cari' | 'tangkap' | 'ai'
 let queryAktif = '';
 let fokusIdx = 0;
 let daftarAksiDom = [];
@@ -802,17 +802,21 @@ function renderHasilCari() {
     const namaAi = karakterAktif()?.nama || 'Hara';
     const idx = daftarAksiDom.length;
     daftarAksiDom.push({
+      simpanRiwayat:false,
       jalan: () => {
-        simpanRiwayat(q);
-        tutupSpotlight();
-        bukaAsistenDenganPesan(pAi);
+        const id = karakterAktif().id;
+        const lama = bg.drafAi.get(id);
+        if (lama?.trim() && lama!==pAi && !window.confirm(tr('Ganti draf pertanyaan saat ini?'))) return;
+        bg.drafAi.set(id,pAi);
+        modeAktif = 'ai';
+        renderModalIsi(true);
       },
     });
     html += `<div class="bh-sp-sec">
       <button type="button" class="bh-sp-cmd${idx === fokusIdx ? ' on' : ''}" data-sp-idx="${idx}">
         <span class="bh-sp-ricon acc">${ico('spark')}</span>
         <span class="bh-sp-rtxt">
-          <b>${esc(tr('Jalankan lewat Agen AI ({nama})', { nama: namaAi }))}</b>
+          <b>${esc(tr('Periksa pertanyaan untuk {nama}', { nama: namaAi }))}</b>
           <small>"${esc(pAi)}"</small>
         </span>
         <span class="bh-sp-pill-go">AI</span>
@@ -1078,6 +1082,27 @@ function submitTangkapCepat() {
   }
 }
 
+function panelAi() {
+  const kar = karakterAktif();
+  const draf = overlayEl.drafAi.get(kar.id) || '';
+  return `<div class="bh-sp-body sp-tanya">
+    <label for="bh-sp-ai-in">${ico('spark')}<span>${esc(tr('Tanya {nama}',{nama:kar.nama}))}</span></label>
+    <textarea class="bh-sp-ta" id="bh-sp-ai-in" data-pemilik="${esc(kar.id)}" rows="4" autocomplete="off" placeholder="${esc(tr('Tulis pertanyaan…'))}">${esc(draf)}</textarea>
+    <small>${esc(tr('Jawaban akan terbuka di Asisten sesuai pengaturan AI-mu.'))}</small>
+    <button type="button" data-sp-kirim ${draf.trim()?'':'disabled'}>${esc(tr('Kirim ke obrolan'))}${ico('arrow')}</button>
+  </div>`;
+}
+
+function kirimAi() {
+  const input = overlayEl?.querySelector('#bh-sp-ai-in');
+  const teks = input?.value.trim();
+  if (!teks || modeAktif!=='ai') return;
+  const karakterId = input.dataset.pemilik;
+  if (karakterAktif().id!==karakterId) return renderModalIsi(true);
+  tutupSpotlight();
+  bukaAsistenDenganPesan(teks,{karakterId});
+}
+
 function renderModalIsi(fokusInput = false) {
   if (!overlayEl) return;
   if (fokusIdx >= daftarAksiDom.length) fokusIdx = 0;
@@ -1088,8 +1113,8 @@ function renderModalIsi(fokusInput = false) {
   box.innerHTML = `
     <div class="bh-sp-head">
       <div class="bh-sp-tabs" role="group" aria-label="${esc(tr('Pilihan Spotlight'))}">
-        <button type="button" class="bh-sp-tab${modeAktif === 'cari' ? ' on' : ''}" data-sp-mode="cari" aria-pressed="${modeAktif==='cari'}">${ico('search')}<span>${esc(tr('Spotlight'))}</span></button>
-        <button type="button" class="bh-sp-tab${modeAktif === 'tangkap' ? ' on' : ''}" data-sp-mode="tangkap" aria-pressed="${modeAktif==='tangkap'}">${ico('plus')}<span>${esc(tr('Tangkap'))}</span></button>
+        ${[['cari','search',tr('Cari')],['tangkap','plus',tr('Buat')],['ai','spark',tr('Tanya AI')]].map(([id,ikon,label])=>`
+          <button type="button" class="bh-sp-tab${modeAktif===id?' on':''}" data-sp-mode="${id}" aria-pressed="${modeAktif===id}">${ico(ikon)}<span>${esc(label)}</span></button>`).join('')}
       </div>
       <button type="button" class="bh-sp-x" data-sp-tutup data-tutup aria-label="${esc(tr('Tutup'))}">${ico('x')}</button>
     </div>
@@ -1103,13 +1128,13 @@ function renderModalIsi(fokusInput = false) {
         ${queryAktif ? `<button type="button" class="bh-sp-in-clr" data-sp-clr-in aria-label="${esc(tr('Hapus teks'))}">${ico('x')}</button>` : ''}
       </div>
       <div class="bh-sp-body" id="bh-sp-body">${renderHasilCari()}</div>
-    ` : `<div class="bh-sp-body">${renderFormTangkap()}</div>`}
+    ` : modeAktif==='ai' ? panelAi() : `<div class="bh-sp-body">${renderFormTangkap()}</div>`}
   `;
 
   if (fokusInput) {
     requestAnimationFrame(() => {
       if (!box.isConnected) return;
-      const target = document.getElementById(modeAktif === 'cari' ? 'bh-sp-in' : 'bh-sp-cap-in');
+      const target = document.getElementById(modeAktif === 'cari' ? 'bh-sp-in' : modeAktif==='ai' ? 'bh-sp-ai-in' : 'bh-sp-cap-in');
       if (target) {
         target.focus();
         if (target.setSelectionRange) {
@@ -1162,7 +1187,7 @@ function perbaruiSorotanFokus() {
 
 export function bukaSpotlight({ mode = 'cari', onBerandaBerubah = null } = {}) {
   tutupSpotlight();
-  modeAktif = mode === 'tangkap' ? 'tangkap' : 'cari';
+  modeAktif = ['tangkap','ai'].includes(mode) ? mode : 'cari';
   queryAktif = '';
   fokusIdx = 0;
   onSelesaiCb = onBerandaBerubah;
@@ -1184,6 +1209,7 @@ export function bukaSpotlight({ mode = 'cari', onBerandaBerubah = null } = {}) {
     if (cs.getPropertyValue('--bh-aksen-rgb')) bg.style.setProperty('--bh-aksen-rgb', cs.getPropertyValue('--bh-aksen-rgb'));
   }
 
+  bg.drafAi = new Map();
   bg.pemicu = document.activeElement;
   const viewport = window.visualViewport;
   if (viewport) {
@@ -1214,6 +1240,7 @@ export function bukaSpotlight({ mode = 'cari', onBerandaBerubah = null } = {}) {
   bg.addEventListener('click', e => {
     if (e.target === bg || e.target.closest('[data-sp-tutup]')) { tutupSpotlight(); return; }
 
+    if (e.target.closest('[data-sp-kirim]')) return kirimAi();
     const modeBtn = e.target.closest('[data-sp-mode]');
     if (modeBtn) {
       modeAktif = modeBtn.dataset.spMode;
@@ -1276,7 +1303,10 @@ export function bukaSpotlight({ mode = 'cari', onBerandaBerubah = null } = {}) {
   });
 
   bg.addEventListener('input', e => {
-    if (e.target.id === 'bh-sp-in') {
+    if (e.target.id==='bh-sp-ai-in') {
+      bg.drafAi.set(e.target.dataset.pemilik,e.target.value);
+      bg.querySelector('[data-sp-kirim]').disabled = !e.target.value.trim();
+    } else if (e.target.id === 'bh-sp-in') {
       queryAktif = e.target.value;
       segarkanDaftarCariSaja();
     } else if (e.target.id === 'bh-sp-cap-in') {
@@ -1316,6 +1346,9 @@ export function bukaSpotlight({ mode = 'cari', onBerandaBerubah = null } = {}) {
         e.preventDefault();
         jalankanAksiItem(daftarAksiDom[fokusIdx]);
       }
+    } else if (modeAktif==='ai' && e.target.id==='bh-sp-ai-in' && (e.ctrlKey || e.metaKey) && e.key==='Enter') {
+      e.preventDefault();
+      kirimAi();
     } else if (modeAktif === 'tangkap' && (e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
       submitTangkapCepat();
@@ -1333,6 +1366,7 @@ export function pasangSpotlightBeranda({ onBerandaBerubah = null } = {}) {
     if (!btn) return;
     const cmd = btn.dataset.bhSp;
     if (cmd === 'buka-cari') bukaSpotlight({ mode: 'cari', onBerandaBerubah });
+    else if (cmd === 'buka-ai') bukaSpotlight({mode:'ai',onBerandaBerubah});
     else if (cmd === 'buka-tangkap') bukaSpotlight({ mode: 'tangkap', onBerandaBerubah });
   });
 

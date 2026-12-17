@@ -7649,3 +7649,16 @@ body:not(.bh-menyusun) .bt-pindah,.bh-menyusun .bt-melayang,.bh-topbar-acts [hid
 #bh-sp-bg.sp-hemat,#bh-sp-bg.sp-hemat .bh-sp-box { animation:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
 @media(prefers-reduced-motion:reduce){ #bh-sp-bg,#bh-sp-bg * { animation:none!important; transition:none!important; } }
 .bh-sp-box .bh-sp-sec-h { color:#becbd2; }
+
+/* Spotlight · Cari, Buat dan Tanya AI */
+.bh-sp-box [data-sp-mode=ai].on { background:#bf9bee30; box-shadow:inset 0 0 0 1px #d5b5ff52; }
+.bh-sp-box [data-sp-mode=tangkap].on { background:#ffcc7730; }
+.bh-sp-box .sp-tanya { gap:12px; padding-top:18px; }
+.sp-tanya label,.sp-tanya button { display:flex; align-items:center; gap:10px; font:600 15px system-ui; overflow-wrap:anywhere; }
+.sp-tanya label { color:#ead8ff; }
+.sp-tanya .bh-sp-ta { font-size:16px; background:linear-gradient(145deg,#a27ad51a,#100f1d38); }
+.sp-tanya .bh-sp-ta:focus { border-color:#cfacf4; }
+.sp-tanya small { font-size:13px; line-height:1.5; color:#becbd2; }
+.sp-tanya button { justify-content:center; min-height:48px; border:0; border-radius:16px; background:#e2ccfa; color:#312340; cursor:pointer; }
+.sp-tanya button:disabled { background:#ffffff12; color:#b3aebd; cursor:default; }
+@media(max-width:420px){ .bh-sp-box .bh-sp-tab { flex-direction:column; gap:3px; font-size:12px; } .bh-sp-box .bh-sp-tab span { white-space:nowrap; } }

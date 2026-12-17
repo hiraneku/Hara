@@ -162,4 +162,29 @@ tes('9. Tugas terbuka mengikuti akses induk; media hanya mengembalikan metadata'
     assert.ok(!('blob' in hasil.media[k][0]));
   }
 });
+tes('10. Draf AI terpisah dan pratinjau tidak disimpan ke riwayat',()=>{
+  bukaSpotlight();
+  const el = q=>document.querySelector(q);
+  const pilih = m=>el(`[data-sp-mode="${m}"]`).click();
+  const ketik = (q,v)=>{
+    el(q).value = v;
+    el(q).dispatchEvent(new dom.window.Event('input',{bubbles:true}));
+  };
+  ketik('#bh-sp-in','? buat rencana belajar');
+  el('.bh-sp-pill-go').closest('button').click();
+  assert.equal(el('#bh-sp-ai-in').value,'buat rencana belajar');
+  assert.ok(!localStorage.getItem('hara.beranda.spotlight.riwayat.v1')?.includes('rencana belajar'));
+  ketik('#bh-sp-ai-in','Draf pribadi');
+  pilih('tangkap');
+  ketik('#bh-sp-cap-in','Catatan terpisah');
+  pilih('cari');
+  assert.equal(el('#bh-sp-in').value,'? buat rencana belajar');
+  pilih('ai');
+  assert.equal(el('#bh-sp-ai-in').value,'Draf pribadi');
+  tutupSpotlight();
+  bukaSpotlight({mode:'ai'});
+  assert.equal(el('#bh-sp-ai-in').value,'');
+  assert.ok(el('[data-sp-kirim]').disabled);
+  tutupSpotlight();
+});
 console.log(`✅ Semua ${lulus} pengujian Beranda Spotlight & Quick Capture Pill LULUS!`);

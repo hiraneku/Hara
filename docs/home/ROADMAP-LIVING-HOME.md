@@ -379,3 +379,7 @@ Panel bawah ponsel, tengah layar lebar, tinggi mengikuti visualViewport. Pintasa
 ### 10C: Hasil Spotlight untuk tugas, playlist, rekaman, foto dan Zine
 
 Tugas membuka catatan sumber, media memakai tujuan langsung tanpa menulis pintasan Dock. Pemuatan metadata setelah kueri, hasil dibatasi dan aksi baru tidak mencatat kueri. 26 skrip Beranda, audit 8/8, Chromium 320 px tugas dan navigasi playlist dengan Dock tetap.
+
+### 10D: Cari, Buat dan Tanya AI dengan pratinjau terpisah
+
+Tiga mode dan pintasan Tanya AI. Kueri AI masuk ke draf per karakter hanya selama panel terbuka, bukan riwayat pencarian. Kirim membuka obrolan Asisten. Chromium tiga mode × lima ukuran tanpa luapan horizontal panel, 10 uji Spotlight, 26 skrip Beranda, Ambient AI 3/3 dan audit 8/8.
