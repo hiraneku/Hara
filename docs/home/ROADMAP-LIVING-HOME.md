@@ -303,3 +303,7 @@ Pratinjau menggunakan Beranda asli tanpa menulis tema, satu pembaruan per frame.
 ### 8D: Riwayat draf, reset bagian, batal dan terapkan dengan pemeriksaan konflik
 
 30 langkah undo/redo; satu geseran satu langkah. Reset visual mempertahankan media, catatan dan navigasi. Chromium 320/390/768/844: mode, panel, perbandingan, batal, reset, simpan, reload, kuota dan konflik. 26 skrip Beranda dan audit 8/8. Android fisik dan TalkBack belum diuji. Berikutnya 8E palet wallpaper.
+
+### 8E: Palet wallpaper lokal dan kunci warna independen
+
+Home Studio → Tema. Sampel lokal 32×32 dari gambar Hero aktif. Aksen dan dua ujung gradasi dapat dikunci saat mencoba palet dan tema.

@@ -1,4 +1,5 @@
 import { pengaturanJam } from './jam-hero.js?v=20261216024527';
+import { paduVisual, pasanganGradasiLatar, gelapkanHex, ekstrakWarnaAksenDariRgba, ekstrakWarnaLatarDariRgba } from './beranda-tema.js?v=20261216024527';
 import { ambilTemaBeranda, normalisasiTemaBeranda, simpanTemaBeranda, warnaAksenAktif, TEMA_AWAL, TEMA_KURASI_BERANDA } from './beranda-tema.js?v=20261216024527';
 import { pemilihHero } from './hero-layout.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
@@ -47,8 +48,7 @@ export function buatStudio() {
     },
     akhiriGeser() { grup = ''; },
     ubah(patch, id = '') {
-      const baru = {...draf};
-      for (const [bagian,isi] of Object.entries(patch)) baru[bagian] = {...draf[bagian],...isi};
+      const baru = paduVisual(draf,patch);
       const hasil = normalisasiTemaBeranda(baru);
       if (sama(hasil,draf)) return;
       if (!id || id !== grup) {
@@ -66,6 +66,34 @@ export function buatStudio() {
   };
 }
 
+export function paletWallpaper(rgba) {
+  const warna1 = ekstrakWarnaLatarDariRgba(rgba);
+  return {aksen:{mode:'kustom',warna:ekstrakWarnaAksenDariRgba(rgba)},
+    latar:{mode:'gradasi',preset:'kustom',warna1,warna2:gelapkanHex(warna1,.45)}};
+}
+
+function paletAktif() {
+  const img = document.getElementById('bh-img-atas');
+  if (!img?.naturalWidth) return null;
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img,0,0,32,32);
+  return paletWallpaper(ctx.getImageData(0,0,32,32).data);
+}
+
+function palet(d) {
+  const {c1,c2} = pasanganGradasiLatar(d);
+  const warna = [['aksen','Warna aksen',warnaAksenAktif(d)],['warna1','Warna awal',c1],['warna2','Warna akhir',c2]];
+  return `<div class="hs-palet"><div>${t('Kunci warna')}</div>
+    <button type="button" data-hs="ekstrak">✦ ${t('Dari wallpaper')}</button>
+    <div class="hs-warna">${warna.map(([id,nama,hex]) => {
+      const on = d.aksen.kunciWarna.includes(id);
+      return `<button type="button" data-hs-kunci="${id}" aria-pressed="${on}">
+        <i style="background:${hex}">${on?'✓':''}</i>${t(nama)}<code>${hex}</code></button>`;
+    }).join('')}</div></div>`;
+}
+
 function galeri(tema) {
   return `<div class="hs-galeri">${TEMA_KURASI_BERANDA.map(x => {
     const [a,b,c] = x.swatch;
@@ -77,7 +105,7 @@ function galeri(tema) {
 
 const bagian = {tema:'Tema',hero:'Atas',jam:'Jam',latar:'Latar',kartu:'Kartu'};
 function isi(tab,d) {
-  if (tab === 'tema') return galeri(d);
+  if (tab === 'tema') return palet(d) + galeri(d);
   if (tab === 'hero') return pemilihHero(d.hero.layout,t);
   if (tab === 'jam') return pilih(d,'hero.jam','Jam',[['mati','Mati'],['tipis','Tipis Modern'],['digital','Digital'],['analog','Analog'],['mono','Mono Retro'],['flip','Flip Clock']]);
   if (tab === 'latar') return pilih(d,'latar.pola','Tekstur & nuansa halus',[['mati','Polos'],['pijar','Pijar'],['titik','Titik'],['grain','Grain']]);
@@ -91,9 +119,11 @@ function pilih(d,path,label,opsi) {
 function kontrol(d,path,label,min,max) {
   const [k,p] = path.split('.');
   const warna = min === undefined;
-  const nilai = k === 'aksen' ? warnaAksenAktif(d) : d[k][p];
+  const pasangan = pasanganGradasiLatar(d);
+  const nilai = k === 'aksen' ? warnaAksenAktif(d) : k === 'latar' ? (p === 'warna1' ? pasangan.c1 : pasangan.c2) : d[k][p];
+  const terkunci = warna && d.aksen.kunciWarna.includes(k === 'aksen' ? k : p);
   return `<label class="hs-kontrol">${t(label)}<output>${nilai}${warna?'':'%'}</output>
-    <input type="${warna?'color':'range'}" ${warna?'':`min="${min}" max="${max}"`} value="${nilai}" data-hs-input="${path}"></label>`;
+    <input type="${warna?'color':'range'}" ${warna?'':`min="${min}" max="${max}"`} value="${nilai}" data-hs-input="${path}" ${terkunci ? 'disabled' : ''}></label>`;
 }
 
 function detail(tab,d) {
@@ -177,7 +207,10 @@ export function bukaStudio(bg,tutup) {
     const val = x.type === 'checkbox' ? x.checked : x.type === 'range' ? Number(x.value) : x.value;
     const patch = {[p]:val};
     if (k === 'aksen') patch.mode = 'kustom';
-    if (k === 'latar') Object.assign(patch,{preset:'kustom',mode:'gradasi'});
+    if (k === 'latar') {
+      const {c1,c2} = pasanganGradasiLatar(model.tema);
+      Object.assign(patch,{preset:'kustom',mode:'gradasi',warna1:c1,warna2:c2,[p]:val});
+    }
     model.ubah({[k]:patch},x.dataset.hsInput);
     panel.querySelector('[data-hs=urung]').disabled = !model.bisaUrung;
     panel.querySelector('[data-hs=ulang]').disabled = !model.bisaUlang;
@@ -220,6 +253,23 @@ export function bukaStudio(bg,tutup) {
       if (gagal) panel.querySelector('[role=status]').textContent = t(gagal);
       else tutup();
       return;
+    }
+    if (a.hsKunci) {
+      const keys = new Set(model.tema.aksen.kunciWarna);
+      if (keys.has(a.hsKunci)) keys.delete(a.hsKunci);
+      else keys.add(a.hsKunci);
+      model.ubah({aksen:{kunciWarna:[...keys]}});
+    }
+    if (a.hs === 'ekstrak') {
+      const status = panel.querySelector('[role=status]');
+      if (model.tema.aksen.kunciWarna.length === 3) {
+        status.textContent = t('Semua warna terkunci');
+        return;
+      }
+      let patch;
+      try { patch = paletAktif(); } catch { /* canvas tidak tersedia */ }
+      if (!patch) { status.textContent = t('Wallpaper belum dapat dibaca'); return; }
+      model.ubah(patch);
     }
     if (a.hs === 'urung') model.urung();
     if (a.hs === 'ulang') model.ulang();

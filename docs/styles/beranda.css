@@ -7418,3 +7418,11 @@ body:not(.bh-intip-layout) .bh-susun-alat :is([data-susun=asli],[data-susun=edit
 .hs-panel header button { flex-shrink:0; }
 .hs-mode button[aria-pressed=true] { color:#d3f9e7; }
 .hs-galeri button[aria-pressed=true] span::after { content:'✓'; position:absolute; right:5px; bottom:5px; width:21px; line-height:21px; border-radius:50%; color:#122b24; background:#d5f7e7; }
+
+/* 8E · Palet diambil dari media lokal yang sudah didekode */
+.hs-palet { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; font-size:13px; margin-bottom:14px; }
+.hs-warna { width:100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.hs-warna i { display:grid; place-items:center; border-radius:7px; min-height:23px; margin-bottom:5px; color:white; text-shadow:0 1px 3px black; font-style:normal; border:1px solid #fff3; }
+.hs-warna code { display:block; font-size:10px; margin-top:3px; color:#ccd4d7; }
+.hs-palet [data-hs=ekstrak] { padding-inline:10px; background:#d9fff10e; color:#ceefdf; }
+.hs-kontrol input:disabled { cursor:not-allowed; opacity:.55; }

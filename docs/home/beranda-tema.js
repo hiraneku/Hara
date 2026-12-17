@@ -270,6 +270,7 @@ export const TEMA_AWAL = Object.freeze({
   },
   aksen: {
     mode: 'bawaan',    // 'bawaan' | 'auto' | 'kustom'
+    kunciWarna: [],
     warna: '#A9CFA6',
     autoWarna: '#A9CFA6',
   },
@@ -395,6 +396,7 @@ export function normalisasiTemaBeranda(raw = {}) {
     widget: { urutan, tampil, jarak, sambung, cerdas:cerdasValid(w.cerdas, sambung), kunci:kunciValid(w.kunci, urutan), lebar: lebarValid(w.lebar) },
     aksen: {
       mode: modeAksenValid.includes(k.mode) ? k.mode : TEMA_AWAL.aksen.mode,
+      kunciWarna: ['aksen','warna1','warna2'].filter(id => Array.isArray(k.kunciWarna) && k.kunciWarna.includes(id)),
       warna: cekHex(k.warna, TEMA_AWAL.aksen.warna),
       autoWarna: cekHex(k.autoWarna, TEMA_AWAL.aksen.autoWarna),
     },
@@ -427,16 +429,29 @@ export function terapkanPresetBeranda(presetId) {
   }));
 }
 
+// Terapkan warna yang terlihat, bukan nilai cadangan dari preset sebelumnya.
+export function paduVisual(tema,patch) {
+  const baru = {...tema};
+  for (const [k,v] of Object.entries(patch)) baru[k] = {...tema[k],...v};
+  const kunci = tema.aksen.kunciWarna;
+  if (patch.aksen && kunci.includes('aksen')) {
+    baru.aksen.mode = tema.aksen.mode;
+    baru.aksen.warna = tema.aksen.warna;
+  }
+  if (patch.latar && kunci.some(id => id !== 'aksen')) {
+    const lama = pasanganGradasiLatar(tema), target = pasanganGradasiLatar(baru);
+    Object.assign(baru.latar,{preset:'kustom',
+      warna1:kunci.includes('warna1') ? lama.c1 : target.c1,
+      warna2:kunci.includes('warna2') ? lama.c2 : target.c2});
+    if (patch.latar.mode) baru.latar.mode = 'gradasi';
+  }
+  return baru;
+}
+
 export function terapkanTemaKurasi(temaId) {
   const item = TEMA_KURASI_BERANDA.find(x => x.id === temaId);
   if (!item) return null;
-  return ubahTemaBeranda(cur => ({
-    ...cur,
-    latar: { ...cur.latar, ...(item.patch.latar || {}) },
-    aksen: { ...cur.aksen, ...(item.patch.aksen || {}) },
-    kartu: { ...cur.kartu, ...(item.patch.kartu || {}) },
-    hero:  { ...cur.hero,  ...(item.patch.hero  || {}) },
-  }));
+  return ubahTemaBeranda(cur => paduVisual(cur,item.patch));
 }
 
 /**
@@ -458,13 +473,7 @@ export function terapkanAutoTemaWaktu(jam = new Date().getHours()) {
   const target = pilihTemaKurasiWaktu(jam);
   const item = TEMA_KURASI_BERANDA.find(x => x.id === target);
   if (!item) return cur;
-  return ubahTemaBeranda(prev => ({
-    ...prev,
-    latar: { ...prev.latar, ...(item.patch.latar || {}), autoTemaWaktu: true },
-    aksen: { ...prev.aksen, ...(item.patch.aksen || {}) },
-    kartu: { ...prev.kartu, ...(item.patch.kartu || {}) },
-    hero:  { ...prev.hero,  ...(item.patch.hero  || {}) },
-  }));
+  return ubahTemaBeranda(cur => paduVisual(cur,item.patch));
 }
 
 export function pindahUrutanWidget(dariId, keId) {
@@ -648,7 +657,7 @@ export function pasanganGradasiLatar(tema = ambilTemaBeranda()) {
   return { c1: p.c1, c2: p.c2 };
 }
 
-function gelapkanHex(hex, faktor = 0.5) {
+export function gelapkanHex(hex, faktor = 0.5) {
   const h = cekHex(hex, '#141923').slice(1);
   const r = Math.round(parseInt(h.slice(0, 2), 16) * faktor);
   const g = Math.round(parseInt(h.slice(2, 4), 16) * faktor);
