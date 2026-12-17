@@ -5,6 +5,7 @@
    - Kontrol lengkap 1-ketuk: Prev · Play/Pause · Next langsung dari Beranda
    - Pembaruan in-place saat ganti lagu (tanpa reload seluruh Beranda -> bebas lag/kedip) */
 
+import { toast } from '../core/toast.js?v=20261216024527';
 import { go } from '../core/router.js?v=20261216024527';
 import { ambilSet } from './set.js?v=20261216024527';
 import { ambilBarisLrc } from './layar-lirik.js?v=20261216024527';
@@ -196,7 +197,10 @@ function sinkronPanel(panel, x, k, posisi) {
   if (p.textContent !== teks) { p.textContent = teks; p.scrollTop = 0; }
 }
 
+let panelTerpasang = false;
 export function pasangPanelKartu() {
+  if (panelTerpasang) return;
+  panelTerpasang = true;
   const segar = () => {
     if (document.querySelector('.mk-panel[open]')) segarkanKartuMusik();
   };
@@ -210,7 +214,10 @@ export function pasangPanelKartu() {
     const x = S.laguById(btn.closest('.mk').dataset.mkId);
     if (!x) return;
     switch (btn.dataset.mkAksi) {
-      case 'favorit': S.perbaruiLagu(x.id, {favorit:!x.favorit}); segar(); break;
+      case 'favorit':
+        if (!S.simpanFavoritKartu(x.id)) toast(tr('Pengaturan gagal disimpan'));
+        segar();
+        break;
       case 'antrean': go('musik-antrean'); break;
       case 'timer': T.mulaiTidur({mode:'waktu',menit:Number(btn.dataset.menit),fadeDetik:ambilSet().tidurFadeDetik}); break;
       case 'akhir': T.mulaiTidur({mode:'lagu'}); break;

@@ -146,7 +146,7 @@ export function pasangSematan(tema, agenda) {
       const b = blok();
       if (!input.isConnected || cur !== 'home' || baca(slot).id !== id || !b || !!b.meta?.checked === input.checked) return;
       if (ulang) m.selesaikanTugasBerulang(sumber(id),bid);
-      else m.toggleTodoDariDaftar(id,bid);
+      else m.toggleTodoDariDaftar(id,bid,agenda);
       agenda();
     } catch { toast(t('Pengaturan gagal disimpan')); }
     finally { if (input.isConnected) segar(); }

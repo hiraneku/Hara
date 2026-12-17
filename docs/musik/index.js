@@ -288,6 +288,6 @@ export const musikModule = {
 };
 
 /* Dipakai kartu beranda: putar/jeda, lagu sebelumnya, & lagu berikutnya. */
-export const togglePutarMusik = () => A.togglePutarUtama();
+export const togglePutarMusik = id => A.togglePutarUtama(id);
 export const prevLaguMusik = () => A.gantiLagu(-1);
 export const nextLaguMusik = () => A.gantiLagu(1);

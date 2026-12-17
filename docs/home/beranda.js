@@ -44,7 +44,7 @@ import {
   sinkronAtmosfer, hentikanAtmosfer, faseWaktuSekarang,
 } from './beranda-atmosfer.js?v=20261216024527';
 import {
-  bentoDeckHtml, pasangBentoBeranda, segarkanBentoDOM,
+  bentoDeckHtml, pasangBentoBeranda, segarkanPulse, cekPeriodeBento,
   mulaiTickBento, hentikanTickBento, tutupModalCountdown,
 } from './beranda-bento.js?v=20261216024527';
 import {
@@ -323,7 +323,7 @@ const registri = buatRegistri(DAFTAR_WIDGET_BERANDA, {
   bento: {
     render: t => `<div id="bh-bento-wadah">${bentoDeckHtml(t)}</div>`,
     sumber: ['agenda'],
-    update: () => segarkanBentoDOM(),
+    update: segarkanPulse,
   },
   lanjut: {
     render: t => `<div id="bh-lanjut-wadah">${lanjutDockHtml(t)}</div>`,
@@ -503,6 +503,7 @@ function segarkanSapaanDOM() {
   if (el('bh-tgl')) el('bh-tgl').textContent = tanggal(d);
   const sJam = el('bh-sticky-jam');
   if (sJam) sJam.textContent = formatJamHero(d).hm;
+  cekPeriodeBento();
   registri.perbarui(el('bh-root'), 'waktu');
   const dock = el('bh-tumpuk')?.querySelector('.bh-alat');
   if (dock && dock.dataset.hari !== d.toDateString()) {
@@ -1008,9 +1009,9 @@ export function mulaiBeranda() {
     else if (a === 'lainnya' || a === 'direktori') bukaMenuFitur();
     else if (a === 'belum') toast(tr('Segera hadir'));
     else if (a === 'musik-buka') go('musik');
-    else if (a === 'musik-putar') { togglePutarMusik(); setTimeout(() => registri.perbarui(el('bh-root'), 'musik'), 80); }
-    else if (a === 'musik-prev') { prevLaguMusik(); setTimeout(() => registri.perbarui(el('bh-root'), 'musik'), 80); }
-    else if (a === 'musik-next') { nextLaguMusik(); setTimeout(() => registri.perbarui(el('bh-root'), 'musik'), 80); }
+    else if (a === 'musik-putar') togglePutarMusik(b.closest('[data-mk-id]')?.dataset.mkId);
+    else if (a === 'musik-prev') prevLaguMusik();
+    else if (a === 'musik-next') nextLaguMusik();
   });
 
   onBeforeLeave(from => {

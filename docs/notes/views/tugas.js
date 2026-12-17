@@ -267,7 +267,7 @@ const kartuTenggat = (x, penanda) => {
  * Centang / batalkan centang to-do langsung dari daftar (Catatan / Tugas / Reminder)
  * tanpa perlu membuka editor catatan. Mendukung tugas berulang & Urungkan.
  */
-export function toggleTodoDariDaftar(noteId, bid) {
+export function toggleTodoDariDaftar(noteId, bid, setelahUrung) {
   const n = state.notes.find(x => x.id === noteId);
   const b = n && (n.blocks || []).find(x => x.id === bid && x.type === 'todo');
   if (!n || !b) return false;
@@ -299,10 +299,15 @@ export function toggleTodoDariDaftar(noteId, bid) {
   if (cur === 'notes' || cur === 'task' || cur === 'rem') go(cur);
   toast(akanCentang ? tr('Tugas selesai') : tr('Dikembalikan ke belum selesai'), {
     label: tr('Urungkan'),
-    fn: () => {
-      b.meta = sblm;
+    cb: () => {
+      if (!state.notes.includes(n) || !n.blocks.includes(b) || n.deletedAt || n.archived || !terlihat(n)) return;
+      if (b.meta.checked !== akanCentang) return;
+      b.meta.checked = !!sblm.checked;
+      if (sblm.done) b.meta.done = sblm.done;
+      else delete b.meta.done;
       touch(n);
       save();
+      if (cur === 'home') setelahUrung?.();
       if (cur === 'notes' || cur === 'task' || cur === 'rem') go(cur);
     },
   });

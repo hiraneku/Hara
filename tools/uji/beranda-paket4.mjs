@@ -17,6 +17,7 @@ const V = verMatch ? `?v=${verMatch[1]}` : '';
 const muat = rel => import(pathToFileURL(resolve(ROOT, rel)).href + V);
 
 const dom = new JSDOM(`<!doctype html><html><body>
+  <div id="toast"></div>
   <div id="app">
     <div id="home-view"><div id="home-body"></div></div>
     <div id="note-view"></div>
@@ -354,7 +355,10 @@ await tes('Catatan tersemat: privasi, dua kartu, centang dua arah dan mode judul
     await new Promise(r => setTimeout(r,20));
     assert.equal(note.blocks[1].meta.checked,true);
     assert.ok(cari('semat2').querySelector('input').checked);
-    note.blocks[1].meta.checked = false;
+    document.querySelector('#toast .toast-a').click();
+    assert.equal(note.blocks[1].meta.checked,false);
+    assert.equal(note.blocks[1].meta.done,undefined);
+    assert.ok(!cari('semat2').querySelector('input').checked);
     note.title = 'Revisi';
     save();
     assert.ok(!cari('semat1').querySelector('input').checked);

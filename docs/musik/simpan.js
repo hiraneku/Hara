@@ -85,8 +85,8 @@ function muatMeta() {
 }
 
 function simpanMeta() {
-  try { localStorage.setItem(KUNCI_META, JSON.stringify(meta)); }
-  catch (e) { /* kuota/privat: keadaan tetap di memori untuk sesi ini */ }
+  try { localStorage.setItem(KUNCI_META, JSON.stringify(meta)); return true; }
+  catch { return false; }
 }
 
 /* Lagu lokal dan semua audio yang baru saja disinkronkan dari MediaStore.
@@ -157,6 +157,17 @@ export function tandaiTerakhir(id) {
   meta.terakhirId = id;
   x.terakhirMain = Date.now();
   simpanMeta();
+}
+
+// Favorit dari Beranda harus kembali ke keadaan semula bila kuota habis.
+export function simpanFavoritKartu(id) {
+  const lagu = laguById(id);
+  if (!lagu) return false;
+  const lama = lagu.favorit;
+  lagu.favorit = !lama;
+  if (simpanMeta()) return true;
+  lagu.favorit = lama;
+  return false;
 }
 
 export function perbaruiLagu(id, patch) {

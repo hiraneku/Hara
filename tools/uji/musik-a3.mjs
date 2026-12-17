@@ -144,6 +144,7 @@ await uji('Beranda: kontrol kartu, lirik teks aman, favorit dan timer tanpa puta
   wadah.innerHTML = K.kartuMusikHtml();
   document.body.append(wadah);
   K.pasangPanelKartu();
+  K.pasangPanelKartu(); // inisialisasi ganda tidak menggandakan aksi
   const cari = s => wadah.querySelector(s);
   const x = S.laguById(cari('.mk').dataset.mkId);
   S.perbaruiLagu(x.id,{lirikLrc:'<img src=x>',favorit:false});
@@ -154,6 +155,14 @@ await uji('Beranda: kontrol kartu, lirik teks aman, favorit dan timer tanpa puta
   assert.ok(cari('.mk-panel input').disabled);
   cari('[data-mk-aksi=favorit]').click();
   assert.equal(x.favorit,true);
+  const proto = Object.getPrototypeOf(localStorage);
+  const asli = proto.setItem;
+  try {
+    proto.setItem = () => { throw new Error('quota'); };
+    cari('[data-mk-aksi=favorit]').click();
+    assert.equal(x.favorit,true);
+    assert.equal(cari('[data-mk-aksi=favorit]').getAttribute('aria-pressed'),'true');
+  } finally { proto.setItem = asli; }
   cari('[data-mk-aksi=akhir]').click();
   assert.equal(T.tidurInfo().mode,'lagu');
   cari('[data-mk-aksi=batal]').click();

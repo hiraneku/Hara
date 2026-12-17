@@ -298,14 +298,15 @@ export async function lanjutkanAtauMulai() {
 }
 
 /* Tombol putar utama: lanjut lagu yang ada, atau mulai lagu terakhir. */
-export async function togglePutarUtama() {
+export async function togglePutarUtama(idKartu) {
   const k = M.keadaan();
   if (k.status === 'putar') { M.jeda(); return; }
   if (typeof M.hangatkanAudio === 'function') M.hangatkanAudio();
   if (sedangAmbil) { sedangAmbil.putar = true; return; }
   if (k.status === 'memuat') { antrikan(k.id, () => M.putar()); return; }
   if (k.status === 'kosong') {
-    const id = S.terakhirId() || S.daftarLagu()[0]?.id;
+    // Tanpa riwayat, kartu menampilkan impor terbaru, bukan lagu pertama.
+    const id = (idKartu && S.laguById(idKartu)?.id) || S.terakhirId() || S.daftarLagu()[0]?.id;
     if (id) await mainkanLagu(id);
     else toast(tr(pustakaPerangkatTersedia() ? 'Buka Musik untuk memuat lagu dari perangkat' : 'Belum ada lagu. Impor dulu dari layar Musik'));
     return;

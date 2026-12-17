@@ -16,7 +16,7 @@ import { esc } from '../core/dom.js?v=20261216024527';
 import { go, cur } from '../core/router.js?v=20261216024527';
 import { toast } from '../core/toast.js?v=20261216024527';
 import { state } from '../core/store.js?v=20261216024527';
-import { terlihat } from '../notes/kunci.js?v=20261216024527';
+import { punyaKunci } from '../notes/kunci.js?v=20261216024527';
 import { tenggatBlok } from '../notes/pengingat.js?v=20261216024527';
 import {
   ambienceKeadaan, toggleAmbienceJenis, bukaAmbience, onAmbienceUbah,
@@ -110,7 +110,7 @@ const lokAktif = () => ({ id: 'id-ID', en: 'en-US', ja: 'ja-JP' }[bahasaSekarang
  * Hitung progres checklist tugas dari catatan aktif (menghormati catatan terkunci).
  * Prioritas: tugas bertenggat hari ini/terlambat; bila 0, fallback ke seluruh checklist aktif.
  */
-export function hitungProgresTugas(notes = state.notes || [], sekarang = new Date(), cekTerlihat = terlihat) {
+export function hitungProgresTugas(notes = state.notes || [], sekarang = new Date(), cekTerlihat = n => !punyaKunci(n)) {
   const awal = awalHariMs(sekarang);
   const batasHariIni = awal + 86400000 - 1;
 
@@ -118,7 +118,7 @@ export function hitungProgresTugas(notes = state.notes || [], sekarang = new Dat
   let semuaTotal = 0, semuaSelesai = 0;
 
   for (const n of (notes || [])) {
-    if (!n || n.deletedAt || n.archived) continue;
+    if (!n || n.deletedAt || n.archived || n.locked || n.trashed || n.trashedAt) continue;
     if (cekTerlihat && !cekTerlihat(n)) continue;
     for (const b of (n.blocks || [])) {
       if (!b || b.type !== 'todo') continue;
@@ -305,6 +305,7 @@ function formatMmSs(ms) {
 
 export function aturPresetFokus(menit) {
   if (!PRESET_FOKUS_MENIT.includes(menit)) return;
+  hentikanTickBento();
   stFokus.mode = 'fokus';
   stFokus.menitPreset = menit;
   stFokus.berjalan = false;
@@ -312,17 +313,18 @@ export function aturPresetFokus(menit) {
   stFokus.totalMs = durasiModeMs('fokus', menit);
   stFokus.sisaMs = stFokus.totalMs;
   simpanFokus();
-  segarkanBentoDOM();
+  segarBagian('bh-bn-fokus', kartuFokusHtml);
 }
 
 export function toggleModeFokus() {
+  hentikanTickBento();
   stFokus.mode = stFokus.mode === 'fokus' ? 'istirahat' : 'fokus';
   stFokus.berjalan = false;
   stFokus.endAt = 0;
   stFokus.totalMs = durasiModeMs(stFokus.mode, stFokus.menitPreset);
   stFokus.sisaMs = stFokus.totalMs;
   simpanFokus();
-  segarkanBentoDOM();
+  segarBagian('bh-bn-fokus', kartuFokusHtml);
 }
 
 export function toggleMulaiFokus() {
@@ -345,7 +347,7 @@ export function toggleMulaiFokus() {
     stFokus.endAt = Date.now() + stFokus.sisaMs;
   }
   simpanFokus();
-  segarkanBentoDOM();
+  segarBagian('bh-bn-fokus', kartuFokusHtml);
   if (stFokus.berjalan) mulaiTickBento();
   else hentikanTickBento();
 }
@@ -357,7 +359,7 @@ export function resetFokus() {
   stFokus.sisaMs = stFokus.totalMs;
   hentikanTickBento();
   simpanFokus();
-  segarkanBentoDOM();
+  segarBagian('bh-bn-fokus', kartuFokusHtml);
 }
 
 export function ambilStatusFokus() {
@@ -380,6 +382,7 @@ function cekSelesaiFokus() {
     return false;
   }
   // Sesi tuntas!
+  hentikanTickBento();
   stFokus.berjalan = false;
   stFokus.endAt = 0;
   const baruSelesaiFokus = stFokus.mode === 'fokus';
@@ -397,7 +400,7 @@ function cekSelesaiFokus() {
   simpanFokus();
   bunyiLoncengZen();
   toast(baruSelesaiFokus ? tr('Sesi fokus selesai! Waktunya istirahat 5 menit.') : tr('Istirahat selesai — siap fokus lagi!'));
-  segarkanBentoDOM();
+  segarBagian('bh-bn-fokus', kartuFokusHtml);
   return true;
 }
 
@@ -405,10 +408,7 @@ export function setMoodHariIni(moodId) {
   if (!DAFTAR_MOOD.some(m => m.id === moodId)) return;
   if (!catatPulse({mood:moodId})) return;
   document.dispatchEvent(new window.Event('bh-ritme-mood'));
-  const terbuka = document.querySelector('[data-bn-ritme]')?.open;
   segarkanBentoDOM();
-  const panel = document.querySelector('[data-bn-ritme]');
-  if (panel && terbuka) panel.open = true;
   document.querySelector(`[data-bn-mood="${moodId}"]`)?.focus({preventScroll:true});
 }
 
@@ -423,7 +423,7 @@ export function tambahAtauUbahCountdown({ id = null, judul, targetIso, ikon = 's
       stCountdown.daftar[idx] = { ...stCountdown.daftar[idx], judul: j, targetIso, ikon: icoValid };
       stCountdown.aktifIdx = idx;
       simpanCountdown();
-      segarkanBentoDOM();
+      segarkanPulse();
       return stCountdown.daftar[idx];
     }
   }
@@ -437,7 +437,7 @@ export function tambahAtauUbahCountdown({ id = null, judul, targetIso, ikon = 's
   stCountdown.daftar.push(baru);
   stCountdown.aktifIdx = stCountdown.daftar.length - 1;
   simpanCountdown();
-  segarkanBentoDOM();
+  segarkanPulse();
   return baru;
 }
 
@@ -447,7 +447,7 @@ export function hapusCountdown(id) {
   stCountdown.daftar.splice(idx, 1);
   stCountdown.aktifIdx = Math.max(0, Math.min(stCountdown.daftar.length - 1, stCountdown.aktifIdx));
   simpanCountdown();
-  segarkanBentoDOM();
+  segarkanPulse();
   return true;
 }
 
@@ -690,7 +690,7 @@ function kartuZineRingkasHtml() {
 
 export function bentoDeckHtml(tema) {
   if (tema?.kartu?.bento === false) return '';
-  return `<section class="bh-bento" id="bh-bento" aria-label="${esc(tr('Ringkasan Fokus & Progres'))}">
+  return `<section class="bh-bento" id="bh-bento" data-periode="${periodeBento()}" aria-label="${esc(tr('Ringkasan Fokus & Progres'))}">
     ${kartuFokusHtml()}
     ${kartuKananHtml()}
     ${kartuDompetRingkasHtml()}
@@ -699,12 +699,51 @@ export function bentoDeckHtml(tema) {
   </section>`;
 }
 
+function periodeBento() { return `${isoLokal()}:${deteksiSlotSekarang()}`; }
+
+// Pakai detak sapaan yang sudah ada, bukan interval tambahan per kartu.
+export function cekPeriodeBento() {
+  const deck = document.getElementById('bh-bento');
+  if (!deck || deck.dataset.periode === periodeBento()) return;
+  const hariBaru = !deck.dataset.periode?.startsWith(isoLokal());
+  if (hariBaru && stFokus.hari !== isoLokal()) {
+    stFokus.hari = isoLokal();
+    stFokus.sesiHari = stFokus.menitHari = 0;
+    simpanFokus();
+  }
+  segarkanBentoDOM();
+  if (hariBaru) document.dispatchEvent(new window.Event('bh-ritme-habit'));
+}
+
+// Perubahan tugas atau timer tidak perlu membangun ulang kartu pribadi.
+function segarBagian(id, render) {
+  const bagian = document.getElementById(id);
+  if (!bagian) return;
+  const tombol = [...bagian.querySelectorAll('button')].indexOf(document.activeElement);
+  bagian.outerHTML = render();
+  if (tombol >= 0) document.getElementById(id)?.querySelectorAll('button')[tombol]?.focus({preventScroll:true});
+}
+export function segarkanPulse() { segarBagian('bh-bn-kanan', kartuKananHtml); }
+
 export function segarkanBentoDOM() {
   const wadah = document.getElementById('bh-bento-wadah');
-  if (!wadah) return;
-  const ada = !!wadah.querySelector('#bh-bento');
-  if (!ada) return;
+  if (!wadah?.querySelector('#bh-bento')) return;
+  const dompet = wadah.querySelector('[data-bn-dompet]')?.open;
+  const ritme = wadah.querySelector('[data-bn-ritme]');
+  const atas = ritme?.querySelector('ul')?.scrollTop || 0;
   wadah.innerHTML = bentoDeckHtml({ kartu: { bento: true } });
+  // Jangan salin HTML lama: saat kunci aktif, panel baru tidak tersedia.
+  const dp = wadah.querySelector('[data-bn-dompet]');
+  if (dompet && dp) dp.open = true;
+  const rt = wadah.querySelector('[data-bn-ritme]');
+  if (ritme?.open && rt) bukaPanelRitme(rt, atas);
+}
+
+function bukaPanelRitme(panel, atas) {
+  panel.open = true;
+  panel.querySelector('.bn-isi').innerHTML = rincianRitme();
+  const daftar = panel.querySelector('ul');
+  if (daftar) daftar.scrollTop = atas;
 }
 
 /* Update super ringan per detik: hanya ubah teks angka & stroke-dashoffset tanpa rebuild DOM */
@@ -856,7 +895,7 @@ export function bukaModalCountdown({ editId = null } = {}) {
       tambahAtauUbahCountdown({ id: idSedangEdit, judul: j, targetIso: tg, ikon: ikonPilih });
       tabKanan = 'countdown';
       simpanTabKanan();
-      segarkanBentoDOM();
+      segarkanPulse();
       toast(tr('Hitung mundur disimpan'));
       tutupModalCountdown();
       return;
@@ -867,7 +906,7 @@ export function bukaModalCountdown({ editId = null } = {}) {
       simpanCountdown();
       tabKanan = 'countdown';
       simpanTabKanan();
-      segarkanBentoDOM();
+      segarkanPulse();
       tutupModalCountdown();
       return;
     }
@@ -902,6 +941,7 @@ let bentoTerpasang = false;
 export function pasangBentoBeranda() {
   if (bentoTerpasang) return;
   bentoTerpasang = true;
+  document.addEventListener('hara-kunci-catatan', segarkanPulse);
   document.addEventListener('bh-habit-ubah', segarkanBentoDOM);
   document.addEventListener('bh-ritme-kunci', segarkanBentoDOM);
   document.addEventListener('bh-dompet-privasi', segarkanBentoDOM);
@@ -940,13 +980,12 @@ export function pasangBentoBeranda() {
       const hasil = a.rtItem ? ubahHabitBento(a.rtItem,a.rtHari,Number(a.langkah || 0))
         : a.hari === isoLokal() && a.slot === deteksiSlotSekarang() && catatPulse({energi:Number(a.bnEnergi)});
       const kartu = aksi.closest('.bn-ritme');
+      const terbuka = kartu.querySelector('details')?.open;
+      const atas = kartu.querySelector('ul')?.scrollTop || 0;
       kartu.outerHTML = kartuRitmeRingkasHtml();
       const baru = document.querySelector('.bn-ritme');
       if (!baru) return;
-      if (panel) {
-        baru.querySelector('details').open = true;
-        baru.querySelector('.bn-isi').innerHTML = rincianRitme();
-      }
+      if (terbuka) bukaPanelRitme(baru.querySelector('details'), atas);
       const tombol = [...baru.querySelectorAll('button')].find(b => b.dataset.rtItem === a.rtItem && b.dataset.langkah === a.langkah && b.dataset.bnEnergi === a.bnEnergi && !!b.closest('details') === !!panel);
       (tombol && !tombol.disabled ? tombol : baru.querySelector('summary')).focus({preventScroll:true});
       if (hasil && a.bnEnergi) document.dispatchEvent(new window.Event('bh-ritme-mood'));
@@ -960,7 +999,7 @@ export function pasangBentoBeranda() {
     if (sw) {
       tabKanan = sw.dataset.bnTab === 'countdown' ? 'countdown' : 'pulse';
       simpanTabKanan();
-      segarkanBentoDOM();
+      segarkanPulse();
       return;
     }
 
@@ -986,7 +1025,7 @@ export function pasangBentoBeranda() {
     else if (cmd === 'cd-next' && stCountdown.daftar.length > 1) {
       stCountdown.aktifIdx = (stCountdown.aktifIdx + 1) % stCountdown.daftar.length;
       simpanCountdown();
-      segarkanBentoDOM();
+      segarkanPulse();
     }
   });
 }
