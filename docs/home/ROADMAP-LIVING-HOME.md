@@ -615,3 +615,7 @@ Profil editor: indeks tombol sekali per seleksi. Enam uji editor yang sempat tim
 ### 16F: Perjelas fokus dan jarak kontrol pemulihan
 
 Chromium: panel privasi dan panduan dengan teks diperbesar, 320/390/768/844 px × id/en/ja tanpa luapan horizontal pada elemen yang diukur.
+
+### 16G: Konfirmasi privasi sebelum ekspor dan hilangkan nama otomatis
+
+Peringatan ekspor dalam tiga bahasa. Mode privat dan pemulihan diuji di Chromium. Berkas setup tetap untuk penggunaan pribadi, bukan tema publik.

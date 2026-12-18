@@ -823,7 +823,8 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null, presetStud
       return;
     }
     if (aksi === 'ekspor-setup') {
-      const payload = eksporSetupTemaBeranda({ nama: namaSekarang() ? `Beranda ${namaSekarang()}` : 'Setup Beranda Hara' });
+      if (!window.confirm(tr('Berkas dapat memuat teks pribadi, pintasan dan preset. Lanjutkan ekspor?'))) return;
+      const payload = eksporSetupTemaBeranda();
       const json = JSON.stringify(payload, null, 2);
       const tgl = new Date().toISOString().slice(0, 10);
       await simpanBerkasPerangkat(`hara-beranda-${tgl}.hara-home.json`, json, 'application/json');

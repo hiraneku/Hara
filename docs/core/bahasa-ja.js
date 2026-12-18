@@ -439,6 +439,7 @@ export const JA = {
   "Tata letak klasik": "クラシック配置",
   "Pulihkan tampilan sebelumnya": "直前の表示を復元",
   "Ganti tampilan? Tampilan saat ini akan menjadi titik pemulihan.": "表示を切り替えますか？現在の表示が復元ポイントになります。",
+  "Berkas dapat memuat teks pribadi, pintasan dan preset. Lanjutkan ekspor?": "個人的な文章、ショートカット、プリセットが含まれる場合があります。書き出しますか？",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

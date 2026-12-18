@@ -439,6 +439,7 @@ export const EN = {
   "Tata letak klasik": "Classic layout",
   "Pulihkan tampilan sebelumnya": "Restore previous layout",
   "Ganti tampilan? Tampilan saat ini akan menjadi titik pemulihan.": "Switch layouts? Your current layout will become the restore point.",
+  "Berkas dapat memuat teks pribadi, pintasan dan preset. Lanjutkan ekspor?": "This file may contain personal text, shortcuts and presets. Continue exporting?",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",
