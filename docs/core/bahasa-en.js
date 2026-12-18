@@ -401,6 +401,7 @@ export const EN = {
   "Tidur": "Bedtime",
   "Masuk ruang senja": "Enter the twilight room",
   "Ruang senja": "Twilight room",
+  "Meja gambar di depan jendela dengan langit senja": "Drawing desk by a window at sunset",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

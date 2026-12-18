@@ -8163,3 +8163,13 @@ body:has(#bh-standby-bg) { overflow:hidden; }
 .hw-dunia [data-hw-tutup] { font-size:24px; }
 .hw-dunia button:focus-visible,.hw-masuk:focus-visible { outline:3px solid #ffdb99; outline-offset:2px; }
 body:has(.hw-dunia[open]) { overflow:hidden; }
+.hw-panggung { display:grid; justify-items:center; margin-top:16px; }
+.hw-kamar { position:relative; width:min(100%,max(280px,calc((100dvh - 190px)*928/1152))); aspect-ratio:928/1152; }
+.hw-kamar img { display:block; width:100%; height:100%; border-radius:19px; box-shadow:0 8px 28px #11071766; }
+.hw-dunia { background:radial-gradient(ellipse at 50% 75%,#553043,transparent 70%),#211b2d; }
+@media(orientation:landscape) and (max-height:610px) {
+ .hw-dunia[open] { display:grid; grid-template-columns:minmax(230px,1fr) minmax(220px,1fr); gap:12px 20px; align-content:start; }
+ .hw-panggung { grid-area:1/1/4/2; margin:0; }
+ .hw-kamar { width:min(100%,max(230px,calc((100dvh - 40px)*928/1152))); }
+}
+@media(max-width:480px) { .hw-dunia { padding:12px; border-radius:18px; } }

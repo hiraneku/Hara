@@ -401,6 +401,7 @@ export const JA = {
   "Tidur": "就寝",
   "Masuk ruang senja": "夕暮れの部屋へ",
   "Ruang senja": "夕暮れの部屋",
+  "Meja gambar di depan jendela dengan langit senja": "夕焼けの窓辺の作業机",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

@@ -551,3 +551,7 @@ Chromium: 8 widget × 4 ukuran, termasuk 320 px, tanpa luapan horizontal slot. P
 ### 15A: Gerbang opsional Living World di Atur Widget
 
 Dialog Ruang senja dengan fokus modal, Escape dan penutupan bersama Beranda. Tidak mengganti preset atau tata letak.
+
+### 15B: Ilustrasi Ruang senja lokal dan komposisi adaptif
+
+Ilustrasi orisinal WebP 928×1152 dimuat hanya saat dibuka. Bingkai mempertahankan proporsi tanpa crop. Chromium 320 px: buka, dekode dan Escape.
