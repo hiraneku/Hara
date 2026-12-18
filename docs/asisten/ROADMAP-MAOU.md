@@ -30,3 +30,5 @@ Majukan penyuntingan presisi ke tahap 17. Dukung perintah kompleks untuk mencata
 Target wajib lintas tahap: fungsi deterministik dapat dipakai tanpa model tambahan dan tanpa internet lewat chat Asisten. Uji jalur 0 MB secara terpisah dari LLM, termasuk penolakan ambigu, konfirmasi dan undo. Jelaskan batas bahasa bebas, semantik dan multimodal; jangan mengaktifkan layanan eksternal otomatis. Urutan setelah 17C.1: C.2 pembaca struktur, C.3 maksud dan target, D pencatatan, E edit presisi, F hapus selektif, G kondisi dan langkah majemuk, H format kaya, I pencarian dan navigasi, J bacaan panjang, K perbandingan, L diff dan pemulihan, M verifikasi bukti, N QA.
 
 17C.2 — Pembaca berbasis plainText, jalur heading dan alamat sel tabel R1C1. Uji mode instan 0 MB. Bukan ekstraksi PDF/vision. Normalisasi perintah hanya di luar kutipan; tidak mengubah isi literal atau mengaktifkan jaringan.
+
+17C.3 — Edit paragraf dibatasi heading unik hingga sebelum heading setara/lebih tinggi (termasuk subbagian). Alias percakapan di luar kutipan. Uji batas bagian, judul ganda dan undo yang ditolak setelah perubahan.

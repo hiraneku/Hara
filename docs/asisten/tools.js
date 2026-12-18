@@ -116,7 +116,7 @@ export function batalkanAksiAgenTerakhir() {
   const entri = STACK_UNDO_AGEN.pop();
   if (!entri) return { ok: false, teks: tr('Tidak ada aksi agen yang bisa dibatalkan.') };
   try {
-    entri.fnPulih();
+    if (entri.fnPulih() === false) return {ok:false,teks:tr("Gagal membatalkan aksi agen.")};
     return { ok: true, label: entri.label, teks: tr('Aksi agen dibatalkan: {label}', { label: entri.label }) };
   } catch (e) {
     return { ok: false, teks: e?.message || tr('Gagal membatalkan aksi agen.') };

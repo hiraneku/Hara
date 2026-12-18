@@ -1,5 +1,6 @@
 import { state, save, simpanTahan } from '../core/store.js?v=20261216024527';
-import { makeBlock } from '../notes/note-model.js?v=20261216024527';
+import { tingkat } from './pembaca-blok.js?v=20261216024527';
+import { makeBlock, plainText } from '../notes/note-model.js?v=20261216024527';
 import { esc } from '../core/dom.js?v=20261216024527';
 import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
 
@@ -9,13 +10,23 @@ const gagal = teks=>({ok:false,teks,aksi:[],sumber:'aksi'});
 const versi = n=>JSON.stringify([n.title,n.blocks,n.updatedAt]);
 export function rencanaEdit(pesan) {
   const s = String(pesan).replace(/[“”]/g,'"').trim();
-  const m = s.match(/^(?:maou[, ]+)?(?:tolong )?(?:di |pada )catatan "([^"]+)"\s*[:,]?\s*((?:ubah|ganti|hapus|catat|tambahkan|sisipkan)\b.+)$/is);
+  const kata={masukin:'tambahkan',tambahin:'tambahkan',hapusin:'hapus',buang:'hapus',gantiin:'ganti',jadi:'menjadi',abis:'setelah',terus:'lalu'};
+  const perintah=s.split('"').map((x,i)=>i%2 ? x : x.replace(/\b\w+\b/g,w=>kata[w.toLowerCase()]||w)).join('"');
+  const m = perintah.match(/^(?:maou[, ]+)?(?:tolong )?(?:di |pada )catatan "([^"]+)"(?:\s*,?\s*(?:di |pada )?bagian "([^"]+)")?\s*[:,]?\s*((?:ubah|ganti|hapus|catat|tambahkan|sisipkan)\b.+)$/is);
   if (!m) return null;
   const daftar = state.notes.filter(n=>catatanTerlihat(n) && n.title?.trim().toLowerCase()===m[1].trim().toLowerCase());
   if (daftar.length!==1) return gagal('Aku perlu satu catatan yang bisa dibaca dengan judul unik. Belum ada perubahan.');
   const n=daftar[0];
-  const blok=[...n.blocks];
-  const langkah=m[2].split(/\s+(?:lalu|kemudian|dan)\s+(?=(?:ubah|ganti|hapus|catat|tambahkan|sisipkan)\b)/i);
+  let awal=0, akhir=n.blocks.length;
+  if (m[2]) {
+    const cocok=n.blocks.filter(b=>tingkat(b) && plainText({blocks:[b]}).trim().toLowerCase()===m[2].trim().toLowerCase());
+    if (cocok.length!==1) return gagal('Aku perlu satu judul bagian yang unik. Belum ada perubahan.');
+    awal=n.blocks.indexOf(cocok[0])+1;
+    akhir=awal;
+    while (akhir<n.blocks.length && (!tingkat(n.blocks[akhir]) || tingkat(n.blocks[akhir])>tingkat(cocok[0]))) akhir++;
+  }
+  const blok=n.blocks.slice(awal,akhir);
+  const langkah=m[3].split(/\s+(?:lalu|kemudian|dan)\s+(?=(?:ubah|ganti|hapus|catat|tambahkan|sisipkan)\b)(?=(?:[^"]*"[^"]*")*[^"]*$)/i);
   const batal=()=>gagal('Aku belum bisa memastikan semua langkah. Gunakan teks paragraf lengkap dalam tanda kutip dan pastikan lokasinya unik. Belum ada perubahan.');
   if (langkah.length>10) return batal();
   for (const baris of langkah) {
@@ -33,10 +44,11 @@ export function rencanaEdit(pesan) {
     else if (hapus) blok.splice(i,1);
     else blok[i]={...blok[i],content:esc(tujuan)};
   }
-  if (!blok.length) return batal();
+  const semua=[...n.blocks.slice(0,awal),...blok,...n.blocks.slice(akhir)];
+  if (!semua.length) return batal();
   const token=crypto.randomUUID();
-  pending={n,awal:versi(n),blok,token,akhir:Date.now()+300000};
-  return {ok:true,sumber:'aksi',teks:`Pratinjau “${n.title}” · ${n.blocks.length} → ${blok.length} blok\n\n${langkah.map((x,i)=>`${i+1}. ${x}`).join('\n')}\n\nBelum diterapkan.`,aksi:[],konfirmasi:{tool:'catatan_presisi',args:{token},status:'menunggu',ringkasan:`Terapkan ${langkah.length} langkah pada “${n.title}”?`}};
+  pending={n,awal:versi(n),blok:semua,token,akhir:Date.now()+300000};
+  return {ok:true,sumber:'aksi',teks:`Pratinjau “${n.title}”${m[2]?` → ${m[2]}`:''} · ${n.blocks.length} → ${semua.length} blok\n\n${langkah.map((x,i)=>`${i+1}. ${x}`).join('\n')}\n\nBelum diterapkan.`,aksi:[],konfirmasi:{tool:'catatan_presisi',args:{token},status:'menunggu',ringkasan:`Terapkan ${langkah.length} langkah pada “${n.title}”?`}};
 }
 
 export async function terapkanEdit(token,undo) {
