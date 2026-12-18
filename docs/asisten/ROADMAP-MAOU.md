@@ -36,3 +36,5 @@ Target wajib lintas tahap: fungsi deterministik dapat dipakai tanpa model tambah
 17D.1 — Chat lokal: buat catatan "Judul" lalu satu baris per bagian/subbagian/checklist/poin/isi dengan nilai dikutip. Maksimum 100 blok, 5000 karakter isi per permintaan. Pratinjau, cek duplikat terlihat, konfirmasi, simpan dan undo dengan pemeriksaan perubahan. Folder, tag, template dan bahasa bebas belum tercakup.
 
 17D.2 — Folder/ruang yang sudah tersedia (jalur bertingkat), tag manual bebas duplikat dan properti teks. Validasi ulang ruang saat persetujuan; uji perubahan ambiguitas, tag, properti dan undo.
+
+17D.3 — Blok nomor, callout, lipat "Judul": "Isi", tabel "Judul | Nilai; A | 9". Uji bentuk tabel, pencarian hasil dan escaping. Pemisah tabel literal belum didukung.

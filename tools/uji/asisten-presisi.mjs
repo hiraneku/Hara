@@ -98,5 +98,15 @@ assert.equal(state.notes[0].folderId,a.id);
 assert.deepEqual(state.notes[0].tagsManual,['serial','favorit']);
 assert.deepEqual(state.notes[0].props,[{k:'Tahun',v:'2027'}]);
 assert.ok(undo().ok);
+const kaya=`Bikin catatan "Karya"
+nomor "Langkah pertama"
+callout "Ingat"
+lipat "Detail": "A & B"
+tabel "Nama | Nilai; Anime A | 9; Anime B | 8"`;
+assert.equal((await tanya(kaya.replace(' | 8',''))).ok,false);
+assert.ok((await jalankan(await tanya(kaya))).ok);
+assert.deepEqual(state.notes[0].blocks.map(b=>b.type),['ordered-list','callout','toggle','table']);
+assert.equal(state.notes[0].blocks[2].content,'A &amp; B');
+assert.match((await tanya('Di catatan Karya ada "Anime B"?')).teks,/R3C1/);
 w.close();
 console.log('OK');

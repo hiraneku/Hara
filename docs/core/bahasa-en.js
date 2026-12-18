@@ -452,6 +452,7 @@ export const EN = {
   "Penyimpanan gagal. Periksa kembali catatanmu.": "Save failed. Check your notes.",
   "Catatan berubah saat disimpan. Periksa hasilnya.": "Note changed while saving. Check the result.",
   "Pilih satu ruang yang tersedia dengan jalur lengkap, misalnya Hobi / Anime.": "Choose an existing space by its full path, such as Hobi / Anime.",
+  "Pisahkan kolom dengan | dan baris dengan ;. Jumlah kolom harus sama dengan judul tabel.": "Separate columns with | and rows with ;. Match the header width.",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

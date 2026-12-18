@@ -56,14 +56,32 @@ export function siapkanCatatan(pesan) {
       preview.push(`${k}: ${v}`);
       continue;
     }
-    const op=baris.match(/^(bagian|subbagian|checklist|poin|isi)\s*:?\s+[“"]([^”"]+)[”"]$/i);
-    if (!op || !op[2].trim() || blocks.length>=100) return format();
+    if (blocks.length>=100) return format();
+    const lipat=baris.match(/^(?:toggle|lipat)\s+[“"]([^”"]+)[”"]\s*:\s*[“"]([^”"]+)[”"]$/i);
+    if (lipat) {
+      blocks.push({type:'toggle',meta:{summary:lipat[1],open:false},content:esc(lipat[2])});
+      preview.push(`▸ ${lipat[1]}: ${lipat[2]}`);
+      continue;
+    }
+    const tabel=baris.match(/^tabel\s+[“"]([^”"]+)[”"]$/i);
+    if (tabel) {
+      const rows=tabel[1].split(';').map(row=>row.split('|').map(x=>x.trim()));
+      const header=rows[0];
+      if (rows.length<2 || header.length<2 || header.some(x=>!x) || rows.some(r=>r.length!==header.length)) {
+        return gagal('Pisahkan kolom dengan | dan baris dengan ;. Jumlah kolom harus sama dengan judul tabel.');
+      }
+      blocks.push({type:'table',meta:{rows}});
+      preview.push(...rows.map(r=>r.join(' │ ')));
+      continue;
+    }
+    const op=baris.match(/^(bagian|subbagian|checklist|poin|isi|nomor|callout)\s*:?\s+[“"]([^”"]+)[”"]$/i);
+    if (!op || !op[2].trim()) return format();
     const jenis=op[1].toLowerCase();
-    const type=({bagian:'heading',subbagian:'heading',checklist:'todo',poin:'bullet',isi:'paragraph'})[jenis];
+    const type=({bagian:'heading',subbagian:'heading',checklist:'todo',nomor:'ordered-list',callout:'callout',poin:'bullet',isi:'paragraph'})[jenis];
     if (jenis==='subbagian' && !blocks.some(b=>b.meta.level===1)) return format();
     const meta=type==='heading'?{level:jenis==='bagian'?1:2}:type==='todo'?{checked:false}:{};
     blocks.push({type,meta,content:esc(op[2])});
-    preview.push(`${({bagian:'§',subbagian:'↳',checklist:'☐',poin:'•',isi:''})[jenis]} ${op[2]}`);
+    preview.push(`${({bagian:'§',subbagian:'↳',checklist:'☐',nomor:'1.',callout:'💡',poin:'•',isi:''})[jenis]} ${op[2]}`);
   }
   const token=crypto.randomUUID();
   rencana={token,title,blocks,ruang,tags,props,akhir:Date.now()+300000};
