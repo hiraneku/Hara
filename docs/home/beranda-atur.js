@@ -1,3 +1,4 @@
+import { bukaDunia } from './dunia.js?v=20261216024527';
 import { katalogOpsional, sinkronOpsional } from './widget-opsional.js?v=20261216024527';
 import { panelPanduan, pasangPanduan } from './panduan.js?v=20261216024527';
 import { pilihanPrivat, jedaPrivat, simpanJedaPrivat, kategoriPrivat, privatWidget, aturPrivatWidget, sinkronWidgetPrivat } from './privat.js?v=20261216024527';
@@ -339,6 +340,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null, presetStud
       isi = `
         <div class="bh-sh-grp">
           ${panelPanduan(tr)}
+          <button type="button" class="hw-masuk" data-bha="dunia" aria-haspopup="dialog"><span><small>HARA · LIVING WORLD</small>${tr('Masuk ruang senja')}</span><b aria-hidden="true">↗</b></button>
           ${katalogOpsional(DAFTAR_WIDGET_BERANDA,w,tr,esc)}
           <button type="button" class="bh-susun-buka" data-bha="susun">${svg('grip')}${tr('Susun widget')}<span aria-hidden="true">↗</span></button>
           <div class="bh-privat-auto">
@@ -791,6 +793,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null, presetStud
     if (!bAksi) return;
     const aksi = bAksi.dataset.bha;
     if (aksi === 'reset-dock') { if (simpanDock(t => { t.dock = [...DOCK_AWAL]; })) tutupGayaDock(); return; }
+    if (aksi === 'dunia') { tutupAturBeranda(); bukaDunia(); return; }
     if (aksi === 'susun') { tutupAturBeranda(); bukaEditorLayout(); return; }
     if (aksi === 'tutup') { tutupAturBeranda(); return; }
     if (aksi === 'intip') { intip(true); return; }

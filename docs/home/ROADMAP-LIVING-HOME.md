@@ -547,3 +547,7 @@ Empat daftar langkah, pilihan awal berdasarkan jam lokal, centang disimpan per h
 ### 14J: Audit Living Widgets dan stabilitas formulir target
 
 Chromium: 8 widget × 4 ukuran, termasuk 320 px, tanpa luapan horizontal slot. Progres target dipertahankan setelah reload, penyamaran widget, empat rutinitas, StandBy dan Vault. Cegah render ulang formulir yang tidak perlu dan pencatatan ekspor tanpa sarana unduh. Regresi Beranda, Vault dan audit 8/8 lulus. Android fisik belum diuji.
+
+### 15A: Gerbang opsional Living World di Atur Widget
+
+Dialog Ruang senja dengan fokus modal, Escape dan penutupan bersama Beranda. Tidak mengganti preset atau tata letak.

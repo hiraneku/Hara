@@ -1,3 +1,4 @@
+import { tutupDunia } from './dunia.js?v=20261216024527';
 import { isiRutin, pasangRutin } from './widget-rutin.js?v=20261216024527';
 import { isiTarget, pasangTarget } from './widget-target.js?v=20261216024527';
 import { isiRuang, pasangRuang } from './widget-ruang.js?v=20261216024527';
@@ -1212,6 +1213,7 @@ export function mulaiBeranda() {
     tutupEditorLayout();
     tutupAturBeranda();
     tutupCuacaSheet();
+    tutupDunia();
     tutupStandBy();
     tutupSpotlight();
     tutupModalCountdown();

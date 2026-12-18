@@ -399,6 +399,8 @@ export const EN = {
   "Siapkan jam meja": "Set up desk clock",
   "Pilih rutinitas": "Choose routine",
   "Tidur": "Bedtime",
+  "Masuk ruang senja": "Enter the twilight room",
+  "Ruang senja": "Twilight room",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",
