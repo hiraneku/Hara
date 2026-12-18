@@ -468,6 +468,8 @@ export const JA = {
   "Sudah ada, dilewati: {isi}": "既存のためスキップ：{isi}",
   "Syarat tidak terpenuhi, dilewati.": "条件を満たさないためスキップしました。",
   "Posisi tujuan berada di bagian yang dilindungi.": "挿入先は保護されたセクション内です。",
+  "Pilih catatan tujuan untuk melihat pratinjau. Belum ada perubahan.": "プレビューするノートを選んでください。まだ変更されていません。",
+  "Langkah saling membatalkan. Tidak ada perubahan untuk disimpan.": "操作が相殺されたため、保存する変更はありません。",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

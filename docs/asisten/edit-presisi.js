@@ -27,6 +27,19 @@ function salinGaya(contoh,isi) {
   return gaya.reduceRight((hasil,tag)=>`<${tag}>${hasil}</${tag}>`,isi);
 }
 
+let pilihan;
+export function pilihTujuanEdit(token) {
+  const sesi=pilihan;
+  const n=sesi?.opsi.get(token);
+  if (!sesi || Date.now()>sesi.akhir || !sesi.opsi.has(token)) return gagal('Pratinjau tidak aktif. Buat ulang permintaannya.');
+  pilihan=null;
+  if (!n) return {sumber:'aksi',aksi:[],teks:t('Baik, aksi dibatalkan. Tidak ada data yang diubah.')};
+  if (!state.notes.includes(n) || !catatanTerlihat(n) || n.title!==sesi.judul.get(n)) {
+    return gagal('Catatan atau aksesnya berubah saat diperiksa. Coba lagi, ya.');
+  }
+  return susunEdit(n,sesi.m,sesi.tambah);
+}
+
 export function rencanaEdit(pesan,riwayat) {
   const s = String(pesan).replace(/[“”]/g,'"').trim();
   const tambah=bacaTambahan(s,riwayat);
@@ -36,8 +49,20 @@ export function rencanaEdit(pesan,riwayat) {
   const m = tambah ? [null,tambah.judul,tambah.bagian,tambah.aksi] : perintah.match(/^(?:maou[, ]+)?(?:tolong )?(?:di |pada )catatan "([^"]+)"(?:\s*,?\s*(?:di |pada )?bagian "([^"]+)")?\s*[:,]?\s*((?:ubah|ganti|hapus|catat|tambahkan|sisipkan|jika|kalau|lindungi)\b.+)$/is);
   if (!m) return null;
   const daftar = state.notes.filter(n=>catatanTerlihat(n) && (tambah?.pixiv ? /\bpixiv\b/i.test(n.title) : n.title?.trim().toLowerCase()===m[1].trim().toLowerCase()));
+  pilihan=null;
+  pending=null;
+  // Hanya tawarkan tujuan bila semua label dapat dibedakan di kartu chat.
+  if (daftar.length>1 && daftar.length<=7 && new Set(daftar.map(n=>n.title.slice(0,80).trim().toLowerCase())).size===daftar.length) {
+    const opsi=new Map([...daftar,null].map(n=>[crypto.randomUUID(),n]));
+    pilihan={opsi,judul:new Map(daftar.map(n=>[n,n.title])),m,tambah,akhir:Date.now()+300000};
+    return {ok:true,sumber:'aksi',teks:t('Pilih catatan tujuan untuk melihat pratinjau. Belum ada perubahan.'),
+      aksi:[...opsi].map(([target,n])=>({jenis:'pilih-catatan-edit',target,label:n?.title||t('Batal')}))};
+  }
   if (daftar.length!==1) return gagal('Aku perlu satu catatan yang bisa dibaca dengan judul unik. Belum ada perubahan.');
-  const n=daftar[0];
+  return susunEdit(daftar[0],m,tambah);
+}
+
+function susunEdit(n,m,tambah) {
   let awal=0, akhir=n.blocks.length;
   if (m[2]) {
     const cocok=n.blocks.filter(b=>tingkat(b) && plainText({blocks:[b]}).trim().toLowerCase()===m[2].trim().toLowerCase());
@@ -125,6 +150,7 @@ export function rencanaEdit(pesan,riwayat) {
 }
 
 function pratinjau(n,bagian,semua,langkah) {
+  if (JSON.stringify(n.blocks)===JSON.stringify(semua)) return gagal('Langkah saling membatalkan. Tidak ada perubahan untuk disimpan.');
   const token=crypto.randomUUID();
   pending={n,awal:versi(n),blok:semua,token,akhir:Date.now()+300000};
   return {ok:true,sumber:'aksi',teks:`Pratinjau “${n.title}”${bagian?` → ${bagian}`:''} · ${n.blocks.length} → ${semua.length} blok\n\n${langkah.map((x,i)=>`${i+1}. ${x}`).join('\n')}\n\nBelum diterapkan.`,aksi:[],konfirmasi:{tool:'catatan_presisi',args:{token},status:'menunggu',ringkasan:`Terapkan ${langkah.length} langkah pada “${n.title}”?`}};

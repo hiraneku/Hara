@@ -64,3 +64,5 @@ Target wajib lintas tahap: fungsi deterministik dapat dipakai tanpa model tambah
 17G.3–4 — Jika ada/belum ada "teks" maka catat "A", jika tidak catat "B". Syarat berupa bidang utuh atau URL pada draf bagian aktif; cabang hanya penambahan. Lindungi bagian "Nama" di baris terpisah berlaku sejak awal, termasuk subbagian; tolak sisipan yang berakhir di area terlindungi.
 
 17G.5–6 — Jika langkah tadi berhasil/dilewati, catat "…" mengacu pada perubahan draf sebelumnya, bukan simpan permanen. Tambahkan link "URL URL" sebagai poin, maksimum 50 URL/4000 karakter per langkah, saring duplikat seluruh draf. 31 skrip Asisten dan audit lulus; belum uji perangkat.
+
+17G.7–8 — Tolak draf identik. Untuk 2–7 tujuan Pixiv dengan label berbeda, pilih lewat chip sekali pakai (5 menit) lalu konfirmasi terpisah. Batalkan atau tolak jika akses/judul berubah. Belum deteksi semua konflik semantik.

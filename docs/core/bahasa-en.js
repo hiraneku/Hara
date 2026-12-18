@@ -468,6 +468,8 @@ export const EN = {
   "Sudah ada, dilewati: {isi}": "Already present, skipped: {isi}",
   "Syarat tidak terpenuhi, dilewati.": "Condition not met, skipped.",
   "Posisi tujuan berada di bagian yang dilindungi.": "Destination is in a protected section.",
+  "Pilih catatan tujuan untuk melihat pratinjau. Belum ada perubahan.": "Choose a note to preview. Nothing has changed.",
+  "Langkah saling membatalkan. Tidak ada perubahan untuk disimpan.": "The steps cancel out. Nothing to save.",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

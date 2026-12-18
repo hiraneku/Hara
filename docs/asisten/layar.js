@@ -6,6 +6,7 @@
    - Progressive disclosure: Character Studio Pro (Fase 2) & Lab Latihan/Memori (Fase 3)
      tersedia secara opsional tanpa memenuhi layar chat utama. */
 
+import { pilihTujuanEdit } from './edit-presisi.js?v=20261216024527';
 import { esc } from '../core/dom.js?v=20261216024527';
 import { t as tr } from '../core/i18n.js?v=20261216024527';
 import { go } from '../core/router.js?v=20261216024527';
@@ -2248,6 +2249,14 @@ async function prosesKonfirmasi(msgId, setuju) {
 }
 
 async function tanganiAksiKartu(jenis, target) {
+  if (jenis === 'pilih-catatan-edit') {
+    const sesi=sesiAktifKomp();
+    const hasil=pilihTujuanEdit(target);
+    tambahPesan(sesi.id,{peran:'assistant',teks:hasil.teks,sumber:hasil.sumber,
+      aksi:hasil.aksi||[],konfirmasi:hasil.konfirmasi||null});
+    segarLayarAsisten();
+    return;
+  }
   if (jenis === 'buka-layar' && target) {
     go(target);
     return;

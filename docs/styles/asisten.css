@@ -4772,3 +4772,8 @@ body.dark .as-bubble{
 .as-sesi-item .as-sesi-judul { max-width:100%; }
 .as-sesi-item .as-sesi-meta { overflow-wrap:anywhere; }
 .as-sesi-item .as-sesi-hapus { flex:none; width:44px; height:44px; }
+.as-aksi-chip[data-jenis="pilih-catatan-edit"] {
+  min-height:44px; max-width:100%; height:auto; white-space:normal;
+  overflow-wrap:anywhere; text-align:start; line-height:1.4;
+}
+.as-aksi-chip[data-jenis="pilih-catatan-edit"]:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
