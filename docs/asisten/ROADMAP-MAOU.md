@@ -62,3 +62,5 @@ Target wajib lintas tahap: fungsi deterministik dapat dipakai tanpa model tambah
 17G.2 — Pemisah lalu/kemudian/terus di luar kutipan pada perintah campuran. Uji kesetaraan pratinjau, penolakan setelah dikunci dan lewati tanpa konfirmasi. 31 skrip Asisten + audit lulus. Belum mencakup bahasa bebas, kondisi bercabang atau beberapa catatan.
 
 17G.3–4 — Jika ada/belum ada "teks" maka catat "A", jika tidak catat "B". Syarat berupa bidang utuh atau URL pada draf bagian aktif; cabang hanya penambahan. Lindungi bagian "Nama" di baris terpisah berlaku sejak awal, termasuk subbagian; tolak sisipan yang berakhir di area terlindungi.
+
+17G.5–6 — Jika langkah tadi berhasil/dilewati, catat "…" mengacu pada perubahan draf sebelumnya, bukan simpan permanen. Tambahkan link "URL URL" sebagai poin, maksimum 50 URL/4000 karakter per langkah, saring duplikat seluruh draf. 31 skrip Asisten dan audit lulus; belum uji perangkat.

@@ -54,7 +54,7 @@ export function rencanaEdit(pesan,riwayat) {
   const rangkaian=m[3].split('"').map((x,i)=>i%2?x:x.replace(/,?\s+(?:lalu|kemudian)\s+(?=(?:ubah|ganti|hapus|catat|tambahkan|sisipkan|jika|kalau|lindungi)\b)/gi,'\n')).join('"');
   const baris=rangkaian.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   const campur=baris.length>1 && (/\n/.test(m[3]) || baris.some(x=>teksPresisi.test(x) || bersyarat.test(x) || /^hapus (?:semua )?(?:checklist|poin|paragraf (?!"))/i.test(x)));
-  if (!daftarBlok && (/^(?:jika|kalau|lindungi)\b/i.test(m[3]) || campur || teksPresisi.test(m[3]) || bersyarat.test(m[3]))) {
+  if (!daftarBlok && (/^(?:jika|kalau|lindungi|tambahkan (?:link|tautan))\b/i.test(m[3]) || campur || teksPresisi.test(m[3]) || bersyarat.test(m[3]))) {
     const r=gabungkan(n,awal,akhir,m[2],baris);
     if (r.galat) return gagal(r.galat);
     if (!r.jumlah) return {ok:true,sumber:'rag',aksi:[],teks:r.rincian.join('\n')};

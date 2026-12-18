@@ -28,7 +28,19 @@ export function gabungkan(n,awal,akhir,bagian,baris) {
     lindungi.push(nama);
   }
   if (!langkah.length) return salah;
+  let berubah;
   for (let instruksi of langkah) {
+    const sebelumnya=berubah;
+    berubah=false;
+    const lanjut=instruksi.match(/^jika langkah tadi (berhasil|dilewati),? (.+)$/i);
+    if (lanjut) {
+      if (sebelumnya===undefined || !polaTambah.test(lanjut[2])) return salah;
+      if (sebelumnya!==(lanjut[1].toLowerCase()==='berhasil')) {
+        rincian.push(t('Syarat tidak terpenuhi, dilewati.'));
+        continue;
+      }
+      instruksi=lanjut[2];
+    }
     akhir=hasil.length-ekor;
     const kondisi=instruksi.match(/^(?:jika|kalau) (ada|belum ada|tidak ada) "([^"\n]+)"(?:,| maka)?\s+(.+)$/i);
     if (kondisi) {
@@ -40,12 +52,16 @@ export function gabungkan(n,awal,akhir,bagian,baris) {
       instruksi=opsi[ada===(kondisi[1].toLowerCase()==='ada')?0:1];
       if (!instruksi) { rincian.push(t('Syarat tidak terpenuhi, dilewati.')); continue; }
     }
-    const sisip=instruksi.match(polaTambah);
+    const banyak=instruksi.match(/^tambahkan (link|tautan) "([^"\n]+)"(?: di (awal|akhir))?$/i);
+    const sisip=banyak || instruksi.match(polaTambah);
     if (sisip) {
       const [,jenis,isi,posisi,syarat]=sisip;
-      const link=/^https?:\/\//i.test(isi);
-      if (!isi.trim() || (link && (!alamat(isi)||/\s/.test(isi)))) return {galat:'Aku belum memahami semua ketentuannya. Belum ada perubahan.'};
-      if ((syarat||link) && !saringBaru({blocks:hasil},{daftar:[isi],link}).length) {
+      const link=!!banyak || /^https?:\/\//i.test(isi);
+      const daftar=banyak?isi.trim().split(/\s+/):[isi];
+      if (!isi.trim() || daftar.length>50 || isi.length>4000 ||
+          (link && daftar.some(x=>!/^https?:\/\//i.test(x)||!alamat(x)||/[\s<>]/.test(x)))) return salah;
+      const baru=(syarat||link)?saringBaru({blocks:hasil},{daftar,link}):daftar;
+      if (!baru.length) {
         rincian.push(t('Sudah ada, dilewati: {isi}',{isi}));
         continue;
       }
@@ -64,11 +80,13 @@ export function gabungkan(n,awal,akhir,bagian,baris) {
         jalur.push({level,nama:plainText({blocks:[hasil[j]]}).trim()});
       }
       if (jalur.some(x=>lindungi.includes(x.nama))) return {galat:'Posisi tujuan berada di bagian yang dilindungi.'};
-      const type=({poin:'bullet',checklist:'todo'})[jenis?.toLowerCase()] || 'paragraph';
-      const blok=makeBlock({type,content:esc(isi)});
-      hasil=[...hasil.slice(0,i),blok,...hasil.slice(i)];
-      rincian.push(`+ #${i} · ${type==='todo'?'☐ ':type==='bullet'?'• ':''}${isi}`);
-      jumlah++;
+      const type=banyak?'bullet':({poin:'bullet',checklist:'todo'})[jenis?.toLowerCase()] || 'paragraph';
+      const blok=baru.map(x=>makeBlock({type,content:esc(x)}));
+      hasil=[...hasil.slice(0,i),...blok,...hasil.slice(i)];
+      const detail=baru.map((x,j)=>`+ #${i+j} · ${type==='todo'?'☐ ':type==='bullet'?'• ':''}${x}`);
+      if (banyak) detail.unshift(t('Baru: {n} · Dilewati: {d}',{n:baru.length,d:daftar.length-baru.length}));
+      rincian.push(detail.join('\n'));
+      jumlah+=baru.length;
     } else {
       if (lindungi.length) {
         instruksi=instruksi.replace(/[.!]$/,'')+lindungi.map(x=>` kecuali bagian "${x}"`).join('');
@@ -80,6 +98,7 @@ export function gabungkan(n,awal,akhir,bagian,baris) {
       hasil=op.hasil;
       rincian.push(op.rincian.join('\n'));
     }
+    berubah=true;
     if (jumlah>100) return batas;
   }
   return {hasil,rincian,jumlah};
