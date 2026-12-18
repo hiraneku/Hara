@@ -8143,3 +8143,7 @@ body:has(#bh-standby-bg) { overflow:hidden; }
 .bh-mini-target output { font-variant-numeric:tabular-nums; }
 .bh-mini-target button:disabled { opacity:.45; }
 .bh-mini-target input { width:9em; }
+.bh-mini-rutin label { display:grid; place-items:center; width:44px; height:44px; }
+.bh-mini-rutin input { min-width:20px; min-height:20px; accent-color:rgb(var(--bh-aksen-rgb)); }
+.bh-mini-rutin select { color-scheme:dark; }
+.bh-mini-rutin option { color:#fafafa; background:#252730; }

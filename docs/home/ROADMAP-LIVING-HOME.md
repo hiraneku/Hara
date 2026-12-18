@@ -539,3 +539,7 @@ Estimasi penggunaan/kuota situs bila tersedia. Tanggal ekspor Vault sejak fitur 
 ### 14H: Penghitung target pribadi dengan progres lokal
 
 Hingga enam target, nama dan jumlah, tambah/kurang dengan batas, konfirmasi hapus, progres dan sinkronisasi antartab. Uji validasi dan batas nilai.
+
+### 14I: Rutinitas harian dengan langkah pilihan pengguna
+
+Empat daftar langkah, pilihan awal berdasarkan jam lokal, centang disimpan per hari dan terpisah dari tombol membuka fitur. Tidak memulai pemutaran atau aktivitas otomatis. Uji pergantian hari dan validasi.

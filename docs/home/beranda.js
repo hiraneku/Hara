@@ -1,3 +1,4 @@
+import { isirutin, pasangrutin } from './widget-rutin.js?v=20261216024527';
 import { isitarget, pasangtarget } from './widget-target.js?v=20261216024527';
 import { isiruang, pasangruang } from './widget-ruang.js?v=20261216024527';
 import { segarBelajar } from './belajar.js?v=20261216024527';
@@ -372,6 +373,7 @@ const registri = buatRegistri(DAFTAR_WIDGET_BERANDA, {
   belajar: { render:()=>'<section class="bh-kartu bh-belajar"></section>', muatMedia:segarBelajar, update:segarBelajar },
   ruang: { render:()=>'<section class="bh-kartu bh-mini bh-mini-ruang"></section>', muatMedia:isiruang, update:isiruang },
   target: { render:()=>'<section class="bh-kartu bh-mini bh-mini-target"></section>', muatMedia:isitarget, update:isitarget },
+  rutin: { render:()=>'<section class="bh-kartu bh-mini bh-mini-rutin"></section>', muatMedia:isirutin, update:isirutin },
   habit: {
     render: t => `<div id="bh-habit-wadah">${habitWidgetHtml(t)}</div>`,
   },
@@ -571,6 +573,7 @@ function segarkanCuacaDOM() {
 }
 
 function segarkanSapaanDOM() {
+  isirutin();
   segarBelajar();
   const d = new Date();
   const nama = namaSekarang();
@@ -1069,6 +1072,7 @@ export function mulaiBeranda() {
   document.addEventListener('hara-kunci-catatan',()=>segarkanWidgetEkstraDOM(ambilTemaBeranda()));
   pasangruang();
   pasangtarget();
+  pasangrutin();
   pasangRekam();
   pasangPrivat(lindungiPanel);
   pantauPrivat(document,lindungiPanel);

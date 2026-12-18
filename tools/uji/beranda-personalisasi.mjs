@@ -74,7 +74,7 @@ await tes('Normalisasi hero, gaya permukaan kartu, urutan widget, & kompatibilit
   assert.equal(n.widget.tampil.bento, false, 'Legacy kartu.bento=false tersinkron ke widget.tampil.bento');
   assert.equal(n.kartu.bento, false);
   assert.deepEqual(n.widget.urutan.slice(0, 2), ['lanjut', 'musik']);
-  assert.equal(n.widget.urutan.length, 24, 'Semua 24 slot widget selalu lengkap tanpa duplikat');
+  assert.equal(n.widget.urutan.length, 25, 'Semua 25 slot widget selalu lengkap tanpa duplikat');
 });
 
 await tes('Jam Live Minimalis, Quote Kustom, & Gaya Permukaan Kartu berubah live di DOM', () => {
@@ -138,7 +138,7 @@ await tes('Pengelola Widget: geser naik/turun, toggle On/Off, & Reset urutan awa
   // Reset urutan ke default dulu
   sh.querySelector('[data-bha="reset-widget"]')?.click();
   let urutanDom = [...document.querySelectorAll('#bh-tumpuk > [data-bh-widget]')].map(x => x.dataset.bhWidget);
-  assert.deepEqual(urutanDom, ['spotlight', 'sahabat', 'ringkas', 'fokus', 'musik', 'agenda', 'bento', 'lanjut', 'kenangan', 'coretan', 'habit', 'kilas', 'alat', 'rekam', 'inbox', 'sambung', 'belajar', 'ruang', 'target', 'coretan2', 'coretan3', 'semat1', 'semat2', 'semat3']);
+  assert.deepEqual(urutanDom, ['spotlight', 'sahabat', 'ringkas', 'fokus', 'musik', 'agenda', 'bento', 'lanjut', 'kenangan', 'coretan', 'habit', 'kilas', 'alat', 'rekam', 'inbox', 'sambung', 'belajar', 'ruang', 'target', 'rutin', 'coretan2', 'coretan3', 'semat1', 'semat2', 'semat3']);
 
   // Geser 'agenda' naik 1 posisi (sebelum 'musik')
   sh.querySelector('[data-bha-wmove="agenda:-1"]')?.click();
@@ -162,7 +162,7 @@ await tes('Pengelola Widget: geser naik/turun, toggle On/Off, & Reset urutan awa
   assert.equal(document.querySelector('[data-bh-widget=rekam]')?.hidden, true);
   assert.equal(document.querySelector('[data-bh-widget=inbox]')?.hidden, true);
   urutanDom = [...document.querySelectorAll('#bh-tumpuk > [data-bh-widget]')].map(x => x.dataset.bhWidget);
-  assert.deepEqual(urutanDom, ['spotlight', 'sahabat', 'ringkas', 'fokus', 'musik', 'agenda', 'bento', 'lanjut', 'kenangan', 'coretan', 'habit', 'kilas', 'alat', 'rekam', 'inbox', 'sambung', 'belajar', 'ruang', 'target', 'coretan2', 'coretan3', 'semat1', 'semat2', 'semat3']);
+  assert.deepEqual(urutanDom, ['spotlight', 'sahabat', 'ringkas', 'fokus', 'musik', 'agenda', 'bento', 'lanjut', 'kenangan', 'coretan', 'habit', 'kilas', 'alat', 'rekam', 'inbox', 'sambung', 'belajar', 'ruang', 'target', 'rutin', 'coretan2', 'coretan3', 'semat1', 'semat2', 'semat3']);
   aturMod.tutupAturBeranda();
 });
 

@@ -88,6 +88,7 @@ export function tutupSlot(id,ids) {
   if (id==='belajar') return ['info-catatan','info-agenda','info-riwayat','info-foto'].some(k=>ids.has(k));
   if (id==='ruang') return ids.has('info-riwayat');
   if (id==='target') return ids.has('info-catatan') || ids.has('info-nominal');
+  if (id==='rutin') return ids.has('info-mood') || ids.has('info-agenda') || ids.has('info-riwayat');
   if (id==='inbox') return ['info-catatan','info-agenda','info-riwayat'].some(k=>ids.has(k));
   if (id==='rekam') return ids.has('info-riwayat');
   if (id==='habit') return ids.has('info-mood');

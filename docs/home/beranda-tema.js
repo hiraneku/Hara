@@ -56,6 +56,7 @@ export const DAFTAR_WIDGET_BERANDA = Object.freeze([
   { id:'belajar', nama:'Latihan kartu', ket:'Ulas kartu sesuai jadwal langsung di Beranda.', bawaan:false },
   { id:'ruang', nama:'Penyimpanan & cadangan', ket:'Estimasi kuota dan akses Hara Vault.', bawaan:false },
   { id:'target', nama:'Penghitung target', ket:'Pantau hingga enam tujuan pribadi.', bawaan:false },
+  { id:'rutin', nama:'Rutinitas harian', ket:'Pilih langkah pagi, belajar, kreatif atau tidur.', bawaan:false },
   ...RUANG_CORETAN.slice(1).map(id => ({ id, nama:namaCoretan(id), ket:'Ruang coretan terpisah. Isi tersimpan di perangkat ini.', bawaan:false })),
   ...RUANG_CATATAN.map(id => ({ id, nama:namaSematan(id), ket:'Pilih catatan dan centang tugas langsung dari Beranda.', bawaan:false })),
 ]);
