@@ -278,5 +278,21 @@ assert.equal(JSON.stringify(bersih),semula);
 const ulang=await tanya('Di catatan "Bersih", tambahkan "contoh lama" jika belum ada');
 assert.equal(ulang.konfirmasi,undefined);
 assert.match(ulang.teks,/dilewati/);
+const kondisi=`Di catatan "Bersih",
+ganti semua kata "lama" jadi "baru"
+jika ada "contoh baru", tambahkan checklist "Cek" di awal, jika tidak tambahkan "Kosong"
+lindungi bagian "B"`;
+const syarat=await tanya(kondisi);
+assert.ok((await jalankan(syarat)).ok);
+assert.equal(bersih.blocks[0].content,'Cek');
+assert.equal(bersih.blocks.at(-1).content,'contoh lama');
+assert.ok(undo().ok);
+assert.equal((await tanya(kondisi.replace(' di awal',''))).ok,false);
+assert.equal((await tanya(kondisi.replace('"B"','"Hilang"'))).ok,false);
+const cabang=await tanya('Di catatan "Bersih", jika ada "zzz" maka catat "Satu", jika tidak catat "Dua"');
+assert.ok((await jalankan(cabang)).ok);
+assert.equal(bersih.blocks.at(-1).content,'Dua');
+assert.ok(undo().ok);
+assert.equal(JSON.stringify(bersih),semula);
 w.close();
 console.log('OK');

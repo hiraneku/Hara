@@ -60,3 +60,5 @@ Target wajib lintas tahap: fungsi deterministik dapat dipakai tanpa model tambah
 17G.1 — Rencana satu catatan, hingga 10 langkah dan 100 perubahan total. Satu instruksi per baris: pembersihan blok, penggantian/penghapusan teks, penambahan paragraf/poin/checklist dikutip dengan jika belum ada. Pemeriksaan duplikat di seluruh draf terkini. Satu pratinjau, satu simpan, satu undo. Gagal langkah wajib membatalkan rencana.
 
 17G.2 — Pemisah lalu/kemudian/terus di luar kutipan pada perintah campuran. Uji kesetaraan pratinjau, penolakan setelah dikunci dan lewati tanpa konfirmasi. 31 skrip Asisten + audit lulus. Belum mencakup bahasa bebas, kondisi bercabang atau beberapa catatan.
+
+17G.3–4 — Jika ada/belum ada "teks" maka catat "A", jika tidak catat "B". Syarat berupa bidang utuh atau URL pada draf bagian aktif; cabang hanya penambahan. Lindungi bagian "Nama" di baris terpisah berlaku sejak awal, termasuk subbagian; tolak sisipan yang berakhir di area terlindungi.

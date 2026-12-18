@@ -3,7 +3,7 @@ import { gantiTeks } from './ganti-teks.js?v=20261216024527';
 import { saringBaru } from './tambah-natural.js?v=20261216024527';
 import { alamat } from './verifikasi-catatan.js?v=20261216024527';
 import { tingkat } from './pembaca-blok.js?v=20261216024527';
-import { makeBlock } from '../notes/note-model.js?v=20261216024527';
+import { makeBlock, plainText } from '../notes/note-model.js?v=20261216024527';
 import { esc } from '../core/dom.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 
@@ -14,9 +14,33 @@ export function gabungkan(n,awal,akhir,bagian,baris) {
   let hasil=n.blocks, jumlah=0;
   const batas={galat:'Terlalu banyak perubahan. Pilih bagian yang lebih kecil.'};
   if (baris.length>10) return batas;
-  for (const instruksi of baris) {
+  const polaTambah=/^(?:tambahkan|catat|sisipkan)\s+(?:(poin|checklist|isi)\s+)?"([^"\n]+)"(?: di (awal|akhir))?( kalau belum ada| jika belum ada| jangan dobel)?[.!]?$/i;
+  const salah={galat:'Aku belum memahami semua ketentuannya. Belum ada perubahan.'};
+  const lindungi=[];
+  const langkah=[];
+  // Kumpulkan larangan lebih dahulu, sekalipun ditulis di akhir.
+  for (const x of baris) {
+    const m=x.match(/^lindungi bagian "([^"\n]+)"[.!]?$/i);
+    if (!m) { langkah.push(x); continue; }
+    const nama=m[1];
+    const cocok=n.blocks.slice(awal,akhir).filter(b=>tingkat(b) && plainText({blocks:[b]}).trim()===nama);
+    if (cocok.length!==1) return {galat:'Bagian pengecualian tidak ditemukan atau tidak unik.'};
+    lindungi.push(nama);
+  }
+  if (!langkah.length) return salah;
+  for (let instruksi of langkah) {
     akhir=hasil.length-ekor;
-    const sisip=instruksi.match(/^(?:tambahkan|catat|sisipkan)\s+(?:(poin|checklist|isi)\s+)?"([^"\n]+)"(?: di (awal|akhir))?( kalau belum ada| jika belum ada| jangan dobel)?[.!]?$/i);
+    const kondisi=instruksi.match(/^(?:jika|kalau) (ada|belum ada|tidak ada) "([^"\n]+)"(?:,| maka)?\s+(.+)$/i);
+    if (kondisi) {
+      const opsi=kondisi[3].split(/,?\s+jika tidak,?\s+(?=(?:tambahkan|catat|sisipkan)\b)(?=(?:[^"]*"[^"]*")*[^"]*$)/i);
+      if (opsi.length>2 || !opsi.every(x=>polaTambah.test(x))) return salah;
+      const isi=kondisi[2], link=/^https?:\/\//i.test(isi);
+      if (!isi.trim() || (link && (!alamat(isi)||/\s/.test(isi)))) return salah;
+      const ada=!saringBaru({blocks:hasil.slice(awal,akhir)},{daftar:[isi],link}).length;
+      instruksi=opsi[ada===(kondisi[1].toLowerCase()==='ada')?0:1];
+      if (!instruksi) { rincian.push(t('Syarat tidak terpenuhi, dilewati.')); continue; }
+    }
+    const sisip=instruksi.match(polaTambah);
     if (sisip) {
       const [,jenis,isi,posisi,syarat]=sisip;
       const link=/^https?:\/\//i.test(isi);
@@ -31,12 +55,24 @@ export function gabungkan(n,awal,akhir,bagian,baris) {
         i=awal;
         while (i<akhir && !tingkat(hasil[i])) i++;
       }
+      // Penambahan di ujung dapat menjadi isi subbagian yang dilindungi.
+      const jalur=[];
+      for (let j=awal;j<i;j++) {
+        const level=tingkat(hasil[j]);
+        if (!level) continue;
+        while (jalur.length && jalur.at(-1).level>=level) jalur.pop();
+        jalur.push({level,nama:plainText({blocks:[hasil[j]]}).trim()});
+      }
+      if (jalur.some(x=>lindungi.includes(x.nama))) return {galat:'Posisi tujuan berada di bagian yang dilindungi.'};
       const type=({poin:'bullet',checklist:'todo'})[jenis?.toLowerCase()] || 'paragraph';
       const blok=makeBlock({type,content:esc(isi)});
       hasil=[...hasil.slice(0,i),blok,...hasil.slice(i)];
       rincian.push(`+ #${i} · ${type==='todo'?'☐ ':type==='bullet'?'• ':''}${isi}`);
       jumlah++;
     } else {
+      if (lindungi.length) {
+        instruksi=instruksi.replace(/[.!]$/,'')+lindungi.map(x=>` kecuali bagian "${x}"`).join('');
+      }
       const op=hapusBlok(hasil,awal,akhir,instruksi) || gantiTeks(hasil,awal,akhir,instruksi);
       if (!op) return {galat:'Aku belum memahami semua ketentuannya. Belum ada perubahan.'};
       if (op.galat) return op;

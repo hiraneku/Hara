@@ -466,6 +466,8 @@ export const EN = {
   "Tidak ada blok sederhana yang cocok dan aman dihapus.": "No matching plain blocks can be removed safely.",
   "Tidak bisa menghapus seluruh isi catatan sekaligus.": "Cannot remove every block at once.",
   "Sudah ada, dilewati: {isi}": "Already present, skipped: {isi}",
+  "Syarat tidak terpenuhi, dilewati.": "Condition not met, skipped.",
+  "Posisi tujuan berada di bagian yang dilindungi.": "Destination is in a protected section.",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",
