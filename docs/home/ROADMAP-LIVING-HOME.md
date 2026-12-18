@@ -555,3 +555,7 @@ Dialog Ruang senja dengan fokus modal, Escape dan penutupan bersama Beranda. Tid
 ### 15B: Ilustrasi Ruang senja lokal dan komposisi adaptif
 
 Ilustrasi orisinal WebP 928×1152 dimuat hanya saat dibuka. Bingkai mempertahankan proporsi tanpa crop. Chromium 320 px: buka, dekode dan Escape.
+
+### 15C: Delapan objek interaktif dan navigasi teks Ruang senja
+
+Delapan titik, pratinjau sebelum buka dan daftar alternatif. Chromium 320/390/568/844 px: pilih 8 objek, buka StandBy dan Musik. Uji geometri 44 px pada ilustrasi 235 px, regresi Beranda dan audit 8/8.

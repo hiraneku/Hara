@@ -8160,7 +8160,7 @@ body:has(#bh-standby-bg) { overflow:hidden; }
 .hw-dunia::backdrop { background:#100c19ed; backdrop-filter:blur(14px); }
 .hw-dunia h2 { font:normal 27px/1.1 Georgia,serif; margin:0; }
 .hw-dunia button { min-height:44px; min-width:44px; border:1px solid #ffffff26; background:#ffffff0d; color:inherit; border-radius:24px; font:500 14px system-ui; }
-.hw-dunia [data-hw-tutup] { font-size:24px; }
+.hw-dunia [data-hw-tutup] { text-align:center; padding:0; font-size:24px; }
 .hw-dunia button:focus-visible,.hw-masuk:focus-visible { outline:3px solid #ffdb99; outline-offset:2px; }
 body:has(.hw-dunia[open]) { overflow:hidden; }
 .hw-panggung { display:grid; justify-items:center; margin-top:16px; }
@@ -8173,3 +8173,17 @@ body:has(.hw-dunia[open]) { overflow:hidden; }
  .hw-kamar { width:min(100%,max(230px,calc((100dvh - 40px)*928/1152))); }
 }
 @media(max-width:480px) { .hw-dunia { padding:12px; border-radius:18px; } }
+.hw-dunia .hw-titik { position:absolute; width:44px; height:44px; transform:translate(-50%,-50%); padding:0; display:grid; place-items:center; border:0; background:none; }
+.hw-titik::after { content:''; width:10px; height:10px; border-radius:50%; background:#fff6db; border:2px solid #713946; box-shadow:0 0 0 5px #fff2cc47,0 0 18px 4px #ffc88094; }
+.hw-titik:is([aria-pressed=true],:focus-visible)::after { background:#fff; box-shadow:0 0 0 7px #ffdc8999,0 0 0 9px #fff7da; }
+.hw-dunia footer { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:12px; min-height:48px; font:500 15px system-ui; }
+.hw-dunia [data-hw-buka] { padding:0 18px; background:#ffe0b9; color:#402435; white-space:nowrap; }
+.hw-dunia summary { cursor:pointer; padding-block:13px; color:#efc6b1; font:500 14px system-ui; }
+.hw-dunia nav { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,194px),1fr)); gap:6px; }
+.hw-dunia nav button { padding:6px 12px; }
+@media(orientation:landscape) and (max-height:610px) and (min-width:540px){
+ .hw-dunia[open] { grid-template-columns:minmax(270px,1fr) minmax(200px,1fr); }
+ .hw-kamar { width:min(100%,max(235px,calc((100dvh - 40px)*928/1152))); }
+ .hw-dunia details { max-height:calc(100dvh - 186px); overflow:auto; }
+}
+@media(max-width:539px){ .hw-dunia[open] { display:block; } }
