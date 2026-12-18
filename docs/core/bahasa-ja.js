@@ -451,6 +451,7 @@ export const JA = {
   "Pratinjau tidak aktif. Buat ulang permintaannya.": "プレビューが無効です。もう一度依頼してください。",
   "Penyimpanan gagal. Periksa kembali catatanmu.": "保存できませんでした。ノートを確認してください。",
   "Catatan berubah saat disimpan. Periksa hasilnya.": "保存中にノートが変更されました。結果を確認してください。",
+  "Pilih satu ruang yang tersedia dengan jalur lengkap, misalnya Hobi / Anime.": "既存のスペースをフルパスで指定してください。例：Hobi / Anime。",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

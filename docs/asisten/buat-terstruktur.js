@@ -1,3 +1,4 @@
+import { daftarRuang, jalurRuang } from '../notes/ruang.js?v=20261216024527';
 import { state, save, simpanTahan } from '../core/store.js?v=20261216024527';
 import { makeNote } from '../notes/note-model.js?v=20261216024527';
 import { esc } from '../core/dom.js?v=20261216024527';
@@ -9,6 +10,15 @@ const gagal=teks=>({ok:false,teks:t(teks),sumber:'aksi',aksi:[]});
 const kunci=s=>s.normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ');
 const ada=judul=>state.notes.some(n=>catatanTerlihat(n) && kunci(n.title||'')===kunci(judul));
 
+function tujuan(nama) {
+  const daftar=daftarRuang();
+  const cari=kunci(nama).replace(/\s*\/\s*/g,' / ');
+  const cocok=daftar.filter(r=>kunci(r.nama)===cari || kunci(jalurRuang(r.id,daftar))===cari);
+  if (cocok.length!==1) return null;
+  return {id:cocok[0].id,jalur:jalurRuang(cocok[0].id,daftar),nama};
+}
+const salahRuang=()=>gagal('Pilih satu ruang yang tersedia dengan jalur lengkap, misalnya Hobi / Anime.');
+
 export function siapkanCatatan(pesan) {
   const m=String(pesan).trim().match(/^(?:maou[, ]+)?(?:tolong )?(?:buat(?:kan)?|bikin) catatan(?: baru)?(?: berjudul)? [“"]([^”"\n]+)[”"]([\s\S]*)$/i);
   if (!m) return null;
@@ -17,9 +27,35 @@ export function siapkanCatatan(pesan) {
   const format=()=>gagal('Gunakan judul dalam tanda kutip, lalu pisahkan bagian, checklist, poin atau isi dengan baris baru.');
   if (!title || title.length>120 || m[2].length>5000) return format();
   if (ada(title)) return gagal('Judul itu sudah ada. Pilih judul lain atau edit catatan yang ada.');
-  const blocks=[], preview=[];
+  const blocks=[], preview=[], tags=[], props=[];
+  let ruang=null;
   const isi=m[2].trim().replace(/^[:,]\s*/, '');
   for (const baris of isi.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)) {
+    const lokasi=baris.match(/^(?:di )?(?:folder|ruang)\s*:?\s+[“"]([^”"]+)[”"]$/i);
+    if (lokasi) {
+      if (ruang) return salahRuang();
+      ruang=tujuan(lokasi[1]);
+      if (!ruang) return salahRuang();
+      preview.push(`▸ ${ruang.jalur}`);
+      continue;
+    }
+    const label=baris.match(/^tag\s*:?\s+[“"]([^”"]+)[”"]$/i);
+    if (label) {
+      for (const item of label[1].split(',')) {
+        const tag=kunci(item).replace(/^#/,'');
+        if (!/^[\p{L}\p{N}_-]{1,32}$/u.test(tag)) return format();
+        if (!tags.includes(tag)) { tags.push(tag); preview.push(`#${tag}`); }
+      }
+      continue;
+    }
+    const prop=baris.match(/^properti\s+[“"]([^”"]+)[”"]\s*=\s*[“"]([^”"]+)[”"]$/i);
+    if (prop) {
+      const k=prop[1].trim(), v=prop[2];
+      if (!k || !v.trim() || props.some(x=>kunci(x.k)===kunci(k))) return format();
+      props.push({k,v});
+      preview.push(`${k}: ${v}`);
+      continue;
+    }
     const op=baris.match(/^(bagian|subbagian|checklist|poin|isi)\s*:?\s+[“"]([^”"]+)[”"]$/i);
     if (!op || !op[2].trim() || blocks.length>=100) return format();
     const jenis=op[1].toLowerCase();
@@ -30,7 +66,7 @@ export function siapkanCatatan(pesan) {
     preview.push(`${({bagian:'§',subbagian:'↳',checklist:'☐',poin:'•',isi:''})[jenis]} ${op[2]}`);
   }
   const token=crypto.randomUUID();
-  rencana={token,title,blocks,akhir:Date.now()+300000};
+  rencana={token,title,blocks,ruang,tags,props,akhir:Date.now()+300000};
   const ringkasan=t('Buat catatan “{judul}”?',{judul:title});
   return {ok:true,sumber:'aksi',teks:[ringkasan,...preview].join('\n'),aksi:[],
     konfirmasi:{tool:'catatan_buat_terstruktur',args:{token},status:'menunggu',ringkasan}};
@@ -41,7 +77,11 @@ export async function buatTerstruktur(token,undo) {
   if (!p || token!==p.token || Date.now()>p.akhir) return gagal('Pratinjau tidak aktif. Buat ulang permintaannya.');
   rencana=null;
   if (ada(p.title)) return gagal('Judul itu sudah ada. Pilih judul lain atau edit catatan yang ada.');
-  const n=makeNote({title:p.title,blocks:p.blocks});
+  if (p.ruang) {
+    const kini=tujuan(p.ruang.nama);
+    if (kini?.id!==p.ruang.id || kini.jalur!==p.ruang.jalur) return salahRuang();
+  }
+  const n=makeNote({title:p.title,blocks:p.blocks,folderId:p.ruang?.id,tags:p.tags,tagsManual:p.tags,props:p.props});
   const versi=JSON.stringify(n);
   state.notes.unshift(n);
   const utuh=()=>state.notes.includes(n) && catatanTerlihat(n) && JSON.stringify(n)===versi;

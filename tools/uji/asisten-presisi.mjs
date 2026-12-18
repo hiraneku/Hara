@@ -79,5 +79,24 @@ assert.equal((await tanya(buat+'\nhapus semua')).ok,false);
 assert.ok((await jalankan(await tanya(buat))).ok);
 state.notes[0].tags.push('penting');
 assert.equal(undo().ok,false);
+const {tambahRuang}=await import(`../../docs/notes/ruang.js?v=${V}`);
+const h=tambahRuang('Hobi');
+const a=tambahRuang('Anime',h.id);
+const detailBaru=`Buat catatan "Koleksi"
+folder "Anime"
+tag "#Serial, serial, favorit"
+properti "Tahun" = "2027"
+checklist "Tonton"`;
+const pending=await tanya(detailBaru);
+tambahRuang('Anime',tambahRuang('Arsip').id);
+assert.equal((await jalankan(pending)).ok,false);
+assert.equal((await tanya(detailBaru)).ok,false);
+const pathBaru=detailBaru.replace('"Anime"','"Hobi/Anime"');
+assert.equal((await tanya(pathBaru+'\nproperti "tahun" = "2028"')).ok,false);
+assert.ok((await jalankan(await tanya(pathBaru))).ok);
+assert.equal(state.notes[0].folderId,a.id);
+assert.deepEqual(state.notes[0].tagsManual,['serial','favorit']);
+assert.deepEqual(state.notes[0].props,[{k:'Tahun',v:'2027'}]);
+assert.ok(undo().ok);
 w.close();
 console.log('OK');

@@ -34,3 +34,5 @@ Target wajib lintas tahap: fungsi deterministik dapat dipakai tanpa model tambah
 17C.3 — Edit paragraf dibatasi heading unik hingga sebelum heading setara/lebih tinggi (termasuk subbagian). Alias percakapan di luar kutipan. Uji batas bagian, judul ganda dan undo yang ditolak setelah perubahan.
 
 17D.1 — Chat lokal: buat catatan "Judul" lalu satu baris per bagian/subbagian/checklist/poin/isi dengan nilai dikutip. Maksimum 100 blok, 5000 karakter isi per permintaan. Pratinjau, cek duplikat terlihat, konfirmasi, simpan dan undo dengan pemeriksaan perubahan. Folder, tag, template dan bahasa bebas belum tercakup.
+
+17D.2 — Folder/ruang yang sudah tersedia (jalur bertingkat), tag manual bebas duplikat dan properti teks. Validasi ulang ruang saat persetujuan; uji perubahan ambiguitas, tag, properti dan undo.
