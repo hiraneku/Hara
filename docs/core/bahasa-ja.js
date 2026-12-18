@@ -457,6 +457,7 @@ export const JA = {
   "Aku belum memahami semua ketentuannya. Belum ada perubahan.": "条件を確認できません。変更していません。",
   "Aku perlu satu catatan yang bisa dibaca dengan judul unik. Belum ada perubahan.": "読み取り可能なノートを一つ指定してください。変更していません。",
   "Baru: {n} · Dilewati: {d}": "新規：{n}件 · スキップ：{d}件",
+  "Aksi gagal": "操作に失敗しました",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

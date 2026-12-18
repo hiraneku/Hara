@@ -457,6 +457,7 @@ export const EN = {
   "Aku belum memahami semua ketentuannya. Belum ada perubahan.": "Some conditions are unclear. No changes made.",
   "Aku perlu satu catatan yang bisa dibaca dengan judul unik. Belum ada perubahan.": "I need one readable note with a unique title. No changes made.",
   "Baru: {n} · Dilewati: {d}": "New: {n} · Skipped: {d}",
+  "Aksi gagal": "Action failed",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

@@ -99,7 +99,7 @@ function normalisasiAksi(aksi) {
 
 function normalisasiKonfirmasi(k) {
   if (!k || typeof k !== 'object' || !k.tool) return null;
-  const st = ['menunggu', 'disetujui', 'dibatalkan'].includes(k.status) ? k.status : 'menunggu';
+  const st = ['menunggu', 'disetujui', 'dibatalkan', 'gagal'].includes(k.status) ? k.status : 'menunggu';
   return {
     id: String(k.id || idUnik('kf')),
     tool: String(k.tool),

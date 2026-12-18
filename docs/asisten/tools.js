@@ -6,7 +6,7 @@ import { terapkanEdit } from './edit-presisi.js?v=20261216024527';
    - Siap dipakai oleh Otak Instan 0 MB (Fase 1) maupun JSON Tool Calling `Qwen3.5 2B` (Fase 4).
    - Aksi destruktif (`destruktif: true`) WAJIB melewati konfirmasi 1-ketuk sebelum dijalankan. */
 
-import { state, save } from '../core/store.js?v=20261216024527';
+import { state, save, simpanTahan } from '../core/store.js?v=20261216024527';
 import { go } from '../core/router.js?v=20261216024527';
 import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261216024527';
 import { modeSekarang, toggle as toggleTema, terapkan as terapkanTema } from '../core/theme.js?v=20261216024527';
@@ -89,7 +89,7 @@ export function selesaiBatchUndoAgen(labelBatch = '') {
       jumlahLangkah: langkah.length,
       fnPulih: () => {
         for (let i = langkah.length - 1; i >= 0; i--) {
-          try { langkah[i].fnPulih(); } catch { /* lanjutkan langkah sebelumnya */ }
+          try { if (langkah[i].fnPulih() === false) return false; } catch { return false; }
         }
         return true;
       },
@@ -989,10 +989,20 @@ daftar({
 
     const n = makeNote({ title: j, blocks });
     state.notes.unshift(n);
-    save();
+    const versi = JSON.stringify(n);
+    const utuh = () => state.notes.includes(n) && catatanTerlihat(n) && JSON.stringify(n) === versi;
+    if (!await simpanTahan()) {
+      if (utuh()) state.notes.splice(state.notes.indexOf(n), 1);
+      return { ok:false, teks:tr('Penyimpanan gagal. Periksa kembali catatanmu.') };
+    }
+    if (!utuh()) return { ok:false, teks:tr('Catatan berubah saat disimpan. Periksa hasilnya.') };
     catatUndoAgen(tr('Buat catatan "{judul}"', { judul: j }), () => {
-      const idx = (state.notes || []).findIndex(x => x.id === n.id);
-      if (idx >= 0) { state.notes.splice(idx, 1); save(); }
+      if (!utuh()) return false;
+      const idx = state.notes.indexOf(n);
+      state.notes.splice(idx, 1);
+      if (save()) return true;
+      state.notes.splice(idx, 0, n);
+      return false;
     });
     return {
       ok: true,
@@ -1015,19 +1025,28 @@ daftar({
   async jalankan({ targetJudul = '', isi = '', jenis = 'paragraph' }) {
     const teksIsi = String(isi || '').trim();
     if (!teksIsi) return { ok: false, teks: tr('Isi yang ingin ditambahkan masih kosong.') };
-    const hasil = cariVaultLokal(targetJudul, { batasCatatan: 3, batasAgenda: 0, batasTugas: 0, batasLagu: 0 });
-    const cocok = hasil.catatan[0];
-    if (!cocok) {
-      return { ok: false, teks: tr('Catatan "{judul}" tidak ditemukan (atau sedang terkunci).', { judul: targetJudul }) };
+    const nama = String(targetJudul || '').trim().toLowerCase();
+    const daftar = state.notes.filter(n=>nama && catatanTerlihat(n) && n.title?.trim().toLowerCase()===nama);
+    if (daftar.length !== 1) return {ok:false,teks:tr('Aku perlu satu catatan yang bisa dibaca dengan judul unik. Belum ada perubahan.')};
+    const n = daftar[0];
+    const lama = {blocks:n.blocks, updatedAt:n.updatedAt};
+    n.blocks = [...(n.blocks || []),makeBlock({type:jenis==='todo'?'todo':'paragraph',content:esc(teksIsi)})];
+    n.updatedAt = Date.now();
+    const versi = JSON.stringify(n);
+    const utuh = () => state.notes.includes(n) && catatanTerlihat(n) && JSON.stringify(n) === versi;
+    if (!await simpanTahan()) {
+      if (utuh()) Object.assign(n,lama);
+      return {ok:false,teks:tr('Penyimpanan gagal. Periksa kembali catatanmu.')};
     }
-    const n = findNote(cocok.id);
-    if (!n || !catatanTerlihat(n)) {
-      return { ok: false, teks: tr('Catatan tidak dapat diakses saat ini.') };
-    }
-    if (!Array.isArray(n.blocks)) n.blocks = [];
-    n.blocks.push(makeBlock({ type: jenis === 'todo' ? 'todo' : 'paragraph', content: esc(teksIsi) }));
-    n.updated = Date.now();
-    save();
+    if (!utuh()) return {ok:false,teks:tr('Catatan berubah saat disimpan. Periksa hasilnya.')};
+    catatUndoAgen(tr('Edit catatan "{judul}"',{judul:n.title}),()=>{
+      if (!utuh()) return false;
+      const kini = {blocks:n.blocks, updatedAt:n.updatedAt};
+      Object.assign(n,lama);
+      if (save()) return true;
+      Object.assign(n,kini);
+      return false;
+    });
     return {
       ok: true,
       teks: tr('Berhasil menambahkan "{isi}" ke catatan "{judul}".', { isi: teksIsi, judul: n.title || tr('Tanpa judul') }),

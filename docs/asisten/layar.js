@@ -312,6 +312,9 @@ function cariPertanyaanSebelum(sesi, msgId) {
 function htmlKonfirmasi(msg) {
   const k = msg.konfirmasi;
   if (!k) return '';
+  if (k.status === 'gagal') {
+    return `<div class="as-konf as-konf-cancel"><span>✕ ${esc(tr('Aksi gagal'))}</span></div>`;
+  }
   if (k.status === 'disetujui') {
     return `<div class="as-konf as-konf-done"><span>✓ ${esc(tr('Disetujui dan dijalankan'))}</span></div>`;
   }
@@ -2196,7 +2199,15 @@ export async function simpanEditPesanUser(msgId, teksBaru) {
   }
 }
 
+const konfirmasiAktif = new Set();
 async function tanganiKonfirmasi(msgId, setuju) {
+  if (konfirmasiAktif.has(msgId)) return;
+  konfirmasiAktif.add(msgId);
+  try { await prosesKonfirmasi(msgId,setuju); }
+  finally { konfirmasiAktif.delete(msgId); }
+}
+
+async function prosesKonfirmasi(msgId, setuju) {
   const sesi = sesiAktifKomp();
   const msg = sesi.pesan.find(m => m.id === msgId);
   if (!msg || !msg.konfirmasi || msg.konfirmasi.status !== 'menunggu') return;
@@ -2221,7 +2232,7 @@ async function tanganiKonfirmasi(msgId, setuju) {
     ctx: { pembicara: kompartemenAktif() },
   });
   perbaruiPesan(sesi.id, msgId, {
-    konfirmasi: { ...msg.konfirmasi, status: 'disetujui' },
+    konfirmasi: { ...msg.konfirmasi, status: res.ok ? 'disetujui' : 'gagal' },
   });
   const msgAiKonf = tambahPesan(sesi.id, {
     peran: 'assistant',

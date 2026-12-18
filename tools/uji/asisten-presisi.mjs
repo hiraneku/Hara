@@ -163,5 +163,33 @@ const lanjut=teks=>tanya('Simpan yang tadi ke koleksi Pixiv',{riwayatPesan:[{per
 assert.equal((await lanjut(batch)).ok,false);
 assert.equal((await lanjut('Halo')).ok,false);
 assert.match((await lanjut('https://pixiv.net/users/44')).teks,/users\/44/);
+const tambahLama=targetJudul=>jalankanTool('catatan_tambah_isi',{targetJudul,isi:'Uji'});
+assert.equal((await tambahLama('Pixiv')).ok,false);
+const kembar={...pix,id:'kembar'};
+state.notes.push(kembar);
+assert.equal((await tambahLama(pix.title)).ok,false);
+state.notes.pop();
+assert.ok((await tambahLama(pix.title)).ok);
+assert.ok(pix.updatedAt);
+assert.ok(undo().ok);
+assert.equal(pix.blocks.length,1);
+const besar={id:'besar',title:'Besar',blocks:Array.from({length:10000},(_,i)=>({type:'paragraph',content:`https://example.org/${i}`}))};
+state.notes.push(besar);
+assert.match((await tanya('Simpan https://example.org/9999 ke catatan "Besar"')).teks,/Sudah ada/);
+state.notes.pop();
+assert.ok((await jalankanTool('catatan_buat',{judul:'Jaga'})).ok);
+state.notes[0].title='Jangan hapus';
+assert.equal(undo().ok,false);
+assert.equal(state.notes[0].title,'Jangan hapus');
+// Gagal membuat snapshot penyimpanan: jangan sisakan perubahan dalam memori.
+const seq=state.seq;
+const sebelum=JSON.stringify(state.notes);
+try {
+  state.seq=1n;
+  assert.equal((await tambahLama(pix.title)).ok,false);
+  assert.equal((await jalankanTool('catatan_buat',{judul:'Tidak tersimpan'})).ok,false);
+  assert.equal((await jalankan(await tanya(baru))).ok,false);
+  assert.equal(JSON.stringify(state.notes),sebelum);
+} finally { state.seq=seq; }
 w.close();
 console.log('OK');
