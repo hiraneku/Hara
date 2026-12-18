@@ -1,3 +1,4 @@
+import { katalogOpsional, sinkronOpsional } from './widget-opsional.js?v=20261216024527';
 import { panelPanduan, pasangPanduan } from './panduan.js?v=20261216024527';
 import { pilihanPrivat, jedaPrivat, simpanJedaPrivat, kategoriPrivat, privatWidget, aturPrivatWidget, sinkronWidgetPrivat } from './privat.js?v=20261216024527';
 import { perilaku, simpanPerilaku } from './perilaku-sahabat.js?v=20261216024527';
@@ -338,6 +339,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null, presetStud
       isi = `
         <div class="bh-sh-grp">
           ${panelPanduan(tr)}
+          ${katalogOpsional(DAFTAR_WIDGET_BERANDA,w,tr,esc)}
           <button type="button" class="bh-susun-buka" data-bha="susun">${svg('grip')}${tr('Susun widget')}<span aria-hidden="true">↗</span></button>
           <div class="bh-privat-auto">
             <label for="bh-privat-jeda">${tr('Privasi otomatis')}</label>
@@ -959,7 +961,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null, presetStud
       });
       if (!hasil) { wchk.checked = !on; toast(tr('Pengaturan gagal disimpan')); return; }
       if (id==='sahabat') bg.querySelector('.bh-izin-sahabat').outerHTML = panelIzinSahabat(ambilTemaBeranda());
-      wchk.closest('.bh-sh-wrow')?.classList.toggle('off', !on);
+      sinkronOpsional(bg,id,on);
       return;
     }
     const chk = e.target.closest('[data-bha-chk]');

@@ -8080,3 +8080,15 @@ body:has(#bh-standby-bg) { overflow:hidden; }
 .sb-layar [data-layar=daya] { width:100%; max-width:none; }
 #bh-standby-bg :is(input,select,button):focus-visible { outline:2px solid #baf4e6; outline-offset:2px; box-shadow:0 0 0 4px #071015; }
 #bh-standby-bg:has(dialog[open]) .bh-sb-top { opacity:1; }
+
+/* 14A · Katalog opsional mengikuti warna panel dan aksen pengguna. */
+.bh-opsi { margin-block:10px; padding:0 14px; border:1px solid color-mix(in srgb,currentColor 14%,transparent); border-radius:18px; }
+.bh-opsi summary { cursor:pointer; padding-block:15px; font-size:14px; font-weight:650; }
+.bh-opsi summary span { float:right; font-size:12px; font-variant-numeric:tabular-nums; }
+.bh-opsi>div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:8px; padding-bottom:14px; }
+.bh-opsi label { cursor:pointer; display:flex; align-items:center; gap:10px; padding:12px; border-radius:14px; background:color-mix(in srgb,currentColor 5%,transparent); overflow-wrap:anywhere; }
+.bh-opsi input { margin:0; flex:none; width:20px; height:20px; accent-color:rgb(var(--bh-aksen-rgb)); }
+.bh-opsi label:has(:checked) { background:rgba(var(--bh-aksen-rgb),.15); box-shadow:inset 0 0 0 1px rgba(var(--bh-aksen-rgb),.45); }
+.bh-opsi b,.bh-opsi small { display:block; font-size:13px; line-height:1.45; }
+.bh-opsi small { font-size:12px; opacity:.82; margin-top:3px; }
+.bh-opsi :focus-visible { outline:2px solid currentColor; outline-offset:3px; }

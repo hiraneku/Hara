@@ -356,6 +356,7 @@ export const JA = {
   "Sistem melepas izin layar menyala.": "システムが画面点灯の維持を解除しました。",
   "Layar dijaga tetap menyala.": "画面点灯を維持しています。",
   "Tidak dapat menjaga layar tetap menyala.": "画面点灯を維持できません。",
+  "Widget opsional": "追加ウィジェット",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

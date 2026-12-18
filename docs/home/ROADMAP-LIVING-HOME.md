@@ -507,3 +507,7 @@ Pilihan nonaktif (bawaan), saat mengisi atau sepanjang StandBy. Tidak meminta Wa
 ### 13K: Audit StandBy, fokus keyboard dan pembersihan saat pagehide
 
 Chromium: 10 jam × 4 ukuran, 6 mode × 5 ukuran tanpa luapan dialog utama. Uji Maou, Galeri, Fokus, Dasbor, sentuh, OLED, privasi dan pagehide dengan simulasi Wake Lock. Regresi Beranda dan audit 8/8 lulus. Android fisik, TalkBack, konsumsi daya dan stabilitas jangka panjang belum diuji.
+
+### 14A: Katalog widget opsional tersinkron dengan editor
+
+Atur → Widget: katalog mengikuti urutan editor dan metadata bawaan. Penyimpanan parsial mempertahankan pilihan yang tidak disertakan. Chromium 320 px: aktifkan Habit via katalog dan matikan melalui daftar utama, penghitung 0/8. Regresi Beranda lulus.

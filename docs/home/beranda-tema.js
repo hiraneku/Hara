@@ -722,7 +722,9 @@ export function ambilTemaBeranda() {
 export function simpanUrutan(urutan, lebar, tampil, kunci, sambung, cerdas, navigasi) {
   const tema = denganNavigasi(ambilTemaBeranda(), navigasi);
   if (tampil) {
-    for (const id of URUTAN_WIDGET_BAWAAN) tema.widget.tampil[id] = tampil[id] !== false;
+    for (const id of URUTAN_WIDGET_BAWAAN) {
+      if (typeof tampil[id] === 'boolean') tema.widget.tampil[id] = tampil[id];
+    }
     for (const id of ['spotlight','bento','lanjut']) tema.kartu[id] = tema.widget.tampil[id];
   }
   if (!Object.values(tema.widget.tampil).some(Boolean)) return false;

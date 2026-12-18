@@ -356,6 +356,7 @@ export const EN = {
   "Sistem melepas izin layar menyala.": "System released the screen wake lock.",
   "Layar dijaga tetap menyala.": "Keeping screen awake.",
   "Tidak dapat menjaga layar tetap menyala.": "Unable to keep screen awake.",
+  "Widget opsional": "Optional widgets",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",
