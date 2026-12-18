@@ -340,7 +340,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null, presetStud
       isi = `
         <div class="bh-sh-grp">
           ${panelPanduan(tr)}
-          <button type="button" class="hw-masuk" data-bha="dunia" aria-haspopup="dialog"><span><small>HARA · LIVING WORLD</small>${tr('Masuk ruang senja')}</span><b aria-hidden="true">↗</b></button>
+          <button type="button" class="hw-masuk" data-bha="dunia" aria-haspopup="dialog"><span><small>HARA · LIVING WORLD</small>${tr('Masuk Living World')}</span><b aria-hidden="true">↗</b></button>
           ${katalogOpsional(DAFTAR_WIDGET_BERANDA,w,tr,esc)}
           <button type="button" class="bh-susun-buka" data-bha="susun">${svg('grip')}${tr('Susun widget')}<span aria-hidden="true">↗</span></button>
           <div class="bh-privat-auto">

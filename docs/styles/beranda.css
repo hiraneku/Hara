@@ -8238,3 +8238,12 @@ body:has(.hw-dunia[open]) { overflow:hidden; }
 .hw-konstelasi [data-catatan] { width:100%; text-align:center; }
 @media(prefers-reduced-motion:no-preference){ .hw-dunia:not([data-hening]) .hw-peta button[aria-pressed=false] { animation:hw-kedip 3s ease-in-out infinite alternate; } }
 @keyframes hw-kedip { to { opacity:.68; } }
+.hw-dunia[data-paket=bintang] { background:radial-gradient(ellipse at bottom,#36356a,#13142e); }
+.hw-dunia[data-paket=rimba] { background:radial-gradient(ellipse at bottom,#475336,#182820); }
+.hw-dunia select { min-height:44px; max-width:100%; border-radius:15px; color:#fff0dc; background:#ffffff0f; border:1px solid #fff3; font:14px system-ui; padding:0 8px; }
+.hw-dunia option { color:#fff0dc; background:#281e33; }
+.hw-dunia>header { gap:6px; }
+.hw-dunia>header h2 { font-size:clamp(18px,4vw,24px); }
+.hw-dunia [data-paket] { margin-left:auto; max-width:40%; }
+.hw-dunia[data-paket=rimba] .hw-maou { bottom:5.5%; left:12%; }
+.hw-dunia[data-paket=bintang] .hw-maou { left:12.5%; }

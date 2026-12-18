@@ -575,3 +575,7 @@ Tanaman meja membuka kebun SVG lima tahap. Satu siraman per tanggal lokal, absen
 ### 15G: Konstelasi kenangan lokal dengan pemeriksaan privasi
 
 Hingga delapan catatan terbaru tanpa kunci atau jeda; judul setelah dipilih. Periksa lagi sebelum membuka dan kosongkan saat privasi berubah.
+
+### 15H: Paket Atap bintang dan Rumah rimba
+
+Dua ilustrasi WebP lokal dengan geometri furnitur yang sama. Pilihan tersimpan di perangkat dan fallback ke Senja bila aset tidak tersedia.
