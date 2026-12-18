@@ -30,6 +30,7 @@ export function kelolaDaya(doc,nav,status) {
     try {
       const ref = await nav.wakeLock.request('screen');
       if (sesi!==versi || doc.hidden || baterai?.charging===false) return lepas(ref);
+      if (ref.released) return status('Sistem melepas izin layar menyala.');
       lock = ref;
       ref.addEventListener('release',()=>{
         if (lock!==ref) return;

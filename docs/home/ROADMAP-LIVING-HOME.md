@@ -19,7 +19,7 @@ Setiap tahap merupakan lingkup, bukan klaim fitur sudah tersedia. Periksa implem
 - [x] 10. Spotlight Cari/Buat/Tanya AI, suara, hasil lintas modul dengan aksi langsung. Parser lokal tanggal, transaksi, pengingat, fokus, playlist, kalkulasi, catatan, pencarian dan tema. Pratinjau serta konfirmasi perubahan penting; LLM opsional untuk ambiguitas.
 - [x] 11. Kapsul aktivitas ganda: musik, fokus, rekaman, ekspor, Renamer, unduhan model, impor, cadangan, pembaruan. Pusat notifikasi lokal terbatas, kategori, pengelompokan, baca/hapus/tunda dan buka sumber. Jangan simpan setiap toast.
 - [x] 12. Mode privat global/per widget, samarkan nominal, agenda, foto, mood, catatan, saran dan riwayat; opsi aktif kembali setelah background. Bukan pengganti autentikasi. Onboarding opsional berdasarkan kebutuhan, suasana dan karakter; empty state dengan satu aksi. Audit aksesibilitas menyeluruh.
-- [ ] 13. Standby jam, musik, fokus, karakter, galeri dan dashboard meja. Landscape, OLED, pergeseran anti-burn-in, redup otomatis, swipe, privasi dan tetap menyala opsional saat mengisi daya.
+- [x] 13. Standby jam, musik, fokus, karakter, galeri dan dashboard meja. Landscape, OLED, pergeseran anti-burn-in, redup otomatis, swipe, privasi dan tetap menyala opsional saat mengisi daya.
 - [ ] 14. Widget opsional: rekam langsung, Inbox lintas konten, lanjutkan Zine/audio/dokumen/draf, belajar, kilas balik dengan tunda/sembunyikan, penyimpanan dan cadangan, penghitung target, rutinitas pagi/belajar/kreatif/tidur dengan izin.
 - [ ] 15. Eksperimen nonbawaan: ruangan interaktif (rak, radio, jam, jurnal, jendela, kalender, celengan, meja gambar, karakter), kebun tanpa hukuman, konstelasi kenangan dan paket lingkungan karakter.
 - [ ] 16. Regresi lengkap, migrasi dan pemulihan, uji WebView Android nyata, ukur ulang dan dokumentasikan perbedaan. Pertahankan jalur kembali ke tampilan lama selama migrasi.
@@ -503,3 +503,7 @@ Panel Layar StandBy: latar hitam opsional, 8 posisi hingga 3 px per menit, redup
 ### 13J: Privasi StandBy dan Wake Lock opsional saat mengisi daya
 
 Pilihan nonaktif (bawaan), saat mengisi atau sepanjang StandBy. Tidak meminta Wake Lock jika status pengisian tidak diketahui pada mode isi. Lepas saat tersembunyi, keluar dan perubahan daya. Mode privat menyembunyikan lokasi, agenda, foto, musik dan kutipan. Chromium 320 px dengan simulasi baterai/Wake Lock, regresi Beranda dan audit visual. Android fisik belum diuji.
+
+### 13K: Audit StandBy, fokus keyboard dan pembersihan saat pagehide
+
+Chromium: 10 jam × 4 ukuran, 6 mode × 5 ukuran tanpa luapan dialog utama. Uji Maou, Galeri, Fokus, Dasbor, sentuh, OLED, privasi dan pagehide dengan simulasi Wake Lock. Regresi Beranda dan audit 8/8 lulus. Android fisik, TalkBack, konsumsi daya dan stabilitas jangka panjang belum diuji.

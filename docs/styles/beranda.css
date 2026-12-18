@@ -8078,3 +8078,5 @@ body:has(#bh-standby-bg) { overflow:hidden; }
 .sb-layar [data-status-daya]:empty,.bh-sb-meta[hidden] { display:none; }
 .sb-layar label:has([data-layar=daya]) { display:grid; grid-template-columns:minmax(0,1fr); padding-block:12px; }
 .sb-layar [data-layar=daya] { width:100%; max-width:none; }
+#bh-standby-bg :is(input,select,button):focus-visible { outline:2px solid #baf4e6; outline-offset:2px; box-shadow:0 0 0 4px #071015; }
+#bh-standby-bg:has(dialog[open]) .bh-sb-top { opacity:1; }

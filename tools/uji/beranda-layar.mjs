@@ -34,3 +34,16 @@ daya.lepas();
 await new Promise(r=>setImmediate(r));
 assert.equal(lepas,3);
 await ubah(true);assert.equal(minta,3);
+
+// Permintaan yang selesai sesudah sesi berakhir harus langsung dilepas.
+let jawab, pesan;
+const lambat = kelolaDaya(doc,{wakeLock:{request:()=>new Promise(r=>{jawab=r;})}},s=>{pesan=s;});
+const pending = lambat.atur('aktif');
+lambat.lepas();
+jawab({release(){lepas++;}});
+await pending;
+assert.equal(lepas,4);
+const ditolak = kelolaDaya(doc,{wakeLock:{request:async()=>{throw Error();}}},s=>{pesan=s;});
+await ditolak.atur('aktif');
+assert.match(pesan,/Tidak dapat/);
+ditolak.lepas();

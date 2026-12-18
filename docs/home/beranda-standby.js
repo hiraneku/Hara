@@ -173,6 +173,7 @@ export function tutupStandBy() {
     overlayEl = null;
     lama.lepasMeja?.();
     window.removeEventListener('storage',preferensiTab);
+    window.removeEventListener('pagehide',tutupStandBy);
     window.removeEventListener("bh-privat-widget-ubah", tutupStandBy);
     lama.close?.();
     lama.remove();
@@ -230,6 +231,7 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
   bg.pref = pref;
   overlayEl = bg;
   window.addEventListener('storage',preferensiTab);
+  window.addEventListener('pagehide',tutupStandBy);
 
   const imgHeroAktif = tanpaFoto ? WALLPAPER_BAWAAN : document.getElementById('bh-img-atas')?.getAttribute('src') || WALLPAPER_BAWAAN;
   const musik = pref.privat || privat.has('musik') ? null : infoMusikSekarang();
