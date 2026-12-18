@@ -619,3 +619,19 @@ Chromium: panel privasi dan panduan dengan teks diperbesar, 320/390/768/844 px �
 ### 16G: Konfirmasi privasi sebelum ekspor dan hilangkan nama otomatis
 
 Peringatan ekspor dalam tiga bahasa. Mode privat dan pemulihan diuji di Chromium. Berkas setup tetap untuk penggunaan pribadi, bukan tema publik.
+
+### 16H–J: Catat hasil integrasi dan prosedur penerimaan Android
+
+Regresi lintas batch: 282/292 langsung lulus, 4 kegagalan dan 6 timeout lulus saat diuji ulang setelah perbaikan, ditambah 2 skrip baru dependensi dan pemulihan. Bukan satu eksekusi seluruh suite pada commit terakhir. Audit visual/sentuh/i18n 8/8.
+
+Dibanding sampel awal 1,27–1,35 detik dan 15,2 MB, dua pengukuran Chromium tanpa regresi paralel berat mencatat DOMContentLoaded 1,47–1,51 detik dan heap 16,1 MB. Angka lebih tinggi, bukan bukti percepatan; ulang dengan data dan perangkat identik. Beban paralel sempat menghasilkan 4,59 detik. Node dan listener stabil di akhir uji panel singkat, bukan jaminan bebas kebocoran jangka panjang.
+
+Android min SDK 24, target 36. Periksa run Build APK Hara untuk SHA terbaru dan unduh APK langsung dari rilis yang sesuai. Jangan hapus data jika instalasi pembaruan gagal.
+
+#### Gerbang perangkat fisik — Infinix Note 40, Android 16 (belum diuji)
+
+- [ ] Cadangkan Vault, pastikan berkas terbaca, pasang APK di atas versi lama. Periksa catatan, foto dan susunan lama setelah buka ulang tanpa internet.
+- [ ] Atur → Gaya → Klasik → pulihkan. Pastikan tata letak kembali; batalkan ekspor dan pastikan unduhan tidak dimulai.
+- [ ] Putar layar, besarkan huruf dan gunakan TalkBack. Periksa fokus dan tombol Kembali pada Studio, Spotlight, Dunia dan StandBy.
+- [ ] Aktifkan privasi otomatis langsung, pindah aplikasi, kunci lalu kembali. Pastikan isi tersembunyi. Uji tolak izin mikrofon dan penghentian rekaman.
+- [ ] Catat waktu buka, suhu dan perubahan baterai selama 30 menit StandBy dan 30 menit di latar. Pastikan layar bisa tidur setelah keluar. Laporkan versi APK/WebView, langkah, hasil aktual dan tangkapan layar yang disamarkan.
