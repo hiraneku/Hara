@@ -589,6 +589,54 @@ export function eksporSetupTemaBeranda({ nama = 'Setup Beranda Hara', sertakanPr
   };
 }
 
+// Satu titik balik lokal. Tidak memindahkan berkas media atau izin perangkat.
+const KUNCI_PULIH = 'hara.beranda.pemulihan.v1';
+export function titikPulih() {
+  try {
+    const p = JSON.parse(localStorage.getItem(KUNCI_PULIH));
+    if (p?.versi!==1 || !Number.isFinite(p.waktu) || !Array.isArray(p.tema?.widget?.urutan)) return null;
+    return {waktu:p.waktu,tema:normalisasiTemaBeranda(p.tema)};
+  } catch { return null; }
+}
+function denganTitikPulih(baru) {
+  const kini = ambilTemaBeranda();
+  if (JSON.stringify(kini)===JSON.stringify(baru)) return kini;
+  let lama;
+  try {
+    lama = localStorage.getItem(KUNCI_PULIH);
+    localStorage.setItem(KUNCI_PULIH,JSON.stringify({versi:1,waktu:Date.now(),tema:kini}));
+  } catch { return null; }
+  const hasil = simpanTemaBeranda(baru);
+  if (!hasil) {
+    try {
+      if (lama===null) localStorage.removeItem(KUNCI_PULIH);
+      else localStorage.setItem(KUNCI_PULIH,lama);
+    } catch { /* Tema aktif belum berubah. */ }
+  }
+  return hasil;
+}
+export function pulihkanTampilan() {
+  const p = titikPulih();
+  if (!p) return null;
+  const kini = ambilTemaBeranda();
+  for (const k of ['atas','latar','bawah']) p.tema[k].adaMedia = kini[k].adaMedia;
+  if (!kini.latar.adaMedia && p.tema.latar.mode==='gambar') p.tema.latar.mode = 'gradasi';
+  return denganTitikPulih(p.tema);
+}
+export function tampilanKlasik() {
+  const tema = ambilTemaBeranda();
+  const awal = normalisasiTemaBeranda();
+  tema.hero = {...awal.hero,quoteKustom:tema.hero.quoteKustom};
+  tema.profilStudio = awal.profilStudio;
+  tema.latar.autoTemaWaktu = false;
+  tema.sahabat = awal.sahabat;
+  for (const id of awal.widget.urutan) awal.widget.tampil[id] &&= tema.widget.tampil[id];
+  // Jangan menampilkan widget tersembunyi jika hanya widget opsional yang aktif.
+  if (!Object.values(awal.widget.tampil).some(Boolean)) awal.widget.tampil = tema.widget.tampil;
+  tema.widget = awal.widget;
+  return denganTitikPulih(normalisasiTemaBeranda(tema));
+}
+
 export const BATAS_SETUP = 512 * 1024;
 export function imporSetupTemaBeranda(sumber) {
   if (typeof sumber==='string' && sumber.length>BATAS_SETUP) return {ok:false,galat:'Setup tidak didukung atau terlalu besar.'};
@@ -607,7 +655,8 @@ export function imporSetupTemaBeranda(sumber) {
     return {ok:false,galat:'Setup tidak didukung atau terlalu besar.'};
   }
   const temaBaru = normalisasiTemaBeranda(obj.tema);
-  const diterapkan = ubahTemaBeranda(cur => ({
+  const cur = ambilTemaBeranda();
+  const diterapkan = denganTitikPulih(normalisasiTemaBeranda({
     ...temaBaru,
     profilStudio:cur.profilStudio,
     // Impor tema tidak boleh mengaktifkan penghitung pribadi.

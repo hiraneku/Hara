@@ -8271,3 +8271,7 @@ body:has(.hw-dunia[open]) { overflow:hidden; }
  .hw-dunia footer { margin-top:0; }
  .hw-dunia .hw-menu { max-height:calc(100dvh - 148px); }
 }
+.bh-pulih { display:grid; gap:10px; margin-block:14px; padding:14px; border:1px solid var(--bh-garis,#ffffff25); border-radius:18px; font-size:14px; }
+.bh-pulih p { margin:0; font-size:13px; line-height:1.5; }
+.bh-pulih .bh-sh-btn { min-height:44px; height:auto; text-wrap:balance; white-space:normal; }
+.bh-pulih button:disabled { opacity:.55; }

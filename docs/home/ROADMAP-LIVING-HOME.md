@@ -603,3 +603,7 @@ Regresi catatan mendeteksi core/suara di jalur awal. Muat dinamis, cek ulang ses
 ### 16C: Validasi migrasi setup dan pemulihan Vault selektif
 
 Skema lama diterima, tolak versi asing, struktur kosong dan berkas >512 KiB. Vault mengenali kunci Beranda bertitik, lewati izin perangkat, jangan timpa preferensi saat gabung atau pulihkan seluruh modul saat pilihan kosong. Kalender: skenario reschedule di luar jam tenang. Uji Vault 5/5 dan kalender 9/9.
+
+### 16D: Titik pemulihan dan jalur kembali ke tata letak klasik
+
+Atur → Gaya: konfirmasi impor atau klasik, simpan tema sebelumnya secara lokal, pulihkan dua arah tanpa mengganti media. Gagal menyimpan membatalkan pergantian. Chromium 320 px editorial → klasik → editorial dan uji migrasi.

@@ -18,3 +18,19 @@ for (const input of [{format,versi:99,tema:raw},{format,tema:[]},{format,tema:{}
   assert.deepEqual(tema.ambilTemaBeranda(),lama);
 }
 assert.equal(tema.imporSetupTemaBeranda({format,tema:raw}).ok,true);
+const kustom = tema.ubahTemaBeranda(t=>{
+  t.hero.layout='editorial'; t.widget.tampil.target=true;
+  t.widget.kunci.agenda=true; t.profilStudio.manual='kerja';
+});
+const klasik = tema.tampilanKlasik();
+assert.equal(klasik.hero.layout,'klasik');
+assert.equal(klasik.widget.tampil.target,false);
+assert.equal(klasik.widget.tampil.musik,false);
+assert.deepEqual(tema.pulihkanTampilan(),kustom);
+assert.deepEqual(tema.titikPulih().tema,klasik);
+penuh = true;
+assert.equal(tema.tampilanKlasik(),null);
+assert.deepEqual(tema.ambilTemaBeranda(),kustom);
+penuh = false;
+assert.equal(tema.imporSetupTemaBeranda({format,tema:raw}).ok,true);
+assert.deepEqual(tema.pulihkanTampilan(),kustom);

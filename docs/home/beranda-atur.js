@@ -29,7 +29,7 @@ import {
   ambilTemaBeranda, simpanTemaBeranda, paduVisual, ubahTemaBeranda, pasangMediaKeBeranda, resetSlotBeranda,
   terapkanPresetBeranda, terapkanTemaKurasi, pindahUrutanWidget,
   ambilPresetPribadi, simpanPresetPribadi, terapkanPresetPribadi, hapusPresetPribadi,
-  eksporSetupTemaBeranda, imporSetupTemaBeranda, BATAS_SETUP,
+  eksporSetupTemaBeranda, imporSetupTemaBeranda, BATAS_SETUP, titikPulih, pulihkanTampilan, tampilanKlasik,
   URUTAN_WIDGET_BAWAAN, DAFTAR_WIDGET_BERANDA, PRESET_GAYA_BERANDA, TEMA_KURASI_BERANDA,
   PALET_AKSEN_BERANDA, PALET_LATAR_BERANDA, warnaAksenAktif, BATAS_UKURAN_MEDIA,
 } from './beranda-tema.js?v=20261216024527';
@@ -458,6 +458,12 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null, presetStud
             <button type="button" class="bh-sh-btn" data-bha="impor-setup">${svg('upload')}<span>${tr('Impor Tema')}</span></button>
           </div>
           <input type="file" accept=".json,application/json" hidden data-bha-impor-setup>
+          <div class="bh-pulih">
+            <strong>${tr('Pemulihan tampilan')}</strong>
+            <p>${tr('Impor atau mode klasik menyimpan satu tampilan sebelumnya di perangkat ini. Media dan isi widget tidak disalin.')}</p>
+            <button type="button" class="bh-sh-btn" data-bha="klasik">${tr('Tata letak klasik')}</button>
+            <button type="button" class="bh-sh-btn" data-bha="pulihkan" ${titikPulih()?'':'disabled'}>${tr('Pulihkan tampilan sebelumnya')}</button>
+          </div>
           <p class="bh-sh-hint">${tr('Ekspor seluruh warna, huruf, jam, rim kaca, & susunan widget ke satu berkas ringan.')}</p>
         </div>
 
@@ -824,6 +830,14 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null, presetStud
       toast(tr('Setup tema diekspor (.hara-home.json)'));
       return;
     }
+    if (aksi==='klasik' || aksi==='pulihkan') {
+      if (!window.confirm(tr('Ganti tampilan? Tampilan saat ini akan menjadi titik pemulihan.'))) return;
+      const hasil = aksi==='klasik'?tampilanKlasik():pulihkanTampilan();
+      if (!hasil) return toast(tr('Pengaturan gagal disimpan'));
+      render();
+      bg.querySelector('[data-bha=pulihkan]')?.focus({preventScroll:true});
+      return;
+    }
     if (aksi === 'impor-setup') {
       const fi = bg.querySelector('[data-bha-impor-setup]');
       if (fi) { fi.value = ''; fi.click(); }
@@ -993,7 +1007,7 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null, presetStud
       try {
         if (file.size>BATAS_SETUP) return toast(tr('Setup tidak didukung atau terlalu besar.'));
         const teks = await file.text();
-        if (sheetEl!==bg) return;
+        if (sheetEl!==bg || !window.confirm(tr('Ganti tampilan? Tampilan saat ini akan menjadi titik pemulihan.'))) return;
         const res = imporSetupTemaBeranda(teks);
         if (res.ok) {
           toast(`${tr('Setup tema diterapkan')}: ${res.nama}`);
