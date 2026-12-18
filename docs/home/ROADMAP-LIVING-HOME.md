@@ -531,3 +531,7 @@ Antrean kartu yang tersedia, jumlah perlu diulas, progres tidak jatuh tempo, bal
 ### 14F: Tunda dan sembunyikan catatan Kilas Balik
 
 Jeda per ID 24 jam, sembunyikan sampai Pulihkan semua, tanpa menyalin isi atau mengubah catatan. Gunakan updatedAt/createdAt untuk usia catatan. Chromium 320 px tunda, sembunyikan dan pulihkan. Uji kedaluwarsa, regresi Beranda dan audit visual.
+
+### 14G: Kuota situs dan akses Vault di Beranda
+
+Estimasi penggunaan/kuota situs bila tersedia. Tanggal ekspor Vault sejak fitur aktif, bukan verifikasi file cadangan. Pintasan Vault dan kesehatan penyimpanan.

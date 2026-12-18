@@ -428,6 +428,10 @@ export function bukaModalVaultTerpadu() {
       try {
         const res = await serialisasiVaultTerpadu({ modul, frasa });
         await simpanBerkasPerangkat(res.namaBerkas, res.isi, 'application/json');
+        try {
+          localStorage.setItem('hara.vault.ekspor-waktu', String(Date.now()));
+          window.dispatchEvent(new Event('hara:vault-ekspor'));
+        } catch { /* Riwayat lokal opsional. */ }
         if (stEl) {
           stEl.textContent = res.terenkripsi
             ? tr('Vault terenkripsi AES-256 berhasil diunduh ({n} modul)', { n: modul.length })
