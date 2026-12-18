@@ -1,3 +1,4 @@
+import { hapusBlok } from './hapus-blok.js?v=20261216024527';
 import { gantiTeks } from './ganti-teks.js?v=20261216024527';
 import { t } from "../core/i18n.js?v=20261216024527";
 import { bacaTambahan, saringBaru } from './tambah-natural.js?v=20261216024527';
@@ -46,7 +47,10 @@ export function rencanaEdit(pesan,riwayat) {
     while (akhir<n.blocks.length && (!tingkat(n.blocks[akhir]) || tingkat(n.blocks[akhir])>tingkat(cocok[0]))) akhir++;
   }
   pending=null;
-  if (/^(?:ganti|ubah)\s+(?:(?:semua|pertama|terakhir)\s+)?(?:kata|frasa|kalimat|teks)\b/i.test(m[3])) {
+  const bersih=hapusBlok(n.blocks,awal,akhir,m[3]);
+  if (bersih?.galat) return gagal(bersih.galat);
+  if (bersih) return pratinjau(n,m[2],bersih.hasil,bersih.rincian);
+  if (/^(?:ganti|ubah|hapus)\s+(?:(?:semua|pertama|terakhir)\s+)?(?:kata|frasa|kalimat|teks)\b/i.test(m[3])) {
     const baris=m[3].split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
     if (baris.length>10) return gagal('Terlalu banyak perubahan. Pilih bagian yang lebih kecil.');
     let draf=n.blocks;

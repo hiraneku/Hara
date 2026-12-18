@@ -7,25 +7,14 @@ const batas=(s,i,j)=>!huruf.test(s.slice(Math.max(0,i-2),i).match(/.$/u)?.[0]||'
 
 export function gantiTeks(blok,awal,akhir,perintah) {
   const [utama,...kecuali]=perintah.split(/,?\s+kecuali bagian\s+(?="[^"\n]+"(?:,?\s+kecuali bagian |[.!]?$))/i);
-  const m=utama.match(/^(?:ganti|ubah)\s+(?:(semua|pertama|terakhir)\s+)?(kata|frasa|kalimat|teks)\s+"([^"\n]+)"\s+(?:menjadi|dengan)\s+"([^"\n]+)"[.!]?$/i);
+  const hapus=utama.match(/^hapus\s+(?:(semua|pertama|terakhir)\s+)?(kata|frasa|kalimat|teks)\s+"([^"\n]+)"[.!]?$/i);
+  const m=hapus || utama.match(/^(?:ganti|ubah)\s+(?:(semua|pertama|terakhir)\s+)?(kata|frasa|kalimat|teks)\s+"([^"\n]+)"\s+(?:menjadi|dengan)\s+"([^"\n]+)"[.!]?$/i);
   if (!m) return null;
-  const [,pilihan,tipe,dari,ke]=m;
+  const [,pilihan,tipe,dari,ke='']=m;
   const mode=pilihan?.toLowerCase();
-  if (!dari.trim() || !ke.trim() || dari===ke) return {galat:'Teks asal dan pengganti harus berbeda dan tidak kosong.'};
-  const lewati=new Set();
-  for (const klausa of kecuali) {
-    const nama=klausa.match(/^"([^"\n]+)"[.!]?$/)?.[1];
-    const matches=[];
-    for (let i=awal;i<akhir;i++) {
-      if (tingkat(blok[i]) && plainText({blocks:[blok[i]]}).trim()===nama) matches.push(i);
-    }
-    if (matches.length!==1) return {galat:'Bagian pengecualian tidak ditemukan atau tidak unik.'};
-    const idx=matches[0];
-    for (let j=idx+1;j<akhir;j++) {
-      if (tingkat(blok[j]) && tingkat(blok[j])<=tingkat(blok[idx])) break;
-      lewati.add(j);
-    }
-  }
+  if (!dari.trim() || (!hapus && !ke.trim()) || dari===ke) return {galat:'Teks asal dan pengganti harus berbeda dan tidak kosong.'};
+  const lewati=pengecualian(blok,awal,akhir,kecuali);
+  if (lewati.galat) return lewati;
   const hasil=blok.slice(), rincian=[];
   let total=0, terakhir;
   for (let i=awal;i<akhir;i++) {
@@ -64,6 +53,24 @@ export function gantiTeks(blok,awal,akhir,perintah) {
   function terapkan(i,tpl,daftar) {
     for (const {node,p,q} of daftar.reverse()) node.replaceData(p,q-p,ke);
     hasil[i]={...blok[i],content:tpl.innerHTML};
-    rincian.push(`#${i} × ${daftar.length} · “${dari}” → “${ke}”`);
+    rincian.push(`#${i} × ${daftar.length} · “${dari}” → ${hapus?'∅':`“${ke}”`}`);
   }
+}
+
+export function pengecualian(blok,awal,akhir,kecuali) {
+  const lewati=new Set();
+  for (const klausa of kecuali) {
+    const nama=klausa.match(/^"([^"\n]+)"[.!]?$/)?.[1];
+    const matches=[];
+    for (let i=awal;i<akhir;i++) {
+      if (tingkat(blok[i]) && plainText({blocks:[blok[i]]}).trim()===nama) matches.push(i);
+    }
+    if (matches.length!==1) return {galat:'Bagian pengecualian tidak ditemukan atau tidak unik.'};
+    const idx=matches[0];
+    for (let j=idx+1;j<akhir;j++) {
+      if (tingkat(blok[j]) && tingkat(blok[j])<=tingkat(blok[idx])) break;
+      lewati.add(j);
+    }
+  }
+  return lewati;
 }

@@ -463,6 +463,8 @@ export const JA = {
   "Ada beberapa kecocokan. Pilih pertama, terakhir, atau semua.": "複数の一致があります。pertama、terakhir、semua から選んでください。",
   "Terlalu banyak perubahan. Pilih bagian yang lebih kecil.": "変更が多すぎます。範囲を絞ってください。",
   "Tidak ada teks yang cocok untuk diedit. Tautan dan kode dilindungi.": "編集可能な一致はありません。リンクとコードは保護されています。",
+  "Tidak ada blok sederhana yang cocok dan aman dihapus.": "安全に削除できる一致するブロックはありません。",
+  "Tidak bisa menghapus seluruh isi catatan sekaligus.": "全ブロックを一度に削除することはできません。",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

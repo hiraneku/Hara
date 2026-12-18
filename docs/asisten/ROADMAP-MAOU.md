@@ -54,3 +54,5 @@ Target wajib lintas tahap: fungsi deterministik dapat dipakai tanpa model tambah
 17E.1–5 — Di catatan "Desain" bagian "Rambut", ganti semua kata "putih" jadi "merah". Pilihan pertama/terakhir/semua, tanpa pilihan wajib unik. Peka kapital, satu node teks, tidak menyunting heading/tabel/kode/anchor. Pratinjau per blok dan undo.
 
 17E.6–10 (cakupan awal) — Tambahkan kecuali bagian "Judul" per instruksi. Hingga 10 instruksi per baris terpisah, diterapkan berurutan pada draf, semua batal jika ada kegagalan. 31 skrip Asisten + audit visual lulus. Batas: satu catatan, teks tidak melintasi node gaya, 100 kecocokan per instruksi semua, belum uji fisik.
+
+17F (awal) — Hapus kata/frasa/kalimat literal lewat mesin teks; bersihkan blok sederhana: paragraf kosong, paragraf mengandung "teks", checklist selesai, poin/paragraf duplikat identik per heading. Ruang lingkup bagian dan kecuali bagian, pratinjau eksplisit, validasi versi, konfirmasi dan undo. Maksimum 100 blok, tolak semua blok; lewati media, markup kaya, tugas dengan metadata tambahan. Bukan hapus seluruh heading, bukan deduplikasi lintas format URL. 31 skrip Asisten dan audit lulus; perangkat fisik belum diuji.

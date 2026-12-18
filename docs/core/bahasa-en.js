@@ -463,6 +463,8 @@ export const EN = {
   "Ada beberapa kecocokan. Pilih pertama, terakhir, atau semua.": "Several matches. Choose pertama, terakhir, or semua.",
   "Terlalu banyak perubahan. Pilih bagian yang lebih kecil.": "Too many changes. Choose a smaller section.",
   "Tidak ada teks yang cocok untuk diedit. Tautan dan kode dilindungi.": "No editable match. Links and code are protected.",
+  "Tidak ada blok sederhana yang cocok dan aman dihapus.": "No matching plain blocks can be removed safely.",
+  "Tidak bisa menghapus seluruh isi catatan sekaligus.": "Cannot remove every block at once.",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

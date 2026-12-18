@@ -229,5 +229,26 @@ assert.ok((await jalankan(await tanya(edit+'\nganti frasa "merah dan" jadi "biru
 assert.equal(desain.blocks[2].content,'biru atau merah');
 assert.ok(undo().ok);
 assert.equal(JSON.stringify(desain),asal);
+const bersih={id:'bersih',title:'Bersih',blocks:[heading('A'),
+ ...['contoh lama','contoh lama','<br>','<a href="a">lama</a>'].map(content=>({type:'paragraph',content})),
+ ...[{checked:true,done:42},{checked:false},{checked:true,due:1}].map(meta=>({type:'todo',content:'Tugas',meta})),
+ {type:'image',meta:{blobId:'jaga'}},heading('B'),{type:'paragraph',content:'contoh lama'}]};
+state.notes.push(bersih);
+const semula=JSON.stringify(bersih);
+const bersihkan=aksi=>tanya(`Di catatan "Bersih", hapus ${aksi}`);
+for(const [aksi,idx] of [['paragraf duplikat',2],['paragraf kosong',3],['checklist yang sudah selesai',5]]) {
+  const r=await bersihkan(aksi);
+  assert.equal(JSON.stringify(bersih),semula);
+  assert.ok((await jalankan(r)).ok);
+  assert.deepEqual(bersih.blocks,JSON.parse(semula).blocks.filter((_,i)=>i!==idx));
+  assert.ok(undo().ok);
+}
+assert.ok((await jalankan(await bersihkan('paragraf mengandung "lama" kecuali bagian "B"'))).ok);
+assert.equal(bersih.blocks.length,9);
+assert.ok(undo().ok);
+assert.ok((await jalankan(await bersihkan('terakhir kata "lama"'))).ok);
+assert.equal(bersih.blocks.at(-1).content,'contoh ');
+assert.ok(undo().ok);
+assert.equal(JSON.stringify(bersih),semula);
 w.close();
 console.log('OK');
