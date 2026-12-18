@@ -8092,3 +8092,12 @@ body:has(#bh-standby-bg) { overflow:hidden; }
 .bh-opsi b,.bh-opsi small { display:block; font-size:13px; line-height:1.45; }
 .bh-opsi small { font-size:12px; opacity:.82; margin-top:3px; }
 .bh-opsi :focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+.bh-rekam { padding:18px; border-radius:24px; color:#fff6fa; background:radial-gradient(ellipse at 90% 0%,#773e56,transparent 74%),#251d30; border:1px solid #ffffff23; }
+.bh-rekam header,.bh-rekam footer,.bh-rekam>div { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.bh-rekam header .ico { color:#ffb4c3; width:21px; height:21px; }
+.bh-rekam time { margin-left:auto; font:600 20px monospace; }
+.bh-rekam>div { height:48px; margin-block:10px; gap:3px; flex-wrap:nowrap; }
+.bh-rekam i { background:#ffc1d0; border-radius:10px; height:10%; flex:1; }
+.bh-rekam button { flex:auto; color:inherit; background:#ffffff12; border:1px solid #ffffff25; min-height:44px; border-radius:24px; font:600 13px system-ui; padding:6px 12px; overflow-wrap:anywhere; }
+.bh-rekam :is([data-rekam-cepat=mulai],[data-rekam-cepat=simpan]) { background:#ffc1d0; color:#351528; }
+.bh-rekam button:focus-visible { outline:2px solid white; outline-offset:2px; }

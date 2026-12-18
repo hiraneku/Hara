@@ -162,7 +162,14 @@ function batalBingkai(s) {
   s.raf = null;
 }
 
-export async function mulaiRekam({
+let memintaMikrofon = false;
+export async function mulaiRekam(opsi) {
+  if (memintaMikrofon) throw new Error("Masih ada rekaman yang berjalan.");
+  memintaMikrofon = true;
+  try { return await mulaiSesi(opsi); } finally { memintaMikrofon = false; }
+}
+
+async function mulaiSesi({
   judul = '',
   folderId = 'umum',
   format = 'webm-opus',

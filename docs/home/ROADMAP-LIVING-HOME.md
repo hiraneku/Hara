@@ -511,3 +511,7 @@ Chromium: 10 jam × 4 ukuran, 6 mode × 5 ukuran tanpa luapan dialog utama. Uji 
 ### 14A: Katalog widget opsional tersinkron dengan editor
 
 Atur → Widget: katalog mengikuti urutan editor dan metadata bawaan. Penyimpanan parsial mempertahankan pilihan yang tidak disertakan. Chromium 320 px: aktifkan Habit via katalog dan matikan melalui daftar utama, penghitung 0/8. Regresi Beranda lulus.
+
+### 14B: Rekam cepat dari Beranda dengan mesin perekam bersama
+
+Widget opsional, durasi dan gelombang suara, jeda/lanjut, simpan, konfirmasi buang, pintasan terbaru. Kunci permintaan mikrofon paralel. Chromium 320 px dengan sumber audio sintetis: rekam, jeda, lanjut, simpan, buka terbaru. Regresi Beranda dan 9 uji perekam lulus. Izin mikrofon Android fisik belum diuji.
