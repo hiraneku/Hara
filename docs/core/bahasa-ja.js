@@ -465,6 +465,7 @@ export const JA = {
   "Tidak ada teks yang cocok untuk diedit. Tautan dan kode dilindungi.": "編集可能な一致はありません。リンクとコードは保護されています。",
   "Tidak ada blok sederhana yang cocok dan aman dihapus.": "安全に削除できる一致するブロックはありません。",
   "Tidak bisa menghapus seluruh isi catatan sekaligus.": "全ブロックを一度に削除することはできません。",
+  "Sudah ada, dilewati: {isi}": "既存のためスキップ：{isi}",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

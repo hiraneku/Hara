@@ -1,5 +1,5 @@
 import { hapusBlok } from './hapus-blok.js?v=20261216024527';
-import { gantiTeks } from './ganti-teks.js?v=20261216024527';
+import { gabungkan } from './rencana-gabungan.js?v=20261216024527';
 import { t } from "../core/i18n.js?v=20261216024527";
 import { bacaTambahan, saringBaru } from './tambah-natural.js?v=20261216024527';
 import { uraiKonten } from './buat-terstruktur.js?v=20261216024527';
@@ -47,23 +47,17 @@ export function rencanaEdit(pesan,riwayat) {
     while (akhir<n.blocks.length && (!tingkat(n.blocks[akhir]) || tingkat(n.blocks[akhir])>tingkat(cocok[0]))) akhir++;
   }
   pending=null;
+  const baris=m[3].split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  const daftarBlok=/^(?:tambahkan|sisipkan|catat)(?: di (?:awal|akhir))?\s*:/i.test(m[3]);
+  if ((!daftarBlok && baris.length>1) || /^(?:ganti|ubah|hapus)\s+(?:(?:semua|pertama|terakhir)\s+)?(?:kata|frasa|kalimat|teks)\b/i.test(m[3]) || /^(?:tambahkan|catat|sisipkan) (?:poin |checklist |isi )?"[^"]+" (?:kalau belum ada|jika belum ada|jangan dobel)$/i.test(m[3])) {
+    const r=gabungkan(n,awal,akhir,m[2],baris);
+    if (r.galat) return gagal(r.galat);
+    if (!r.jumlah) return {ok:true,sumber:'rag',aksi:[],teks:r.rincian.join('\n')};
+    return pratinjau(n,m[2],r.hasil,r.rincian);
+  }
   const bersih=hapusBlok(n.blocks,awal,akhir,m[3]);
   if (bersih?.galat) return gagal(bersih.galat);
   if (bersih) return pratinjau(n,m[2],bersih.hasil,bersih.rincian);
-  if (/^(?:ganti|ubah|hapus)\s+(?:(?:semua|pertama|terakhir)\s+)?(?:kata|frasa|kalimat|teks)\b/i.test(m[3])) {
-    const baris=m[3].split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-    if (baris.length>10) return gagal('Terlalu banyak perubahan. Pilih bagian yang lebih kecil.');
-    let draf=n.blocks;
-    const rincian=[];
-    for (const instruksi of baris) {
-      const teks=gantiTeks(draf,awal,akhir,instruksi);
-      if (!teks) return gagal('Aku belum memahami semua ketentuannya. Belum ada perubahan.');
-      if (teks.galat) return gagal(teks.galat);
-      draf=teks.hasil;
-      rincian.push(teks.rincian.join('\n'));
-    }
-    return pratinjau(n,m[2],draf,rincian);
-  }
   const baru=tambah?.unik?saringBaru(n,tambah):tambah?.daftar;
   if (baru && !baru.length) {
     return {ok:true,sumber:'rag',teks:t('Sudah ada di “{judul}”. Aku tidak menambahkannya lagi.',{judul:n.title}),aksi:[{jenis:'buka-catatan',target:n.id,label:n.title}]};

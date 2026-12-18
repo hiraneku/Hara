@@ -250,5 +250,23 @@ assert.ok((await jalankan(await bersihkan('terakhir kata "lama"'))).ok);
 assert.equal(bersih.blocks.at(-1).content,'contoh ');
 assert.ok(undo().ok);
 assert.equal(JSON.stringify(bersih),semula);
+const campur=`Di catatan "Bersih" bagian "A",
+hapus paragraf duplikat
+hapus paragraf kosong
+ganti kata "lama" jadi "baru"
+tambahkan poin "contoh baru" kalau belum ada
+tambahkan checklist "Periksa" jika belum ada`;
+const padu=await tanya(campur);
+assert.match(padu.teks,/dilewati/);
+assert.equal(JSON.stringify(bersih),semula);
+assert.ok((await jalankan(padu)).ok);
+assert.equal(bersih.blocks[1].content,'contoh baru');
+assert.equal(bersih.blocks.at(-3).type,'todo');
+assert.equal(bersih.blocks.at(-3).content,'Periksa');
+assert.equal(bersih.blocks.at(-1).content,'contoh lama');
+assert.ok(undo().ok);
+assert.equal(JSON.stringify(bersih),semula);
+assert.equal((await tanya(campur+'\nhapus kata "hilang"')).ok,false);
+assert.equal(JSON.stringify(bersih),semula);
 w.close();
 console.log('OK');

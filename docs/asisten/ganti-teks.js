@@ -48,7 +48,7 @@ export function gantiTeks(blok,awal,akhir,perintah) {
   }
   if (terakhir) terapkan(terakhir.i,terakhir.tpl,[terakhir.edit]);
   if (!total) return {galat:'Tidak ada teks yang cocok untuk diedit. Tautan dan kode dilindungi.'};
-  return {hasil,rincian};
+  return {hasil,rincian,jumlah:mode==='terakhir'?1:total};
 
   function terapkan(i,tpl,daftar) {
     for (const {node,p,q} of daftar.reverse()) node.replaceData(p,q-p,ke);
