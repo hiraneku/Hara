@@ -611,3 +611,7 @@ Atur → Gaya: konfirmasi impor atau klasik, simpan tema sebelumnya secara lokal
 ### 16E: Kurangi pemindaian DOM dan pekerjaan di latar belakang
 
 Profil editor: indeks tombol sekali per seleksi. Enam uji editor yang sempat timeout selesai pada pengulangan. Hentikan pembaruan visual perekam saat tertutup dan timer notifikasi saat tersembunyi. 12 siklus × 4 panel Chromium, setelah GC siklus 6–12 tetap 2963 node dan 537 listener. Ctrl+K dibedakan antara Beranda dan Catatan.
+
+### 16F: Perjelas fokus dan jarak kontrol pemulihan
+
+Chromium: panel privasi dan panduan dengan teks diperbesar, 320/390/768/844 px × id/en/ja tanpa luapan horizontal pada elemen yang diukur.

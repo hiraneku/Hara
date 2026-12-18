@@ -8275,3 +8275,6 @@ body:has(.hw-dunia[open]) { overflow:hidden; }
 .bh-pulih p { margin:0; font-size:13px; line-height:1.5; }
 .bh-pulih .bh-sh-btn { min-height:44px; height:auto; text-wrap:balance; white-space:normal; }
 .bh-pulih button:disabled { opacity:.55; }
+.bh-pulih { min-width:0; overflow-wrap:anywhere; }
+.bh-pulih .bh-sh-btn { padding-block:10px; line-height:1.4; }
+.bh-pulih .bh-sh-btn:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
