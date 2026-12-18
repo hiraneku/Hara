@@ -6,7 +6,7 @@ import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
 
 const url = /https?:\/\/[^\s<>"'`]+/gi;
 const normal = s => s.normalize('NFC').toLowerCase().replace(/\s+/g,' ').trim();
-function alamat(s) {
+export function alamat(s) {
   try {
     const u = new URL(s.replace(/[.,!?;)]+$/, ''));
     // Halaman seniman sama meski bahasa tampilan dan parameter pelacak berbeda.
@@ -15,7 +15,7 @@ function alamat(s) {
   } catch { return null; }
 }
 
-function cocok(teks, target, frasa) {
+export function cocok(teks, target, frasa) {
   if (target) return (teks.match(url) || []).some(x=>alamat(x)===target);
   const isi = normal(teks);
   return /^\d+$/.test(frasa) ? isi.split(/\D+/).includes(frasa) : isi.includes(frasa);

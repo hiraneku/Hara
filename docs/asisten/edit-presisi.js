@@ -1,3 +1,5 @@
+import { t } from "../core/i18n.js?v=20261216024527";
+import { bacaTambahan, sudahAda } from './tambah-natural.js?v=20261216024527';
 import { uraiKonten } from './buat-terstruktur.js?v=20261216024527';
 import { state, save, simpanTahan } from '../core/store.js?v=20261216024527';
 import { tingkat } from './pembaca-blok.js?v=20261216024527';
@@ -7,7 +9,7 @@ import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
 
 // Hanya satu pratinjau aktif. Riwayat chat tidak menyimpan salinan seluruh catatan.
 let pending;
-const gagal = teks=>({ok:false,teks,aksi:[],sumber:'aksi'});
+const gagal = teks=>({ok:false,teks:t(teks),aksi:[],sumber:'aksi'});
 const versi = n=>JSON.stringify([n.title,n.blocks,n.updatedAt]);
 // Hanya gaya yang membungkus seluruh teks. Jangan salin tautan, atribut atau ID.
 function salinGaya(contoh,isi) {
@@ -25,11 +27,13 @@ function salinGaya(contoh,isi) {
 
 export function rencanaEdit(pesan) {
   const s = String(pesan).replace(/[“”]/g,'"').trim();
+  const tambah=bacaTambahan(s);
+  if (tambah?.galat) return gagal('Aku belum memahami semua ketentuannya. Belum ada perubahan.');
   const kata={masukin:'tambahkan',tambahin:'tambahkan',hapusin:'hapus',buang:'hapus',gantiin:'ganti',jadi:'menjadi',abis:'setelah',terus:'lalu'};
   const perintah=s.split('"').map((x,i)=>i%2 ? x : x.replace(/\b\w+\b/g,w=>kata[w.toLowerCase()]||w)).join('"');
-  const m = perintah.match(/^(?:maou[, ]+)?(?:tolong )?(?:di |pada )catatan "([^"]+)"(?:\s*,?\s*(?:di |pada )?bagian "([^"]+)")?\s*[:,]?\s*((?:ubah|ganti|hapus|catat|tambahkan|sisipkan)\b.+)$/is);
+  const m = tambah ? [null,tambah.judul,tambah.bagian,tambah.aksi] : perintah.match(/^(?:maou[, ]+)?(?:tolong )?(?:di |pada )catatan "([^"]+)"(?:\s*,?\s*(?:di |pada )?bagian "([^"]+)")?\s*[:,]?\s*((?:ubah|ganti|hapus|catat|tambahkan|sisipkan)\b.+)$/is);
   if (!m) return null;
-  const daftar = state.notes.filter(n=>catatanTerlihat(n) && n.title?.trim().toLowerCase()===m[1].trim().toLowerCase());
+  const daftar = state.notes.filter(n=>catatanTerlihat(n) && (tambah?.pixiv ? /\bpixiv\b/i.test(n.title) : n.title?.trim().toLowerCase()===m[1].trim().toLowerCase()));
   if (daftar.length!==1) return gagal('Aku perlu satu catatan yang bisa dibaca dengan judul unik. Belum ada perubahan.');
   const n=daftar[0];
   let awal=0, akhir=n.blocks.length;
@@ -41,6 +45,9 @@ export function rencanaEdit(pesan) {
     while (akhir<n.blocks.length && (!tingkat(n.blocks[akhir]) || tingkat(n.blocks[akhir])>tingkat(cocok[0]))) akhir++;
   }
   pending=null;
+  if (tambah?.unik && sudahAda(n,tambah.isi)) {
+    return {ok:true,sumber:'rag',teks:t('Sudah ada di “{judul}”. Aku tidak menambahkannya lagi.',{judul:n.title}),aksi:[{jenis:'buka-catatan',target:n.id,label:n.title}]};
+  }
   const sisip=m[3].match(/^(?:tambahkan|sisipkan|catat)(?: di (awal|akhir))?\s*:\s*([\s\S]+)$/i);
   if (sisip) {
     const sama=sisip[2].match(/^ikuti format "([^"\n]+)"$/i);

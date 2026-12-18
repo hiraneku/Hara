@@ -44,3 +44,5 @@ Target wajib lintas tahap: fungsi deterministik dapat dipakai tanpa model tambah
 17D.5a — tambahkan: ikuti format "Lanjut" meniru jenis blok teks tetangga, bukan gaya inline atau template penuh. Checklist baru tanpa tenggat dan belum dicentang.
 
 17D.5b — Ikuti format juga meniru pembungkus teks sederhana bertingkat, bukan atribut, tautan, gaya campuran atau template seluruh catatan.
+
+17D.6–7 (awal) — Masukin link https://www.pixiv.net/en/users/123 ke koleksi Pixiv-ku, samain formatnya, taruh paling bawah, jangan dobel. URL langsung atau teks dikutip, judul dikutip atau Pixiv unik. Pemeriksaan seluruh catatan; teks berupa bidang utuh, URL memakai identitas pencarian. Bukan batch banyak tautan, rujukan “ini” atau pemahaman bebas. Uji duplikat href lintas bahasa, ID berbeda, simpan, ulang, syarat tak dikenal dan undo.
