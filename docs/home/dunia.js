@@ -1,3 +1,4 @@
+import { pasangKebun } from './kebun.js?v=20261216024527';
 import { pasangMaou } from './maou-dunia.js?v=20261216024527';
 import { pantauCahaya } from './cahaya-dunia.js?v=20261216024527';
 import { objekDunia } from './objek-dunia.js?v=20261216024527';
@@ -12,6 +13,7 @@ export function tutupDunia() {
   if (!dunia) return;
   const lama = dunia;
   dunia = null;
+  lama.querySelector('.hw-kebun[open]')?.close();
   lama.lepas();
   lama.close();
   lama.remove();
@@ -31,7 +33,14 @@ export function bukaDunia() {
     <button type="button" data-objek="asisten" class="hw-maou" aria-label="Maou · ${t('Asisten Hara')}" aria-pressed="false"></button></div></div>
     <footer><div aria-live="polite">${t('Pilih benda di ruangan')}</div>
     <button type="button" data-hw-buka hidden>${t('Buka')} ↗</button></footer>
-    <details><summary>${t('Daftar benda')}</summary><label class="hw-pilihan"><input type="checkbox" data-hw-maou>${t('Tampilkan Maou')}</label><nav>${benda.map(o=>`<button type="button" data-tujuan="${o.id}">${label(o)}</button>`).join('')}</nav></details>`;
+    <details><summary>${t('Daftar benda')}</summary><label class="hw-pilihan"><input type="checkbox" data-hw-maou>${t('Tampilkan Maou')}</label><nav>${benda.map(o=>`<button type="button" data-tujuan="${o.id}">${label(o)}</button>`).join('')}</nav></details>
+    <dialog class="hw-kebun" aria-labelledby="hw-kebun-judul">
+      <header><h2 id="hw-kebun-judul">${t('Kebun pribadi')}</h2><button type="button" data-kembali aria-label="${t('Kembali')}">×</button></header>
+      <figure></figure><output></output>
+      <p>${t('Siram sekali sehari. Tidak perlu berurutan, tanamanmu tetap tumbuh saat dirawat.')}</p>
+      <button type="button" data-siram></button>
+    </dialog>`;
+  const kebun = pasangKebun(el);
   const buka = el.querySelector('[data-hw-buka]');
   const maou = pasangMaou(el);
   el.onclick = e=>{
@@ -47,6 +56,7 @@ export function bukaDunia() {
       if (o.id==='asisten') maou(new Date());
       return;
     }
+    if (o.id==='kebun') return kebun.buka();
     tutupDunia();
     if (o.id==='standby') return bukaStandBy();
     if (o.id==='cuaca') return bukaCuacaSheet();
@@ -59,6 +69,6 @@ export function bukaDunia() {
   el.onkeydown = e=>e.stopPropagation();
   document.body.append(el);
   dunia = el;
-  el.lepas = pantauCahaya(el,maou);
+  el.lepas = pantauCahaya(el,now=>{ maou(now); kebun.segar(); });
   el.showModal();
 }

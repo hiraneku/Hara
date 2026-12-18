@@ -8211,3 +8211,17 @@ body:has(.hw-dunia[open]) { overflow:hidden; }
 .hw-pilihan input { width:20px; height:20px; accent-color:#ffd395; }
 @media(prefers-reduced-motion:no-preference){ .hw-maou.hw-hidup img { animation:hw-napas var(--napas) ease-in-out infinite alternate; } }
 @keyframes hw-napas { to { transform:scaleY(1.025) rotate(-1deg); } }
+.hw-kebun { margin:auto; width:min(92vw,370px); max-height:92dvh; padding:20px; color:#fff1d9; background:radial-gradient(ellipse at 50% 40%,#64415c,#261c32 76%); border:1px solid #fff3; border-radius:25px; text-align:center; }
+.hw-kebun::backdrop { background:#110d1bca; backdrop-filter:blur(9px); }
+.hw-kebun figure { margin:0; }
+.hw-kebun svg { width:100%; max-height:38dvh; }
+.hw-kebun output { font:22px Georgia,serif; }
+.hw-kebun p { color:#ebd5dc; font:14px/1.5 system-ui; }
+.hw-kebun [data-siram] { width:100%; background:#b5e4c6; color:#1e3b38; }
+.hw-kebun [data-siram]:disabled { background:#ffffff18; color:#ffdfb6; }
+.hw-kebun [data-kembali] { font-size:24px; text-align:center; }
+.hw-kebun h2 { font-size:clamp(20px,6vw,25px); text-align:start; }
+.hw-kebun output { display:block; font-size:clamp(17px,5vw,21px); }
+.hw-kebun p { margin:12px 0 18px; }
+.hw-kebun [data-siram] { text-align:center; padding:8px; }
+.hw-dunia[data-fase=malam] .hw-maou img { opacity:.91; }

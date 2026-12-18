@@ -567,3 +567,7 @@ Empat fase dengan filter ilustrasi, warna kaca dan cahaya lampu. Detak menit ber
 ### 15E: Maou Chibi di atas bantal Ruang senja
 
 Pakai aset asli, sapaan fase tanpa data pribadi, pilihan tampil lokal, buka Asisten, hormati privasi Sahabat dan preferensi gerak. Chromium pagi 320 px: dekode, pilih, sembunyikan, tampilkan dan buka.
+
+### 15F: Kebun pribadi dengan pertumbuhan tanpa penalti
+
+Tanaman meja membuka kebun SVG lima tahap. Satu siraman per tanggal lokal, absen tidak mengurangi progres. Uji tujuh hari tak berurutan, duplikasi, jam mundur, geometri. Chromium 320 px dan 568×320: buka, siram, kembali, buka ulang, pilih semua objek. Regresi Beranda dan audit 8/8.
