@@ -8225,3 +8225,16 @@ body:has(.hw-dunia[open]) { overflow:hidden; }
 .hw-kebun p { margin:12px 0 18px; }
 .hw-kebun [data-siram] { text-align:center; padding:8px; }
 .hw-dunia[data-fase=malam] .hw-maou img { opacity:.91; }
+.hw-menu { margin-top:8px; min-width:0; }
+.hw-menu>button { width:100%; text-align:center; }
+.hw-konstelasi { box-sizing:border-box; width:min(96vw,460px); max-height:94dvh; margin:auto; padding:16px; background:radial-gradient(ellipse at 25% 55%,#4b3b68,#151831 72%); color:#ffebd1; border-radius:24px; border:1px solid #fff3; }
+.hw-konstelasi::backdrop { background:#110d20d9; }
+.hw-konstelasi h2 { font-size:23px; }
+.hw-peta { position:relative; aspect-ratio:1.14; background:radial-gradient(#fff8 .7px,transparent 1px) 0 0/37px 47px,radial-gradient(#fff5 .6px,transparent 1px) 13px 5px/53px 31px; }
+.hw-peta svg { width:100%; height:100%; position:absolute; }
+.hw-peta button { position:absolute; transform:translate(-50%,-50%); background:none; border:0; text-align:center; font-size:25px; text-shadow:0 0 10px #ffc682; }
+.hw-peta button[aria-pressed=true] { background:#ffcd8f25; border:1px solid #ffdfb5; }
+.hw-konstelasi p { overflow-wrap:anywhere; text-align:center; margin:14px 0; }
+.hw-konstelasi [data-catatan] { width:100%; text-align:center; }
+@media(prefers-reduced-motion:no-preference){ .hw-dunia:not([data-hening]) .hw-peta button[aria-pressed=false] { animation:hw-kedip 3s ease-in-out infinite alternate; } }
+@keyframes hw-kedip { to { opacity:.68; } }

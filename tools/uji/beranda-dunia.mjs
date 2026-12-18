@@ -20,3 +20,6 @@ for (const [i,tahap] of [1,1,2,2,3,3,4].entries()) {
   assert.deepEqual(siram(pot,d),pot);
 }
 assert.deepEqual(siram(pot,new Date(2025,0,1)),pot);
+import {pilihBintang} from '../../docs/home/bintang.js';
+const notes = [{id:'a'},{id:'b',deletedAt:1},{id:'c'},{id:'d'},{id:'e',archived:true}];
+assert.deepEqual(pilihBintang(notes,n=>n.id==='c',new Set(['d'])),[{id:'a'}]);

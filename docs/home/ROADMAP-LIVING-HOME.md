@@ -571,3 +571,7 @@ Pakai aset asli, sapaan fase tanpa data pribadi, pilihan tampil lokal, buka Asis
 ### 15F: Kebun pribadi dengan pertumbuhan tanpa penalti
 
 Tanaman meja membuka kebun SVG lima tahap. Satu siraman per tanggal lokal, absen tidak mengurangi progres. Uji tujuh hari tak berurutan, duplikasi, jam mundur, geometri. Chromium 320 px dan 568×320: buka, siram, kembali, buka ulang, pilih semua objek. Regresi Beranda dan audit 8/8.
+
+### 15G: Konstelasi kenangan lokal dengan pemeriksaan privasi
+
+Hingga delapan catatan terbaru tanpa kunci atau jeda; judul setelah dipilih. Periksa lagi sebelum membuka dan kosongkan saat privasi berubah.
