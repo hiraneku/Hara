@@ -591,3 +591,7 @@ Chromium: 3 lingkungan × 3 ukuran × 10 titik tengah terjangkau tanpa luapan di
 ### 16A: Audit dependensi dan tombol Kembali berlapis
 
 Uji modul Beranda untuk jalur dan versi impor. Hubungkan Atur, Spotlight, StandBy dan Living World ke router Back. Chromium memanggil handler perangkat 21 kali dalam tiga siklus, dialog anak dahulu dan tanpa handler tertinggal. Bukan pengujian hardware.
+
+### 16B: Uji tombol Tanya melalui panel AI Spotlight
+
+Jalankan seluruh skrip uji dengan log per berkas. Perbaiki asumsi lama data-go di uji Asisten Fase 5 dengan klik nyata, periksa tab aktif dan bidang pesan. Hasil lengkap dicatat setelah regresi selesai.

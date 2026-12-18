@@ -24,6 +24,7 @@ for (const k of [
   if (w[k] !== undefined) globalThis[k] = w[k];
 }
 globalThis.window = w;
+globalThis.requestAnimationFrame = w.requestAnimationFrame.bind(w);
 globalThis.self = w;
 globalThis.indexedDB = w.indexedDB;
 globalThis.addEventListener = w.addEventListener.bind(w);
@@ -62,7 +63,7 @@ const { prosesPesanHybrid } = await import(`../../docs/asisten/router-otak.js?v=
 const { kirimPesanPengguna, bukaAsistenDenganCatatan } = await import(`../../docs/asisten/layar.js?v=${V}`);
 const { karakterAktif } = await import(`../../docs/asisten/karakter.js?v=${V}`);
 const { menuCatatan } = await import(`../../docs/notes/menus/note-menu.js?v=${V}`);
-const { spotlightPillHtml } = await import(`../../docs/home/beranda-spotlight.js?v=${V}`);
+const { spotlightPillHtml, tutupSpotlight, pasangSpotlightBeranda } = await import(`../../docs/home/beranda-spotlight.js?v=${V}`);
 
 let lolos = 0;
 let gagal = 0;
@@ -346,9 +347,19 @@ await uji('7. Integrasi Lintas Modul (Editor Catatan + Beranda) & Paritas i18n E
   });
   assert.ok(rCtx.teks.includes('Rencana Liburan Kalimantan') && rCtx.teks.includes('Lamaru'));
 
-  /* Beranda Spotlight pill harus punya tombol cepat Tanya {nama} menuju layar asisten */
-  const htmlSpot = spotlightPillHtml({ kartu: { spotlight: true } });
-  assert.ok(htmlSpot.includes('class="bh-spot-ai"') && htmlSpot.includes('data-go="asisten"'), 'Beranda harus memiliki tombol cepat ke Asisten');
+  /* Uji jalur Tanya yang aktif, bukan atribut navigasi versi lama. */
+  pasangSpotlightBeranda();
+  const host = document.createElement('div');
+  host.innerHTML = spotlightPillHtml({ kartu: { spotlight: true } });
+  document.body.append(host);
+  try {
+    host.querySelector('button.bh-spot-ai').click();
+    assert.ok(document.querySelector('#bh-sp-bg [data-sp-mode="ai"][aria-pressed="true"]'));
+    assert.ok(document.querySelector('#bh-sp-ai-in'));
+  } finally {
+    tutupSpotlight();
+    host.remove();
+  }
 
   /* Paritas i18n EN & JA untuk semua kunci baru Fase 5 */
   const kunciWajib = [
