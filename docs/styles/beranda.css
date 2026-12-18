@@ -8049,3 +8049,26 @@ body:has(#bh-standby-bg) { overflow:hidden; }
  .sm-dasbor time { font-size:38px; }
  .sm-dasbor button { width:44px; height:44px; }
 }
+
+/* 13I · Pergeseran diskret tanpa mengubah geometri kontrol atau backdrop dialog */
+#bh-standby-bg>:is(.bh-sb-top,.bh-sb-mid,.sb-meja,.bh-sb-dock) { translate:var(--sb-x,0px) var(--sb-y,0px); }
+#bh-standby-bg[data-hitam] { background:#000; }
+#bh-standby-bg[data-hitam] .bh-sb-wall,#bh-standby-bg[data-hitam] :is(.sm-musik,.sm-maou)::before { display:none; }
+#bh-standby-bg[data-hitam] :is(.bh-sb-pill,.sm-dasbor article,.sm-dasbor header,.sm-cincin div,.sb-mode,.bh-sb-acts,.sm-bingkai) { background:#000; box-shadow:none; }
+#bh-standby-bg::after { content:''; position:fixed; inset:0; background:#000; pointer-events:none; opacity:0; z-index:20; }
+#bh-standby-bg[data-redup="1"]::after { opacity:.28; }
+#bh-standby-bg[data-redup="2"]::after { opacity:.55; }
+#bh-standby-bg:not([data-redup="0"]) .sm-hidup img { animation-play-state:paused; }
+#bh-standby-bg.bh-sb-dim .sb-meja { filter:sepia(.32) brightness(.72); }
+@media(prefers-reduced-motion:no-preference){ #bh-standby-bg:not([data-redup="0"])::after { transition:opacity 1.8s ease; } }
+.sb-layar { margin:auto; width:min(92vw,390px); padding:14px 20px; max-height:85dvh; background:#131b26; color:#fafcff; border:1px solid #fff2; border-radius:26px; }
+.sb-layar::backdrop { background:#040712bf; backdrop-filter:blur(6px); }
+.sb-layar header,.sb-layar label { display:flex; justify-content:space-between; align-items:center; gap:10px; min-height:58px; font:500 14px system-ui; }
+.sb-layar label { border-top:1px solid #ffffff1c; cursor:pointer; }
+.sb-layar h2 { font:650 19px system-ui; }
+.sb-layar button,.sb-layar select { background:#ffffff10; border:1px solid #ffffff20; color:white; border-radius:14px; padding:0 9px; min-height:44px; }
+.sb-layar button { min-width:44px; border-radius:50%; font-size:24px; }
+.sb-layar input { accent-color:#ace6d7; width:21px; height:21px; flex:none; }
+.sb-layar p { font:13px/1.5 system-ui; color:#b9c6d7; }
+@media(max-width:520px){ .bh-sb-bg [data-sb-gaya-lbl] { display:none; } .bh-sb-bg .bh-sb-acts { gap:0; } }
+@media(max-width:370px){ #bh-standby-bg:not([data-meja]),#bh-standby-bg[data-meja=jam] { padding-inline:8px; } .bh-sb-bg .bh-sb-top { gap:4px; } .sb-mode { padding-inline:4px; } }

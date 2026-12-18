@@ -495,3 +495,7 @@ Jam, cuaca, jadwal aktif/berikut, progres tugas, timer dan musik. Abaikan sumber
 ### 13H: Navigasi geser StandBy dan tata letak lanskap ringkas
 
 Geser horizontal, panah, indikator dan transisi mengikuti mode tersedia. Hindari slider, tombol dan galeri jam; hormati reduced motion. Chromium CDP gesture sentuh, rotasi Maou, 30 kombinasi mode dan ukuran termasuk 568×320 tanpa luapan dialog saat pengujian. Regresi Beranda dan audit 8/8.
+
+### 13I: Latar OLED, pergeseran piksel dan redup otomatis StandBy
+
+Panel Layar StandBy: latar hitam opsional, 8 posisi hingga 3 px per menit, redup dua tingkat setelah 30/60/300 detik atau nonaktif. Detak bersama, tanpa perubahan kecerahan sistem. Chromium simulasi 62 detik, sentuh, Escape, persistensi dan 5 lebar. Mitigasi saja, belum diukur pada panel AMOLED.

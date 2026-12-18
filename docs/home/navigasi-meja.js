@@ -30,7 +30,7 @@ export function navigasiMeja(bg,pilih) {
     animasi = bidang?.animate?.([{opacity:.45,transform:`translateX(${arah*12}px)`},{opacity:1,transform:'none'}],{duration:230,easing:'ease-out'});
   }
   indikator();
-  const terhalang = ()=>bg.querySelector('.sb-galeri[open]');
+  const terhalang = ()=>bg.querySelector('dialog[open]');
   function pindah(arah) {
     const i = pilih.selectedIndex+arah;
     if (!arah || i<0 || i>=pilih.length || terhalang()) return;

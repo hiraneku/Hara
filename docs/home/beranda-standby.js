@@ -1,3 +1,4 @@
+import { opsiLayar, panelLayar, pasangLayar } from './layar-meja.js?v=20261216024527';
 import { rangkumAgenda } from './kalender-ringkas.js?v=20261216024527';
 import { modeMeja, pasangMeja } from './meja.js?v=20261216024527';
 import { ikutiDetak } from './detak.js?v=20261216024527';
@@ -100,11 +101,12 @@ function muatPref() {
     const raw = JSON.parse(localStorage.getItem(KUNCI_STANDBY) || 'null');
     return {
       gaya: GAYA_JAM_STANDBY.includes(raw?.gaya) ? raw.gaya : 'tipis',
+      ...opsiLayar(raw),
       dim: !!raw?.dim,
       bersih: raw?.bersih===true,
     };
   } catch {
-    return { gaya: 'tipis', dim: false };
+    return { gaya: 'tipis', dim: false, ...opsiLayar() };
   }
 }
 
@@ -289,6 +291,7 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
         ${modeRuangFokus?'':`<button type="button" class="bh-sb-btn" data-sb="bersih" aria-pressed="${!!pref.bersih}" title="${esc(tr('Hanya jam'))}" aria-label="${esc(tr('Hanya jam'))}"><svg class="bh-sb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg></button>`}
         <button type="button" class="bh-sb-btn" data-sb="gaya" aria-haspopup="dialog" title="${esc(tr('Ganti gaya jam'))}" aria-label="${esc(tr('Ganti gaya jam'))}">${svg('font')}<span data-sb-gaya-lbl>${esc(tr(LABEL_GAYA_STANDBY[pref.gaya] || 'Tipis'))}</span></button>
         <button type="button" class="bh-sb-btn${pref.dim ? ' on' : ''}" data-sb="dim" aria-pressed="${pref.dim}" title="${esc(tr('Mode redup malam'))}" aria-label="${esc(tr('Mode redup malam'))}">${svg('moon')}</button>
+        <button type="button" class="bh-sb-btn" data-sb="layar" aria-haspopup="dialog" aria-label="${esc(tr('Layar StandBy'))}" title="${esc(tr('Layar StandBy'))}"><svg class="bh-sb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>
         <button type="button" class="bh-sb-btn bh-sb-close" data-sb="tutup" data-tutup aria-label="${esc(tr('Tutup'))}">${svg('x')}</button>
       </div>
     </header>
@@ -338,8 +341,10 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
         <button type="button" class="bh-sb-cbtn${amb.status === 'putar' ? ' on' : ''}" data-sb="amb-toggle" id="bh-sb-amb" title="${esc(tr('Suara latar'))}" aria-label="${esc(tr('Suara latar'))}">${svg('wave')}</button>
       </div>
     </footer>
+    ${panelLayar(pref)}
     ${galeriJam(pref.gaya)}
   `;
+  const layar = pasangLayar(bg,pref,simpanPref);
   const segarMeja = pasangMeja(bg,{agenda:rangkumAgenda,cuaca:ambilRingkasanCuaca,tanggal:formatTanggal,musik:infoMusikSekarang,svg,seek:M.seek,timer:ambilStatusFokus,suara:SUARA_AMBIENCE_CEPAT});
   const galeri = bg.querySelector('.sb-galeri');
   const jamUtama = bg.querySelector('.bh-sb-clock');
@@ -357,6 +362,7 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
   void persenTimer;
 
   const resetIdle = () => {
+    layar.bangun();
     bg.classList.remove('bh-sb-idle');
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => {
@@ -369,6 +375,7 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
   let menit = d.getMinutes();
   const perbaruiInPlace = () => {
     if (overlayEl !== bg || !bg.isConnected) return;
+    layar.segar();
     const now = new Date();
     const { jam: j2, mnt: m2, hm: h2, det: s2 } = formatJam(now);
     if (menit!==now.getMinutes()) {
@@ -397,7 +404,7 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
     for (const [tile,value] of [[flH,j2],[flM,m2],[flS,s2]]) {
       if (tile.textContent===value) continue;
       tile.textContent = value;
-      if (pref.gaya==='flip' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      if (pref.gaya==='flip' && bg.dataset.redup==='0' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
         tile.animate?.([{transform:'perspective(360px) rotateX(-62deg)',opacity:.55},{transform:'none',opacity:1}],{duration:280,easing:'ease-out'});
       }
     }
@@ -465,6 +472,8 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
     if (!btn) return;
     const cmd = btn.dataset.sb;
     if (cmd === 'tutup') { tutupStandBy(); return; }
+    if (cmd==='layar') return layar.buka();
+    if (cmd==='selesai-layar') return layar.tutup();
     if (cmd === 'gaya') {
       if (galeri.showModal) galeri.showModal(); else galeri.setAttribute('open','');
       galeri.querySelector('[aria-pressed=true]').focus();
@@ -570,6 +579,7 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
     }
     if (e.key === 'Escape' && overlayEl === bg) {
       e.preventDefault();
+      if (layar.tutup()) return;
       if (galeri.hasAttribute('open')) return kembali();
       tutupStandBy();
     }
