@@ -1,3 +1,4 @@
+import { posisiAudio, simpanPosisi } from './posisi.js?v=20261216024527';
 /* Layar Voice Recorder Hara: perekaman, waveform, pustaka, bookmark, catatan,
    trim non-destruktif, metadata, ekspor, dan handoff ke Audio Editor. */
 
@@ -586,6 +587,10 @@ function pastikanAudio() {
     perbaruiPemutarDom();
   });
   a.addEventListener('play', perbaruiPemutarDom);
+  a.addEventListener('pause',()=>{
+    if (a.idRekaman && a.currentSrc===a.src && a.currentTime>0 && !ui.trimPreview) simpanPosisi(a.idRekaman,a.ended?0:a.currentTime);
+  });
+  a.addEventListener('ended',()=>{ if (a.idRekaman) simpanPosisi(a.idRekaman,0); });
   a.addEventListener('pause', perbaruiPemutarDom);
   a.addEventListener('ended', () => { ui.trimPreview = false; perbaruiPemutarDom(); });
   ui.audio = a;
@@ -600,6 +605,7 @@ function pasangMedia(rec, media) {
   if (media?.blob) {
     try { ui.audioUrl = URL.createObjectURL(media.blob); } catch { /* blob tidak valid */ }
   }
+  a.idRekaman = rec.id;
   if (ui.audioUrl) a.src = ui.audioUrl;
   else a.removeAttribute('src');
   a.playbackRate = Number(ui.pref.kecepatan) || 1;
@@ -615,10 +621,10 @@ export function bukaPintasanRekaman(id) {
   ui.media = null;
   ui.konfirmasi = null;
   go('rekaman');
-  return bukaDetail(id);
+  return bukaDetail(id,{lanjut:true});
 }
 
-async function bukaDetail(id, { putar = false } = {}) {
+async function bukaDetail(id, { putar = false, lanjut = false } = {}) {
   const urutan = ++urutanDetail;
   const rec = await ambilRekaman(id);
   if (urutan !== urutanDetail) return;
@@ -637,6 +643,10 @@ async function bukaDetail(id, { putar = false } = {}) {
   ui.media = media || { blob: null, peaks: [] };
   if (ui.audio) { try { ui.audio.pause(); } catch { /* abaikan */ } }
   pasangMedia(rec, ui.media);
+  const posisi = lanjut && posisiAudio(id);
+  if (posisi && posisi<rec.durasi && ui.audio) {
+    try { ui.audio.currentTime = posisi; } catch { /* Format tanpa seek. */ }
+  }
   renderUlang();
   if (!ui.media.peaks?.length && ui.media.blob) {
     dekodeBlobAudio(ui.media.blob).then(async decoded => {

@@ -519,3 +519,7 @@ Widget opsional, durasi dan gelombang suara, jeda/lanjut, simpan, konfirmasi bua
 ### 14C: Inbox lintas konten di Beranda
 
 Kartu opsional memakai Inbox Cerdas: ide, URL, tugas dan pengingat bertanggal. Tiga terbaru, jumlah, triase dan keluarkan tanpa menghapus. Chromium 320 px empat input, keluarkan satu dan buka triase. Regresi Beranda lulus.
+
+### 14D: Lanjutkan karya lintas modul dan posisi rekaman
+
+Terbaru per jenis menurut waktu perubahan: proyek Zine, rekaman, dokumen nonsensitif dan draf Inbox. Posisi rekaman lokal saat jeda, bukan riwayat halaman Zine. Chromium 320 px: pilih dokumen dan verifikasi nama di input editor. Regresi Beranda dan perekam.

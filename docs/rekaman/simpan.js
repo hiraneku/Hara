@@ -1,3 +1,4 @@
+import { simpanPosisi } from './posisi.js?v=20261216024527';
 /* Penyimpanan lokal Voice Recorder Hara (IndexedDB, offline).
    Metadata ada di object store `state`; blob + waveform di `media` agar daftar
    rekaman tetap ringan. Tidak ada audio yang dikirim ke jaringan. */
@@ -259,6 +260,7 @@ export async function hapusRekaman(id) {
   if (!ada) return false;
   st.rekaman = st.rekaman.filter(r => r.id !== id);
   memoriMedia.delete(id);
+  simpanPosisi(id,0);
   await Promise.all([simpanRoot(), idbDel('media', id).catch(() => false)]);
   return true;
 }

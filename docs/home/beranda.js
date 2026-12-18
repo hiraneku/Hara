@@ -1,3 +1,4 @@
+import { kartuSambung, muatSambung } from './sambung.js?v=20261216024527';
 import { kartuInbox, segarInbox, pasangInbox } from './inbox.js?v=20261216024527';
 import { kartuRekam, segarRekam, pasangRekam } from './rekam-cepat.js?v=20261216024527';
 import { tutupPalette } from '../core/palette.js?v=20261216024527';
@@ -364,6 +365,7 @@ const registri = buatRegistri(DAFTAR_WIDGET_BERANDA, {
   }])),
   rekam: { render:kartuRekam, update:segarRekam },
   inbox: { render:kartuInbox, sumber:['agenda'], update:segarInbox },
+  sambung: { render:kartuSambung, muatMedia:muatSambung, update:muatSambung },
   habit: {
     render: t => `<div id="bh-habit-wadah">${habitWidgetHtml(t)}</div>`,
   },
@@ -1051,6 +1053,8 @@ export function mulaiBeranda() {
     tutupPanelBeranda();
     el('bh-root')?.querySelector('[data-bh=tampilkan]')?.focus({preventScroll:true});
   }
+  document.addEventListener('bh-privasi-slot',muatSambung);
+  document.addEventListener('hara-kunci-catatan',muatSambung);
   pasangInbox(segarkanAgendaBeranda);
   pasangRekam();
   pasangPrivat(lindungiPanel);

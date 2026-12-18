@@ -979,7 +979,8 @@ export function hentikanKameraDokumen() {
   ui.torch = false;
 }
 
-export function bukaDokumenLangsung({ tab = 'scan' } = {}) {
+export function bukaDokumenLangsung({ tab = 'scan', id } = {}) {
+  if (id) { ui.dokAktifId = id; ui.halAktifId = ''; ui.folderFilter = 'semua'; ui.cari = ''; }
   ui.tab = tab;
   segarkanCache().catch(() => gambarUlang());
 }

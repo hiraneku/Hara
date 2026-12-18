@@ -52,6 +52,7 @@ export const DAFTAR_WIDGET_BERANDA = Object.freeze([
   { id: 'alat',      nama: 'Bilah 5 Alat Utama',           ket: 'Catatan, Kalender, Tugas, Pengingat, Lainnya', bawaan: true },
   { id:'rekam', nama:'Rekam cepat', ket:'Rekam suara dan buka rekaman terakhir.', bawaan:false },
   { id:'inbox', nama:'Inbox', ket:'Kumpulkan ide, tautan, tugas dan pengingat.', bawaan:false },
+  { id:'sambung', nama:'Lanjutkan karya', ket:'Zine, rekaman, dokumen dan draf Inbox.', bawaan:false },
   ...RUANG_CORETAN.slice(1).map(id => ({ id, nama:namaCoretan(id), ket:'Ruang coretan terpisah. Isi tersimpan di perangkat ini.', bawaan:false })),
   ...RUANG_CATATAN.map(id => ({ id, nama:namaSematan(id), ket:'Pilih catatan dan centang tugas langsung dari Beranda.', bawaan:false })),
 ]);
