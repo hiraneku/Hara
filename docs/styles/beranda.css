@@ -8262,3 +8262,12 @@ body:has(.hw-dunia[open]) { overflow:hidden; }
  .hw-dunia .hw-menu details { max-height:none; overflow:visible; }
  .hw-dunia .hw-panggung { align-items:start; }
 }
+.hw-paket { display:flex; align-items:center; justify-content:space-between; min-height:52px; font-size:14px; }
+.hw-paket select[data-paket] { max-width:60%; }
+.hw-konstelasi [data-balik] { font-size:22px; text-align:center; }
+.hw-menu button:focus-visible { outline-offset:-3px; }
+@media(orientation:landscape) and (max-height:610px) and (min-width:540px){
+ .hw-dunia[open] { padding-block:10px; grid-template-rows:auto auto minmax(0,1fr); row-gap:6px; }
+ .hw-dunia footer { margin-top:0; }
+ .hw-dunia .hw-menu { max-height:calc(100dvh - 148px); }
+}

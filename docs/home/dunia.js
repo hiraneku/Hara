@@ -30,7 +30,7 @@ export function bukaDunia() {
   const benda = [...objekDunia,{id:'asisten',nama:'Maou',fitur:'Asisten Hara'}];
   const label = o=>`${t(o.nama)} · ${t(o.fitur)}`;
   el.innerHTML = `<header><div><small>HARA · <span class="hw-fase"></span></small><h2 id="hw-judul">${t('Ruang senja')}</h2></div>
-    <select data-paket aria-label="${t('Lingkungan')}"></select><button type="button" data-hw-tutup aria-label="${t('Tutup')}">×</button></header>
+    <button type="button" data-hw-tutup aria-label="${t('Tutup')}">×</button></header>
     <div class="hw-panggung"><div class="hw-kamar"><img width="928" height="1152" draggable="false" alt="${t('Ruang senja')}">
     <i aria-hidden="true" class="hw-langit"></i><i aria-hidden="true" class="hw-lampu"></i>
     ${objekDunia.map(o=>`<button type="button" class="hw-titik" data-objek="${o.id}" style="left:${o.x}%;top:${o.y}%" title="${label(o)}" aria-label="${label(o)}" aria-pressed="false"></button>`).join('')}
@@ -38,7 +38,7 @@ export function bukaDunia() {
     <footer><div aria-live="polite">${t('Pilih benda di ruangan')}</div>
     <button type="button" data-hw-buka hidden>${t('Buka')} ↗</button></footer>
     <div class="hw-menu"><button type="button" data-langit>✦ ${t('Konstelasi kenangan')}</button>
-    <details><summary>${t('Suasana & privasi')}</summary><div class="hw-atur"></div></details>
+    <details><summary>${t('Suasana & privasi')}</summary><label class="hw-paket">${t('Lingkungan')}<select data-paket aria-label="${t('Lingkungan')}"></select></label><div class="hw-atur"></div></details>
     <details><summary>${t('Daftar benda')}</summary><label class="hw-pilihan"><input type="checkbox" data-hw-maou>${t('Tampilkan Maou')}</label><nav>${benda.map(o=>`<button type="button" data-tujuan="${o.id}">${label(o)}</button>`).join('')}</nav></details></div>
     <dialog class="hw-kebun" aria-labelledby="hw-kebun-judul">
       <header><h2 id="hw-kebun-judul">${t('Kebun pribadi')}</h2><button type="button" data-kembali aria-label="${t('Kembali')}">×</button></header>

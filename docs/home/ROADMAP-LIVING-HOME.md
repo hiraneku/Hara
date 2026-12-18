@@ -21,7 +21,7 @@ Setiap tahap merupakan lingkup, bukan klaim fitur sudah tersedia. Periksa implem
 - [x] 12. Mode privat global/per widget, samarkan nominal, agenda, foto, mood, catatan, saran dan riwayat; opsi aktif kembali setelah background. Bukan pengganti autentikasi. Onboarding opsional berdasarkan kebutuhan, suasana dan karakter; empty state dengan satu aksi. Audit aksesibilitas menyeluruh.
 - [x] 13. Standby jam, musik, fokus, karakter, galeri dan dashboard meja. Landscape, OLED, pergeseran anti-burn-in, redup otomatis, swipe, privasi dan tetap menyala opsional saat mengisi daya.
 - [x] 14. Widget opsional: rekam langsung, Inbox lintas konten, lanjutkan Zine/audio/dokumen/draf, belajar, kilas balik dengan tunda/sembunyikan, penyimpanan dan cadangan, penghitung target, rutinitas pagi/belajar/kreatif/tidur dengan izin.
-- [ ] 15. Eksperimen nonbawaan: ruangan interaktif (rak, radio, jam, jurnal, jendela, kalender, celengan, meja gambar, karakter), kebun tanpa hukuman, konstelasi kenangan dan paket lingkungan karakter.
+- [x] 15. Eksperimen nonbawaan: ruangan interaktif (rak, radio, jam, jurnal, jendela, kalender, celengan, meja gambar, karakter), kebun tanpa hukuman, konstelasi kenangan dan paket lingkungan karakter.
 - [ ] 16. Regresi lengkap, migrasi dan pemulihan, uji WebView Android nyata, ukur ulang dan dokumentasikan perbedaan. Pertahankan jalur kembali ke tampilan lama selama migrasi.
 
 ## Syarat setiap tahap
@@ -583,3 +583,7 @@ Dua ilustrasi WebP lokal dengan geometri furnitur yang sama. Pilihan tersimpan d
 ### 15I: Kontrol suasana dan izin konstelasi
 
 Cahaya otomatis atau manual, animasi dan penanda tiga tingkat. Konstelasi nonaktif secara bawaan dan tetap mengikuti penyamaran Beranda.
+
+### 15J: Audit tiga lingkungan dan tata letak layar pendek
+
+Chromium: 3 lingkungan × 3 ukuran × 10 titik tengah terjangkau tanpa luapan dialog. Uji izin konstelasi, delapan catatan uji, judul setelah pemilihan, buka catatan, persistensi paket, rute modul dan panel cuaca. Regresi Beranda dan audit 8/8. WebView fisik dan pengukuran memori berkelanjutan belum dilakukan.
