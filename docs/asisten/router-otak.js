@@ -241,7 +241,7 @@ export async function prosesPesanHybrid(masukan, {
   }
 
   if (izinkanAksi && !konteksGrup && mode !== "continue") {
-    const bukti = verifikasiCatatan(masukan, riwayatModel, catatanKonteks);
+    const bukti = await verifikasiCatatan(masukan, riwayatModel, catatanKonteks);
     if (bukti) return bukti;
   }
   const statusAktif = statusMesinLlm();

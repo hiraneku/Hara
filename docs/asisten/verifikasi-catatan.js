@@ -1,3 +1,4 @@
+import { t } from '../core/i18n.js?v=20261216024527';
 import { state } from '../core/store.js?v=20261216024527';
 import { plainText } from '../notes/note-model.js?v=20261216024527';
 import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
@@ -18,18 +19,19 @@ function cocok(blok, target, frasa) {
   const href = [...String(blok.content || '').matchAll(/<a\b[^>]*?\shref\s*=\s*(["'])(.*?)\1/gi)]
     .map(m=>m[2].replace(/&amp;/g,'&'));
   if (target) return ([teks,...href].join('\n').match(url) || []).some(x=>alamat(x)===target);
-  return normal(teks).includes(frasa);
+  const isi = normal([teks,...href].join(' '));
+  return /^\d+$/.test(frasa) ? isi.split(/\D+/).includes(frasa) : isi.includes(frasa);
 }
 
 // Verifikasi lokal sebelum pemotongan konteks model. Jangan menyimpan salinan isi.
-export function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
+export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
   let tanya = String(pesan).trim();
   if (/^(?:jadi\s+)?(?:ada(?:\s+(?:ga|gak|nggak|tidak|kah))?|ketemu|di mana|blok berapa)[?!. ]*$/i.test(tanya)) {
     const lalu = [...riwayat].reverse().find(p=>p.peran==='user'||p.role==='user');
     tanya = lalu?.teks || lalu?.content || '';
   }
   const urls = tanya.match(url) || [];
-  const kutip = tanya.match(/[“"]([^“”"]+)[”"]/);
+  const kutip = tanya.match(/\b(?:id|nomor|kode)\s*:?\s*(\d+)\b/i) || [...tanya.matchAll(/[“"]([^“”"]+)[”"]/g)].at(-1);
   const literal = urls[0] || kutip?.[0];
   if (!literal || urls.length>1) return null;
   const soal = normal(tanya.replace(literal,' '));
@@ -39,27 +41,36 @@ export function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
   const target = urls.length ? alamat(urls[0]) : null;
   const frasa = normal(kutip?.[1] || '');
   if (!target && (urls.length || !frasa)) return null;
-  const nama = (judul || '').split(/\b(?:ada|apakah|mengandung|tercantum|cek|cari|tersimpan)\b/)[0]
+  const nama = soal.match(/catatan(?:ku)?\s+[“"]([^”"]+)[”"]/)?.[1] || (judul || '').split(/\b(?:ada|apakah|mengandung|tercantum|cek|cari|tersimpan)\b/)[0]
     .replace(/\b(?:ini|itu|yang|berjudul|link|tautan|kata|frasa|teks|tidak|ga|gak|nggak|semua)\b/g,' ').replace(/[?:,.!“”"]/g,' ').trim();
   let daftar = state.notes.filter(n=>catatanTerlihat(n) && (nama ? normal(n.title||'').includes(nama) : !konteks?.id || n.id===konteks.id));
   const persis = daftar.filter(n=>nama && normal(n.title||'')===nama);
   if (persis.length) daftar=persis;
   const hasil = teks=>({teks,sumber:'rag',aksi:[]});
-  if (!daftar.length) return hasil('Aku belum menemukan catatan yang bisa dibaca. Bisa sebutkan judul lengkapnya?');
+  if (!daftar.length) return hasil(t('Aku belum menemukan catatan yang bisa dibaca. Bisa sebutkan judul lengkapnya?'));
+  const versi = daftar.map(n=>[n,n.updatedAt,n.blocks,n.blocks?.length]);
+  let langkah=0;
   const temuan=[];
   let jumlah=0;
   for (const n of daftar) {
     const posisi=[];
+    let bagian='';
     for (const [i,b] of (n.blocks || []).entries()) {
+      if (++langkah % 200 === 0) await new Promise(resolve=>setTimeout(resolve,0));
+      if (b?.type==='heading') bagian=plainText({blocks:[b]}).slice(0,80);
       if (!b || !cocok(b,target,frasa)) continue;
       jumlah++;
-      if (posisi.length<5) posisi.push(`#${i}`);
+      if (posisi.length<5) posisi.push(bagian ? `${bagian} (#${i})` : `#${i}`);
     }
     if (posisi.length && temuan.length<5) temuan.push({n,posisi});
   }
-  const lokasi = daftar.length===1 ? `“${daftar[0].title || 'Tanpa judul'}”` : `${daftar.length} catatan yang bisa kubaca`;
-  if (!jumlah) return hasil(`Aku sudah memeriksa ${lokasi}. ${target?'Tautan':'Frasa'} itu tidak kutemukan di teks dan tautan yang bisa kubaca.`);
-  const res = hasil(`Ada! Aku menemukannya di ${jumlah} blok.\n\n` + temuan.map(({n,posisi})=>`• ${n.title || 'Tanpa judul'} — blok ${posisi.join(', ')}`).join('\n'));
-  res.aksi = temuan.map(({n})=>({jenis:'buka-catatan',target:n.id,label:`Buka “${n.title || 'Tanpa judul'}”`}));
+  const sekarang = new Set(state.notes);
+  if (versi.some(([n,w,b,l])=>!sekarang.has(n) || !catatanTerlihat(n) || n.updatedAt!==w || n.blocks!==b || b?.length!==l)) {
+    return hasil(t('Catatan atau aksesnya berubah saat diperiksa. Coba lagi, ya.'));
+  }
+  const lokasi = daftar.length===1 ? `“${daftar[0].title || t('Tanpa judul')}”` : t('{n} catatan yang bisa kubaca',{n:daftar.length});
+  if (!jumlah) return hasil(t('Aku sudah memeriksa {lokasi}. Yang kamu cari tidak kutemukan di teks dan tautan yang bisa kubaca.',{lokasi}));
+  const res = hasil(t('Ada! Aku menemukannya di {n} blok.',{n:jumlah})+'\n\n' + temuan.map(({n,posisi})=>`• ${n.title || t('Tanpa judul')} — ${posisi.join(', ')}`).join('\n'));
+  res.aksi = temuan.map(({n})=>({jenis:'buka-catatan',target:n.id,label:t('Buka "{judul}"',{judul:n.title || t('Tanpa judul')})}));
   return res;
 }

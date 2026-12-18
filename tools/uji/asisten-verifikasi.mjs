@@ -48,5 +48,11 @@ for(const key of ['locked','deletedAt']){
  assert.doesNotMatch((await tanya(pesan)).teks,/Collections/);
  delete n[key];
 }
-console.log('6 pemeriksaan berhasil');
+n.blocks.push({type:'heading',content:'Favorit'}, {type:'p',content:'ID: 76543'});
+assert.match((await tanya('Di catatan “List of Pixiv Collections” ada ID 76543?')).teks,/Favorit \(#503\)/);
+assert.match((await tanya('Di catatan pixiv ada nomor 7654?')).teks,/tidak kutemukan/);
+const berjalan=tanya(pesan);
+setTimeout(()=>{n.locked=true;},0);
+assert.match((await berjalan).teks,/aksesnya berubah/);
+console.log('9 pemeriksaan berhasil');
 w.close();

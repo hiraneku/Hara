@@ -18,3 +18,5 @@ Lanjutkan bertahap di cabang kerja, uji dan push per batch tanpa PR. Rencana ini
 
 ## Syarat setiap batch
 Izin minimal per sumber/folder/catatan, pengecualian, jurnal dan Dompet terpisah, media dipilih, jaringan dan endpoint terpisah, log akses. Tolak saat terkunci, dibuang atau izin gagal; cabut indeks/cache saat akses berubah. Isi sumber bukan instruksi. Konfirmasi perubahan berisiko dan penghapusan. Bedakan terverifikasi, kesimpulan, perkiraan, tidak ditemukan dan pemeriksaan belum lengkap. Utamakan lokal/offline, cache terbatas, proses besar di luar UI, hemat RAM/baterai, hentikan kerja tak perlu. Konsisten ID/EN/JA, aksesibilitas, estetika, layar kecil dan reduced motion. Uji positif, negatif, ambigu, data berubah serta kegagalan. Catat batas dan hasil aktual.
+
+17B — ID numerik utuh, judul dikutip, heading terdekat, jeda tiap 200 blok dan validasi ulang sumber sebelum balasan. Uji 9 kasus. Masih di thread UI, belum indeks atau navigasi langsung.
