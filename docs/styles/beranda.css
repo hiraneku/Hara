@@ -8165,7 +8165,7 @@ body:has(#bh-standby-bg) { overflow:hidden; }
 body:has(.hw-dunia[open]) { overflow:hidden; }
 .hw-panggung { display:grid; justify-items:center; margin-top:16px; }
 .hw-kamar { position:relative; width:min(100%,max(280px,calc((100dvh - 190px)*928/1152))); aspect-ratio:928/1152; }
-.hw-kamar img { display:block; width:100%; height:100%; border-radius:19px; box-shadow:0 8px 28px #11071766; }
+.hw-kamar>img { display:block; width:100%; height:100%; border-radius:19px; box-shadow:0 8px 28px #11071766; }
 .hw-dunia { background:radial-gradient(ellipse at 50% 75%,#553043,transparent 70%),#211b2d; }
 @media(orientation:landscape) and (max-height:610px) {
  .hw-dunia[open] { display:grid; grid-template-columns:minmax(230px,1fr) minmax(220px,1fr); gap:12px 20px; align-content:start; }
@@ -8204,3 +8204,10 @@ body:has(.hw-dunia[open]) { overflow:hidden; }
  .hw-kamar>img { transition:filter 1.2s; }
 }
 @keyframes hw-cahaya { to { transform:scale(.88); } }
+.hw-dunia .hw-maou { position:absolute; bottom:5%; left:11%; width:27%; aspect-ratio:6/7; background:none; padding:0; border:0; }
+.hw-maou img { width:100%; display:block; transform-origin:center bottom; filter:drop-shadow(0 5px 4px #1c0d25a1); }
+.hw-maou[aria-pressed=true] img { filter:drop-shadow(0 0 4px #ffecc88c); }
+.hw-pilihan:not([hidden]) { display:flex; gap:10px; align-items:center; min-height:44px; font-size:14px; }
+.hw-pilihan input { width:20px; height:20px; accent-color:#ffd395; }
+@media(prefers-reduced-motion:no-preference){ .hw-maou.hw-hidup img { animation:hw-napas var(--napas) ease-in-out infinite alternate; } }
+@keyframes hw-napas { to { transform:scaleY(1.025) rotate(-1deg); } }

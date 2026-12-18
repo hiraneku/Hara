@@ -410,6 +410,7 @@ export const JA = {
   "Meja gambar": "製図台",
   "Pilih benda di ruangan": "部屋の中のものを選択",
   "Daftar benda": "オブジェクト一覧",
+  "Tampilkan Maou": "マオウを表示",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

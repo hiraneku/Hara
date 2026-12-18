@@ -410,6 +410,7 @@ export const EN = {
   "Meja gambar": "Drawing desk",
   "Pilih benda di ruangan": "Select an object in the room",
   "Daftar benda": "Object list",
+  "Tampilkan Maou": "Show Maou",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",
