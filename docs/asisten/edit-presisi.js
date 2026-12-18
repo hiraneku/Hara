@@ -1,5 +1,5 @@
 import { t } from "../core/i18n.js?v=20261216024527";
-import { bacaTambahan, sudahAda } from './tambah-natural.js?v=20261216024527';
+import { bacaTambahan, saringBaru } from './tambah-natural.js?v=20261216024527';
 import { uraiKonten } from './buat-terstruktur.js?v=20261216024527';
 import { state, save, simpanTahan } from '../core/store.js?v=20261216024527';
 import { tingkat } from './pembaca-blok.js?v=20261216024527';
@@ -25,9 +25,9 @@ function salinGaya(contoh,isi) {
   return gaya.reduceRight((hasil,tag)=>`<${tag}>${hasil}</${tag}>`,isi);
 }
 
-export function rencanaEdit(pesan) {
+export function rencanaEdit(pesan,riwayat) {
   const s = String(pesan).replace(/[“”]/g,'"').trim();
-  const tambah=bacaTambahan(s);
+  const tambah=bacaTambahan(s,riwayat);
   if (tambah?.galat) return gagal('Aku belum memahami semua ketentuannya. Belum ada perubahan.');
   const kata={masukin:'tambahkan',tambahin:'tambahkan',hapusin:'hapus',buang:'hapus',gantiin:'ganti',jadi:'menjadi',abis:'setelah',terus:'lalu'};
   const perintah=s.split('"').map((x,i)=>i%2 ? x : x.replace(/\b\w+\b/g,w=>kata[w.toLowerCase()]||w)).join('"');
@@ -45,13 +45,14 @@ export function rencanaEdit(pesan) {
     while (akhir<n.blocks.length && (!tingkat(n.blocks[akhir]) || tingkat(n.blocks[akhir])>tingkat(cocok[0]))) akhir++;
   }
   pending=null;
-  if (tambah?.unik && sudahAda(n,tambah.isi)) {
+  const baru=tambah?.unik?saringBaru(n,tambah):tambah?.daftar;
+  if (baru && !baru.length) {
     return {ok:true,sumber:'rag',teks:t('Sudah ada di “{judul}”. Aku tidak menambahkannya lagi.',{judul:n.title}),aksi:[{jenis:'buka-catatan',target:n.id,label:n.title}]};
   }
   const sisip=m[3].match(/^(?:tambahkan|sisipkan|catat)(?: di (awal|akhir))?\s*:\s*([\s\S]+)$/i);
   if (sisip) {
     const sama=sisip[2].match(/^ikuti format "([^"\n]+)"$/i);
-    const data=uraiKonten(sama?`isi "${sama[1]}"`:sisip[2]);
+    const data=baru ? {ok:true,blocks:baru.map(x=>({type:'paragraph',content:esc(x)})),preview:baru,tags:[],props:[]} : uraiKonten(sama?`isi "${sama[1]}"`:sisip[2]);
     if (!data.ok) return data;
     if (!data.blocks.length || data.ruang || data.tags.length || data.props.length || data.blocks.some(tingkat)) {
       return gagal('Penyisipan hanya menerima blok isi tanpa judul bagian atau metadata.');
@@ -63,18 +64,20 @@ export function rencanaEdit(pesan) {
       indeks=awal;
       while (indeks<akhir && !tingkat(n.blocks[indeks])) indeks++;
     }
-    if (sama) {
+    if (sama || tambah?.format) {
       const contoh=n.blocks[sisip[1]?.toLowerCase()==='awal'?indeks:indeks-1];
       if (!['todo','bullet','ordered-list','paragraph','callout'].includes(contoh?.type)) {
         return gagal('Tidak ada blok teks yang bisa dijadikan contoh di posisi itu.');
       }
       // Hanya tiru jenis, tidak menyalin ID, isi, status atau tenggat.
-      const b=data.blocks[0];
-      b.type=contoh.type;
-      b.content=salinGaya(contoh.content,b.content);
-      if (b.type==='todo') b.meta={checked:false};
-      data.preview=[`${({todo:'☐',bullet:'•','ordered-list':'1.',callout:'💡',paragraph:''})[b.type]} ${sama[1]}`];
+      data.preview=data.blocks.map((b,i)=>{
+        b.type=contoh.type;
+        b.content=salinGaya(contoh.content,b.content);
+        if (b.type==='todo') b.meta={checked:false};
+        return `${({todo:'☐',bullet:'•','ordered-list':'1.',callout:'💡',paragraph:''})[b.type]} ${baru?.[i]??sama[1]}`;
+      });
     }
+    if (tambah?.daftar.length>1) data.preview.unshift(t('Baru: {n} · Dilewati: {d}',{n:baru.length,d:tambah.daftar.length-baru.length}));
     const semua=n.blocks.slice();
     semua.splice(indeks,0,...data.blocks.map(b=>makeBlock(b)));
     return pratinjau(n,m[2],semua,[`Sisipkan pada #${indeks}:\n${data.preview.join('\n')}`]);

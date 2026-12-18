@@ -46,3 +46,5 @@ Target wajib lintas tahap: fungsi deterministik dapat dipakai tanpa model tambah
 17D.5b — Ikuti format juga meniru pembungkus teks sederhana bertingkat, bukan atribut, tautan, gaya campuran atau template seluruh catatan.
 
 17D.6–7 (awal) — Masukin link https://www.pixiv.net/en/users/123 ke koleksi Pixiv-ku, samain formatnya, taruh paling bawah, jangan dobel. URL langsung atau teks dikutip, judul dikutip atau Pixiv unik. Pemeriksaan seluruh catatan; teks berupa bidang utuh, URL memakai identitas pencarian. Bukan batch banyak tautan, rujukan “ini” atau pemahaman bebas. Uji duplikat href lintas bahasa, ID berbeda, simpan, ulang, syarat tak dikenal dan undo.
+
+17D.6–7 lanjutan — Hingga 50 URL (4000 karakter), pemisah spasi/baris sebelum tujuan. Satu lintasan, pertahankan urutan dan URL pertama, hitung baru/dilewati. Ini/itu/yang tadi hanya mengambil satu URL dari pesan pengguna tepat sebelumnya. Uji campuran lama, varian, baru, ulang, undo dan rujukan ambigu. Belum uji perangkat.

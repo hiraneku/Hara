@@ -149,5 +149,19 @@ assert.equal(pix.blocks[1].content,'https://www.pixiv.net/en/users/1234');
 assert.match((await tanya(baru)).teks,/Sudah ada/);
 assert.equal((await tanya(baru+' kecuali hari ini')).ok,false);
 assert.ok(undo().ok);
+const batch=`Masukin link https://pixiv.net/users/123
+https://pixiv.net/users/42
+https://www.pixiv.net/en/users/42
+https://pixiv.net/users/43 ke koleksi Pixiv, samain formatnya`;
+const plan=await tanya(batch);
+assert.match(plan.teks,/Baru: 2 · Dilewati: 2/);
+assert.ok((await jalankan(plan)).ok);
+assert.deepEqual(pix.blocks.slice(1).map(b=>b.content),['https://pixiv.net/users/42','https://pixiv.net/users/43']);
+assert.match((await tanya(batch)).teks,/Sudah ada/);
+assert.ok(undo().ok);
+const lanjut=teks=>tanya('Simpan yang tadi ke koleksi Pixiv',{riwayatPesan:[{peran:'user',teks},{peran:'assistant',teks:'https://example.org'}]});
+assert.equal((await lanjut(batch)).ok,false);
+assert.equal((await lanjut('Halo')).ok,false);
+assert.match((await lanjut('https://pixiv.net/users/44')).teks,/users\/44/);
 w.close();
 console.log('OK');

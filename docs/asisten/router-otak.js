@@ -245,7 +245,7 @@ export async function prosesPesanHybrid(masukan, {
   if (izinkanAksi && !konteksGrup && mode !== "continue") {
     const buat = siapkanCatatan(masukan);
     if (buat) return buat;
-    const edit = rencanaEdit(masukan);
+    const edit = rencanaEdit(masukan,riwayatModel);
     if (edit) return edit;
     const bukti = await verifikasiCatatan(masukan, riwayatModel, catatanKonteks);
     if (bukti) return bukti;
