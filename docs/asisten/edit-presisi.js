@@ -1,3 +1,4 @@
+import { uraiKonten } from './buat-terstruktur.js?v=20261216024527';
 import { state, save, simpanTahan } from '../core/store.js?v=20261216024527';
 import { tingkat } from './pembaca-blok.js?v=20261216024527';
 import { makeBlock, plainText } from '../notes/note-model.js?v=20261216024527';
@@ -25,6 +26,25 @@ export function rencanaEdit(pesan) {
     akhir=awal;
     while (akhir<n.blocks.length && (!tingkat(n.blocks[akhir]) || tingkat(n.blocks[akhir])>tingkat(cocok[0]))) akhir++;
   }
+  pending=null;
+  const sisip=m[3].match(/^(?:tambahkan|sisipkan|catat)(?: di (awal|akhir))?\s*:\s*([\s\S]+)$/i);
+  if (sisip) {
+    const data=uraiKonten(sisip[2]);
+    if (!data.ok) return data;
+    if (!data.blocks.length || data.ruang || data.tags.length || data.props.length || data.blocks.some(tingkat)) {
+      return gagal('Penyisipan hanya menerima blok isi tanpa judul bagian atau metadata.');
+    }
+    // Jangan sisipkan isi induk ke dalam subbagian terakhir.
+    let indeks=akhir;
+    if (sisip[1]?.toLowerCase()==='awal') indeks=awal;
+    else if (m[2]) {
+      indeks=awal;
+      while (indeks<akhir && !tingkat(n.blocks[indeks])) indeks++;
+    }
+    const semua=n.blocks.slice();
+    semua.splice(indeks,0,...data.blocks.map(b=>makeBlock(b)));
+    return pratinjau(n,m[2],semua,[`Sisipkan pada #${indeks}:\n${data.preview.join('\n')}`]);
+  }
   const blok=n.blocks.slice(awal,akhir);
   const langkah=m[3].split(/\s+(?:lalu|kemudian|dan)\s+(?=(?:ubah|ganti|hapus|catat|tambahkan|sisipkan)\b)(?=(?:[^"]*"[^"]*")*[^"]*$)/i);
   const batal=()=>gagal('Aku belum bisa memastikan semua langkah. Gunakan teks paragraf lengkap dalam tanda kutip dan pastikan lokasinya unik. Belum ada perubahan.');
@@ -46,9 +66,13 @@ export function rencanaEdit(pesan) {
   }
   const semua=[...n.blocks.slice(0,awal),...blok,...n.blocks.slice(akhir)];
   if (!semua.length) return batal();
+  return pratinjau(n,m[2],semua,langkah);
+}
+
+function pratinjau(n,bagian,semua,langkah) {
   const token=crypto.randomUUID();
   pending={n,awal:versi(n),blok:semua,token,akhir:Date.now()+300000};
-  return {ok:true,sumber:'aksi',teks:`Pratinjau “${n.title}”${m[2]?` → ${m[2]}`:''} · ${n.blocks.length} → ${semua.length} blok\n\n${langkah.map((x,i)=>`${i+1}. ${x}`).join('\n')}\n\nBelum diterapkan.`,aksi:[],konfirmasi:{tool:'catatan_presisi',args:{token},status:'menunggu',ringkasan:`Terapkan ${langkah.length} langkah pada “${n.title}”?`}};
+  return {ok:true,sumber:'aksi',teks:`Pratinjau “${n.title}”${bagian?` → ${bagian}`:''} · ${n.blocks.length} → ${semua.length} blok\n\n${langkah.map((x,i)=>`${i+1}. ${x}`).join('\n')}\n\nBelum diterapkan.`,aksi:[],konfirmasi:{tool:'catatan_presisi',args:{token},status:'menunggu',ringkasan:`Terapkan ${langkah.length} langkah pada “${n.title}”?`}};
 }
 
 export async function terapkanEdit(token,undo) {

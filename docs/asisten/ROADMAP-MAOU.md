@@ -38,3 +38,5 @@ Target wajib lintas tahap: fungsi deterministik dapat dipakai tanpa model tambah
 17D.2 — Folder/ruang yang sudah tersedia (jalur bertingkat), tag manual bebas duplikat dan properti teks. Validasi ulang ruang saat persetujuan; uji perubahan ambiguitas, tag, properti dan undo.
 
 17D.3 — Blok nomor, callout, lipat "Judul": "Isi", tabel "Judul | Nilai; A | 9". Uji bentuk tabel, pencarian hasil dan escaping. Pemisah tabel literal belum didukung.
+
+17D.4 — Di catatan "Karya" bagian "Referensi", tambahkan di awal: atau di akhir: lalu blok terstruktur per baris. Akhir isi langsung sebelum subbagian. Uji pratinjau, media, undo, penolakan metadata.

@@ -27,9 +27,51 @@ export function siapkanCatatan(pesan) {
   const format=()=>gagal('Gunakan judul dalam tanda kutip, lalu pisahkan bagian, checklist, poin atau isi dengan baris baru.');
   if (!title || title.length>120 || m[2].length>5000) return format();
   if (ada(title)) return gagal('Judul itu sudah ada. Pilih judul lain atau edit catatan yang ada.');
+  const data=uraiKonten(m[2]);
+  if (!data.ok) return data;
+  const {blocks,preview,ruang,tags,props}=data;
+  const token=crypto.randomUUID();
+  rencana={token,title,blocks,ruang,tags,props,akhir:Date.now()+300000};
+  const ringkasan=t('Buat catatan “{judul}”?',{judul:title});
+  return {ok:true,sumber:'aksi',teks:[ringkasan,...preview].join('\n'),aksi:[],
+    konfirmasi:{tool:'catatan_buat_terstruktur',args:{token},status:'menunggu',ringkasan}};
+}
+
+export async function buatTerstruktur(token,undo) {
+  const p=rencana;
+  if (!p || token!==p.token || Date.now()>p.akhir) return gagal('Pratinjau tidak aktif. Buat ulang permintaannya.');
+  rencana=null;
+  if (ada(p.title)) return gagal('Judul itu sudah ada. Pilih judul lain atau edit catatan yang ada.');
+  if (p.ruang) {
+    const kini=tujuan(p.ruang.nama);
+    if (kini?.id!==p.ruang.id || kini.jalur!==p.ruang.jalur) return salahRuang();
+  }
+  const n=makeNote({title:p.title,blocks:p.blocks,folderId:p.ruang?.id,tags:p.tags,tagsManual:p.tags,props:p.props});
+  const versi=JSON.stringify(n);
+  state.notes.unshift(n);
+  const utuh=()=>state.notes.includes(n) && catatanTerlihat(n) && JSON.stringify(n)===versi;
+  if (!await simpanTahan()) {
+    if (utuh()) state.notes.splice(state.notes.indexOf(n),1);
+    return gagal('Penyimpanan gagal. Periksa kembali catatanmu.');
+  }
+  if (!utuh()) return gagal('Catatan berubah saat disimpan. Periksa hasilnya.');
+  undo(t('Buat catatan "{judul}"',{judul:n.title}),()=>{
+    if (!utuh()) return false;
+    const i=state.notes.indexOf(n);
+    state.notes.splice(i,1);
+    if (save()) return true;
+    state.notes.splice(i,0,n);
+    return false;
+  });
+  return {ok:true,teks:t('Catatan "{judul}" berhasil dibuat.',{judul:n.title}),aksi:[{jenis:'buka-catatan',target:n.id,label:n.title}]};
+}
+
+export function uraiKonten(teks) {
+  const format=()=>gagal('Gunakan judul dalam tanda kutip, lalu pisahkan bagian, checklist, poin atau isi dengan baris baru.');
+  if (teks.length>5000) return format();
   const blocks=[], preview=[], tags=[], props=[];
   let ruang=null;
-  const isi=m[2].trim().replace(/^[:,]\s*/, '');
+  const isi=teks.trim().replace(/^[:,]\s*/, '');
   for (const baris of isi.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)) {
     const lokasi=baris.match(/^(?:di )?(?:folder|ruang)\s*:?\s+[“"]([^”"]+)[”"]$/i);
     if (lokasi) {
@@ -83,38 +125,5 @@ export function siapkanCatatan(pesan) {
     blocks.push({type,meta,content:esc(op[2])});
     preview.push(`${({bagian:'§',subbagian:'↳',checklist:'☐',nomor:'1.',callout:'💡',poin:'•',isi:''})[jenis]} ${op[2]}`);
   }
-  const token=crypto.randomUUID();
-  rencana={token,title,blocks,ruang,tags,props,akhir:Date.now()+300000};
-  const ringkasan=t('Buat catatan “{judul}”?',{judul:title});
-  return {ok:true,sumber:'aksi',teks:[ringkasan,...preview].join('\n'),aksi:[],
-    konfirmasi:{tool:'catatan_buat_terstruktur',args:{token},status:'menunggu',ringkasan}};
-}
-
-export async function buatTerstruktur(token,undo) {
-  const p=rencana;
-  if (!p || token!==p.token || Date.now()>p.akhir) return gagal('Pratinjau tidak aktif. Buat ulang permintaannya.');
-  rencana=null;
-  if (ada(p.title)) return gagal('Judul itu sudah ada. Pilih judul lain atau edit catatan yang ada.');
-  if (p.ruang) {
-    const kini=tujuan(p.ruang.nama);
-    if (kini?.id!==p.ruang.id || kini.jalur!==p.ruang.jalur) return salahRuang();
-  }
-  const n=makeNote({title:p.title,blocks:p.blocks,folderId:p.ruang?.id,tags:p.tags,tagsManual:p.tags,props:p.props});
-  const versi=JSON.stringify(n);
-  state.notes.unshift(n);
-  const utuh=()=>state.notes.includes(n) && catatanTerlihat(n) && JSON.stringify(n)===versi;
-  if (!await simpanTahan()) {
-    if (utuh()) state.notes.splice(state.notes.indexOf(n),1);
-    return gagal('Penyimpanan gagal. Periksa kembali catatanmu.');
-  }
-  if (!utuh()) return gagal('Catatan berubah saat disimpan. Periksa hasilnya.');
-  undo(t('Buat catatan "{judul}"',{judul:n.title}),()=>{
-    if (!utuh()) return false;
-    const i=state.notes.indexOf(n);
-    state.notes.splice(i,1);
-    if (save()) return true;
-    state.notes.splice(i,0,n);
-    return false;
-  });
-  return {ok:true,teks:t('Catatan "{judul}" berhasil dibuat.',{judul:n.title}),aksi:[{jenis:'buka-catatan',target:n.id,label:n.title}]};
+  return {ok:true,blocks,preview,ruang,tags,props};
 }
