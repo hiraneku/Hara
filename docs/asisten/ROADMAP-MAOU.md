@@ -52,3 +52,5 @@ Target wajib lintas tahap: fungsi deterministik dapat dipakai tanpa model tambah
 17D.8 — Alat lama buat/tambah menunggu simpan, tambah memerlukan judul unik persis, updatedAt dan undo terlindungi. Cegah konfirmasi ganda saat proses, tampilkan gagal terpisah. 31 skrip asisten lulus, audit 8/8, uji 10.000 blok dan rollback gagal snapshot. Belum uji WebView fisik atau endpoint nyata. Undo lama masih memakai antrean simpan asinkron.
 
 17E.1–5 — Di catatan "Desain" bagian "Rambut", ganti semua kata "putih" jadi "merah". Pilihan pertama/terakhir/semua, tanpa pilihan wajib unik. Peka kapital, satu node teks, tidak menyunting heading/tabel/kode/anchor. Pratinjau per blok dan undo.
+
+17E.6–10 (cakupan awal) — Tambahkan kecuali bagian "Judul" per instruksi. Hingga 10 instruksi per baris terpisah, diterapkan berurutan pada draf, semua batal jika ada kegagalan. 31 skrip Asisten + audit visual lulus. Batas: satu catatan, teks tidak melintasi node gaya, 100 kecocokan per instruksi semua, belum uji fisik.

@@ -46,9 +46,20 @@ export function rencanaEdit(pesan,riwayat) {
     while (akhir<n.blocks.length && (!tingkat(n.blocks[akhir]) || tingkat(n.blocks[akhir])>tingkat(cocok[0]))) akhir++;
   }
   pending=null;
-  const teks=gantiTeks(n.blocks,awal,akhir,m[3]);
-  if (teks?.galat) return gagal(teks.galat);
-  if (teks) return pratinjau(n,m[2],teks.hasil,teks.rincian);
+  if (/^(?:ganti|ubah)\s+(?:(?:semua|pertama|terakhir)\s+)?(?:kata|frasa|kalimat|teks)\b/i.test(m[3])) {
+    const baris=m[3].split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    if (baris.length>10) return gagal('Terlalu banyak perubahan. Pilih bagian yang lebih kecil.');
+    let draf=n.blocks;
+    const rincian=[];
+    for (const instruksi of baris) {
+      const teks=gantiTeks(draf,awal,akhir,instruksi);
+      if (!teks) return gagal('Aku belum memahami semua ketentuannya. Belum ada perubahan.');
+      if (teks.galat) return gagal(teks.galat);
+      draf=teks.hasil;
+      rincian.push(teks.rincian.join('\n'));
+    }
+    return pratinjau(n,m[2],draf,rincian);
+  }
   const baru=tambah?.unik?saringBaru(n,tambah):tambah?.daftar;
   if (baru && !baru.length) {
     return {ok:true,sumber:'rag',teks:t('Sudah ada di “{judul}”. Aku tidak menambahkannya lagi.',{judul:n.title}),aksi:[{jenis:'buka-catatan',target:n.id,label:n.title}]};

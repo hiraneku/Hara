@@ -1,19 +1,37 @@
+import { tingkat } from './pembaca-blok.js?v=20261216024527';
+import { plainText } from '../notes/note-model.js?v=20261216024527';
 // Sunting node teks terpisah dalam template inert, bukan atribut HTML.
 const jenis=new Set(['paragraph','todo','bullet','ordered-list','quote','callout','toggle']);
 const huruf=/[\p{L}\p{N}\p{M}_]/u;
 const batas=(s,i,j)=>!huruf.test(s.slice(Math.max(0,i-2),i).match(/.$/u)?.[0]||'') && !huruf.test(s.slice(j,j+2).match(/^./u)?.[0]||'');
 
 export function gantiTeks(blok,awal,akhir,perintah) {
-  const m=perintah.match(/^(?:ganti|ubah)\s+(?:(semua|pertama|terakhir)\s+)?(kata|frasa|kalimat|teks)\s+"([^"\n]+)"\s+(?:menjadi|dengan)\s+"([^"\n]+)"[.!]?$/i);
+  const [utama,...kecuali]=perintah.split(/,?\s+kecuali bagian\s+(?="[^"\n]+"(?:,?\s+kecuali bagian |[.!]?$))/i);
+  const m=utama.match(/^(?:ganti|ubah)\s+(?:(semua|pertama|terakhir)\s+)?(kata|frasa|kalimat|teks)\s+"([^"\n]+)"\s+(?:menjadi|dengan)\s+"([^"\n]+)"[.!]?$/i);
   if (!m) return null;
   const [,pilihan,tipe,dari,ke]=m;
   const mode=pilihan?.toLowerCase();
   if (!dari.trim() || !ke.trim() || dari===ke) return {galat:'Teks asal dan pengganti harus berbeda dan tidak kosong.'};
+  const lewati=new Set();
+  for (const klausa of kecuali) {
+    const nama=klausa.match(/^"([^"\n]+)"[.!]?$/)?.[1];
+    const matches=[];
+    for (let i=awal;i<akhir;i++) {
+      if (tingkat(blok[i]) && plainText({blocks:[blok[i]]}).trim()===nama) matches.push(i);
+    }
+    if (matches.length!==1) return {galat:'Bagian pengecualian tidak ditemukan atau tidak unik.'};
+    const idx=matches[0];
+    for (let j=idx+1;j<akhir;j++) {
+      if (tingkat(blok[j]) && tingkat(blok[j])<=tingkat(blok[idx])) break;
+      lewati.add(j);
+    }
+  }
   const hasil=blok.slice(), rincian=[];
   let total=0, terakhir;
   for (let i=awal;i<akhir;i++) {
     const b=blok[i];
-    if (!jenis.has(b.type) || !b.content) continue;
+    if (lewati.has(i) || !jenis.has(b.type) || !b.content) continue;
+    if (!b.content.includes(dari) && !b.content.includes('&')) continue;
     const tpl=document.createElement('template');
     tpl.innerHTML=b.content;
     const walker=document.createTreeWalker(tpl.content,4);
