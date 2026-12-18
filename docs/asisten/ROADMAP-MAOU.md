@@ -42,3 +42,5 @@ Target wajib lintas tahap: fungsi deterministik dapat dipakai tanpa model tambah
 17D.4 — Di catatan "Karya" bagian "Referensi", tambahkan di awal: atau di akhir: lalu blok terstruktur per baris. Akhir isi langsung sebelum subbagian. Uji pratinjau, media, undo, penolakan metadata.
 
 17D.5a — tambahkan: ikuti format "Lanjut" meniru jenis blok teks tetangga, bukan gaya inline atau template penuh. Checklist baru tanpa tenggat dan belum dicentang.
+
+17D.5b — Ikuti format juga meniru pembungkus teks sederhana bertingkat, bukan atribut, tautan, gaya campuran atau template seluruh catatan.

@@ -9,6 +9,20 @@ import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
 let pending;
 const gagal = teks=>({ok:false,teks,aksi:[],sumber:'aksi'});
 const versi = n=>JSON.stringify([n.title,n.blocks,n.updatedAt]);
+// Hanya gaya yang membungkus seluruh teks. Jangan salin tautan, atribut atau ID.
+function salinGaya(contoh,isi) {
+  const gaya=[];
+  let teks=contoh || '';
+  while (gaya.length<6) {
+    const m=teks.match(/^<(b|i|u|s|strong|em|code)>(.*)<\/\1>$/i);
+    if (!m) break;
+    gaya.push(m[1]);
+    teks=m[2];
+  }
+  if (/[<>]/.test(teks)) return isi;
+  return gaya.reduceRight((hasil,tag)=>`<${tag}>${hasil}</${tag}>`,isi);
+}
+
 export function rencanaEdit(pesan) {
   const s = String(pesan).replace(/[“”]/g,'"').trim();
   const kata={masukin:'tambahkan',tambahin:'tambahkan',hapusin:'hapus',buang:'hapus',gantiin:'ganti',jadi:'menjadi',abis:'setelah',terus:'lalu'};
@@ -50,6 +64,7 @@ export function rencanaEdit(pesan) {
       // Hanya tiru jenis, tidak menyalin ID, isi, status atau tenggat.
       const b=data.blocks[0];
       b.type=contoh.type;
+      b.content=salinGaya(contoh.content,b.content);
       if (b.type==='todo') b.meta={checked:false};
       data.preview=[`${({todo:'☐',bullet:'•','ordered-list':'1.',callout:'💡',paragraph:''})[b.type]} ${sama[1]}`];
     }
