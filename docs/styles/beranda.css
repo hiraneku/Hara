@@ -8247,3 +8247,18 @@ body:has(.hw-dunia[open]) { overflow:hidden; }
 .hw-dunia [data-paket] { margin-left:auto; max-width:40%; }
 .hw-dunia[data-paket=rimba] .hw-maou { bottom:5.5%; left:12%; }
 .hw-dunia[data-paket=bintang] .hw-maou { left:12.5%; }
+.hw-atur label { display:flex; align-items:center; gap:10px; min-height:52px; font:14px system-ui; }
+.hw-atur select { margin-left:auto; max-width:56%; }
+.hw-atur input { width:20px; height:20px; accent-color:#ffc494; }
+.hw-dunia[data-gerak=mati] :is(.hw-lampu,.hw-maou img,.hw-peta button[aria-pressed]),.hw-dunia[data-hening] .hw-maou img { animation:none; }
+.hw-dunia[data-gerak=mati] .hw-kamar>img { transition:none; }
+.hw-dunia[data-gerak=halus] :is(.hw-lampu,.hw-maou img,.hw-peta button[aria-pressed]) { animation-duration:12s; }
+.hw-dunia[data-titik=halus] .hw-titik[aria-pressed=false]:not(:focus-visible)::after { opacity:.55; box-shadow:none; }
+.hw-dunia[data-titik=mati] .hw-titik[aria-pressed=false]:not(:focus-visible)::after { opacity:0; }
+.hw-dunia :is(summary,select,input):focus-visible { outline:2px solid #ffdb99; }
+.hw-dunia .hw-menu { overflow:auto; max-height:35dvh; }
+@media(orientation:landscape) and (max-height:610px) and (min-width:540px){
+ .hw-dunia .hw-menu { max-height:calc(100dvh - 178px); margin:0; }
+ .hw-dunia .hw-menu details { max-height:none; overflow:visible; }
+ .hw-dunia .hw-panggung { align-items:start; }
+}

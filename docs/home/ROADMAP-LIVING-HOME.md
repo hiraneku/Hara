@@ -579,3 +579,7 @@ Hingga delapan catatan terbaru tanpa kunci atau jeda; judul setelah dipilih. Per
 ### 15H: Paket Atap bintang dan Rumah rimba
 
 Dua ilustrasi WebP lokal dengan geometri furnitur yang sama. Pilihan tersimpan di perangkat dan fallback ke Senja bila aset tidak tersedia.
+
+### 15I: Kontrol suasana dan izin konstelasi
+
+Cahaya otomatis atau manual, animasi dan penanda tiga tingkat. Konstelasi nonaktif secara bawaan dan tetap mengikuti penyamaran Beranda.

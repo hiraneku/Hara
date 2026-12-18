@@ -15,7 +15,7 @@ export function pasangKonstelasi(el,tutup) {
   el.append(panel);
   function daftar() {
     const priv = privatWidget();
-    if (privatAktif() || ['kilas','kenangan','info-catatan','info-riwayat','info-agenda'].some(k=>priv.has(k))) return [];
+    if (btn.hidden || privatAktif() || ['kilas','kenangan','info-catatan','info-riwayat','info-agenda'].some(k=>priv.has(k))) return [];
     return pilihBintang(state.notes||[],punyaKunci,jedaKilas());
   }
   function bersih() {

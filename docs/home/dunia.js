@@ -1,3 +1,4 @@
+import { aturDunia } from './atur-dunia.js?v=20261216024527';
 import { pasangLingkungan } from './lingkungan.js?v=20261216024527';
 import { pasangKonstelasi } from './konstelasi.js?v=20261216024527';
 import { pasangKebun } from './kebun.js?v=20261216024527';
@@ -37,6 +38,7 @@ export function bukaDunia() {
     <footer><div aria-live="polite">${t('Pilih benda di ruangan')}</div>
     <button type="button" data-hw-buka hidden>${t('Buka')} ↗</button></footer>
     <div class="hw-menu"><button type="button" data-langit>✦ ${t('Konstelasi kenangan')}</button>
+    <details><summary>${t('Suasana & privasi')}</summary><div class="hw-atur"></div></details>
     <details><summary>${t('Daftar benda')}</summary><label class="hw-pilihan"><input type="checkbox" data-hw-maou>${t('Tampilkan Maou')}</label><nav>${benda.map(o=>`<button type="button" data-tujuan="${o.id}">${label(o)}</button>`).join('')}</nav></details></div>
     <dialog class="hw-kebun" aria-labelledby="hw-kebun-judul">
       <header><h2 id="hw-kebun-judul">${t('Kebun pribadi')}</h2><button type="button" data-kembali aria-label="${t('Kembali')}">×</button></header>
@@ -44,6 +46,7 @@ export function bukaDunia() {
       <p>${t('Siram sekali sehari. Tidak perlu berurutan, tanamanmu tetap tumbuh saat dirawat.')}</p>
       <button type="button" data-siram></button>
     </dialog>`;
+  aturDunia(el);
   pasangLingkungan(el);
   el.lepasLangit = pasangKonstelasi(el,tutupDunia);
   const kebun = pasangKebun(el);

@@ -8,13 +8,14 @@ export function pantauCahaya(el,perbarui=()=>{}) {
     clearTimeout(timer);
     if (document.hidden) return;
     const now = new Date();
-    const fase = faseHarian(now);
+    const fase = el.dataset.cahaya==='auto'?faseHarian(now):el.dataset.cahaya;
     el.dataset.fase = fase;
     el.toggleAttribute('data-hening',jamTenang(now));
     el.querySelector('.hw-fase').textContent = t(nama[fase]);
     perbarui(now);
     timer = setTimeout(segar,60050-Date.now()%60000);
   }
+  el.segar = segar;
   document.addEventListener('visibilitychange',segar);
   segar();
   return ()=>{
