@@ -523,3 +523,7 @@ Kartu opsional memakai Inbox Cerdas: ide, URL, tugas dan pengingat bertanggal. T
 ### 14D: Lanjutkan karya lintas modul dan posisi rekaman
 
 Terbaru per jenis menurut waktu perubahan: proyek Zine, rekaman, dokumen nonsensitif dan draf Inbox. Posisi rekaman lokal saat jeda, bukan riwayat halaman Zine. Chromium 320 px: pilih dokumen dan verifikasi nama di input editor. Regresi Beranda dan perekam.
+
+### 14E: Latihan kartu terjadwal langsung dari Beranda
+
+Antrean kartu yang tersedia, jumlah perlu diulas, progres tidak jatuh tempo, balik dan empat penilaian dengan jadwal bersama. Chromium 320 px: kartu uji → jawab → Ingat → progres 1/1. Regresi Beranda lulus.

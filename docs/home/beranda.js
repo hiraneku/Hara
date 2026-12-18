@@ -1,3 +1,4 @@
+import { segarBelajar } from './belajar.js?v=20261216024527';
 import { kartuSambung, muatSambung } from './sambung.js?v=20261216024527';
 import { kartuInbox, segarInbox, pasangInbox } from './inbox.js?v=20261216024527';
 import { kartuRekam, segarRekam, pasangRekam } from './rekam-cepat.js?v=20261216024527';
@@ -366,6 +367,7 @@ const registri = buatRegistri(DAFTAR_WIDGET_BERANDA, {
   rekam: { render:kartuRekam, update:segarRekam },
   inbox: { render:kartuInbox, sumber:['agenda'], update:segarInbox },
   sambung: { render:kartuSambung, muatMedia:muatSambung, update:muatSambung },
+  belajar: { render:()=>'<section class="bh-kartu bh-belajar"></section>', muatMedia:segarBelajar, update:segarBelajar },
   habit: {
     render: t => `<div id="bh-habit-wadah">${habitWidgetHtml(t)}</div>`,
   },
@@ -565,6 +567,7 @@ function segarkanCuacaDOM() {
 }
 
 function segarkanSapaanDOM() {
+  segarBelajar();
   const d = new Date();
   const nama = namaSekarang();
   const sapaEl = el('bh-sapa');
@@ -1055,6 +1058,9 @@ export function mulaiBeranda() {
   }
   document.addEventListener('bh-privasi-slot',muatSambung);
   document.addEventListener('hara-kunci-catatan',muatSambung);
+  document.addEventListener('bh-privasi-slot',segarBelajar);
+  document.addEventListener('hara-kunci-catatan',segarBelajar);
+  onAfterSave(segarBelajar);
   pasangInbox(segarkanAgendaBeranda);
   pasangRekam();
   pasangPrivat(lindungiPanel);
