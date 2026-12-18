@@ -70,3 +70,5 @@ Target wajib lintas tahap: fungsi deterministik dapat dipakai tanpa model tambah
 17G.9–10 — Ringkasan blok sebelum/sesudah dan jumlah operasi gabungan saat pratinjau dan setelah verifikasi simpan. Uji fungsi pilihan, akses dicabut, batal, token ulang, draf nihil, hitungan; 31 skrip Asisten + audit lulus. Tampilan dan tap WebView belum diverifikasi.
 
 17H.1–3 — Format node teks: tebalkan, miringkan, garisbawahi, coret, sorot, warnai (HEX #rrggbb). Uji gaya bertingkat, bagian, kode, warna dan undo. Tidak melintasi node gaya.
+
+17H.4–6 — Ganti nama heading polos, konversi paragraf/poin/nomor/callout termasuk menjadi checklist, centang/buka centang berdasarkan teks lengkap unik. Tolak gabungan edit struktur dengan perlindungan global sementara. 31 skrip Asisten dan audit lulus; belum uji perangkat.

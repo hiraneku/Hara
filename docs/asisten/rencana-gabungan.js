@@ -1,3 +1,4 @@
+import { editStruktur } from './edit-struktur.js?v=20261216024527';
 import { hapusBlok } from './hapus-blok.js?v=20261216024527';
 import { gantiTeks } from './ganti-teks.js?v=20261216024527';
 import { saringBaru } from './tambah-natural.js?v=20261216024527';
@@ -88,10 +89,13 @@ export function gabungkan(n,awal,akhir,bagian,baris) {
       rincian.push(detail.join('\n'));
       jumlah+=baru.length;
     } else {
+      const struktur=editStruktur(hasil,awal,akhir,instruksi);
+      // Jangan abaikan proteksi global pada operasi struktur.
+      if (struktur && lindungi.length) return salah;
       if (lindungi.length) {
         instruksi=instruksi.replace(/[.!]$/,'')+lindungi.map(x=>` kecuali bagian "${x}"`).join('');
       }
-      const op=hapusBlok(hasil,awal,akhir,instruksi) || gantiTeks(hasil,awal,akhir,instruksi);
+      const op=struktur || hapusBlok(hasil,awal,akhir,instruksi) || gantiTeks(hasil,awal,akhir,instruksi);
       if (!op) return {galat:'Aku belum memahami semua ketentuannya. Belum ada perubahan.'};
       if (op.galat) return op;
       jumlah+=op.jumlah ?? op.rincian.length;
