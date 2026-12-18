@@ -17,6 +17,7 @@ export function sinkronPrivat(root, fokus=false) {
   if (!root) return;
   const aktif = privatAktif();
   root.toggleAttribute('data-privat',aktif);
+  root.ownerDocument?.dispatchEvent(new root.ownerDocument.defaultView.Event('bh-privasi-slot'));
   if (fokus) root.querySelector(aktif?'[data-bh=tampilkan]':'[data-bh=privat]')?.focus();
 }
 export function pasangPrivat(lindungiPanel) {
@@ -61,6 +62,7 @@ export function sinkronWidgetPrivat(doc) {
   }
   const root = doc.getElementById('bh-root');
   const jenis = daftarSamar(ids);
+  doc.dispatchEvent(new doc.defaultView.Event("bh-privasi-slot"));
   if (root && root.dataset.samar!==jenis) {
     root.dataset.samar = jenis;
     doc.dispatchEvent(new doc.defaultView.Event('bh-samar'));
@@ -82,6 +84,7 @@ export function tutupSlot(id,ids) {
   if (id==='ringkas') return ['agenda','catatan','mood','saran','nominal'].some(x=>ids.has('info-'+x));
   if (id==='kenangan') return ids.has('info-foto');
   if (id==='fokus') return ids.has('info-agenda') || ids.has('info-catatan');
+  if (id==='inbox') return ['info-catatan','info-agenda','info-riwayat'].some(k=>ids.has(k));
   if (id==='rekam') return ids.has('info-riwayat');
   if (id==='habit') return ids.has('info-mood');
   return ids.has('info-catatan') && /^(kilas|semat\d+|coretan\d*)$/.test(id);

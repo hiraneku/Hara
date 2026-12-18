@@ -515,3 +515,7 @@ Atur → Widget: katalog mengikuti urutan editor dan metadata bawaan. Penyimpana
 ### 14B: Rekam cepat dari Beranda dengan mesin perekam bersama
 
 Widget opsional, durasi dan gelombang suara, jeda/lanjut, simpan, konfirmasi buang, pintasan terbaru. Kunci permintaan mikrofon paralel. Chromium 320 px dengan sumber audio sintetis: rekam, jeda, lanjut, simpan, buka terbaru. Regresi Beranda dan 9 uji perekam lulus. Izin mikrofon Android fisik belum diuji.
+
+### 14C: Inbox lintas konten di Beranda
+
+Kartu opsional memakai Inbox Cerdas: ide, URL, tugas dan pengingat bertanggal. Tiga terbaru, jumlah, triase dan keluarkan tanpa menghapus. Chromium 320 px empat input, keluarkan satu dan buka triase. Regresi Beranda lulus.
