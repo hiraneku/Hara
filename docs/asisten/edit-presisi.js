@@ -83,7 +83,7 @@ function susunEdit(n,m,tambah) {
     const r=gabungkan(n,awal,akhir,m[2],baris);
     if (r.galat) return gagal(r.galat);
     if (!r.jumlah) return {ok:true,sumber:'rag',aksi:[],teks:r.rincian.join('\n')};
-    return pratinjau(n,m[2],r.hasil,r.rincian);
+    return pratinjau(n,m[2],r.hasil,r.rincian,r.jumlah);
   }
   const bersih=hapusBlok(n.blocks,awal,akhir,m[3]);
   if (bersih?.galat) return gagal(bersih.galat);
@@ -149,11 +149,19 @@ function susunEdit(n,m,tambah) {
   return pratinjau(n,m[2],semua,langkah);
 }
 
-function pratinjau(n,bagian,semua,langkah) {
-  if (JSON.stringify(n.blocks)===JSON.stringify(semua)) return gagal('Langkah saling membatalkan. Tidak ada perubahan untuk disimpan.');
+function pratinjau(n,bagian,semua,langkah,jumlah) {
+  const awal=versi(n);
+  if (awal===versi({...n,blocks:semua})) return gagal('Langkah saling membatalkan. Tidak ada perubahan untuk disimpan.');
   const token=crypto.randomUUID();
-  pending={n,awal:versi(n),blok:semua,token,akhir:Date.now()+300000};
-  return {ok:true,sumber:'aksi',teks:`Pratinjau “${n.title}”${bagian?` → ${bagian}`:''} · ${n.blocks.length} → ${semua.length} blok\n\n${langkah.map((x,i)=>`${i+1}. ${x}`).join('\n')}\n\nBelum diterapkan.`,aksi:[],konfirmasi:{tool:'catatan_presisi',args:{token},status:'menunggu',ringkasan:`Terapkan ${langkah.length} langkah pada “${n.title}”?`}};
+  const judul=bagian?`${n.title} → ${bagian}`:n.title;
+  const ringkas=t('Blok: {awal} → {akhir}',{awal:n.blocks.length,akhir:semua.length})+
+    (jumlah?t(' · Operasi: {n}',{n:jumlah}):'');
+  pending={n,awal,blok:semua,token,akhir:Date.now()+300000,ringkas};
+  const teks=[t('Pratinjau “{judul}”',{judul}),ringkas,'',
+    ...langkah.map((x,i)=>`${i+1}. ${x}`),'',t('Belum diterapkan.')].join('\n');
+  return {ok:true,sumber:'aksi',teks,aksi:[],konfirmasi:{tool:'catatan_presisi',args:{token},
+    status:'menunggu',ringkasan:t('Terapkan perubahan pada “{judul}”?',{judul})}};
+
 }
 
 export async function terapkanEdit(token,undo) {
@@ -177,5 +185,5 @@ export async function terapkanEdit(token,undo) {
     Object.assign(n,lama);
     return save();
   });
-  return {ok:true,teks:'Perubahan sudah tersimpan.',aksi:[{jenis:'buka-catatan',target:n.id,label:'Buka catatan'}]};
+  return {ok:true,teks:t('Perubahan sudah tersimpan.')+'\n'+p.ringkas,aksi:[{jenis:'buka-catatan',target:n.id,label:t('Buka catatan')}]};
 }
