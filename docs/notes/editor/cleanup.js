@@ -155,30 +155,36 @@ export function updateCount(){
      adalah persis sumber-ganda yang ingin dihindari. */
 }
 export function syncBtns(){
-  const bu=document.querySelector('.mb[data-m="undo"]');
+  // Satu snapshot per perubahan seleksi; jangan menyimpan referensi bar setelah render.
+  const tombol = new Map();
+  const kelompok = [];
+  for (const btn of Array.from(document.getElementsByClassName('mb'))) {
+    if (btn.dataset.m) tombol.set(btn.dataset.m,btn);
+    if (btn.classList.contains('mb-g')) kelompok.push(btn);
+  }
+  const bu=tombol.get('undo');
   if(bu) bu.classList.toggle('off',!canUndo());
-  const br=document.querySelector('.mb[data-m="redo"]');
+  const br=tombol.get('redo');
   if(br) br.classList.toggle('off',!canRedo());
 
   /* tombol inline datar (B, I) */
   Object.keys(MARKSEL).forEach(m=>{
     const key = m==='code'?'icode' : (m==='s'?'strike':m);
-    const btn=document.querySelector('.mb[data-m="'+key+'"]');
+    const btn=tombol.get(key);
     if(btn) btn.classList.toggle('active',markActive(m));
   });
 
   const b=curBlock();
-  const cls=b?b.className:'';
   /* tombol blok datar, kalau ada */
   const map={h:'b-h1',h2:'b-h2',h3:'b-h3',quote:'b-quote',code:'b-code',
              todo:'b-todo',li:'b-li',ol:'b-ol',cal:'b-cal'};
   Object.entries(map).forEach(([k,c2])=>{
-    const btn=document.querySelector('.mb[data-m="'+k+'"]');
+    const btn=tombol.get(k);
     if(btn) btn.classList.toggle('active',!!b&&b.classList.contains(c2));
   });
 
   /* kelompok: menyala + labelnya mengikuti keadaan sekarang */
-  document.querySelectorAll('.mb-g').forEach(btn=>{
+  kelompok.forEach(btn=>{
     const grp=GROUPS.find(x=>x.g===btn.dataset.g);
     if(!grp) return;
     let aktif=false;

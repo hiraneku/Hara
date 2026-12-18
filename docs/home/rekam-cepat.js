@@ -24,7 +24,7 @@ export function kartuRekam() {
 }
 export function segarRekam() {
   const el = document.querySelector('.bh-rekam');
-  if (!el || el.closest('.bh-wslot[hidden]')) return;
+  if (!el || document.hidden || el.closest('[hidden],[data-tertutup],#bh-root[data-privat]')) return;
   const s = statusPerekam();
   const status = meminta && s.status==='idle'?'izin':s.status;
   if (el.dataset.status!==status) {
@@ -71,6 +71,8 @@ async function aksi(btn) {
 }
 export function pasangRekam() {
   window.addEventListener('hara:perekam-update',segarRekam);
+  document.addEventListener('visibilitychange',segarRekam);
+  document.addEventListener('bh-privasi-slot',segarRekam);
   document.addEventListener('click',e=>{
     const btn = e.target.closest('#bh-root .bh-rekam [data-rekam-cepat]');
     if (btn) void aksi(btn);

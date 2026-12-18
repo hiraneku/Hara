@@ -15,8 +15,12 @@ const sumber = {
 };
 const nama = {zine:'Studio Zine & Komik',dokumen:'Dokumen',rekaman:'Rekaman',inbox:'Draf Inbox'};
 export function terbaru(list) {
-  return list.filter(x=>x.id && !x.sensitif && !x.deletedAt && !x.archived)
-    .sort((a,b)=>(b.diubah||b.updatedAt||0)-(a.diubah||a.updatedAt||0))[0];
+  let hasil;
+  for (const x of list) {
+    if (!x?.id || x.sensitif || x.deletedAt || x.archived) continue;
+    if (!hasil || (x.diubah||x.updatedAt||0)>(hasil.diubah||hasil.updatedAt||0)) hasil = x;
+  }
+  return hasil;
 }
 export function kartuSambung() {
   return `<section class="bh-kartu bh-sambung"><strong>${t('Lanjutkan karya')}</strong><div></div></section>`;

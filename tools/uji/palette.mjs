@@ -39,6 +39,7 @@ const { window: w } = dom; w.indexedDB = fakeIDB;
 for (const k of ['document','getSelection','HTMLElement','Node','Range','MouseEvent','KeyboardEvent','Event','InputEvent','localStorage','Image','NodeFilter'])
   if (w[k] !== undefined) globalThis[k] = w[k];
 globalThis.window = w; globalThis.self = w; globalThis.indexedDB = w.indexedDB;
+globalThis.requestAnimationFrame = w.requestAnimationFrame.bind(w);
 globalThis.addEventListener = w.addEventListener.bind(w);
 Object.defineProperty(globalThis, 'navigator', { value: w.navigator, configurable: true });
 w.URL.createObjectURL = () => 'blob:x/1'; w.URL.revokeObjectURL = () => {}; globalThis.URL = w.URL;
@@ -61,6 +62,11 @@ state.notes.push(makeNote({ id: 'p1', title: 'Rapat Desember', createdAt: kini, 
 
 oke('palette ada di DOM & tertutup di awal', !!d.getElementById('palette') && !d.getElementById('palette').classList.contains('on'));
 
+tekan(d.body, 'k', { ctrlKey: true }); await sleep();
+oke('Ctrl+K di Beranda hanya membuka Spotlight', !!d.getElementById('bh-sp-bg') && !d.getElementById('palette').classList.contains('on'));
+tekan(d.body, 'k', { ctrlKey: true });
+oke('Ctrl+K di Beranda menutup Spotlight', !d.getElementById('bh-sp-bg'));
+router.go('notes');
 tekan(d.body, 'k', { ctrlKey: true }); await sleep();
 oke('Ctrl+K membuka palette', d.getElementById('palette').classList.contains('on'));
 oke('daftar berisi perintah & catatan', d.querySelectorAll('#palette .pal-item').length > 10);

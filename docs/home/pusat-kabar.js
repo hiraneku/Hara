@@ -28,7 +28,10 @@ export function pasangPusatKabar(root) {
     clearTimeout(timer);
     const kini = Date.now();
     const berikut = Math.min(...data.map(x=>Math.min(x.tunda || Infinity,x.waktu+7*86400000)));
-    if (data.length) timer = setTimeout(segarkan,Math.max(1,berikut-kini+1));
+    if (!document.hidden && data.length) {
+      timer = setTimeout(segarkan,Math.max(1,berikut-kini+1));
+      timer?.unref?.();
+    }
     const aktif = data.filter(x=>!x.tunda);
     const baru = aktif.filter(x=>!x.baca).length;
     btn.classList.toggle('ada-kabar',baru>0);

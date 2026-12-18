@@ -607,3 +607,7 @@ Skema lama diterima, tolak versi asing, struktur kosong dan berkas >512 KiB. Vau
 ### 16D: Titik pemulihan dan jalur kembali ke tata letak klasik
 
 Atur → Gaya: konfirmasi impor atau klasik, simpan tema sebelumnya secara lokal, pulihkan dua arah tanpa mengganti media. Gagal menyimpan membatalkan pergantian. Chromium 320 px editorial → klasik → editorial dan uji migrasi.
+
+### 16E: Kurangi pemindaian DOM dan pekerjaan di latar belakang
+
+Profil editor: indeks tombol sekali per seleksi. Enam uji editor yang sempat timeout selesai pada pengulangan. Hentikan pembaruan visual perekam saat tertutup dan timer notifikasi saat tersembunyi. 12 siklus × 4 panel Chromium, setelah GC siklus 6–12 tetap 2963 node dan 537 listener. Ctrl+K dibedakan antara Beranda dan Catatan.

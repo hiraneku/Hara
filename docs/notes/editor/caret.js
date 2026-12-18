@@ -2,7 +2,7 @@
    Aturan: caret HARUS bertumpu pada text node, tidak pernah pada elemen. */
 import { BLOCKCLS } from './blocks.js?v=20261216024527';
 
-export const docEl = () => document.querySelector('.ed-doc');
+export const docEl = () => document.getElementsByClassName('ed-doc')[0] || null;
 
 /* ── Kunci papan ketik ──
    Sebagian browser memunculkan keyboard begitu elemen contenteditable
