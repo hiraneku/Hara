@@ -8,13 +8,13 @@ import { t } from '../core/i18n.js?v=20261216024527';
 import { pasangSampul, terapkanAtmosfer } from '../musik/sampul-dom.js?v=20261216024527';
 import { samar, privatWidget } from './privat.js?v=20261216024527';
 
-export function modeMeja() {
+export function modeMeja(rahasia=false) {
   const privat = privatWidget();
   const opsi = [['jam','Jam'],['dasbor','Dasbor']];
   if (!privat.has('bento')) opsi.push(['fokus','Fokus']);
-  if (!privat.has('musik')) opsi.push(['musik','Musik']);
+  if (!rahasia && !privat.has('musik')) opsi.push(['musik','Musik']);
   if (!privat.has('sahabat')) opsi.push(['maou','Maou']);
-  if (!privat.has('kenangan') && !samar('foto')) opsi.push(['galeri','Galeri']);
+  if (!rahasia && !privat.has('kenangan') && !samar('foto')) opsi.push(['galeri','Galeri']);
   return `<select class="sb-mode" aria-label="${t('Mode StandBy')}">${opsi.map(([id,nama])=>`<option value="${id}">${t(nama)}</option>`).join('')}</select>`;
 }
 

@@ -8072,3 +8072,9 @@ body:has(#bh-standby-bg) { overflow:hidden; }
 .sb-layar p { font:13px/1.5 system-ui; color:#b9c6d7; }
 @media(max-width:520px){ .bh-sb-bg [data-sb-gaya-lbl] { display:none; } .bh-sb-bg .bh-sb-acts { gap:0; } }
 @media(max-width:370px){ #bh-standby-bg:not([data-meja]),#bh-standby-bg[data-meja=jam] { padding-inline:8px; } .bh-sb-bg .bh-sb-top { gap:4px; } .sb-mode { padding-inline:4px; } }
+.sb-layar label { gap:8px; overflow-wrap:anywhere; }
+.sb-layar select { max-width:58%; min-width:0; }
+.sb-layar [data-status-daya] { color:#b9e5d5; }
+.sb-layar [data-status-daya]:empty,.bh-sb-meta[hidden] { display:none; }
+.sb-layar label:has([data-layar=daya]) { display:grid; grid-template-columns:minmax(0,1fr); padding-block:12px; }
+.sb-layar [data-layar=daya] { width:100%; max-width:none; }

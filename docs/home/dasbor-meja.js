@@ -2,11 +2,11 @@ import { t } from '../core/i18n.js?v=20261216024527';
 import { privatWidget } from './privat.js?v=20261216024527';
 
 // Jangan panggil sumber yang disamarkan, termasuk saat berpindah mode.
-export function dasbor(el,{agenda,cuaca,tanggal,musik,timer,svg}) {
+export function dasbor(el,{agenda,cuaca,tanggal,musik,timer,svg,rahasia}) {
   const priv = privatWidget();
-  const jadwal = !['agenda','info-agenda','info-catatan'].some(k=>priv.has(k));
+  const jadwal = !rahasia && !['agenda','info-agenda','info-catatan'].some(k=>priv.has(k));
   const tugas = jadwal && !priv.has('fokus') && !priv.has('bento');
-  const suara = !priv.has('musik');
+  const suara = !rahasia && !priv.has('musik');
   const fokus = !priv.has('bento');
   const kartu = (id,ikon,nama,aksi='')=>`<article class="sd-${id}">
     <div><svg class="ico" aria-hidden="true"><use href="#i-${ikon}"/></svg><span>${t(nama)}</span></div>
@@ -30,7 +30,7 @@ export function dasbor(el,{agenda,cuaca,tanggal,musik,timer,svg}) {
   let sampai = 0;
   function ringkas() {
     const now = new Date();
-    const c = cuaca();
+    const c = rahasia ? {namaKota:'',label:''} : cuaca();
     teks('header span',tanggal(now));
     teks('header b',c.detail?c.suhu:c.namaKota);
     teks('header small',c.detail?`${c.label} · ${c.namaKota}`:c.label);

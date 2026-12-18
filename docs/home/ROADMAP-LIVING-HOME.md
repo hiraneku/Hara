@@ -499,3 +499,7 @@ Geser horizontal, panah, indikator dan transisi mengikuti mode tersedia. Hindari
 ### 13I: Latar OLED, pergeseran piksel dan redup otomatis StandBy
 
 Panel Layar StandBy: latar hitam opsional, 8 posisi hingga 3 px per menit, redup dua tingkat setelah 30/60/300 detik atau nonaktif. Detak bersama, tanpa perubahan kecerahan sistem. Chromium simulasi 62 detik, sentuh, Escape, persistensi dan 5 lebar. Mitigasi saja, belum diukur pada panel AMOLED.
+
+### 13J: Privasi StandBy dan Wake Lock opsional saat mengisi daya
+
+Pilihan nonaktif (bawaan), saat mengisi atau sepanjang StandBy. Tidak meminta Wake Lock jika status pengisian tidak diketahui pada mode isi. Lepas saat tersembunyi, keluar dan perubahan daya. Mode privat menyembunyikan lokasi, agenda, foto, musik dan kutipan. Chromium 320 px dengan simulasi baterai/Wake Lock, regresi Beranda dan audit visual. Android fisik belum diuji.
