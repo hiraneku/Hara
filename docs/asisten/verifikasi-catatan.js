@@ -1,3 +1,4 @@
+import { bacaBlok, tingkat } from './pembaca-blok.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 import { state } from '../core/store.js?v=20261216024527';
 import { plainText } from '../notes/note-model.js?v=20261216024527';
@@ -14,12 +15,9 @@ function alamat(s) {
   } catch { return null; }
 }
 
-function cocok(blok, target, frasa) {
-  const teks = plainText({blocks:[blok]});
-  const href = [...String(blok.content || '').matchAll(/<a\b[^>]*?\shref\s*=\s*(["'])(.*?)\1/gi)]
-    .map(m=>m[2].replace(/&amp;/g,'&'));
-  if (target) return ([teks,...href].join('\n').match(url) || []).some(x=>alamat(x)===target);
-  const isi = normal([teks,...href].join(' '));
+function cocok(teks, target, frasa) {
+  if (target) return (teks.match(url) || []).some(x=>alamat(x)===target);
+  const isi = normal(teks);
   return /^\d+$/.test(frasa) ? isi.split(/\D+/).includes(frasa) : isi.includes(frasa);
 }
 
@@ -54,13 +52,23 @@ export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
   let jumlah=0;
   for (const n of daftar) {
     const posisi=[];
-    let bagian='';
+    const bagian=[];
     for (const [i,b] of (n.blocks || []).entries()) {
       if (++langkah % 200 === 0) await new Promise(resolve=>setTimeout(resolve,0));
-      if (b?.type==='heading') bagian=plainText({blocks:[b]}).slice(0,80);
-      if (!b || !cocok(b,target,frasa)) continue;
-      jumlah++;
-      if (posisi.length<5) posisi.push(bagian ? `${bagian} (#${i})` : `#${i}`);
+      if (!b) continue;
+      const level=tingkat(b);
+      if (level) {
+        while (bagian.length && bagian.at(-1).level>=level) bagian.pop();
+        bagian.push({level,nama:plainText({blocks:[b]}).slice(0,80)});
+      }
+      for (const {teks,pos} of bacaBlok(b)) {
+        if (!cocok(teks,target,frasa)) continue;
+        jumlah++;
+        const path=bagian.map(x=>x.nama).join(' → ');
+        const lokasi=pos ? `#${i} · ${pos}` : `#${i}`;
+        if (posisi.length<5) posisi.push(path ? `${path} (${lokasi})` : lokasi);
+        break;
+      }
     }
     if (posisi.length && temuan.length<5) temuan.push({n,posisi});
   }

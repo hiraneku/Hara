@@ -54,5 +54,11 @@ assert.match((await tanya('Di catatan pixiv ada nomor 7654?')).teks,/tidak kutem
 const berjalan=tanya(pesan);
 setTimeout(()=>{n.locked=true;},0);
 assert.match((await berjalan).teks,/aksesnya berubah/);
-console.log('9 pemeriksaan berhasil');
+delete n.locked;
+const {statusMesinLlm}=await import(`../../docs/asisten/mesin-llm.js?v=${V}`);
+assert.equal(statusMesinLlm().jenis,"instan");
+n.blocks.push({type:"heading",meta:{level:3},content:"Bunga"},{type:"table",meta:{rows:[["biru","anggrek"]]}});
+assert.match((await tanya(`Di catatan pixiv ada "anggrek"?`)).teks,/Favorit → Bunga .*R1C2/);
+assert.match((await tanya(`Di catatan pixiv ada "biru anggrek"?`)).teks,/tidak kutemukan/);
+console.log('12 pemeriksaan berhasil');
 w.close();
