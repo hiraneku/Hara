@@ -1,0 +1,54 @@
+import { JSDOM } from 'jsdom';
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { indexedDB as fakeIDB } from 'fake-indexeddb';
+
+process.chdir(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'));
+
+const dom = new JSDOM(fs.readFileSync('docs/index.html', 'utf8'), {
+  url: 'https://hara.test/',
+  pretendToBeVisual: true,
+});
+const { window: w } = dom;
+w.indexedDB = fakeIDB;
+for (const k of [
+  'document', 'getSelection', 'HTMLElement', 'Node', 'Range', 'MouseEvent',
+  'KeyboardEvent', 'Event', 'InputEvent', 'localStorage', 'Image', 'NodeFilter', 'FormData',
+]) {
+  if (w[k] !== undefined) globalThis[k] = w[k];
+}
+globalThis.window = w;
+globalThis.requestAnimationFrame = w.requestAnimationFrame.bind(w);
+globalThis.self = w;
+globalThis.indexedDB = w.indexedDB;
+globalThis.addEventListener = w.addEventListener.bind(w);
+Object.defineProperty(globalThis, 'navigator', { value: w.navigator, configurable: true });
+w.URL.createObjectURL = () => 'blob:f5/1';
+w.URL.revokeObjectURL = () => {};
+globalThis.URL = w.URL;
+
+const V = fs.readFileSync('docs/app.js', 'utf8').match(/\?v=(\d+)/)[1];
+await import(`../../docs/app.js?v=${V}`);
+
+const { state } = await import(`../../docs/core/store.js?v=${V}`);
+const {prosesPesanHybrid: tanya} = await import(`../../docs/asisten/router-otak.js?v=${V}`);
+const {jalankanTool}=await import(`../../docs/asisten/tools.js?v=${V}`);
+const n={title:'Tes',id:'contoh',blocks:['A','B','C'].map(content=>({type:'paragraph',content}))};
+state.notes=[n];
+const q='Di catatan "Tes", ubah "A" menjadi "D" lalu hapus "B" dan tambahkan "E" sebelum "C"';
+const jalankan=r=>jalankanTool(r.konfirmasi.tool,r.konfirmasi.args,{sudahKonfirmasi:true});
+const pertama=await tanya(q);
+assert.equal(n.blocks.length,3);
+n.blocks[0].content='X';
+assert.equal((await jalankan(pertama)).ok,false);
+n.blocks[0].content='A';
+assert.equal((await tanya(q+' lalu hapus "Z"')).ok,false);
+assert.equal(n.blocks[0].content,'A');
+const r=await tanya(q);
+assert.equal((await jalankan(r)).ok,true);
+assert.deepEqual(n.blocks.map(b=>b.content),['D','E','C']);
+assert.equal((await jalankan(r)).ok,false);
+w.close();
+console.log('OK');

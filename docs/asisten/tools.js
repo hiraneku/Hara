@@ -1,3 +1,4 @@
+import { terapkanEdit } from './edit-presisi.js?v=20261216024527';
 /* Tool Registry Terpadu untuk Asisten Karakter Hara.
    - Satu pintu kontrol seluruh ekosistem Hara: Musik, Catatan, Kalender & Tugas,
      Studio Foto, Studio Piksel, Renamer, Sistem (Tema/Bahasa/Navigasi), Kalkulator, & Ringkasan.
@@ -3922,6 +3923,7 @@ export function ambilTool(id) {
 }
 
 export async function jalankanTool(id, args = {}, opsi = {}) {
+  if (id==='catatan_presisi' && opsi.sudahKonfirmasi) return terapkanEdit(args.token,catatUndoAgen);
   const tool = REGISTRY.get(id);
   if (!tool) {
     return { ok: false, teks: tr('Perintah "{id}" tidak tersedia.', { id }) };

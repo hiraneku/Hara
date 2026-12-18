@@ -1,3 +1,4 @@
+import { rencanaEdit } from './edit-presisi.js?v=20261216024527';
 import { verifikasiCatatan } from './verifikasi-catatan.js?v=20261216024527';
 /* Hybrid Router & JSON Tool Calling (Fase 4.4):
    Menghubungkan seluruh otak Asisten Karakter Hara secara mulus:
@@ -241,6 +242,8 @@ export async function prosesPesanHybrid(masukan, {
   }
 
   if (izinkanAksi && !konteksGrup && mode !== "continue") {
+    const edit = rencanaEdit(masukan);
+    if (edit) return edit;
     const bukti = await verifikasiCatatan(masukan, riwayatModel, catatanKonteks);
     if (bukti) return bukti;
   }

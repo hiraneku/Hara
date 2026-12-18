@@ -1,0 +1,64 @@
+import { state, save, simpanTahan } from '../core/store.js?v=20261216024527';
+import { makeBlock } from '../notes/note-model.js?v=20261216024527';
+import { esc } from '../core/dom.js?v=20261216024527';
+import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
+
+// Hanya satu pratinjau aktif. Riwayat chat tidak menyimpan salinan seluruh catatan.
+let pending;
+const gagal = teks=>({ok:false,teks,aksi:[],sumber:'aksi'});
+const versi = n=>JSON.stringify([n.title,n.blocks,n.updatedAt]);
+export function rencanaEdit(pesan) {
+  const s = String(pesan).replace(/[“”]/g,'"').trim();
+  const m = s.match(/^(?:maou[, ]+)?(?:tolong )?(?:di |pada )catatan "([^"]+)"\s*[:,]?\s*((?:ubah|ganti|hapus|catat|tambahkan|sisipkan)\b.+)$/is);
+  if (!m) return null;
+  const daftar = state.notes.filter(n=>catatanTerlihat(n) && n.title?.trim().toLowerCase()===m[1].trim().toLowerCase());
+  if (daftar.length!==1) return gagal('Aku perlu satu catatan yang bisa dibaca dengan judul unik. Belum ada perubahan.');
+  const n=daftar[0];
+  const blok=[...n.blocks];
+  const langkah=m[2].split(/\s+(?:lalu|kemudian|dan)\s+(?=(?:ubah|ganti|hapus|catat|tambahkan|sisipkan)\b)/i);
+  const batal=()=>gagal('Aku belum bisa memastikan semua langkah. Gunakan teks paragraf lengkap dalam tanda kutip dan pastikan lokasinya unik. Belum ada perubahan.');
+  if (langkah.length>10) return batal();
+  for (const baris of langkah) {
+    const op=baris.match(/^(ubah|ganti|hapus|catat|tambahkan|sisipkan)\s+(?:paragraf )?"([^"\n]+)"(?:\s+(menjadi|dengan|setelah|sebelum)\s+"([^"\n]+)")?[.,]?$/i);
+    if (!op) return batal();
+    const [,aksi,isi,relasi,tujuan]=op;
+    const tambah=/^(catat|tambahkan|sisipkan)$/i.test(aksi);
+    const hapus=/^hapus$/i.test(aksi);
+    if (tambah ? relasi && !/^(setelah|sebelum)$/i.test(relasi) : hapus ? relasi : !/^(menjadi|dengan)$/i.test(relasi)) return batal();
+    const acuan=tambah?tujuan:isi;
+    const cocok=blok.filter(b=>b.type==='paragraph' && b.content===esc(acuan||''));
+    if (acuan && cocok.length!==1) return batal();
+    const i=blok.indexOf(cocok[0]);
+    if (tambah) blok.splice(acuan?i+Number(/^setelah$/i.test(relasi)):blok.length,0,makeBlock({type:'paragraph',content:esc(isi)}));
+    else if (hapus) blok.splice(i,1);
+    else blok[i]={...blok[i],content:esc(tujuan)};
+  }
+  if (!blok.length) return batal();
+  const token=crypto.randomUUID();
+  pending={n,awal:versi(n),blok,token,akhir:Date.now()+300000};
+  return {ok:true,sumber:'aksi',teks:`Pratinjau “${n.title}” · ${n.blocks.length} → ${blok.length} blok\n\n${langkah.map((x,i)=>`${i+1}. ${x}`).join('\n')}\n\nBelum diterapkan.`,aksi:[],konfirmasi:{tool:'catatan_presisi',args:{token},status:'menunggu',ringkasan:`Terapkan ${langkah.length} langkah pada “${n.title}”?`}};
+}
+
+export async function terapkanEdit(token,undo) {
+  const p=pending;
+  if (!p || token!==p.token) return gagal('Pratinjau tidak aktif. Buat ulang permintaannya.');
+  pending=null;
+  const {n,blok}=p;
+  const valid=()=>state.notes.includes(n) && catatanTerlihat(n);
+  if (!valid() || Date.now()>p.akhir || versi(n)!==p.awal) return gagal('Pratinjau kedaluwarsa atau catatan berubah. Belum diterapkan.');
+  const lama={blocks:n.blocks,updatedAt:n.updatedAt};
+  n.blocks=blok;
+  n.updatedAt=Date.now();
+  const target=versi(n);
+  if (!await simpanTahan()) {
+    if (versi(n)===target) Object.assign(n,lama);
+    return gagal('Penyimpanan gagal. Periksa kembali catatanmu.');
+  }
+  if (!valid() || versi(n)!==target) return gagal('Catatan berubah saat disimpan. Periksa hasilnya.');
+  undo('Edit paragraf',()=>{
+    if (!valid() || versi(n)!==target) return false;
+    Object.assign(n,lama);
+    return save();
+  });
+  return {ok:true,teks:'Perubahan sudah tersimpan.',aksi:[{jenis:'buka-catatan',target:n.id,label:'Buka catatan'}]};
+}
