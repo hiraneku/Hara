@@ -1,0 +1,51 @@
+// Sunting node teks terpisah dalam template inert, bukan atribut HTML.
+const jenis=new Set(['paragraph','todo','bullet','ordered-list','quote','callout','toggle']);
+const huruf=/[\p{L}\p{N}\p{M}_]/u;
+const batas=(s,i,j)=>!huruf.test(s.slice(Math.max(0,i-2),i).match(/.$/u)?.[0]||'') && !huruf.test(s.slice(j,j+2).match(/^./u)?.[0]||'');
+
+export function gantiTeks(blok,awal,akhir,perintah) {
+  const m=perintah.match(/^(?:ganti|ubah)\s+(?:(semua|pertama|terakhir)\s+)?(kata|frasa|kalimat|teks)\s+"([^"\n]+)"\s+(?:menjadi|dengan)\s+"([^"\n]+)"[.!]?$/i);
+  if (!m) return null;
+  const [,pilihan,tipe,dari,ke]=m;
+  const mode=pilihan?.toLowerCase();
+  if (!dari.trim() || !ke.trim() || dari===ke) return {galat:'Teks asal dan pengganti harus berbeda dan tidak kosong.'};
+  const hasil=blok.slice(), rincian=[];
+  let total=0, terakhir;
+  for (let i=awal;i<akhir;i++) {
+    const b=blok[i];
+    if (!jenis.has(b.type) || !b.content) continue;
+    const tpl=document.createElement('template');
+    tpl.innerHTML=b.content;
+    const walker=document.createTreeWalker(tpl.content,4);
+    const daftar=[];
+    for (let node=walker.nextNode();node;node=walker.nextNode()) {
+      if (node.parentElement?.closest('a,code,pre,script,style,[contenteditable=false],[data-tag]')) continue;
+      const s=node.data;
+      const url=[...s.matchAll(/(?:https?:\/\/|www\.)\S+/gi)];
+      for (let p=s.indexOf(dari);p>=0;p=s.indexOf(dari,p+dari.length)) {
+        const q=p+dari.length;
+        if (tipe.toLowerCase()==='kata' && !batas(s,p,q)) continue;
+        if (url.some(x=>p<x.index+x[0].length && q>x.index)) continue;
+        total++;
+        if (!mode && total>1) return {galat:'Ada beberapa kecocokan. Pilih pertama, terakhir, atau semua.'};
+        const edit={node,p,q};
+        if (mode==='terakhir') terakhir={i,tpl,edit};
+        else daftar.push(edit);
+        if (mode==='pertama') break;
+        if (mode==='semua' && total>100) return {galat:'Terlalu banyak perubahan. Pilih bagian yang lebih kecil.'};
+      }
+      if (mode==='pertama' && daftar.length) break;
+    }
+    if (daftar.length) terapkan(i,tpl,daftar);
+    if (mode==='pertama' && total) break;
+  }
+  if (terakhir) terapkan(terakhir.i,terakhir.tpl,[terakhir.edit]);
+  if (!total) return {galat:'Tidak ada teks yang cocok untuk diedit. Tautan dan kode dilindungi.'};
+  return {hasil,rincian};
+
+  function terapkan(i,tpl,daftar) {
+    for (const {node,p,q} of daftar.reverse()) node.replaceData(p,q-p,ke);
+    hasil[i]={...blok[i],content:tpl.innerHTML};
+    rincian.push(`#${i} × ${daftar.length} · “${dari}” → “${ke}”`);
+  }
+}

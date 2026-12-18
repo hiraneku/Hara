@@ -1,3 +1,4 @@
+import { gantiTeks } from './ganti-teks.js?v=20261216024527';
 import { t } from "../core/i18n.js?v=20261216024527";
 import { bacaTambahan, saringBaru } from './tambah-natural.js?v=20261216024527';
 import { uraiKonten } from './buat-terstruktur.js?v=20261216024527';
@@ -45,6 +46,9 @@ export function rencanaEdit(pesan,riwayat) {
     while (akhir<n.blocks.length && (!tingkat(n.blocks[akhir]) || tingkat(n.blocks[akhir])>tingkat(cocok[0]))) akhir++;
   }
   pending=null;
+  const teks=gantiTeks(n.blocks,awal,akhir,m[3]);
+  if (teks?.galat) return gagal(teks.galat);
+  if (teks) return pratinjau(n,m[2],teks.hasil,teks.rincian);
   const baru=tambah?.unik?saringBaru(n,tambah):tambah?.daftar;
   if (baru && !baru.length) {
     return {ok:true,sumber:'rag',teks:t('Sudah ada di “{judul}”. Aku tidak menambahkannya lagi.',{judul:n.title}),aksi:[{jenis:'buka-catatan',target:n.id,label:n.title}]};

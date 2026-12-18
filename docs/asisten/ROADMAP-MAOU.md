@@ -50,3 +50,5 @@ Target wajib lintas tahap: fungsi deterministik dapat dipakai tanpa model tambah
 17D.6–7 lanjutan — Hingga 50 URL (4000 karakter), pemisah spasi/baris sebelum tujuan. Satu lintasan, pertahankan urutan dan URL pertama, hitung baru/dilewati. Ini/itu/yang tadi hanya mengambil satu URL dari pesan pengguna tepat sebelumnya. Uji campuran lama, varian, baru, ulang, undo dan rujukan ambigu. Belum uji perangkat.
 
 17D.8 — Alat lama buat/tambah menunggu simpan, tambah memerlukan judul unik persis, updatedAt dan undo terlindungi. Cegah konfirmasi ganda saat proses, tampilkan gagal terpisah. 31 skrip asisten lulus, audit 8/8, uji 10.000 blok dan rollback gagal snapshot. Belum uji WebView fisik atau endpoint nyata. Undo lama masih memakai antrean simpan asinkron.
+
+17E.1–5 — Di catatan "Desain" bagian "Rambut", ganti semua kata "putih" jadi "merah". Pilihan pertama/terakhir/semua, tanpa pilihan wajib unik. Peka kapital, satu node teks, tidak menyunting heading/tabel/kode/anchor. Pratinjau per blok dan undo.

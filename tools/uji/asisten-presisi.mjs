@@ -191,5 +191,28 @@ try {
   assert.equal((await jalankan(await tanya(baru))).ok,false);
   assert.equal(JSON.stringify(state.notes),sebelum);
 } finally { state.seq=seq; }
+const desain={id:'desain',title:'Desain',blocks:[heading('Rambut'),
+  {type:'paragraph',id:'p1',content:'<b>putih</b> keputihan <a href="https://x/putih">putih</a> <code>putih</code> https://x/putih'},
+  {type:'todo',content:'putih dan putih',meta:{checked:true}},heading('Baju'),{type:'paragraph',content:'putih'}]};
+state.notes.push(desain);
+const asal=JSON.stringify(desain);
+const edit='Maou, di catatan "Desain" bagian "Rambut", ganti semua kata "putih" jadi "merah"';
+assert.equal((await tanya(edit.replace('semua ',''))).ok,false);
+const d=await tanya(edit);
+assert.equal(JSON.stringify(desain),asal);
+assert.match(d.teks,/#2 × 2/);
+assert.ok((await jalankan(d)).ok);
+assert.equal(desain.blocks[1].content,JSON.parse(asal).blocks[1].content.replace('<b>putih','<b>merah'));
+assert.equal(desain.blocks[2].content,'merah dan merah');
+assert.equal(desain.blocks[2].meta.checked,true);
+assert.equal(desain.blocks[4].content,'putih');
+assert.ok(undo().ok);
+assert.equal(JSON.stringify(desain),asal);
+assert.ok((await jalankan(await tanya(edit.replace('semua','terakhir')))).ok);
+assert.equal(desain.blocks[2].content,'putih dan merah');
+assert.ok(undo().ok);
+assert.ok((await jalankan(await tanya(edit.replace('semua','pertama').replace('merah','<em>')))).ok);
+assert.match(desain.blocks[1].content,/&lt;em&gt;/);
+assert.ok(undo().ok);
 w.close();
 console.log('OK');
