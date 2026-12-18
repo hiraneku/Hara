@@ -134,4 +134,21 @@ await uji('4. UI Modal Vault & Modal Kesehatan Penyimpanan + Paritas CSS & i18n 
   }
 });
 
+await uji('5. Beranda bertitik, izin lokal dan gabung tanpa menimpa',async()=>{
+  const tema = 'hara.beranda.tema.v1', izin = 'hara.sahabat.izin.v1';
+  localStorage.setItem(tema,'lama');
+  localStorage.setItem(izin,'rahasia');
+  const snap = vaultMod.bangunSnapshotVault({modul:['beranda','catatan']});
+  assert.equal(snap.data.beranda.storage[tema],'lama');
+  assert.equal(snap.data.catatan.storage[tema],undefined);
+  assert.equal(snap.data.beranda.storage[izin],undefined);
+  snap.data.beranda.storage[izin]='aktif';
+  localStorage.setItem(tema,'baru');
+  vaultMod.terapkanPulihVault(snap,{modul:['beranda']});
+  assert.equal(localStorage.getItem(tema),'baru');
+  vaultMod.terapkanPulihVault(snap,{modul:['beranda'],mode:'timpa'});
+  assert.equal(localStorage.getItem(tema),'lama');
+  assert.equal(localStorage.getItem(izin),'rahasia');
+});
+
 console.log(`\nSemua ${lulus} uji Fase E (Hara Vault & Kesehatan Penyimpanan) LULUS.`);

@@ -433,6 +433,7 @@ export const EN = {
   "Penanda benda": "Object markers",
   "Izinkan konstelasi catatan": "Allow note constellation",
   "Suasana & privasi": "Ambience & privacy",
+  "Setup tidak didukung atau terlalu besar.": "Unsupported or oversized setup.",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

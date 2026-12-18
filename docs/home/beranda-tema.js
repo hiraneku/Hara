@@ -589,7 +589,9 @@ export function eksporSetupTemaBeranda({ nama = 'Setup Beranda Hara', sertakanPr
   };
 }
 
+export const BATAS_SETUP = 512 * 1024;
 export function imporSetupTemaBeranda(sumber) {
+  if (typeof sumber==='string' && sumber.length>BATAS_SETUP) return {ok:false,galat:'Setup tidak didukung atau terlalu besar.'};
   let obj = sumber;
   if (typeof sumber === 'string') {
     try { obj = JSON.parse(sumber); } catch {
@@ -600,6 +602,10 @@ export function imporSetupTemaBeranda(sumber) {
     return { ok: false, galat: 'Format berkas bukan setup tema Beranda Hara (.hara-home.json).' };
   }
 
+  if ((obj.versi!==undefined && obj.versi!==VERSI_SETUP_TEMA) || Array.isArray(obj.tema) ||
+      !Object.keys(obj.tema).some(k=>Object.hasOwn(TEMA_AWAL,k))) {
+    return {ok:false,galat:'Setup tidak didukung atau terlalu besar.'};
+  }
   const temaBaru = normalisasiTemaBeranda(obj.tema);
   const diterapkan = ubahTemaBeranda(cur => ({
     ...temaBaru,

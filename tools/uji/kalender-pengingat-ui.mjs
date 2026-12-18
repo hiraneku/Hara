@@ -27,7 +27,9 @@ const quiet=d.querySelector('[data-kal-notif-tenang]');quiet.checked=true;quiet.
 const quietEnd=d.querySelector('[data-kal-notif-selesai]');quietEnd.value='08:30';quietEnd.dispatchEvent(new w.Event('change',{bubbles:true}));
 const pref=JSON.parse(w.localStorage.getItem('hara.kalender.pengingat.v1')||'{}');
 cek('pilihan lead time dan jam tenang tersimpan sebagai preferensi lokal',pref.menitSebelum.includes(30)&&pref.jamTenang.aktif&&pref.jamTenang.selesai==='08:30');
-const model=await st('notes/kalender-acara-murni.js');const now=Date.now(),zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
+const model=await st('notes/kalender-acara-murni.js');// Gunakan siang besok supaya jadwal tidak dihapus oleh jam tenang saat uji berjalan malam.
+const besok=new Date();besok.setDate(besok.getDate()+1);besok.setHours(10,0,0,0);
+const now=besok.getTime(),zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
 state.acaraKalender=[model.normalisasiAcara({id:'rem-ui',judul:'Focus session',mulai:now+2*3600000,selesai:now+3*3600000,zonaWaktu:zone,diubah:1})];
 const realSet=globalThis.setTimeout,realClear=globalThis.clearTimeout,created=[],active=new Set();
 globalThis.setTimeout=(fn,ms)=>{const h={fn,ms,cleared:false,unref(){}};created.push(h);active.add(h);return h;};

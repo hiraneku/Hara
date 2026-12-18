@@ -599,3 +599,7 @@ Jalankan seluruh skrip uji dengan log per berkas. Perbaiki asumsi lama data-go d
 ### 16B.1: Muat mesin dikte saat diminta, bukan saat startup
 
 Regresi catatan mendeteksi core/suara di jalur awal. Muat dinamis, cek ulang sesi dan koneksi bidang sebelum membuka mikrofon. Spotlight 15/15, Catatan Gelombang 2 20/20.
+
+### 16C: Validasi migrasi setup dan pemulihan Vault selektif
+
+Skema lama diterima, tolak versi asing, struktur kosong dan berkas >512 KiB. Vault mengenali kunci Beranda bertitik, lewati izin perangkat, jangan timpa preferensi saat gabung atau pulihkan seluruh modul saat pilihan kosong. Kalender: skenario reschedule di luar jam tenang. Uji Vault 5/5 dan kalender 9/9.

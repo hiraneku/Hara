@@ -433,6 +433,7 @@ export const JA = {
   "Penanda benda": "目印",
   "Izinkan konstelasi catatan": "ノートの星座を許可",
   "Suasana & privasi": "雰囲気とプライバシー",
+  "Setup tidak didukung atau terlalu besar.": "この設定は未対応かサイズが大きすぎます。",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

@@ -41,11 +41,15 @@ export const MODUL_VAULT = [
 ];
 
 /** Klasifikasi kunci localStorage ke kategori modul atau cache aman. */
+// Izin dan titik pemulihan hanya berlaku di perangkat yang membuatnya.
+const khususPerangkat = k=>/^(?:hara\.beranda\.(?:privat|pemulihan|standby|lokasi)\.|hara\.(?:privat|sahabat\.izin|dunia\.atur|vault\.ekspor-waktu)(?:\.|$))/.test(k);
+
 export function klasifikasiKunciStorage(kunci) {
   const k = String(kunci || '');
   if (/^(hara_cache_|hara_tmp_|hara_log_ketik|hara_riwayat_cari|hara_diag_|hara_preview_)/i.test(k)) {
     return 'cache';
   }
+  if (/^hara\.(beranda|dunia|home|kilas|sahabat|nama|studio\.pustaka)\./.test(k)) return 'beranda';
   if (/^(hara_beranda|hara_fokus|hara_standby|hara_nama|hara_tema|hara_aksen|hara_bahasa|hara_home|bh_)/i.test(k)) {
     return 'beranda';
   }
@@ -92,7 +96,7 @@ export function bangunSnapshotVault(opsi = {}) {
     if (typeof localStorage !== 'undefined') {
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (!k) continue;
+        if (!k || khususPerangkat(k)) continue;
         const kat = klasifikasiKunciStorage(k);
         if (kat === 'cache') continue;
         if (!pilih.has(kat)) continue;
@@ -257,11 +261,12 @@ export function terapkanPulihVault(hasilUrai, opsi = {}) {
       const st = bag && bag.storage;
       if (!st || typeof st !== 'object') continue;
       for (const [k, v] of Object.entries(st)) {
-        if (typeof v !== 'string') continue;
-        if (mode === 'gabung' && localStorage.getItem(k) !== null && id !== 'beranda') {
-          /* Pada mode gabung, tetap perbarui jika tidak kosong atau memang dipilih */
-        }
+        if (typeof v !== 'string' || khususPerangkat(k)) continue;
+        // Berkas lama menyertakan kunci Beranda bertitik di bagian Catatan.
+        const tujuan = klasifikasiKunciStorage(k);
+        if (tujuan!==id && !(id==='catatan' && tujuan==='beranda' && pilih.has('beranda'))) continue;
         try {
+          if (mode==='gabung' && localStorage.getItem(k)!==null) continue;
           localStorage.setItem(k, v);
           jumlahKunci++;
         } catch {}
@@ -455,7 +460,8 @@ export function bukaModalVaultTerpadu() {
       const urai = await uraiVaultTerpadu(teks, frasa);
       const modulDipilih = [...root.querySelectorAll('[data-hv-mod]:checked')].map(el => el.dataset.hvMod);
       const targetModul = urai.modulTersedia.filter(id => modulDipilih.includes(id));
-      const res = terapkanPulihVault(urai, { modul: targetModul.length ? targetModul : urai.modulTersedia, mode: 'gabung' });
+      if (!targetModul.length) throw new Error(tr('Pilih minimal satu modul'));
+      const res = terapkanPulihVault(urai, { modul: targetModul, mode: 'gabung' });
       const pesan = tr('Vault dipulihkan: {c} catatan, {a} acara, {k} pengaturan', {
         c: res.jumlahCatatan, a: res.jumlahAcara, k: res.jumlahKunci,
       });

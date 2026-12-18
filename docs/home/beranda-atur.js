@@ -29,7 +29,7 @@ import {
   ambilTemaBeranda, simpanTemaBeranda, paduVisual, ubahTemaBeranda, pasangMediaKeBeranda, resetSlotBeranda,
   terapkanPresetBeranda, terapkanTemaKurasi, pindahUrutanWidget,
   ambilPresetPribadi, simpanPresetPribadi, terapkanPresetPribadi, hapusPresetPribadi,
-  eksporSetupTemaBeranda, imporSetupTemaBeranda,
+  eksporSetupTemaBeranda, imporSetupTemaBeranda, BATAS_SETUP,
   URUTAN_WIDGET_BAWAAN, DAFTAR_WIDGET_BERANDA, PRESET_GAYA_BERANDA, TEMA_KURASI_BERANDA,
   PALET_AKSEN_BERANDA, PALET_LATAR_BERANDA, warnaAksenAktif, BATAS_UKURAN_MEDIA,
 } from './beranda-tema.js?v=20261216024527';
@@ -991,7 +991,9 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null, presetStud
       fiSetup.value = '';
       if (!file) return;
       try {
+        if (file.size>BATAS_SETUP) return toast(tr('Setup tidak didukung atau terlalu besar.'));
         const teks = await file.text();
+        if (sheetEl!==bg) return;
         const res = imporSetupTemaBeranda(teks);
         if (res.ok) {
           toast(`${tr('Setup tema diterapkan')}: ${res.nama}`);
