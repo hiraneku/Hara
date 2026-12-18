@@ -1,3 +1,4 @@
+import { jedaKilas, aturKilas } from './jeda-kilas.js?v=20261216024527';
 import { ajakanKosong } from './kosong.js?v=20261216024527';
 import { apakahRitmeTerenkripsi, muatRitme, toggleHabitTanggal } from '../ritme/simpan.js?v=20261216024527';
 import { RUANG_CORETAN, namaCoretan } from './ruang-coretan.js?v=20261216024527';
@@ -246,7 +247,7 @@ export function ambilKilasBalikCatatan(notes = [], { offset = 0, nowMs = Date.no
   if (!kandidat.length) return null;
 
   // Prioritaskan catatan yang usianya >= 2 hari bila ada, kalau tidak gunakan semua kandidat
-  const lama = kandidat.filter(n => (nowMs - (n.updated || n.created || nowMs)) >= 2 * 86400000);
+  const lama = kandidat.filter(n => (nowMs - (n.updatedAt || n.createdAt || n.updated || n.created || nowMs)) >= 2 * 86400000);
   const kolam = lama.length ? lama : kandidat;
   // Indeks deterministik berdasarkan hari + offset ketukan "Acak lagi"
   const hariSeed = Math.floor(nowMs / 86400000);
@@ -256,20 +257,22 @@ export function ambilKilasBalikCatatan(notes = [], { offset = 0, nowMs = Date.no
     id: pilih.id,
     judul: String(pilih.title || '').trim() || tr('Tanpa judul'),
     cuplikan: teksCatatanRingkas(pilih),
-    labelWaktu: labelJarakHari(pilih.updated || pilih.created || nowMs, nowMs),
+    labelWaktu: labelJarakHari(pilih.updatedAt || pilih.createdAt || pilih.updated || pilih.created || nowMs, nowMs),
     jumlahKandidat: kolam.length,
   };
 }
 
 export function kilasBalikWidgetHtml(tema) {
   if (tema?.widget?.tampil?.kilas !== true) return '';
-  const item = ambilKilasBalikCatatan(state.notes || [], { offset: offsetKilas });
+  const jeda = jedaKilas();
+  const pulih = jeda.size?`<button type="button" data-bwx="kilas-pulih">${tr('Pulihkan semua')}</button>`:'';
+  const item = ambilKilasBalikCatatan((state.notes||[]).filter(n=>!jeda.has(n?.id)), { offset: offsetKilas });
   if (!item) {
     return `<section class="bh-kartu bh-wx bh-wx-kilas" id="bh-wx-kilas" aria-label="${esc(tr('Kilas Balik Catatan'))}">
       <div class="bh-wx-head">
         <div class="bh-wx-title">${svg('spark')}<span>${esc(tr('Kilas Balik Catatan'))}</span></div>
       </div>
-      ${ajakanKosong('catatan')}
+      ${pulih?`<p>${tr('Tidak ada kilas balik lain.')}</p><div class="bh-kilas-aksi">${pulih}</div>`:ajakanKosong('catatan')}
     </section>`;
   }
   return `<section class="bh-kartu bh-wx bh-wx-kilas" id="bh-wx-kilas" aria-label="${esc(tr('Kilas Balik Catatan'))}">
@@ -281,6 +284,10 @@ export function kilasBalikWidgetHtml(tema) {
       <b>${esc(item.judul)}</b>
       <p>“${esc(item.cuplikan)}”</p>
     </button>
+    <div class="bh-kilas-aksi" data-kilas-id="${esc(item.id)}">
+      <button type="button" data-bwx="kilas-tunda">${tr('Tunda 24 jam')}</button>
+      <button type="button" data-bwx="kilas-sembunyi">${tr('Sembunyikan')}</button>${pulih}
+    </div>
   </section>`;
 }
 
@@ -403,8 +410,12 @@ export function pasangWidgetEkstraBeranda({ ambilTema } = {}) {
       modeEditHabit = !modeEditHabit;
       const wHab = document.getElementById('bh-habit-wadah');
       if (wHab) wHab.innerHTML = habitWidgetHtml(ambilTema?.() || { widget: { tampil: { habit: true } } });
-    } else if (cmd === 'kilas-acak') {
-      offsetKilas++;
+    } else if (cmd.startsWith('kilas-')) {
+      if (cmd==='kilas-acak') offsetKilas++;
+      else if (!aturKilas(cmd,act.closest('[data-kilas-id]')?.dataset.kilasId)) {
+        toast(tr('Pengaturan gagal disimpan'));
+        return;
+      }
       const wKil = document.getElementById('bh-kilas-wadah');
       if (wKil) wKil.innerHTML = kilasBalikWidgetHtml(ambilTema?.() || { widget: { tampil: { kilas: true } } });
     }

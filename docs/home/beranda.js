@@ -1062,6 +1062,7 @@ export function mulaiBeranda() {
   document.addEventListener('hara-kunci-catatan',segarBelajar);
   onAfterSave(segarBelajar);
   pasangInbox(segarkanAgendaBeranda);
+  document.addEventListener('hara-kunci-catatan',()=>segarkanWidgetEkstraDOM(ambilTemaBeranda()));
   pasangRekam();
   pasangPrivat(lindungiPanel);
   pantauPrivat(document,lindungiPanel);

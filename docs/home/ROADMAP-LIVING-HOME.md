@@ -527,3 +527,7 @@ Terbaru per jenis menurut waktu perubahan: proyek Zine, rekaman, dokumen nonsens
 ### 14E: Latihan kartu terjadwal langsung dari Beranda
 
 Antrean kartu yang tersedia, jumlah perlu diulas, progres tidak jatuh tempo, balik dan empat penilaian dengan jadwal bersama. Chromium 320 px: kartu uji → jawab → Ingat → progres 1/1. Regresi Beranda lulus.
+
+### 14F: Tunda dan sembunyikan catatan Kilas Balik
+
+Jeda per ID 24 jam, sembunyikan sampai Pulihkan semua, tanpa menyalin isi atau mengubah catatan. Gunakan updatedAt/createdAt untuk usia catatan. Chromium 320 px tunda, sembunyikan dan pulihkan. Uji kedaluwarsa, regresi Beranda dan audit visual.
