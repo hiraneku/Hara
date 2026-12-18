@@ -9,3 +9,5 @@ for(const [i,a] of objekDunia.entries()) {
     assert.ok(Math.abs(a.x-b.x)*w/100>=44 || Math.abs(a.y-b.y)*h/100>=44);
   }
 }
+import {faseHarian} from '../../docs/home/fase-harian.js';
+assert.deepEqual([3,4,11,15,19].map(h=>faseHarian(new Date(2026,0,1,h))),['malam','pagi','siang','sore','malam']);

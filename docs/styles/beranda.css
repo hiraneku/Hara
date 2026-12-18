@@ -8187,3 +8187,20 @@ body:has(.hw-dunia[open]) { overflow:hidden; }
  .hw-dunia details { max-height:calc(100dvh - 186px); overflow:auto; }
 }
 @media(max-width:539px){ .hw-dunia[open] { display:block; } }
+
+/* 15D · Pencahayaan ruang dan kaca, mengikuti fase Beranda. */
+.hw-fase { text-transform:uppercase; }
+.hw-dunia[data-fase=pagi] { --hw-warna:brightness(1.21) sepia(.24); --hw-kaca:#ffe1a2a1; --hw-nyala:.22; }
+.hw-dunia[data-fase=siang] { --hw-warna:brightness(1.34) saturate(.82); --hw-kaca:#9ee4ffad; --hw-nyala:.09; }
+.hw-dunia[data-fase=sore] { --hw-kaca:#ff8f641a; --hw-nyala:.65; }
+.hw-dunia[data-fase=malam] { --hw-warna:brightness(.72) saturate(.85); --hw-kaca:#121346bd; --hw-nyala:1; }
+.hw-kamar>img { filter:var(--hw-warna,none); }
+.hw-langit,.hw-lampu { position:absolute; pointer-events:none; }
+.hw-langit { inset:12% 26% 42% 29%; border-radius:50% 50% 0 0 / 40% 40% 0 0; background:linear-gradient(var(--hw-kaca),var(--hw-kaca) 70%,transparent); mix-blend-mode:soft-light; }
+[data-fase=malam] .hw-langit { mix-blend-mode:multiply; }
+.hw-lampu { left:32%; top:52%; width:45%; aspect-ratio:1; translate:-50% -50%; background:radial-gradient(#ffefbdde, #ffad5342 34%,transparent 68%); mix-blend-mode:screen; opacity:var(--hw-nyala); }
+@media(prefers-reduced-motion:no-preference){
+ .hw-dunia:not([data-hening]) .hw-lampu { animation:hw-cahaya 6s ease-in-out infinite alternate; }
+ .hw-kamar>img { transition:filter 1.2s; }
+}
+@keyframes hw-cahaya { to { transform:scale(.88); } }

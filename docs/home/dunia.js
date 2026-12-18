@@ -1,3 +1,4 @@
+import { pantauCahaya } from './cahaya-dunia.js?v=20261216024527';
 import { objekDunia } from './objek-dunia.js?v=20261216024527';
 import { go } from '../core/router.js?v=20261216024527';
 import { bukaStandBy } from './beranda-standby.js?v=20261216024527';
@@ -10,6 +11,7 @@ export function tutupDunia() {
   if (!dunia) return;
   const lama = dunia;
   dunia = null;
+  lama.lepas();
   lama.close();
   lama.remove();
 }
@@ -19,9 +21,10 @@ export function bukaDunia() {
   el.className = 'hw-dunia';
   el.setAttribute('aria-labelledby','hw-judul');
   const label = o=>`${t(o.nama)} · ${t(o.fitur)}`;
-  el.innerHTML = `<header><div><small>HARA · LIVING WORLD</small><h2 id="hw-judul">${t('Ruang senja')}</h2></div>
+  el.innerHTML = `<header><div><small>HARA · LIVING WORLD · <span class="hw-fase"></span></small><h2 id="hw-judul">${t('Ruang senja')}</h2></div>
     <button type="button" data-hw-tutup aria-label="${t('Tutup')}">×</button></header>
-    <div class="hw-panggung"><div class="hw-kamar"><img width="928" height="1152" draggable="false" alt="${t('Meja gambar di depan jendela dengan langit senja')}" src="${new URL('./aset/senja.webp',import.meta.url).href}">
+    <div class="hw-panggung"><div class="hw-kamar"><img width="928" height="1152" draggable="false" alt="${t('Ruang senja')}" src="${new URL('./aset/senja.webp',import.meta.url).href}">
+    <i aria-hidden="true" class="hw-langit"></i><i aria-hidden="true" class="hw-lampu"></i>
     ${objekDunia.map(o=>`<button type="button" class="hw-titik" data-objek="${o.id}" style="left:${o.x}%;top:${o.y}%" title="${label(o)}" aria-label="${label(o)}" aria-pressed="false"></button>`).join('')}</div></div>
     <footer><div aria-live="polite">${t('Pilih benda di ruangan')}</div>
     <button type="button" data-hw-buka hidden>${t('Buka')} ↗</button></footer>
@@ -51,5 +54,6 @@ export function bukaDunia() {
   el.onkeydown = e=>e.stopPropagation();
   document.body.append(el);
   dunia = el;
+  el.lepas = pantauCahaya(el);
   el.showModal();
 }
