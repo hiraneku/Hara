@@ -47,9 +47,14 @@ export function rencanaEdit(pesan,riwayat) {
     while (akhir<n.blocks.length && (!tingkat(n.blocks[akhir]) || tingkat(n.blocks[akhir])>tingkat(cocok[0]))) akhir++;
   }
   pending=null;
-  const baris=m[3].split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   const daftarBlok=/^(?:tambahkan|sisipkan|catat)(?: di (?:awal|akhir))?\s*:/i.test(m[3]);
-  if ((!daftarBlok && baris.length>1) || /^(?:ganti|ubah|hapus)\s+(?:(?:semua|pertama|terakhir)\s+)?(?:kata|frasa|kalimat|teks)\b/i.test(m[3]) || /^(?:tambahkan|catat|sisipkan) (?:poin |checklist |isi )?"[^"]+" (?:kalau belum ada|jika belum ada|jangan dobel)$/i.test(m[3])) {
+  const teksPresisi=/^(?:ganti|ubah|hapus)\s+(?:(?:semua|pertama|terakhir)\s+)?(?:kata|frasa|kalimat|teks)\b/i;
+  const bersyarat=/^(?:tambahkan|catat|sisipkan) (?:poin |checklist |isi )?"[^"]+" (?:kalau belum ada|jika belum ada|jangan dobel)$/i;
+  // Pemisah di dalam kutipan adalah bagian dari isi, bukan perintah baru.
+  const rangkaian=m[3].split('"').map((x,i)=>i%2?x:x.replace(/,?\s+(?:lalu|kemudian)\s+(?=(?:ubah|ganti|hapus|catat|tambahkan|sisipkan)\b)/gi,'\n')).join('"');
+  const baris=rangkaian.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  const campur=baris.length>1 && (/\n/.test(m[3]) || baris.some(x=>teksPresisi.test(x) || bersyarat.test(x) || /^hapus (?:semua )?(?:checklist|poin|paragraf (?!"))/i.test(x)));
+  if (!daftarBlok && (campur || teksPresisi.test(m[3]) || bersyarat.test(m[3]))) {
     const r=gabungkan(n,awal,akhir,m[2],baris);
     if (r.galat) return gagal(r.galat);
     if (!r.jumlah) return {ok:true,sumber:'rag',aksi:[],teks:r.rincian.join('\n')};
