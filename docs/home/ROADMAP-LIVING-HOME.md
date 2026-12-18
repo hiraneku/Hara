@@ -535,3 +535,7 @@ Jeda per ID 24 jam, sembunyikan sampai Pulihkan semua, tanpa menyalin isi atau m
 ### 14G: Kuota situs dan akses Vault di Beranda
 
 Estimasi penggunaan/kuota situs bila tersedia. Tanggal ekspor Vault sejak fitur aktif, bukan verifikasi file cadangan. Pintasan Vault dan kesehatan penyimpanan.
+
+### 14H: Penghitung target pribadi dengan progres lokal
+
+Hingga enam target, nama dan jumlah, tambah/kurang dengan batas, konfirmasi hapus, progres dan sinkronisasi antartab. Uji validasi dan batas nilai.

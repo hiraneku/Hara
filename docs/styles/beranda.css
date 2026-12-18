@@ -8138,3 +8138,8 @@ body:has(#bh-standby-bg) { overflow:hidden; }
 .bh-mini :is(button,input,select) { font:inherit; min-width:44px; max-width:100%; min-height:44px; color:inherit; background:color-mix(in srgb,currentColor 6%,transparent); border:1px solid var(--bh-garis); border-radius:15px; padding:8px 12px; }
 .bh-mini footer button,.bh-mini input { flex:auto; }
 .bh-mini button:first-of-type,.bh-mini button[aria-pressed=true] { background:rgba(var(--bh-aksen-rgb),.18); }
+.bh-mini form[hidden],.bh-mini-target>div:empty { display:none; }
+.bh-mini-target article { display:grid; gap:10px; padding-block:12px; border-bottom:1px solid var(--bh-garis); }
+.bh-mini-target output { font-variant-numeric:tabular-nums; }
+.bh-mini-target button:disabled { opacity:.45; }
+.bh-mini-target input { width:9em; }
