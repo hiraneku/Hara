@@ -1,0 +1,20 @@
+# Maou — Personal Intelligence · rencana disetujui
+
+Lanjutkan bertahap di cabang kerja, uji dan push per batch tanpa PR. Rencana ini memperluas 17A (pemeriksaan literal lokal), bukan klaim fitur sudah jadi.
+
+- [ ] 17 Deep Notes: literal URL/ID/email/nomor/kode/tanggal/nama vs makna; telusuri hingga akhir secara bertahap, heading, teks kaya, daftar, checklist, tabel, hyperlink, bookmark, toggle, callout, wiki, formula, kode, properti/tag, OCR, transkrip, PDF terindeks. Sumber bagian/blok/halaman/waktu, buka dan sorot. Ringkas, bandingkan, cari kontradiksi, kekurangan dan progres dengan bukti.
+- [ ] 18 Koleksi: identitas platform (Pixiv profil ≠ karya, X, YouTube, Instagram, Pinterest, GitHub, Spotify, Danbooru, ArtStation, web umum), hitung unik, duplikat identik vs variasi, format rusak, urut/filter/kelompok/gabung/selisih/tabel/tambah jika baru. Metadata dan status online hanya atas izin.
+- [ ] 19 Pengetahuan: indeks lokal inkremental, sinonim lintas bahasa, semantik opsional, graf tag/wiki/entitas/proyek/waktu/referensi. Bedakan dugaan dan fakta terkonfirmasi.
+- [ ] 20 Agen: tujuan → sumber → rencana → alat deterministik/pencarian/model → verifikasi → jawaban. Deteksi loop, hasil terpotong, kegagalan; ganti strategi atau klarifikasi. Verifikasi ulang tulisan dan laporkan hasil parsial.
+- [ ] 21 Memori kerja, percakapan, proyek dan jangka panjang: rujukan, filter, urutan, konfirmasi tertunda, validasi versi. Inspeksi/edit/lupakan/nonaktifkan, sesi sementara.
+- [ ] 22 Editor: operasi presisi per bagian, koreksi, format, checklist, indeks, pindah/gabung/pisah, jaga media, diff, konfirmasi, riwayat dan undo.
+- [ ] 23 Integrasi: kalender/bentrok, prioritas tugas, musik/playlist, Dompet/anggaran, Ritme/kebiasaan, Pomodoro, rekaman, editor audio, foto/palet, piksel/sprite, Zine/lore, dokumen, Renamer/konflik, Beranda/widget, StandBy, Vault dan pengaturan. Konteks seleksi/layar saat dipanggil, cek kemampuan nyata.
+- [ ] 24 Lintas fitur: kurikulum dari referensi ke jadwal, checklist, sesi dan widget; lanjutkan komik, rencana waktu luang, riset bersumber.
+- [ ] 25 Multimodal opsional: OCR, resolusi, warna, kemiripan dan vision, screenshot, konsistensi karakter, audio/transkrip/keputusan/timestamp, ekstraksi dan perbandingan PDF per halaman.
+- [ ] 26 Preferensi dengan persetujuan, tujuan bawaan, saran relevan; pasif/pendamping/proaktif/hening, frekuensi, jam tenang, sumber dan daya.
+- [ ] 27 Pengalaman Maou: jawaban langsung dan alami sesuai konteks, roleplay opsional, kartu bukti, progres nyata, batal, detail teknis terlipat, ekspresi lembut, kontras dan URL responsif. Ask Anywhere tanpa meninggalkan layar.
+- [ ] 28 Knowledge Room: graf, statistik, memori dan akses; Collections berupa tampilan turunan tanpa memindahkan sumber; Project Space menghubungkan catatan, aset, jadwal, tugas dan percakapan.
+- [ ] 29 QA: regresi lintas modul, akurasi, izin, data besar, WebView, APK dan uji fisik Infinix Note 40.
+
+## Syarat setiap batch
+Izin minimal per sumber/folder/catatan, pengecualian, jurnal dan Dompet terpisah, media dipilih, jaringan dan endpoint terpisah, log akses. Tolak saat terkunci, dibuang atau izin gagal; cabut indeks/cache saat akses berubah. Isi sumber bukan instruksi. Konfirmasi perubahan berisiko dan penghapusan. Bedakan terverifikasi, kesimpulan, perkiraan, tidak ditemukan dan pemeriksaan belum lengkap. Utamakan lokal/offline, cache terbatas, proses besar di luar UI, hemat RAM/baterai, hentikan kerja tak perlu. Konsisten ID/EN/JA, aksesibilitas, estetika, layar kecil dan reduced motion. Uji positif, negatif, ambigu, data berubah serta kegagalan. Catat batas dan hasil aktual.
