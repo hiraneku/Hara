@@ -29,7 +29,8 @@ export function rencanaEdit(pesan) {
   pending=null;
   const sisip=m[3].match(/^(?:tambahkan|sisipkan|catat)(?: di (awal|akhir))?\s*:\s*([\s\S]+)$/i);
   if (sisip) {
-    const data=uraiKonten(sisip[2]);
+    const sama=sisip[2].match(/^ikuti format "([^"\n]+)"$/i);
+    const data=uraiKonten(sama?`isi "${sama[1]}"`:sisip[2]);
     if (!data.ok) return data;
     if (!data.blocks.length || data.ruang || data.tags.length || data.props.length || data.blocks.some(tingkat)) {
       return gagal('Penyisipan hanya menerima blok isi tanpa judul bagian atau metadata.');
@@ -40,6 +41,17 @@ export function rencanaEdit(pesan) {
     else if (m[2]) {
       indeks=awal;
       while (indeks<akhir && !tingkat(n.blocks[indeks])) indeks++;
+    }
+    if (sama) {
+      const contoh=n.blocks[sisip[1]?.toLowerCase()==='awal'?indeks:indeks-1];
+      if (!['todo','bullet','ordered-list','paragraph','callout'].includes(contoh?.type)) {
+        return gagal('Tidak ada blok teks yang bisa dijadikan contoh di posisi itu.');
+      }
+      // Hanya tiru jenis, tidak menyalin ID, isi, status atau tenggat.
+      const b=data.blocks[0];
+      b.type=contoh.type;
+      if (b.type==='todo') b.meta={checked:false};
+      data.preview=[`${({todo:'☐',bullet:'•','ordered-list':'1.',callout:'💡',paragraph:''})[b.type]} ${sama[1]}`];
     }
     const semua=n.blocks.slice();
     semua.splice(indeks,0,...data.blocks.map(b=>makeBlock(b)));
