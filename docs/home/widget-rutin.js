@@ -6,7 +6,7 @@ import { bukaStandBy } from './beranda-standby.js?v=20261216024527';
 import { bukaLatihan } from '../notes/kartu.js?v=20261216024527';
 const kunci = 'hara.beranda.rutin.v1';
 const nama = {pagi:'Pagi',belajar:'Belajar',kreatif:'Kreatif',tidur:'Tidur'};
-export function isirutin() {
+export function isiRutin() {
   const el = document.querySelector('.bh-mini-rutin');
   if (!el || el.closest('[hidden]')) return;
   let raw;
@@ -32,7 +32,7 @@ export function isirutin() {
     else baru.cek = baru.cek.filter(x=>x!==id);
     try { localStorage.setItem(kunci,JSON.stringify(baru)); }
     catch { toast(t('Pengaturan gagal disimpan')); el.tanda = ''; }
-    isirutin();
+    isiRutin();
     el.querySelector(select?'select':`input[value="${e.target.value}"]`)?.focus({preventScroll:true});
   };
   el.onclick = e=>{
@@ -43,6 +43,6 @@ export function isirutin() {
     else go(id);
   };
 }
-export function pasangrutin() {
-  window.addEventListener('storage',e=>{ if (!e.key || e.key===kunci) isirutin(); });
+export function pasangRutin() {
+  window.addEventListener('storage',e=>{ if (!e.key || e.key===kunci) isiRutin(); });
 }

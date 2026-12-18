@@ -20,7 +20,7 @@ Setiap tahap merupakan lingkup, bukan klaim fitur sudah tersedia. Periksa implem
 - [x] 11. Kapsul aktivitas ganda: musik, fokus, rekaman, ekspor, Renamer, unduhan model, impor, cadangan, pembaruan. Pusat notifikasi lokal terbatas, kategori, pengelompokan, baca/hapus/tunda dan buka sumber. Jangan simpan setiap toast.
 - [x] 12. Mode privat global/per widget, samarkan nominal, agenda, foto, mood, catatan, saran dan riwayat; opsi aktif kembali setelah background. Bukan pengganti autentikasi. Onboarding opsional berdasarkan kebutuhan, suasana dan karakter; empty state dengan satu aksi. Audit aksesibilitas menyeluruh.
 - [x] 13. Standby jam, musik, fokus, karakter, galeri dan dashboard meja. Landscape, OLED, pergeseran anti-burn-in, redup otomatis, swipe, privasi dan tetap menyala opsional saat mengisi daya.
-- [ ] 14. Widget opsional: rekam langsung, Inbox lintas konten, lanjutkan Zine/audio/dokumen/draf, belajar, kilas balik dengan tunda/sembunyikan, penyimpanan dan cadangan, penghitung target, rutinitas pagi/belajar/kreatif/tidur dengan izin.
+- [x] 14. Widget opsional: rekam langsung, Inbox lintas konten, lanjutkan Zine/audio/dokumen/draf, belajar, kilas balik dengan tunda/sembunyikan, penyimpanan dan cadangan, penghitung target, rutinitas pagi/belajar/kreatif/tidur dengan izin.
 - [ ] 15. Eksperimen nonbawaan: ruangan interaktif (rak, radio, jam, jurnal, jendela, kalender, celengan, meja gambar, karakter), kebun tanpa hukuman, konstelasi kenangan dan paket lingkungan karakter.
 - [ ] 16. Regresi lengkap, migrasi dan pemulihan, uji WebView Android nyata, ukur ulang dan dokumentasikan perbedaan. Pertahankan jalur kembali ke tampilan lama selama migrasi.
 
@@ -543,3 +543,7 @@ Hingga enam target, nama dan jumlah, tambah/kurang dengan batas, konfirmasi hapu
 ### 14I: Rutinitas harian dengan langkah pilihan pengguna
 
 Empat daftar langkah, pilihan awal berdasarkan jam lokal, centang disimpan per hari dan terpisah dari tombol membuka fitur. Tidak memulai pemutaran atau aktivitas otomatis. Uji pergantian hari dan validasi.
+
+### 14J: Audit Living Widgets dan stabilitas formulir target
+
+Chromium: 8 widget × 4 ukuran, termasuk 320 px, tanpa luapan horizontal slot. Progres target dipertahankan setelah reload, penyamaran widget, empat rutinitas, StandBy dan Vault. Cegah render ulang formulir yang tidak perlu dan pencatatan ekspor tanpa sarana unduh. Regresi Beranda, Vault dan audit 8/8 lulus. Android fisik belum diuji.

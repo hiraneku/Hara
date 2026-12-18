@@ -2,7 +2,7 @@ import { t } from '../core/i18n.js?v=20261216024527';
 import { privatAktif, privatWidget, tutupSlot } from './privat.js?v=20261216024527';
 const vault = ()=>import('../core/vault-terpadu.js?v=20261216024527');
 const boleh = el=>el?.isConnected && !el.closest('[hidden]') && !privatAktif() && !tutupSlot('ruang',privatWidget());
-export async function isiruang() {
+export async function isiRuang() {
   const el = document.querySelector('.bh-mini-ruang');
   if (!boleh(el)) return;
   const token = el.permintaan = Symbol();
@@ -29,7 +29,7 @@ export async function isiruang() {
     else await m.bukaModalKesehatanPenyimpanan();
   };
 }
-export function pasangruang() {
-  window.addEventListener('hara:vault-ekspor',isiruang);
-  document.addEventListener('bh-privasi-slot',isiruang);
+export function pasangRuang() {
+  window.addEventListener('hara:vault-ekspor',isiRuang);
+  document.addEventListener('bh-privasi-slot',isiRuang);
 }

@@ -8147,3 +8147,7 @@ body:has(#bh-standby-bg) { overflow:hidden; }
 .bh-mini-rutin input { min-width:20px; min-height:20px; accent-color:rgb(var(--bh-aksen-rgb)); }
 .bh-mini-rutin select { color-scheme:dark; }
 .bh-mini-rutin option { color:#fafafa; background:#252730; }
+.bh-mini-target footer [data-hapus] { flex:0 0 44px; text-align:center; }
+.bh-mini-target output { text-align:center; }
+.bh-mini-target input::placeholder { color:inherit; opacity:.8; }
+:is(.bh-mini,.bh-sambung,.bh-belajar,.bh-kilas-aksi) :focus-visible { outline:2px solid currentColor; outline-offset:2px; }

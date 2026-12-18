@@ -427,7 +427,8 @@ export function bukaModalVaultTerpadu() {
       const stEl = root.querySelector('#hv-status');
       try {
         const res = await serialisasiVaultTerpadu({ modul, frasa });
-        await simpanBerkasPerangkat(res.namaBerkas, res.isi, 'application/json');
+        const hasil = await simpanBerkasPerangkat(res.namaBerkas, res.isi, 'application/json');
+        if (hasil?.metode==='tidak-tersedia') throw new Error(tr('Gagal membuat Hara Vault'));
         try {
           localStorage.setItem('hara.vault.ekspor-waktu', String(Date.now()));
           window.dispatchEvent(new Event('hara:vault-ekspor'));

@@ -1,6 +1,6 @@
-import { isirutin, pasangrutin } from './widget-rutin.js?v=20261216024527';
-import { isitarget, pasangtarget } from './widget-target.js?v=20261216024527';
-import { isiruang, pasangruang } from './widget-ruang.js?v=20261216024527';
+import { isiRutin, pasangRutin } from './widget-rutin.js?v=20261216024527';
+import { isiTarget, pasangTarget } from './widget-target.js?v=20261216024527';
+import { isiRuang, pasangRuang } from './widget-ruang.js?v=20261216024527';
 import { segarBelajar } from './belajar.js?v=20261216024527';
 import { kartuSambung, muatSambung } from './sambung.js?v=20261216024527';
 import { kartuInbox, segarInbox, pasangInbox } from './inbox.js?v=20261216024527';
@@ -371,9 +371,9 @@ const registri = buatRegistri(DAFTAR_WIDGET_BERANDA, {
   inbox: { render:kartuInbox, sumber:['agenda'], update:segarInbox },
   sambung: { render:kartuSambung, muatMedia:muatSambung, update:muatSambung },
   belajar: { render:()=>'<section class="bh-kartu bh-belajar"></section>', muatMedia:segarBelajar, update:segarBelajar },
-  ruang: { render:()=>'<section class="bh-kartu bh-mini bh-mini-ruang"></section>', muatMedia:isiruang, update:isiruang },
-  target: { render:()=>'<section class="bh-kartu bh-mini bh-mini-target"></section>', muatMedia:isitarget, update:isitarget },
-  rutin: { render:()=>'<section class="bh-kartu bh-mini bh-mini-rutin"></section>', muatMedia:isirutin, update:isirutin },
+  ruang: { render:()=>'<section class="bh-kartu bh-mini bh-mini-ruang"></section>', muatMedia:isiRuang, update:isiRuang },
+  target: { render:()=>'<section class="bh-kartu bh-mini bh-mini-target"></section>', muatMedia:isiTarget, update:isiTarget },
+  rutin: { render:()=>'<section class="bh-kartu bh-mini bh-mini-rutin"></section>', muatMedia:isiRutin, update:isiRutin },
   habit: {
     render: t => `<div id="bh-habit-wadah">${habitWidgetHtml(t)}</div>`,
   },
@@ -573,7 +573,7 @@ function segarkanCuacaDOM() {
 }
 
 function segarkanSapaanDOM() {
-  isirutin();
+  isiRutin();
   segarBelajar();
   const d = new Date();
   const nama = namaSekarang();
@@ -1070,9 +1070,9 @@ export function mulaiBeranda() {
   onAfterSave(segarBelajar);
   pasangInbox(segarkanAgendaBeranda);
   document.addEventListener('hara-kunci-catatan',()=>segarkanWidgetEkstraDOM(ambilTemaBeranda()));
-  pasangruang();
-  pasangtarget();
-  pasangrutin();
+  pasangRuang();
+  pasangTarget();
+  pasangRutin();
   pasangRekam();
   pasangPrivat(lindungiPanel);
   pantauPrivat(document,lindungiPanel);
