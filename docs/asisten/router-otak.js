@@ -1,3 +1,4 @@
+import { siapkanCatatan } from './buat-terstruktur.js?v=20261216024527';
 import { rencanaEdit } from './edit-presisi.js?v=20261216024527';
 import { verifikasiCatatan } from './verifikasi-catatan.js?v=20261216024527';
 /* Hybrid Router & JSON Tool Calling (Fase 4.4):
@@ -242,6 +243,8 @@ export async function prosesPesanHybrid(masukan, {
   }
 
   if (izinkanAksi && !konteksGrup && mode !== "continue") {
+    const buat = siapkanCatatan(masukan);
+    if (buat) return buat;
     const edit = rencanaEdit(masukan);
     if (edit) return edit;
     const bukti = await verifikasiCatatan(masukan, riwayatModel, catatanKonteks);

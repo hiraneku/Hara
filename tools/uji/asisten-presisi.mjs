@@ -61,5 +61,23 @@ assert.deepEqual(n.blocks.map(b=>b.content),['Satu','X','C','catat lalu hapusin'
 n.blocks.push(heading('Satu'));
 assert.equal(undo().ok,false);
 assert.equal((await tanya(detail)).ok,false);
+const buat=`Maou, buatkan catatan berjudul "Anime 2027":
+bagian "Watching"
+subbagian "Musim semi"
+checklist "A & B"
+poin "C"
+isi "<D>"`;
+const draf=await tanya(buat);
+assert.equal(state.notes.length,1);
+assert.ok((await jalankan(draf)).ok);
+assert.deepEqual(state.notes[0].blocks.map(b=>b.type),['heading','heading','todo','bullet','paragraph']);
+assert.equal(state.notes[0].blocks[4].content,'&lt;D&gt;');
+assert.equal((await tanya(buat)).ok,false);
+assert.ok(undo().ok);
+assert.equal(state.notes.length,1);
+assert.equal((await tanya(buat+'\nhapus semua')).ok,false);
+assert.ok((await jalankan(await tanya(buat))).ok);
+state.notes[0].tags.push('penting');
+assert.equal(undo().ok,false);
 w.close();
 console.log('OK');

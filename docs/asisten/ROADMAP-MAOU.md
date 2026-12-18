@@ -32,3 +32,5 @@ Target wajib lintas tahap: fungsi deterministik dapat dipakai tanpa model tambah
 17C.2 — Pembaca berbasis plainText, jalur heading dan alamat sel tabel R1C1. Uji mode instan 0 MB. Bukan ekstraksi PDF/vision. Normalisasi perintah hanya di luar kutipan; tidak mengubah isi literal atau mengaktifkan jaringan.
 
 17C.3 — Edit paragraf dibatasi heading unik hingga sebelum heading setara/lebih tinggi (termasuk subbagian). Alias percakapan di luar kutipan. Uji batas bagian, judul ganda dan undo yang ditolak setelah perubahan.
+
+17D.1 — Chat lokal: buat catatan "Judul" lalu satu baris per bagian/subbagian/checklist/poin/isi dengan nilai dikutip. Maksimum 100 blok, 5000 karakter isi per permintaan. Pratinjau, cek duplikat terlihat, konfirmasi, simpan dan undo dengan pemeriksaan perubahan. Folder, tag, template dan bahasa bebas belum tercakup.
