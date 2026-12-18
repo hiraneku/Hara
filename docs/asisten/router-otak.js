@@ -1,3 +1,4 @@
+import { verifikasiCatatan } from './verifikasi-catatan.js?v=20261216024527';
 /* Hybrid Router & JSON Tool Calling (Fase 4.4):
    Menghubungkan seluruh otak Asisten Karakter Hara secara mulus:
    - Perintah aksi cepat jelas → Otak Instan 0 MB (< 10 ms) + suara karakter.
@@ -239,6 +240,10 @@ export async function prosesPesanHybrid(masukan, {
     };
   }
 
+  if (izinkanAksi && !konteksGrup && mode !== "continue") {
+    const bukti = verifikasiCatatan(masukan, riwayatModel, catatanKonteks);
+    if (bukti) return bukti;
+  }
   const statusAktif = statusMesinLlm();
   const modePromptAktif = statusAktif.jenis === 'endpoint' ? 'penuh' : 'padat';
   const batasKonteksEfektif = statusAktif.jenis === 'endpoint' ? Math.max(st.nCtx, 8192) : st.nCtx;

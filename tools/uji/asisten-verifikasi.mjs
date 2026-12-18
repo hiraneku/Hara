@@ -1,0 +1,52 @@
+import { JSDOM } from 'jsdom';
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { indexedDB as fakeIDB } from 'fake-indexeddb';
+
+process.chdir(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'));
+
+const dom = new JSDOM(fs.readFileSync('docs/index.html', 'utf8'), {
+  url: 'https://hara.test/',
+  pretendToBeVisual: true,
+});
+const { window: w } = dom;
+w.indexedDB = fakeIDB;
+for (const k of [
+  'document', 'getSelection', 'HTMLElement', 'Node', 'Range', 'MouseEvent',
+  'KeyboardEvent', 'Event', 'InputEvent', 'localStorage', 'Image', 'NodeFilter', 'FormData',
+]) {
+  if (w[k] !== undefined) globalThis[k] = w[k];
+}
+globalThis.window = w;
+globalThis.requestAnimationFrame = w.requestAnimationFrame.bind(w);
+globalThis.self = w;
+globalThis.indexedDB = w.indexedDB;
+globalThis.addEventListener = w.addEventListener.bind(w);
+Object.defineProperty(globalThis, 'navigator', { value: w.navigator, configurable: true });
+w.URL.createObjectURL = () => 'blob:f5/1';
+w.URL.revokeObjectURL = () => {};
+globalThis.URL = w.URL;
+
+const V = fs.readFileSync('docs/app.js', 'utf8').match(/\?v=(\d+)/)[1];
+await import(`../../docs/app.js?v=${V}`);
+
+const { state } = await import(`../../docs/core/store.js?v=${V}`);
+const {prosesPesanHybrid: tanya} = await import(`../../docs/asisten/router-otak.js?v=${V}`);
+const pesan='Maou di catatan pixiv ada link ini tidak: https://www.pixiv.net/en/users/12345';
+const n={id:'uji',title:'List of Pixiv Collections',blocks:Array.from({length:500},()=>({type:'p',content:'https://www.pixiv.net/users/123456'}))};
+state.notes=[n];
+assert.match((await tanya(pesan)).teks,/tidak kutemukan/);
+n.blocks.push({type:'p',content:'<a href="https://www.pixiv.net/users/12345">Seniman</a>'});
+assert.match((await tanya(pesan)).teks,/#500/);
+assert.equal((await tanya('Ada ga?',{riwayatPesan:[{peran:'user',teks:pesan}]})).aksi[0].target,n.id);
+n.blocks.push({type:'table',meta:{rows:[['Bunga Biru']]}});
+assert.match((await tanya('Di catatan pixiv ada "bunga biru"?')).teks,/#501/);
+for(const key of ['locked','deletedAt']){
+ n[key]=true;
+ assert.doesNotMatch((await tanya(pesan)).teks,/Collections/);
+ delete n[key];
+}
+console.log('6 pemeriksaan berhasil');
+w.close();

@@ -77,7 +77,7 @@ export function catatanTerlihat(n) {
   try {
     return !!terlihat(n);
   } catch {
-    return true;
+    return false;
   }
 }
 
