@@ -53,3 +53,10 @@ update.lepas();
 document.dispatchEvent(new window.Event('hara-kunci-catatan'));
 assert.equal(hitung,2);
 window.close();
+
+import {arahGeser} from '../../docs/home/navigasi-meja.js';
+assert.equal(arahGeser(-60,8,300,320),1);
+assert.equal(arahGeser(110,12,700,844),-1);
+assert.equal(arahGeser(-45,0,200,320),0);
+assert.equal(arahGeser(105,80,300,400),0);
+assert.equal(arahGeser(150,0,1000,400),0);

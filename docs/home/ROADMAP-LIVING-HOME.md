@@ -491,3 +491,7 @@ Galeri khusus pin lokal, jeda dan navigasi, pergantian setiap 15 detik, reduced 
 ### 13G: Dasbor meja adaptif dengan agenda dan kontrol langsung
 
 Jam, cuaca, jadwal aktif/berikut, progres tugas, timer dan musik. Abaikan sumber privat, segarkan agenda pada batas waktu dan kunci catatan. Chromium 4 ukuran, data uji agenda dan tugas, WAV, kontrol Pomodoro; regresi Beranda dan audit visual.
+
+### 13H: Navigasi geser StandBy dan tata letak lanskap ringkas
+
+Geser horizontal, panah, indikator dan transisi mengikuti mode tersedia. Hindari slider, tombol dan galeri jam; hormati reduced motion. Chromium CDP gesture sentuh, rotasi Maou, 30 kombinasi mode dan ukuran termasuk 568×320 tanpa luapan dialog saat pengujian. Regresi Beranda dan audit 8/8.

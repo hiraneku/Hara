@@ -457,6 +457,7 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
     }
   };
 
+  bg.querySelector('.sb-mode')?.addEventListener('change',resetIdle);
   bg.addEventListener('pointerdown', resetIdle, { passive: true });
   bg.addEventListener('click', async e => {
     resetIdle();

@@ -1,3 +1,4 @@
+import { navigasiMeja } from './navigasi-meja.js?v=20261216024527';
 import { dasbor } from './dasbor-meja.js?v=20261216024527';
 import { fotoMeja } from './beranda-kenangan.js?v=20261216024527';
 import { pesanSahabat } from './sapaan-sahabat.js?v=20261216024527';
@@ -73,6 +74,7 @@ export function pasangMeja(bg,ctx) {
   if (!pilih) return ()=>{};
   const wadah = bg.querySelector('.sb-meja');
   const pembuat = {musik:pemutar,fokus,maou,galeri,dasbor};
+  const navigasi = navigasiMeja(bg,pilih);
   let detak;
   function segar() {
     if (!detak || !bg.isConnected) return;
@@ -94,8 +96,9 @@ export function pasangMeja(bg,ctx) {
       detak = pembuat[mode](el,ctx);
       segar();
     }
+    navigasi.indikator();
   };
-  bg.lepasMeja = ()=>detak?.lepas?.();
+  bg.lepasMeja = ()=>{ navigasi.lepas(); detak?.lepas?.(); };
   return segar;
 }
 
