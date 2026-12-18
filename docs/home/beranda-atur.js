@@ -1,3 +1,4 @@
+import { daftarkanPenanganKembali } from '../core/router.js?v=20261216024527';
 import { bukaDunia } from './dunia.js?v=20261216024527';
 import { katalogOpsional, sinkronOpsional } from './widget-opsional.js?v=20261216024527';
 import { panelPanduan, pasangPanduan } from './panduan.js?v=20261216024527';
@@ -56,6 +57,7 @@ let onSapaanUbahCb = null;
 let pemicu = null;
 export function tutupAturBeranda() {
   if (sheetEl) {
+    sheetEl.lepasKembali?.();
     sheetEl.lepasStudio?.();
     sheetEl.remove();
     sheetEl = null;
@@ -107,13 +109,18 @@ export function bukaAturBeranda({ tab = 'bawah', onSapaanUbah = null, presetStud
     bg.querySelector('.bh-dock-atur > [role=status]').textContent = tr(hasil ? 'Pintasan diperbarui' : 'Pengaturan gagal disimpan');
     return !!hasil;
   }
+  function kembali() {
+    if (bg.classList.contains('hs-banding')) bg.querySelector('[data-hs=kembali]').click();
+    else if (bg.classList.contains('bh-sh-intip')) intip(false);
+    else tutupAturBeranda();
+    return true;
+  }
+  bg.lepasKembali = daftarkanPenanganKembali(kembali);
   bg.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
-      if (bg.classList.contains('hs-banding')) bg.querySelector('[data-hs=kembali]').click();
-      else if (bg.classList.contains('bh-sh-intip')) intip(false);
-      else tutupAturBeranda();
+      kembali();
       return;
     }
     if (e.target.matches('[data-bha-tab]')) {

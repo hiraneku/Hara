@@ -1,3 +1,4 @@
+import { daftarkanPenanganKembali } from '../core/router.js?v=20261216024527';
 import { samar } from './privat.js?v=20261216024527';
 import { dikteSpotlight } from './dikte-spotlight.js?v=20261216024527';
 import { TEMA_STUDIO } from './tema-studio.js?v=20261216024527';
@@ -620,6 +621,7 @@ export function spotlightTerbuka() {
 export function tutupSpotlight() {
   if (overlayEl) {
     overlayEl.stopDikte?.();
+    overlayEl.lepasKembali?.();
     overlayEl.lepasViewport?.();
     const pemicu = overlayEl.pemicu;
     overlayEl.remove();
@@ -1322,6 +1324,7 @@ export function bukaSpotlight({ mode = 'cari', jenisAwal = null, onBerandaBeruba
   }
   bg.classList.toggle('sp-hemat',!!rootBh?.classList.contains('bh-gerak-hemat'));
   overlayEl = bg;
+  bg.lepasKembali = daftarkanPenanganKembali(()=>{ tutupSpotlight(); return true; });
   document.body.appendChild(bg);
   renderModalIsi(true);
 

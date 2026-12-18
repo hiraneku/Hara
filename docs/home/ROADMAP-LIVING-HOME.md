@@ -587,3 +587,7 @@ Cahaya otomatis atau manual, animasi dan penanda tiga tingkat. Konstelasi nonakt
 ### 15J: Audit tiga lingkungan dan tata letak layar pendek
 
 Chromium: 3 lingkungan × 3 ukuran × 10 titik tengah terjangkau tanpa luapan dialog. Uji izin konstelasi, delapan catatan uji, judul setelah pemilihan, buka catatan, persistensi paket, rute modul dan panel cuaca. Regresi Beranda dan audit 8/8. WebView fisik dan pengukuran memori berkelanjutan belum dilakukan.
+
+### 16A: Audit dependensi dan tombol Kembali berlapis
+
+Uji modul Beranda untuk jalur dan versi impor. Hubungkan Atur, Spotlight, StandBy dan Living World ke router Back. Chromium memanggil handler perangkat 21 kali dalam tiga siklus, dialog anak dahulu dan tanpa handler tertinggal. Bukan pengujian hardware.

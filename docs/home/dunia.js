@@ -1,3 +1,4 @@
+import { daftarkanPenanganKembali } from '../core/router.js?v=20261216024527';
 import { aturDunia } from './atur-dunia.js?v=20261216024527';
 import { pasangLingkungan } from './lingkungan.js?v=20261216024527';
 import { pasangKonstelasi } from './konstelasi.js?v=20261216024527';
@@ -17,6 +18,7 @@ export function tutupDunia() {
   const lama = dunia;
   dunia = null;
   lama.querySelector('.hw-kebun[open]')?.close();
+  lama.lepasKembali();
   lama.lepasLangit();
   lama.lepas();
   lama.close();
@@ -80,4 +82,10 @@ export function bukaDunia() {
   dunia = el;
   el.lepas = pantauCahaya(el,now=>{ maou(now); kebun.segar(); });
   el.showModal();
+  el.lepasKembali = daftarkanPenanganKembali(()=>{
+    const anak = el.querySelector('dialog[open]');
+    if (anak) anak.querySelector('[data-kembali],[data-balik]').click();
+    else tutupDunia();
+    return true;
+  });
 }

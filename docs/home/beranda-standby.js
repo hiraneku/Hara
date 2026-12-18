@@ -1,3 +1,4 @@
+import { daftarkanPenanganKembali } from '../core/router.js?v=20261216024527';
 import { kelolaDaya } from './daya-meja.js?v=20261216024527';
 import { opsiLayar, panelLayar, pasangLayar } from './layar-meja.js?v=20261216024527';
 import { rangkumAgenda } from './kalender-ringkas.js?v=20261216024527';
@@ -171,6 +172,7 @@ export function tutupStandBy() {
   if (overlayEl) {
     const lama = overlayEl;
     overlayEl = null;
+    lama.lepasKembali?.();
     lama.lepasMeja?.();
     window.removeEventListener('storage',preferensiTab);
     window.removeEventListener('pagehide',tutupStandBy);
@@ -584,6 +586,13 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
     }
   });
 
+  function mundur() {
+    if (layar.tutup()) return true;
+    if (galeri.hasAttribute('open')) kembali();
+    else tutupStandBy();
+    return true;
+  }
+  bg.lepasKembali = daftarkanPenanganKembali(mundur);
   onKeyGlobal = e => {
     resetIdle();
     if (e.key==='/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='k')) {
@@ -591,9 +600,7 @@ export function bukaStandBy({ quoteFallback = '', fokusIdx = -1, autoMulai = fal
     }
     if (e.key === 'Escape' && overlayEl === bg) {
       e.preventDefault();
-      if (layar.tutup()) return;
-      if (galeri.hasAttribute('open')) return kembali();
-      tutupStandBy();
+      mundur();
     }
   };
   document.addEventListener('keydown', onKeyGlobal,true);
