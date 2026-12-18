@@ -244,25 +244,37 @@ tes('13. Pengingat menolak waktu lampau, simpan satu tenggat setelah konfirmasi'
   assert.equal(tugas.sisa,'minum air');
   assert.equal(new Date(tugas.waktu).getFullYear(),tahun);
 });
-tes('14. Dikte hanya mengisi draf dan mengabaikan hasil setelah ganti mode',()=>{
-  let rec;
-  window.SpeechRecognition = class { start(){rec=this;} stop(){} };
+{
+  // Dikte dimuat hanya setelah ketukan dan dibatalkan bila modal berganti.
+  let rec, mulai;
+  window.SpeechRecognition = class { start(){rec=this; mulai();} stop(){} };
   bukaSpotlight();
   const klik = q=>document.querySelector(q).click();
+  const rekam = ()=>new Promise(resolve=>{
+    mulai = resolve;
+    klik('[data-sp-mic]');
+  });
   klik('[data-sp-mic]');
+  klik('[data-sp-mode=ai]');
+  await import('../../docs/core/suara.js');
+  assert.equal(rec,undefined);
+  bukaSpotlight();
+  await rekam();
   rec.onresult({results:[[{transcript:'ganti tema midnight'}]]});
   assert.ok(document.querySelector('[data-sp-periksa=tema]'));
   assert.ok(!document.querySelector('.hs-panel'));
-  klik('[data-sp-mic]');
+  await rekam();
   klik('[data-sp-mode=ai]');
   rec.onresult({results:[[{transcript:'terlambat'}]]});
   assert.equal(document.querySelector('#bh-sp-ai-in').value,'');
-  klik('[data-sp-mic]');
+  await rekam();
   rec.onend();
   assert.equal(document.querySelector('[data-sp-mic]').getAttribute('aria-pressed'),'false');
   tutupSpotlight();
   delete window.SpeechRecognition;
-});
+  lulus++;
+  console.log('  ✓ 14. Dikte tertunda, draf dan pembatalan saat ganti mode');
+}
 tes('15. Nomor ruang bukan jam dan jadwal ambigu tidak menjadi agenda sepanjang hari',()=>{
   const pr = cariLintasHara('Agenda ruang 2 besok jam 7 malam').perintah;
   assert.equal(pr.isi,'ruang 2');

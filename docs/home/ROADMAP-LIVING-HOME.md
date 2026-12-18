@@ -595,3 +595,7 @@ Uji modul Beranda untuk jalur dan versi impor. Hubungkan Atur, Spotlight, StandB
 ### 16B: Uji tombol Tanya melalui panel AI Spotlight
 
 Jalankan seluruh skrip uji dengan log per berkas. Perbaiki asumsi lama data-go di uji Asisten Fase 5 dengan klik nyata, periksa tab aktif dan bidang pesan. Hasil lengkap dicatat setelah regresi selesai.
+
+### 16B.1: Muat mesin dikte saat diminta, bukan saat startup
+
+Regresi catatan mendeteksi core/suara di jalur awal. Muat dinamis, cek ulang sesi dan koneksi bidang sebelum membuka mikrofon. Spotlight 15/15, Catatan Gelombang 2 20/20.

@@ -1,16 +1,11 @@
-import { mulaiDikte, tersediaDikte } from '../core/suara.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 import { toast } from '../core/toast.js?v=20261216024527';
 
 // Satu sesi per modal. Hasil terlambat tidak boleh menimpa suntingan manual.
-export function dikteSpotlight(bg,bahasa) {
+export async function dikteSpotlight(bg,bahasa) {
   if (bg.stopDikte) return bg.stopDikte();
   const input = bg.querySelector('#bh-sp-in,#bh-sp-judul,#bh-sp-cap-in,#bh-sp-ai-in');
   if (!input) return;
-  if (!tersediaDikte()) {
-    input.focus();
-    return toast(t('Gunakan mikrofon di keyboard perangkat.'));
-  }
   const btn = bg.querySelector('[data-sp-mic]');
   let kontrol;
   function stop() {
@@ -31,6 +26,13 @@ export function dikteSpotlight(bg,bahasa) {
   btn.setAttribute('aria-pressed','true');
   btn.setAttribute('aria-label',t('Hentikan dikte'));
   try {
+    const { mulaiDikte, tersediaDikte } = await import('../core/suara.js?v=20261216024527');
+    if (bg.stopDikte!==stop || !input.isConnected) return;
+    if (!tersediaDikte()) {
+      stop();
+      input.focus();
+      return toast(t('Gunakan mikrofon di keyboard perangkat.'));
+    }
     kontrol = mulaiDikte({bahasa,onGagal:gagal,onSelesai:stop,onHasil:teks=>{
       if (bg.stopDikte!==stop || !input.isConnected) return;
       stop();
