@@ -7,12 +7,16 @@ const batas=(s,i,j)=>!huruf.test(s.slice(Math.max(0,i-2),i).match(/.$/u)?.[0]||'
 
 export function gantiTeks(blok,awal,akhir,perintah) {
   const [utama,...kecuali]=perintah.split(/,?\s+kecuali bagian\s+(?="[^"\n]+"(?:,?\s+kecuali bagian |[.!]?$))/i);
+  const format=utama.match(/^(tebalkan|miringkan|garisbawahi|coret|sorot|warnai)\s+(?:(semua|pertama|terakhir)\s+)?(?:(kata|frasa|teks)\s+)?"([^"\n]+)"(?:\s+(?:dengan )?(#[a-f0-9]{6}))?[.!]?$/i);
+  const gaya=format?.[1].toLowerCase();
+  const warna=format?.[5]?.toLowerCase();
+  if (format && (gaya==='warnai')!==!!warna) return {galat:'Gunakan warnai dengan warna HEX enam digit, misalnya #e6194b.'};
   const hapus=utama.match(/^hapus\s+(?:(semua|pertama|terakhir)\s+)?(kata|frasa|kalimat|teks)\s+"([^"\n]+)"[.!]?$/i);
-  const m=hapus || utama.match(/^(?:ganti|ubah)\s+(?:(semua|pertama|terakhir)\s+)?(kata|frasa|kalimat|teks)\s+"([^"\n]+)"\s+(?:menjadi|dengan)\s+"([^"\n]+)"[.!]?$/i);
+  const m=format || hapus || utama.match(/^(?:ganti|ubah)\s+(?:(semua|pertama|terakhir)\s+)?(kata|frasa|kalimat|teks)\s+"([^"\n]+)"\s+(?:menjadi|dengan)\s+"([^"\n]+)"[.!]?$/i);
   if (!m) return null;
-  const [,pilihan,tipe,dari,ke='']=m;
+  const [,pilihan,tipe='teks',dari,ke='']=format?format.slice(1):m;
   const mode=pilihan?.toLowerCase();
-  if (!dari.trim() || (!hapus && !ke.trim()) || dari===ke) return {galat:'Teks asal dan pengganti harus berbeda dan tidak kosong.'};
+  if (!dari.trim() || (!format && ((!hapus && !ke.trim()) || dari===ke))) return {galat:'Teks asal dan pengganti harus berbeda dan tidak kosong.'};
   const lewati=pengecualian(blok,awal,akhir,kecuali);
   if (lewati.galat) return lewati;
   const hasil=blok.slice(), rincian=[];
@@ -51,8 +55,28 @@ export function gantiTeks(blok,awal,akhir,perintah) {
   return {hasil,rincian,jumlah:mode==='terakhir'?1:total};
 
   function terapkan(i,tpl,daftar) {
-    for (const {node,p,q} of daftar.reverse()) node.replaceData(p,q-p,ke);
+    for (const {node,p,q} of daftar.reverse()) {
+      if (!format) { node.replaceData(p,q-p,ke); continue; }
+      const sel={tebalkan:'b,strong',miringkan:'i,em',garisbawahi:'u',coret:'s,strike',sorot:'.hl',warnai:'.wrn'}[gaya];
+      const lama=node.parentElement?.closest(sel);
+      if (lama && (!warna || lama.dataset.warna===warna)) continue;
+      const tag={tebalkan:'b',miringkan:'i',garisbawahi:'u',coret:'s',sorot:'span',warnai:'span'}[gaya];
+      const el=node.ownerDocument.createElement(tag);
+      if (warna) {
+        el.className='wrn';
+        el.dataset.warna=warna;
+        el.style.color=warna;
+      } else if (gaya==='sorot') el.className='hl';
+      node.splitText(q);
+      const potong=node.splitText(p);
+      potong.replaceWith(el);
+      el.append(potong);
+    }
     hasil[i]={...blok[i],content:tpl.innerHTML};
+    if (format) {
+      rincian.push(`#${i} × ${daftar.length} · ${gaya} “${dari}”${warna?' '+warna:''}`);
+      return;
+    }
     rincian.push(`#${i} × ${daftar.length} · “${dari}” → ${hapus?'∅':`“${ke}”`}`);
   }
 }

@@ -46,7 +46,7 @@ export function rencanaEdit(pesan,riwayat) {
   if (tambah?.galat) return gagal('Aku belum memahami semua ketentuannya. Belum ada perubahan.');
   const kata={masukin:'tambahkan',tambahin:'tambahkan',hapusin:'hapus',buang:'hapus',gantiin:'ganti',jadi:'menjadi',abis:'setelah',terus:'lalu'};
   const perintah=s.split('"').map((x,i)=>i%2 ? x : x.replace(/\b\w+\b/g,w=>kata[w.toLowerCase()]||w)).join('"');
-  const m = tambah ? [null,tambah.judul,tambah.bagian,tambah.aksi] : perintah.match(/^(?:maou[, ]+)?(?:tolong )?(?:di |pada )catatan "([^"]+)"(?:\s*,?\s*(?:di |pada )?bagian "([^"]+)")?\s*[:,]?\s*((?:ubah|ganti|hapus|catat|tambahkan|sisipkan|jika|kalau|lindungi)\b.+)$/is);
+  const m = tambah ? [null,tambah.judul,tambah.bagian,tambah.aksi] : perintah.match(/^(?:maou[, ]+)?(?:tolong )?(?:di |pada )catatan "([^"]+)"(?:\s*,?\s*(?:di |pada )?bagian "([^"]+)")?\s*[:,]?\s*((?:ubah|ganti|hapus|catat|tambahkan|sisipkan|jika|kalau|lindungi|tebalkan|miringkan|garisbawahi|coret|sorot|warnai)\b.+)$/is);
   if (!m) return null;
   const daftar = state.notes.filter(n=>catatanTerlihat(n) && (tambah?.pixiv ? /\bpixiv\b/i.test(n.title) : n.title?.trim().toLowerCase()===m[1].trim().toLowerCase()));
   pilihan=null;
@@ -76,10 +76,10 @@ function susunEdit(n,m,tambah) {
   const teksPresisi=/^(?:ganti|ubah|hapus)\s+(?:(?:semua|pertama|terakhir)\s+)?(?:kata|frasa|kalimat|teks)\b/i;
   const bersyarat=/^(?:tambahkan|catat|sisipkan) (?:poin |checklist |isi )?"[^"]+" (?:kalau belum ada|jika belum ada|jangan dobel)$/i;
   // Pemisah di dalam kutipan adalah bagian dari isi, bukan perintah baru.
-  const rangkaian=m[3].split('"').map((x,i)=>i%2?x:x.replace(/,?\s+(?:lalu|kemudian)\s+(?=(?:ubah|ganti|hapus|catat|tambahkan|sisipkan|jika|kalau|lindungi)\b)/gi,'\n')).join('"');
+  const rangkaian=m[3].split('"').map((x,i)=>i%2?x:x.replace(/,?\s+(?:lalu|kemudian)\s+(?=(?:ubah|ganti|hapus|catat|tambahkan|sisipkan|jika|kalau|lindungi|tebalkan|miringkan|garisbawahi|coret|sorot|warnai)\b)/gi,'\n')).join('"');
   const baris=rangkaian.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-  const campur=baris.length>1 && (/\n/.test(m[3]) || baris.some(x=>teksPresisi.test(x) || bersyarat.test(x) || /^hapus (?:semua )?(?:checklist|poin|paragraf (?!"))/i.test(x)));
-  if (!daftarBlok && (/^(?:jika|kalau|lindungi|tambahkan (?:link|tautan))\b/i.test(m[3]) || campur || teksPresisi.test(m[3]) || bersyarat.test(m[3]))) {
+  const campur=baris.length>1 && (baris.some(x=>/^(?:tebalkan|miringkan|garisbawahi|coret|sorot|warnai)\b/i.test(x)) || /\n/.test(m[3]) || baris.some(x=>teksPresisi.test(x) || bersyarat.test(x) || /^hapus (?:semua )?(?:checklist|poin|paragraf (?!"))/i.test(x)));
+  if (!daftarBlok && (/^(?:jika|kalau|lindungi|tebalkan|miringkan|garisbawahi|coret|sorot|warnai|tambahkan (?:link|tautan))\b/i.test(m[3]) || campur || teksPresisi.test(m[3]) || bersyarat.test(m[3]))) {
     const r=gabungkan(n,awal,akhir,m[2],baris);
     if (r.galat) return gagal(r.galat);
     if (!r.jumlah) return {ok:true,sumber:'rag',aksi:[],teks:r.rincian.join('\n')};

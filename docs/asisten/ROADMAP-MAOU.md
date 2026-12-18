@@ -68,3 +68,5 @@ Target wajib lintas tahap: fungsi deterministik dapat dipakai tanpa model tambah
 17G.7–8 — Tolak draf identik. Untuk 2–7 tujuan Pixiv dengan label berbeda, pilih lewat chip sekali pakai (5 menit) lalu konfirmasi terpisah. Batalkan atau tolak jika akses/judul berubah. Belum deteksi semua konflik semantik.
 
 17G.9–10 — Ringkasan blok sebelum/sesudah dan jumlah operasi gabungan saat pratinjau dan setelah verifikasi simpan. Uji fungsi pilihan, akses dicabut, batal, token ulang, draf nihil, hitungan; 31 skrip Asisten + audit lulus. Tampilan dan tap WebView belum diverifikasi.
+
+17H.1–3 — Format node teks: tebalkan, miringkan, garisbawahi, coret, sorot, warnai (HEX #rrggbb). Uji gaya bertingkat, bagian, kode, warna dan undo. Tidak melintasi node gaya.
