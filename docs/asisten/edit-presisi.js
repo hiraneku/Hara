@@ -1,3 +1,4 @@
+import { alamat, konteksCari } from './verifikasi-catatan.js?v=20261216024527';
 import { bukti } from './bukti.js?v=20261216024527';
 import { bedaBlok } from './diff-catatan.js?v=20261216024527';
 import { hapusBlok } from './hapus-blok.js?v=20261216024527';
@@ -70,6 +71,8 @@ function bahasaEdit(s) {
 
 export function rencanaEdit(pesan,riwayat) {
   const asli=String(pesan).trim().replace(/^(?:maou[, ]+)?(?:tolong |bantu |coba )?(?:dong )?/i,'');
+  const lanjut=lanjutTautan(asli,riwayat);
+  if (lanjut) return lanjut;
   const tambah=bacaTambahan(asli.replace(/[“”]/g,'"'),riwayat);
   if (tambah?.galat) return gagal('Aku belum memahami semua ketentuannya. Belum ada perubahan.');
   const perintah=bahasaEdit(asli);
@@ -249,4 +252,42 @@ export async function terapkanEdit(token,undo) {
     return valid() && versi(n)===pulih;
   }});
   return {ok:true,bukti:bukti('simpan',{catatan:1,blok:n.blocks.length}),teks:t('Perubahan sudah tersimpan.')+'\n'+p.ringkas,aksi:[{jenis:'buka-catatan',target:n.id,label:t('Buka catatan')},{jenis:'undo-presisi',target:token,label:t('Urungkan perubahan ini')}]};
+}
+
+// Tindak lanjut hanya dari pemeriksaan lokal dengan satu sumber yang masih terlihat.
+function lanjutTautan(s,riwayat) {
+  const tambah=/^(?:kalau|kalo|jika) (?:belum|blm|nggak|tidak) ada[, ]+(?:masukin|masukkan|tambahin|tambahkan|simpan|catat)(?: aja)?(?: ya)?[.!]*$/i.test(s);
+  const pindah=s.match(/^(?:yang tadi |link tadi |tautan tadi )pindah(?:in|kan)? ke (?:paling )?(atas|bawah)[.!]*$/i);
+  const klarifikasi=()=>gagal('Sebutkan satu tautan dan judul catatannya agar aku tidak salah pilih.');
+  if (!tambah && !pindah) {
+    if (!/^jangan yang itu[, ]+yang satunya[.!]*$/i.test(s)) return null;
+    const terakhir=riwayat?.at(-1);
+    const opsi=terakhir?.aksi?.filter(a=>a.jenis==='pilih-catatan-edit' && pilihan?.opsi.has(a.target));
+    if (!opsi?.length || Date.now()>pilihan.akhir) return klarifikasi();
+    return {sumber:'aksi',teks:t('Pilih catatan tujuan untuk melihat pratinjau. Belum ada perubahan.'),
+      aksi:opsi.filter(a=>{const n=pilihan.opsi.get(a.target);return !n || (state.notes.includes(n) && catatanTerlihat(n) && pilihan.judul.get(n)===n.title);})};
+  }
+  const asal=konteksCari(riwayat||[]);
+  if (!asal?.terikat || !asal.id) return klarifikasi();
+  const links=asal.teks.match(/https?:\/\/[^\s<>"'`“”]+/gi);
+  if (links?.length!==1 || !asal.teks.endsWith(links[0]) || /[.,!?;)]$/.test(links[0])) return klarifikasi();
+  const link=links[0];
+  const n=state.notes.find(x=>x.id===asal.id && catatanTerlihat(x));
+  if (link.length>4000 || !n || !alamat(link) || !Array.isArray(n.blocks)) return klarifikasi();
+  pending=null;
+  if (tambah) return susunEdit(n,[null,n.title,null,`tambahkan di akhir: isi "${link}"`],
+    {daftar:[link],link:true,unik:true});
+  const cocok=[];
+  for (const b of n.blocks) {
+    if (!b || tingkat(b)) return klarifikasi();
+    if (!saringBaru({blocks:[b]},{daftar:[link],link:true}).length) cocok.push(b);
+    if (cocok.length>1) return klarifikasi();
+  }
+  const blok=cocok[0];
+  if (cocok.length!==1 || !['paragraph','p'].includes(blok.type) || !/^https?:\/\/\S+$/i.test(blok.content) ||
+      alamat(blok.content)!==alamat(link)) return klarifikasi();
+  const hasil=n.blocks.filter(b=>b!==blok);
+  const posisi=pindah[1].toLowerCase()==='atas'?0:hasil.length;
+  hasil.splice(posisi,0,blok);
+  return pratinjau(n,null,hasil,[`${link} · #${n.blocks.indexOf(blok)} → #${posisi}`]);
 }

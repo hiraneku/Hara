@@ -526,6 +526,7 @@ export const EN = {
   "Urutkan tugas dan hapus duplikat": "Sort tasks and remove duplicates",
   "Blok ini dilindungi.": "This block is protected.",
   "Pratinjau kedaluwarsa atau catatan berubah. Belum diterapkan.": "Preview expired or note changed. Nothing applied.",
+  "Sebutkan satu tautan dan judul catatannya agar aku tidak salah pilih.": "Please specify one link and the note title so I can identify the right one.",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

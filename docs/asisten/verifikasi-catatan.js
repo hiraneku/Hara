@@ -26,10 +26,8 @@ export function cocok(teks, target, frasa) {
 // Verifikasi lokal sebelum pemotongan konteks model. Jangan menyimpan salinan isi.
 export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
   let tanya = String(pesan).trim();
-  if (/^(?:jadi\s+)?(?:ada(?:\s+(?:ga|gak|nggak|tidak|kah))?|ketemu|di mana|blok berapa)[?!. ]*$/i.test(tanya)) {
-    const lalu = [...riwayat].reverse().find(p=>p.peran==='user'||p.role==='user');
-    tanya = lalu?.teks || lalu?.content || '';
-  }
+  const sebelumnya=ulang.test(tanya) ? konteksCari(riwayat) : null;
+  if (sebelumnya) tanya=sebelumnya.teks;
   const filter=filterCatatan(tanya.replace(/[“”]/g,'"'));
   if (filter?.galat) return {sumber:'rag',aksi:[],teks:t('Periksa nama ruang, filter dan format tanggal YYYY-MM-DD.')};
   const khusus=tanya.match(/\b(?:email|berkas|file|warna|hex)\s*:?\s*([\w.+-]+@[\w.-]+\.[a-z]+|#[a-f0-9]{6}|[\w.-]+\.[\w]+)\b/i);
@@ -47,6 +45,7 @@ export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
   const nama = soal.match(/catatan(?:ku)?\s+[“"]([^”"]+)[”"]/)?.[1] || (judul || '').split(/\b(?:ada|apakah|mengandung|tercantum|cek|cari|tersimpan)\b/)[0]
     .replace(/\b(?:ini|itu|yang|berjudul|link|tautan|kata|frasa|teks|tidak|ga|gak|nggak|semua)\b/g,' ').replace(/[?:,.!“”"]/g,' ').trim();
   let daftar = state.notes.filter(n=>catatanTerlihat(n) && (filter ? filter.terima(n) : nama ? normal(n.title||'').includes(nama) : !konteks?.id || n.id===konteks.id));
+  if (sebelumnya?.id) daftar=daftar.filter(n=>n.id===sebelumnya.id);
   const persis = daftar.filter(n=>nama && normal(n.title||'')===nama);
   if (persis.length) daftar=persis;
   const hasil = teks=>({teks,sumber:'rag',aksi:[]});
@@ -91,7 +90,7 @@ export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
   }
   const lokasi = daftar.length===1 ? `“${daftar[0].title || t('Tanpa judul')}”` : t('{n} catatan yang bisa kubaca',{n:daftar.length});
   const jejak=bukti('cari',{catatan:daftar.length,blok,cocok:jumlah,media});
-  if (!jumlah) return {bukti:jejak,...hasil(t('Aku sudah memeriksa {lokasi}. Yang kamu cari tidak kutemukan di teks dan tautan yang bisa kubaca.',{lokasi}))};
+  if (!jumlah) return {bukti:jejak,...hasil(t('Aku sudah memeriksa {lokasi}. Yang kamu cari tidak kutemukan di teks dan tautan yang bisa kubaca.',{lokasi})),aksi:daftar.length===1?[{jenis:'buka-catatan',target:daftar[0].id,label:t('Buka catatan')}]:[]};
   const res = hasil(t('Ada! Aku menemukannya di {n} blok.',{n:jumlah})+'\n\n' + temuan.map(({n,posisi})=>`• ${n.title || t('Tanpa judul')} — ${posisi.join(', ')}`).join('\n'));
   res.bukti=jejak;
   res.aksi=[];
@@ -105,4 +104,29 @@ export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
     }
   }
   return res;
+}
+
+// Hanya lewati pertanyaan ulang, bukan pergantian topik atau jawaban model.
+const ulang=/^(?:jadi\s+)?(?:ada(?:\s*(?:ga|gak|nggak|ngga|tidak|kah))?|ketemu(?: ga| gak)?|di mana|dimana|blok berapa|cek lagi)[?!. ]*$/i;
+export function konteksCari(riwayat) {
+  let id, jawaban, tunggal=true, lengkap=true;
+  for (const p of riwayat.slice(-8).reverse()) {
+    const peran=p.peran||p.role;
+    if (peran==='assistant') {
+      if (jawaban || p.sumber!=='rag' || p.bukti?.jenis!=='cari') return null;
+      jawaban=p;
+      if (p.bukti.catatan===1) {
+        const target=p.aksi?.[0]?.target;
+        if (!target || (id && id!==target)) return null;
+        id=target;
+      } else tunggal=false;
+      continue;
+    }
+    if (peran!=='user') return null;
+    const teks=String(p.teks||p.content||'').trim();
+    if (!jawaban) lengkap=false;
+    if (!ulang.test(teks)) return {teks,id,terikat:lengkap && tunggal};
+    jawaban=null;
+  }
+  return null;
 }

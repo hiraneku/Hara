@@ -526,6 +526,7 @@ export const JA = {
   "Urutkan tugas dan hapus duplikat": "タスクを並べ替えて重複を削除",
   "Blok ini dilindungi.": "このブロックは保護されています。",
   "Pratinjau kedaluwarsa atau catatan berubah. Belum diterapkan.": "プレビューの期限切れまたはノートの変更により、適用されていません。",
+  "Sebutkan satu tautan dan judul catatannya agar aku tidak salah pilih.": "リンクを1つとノートのタイトルを指定してください。",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",
