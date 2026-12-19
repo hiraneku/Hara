@@ -190,3 +190,7 @@ Kasus wajib: “Coba catat itu di bagian paling bawah kategori adult” setelah 
 ### 19H — kemiripan kontekstual lokal (cakupan awal)
 - `Cari catatan yang mirip dengan catatan ini`, `Ada catatan lain yang membahas hal serupa?` (ID aktif), `Cari catatan mirip dengan "Riset"` (judul unik). Tampilkan alasan per hasil: wikilink, tag, properti proyek, folder pendukung, jumlah kata dan padanan. Folder saja tidak cukup.
 - Heuristik maksimal 64 token acuan awal dari judul, tag dan isi. Teks wikilink juga dapat menyumbang token. Bukan embedding, pemahaman semantik bebas atau rujukan ke riwayat percakapan. 41 skrip terarah lulus. Berikutnya 19I jalur dan bukti.
+
+### 19I — jalur dan bukti wikilink (cakupan awal)
+- `Apa hubungan antara "A" dan "D"?`, `Cari jalur dari catatan ini ke "D"`. BFS melalui wikilink masuk/keluar pada graf terbaca. Tampilkan satu jalur terpendek, jumlah langkah, delapan langkah pertama dan arah tautan asli, nomor blok mulai 1 serta tombol sumber unik. Bukan bukti hubungan semantik atau keberadaan bagian tujuan.
+- 41 skrip terarah lulus termasuk arah terbalik, pintasan terkunci, suntingan, judul ambigu dan jalur terputus. Berikutnya 19J integrasi, privasi, performa.
