@@ -98,3 +98,5 @@ Standar permanen seluruh tahap (termasuk peninjauan implementasi lama): priorita
 17M.1–7 — Bukti numerik terbatas dari pencarian, pembacaan, perbandingan dan hasil simpan terstruktur/presisi. Hitung blok cocok (bukan jumlah kemunculan), catat media dan kunci ambigu; jangan beri label pasti pada tebakan model, pratinjau atau kegagalan.
 
 17M.8–10 — Kartu waktu dan cakupan historis ID/EN/JA, mengikuti varian, dilepas bila teks dilanjutkan. Rute deterministik sebelum pemilihan mesin; bukan verifikasi narasi LLM atau status terkini. 35 skrip Asisten/audit/wikilink lulus. Uji perangkat dan mesin nyata tetap di 17N; alat lama belum memiliki bukti simpan.
+
+17N.1 — Integrasi alat lama catatan_edit_blok: persetujuan wajib satu kali (5 menit), target eksplisit tidak dialihkan ke catatan aktif, cek versi/akses, media tak bisa dipaksa, simpanTahan sebelum bukti dan Undo menolak konflik. Pembacaan struktur juga menolak ID hilang. 35 skrip lulus setelah koreksi terjemahan dan uji ulang empat suite. Undo lama masih memakai antrean save. Audit lintas mesin/perangkat dan integrasi lanjutan belum selesai.

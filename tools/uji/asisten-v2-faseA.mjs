@@ -13,6 +13,8 @@ import { JSDOM } from 'jsdom';
 const dom = new JSDOM('<!doctype html><html><body><div id="wrap"></div></body></html>', {
   url: 'http://localhost/',
 });
+import { indexedDB } from 'fake-indexeddb';
+globalThis.indexedDB = dom.window.indexedDB = indexedDB;
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.localStorage = dom.window.localStorage;
@@ -127,12 +129,26 @@ assert.equal(tolakanGuard.ok, false, 'Media Guard wajib menolak hapus blok image
 assert.match(tolakanGuard.teks, /Media Guard/);
 assert.equal(nKompleks.blocks.length, 6, 'Blok image tidak boleh terhapus');
 
-const sisipRes = await jalankanTool('catatan_edit_blok', {
+state.activeNoteId=nKompleks.id;
+for (const id of ['catatan_baca_struktur','catatan_edit_blok']) {
+  assert.equal((await jalankanTool(id,{noteId:'absen',aksi:'hapus',indeks:0})).ok,false);
+}
+const konfirmasi = r => jalankanTool(r.konfirmasi.tool,r.konfirmasi.args,{sudahKonfirmasi:true});
+const hapus=await jalankanTool('catatan_edit_blok',{noteId:nKompleks.id,aksi:'hapus',indeks:0},{konfirmasiDestruktif:false});
+assert.ok(hapus.butuhKonfirmasi);
+assert.equal(nKompleks.blocks.length,6);
+nKompleks.blocks.reverse();
+assert.equal((await konfirmasi(hapus)).ok,false);
+nKompleks.blocks.reverse();
+assert.equal((await konfirmasi(hapus)).ok,false);
+const sisipDraft = await jalankanTool('catatan_edit_blok', {
   noteId: nKompleks.id,
   aksi: 'sisip_setelah',
   indeks: 0,
   isiMarkdown: '> [!info] Ringkasan\n> Blok ini disisipkan tepat setelah Bab 1.',
 });
+const sisipRes=await konfirmasi(sisipDraft);
+assert.equal(sisipRes.bukti?.jenis,'simpan',sisipRes.teks);
 assert.equal(sisipRes.ok, true);
 assert.equal(nKompleks.blocks[1].type, 'callout');
 assert.equal(nKompleks.blocks[2].type, 'image', 'Gambar harus bergeser utuh ke posisi #2');
@@ -142,10 +158,11 @@ assert.equal(undoSisip.ok, true);
 assert.equal(nKompleks.blocks.length, 6, 'Undo 1-ketuk wajib mengembalikan jumlah blok asli');
 assert.equal(nKompleks.blocks[1].type, 'image');
 
-const rapiRes = await jalankanTool('catatan_edit_blok', {
+const rapiDraft = await jalankanTool('catatan_edit_blok', {
   noteId: nKompleks.id,
   aksi: 'rapikan_todo',
 });
+const rapiRes=await konfirmasi(rapiDraft);
 assert.equal(rapiRes.ok, true);
 const todosSetelah = nKompleks.blocks.filter(b => b.type === 'todo');
 assert.equal(todosSetelah.length, 2, '1 todo duplikat harus dihapus');

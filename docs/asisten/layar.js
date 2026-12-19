@@ -45,7 +45,7 @@ import {
 } from './otak-instan.js?v=20261216024527';
 import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261216024527';
 import { statusMesinLlm, ambilSetelanLlm, bersihkanKvCacheLokal } from './mesin-llm.js?v=20261216024527';
-import { pulihPresisi, dapatPulihPresisi, jalankanTool, adaUndoAgen, batalkanAksiAgenTerakhir } from './tools.js?v=20261216024527';
+import { aktifBlok, batalBlok, pulihPresisi, dapatPulihPresisi, jalankanTool, adaUndoAgen, batalkanAksiAgenTerakhir } from './tools.js?v=20261216024527';
 import { daftarRutinitas } from './rutinitas.js?v=20261216024527';
 import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261216024527';
 import {
@@ -328,9 +328,10 @@ function htmlKonfirmasi(msg) {
   }
   const presisi=k.tool==='catatan_presisi';
   const draf=presisi && lihatDraf(k.args?.token);
-  if (presisi && !draf) return `<div class="as-konf as-konf-cancel">${esc(tr('Pratinjau tidak aktif. Buat ulang permintaannya.'))}</div>`;
+  if ((presisi && !draf) || (k.tool==='catatan_edit_blok' && !aktifBlok(k.args?.token))) return `<div class="as-konf as-konf-cancel">${esc(tr('Pratinjau tidak aktif. Buat ulang permintaannya.'))}</div>`;
   return `<div class="as-konf" data-konf-msg="${esc(msg.id)}">
     ${kartuBeda(draf)}
+    ${k.tool==='catatan_edit_blok'?`<strong>${esc(k.ringkasan)}</strong>`:''}
     <div class="as-konf-judul">${esc(tr('Konfirmasi Aksi'))}</div>
     <div class="as-konf-btns">
       <button type="button" class="as-btn-ok" ${draf && draf.lewati.size===draf.beda.length?'disabled':''} data-as="konf-ya" data-msg="${esc(msg.id)}">${esc(tr('Ya, lanjutkan'))}</button>
@@ -2224,6 +2225,7 @@ async function prosesKonfirmasi(msgId, setuju) {
   if (!msg || !msg.konfirmasi || msg.konfirmasi.status !== 'menunggu') return;
 
   if (!setuju) {
+    if (msg.konfirmasi.tool==='catatan_edit_blok') batalBlok(msg.konfirmasi.args.token);
     if (msg.konfirmasi.tool==='catatan_presisi') batalDraf(msg.konfirmasi.args.token);
     perbaruiPesan(sesi.id, msgId, {
       konfirmasi: { ...msg.konfirmasi, status: 'dibatalkan' },
