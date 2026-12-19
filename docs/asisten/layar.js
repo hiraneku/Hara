@@ -44,7 +44,7 @@ import {
 } from './otak-instan.js?v=20261216024527';
 import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261216024527';
 import { statusMesinLlm, ambilSetelanLlm, bersihkanKvCacheLokal } from './mesin-llm.js?v=20261216024527';
-import { jalankanTool, adaUndoAgen, batalkanAksiAgenTerakhir } from './tools.js?v=20261216024527';
+import { pulihPresisi, dapatPulihPresisi, jalankanTool, adaUndoAgen, batalkanAksiAgenTerakhir } from './tools.js?v=20261216024527';
 import { daftarRutinitas } from './rutinitas.js?v=20261216024527';
 import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261216024527';
 import {
@@ -339,6 +339,7 @@ function htmlKonfirmasi(msg) {
 }
 
 function htmlAksi(aksi = []) {
+  aksi=aksi.filter(a=>a.jenis!=='undo-presisi'||dapatPulihPresisi(a.target));
   if (!aksi.length) return '';
   return `<div class="as-aksi-bar">${aksi.map((a, idx) =>
     `<button type="button" class="as-aksi-chip" data-as="aksi-kartu" data-jenis="${esc(a.jenis)}" data-target="${esc(a.target)}" data-sub="${esc(a.sub||'')}" data-idx="${idx}">${esc(a.label)}</button>`
@@ -2257,6 +2258,13 @@ async function prosesKonfirmasi(msgId, setuju) {
 }
 
 async function tanganiAksiKartu(jenis, target, sub) {
+  if (jenis==='undo-presisi') {
+    const sesi=sesiAktifKomp();
+    const ok=await pulihPresisi(target);
+    tambahPesan(sesi.id,{peran:'assistant',sumber:'aksi',teks:ok?tr('Perubahan diurungkan dan hasilnya tersimpan.'):tr('Gagal membatalkan aksi agen.')});
+    segarLayarAsisten();
+    return;
+  }
   if (jenis==='lokasi-catatan') {
     const n=findNote(target);
     if (!catatanTerlihat(n) || !sub || n.blocks.filter(b=>b.id===sub).length!==1) {

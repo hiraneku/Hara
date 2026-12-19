@@ -98,15 +98,24 @@ export function selesaiBatchUndoAgen(labelBatch = '') {
   if (STACK_UNDO_AGEN.length > 12) STACK_UNDO_AGEN.shift();
 }
 
-export function catatUndoAgen(label, fnPulih) {
+export function catatUndoAgen(label, fnPulih, presisi=null) {
   if (typeof fnPulih !== 'function') return;
-  const entri = { id: `ua_${Date.now().toString(36)}`, label: String(label || ''), fnPulih };
+  const entri = { id: `ua_${Date.now().toString(36)}`, label: String(label || ''), fnPulih, presisi };
   if (Array.isArray(batchUndoAktif)) {
     batchUndoAktif.push(entri);
     return;
   }
   STACK_UNDO_AGEN.push(entri);
   if (STACK_UNDO_AGEN.length > 12) STACK_UNDO_AGEN.shift();
+}
+
+export function dapatPulihPresisi(token) {
+  return !!token && STACK_UNDO_AGEN.at(-1)?.presisi?.token===token;
+}
+export async function pulihPresisi(token) {
+  if (!dapatPulihPresisi(token)) return false;
+  const entri=STACK_UNDO_AGEN.pop();
+  return entri.presisi.pulihkan();
 }
 
 export function adaUndoAgen() {

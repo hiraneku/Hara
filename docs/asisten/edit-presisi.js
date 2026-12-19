@@ -205,10 +205,22 @@ export async function terapkanEdit(token,undo) {
     return gagal('Penyimpanan gagal. Periksa kembali catatanmu.');
   }
   if (!valid() || versi(n)!==target) return gagal('Catatan berubah saat disimpan. Periksa hasilnya.');
-  undo('Edit paragraf',()=>{
+  const kini={blocks:n.blocks,updatedAt:n.updatedAt};
+  undo(t('Edit catatan "{judul}"',{judul:n.title}),()=>{
     if (!valid() || versi(n)!==target) return false;
     Object.assign(n,lama);
-    return save();
-  });
-  return {ok:true,teks:t('Perubahan sudah tersimpan.')+'\n'+p.ringkas,aksi:[{jenis:'buka-catatan',target:n.id,label:t('Buka catatan')}]};
+    if (save()) return true;
+    Object.assign(n,kini);
+    return false;
+  },{token,pulihkan:async()=>{
+    if (!valid() || versi(n)!==target) return false;
+    Object.assign(n,lama);
+    const pulih=versi(n);
+    if (!await simpanTahan()) {
+      if (versi(n)===pulih) Object.assign(n,kini);
+      return false;
+    }
+    return valid() && versi(n)===pulih;
+  }});
+  return {ok:true,teks:t('Perubahan sudah tersimpan.')+'\n'+p.ringkas,aksi:[{jenis:'buka-catatan',target:n.id,label:t('Buka catatan')},{jenis:'undo-presisi',target:token,label:t('Urungkan perubahan ini')}]};
 }
