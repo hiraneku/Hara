@@ -590,6 +590,8 @@ export const EN = {
   "Sebutkan satu kategori dan posisi yang jelas, misalnya: catat itu di paling bawah kategori Adult.": "Specify a category and position, for example: save it at the bottom of the Adult category.",
   "Kategori tidak unik atau batas daftar tautannya belum jelas. Sebutkan nama kategori dan judul catatan yang tepat.": "The category or list boundary is unclear. Specify the exact category and note title.",
   "Awal daftar": "Start of list",
+  "Sebelum blok #{n}": "Before block #{n}",
+  "Setelah blok #{n}": "After block #{n}",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

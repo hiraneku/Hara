@@ -153,3 +153,5 @@ Pengguna mengonfirmasi instalasi aman setelah rilis 410; pertahankan varian komp
 ### 19B.1–10 — Prioritas Natural Action Intelligence sebelum 19C
 Kasus wajib: “Coba catat itu di bagian paling bawah kategori adult” setelah URL Pixiv pengguna. Adult tidak wajib heading: paragraf biasa, tebal, beremoji/dekorasi, baris kosong dan daftar tautan. Perluas rujukan, posisi, format, kemampuan alat, pratinjau, deduplikasi dan uji lintas mesin. Jangan tebak sumber dari ucapan model.
 19B.1–4 — Resolusi tautan dari pengguna, tujuan ID pencarian/judul/konteks/Pixiv, batas entri per blok, atas/bawah, preview dan simpan/Undo. Uji screenshot sintetis dan presisi lulus.
+
+19B.5–6 — Rujukan link pertama/kedua/ke-N/terakhir, kategori yang sama dari pesan pengguna terkait, posisi sebelum/sesudah entri bernomor dan antara dua entri bertetangga. Uji Link1–Link3, baris kosong, posisi di luar jangkauan dan instruksi informal lulus.

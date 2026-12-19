@@ -74,5 +74,18 @@ for (const [s,i] of [['Masukin link yang tadi ke paling atas kategori Adult',2],
 assert.equal(draf(await ask('Catat link kedua di kategori Adult',banyak)).blok[7].content,link);
 n.blocks.push(blok('Adult',99));
 assert.equal((await ask()).ok,false);
+n.blocks.pop();
+for (const [s,i] of [['Masukin itu setelah link kedua di kategori Adult',5],['Sisipkan itu di antara link 1 dan 2 di kategori adult',4],['Simpan itu di kategori Adult sebelum entri ke-3',6],['Tempel itu di bawah link nomor 1 kategori Adult',3]]) {
+  const hasil=await ask(s);
+  assert.equal(draf(hasil)?.blok[i].content,link,s+' '+hasil.teks);
+}
+assert.equal((await ask('Sisipkan itu di antara link 1 dan 3 di kategori Adult')).ok,false);
+assert.equal((await ask('Simpan itu setelah link ke-9 di kategori Adult')).ok,false);
+const sama=await ask('Masukin '+link+' di kategori yang sama',[user('Catat '+url(3)+' di kategori Adult')]);
+assert.equal(draf(sama).blok[7].content,link);
+const c=await ask('Masukin link ke-2 ke kategori Adult',banyak);
+assert.equal(draf(c).blok[7].content,link);
+n.blocks=['Adult','','Link1','','Link2','','Link3'].map(blok);
+assert.equal(draf(await ask()).blok[7].content,link);
 w.close();
 console.log('OK');

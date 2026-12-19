@@ -590,6 +590,8 @@ export const JA = {
   "Sebutkan satu kategori dan posisi yang jelas, misalnya: catat itu di paling bawah kategori Adult.": "カテゴリと位置を指定してください。例：Adultカテゴリの末尾に記録。",
   "Kategori tidak unik atau batas daftar tautannya belum jelas. Sebutkan nama kategori dan judul catatan yang tepat.": "カテゴリまたはリストの境界が不明です。正確なカテゴリ名とノート名を指定してください。",
   "Awal daftar": "リストの先頭",
+  "Sebelum blok #{n}": "ブロック #{n} の前",
+  "Setelah blok #{n}": "ブロック #{n} の後",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

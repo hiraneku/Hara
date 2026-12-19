@@ -164,7 +164,7 @@ function susunEdit(n,m,tambah) {
     semua.splice(indeks,0,...data.blocks.map(b=>makeBlock(b)));
     if (lokasi) {
       const cek=()=>posisiKategori(n.blocks,m[2],tambah.tempat)?.indeks===indeks;
-      const tempat=t(tambah.tempat==='awal'?'Awal daftar':'Akhir daftar');
+      const tempat=lokasi.acuan!==undefined?t(tambah.tempat.sebelum?'Sebelum blok #{n}':'Setelah blok #{n}',{n:lokasi.acuan}):t(tambah.tempat==='awal'?'Awal daftar':'Akhir daftar');
       return pratinjau(n,m[2],semua,[`${tempat} · #${indeks}\n${data.preview.join('\n')}`],1,null,cek);
     }
     return pratinjau(n,m[2],semua,[`Sisipkan pada #${indeks}:\n${data.preview.join('\n')}`]);
