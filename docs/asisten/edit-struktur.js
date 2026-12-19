@@ -1,8 +1,11 @@
+import { editTabel } from './edit-tabel.js?v=20261216024527';
 import { plainText } from '../notes/note-model.js?v=20261216024527';
 import { esc } from '../core/dom.js?v=20261216024527';
 
 const tipe={paragraf:'paragraph',poin:'bullet',nomor:'ordered-list',checklist:'todo',callout:'callout'};
 export function editStruktur(blok,awal,akhir,instruksi) {
+  const tabel=editTabel(blok,awal,akhir,instruksi);
+  if (tabel) return tabel;
   const judul=instruksi.match(/^(?:ubah|ganti) (?:judul bagian|heading) "([^"\n]+)" menjadi "([^"\n]+)"[.]?$/i);
   const tugas=instruksi.match(/^(centang|buka centang) "([^"\n]+)"[.]?$/i);
   const daftar=instruksi.match(/^ubah (paragraf|poin|nomor|callout) "([^"\n]+)" menjadi (paragraf|poin|nomor|checklist|callout)[.]?$/i);

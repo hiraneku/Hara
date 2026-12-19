@@ -72,3 +72,5 @@ Target wajib lintas tahap: fungsi deterministik dapat dipakai tanpa model tambah
 17H.1–3 — Format node teks: tebalkan, miringkan, garisbawahi, coret, sorot, warnai (HEX #rrggbb). Uji gaya bertingkat, bagian, kode, warna dan undo. Tidak melintasi node gaya.
 
 17H.4–6 — Ganti nama heading polos, konversi paragraf/poin/nomor/callout termasuk menjadi checklist, centang/buka centang berdasarkan teks lengkap unik. Tolak gabungan edit struktur dengan perlindungan global sementara. 31 skrip Asisten dan audit lulus; belum uji perangkat.
+
+17H.7 — Satu tabel dalam cakupan, kunci kolom pertama. Ubah kolom "Rating" baris "Frieren" menjadi "9.5", tambahkan baris "Nama | 9", tambahkan kolom "Genre". Uji rumus, duplikat, undo dan beberapa langkah.
