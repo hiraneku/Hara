@@ -1,0 +1,78 @@
+import { JSDOM } from 'jsdom';
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { indexedDB as fakeIDB } from 'fake-indexeddb';
+
+process.chdir(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'));
+
+const dom = new JSDOM(fs.readFileSync('docs/index.html', 'utf8'), {
+  url: 'https://hara.test/',
+  pretendToBeVisual: true,
+});
+const { window: w } = dom;
+w.indexedDB = fakeIDB;
+for (const k of [
+  'document', 'getSelection', 'HTMLElement', 'Node', 'Range', 'MouseEvent',
+  'KeyboardEvent', 'Event', 'InputEvent', 'localStorage', 'Image', 'NodeFilter', 'FormData',
+]) {
+  if (w[k] !== undefined) globalThis[k] = w[k];
+}
+globalThis.window = w;
+globalThis.requestAnimationFrame = w.requestAnimationFrame.bind(w);
+globalThis.self = w;
+globalThis.indexedDB = w.indexedDB;
+globalThis.addEventListener = w.addEventListener.bind(w);
+Object.defineProperty(globalThis, 'navigator', { value: w.navigator, configurable: true });
+w.URL.createObjectURL = () => 'blob:f5/1';
+w.URL.revokeObjectURL = () => {};
+globalThis.URL = w.URL;
+
+const V = fs.readFileSync('docs/app.js', 'utf8').match(/\?v=(\d+)/)[1];
+await import(`../../docs/app.js?v=${V}`);
+
+const { state } = await import(`../../docs/core/store.js?v=${V}`);
+const {prosesPesanHybrid: tanya} = await import(`../../docs/asisten/router-otak.js?v=${V}`);
+const {jalankanTool,pulihPresisi}=await import(`../../docs/asisten/tools.js?v=${V}`);
+const {lihatDraf}=await import(`../../docs/asisten/edit-presisi.js?v=${V}`);
+const link='https://www.pixiv.net/en/users/55813556';
+const url=i=>`https://pixiv.net/users/${i}`;
+const blok=(content,i)=>({id:'b'+i,type:'paragraph',content});
+const n={title:'List of Pixiv Collections',id:'pix',blocks:['Adult','',url(1),'',url(2),'',url(3),'','SFW',url(4)].map(blok)};
+state.notes=[n];
+const user=teks=>({peran:'user',teks});
+const riwayat=[user(`Maou di catatan Pixiv ada link ini tidak: ${link}`),{peran:'assistant',teks:'Belum ditemukan.',sumber:'llm'}];
+const q='Coba catat itu di bagian paling bawah kategori adult';
+const ask=(s=q,r=riwayat)=>tanya(s,{riwayatPesan:r});
+const simpan=r=>jalankanTool(r.konfirmasi.tool,r.konfirmasi.args,{sudahKonfirmasi:true});
+const draf=r=>lihatDraf(r.konfirmasi?.args.token);
+const awal=JSON.stringify(n);
+const pertama=await ask();
+assert.equal(draf(pertama)?.blok[7].content,link,pertama.teks);
+assert.equal(JSON.stringify(n),awal);
+const ok=await simpan(pertama);
+assert.equal(ok.ok,true);
+assert.equal(n.blocks[7].content,link);
+assert.equal(n.blocks[9].content,'SFW');
+assert.match((await ask()).teks,/Sudah ada/);
+assert.ok(await pulihPresisi(ok.aksi[1].target));
+assert.equal(JSON.stringify(n),awal);
+for (const teks of ['<b>Adult</b>','🔞 Adult','━━━━ ADULT ━━━━','【 Adult 】']) {
+  n.blocks[0].content=teks;
+  assert.equal(draf(await ask())?.blok[7].content,link);
+}
+const banyak=[user(url(8)+' '+link)];
+assert.equal((await ask(q,banyak)).ok,false);
+assert.equal((await ask(q,[...riwayat,user('Cuaca sekarang?')])).ok,false);
+assert.equal((await ask(q,[{peran:'assistant',teks:link}])).ok,false);
+assert.equal((await ask(q,[...riwayat,user('Ada ga?'),{peran:'assistant',teks:'Belum'}])).konfirmasi.tool,'catatan_presisi');
+for (const [s,i] of [['Masukin link yang tadi ke paling atas kategori Adult',2],['Simpan tautan yang barusan aku kirim setelah link terakhir di kategori Adult',7],['Taruh itu di kategori adult paling bawah',7],['Catat yang sebelumnya sebelum link pertama di kategori Adult',2],['Tambahkan '+link+' ke catatan "List of Pixiv Collections" bagian "Adult" di paling bawah',7]]) {
+  const hasil=await ask(s);
+  assert.equal(draf(hasil)?.blok[i].content,link,s+' '+hasil.teks);
+}
+assert.equal(draf(await ask('Catat link kedua di kategori Adult',banyak)).blok[7].content,link);
+n.blocks.push(blok('Adult',99));
+assert.equal((await ask()).ok,false);
+w.close();
+console.log('OK');

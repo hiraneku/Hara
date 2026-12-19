@@ -255,7 +255,7 @@ export async function prosesPesanHybrid(masukan, {
     if (buat) return buat;
     const bersih=await bersihKoleksi(masukan);
     if (bersih) return bersih;
-    const edit = rencanaEdit(masukan,riwayatLokal);
+    const edit = rencanaEdit(masukan,riwayatLokal,catatanKonteks);
     if (edit) return edit;
     const gabung=await gabungKoleksi(masukan);
     if (gabung) return gabung;

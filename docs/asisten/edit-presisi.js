@@ -1,3 +1,4 @@
+import { kategoriNatural, posisiKategori } from './kategori-natural.js?v=20261216024527';
 import { pemulihCatatan } from './pulih-catatan.js?v=20261216024527';
 import { alamat, polaUrl } from './identitas-url.js?v=20261216024527';
 import { konteksCari } from './verifikasi-catatan.js?v=20261216024527';
@@ -71,16 +72,18 @@ function bahasaEdit(s) {
   return balik ? `di catatan ${balik[2]}, ${balik[1]}` : bersih;
 }
 
-export function rencanaEdit(pesan,riwayat) {
+export function rencanaEdit(pesan,riwayat,konteks) {
   const asli=String(pesan).trim().replace(/^(?:maou[, ]+)?(?:tolong |bantu |coba )?(?:dong )?/i,'');
   const lanjut=lanjutTautan(asli,riwayat);
   if (lanjut) return lanjut;
-  const tambah=bacaTambahan(asli.replace(/[“”]/g,'"'),riwayat);
+  const kategori=kategoriNatural(asli,riwayat,konteks);
+  if (kategori?.galat) return gagal(kategori.galat);
+  const tambah=kategori || bacaTambahan(asli.replace(/[“”]/g,'"'),riwayat);
   if (tambah?.galat) return gagal('Aku belum memahami semua ketentuannya. Belum ada perubahan.');
   const perintah=bahasaEdit(asli);
   const m = tambah ? [null,tambah.judul,tambah.bagian,tambah.aksi] : perintah.match(/^(?:maou[, ]+)?(?:tolong )?(?:di |pada )catatan "([^"]+)"(?:\s*,?\s*(?:di |pada )?bagian "([^"]+)")?\s*[:,]?\s*((?:ubah|ganti|hapus|catat|tambahkan|sisipkan|jika|kalau|lindungi|centang|buka centang|tebalkan|miringkan|garisbawahi|coret|sorot|warnai)\b.+)$/is);
   if (!m) return null;
-  const daftar = state.notes.filter(n=>catatanTerlihat(n) && (tambah?.pixiv ? /\bpixiv\b/i.test(n.title) : n.title?.trim().toLowerCase()===m[1].trim().toLowerCase()));
+  const daftar = state.notes.filter(n=>catatanTerlihat(n) && (tambah?.id ? n.id===tambah.id : tambah?.pixiv ? /\bpixiv\b/i.test(n.title) : n.title?.trim().toLowerCase()===m[1].trim().toLowerCase()));
   pilihan=null;
   pending=null;
   // Hanya tawarkan tujuan bila semua label dapat dibedakan di kartu chat.
@@ -96,7 +99,9 @@ export function rencanaEdit(pesan,riwayat) {
 
 function susunEdit(n,m,tambah) {
   let awal=0, akhir=n.blocks.length;
-  if (m[2]) {
+  const lokasi=tambah?.natural && posisiKategori(n.blocks,m[2],tambah.tempat);
+  if (tambah?.natural && !lokasi) return gagal('Kategori tidak unik atau batas daftar tautannya belum jelas. Sebutkan nama kategori dan judul catatan yang tepat.');
+  if (m[2] && !lokasi) {
     const cocok=n.blocks.filter(b=>tingkat(b) && plainText({blocks:[b]}).trim().toLowerCase()===m[2].trim().toLowerCase());
     if (cocok.length!==1) return gagal('Aku perlu satu judul bagian yang unik. Belum ada perubahan.');
     awal=n.blocks.indexOf(cocok[0])+1;
@@ -140,8 +145,9 @@ function susunEdit(n,m,tambah) {
       indeks=awal;
       while (indeks<akhir && !tingkat(n.blocks[indeks])) indeks++;
     }
-    if (sama || tambah?.format) {
-      const contoh=n.blocks[sisip[1]?.toLowerCase()==='awal'?indeks:indeks-1];
+    if (lokasi) indeks=lokasi.indeks;
+    if (sama || tambah?.format || (lokasi && ['bullet','ordered-list','paragraph'].includes(lokasi.contoh?.type))) {
+      const contoh=lokasi?lokasi.contoh:n.blocks[sisip[1]?.toLowerCase()==='awal'?indeks:indeks-1];
       if (!['todo','bullet','ordered-list','paragraph','callout'].includes(contoh?.type)) {
         return gagal('Tidak ada blok teks yang bisa dijadikan contoh di posisi itu.');
       }
@@ -156,6 +162,11 @@ function susunEdit(n,m,tambah) {
     if (tambah?.daftar.length>1) data.preview.unshift(t('Baru: {n} · Dilewati: {d}',{n:baru.length,d:tambah.daftar.length-baru.length}));
     const semua=n.blocks.slice();
     semua.splice(indeks,0,...data.blocks.map(b=>makeBlock(b)));
+    if (lokasi) {
+      const cek=()=>posisiKategori(n.blocks,m[2],tambah.tempat)?.indeks===indeks;
+      const tempat=t(tambah.tempat==='awal'?'Awal daftar':'Akhir daftar');
+      return pratinjau(n,m[2],semua,[`${tempat} · #${indeks}\n${data.preview.join('\n')}`],1,null,cek);
+    }
     return pratinjau(n,m[2],semua,[`Sisipkan pada #${indeks}:\n${data.preview.join('\n')}`]);
   }
   const blok=n.blocks.slice(awal,akhir);
