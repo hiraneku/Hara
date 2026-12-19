@@ -181,7 +181,7 @@ function susunEdit(n,m,tambah) {
   return pratinjau(n,m[2],semua,langkah);
 }
 
-function pratinjau(n,bagian,semua,langkah,jumlah) {
+function pratinjau(n,bagian,semua,langkah,jumlah,pindah=null) {
   const awal=versi(n);
   if (awal===versi({...n,blocks:semua})) return gagal('Langkah saling membatalkan. Tidak ada perubahan untuk disimpan.');
   const token=crypto.randomUUID();
@@ -190,7 +190,7 @@ function pratinjau(n,bagian,semua,langkah,jumlah) {
     (jumlah?t(' · Operasi: {n}',{n:jumlah}):'');
   const beda=bedaBlok(n.blocks,semua);
   const pilih=langkah.length===1 && beda.length>1 && beda.every(({i,a,b})=>a && b && a===n.blocks[i] && a.id && a.id===b.id);
-  pending={n,awal,blok:semua,token,akhir:Date.now()+300000,ringkas,beda,pilih,lewati:new Set()};
+  pending={n,awal,pindah,blok:semua,token,akhir:Date.now()+300000,ringkas,beda,pilih,lewati:new Set()};
   const teks=[t('Pratinjau “{judul}”',{judul}),ringkas,'',
     ...langkah.map((x,i)=>`${i+1}. ${x}`),'',t('Belum diterapkan.')].join('\n');
   return {ok:true,sumber:'aksi',teks,aksi:[],konfirmasi:{tool:'catatan_presisi',args:{token},
@@ -274,5 +274,5 @@ function lanjutTautan(s,riwayat) {
   const hasil=n.blocks.filter(b=>b!==blok);
   const posisi=pindah[1].toLowerCase()==='atas'?0:hasil.length;
   hasil.splice(posisi,0,blok);
-  return pratinjau(n,null,hasil,[`${link} · #${n.blocks.indexOf(blok)} → #${posisi}`]);
+  return pratinjau(n,null,hasil,[`${link} · #${n.blocks.indexOf(blok)} → #${posisi}`],1,{a:n.blocks.indexOf(blok),b:posisi});
 }

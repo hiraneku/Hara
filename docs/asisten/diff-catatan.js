@@ -20,7 +20,7 @@ function teks(b) {
   return (tanda[b.type]||'')+plainText({blocks:[b]});
 }
 function baris(tanda,isi) {
-  return `<div class="ma-beda-baris" data-arah="${tanda}"><b>${tanda}</b><span>${esc(isi.slice(0,240))}${isi.length>240?'…':''}</span></div>`;
+  return `<div class="ma-beda-baris" data-arah="${tanda}"><b aria-hidden="true">${tanda}</b><span class="ma-sr">${esc(t(tanda==='+'?'Setelah perubahan':'Sebelum perubahan'))}: </span><span>${esc(isi.slice(0,240))}${isi.length>240?'…':''}</span></div>`;
 }
 function pasangan(a,b) {
   if (!a) return baris('+',teks(b));
@@ -46,9 +46,10 @@ function pasangan(a,b) {
 }
 export function kartuBeda(draf) {
   if (!draf) return '';
+  if (draf.pindah) return `<div class="ma-pindah">${esc(t('Pindah blok #{a} → #{b}',draf.pindah))}</div>`;
   const {beda,pilih,lewati}=draf;
   const isi=beda.map(({i,a,b})=>{
-    const label=pilih?`<label><input type="checkbox" data-ma-blok="${i}" ${lewati.has(i)?'':'checked'}> #${i}</label>`:`<strong>#${i}</strong>`;
+    const label=pilih?`<label><input type="checkbox" aria-label="${esc(t('Sertakan blok #{n}',{n:i}))}" data-ma-blok="${i}" ${lewati.has(i)?'':'checked'}> #${i}</label>`:`<strong>#${i}</strong>`;
     return `<section>${label}${pasangan(a,b)}</section>`;
   }).join('');
   return `<details class="ma-beda" ${beda.length<=3?'open':''}><summary>${esc(t('Perubahan per blok'))} · ${beda.length}</summary>${isi}</details>`;

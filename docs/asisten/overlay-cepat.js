@@ -1,5 +1,6 @@
+import { kartuBeda } from './diff-catatan.js?v=20261216024527';
 import { kartuBukti } from './bukti.js?v=20261216024527';
-import { pilihTujuanEdit } from './edit-presisi.js?v=20261216024527';
+import { lihatDraf, pilihTujuanEdit } from './edit-presisi.js?v=20261216024527';
 import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
 import { findNote } from '../notes/model.js?v=20261216024527';
 import { lompatKe } from '../notes/lompat-tautan.js?v=20261216024527';
@@ -222,8 +223,12 @@ function renderSheet() {
         const aksiHtml = (m.aksi || []).filter(a=>a.jenis!=='undo-presisi' || dapatPulihPresisi(a.target)).map(a =>
           `<button type="button" class="ac-act-btn" data-ac-aksi-idx="${idx}" data-ac-target="${esc(a.target || '')}" data-ac-sub="${esc(a.sub || '')}" data-ac-jenis="${esc(a.jenis || '')}">${esc(a.label || a.target)}</button>`
         ).join('');
-        const konfHtml = m.konfirmasi
-          ? `<div class="ac-actions">
+        const presisi=m.konfirmasi?.tool==='catatan_presisi';
+        const draf=presisi && lihatDraf(m.konfirmasi.args.token);
+        const konfHtml = m.memproses ? `<div role="status">${esc(tr('Memproses perubahan…'))}</div>`
+          : presisi && !draf ? `<div role="status">${esc(tr('Pratinjau tidak aktif. Buat ulang permintaannya.'))}</div>`
+          : m.konfirmasi
+          ? `${draf?kartuBeda({...draf,pilih:false}):''}<div class="ac-actions">
               <button type="button" class="ac-act-btn primary" data-ac-konf-ya="${idx}">${ico('i-check2')} ${esc(tr('Konfirmasi'))}</button>
               <button type="button" class="ac-act-btn danger" data-ac-konf-batal="${idx}">${esc(tr('Batal'))}</button>
             </div>`
@@ -234,7 +239,7 @@ function renderSheet() {
               <button type="button" class="ac-act-btn primary" data-ac-terapkan="${idx}">${ico('i-check2')} ${esc(tr('Terapkan'))}</button>
             </div>`
           : '';
-        const undoHtml = idx === pesanSesi.length - 1 && adaUndoAgen() && !m.aksi?.some(a=>a.jenis==='undo-presisi')
+        const undoHtml = !m.memproses && !m.konfirmasi && idx === pesanSesi.length - 1 && adaUndoAgen() && !m.aksi?.some(a=>a.jenis==='undo-presisi')
           ? `<button type="button" class="ac-act-btn" data-ac-undo>${ico('i-undo')} ${esc(tr('Urungkan'))}</button>`
           : '';
         return `<div class="ac-msg ai"${m.aura ? ` data-maou-aura="${esc(m.aura)}"` : ''}>${renderMarkdownAsisten(m.teks)}
@@ -552,8 +557,13 @@ export function initAsistenCepat() {
       const kf = m?.konfirmasi;
       if (!kf) return;
       m.konfirmasi = null;
-      const r = await jalankanTool(kf.tool, kf.args || {}, { sudahKonfirmasi: true });
-      m.teks = r?.teks || tr('Aksi dijalankan.');
+      m.memproses=true;
+      renderSheet();
+      let r;
+      try { r=await jalankanTool(kf.tool,kf.args||{},{sudahKonfirmasi:true}); }
+      catch { r={ok:false,teks:tr('Aksi gagal')}; }
+      finally { m.memproses=false; }
+      m.teks = r?.teks || tr(r?.ok?'Aksi dijalankan.':'Aksi gagal');
       m.bukti = r?.bukti;
       m.sumber = m.bukti ? 'aksi' : 'tool';
       if (Array.isArray(r?.aksi)) m.aksi = r.aksi;

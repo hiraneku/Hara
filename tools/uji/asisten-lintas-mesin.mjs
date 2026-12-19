@@ -86,6 +86,8 @@ async function kirim(teks) {
 await kirim(soal);
 assert.ok(document.querySelector('#ac-body .ma-bukti'));
 await kirim(lanjut);
+assert.ok(document.querySelector('#ac-body .ma-beda[open]'));
+assert.match(document.querySelector('.ma-beda .ma-sr').textContent,/Setelah perubahan/);
 document.querySelector('[data-ac-konf-ya]').click();
 await tunggu(()=>document.querySelectorAll('#ac-body .ma-bukti').length===2);
 assert.equal(state.notes[0].blocks.length,2);

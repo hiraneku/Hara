@@ -4802,3 +4802,34 @@ body.dark .as-bubble{
 .ma-bukti dl div { display:flex; justify-content:space-between; gap:12px; border-top:1px solid color-mix(in srgb,currentColor 14%,transparent); padding-block:6px; }
 .ma-bukti dd { margin:0; font-weight:650; font-variant-numeric:tabular-nums; }
 .ma-bukti time { display:block; padding-block:7px 12px; font-size:12px; }
+
+/* Maou · pemeriksaan dan persetujuan, juga di panel cepat. */
+.ma-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.as-konf,.ma-bukti,.ma-beda,.ma-pindah { min-width:0; max-width:100%; box-sizing:border-box; overflow-wrap:anywhere; white-space:normal; }
+.as-konf[data-catatan=true] {
+  background:color-mix(in srgb,var(--accent) 5%,var(--surface));
+  border-color:color-mix(in srgb,var(--accent) 32%,var(--border));
+  border-radius:18px; padding:12px;
+}
+.as-konf[data-catatan=true] .as-konf-judul { color:var(--text); font-size:13px; }
+.as-konf[data-catatan=true] .as-btn-ok { background:var(--accent); color:var(--on-accent); }
+.as-konf-btns { flex-wrap:wrap; }
+.as-konf-btns button { flex:1 1 auto; min-height:44px; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.as-konf-btns button:disabled { opacity:.6; cursor:not-allowed; }
+.as-aksi-bar .as-aksi-chip,.ac-actions .ac-act-btn {
+  min-height:44px; height:auto; min-width:0; max-width:100%; box-sizing:border-box;
+  padding:9px 13px; border-radius:14px; line-height:1.45; text-align:start; white-space:normal; overflow-wrap:anywhere;
+}
+.as-aksi-bar button:focus-visible,.as-konf button:focus-visible,.ac-actions button:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
+.ma-bukti summary,.ma-beda summary { display:flex; align-items:center; gap:9px; list-style:none; }
+.ma-bukti summary::-webkit-details-marker,.ma-beda summary::-webkit-details-marker { display:none; }
+.ma-bukti summary::after,.ma-beda summary::after {
+  content:''; width:7px; height:7px; flex:none; margin-inline-start:auto; margin-inline-end:3px;
+  border-inline-end:2px solid; border-bottom:2px solid; transform:rotate(45deg);
+}
+.ma-bukti[open] summary::after,.ma-beda[open] summary::after { transform:rotate(225deg); }
+.ma-bukti dl div { gap:6px; flex-wrap:wrap; }
+.ma-bukti dd { margin-inline-start:auto; }
+.ma-beda section { padding-block:10px; }
+.ma-beda-baris { position:relative; }
+.ma-pindah { padding-block:10px; font-weight:600; font-variant-numeric:tabular-nums; }
