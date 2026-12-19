@@ -182,3 +182,7 @@ Kasus wajib: “Coba catat itu di bagian paling bawah kategori adult” setelah 
 - `Cari catatan tentang seniman favorit` mencari semua kata atau padanannya dalam 20 kelompok ID/EN/JA. Urutan: paling sedikit perluasan lalu bobot lokasi. Tampilkan jumlah terpisah dan pasangan kata yang dipakai per catatan.
 - `Cari catatan tentang "seniman favorit"` mematikan perluasan (semua token asli, bukan frasa berurutan). Identitas, wikilink, kunci filter dan aksi tulis tidak diperluas. Bukan terjemahan umum, segmentasi kalimat Jepang atau pemahaman makna kontekstual.
 - 41 skrip terarah lulus. Berikutnya 19G graf pengetahuan lokal.
+
+### 19G — graf lokal wikilink (cakupan awal)
+- `Graf pengetahuan`, `Catatan mana yang paling banyak terhubung dengan catatan lain?`, `Ada catatan yang berdiri sendiri dan belum terhubung ke mana pun?`. Peringkat jumlah tetangga masuk/keluar unik, tanpa diri sendiri. Hanya judul tujuan unik dalam cakupan terbaca. Daftar teks, bukan visualisasi. Periksa arah melalui 19D.
+- Graf sementara, hentikan di atas 40.000 pasangan tanpa hasil parsial. Tidak menyimpulkan relasi dari tag, folder, entitas atau kemiripan. 41 skrip terarah lulus termasuk rujukan balik, duplikat, akses dan perubahan. Berikutnya 19H.

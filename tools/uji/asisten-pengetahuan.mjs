@@ -113,5 +113,13 @@ assert.equal((await tanya('Cari catatan tentang アーティスト')).bukti.terk
 assert.equal((await tanya('Cari identitas seniman')).bukti.terkait,0);
 state.notes[0].tags=['artist'];
 assert.equal((await tanya('Cari catatan dengan tag seniman')).bukti.terkait,0);
+state.notes=['[[B]] [[B#Bab]]','[[A]] [[C]]','[[C]]','[[Rahasia]] [[Hilang]]','[[D]]'].map((content,i)=>({id:'g'+i,title:['A','B','C','D','Rahasia'][i],locked:i===4,blocks:[{type:'paragraph',content}]}));
+const graf=await tanya('Catatan mana yang paling banyak terhubung dengan catatan lain?');
+assert.deepEqual(graf.aksi.map(x=>x.target),['g1','g0','g2']);
+assert.match(graf.teks,/B — 2/);
+assert.match(graf.teks,/A — 1/);
+assert.deepEqual((await tanya('Ada catatan yang berdiri sendiri dan belum terhubung ke mana pun?')).aksi.map(x=>x.target),['g3']);
+state.notes[1].blocks[0].content='';
+assert.equal((await tanya('Graf pengetahuan')).bukti.terkait,2);
 w.close();
 console.log('OK');
