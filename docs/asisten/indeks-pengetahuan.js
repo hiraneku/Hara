@@ -1,4 +1,4 @@
-import { state } from '../core/store.js?v=20261216024527';
+import { state, onAfterSave } from '../core/store.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
 import { bacaBlok } from './pembaca-blok.js?v=20261216024527';
@@ -15,9 +15,53 @@ const terlihat=()=>state.notes.filter(catatanTerlihat);
 const gagal=teks=>({ok:false,sumber:'rag',teks:t(teks),aksi:[]});
 const berubah=()=>gagal('Catatan atau aksesnya berubah saat diperiksa. Coba lagi, ya.');
 
+// Cache lokal terbatas, tidak masuk riwayat chat atau penyimpanan permanen.
+// Hanya blok dengan sumber teks skalar. Metadata kaya selalu dibaca ulang.
+const cache=new Map();
+const sederhana=new Set(['paragraph','p','heading','bullet','ordered-list','todo','callout']);
+let generasi=0, biaya=0, terpakai=0, dibangun=0;
+function buang(n) {
+  const entri=cache.get(n);
+  if (entri) { biaya-=entri.biaya; cache.delete(n); }
+}
+export function kosongkanIndeks() {
+  generasi++;
+  cache.clear();
+  biaya=0;
+}
+export function statusIndeks() { return {catatan:cache.size,biaya,terpakai,dibangun}; }
+function pangkas(aktif) {
+  for (const [n,x] of cache) if (!aktif.has(n) || !x.valid()) buang(n);
+}
+onAfterSave(()=>{
+  if (cache.size) pangkas(new Set(state.notes));
+});
+if (typeof document!=='undefined') {
+  document.addEventListener('hara-kunci-catatan',kosongkanIndeks);
+  document.addEventListener('visibilitychange',()=>{ if (document.hidden) kosongkanIndeks(); });
+  window.addEventListener('pagehide',kosongkanIndeks);
+}
+function simpan(n,x) {
+  if (x.biaya>40000) return;
+  buang(n);
+  // Setiap pencarian menyapu seluruh vault. Jangan gusur entri yang akan dibaca berikutnya.
+  if (cache.size>=128 || biaya+x.biaya>40000) return;
+  biaya+=x.biaya;
+  cache.set(n,x);
+}
+
 async function indeks(n,jeda) {
+  const lama=cache.get(n);
+  if (lama?.valid()) {
+    terpakai++;
+    return lama;
+  }
+  buang(n);
+  dibangun++;
+  const saat=generasi;
   const {blocks}=n, meta=metadata(n), panjang=blocks.length;
-  const valid=()=>n.blocks===blocks && panjang===blocks.length && meta===metadata(n) && catatanTerlihat(n);
+  const valid=()=>saat===generasi && catatanTerlihat(n) && n.blocks===blocks && panjang===blocks.length && meta===metadata(n);
+  let jejak=panjang<=10000 && meta.length<=4096?[]:null;
   const lokasi=new Map();
   function tambah(teks,ref) {
     for (const token of kata(teks)) {
@@ -30,6 +74,10 @@ async function indeks(n,jeda) {
   for (const [i,b] of blocks.entries()) {
     const tunggu=jeda();
     if (tunggu) { await tunggu; if (!valid()) return null; }
+    if (jejak) {
+      if (!sederhana.has(b?.type) || typeof b.content!=='string' || b.content.length>8192) jejak=null;
+      else jejak.push([b.type,b.id,b.content]);
+    }
     if (!b?.type) {media++;continue;}
     if (['file','image','pdf','audio','video'].includes(b.type) || (b.type==='table' &&
         (!Array.isArray(b.meta?.rows)||b.meta.rows.some(r=>!Array.isArray(r))))) media++;
@@ -41,7 +89,16 @@ async function indeks(n,jeda) {
       tambah(teks.replace(/https?:\/\/\S+/gi,' '),{i,pos,sub:b.id,nilai:1});
     }
   }
-  return {lokasi,media,panjang,valid};
+  if (!valid()) return null;
+  if (!jejak) return {lokasi,media,panjang,valid};
+  // Tangkap suntingan langsung, pengurutan, dan pergantian ID walau timestamp sama.
+  const cocok=()=>valid() && jejak.every(([tipe,id,isi],i)=>blocks[i]?.type===tipe && blocks[i].id===id && blocks[i].content===isi);
+  if (!cocok()) return null;
+  let bobot=panjang+1;
+  for (const k of lokasi.keys()) bobot+=1+Math.ceil(k.length/16);
+  const x={lokasi,media,panjang,valid:cocok,biaya:bobot};
+  if (state.notes.includes(n)) simpan(n,x);
+  return x;
 }
 
 export async function cariPengetahuan(pesan) {
@@ -51,13 +108,17 @@ export async function cariPengetahuan(pesan) {
   const istilah=[...new Set(kata(topik))];
   if (!istilah.length || istilah.length>12 || topik.length>160 || /https?:\/\//i.test(topik)) return gagal('Gunakan 1–12 kata topik, bukan alamat tautan.');
   const daftar=terlihat(), jeda=jadwalBaca(), hasil=[], cek=[], ids=new Set();
+  const saat=generasi;
+  pangkas(new Set(daftar));
   if (!daftar.length) return gagal('Aku belum menemukan catatan yang bisa dibaca. Bisa sebutkan judul lengkapnya?');
   let blok=0,media=0;
   for (const n of daftar) {
+    const tunggu=jeda();
+    if (tunggu) { await tunggu; if (saat!==generasi || !catatanTerlihat(n)) return berubah(); }
     if (!n.id || ids.has(n.id) || !Array.isArray(n.blocks)) return berubah();
     ids.add(n.id);
     const x=await indeks(n,jeda);
-    if (!x) return berubah();
+    if (!x || saat!==generasi) return berubah();
     cek.push(x.valid);
     blok+=x.panjang;
     media+=x.media;

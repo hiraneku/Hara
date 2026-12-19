@@ -51,6 +51,7 @@ for (const jenis of ['instan','native','endpoint']) {
   assert.equal(statusMesinLlm().jenis,jenis);
   const n={id:'satu',title:'Pixiv',blocks:[{id:'a',type:'paragraph',content:'Awal'}]};
   state.notes=[n,{id:'dua',title:'Salinan',blocks:[]}];
+  assert.equal((await tanya('Cari catatan tentang Pixiv')).bukti.terkait,1);
   const cek=await tanya(soal);
   assert.equal(cek.bukti.cocok,0);
   const riwayatLokal=[{peran:'user',teks:soal},{peran:'assistant',...cek}];

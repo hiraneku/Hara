@@ -147,3 +147,5 @@ Pengguna mengonfirmasi instalasi aman setelah rilis 410; pertahankan varian komp
 
 ### 19 — Pengetahuan pribadi lokal
 19A — Cari catatan tentang "proyek ilustrasi". Indeks kata utuh NFC pada judul, tag dan bidang teks blok yang terbaca, semua kata wajib cocok dalam satu catatan. Peringkat judul > tag > isi, lokasi pertama, halaman 8, bukti jumlah. Bukan pencarian semantik atau frasa berurutan. Uji integrasi lokal lulus. Urutan: B inkremental, C entitas, D wikilink, E tag/folder/proyek, F sinonim, G graf, H konteks/semantik opsional, I penelusuran berbukti, J QA.
+
+19B — Indeks per catatan sederhana dipakai ulang saat pencarian berikutnya setelah validasi isi, ID, versi, judul, tag dan akses. Cache RAM ≤128 catatan dengan batas bobot, tanpa menyimpan indeks ke disk. Blok kaya dan tabel dibaca ulang, bukan indeks permanen. Penguncian/halaman tersembunyi mengosongkan cache. 40 skrip lulus, uji ulang cache 150 catatan dan tiga konfigurasi lulus setelah optimasi kapasitas.
