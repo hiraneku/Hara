@@ -83,6 +83,22 @@ assert.equal((await ask('Sisipkan itu di antara link 1 dan 3 di kategori Adult')
 assert.equal((await ask('Simpan itu setelah link ke-9 di kategori Adult')).ok,false);
 const sama=await ask('Masukin '+link+' di kategori yang sama',[user('Catat '+url(3)+' di kategori Adult')]);
 assert.equal(draf(sama).blok[7].content,link);
+const sebelumnya=user('Catat '+url(3)+' setelah link kedua di kategori Adult');
+for (const [pesan,r,i] of [
+  ['Lakukan seperti sebelumnya',[sebelumnya,user(link)],5],
+  ['Kerjakan kayak tadi untuk link '+link,[sebelumnya],5],
+  ['Bisa nggak tolong masukin yang baru saja kukirim ke kategori Adult paling ujung atas?',riwayat,2],
+  ['Bantuin simpan yang tadi aku share persis setelah link kedua di kategori Adult dong',riwayat,5],
+]) {
+  const hasil=await ask(pesan,r);
+  assert.equal(draf(hasil)?.blok[i].content,link,pesan+': '+hasil.teks);
+}
+for (const r of [[sebelumnya],[sebelumnya,{peran:'assistant',konfirmasi:{status:'menunggu'}},user(link)],[sebelumnya,user('Ganti topik'),user(link)],
+  [sebelumnya,{peran:'assistant',konfirmasi:{status:'dibatalkan'}},user(link)],
+  [user('Jangan catat '+url(1)+' di kategori Adult'),user(link)]]) {
+  assert.equal((await ask('Lakukan seperti sebelumnya',r)).ok,false);
+}
+assert.equal((await ask('Masukin '+link+' di kategori yang sama',[user('Kategori Adult atau SFW?')])).ok,false);
 const c=await ask('Masukin link ke-2 ke kategori Adult',banyak);
 assert.equal(draf(c).blok[7].content,link);
 n.blocks=['Adult','','Link1','','Link2','','Link3'].map(blok);

@@ -199,3 +199,24 @@ Kasus wajib: “Coba catat itu di bagian paling bawah kategori adult” setelah 
 - Validasi ulang sumber blok kaya/tabel walau timestamp tetap. Kartu bukti langsung interaktif tanpa menunggu animasi. Chromium 360×760: tombol sumber jalur membuka blok kedua yang dipilih, alur kategori Pixiv dua giliran lulus di chat dan Asisten Cepat.
 - 303/303 skrip tools/uji lulus. Konfigurasi instan/native/endpoint simulasi: rute lokal diuji tanpa fetch/generate. Uji sintetis 1.000 catatan satu blok, jalur 998 langkah, 8 aksi, cache 128 catatan. Perubahan tabel dan pagehide membatalkan hasil. CI Android 50527629786 sukses, APK kompatibel dan ZIP tersedia.
 - Belum uji fisik Infinix, TalkBack, RAM/baterai perangkat, vault nyata, GGUF dan endpoint sebenarnya. Tahap berikutnya 20: perencanaan, alat, verifikasi, pencegahan loop.
+
+## 19K — pendalaman sebelum 20 (prioritas disetujui)
+Status terpisah: implementasi / pengujian / validasi nyata. Kelulusan tes bukan persentase kelengkapan. Tahap 20 menunggu evaluasi 19K. Jalur lokal 0 MB tetap mandiri; tidak mengirim data keluar otomatis.
+
+### 19K.1 — audit awal 17–19
+| Area | Tersedia | Kesenjangan dan kriteria lanjutan |
+|---|---|---|
+| 17 aksi catatan | Pratinjau, konfirmasi, verifikasi, Undo RAM | Undo berurutan bukan transaksi atomik. Uji konflik dan pelestarian struktur sebelum memperluas edit. |
+| 18 koleksi | Identitas URL, deteksi duplikat, gabung/bersih URL mandiri | Jangan menghapus label atau metadata pada tautan kaya; uji profil vs karya, domain dan alias ambigu. |
+| 19A–B indeks dan konteks | Indeks lokal terbatas, kategori polos, posisi relatif | Riwayat terbatas, belum resolusi bahasa bebas. Uji pembatalan, perpindahan topik, tabel dan nesting. |
+| 19C–E | Label eksplisit, wikilink dan properti | Uji nama sama beda orang, referensi rusak, subfolder dan keanggotaan implisit tanpa menggabungkan otomatis. |
+| 19F–H | 20 kelompok kata, graf wikilink, kemiripan 64 token | Ukur positif palsu typo, bahasa Jepang dan graf campuran. Bedakan inferensi dari bukti. |
+| 19I–J | BFS, sumber blok, QA sintetis | Perlu jalur alternatif, konflik sumber dan perangkat nyata. APK #434 hanya baseline sebelum 19K. |
+
+### 19K.2–3 — iterasi 1: bahasa dan rujukan
+Implementasi parsial / 41 skrip terarah lulus / belum diuji pada perangkat. `Lakukan seperti sebelumnya` memakai tautan baru pengguna dan satu instruksi kategori yang dapat dibaca ulang dalam 10 pesan. Pertahankan posisi relatif dan pratinjau, bukan mengulang simpan. Tolak sumber lama, topik terputus, konfirmasi tertunda/gagal/dibatalkan. Belum mendukung rantai pengulangan, konteks panjang atau semua bentuk percakapan. Berikutnya uji melalui UI, klarifikasi dan struktur kompleks.
+
+### Antrean 19K (belum selesai)
+- .4 struktur kompleks; .5 pengenalan/resolusi entitas; .6 identitas lintas platform; .7 relasi lanjutan; .8 hierarki tag/folder/proyek.
+- .9 kamus multibahasa; .10 typo/slang/fuzzy; .11 bahasa Jepang; .12 graf terpadu; .13 pencarian kontekstual; .14 arsitektur semantik opsional.
+- .15 penelusuran berbagai relasi; .16 bukti/keyakinan/kontradiksi; .17 klarifikasi; .18 integrasi 0 MB/GGUF/endpoint; .19 performa/privasi; .20 regresi dan validasi kemampuan.
