@@ -85,6 +85,9 @@ const panjang={title:'Pixiv Besar',id:'koleksi',blocks:[
  {type:'heading',content:'Kosong',meta:{level:2}},
 ]};
 state.notes=[panjang];
+const semuaProfil=await tanya(`Di catatan "Pixiv Besar" ada "pixiv.net"?`);
+assert.equal(semuaProfil.bukti.cocok,10001);
+assert.ok(semuaProfil.teks.length<500);
 const baca='Maou, baca seluruh catatan "Pixiv Besar"';
 const lap=await tanya(baca);
 assert.match(lap.teks,/10001 tautan · 10000 unik · 10000 profil/);

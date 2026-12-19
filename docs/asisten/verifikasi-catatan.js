@@ -1,3 +1,4 @@
+import { jadwalBaca } from './jeda-baca.js?v=20261216024527';
 import { bukti } from './bukti.js?v=20261216024527';
 import { filterCatatan } from './filter-catatan.js?v=20261216024527';
 import { bidangTautan, bacaBlok, tingkat } from './pembaca-blok.js?v=20261216024527';
@@ -58,17 +59,18 @@ export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
   const hasil = teks=>({teks,sumber:'rag',aksi:[]});
   if (!daftar.length) return hasil(t('Aku belum menemukan catatan yang bisa dibaca. Bisa sebutkan judul lengkapnya?'));
   const versi = daftar.map(n=>[n,n.updatedAt,n.blocks,n.blocks?.length,n.title]);
-  let langkah=0, bidang=0;
+  const jeda=jadwalBaca();
   const temuan=[];
   let jumlah=0, media=0, blok=0;
   for (const n of daftar) {
     const posisi=[], sumber=[];
     const bagian=[];
     for (const [i,b] of (n.blocks || []).entries()) {
-      if (++langkah % 200 === 0) await new Promise(resolve=>setTimeout(resolve,0));
+      const tunggu=jeda();
+      if (tunggu) await tunggu;
       if (!b?.type) { if (!filter?.tipe) { blok++; media++; } continue; }
       const level=tingkat(b);
-      if (level) {
+      if (level && posisi.length<5 && temuan.length<5) {
         while (bagian.length && bagian.at(-1).level>=level) bagian.pop();
         bagian.push({level,nama:plainText({blocks:[b]}).slice(0,80)});
       }
@@ -77,17 +79,19 @@ export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
       if (['image','audio','video','file','pdf'].includes(b.type) ||
           (b.type==='table' && (!Array.isArray(b.meta?.rows) || b.meta.rows.some(r=>!Array.isArray(r))))) media++;
       for (const {teks,pos} of (target || cariUrl ? bidangTautan(b) : bacaBlok(b))) {
-        if (++bidang % 500 === 0) await new Promise(resolve=>setTimeout(resolve,0));
+        const sela=jeda();
+        if (sela) await sela;
         if (filter) {
           if (!istilah.every(x=>cocok(teks,x.url,x.teks))) continue;
         } else if (khusus) {
           if (!normal(teks).split(/[^\p{L}\p{N}_.+@#-]+/u).includes(frasa)) continue;
         } else if (!cocok(teks,target,frasa)) continue;
         jumlah++;
+        if (posisi.length>=5 || temuan.length>=5) break;
         const path=bagian.map(x=>x.nama).join(' → ');
         const lokasi=pos && pos!=='href' ? `#${i} · ${pos}` : `#${i}`;
-        if (posisi.length<5 && b.id && b.id.length<=100) sumber.push({id:b.id,lokasi});
-        if (posisi.length<5) posisi.push(path ? `${path} (${lokasi})` : lokasi);
+        if (b.id && b.id.length<=100) sumber.push({id:b.id,lokasi});
+        posisi.push(path ? `${path} (${lokasi})` : lokasi);
         break;
       }
     }
