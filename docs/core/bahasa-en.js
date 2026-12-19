@@ -584,6 +584,7 @@ export const EN = {
   "Dipilih untuk dihapus: {n}": "Selected for deletion: {n}",
   "Gunakan 1–12 kata topik, bukan alamat tautan.": "Use 1–12 topic words, not a URL.",
   "Sebutkan nama proyek atau jalur folder yang lengkap dan unik.": "Specify a project name or a complete, unique folder path.",
+  "Kata persis: {a} · Dengan padanan lokal: {b}": "Exact words: {a} · With local alternatives: {b}",
   "Filter organisasi: {n} dari {total} catatan cocok.": "Organization filter: {n} of {total} notes match.",
   "Buka catatan atau sebutkan satu judul unik dalam tanda kutip.": "Open a note or specify one unique title in quotes.",
   "Wikilink langsung: {n} · Hanya judul unik yang dapat dibaca. Panah menunjukkan arah rujukan.": "Direct wikilinks: {n} · Only unique readable titles. Arrows show reference direction.",

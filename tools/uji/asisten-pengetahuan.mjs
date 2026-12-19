@@ -103,5 +103,15 @@ for (const pesan of ['Catatan apa saja yang punya tag #seni?', 'Cari semua catat
 assert.equal((await tanya('Ada catatan yang belum punya tag?')).aksi[0].target,'lain');
 state.notes[0].props.push({k:'Proyek',v:'Lain'});
 assert.equal((await tanya('Cari catatan proyek ini',ctx)).ok,false);
+state.notes=['Favorite Artists','お気に入り アーティスト','Daftar','Artist','Artistic','Rahasia'].map((title,i)=>({title,id:'s'+i,locked:i===5,blocks:[{type:'paragraph',id:'p'+i,content:i===2||i===5?'seniman favorit':''}]}));
+const lintas=await tanya('Cari catatan tentang seniman favorit');
+assert.deepEqual(lintas.aksi.map(x=>x.target),['s2','s0','s1']);
+assert.match(lintas.teks,/seniman → アーティスト/);
+assert.match(lintas.teks,/Kata persis: 1 · Dengan padanan lokal: 2/);
+assert.equal((await tanya('Cari catatan tentang "seniman favorit"')).bukti.terkait,1);
+assert.equal((await tanya('Cari catatan tentang アーティスト')).bukti.terkait,4);
+assert.equal((await tanya('Cari identitas seniman')).bukti.terkait,0);
+state.notes[0].tags=['artist'];
+assert.equal((await tanya('Cari catatan dengan tag seniman')).bukti.terkait,0);
 w.close();
 console.log('OK');

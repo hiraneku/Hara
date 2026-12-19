@@ -177,3 +177,8 @@ Kasus wajib: “Coba catat itu di bagian paling bawah kategori adult” setelah 
 - `Catatan apa saja yang punya tag #seni?`, `Ada catatan yang belum punya tag?`, `Cari catatan tanpa folder`, `Cari catatan di folder "Karya / Referensi"`, `Di folder ini ada catatan tentang Pixiv nggak?`. Folder langsung saja, bukan turunannya. Konteks ID catatan diutamakan sebelum ruang aktif.
 - `Cari semua catatan yang berhubungan dengan proyek ini` memakai satu nilai unik properti Proyek/Project/プロジェクト pada catatan aktif, bukan tebakan dari judul. Alternatif `Cari catatan proyek "Hara"`. Filter tanpa topik tidak membaca isi blok. Belum menyimpulkan proyek implisit atau mengatur ulang catatan.
 - 41 skrip terarah lulus. Berikutnya 19F sinonim dan pencarian lintas bahasa.
+
+### 19F — padanan topik lokal (cakupan awal)
+- `Cari catatan tentang seniman favorit` mencari semua kata atau padanannya dalam 20 kelompok ID/EN/JA. Urutan: paling sedikit perluasan lalu bobot lokasi. Tampilkan jumlah terpisah dan pasangan kata yang dipakai per catatan.
+- `Cari catatan tentang "seniman favorit"` mematikan perluasan (semua token asli, bukan frasa berurutan). Identitas, wikilink, kunci filter dan aksi tulis tidak diperluas. Bukan terjemahan umum, segmentasi kalimat Jepang atau pemahaman makna kontekstual.
+- 41 skrip terarah lulus. Berikutnya 19G graf pengetahuan lokal.
