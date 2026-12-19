@@ -110,6 +110,11 @@ async function indeks(n,jeda) {
         if (!lokasi.has(k)) lokasi.set(k,{i,pos,sub:b.id,nilai:1,tipe});
       }
       if (pos==='href') continue;
+      for (const [,isi] of teks.matchAll(/\[\[([^\[\]\n]+)\]\]/g)) {
+        const tujuan=isi.split('|',1)[0].trim().toLowerCase();
+        const k='wiki:'+tujuan;
+        if (tujuan && !lokasi.has(k)) lokasi.set(k,{i,sub:b.id});
+      }
       tambah(teks.replace(/https?:\/\/\S+/gi,' '),{i,pos,sub:b.id,nilai:1});
     }
   }
@@ -125,11 +130,45 @@ async function indeks(n,jeda) {
   return x;
 }
 
-export async function cariPengetahuan(pesan) {
+// Hanya judul dalam cakupan akses. Jangan memakai pencarian global editor.
+function petaRelasi(daftar,permintaan,konteks) {
+  const judul=new Map(), hasil=new Map();
+  for (const n of daftar) {
+    const k=String(n.title||'').trim().toLowerCase();
+    if (k) judul.set(k,judul.has(k)?null:n);
+  }
+  const pusat=permintaan[2]?judul.get(permintaan[2].trim().toLowerCase()):daftar.find(n=>n.id===konteks?.id);
+  if (!pusat) return null;
+  const balik=/backlink|merujuk/i.test(permintaan[1]) || /terdampak/i.test(permintaan[3]);
+  function baca(n,lokasi) {
+    if (balik && pusat===n) return;
+    for (const [k,r] of lokasi) {
+      if (!k.startsWith('wiki:')) continue;
+      let nama=k.slice(5);
+      if (!judul.has(nama)) {
+        if (/\.pdf#hal=\d+$/.test(nama)) continue;
+        nama=nama.split('#',1)[0].trim();
+      }
+      const tujuan=judul.get(nama);
+      if (!tujuan || tujuan===n) continue;
+      const lain=pusat===n?tujuan:pusat===tujuan?n:null;
+      if (!lain) continue;
+      if (!hasil.has(lain)) hasil.set(lain,{});
+      const arah=hasil.get(lain);
+      if (pusat===n) arah.keluar??=r;
+      else arah.masuk??=r;
+    }
+  }
+  return {pusat,hasil,baca};
+}
+
+export async function cariPengetahuan(pesan,konteks) {
+  const wiki=String(pesan).trim().match(/^(?:maou[, ]+)?(hubungan|relasi|backlink|(?:ada )?catatan (?:lain |mana saja )?yang merujuk ke|(?:kalau aku mengubah )?catatan) (?:catatan )?(?:ini|[“"]([^”"\n]+)[”"])( terhubung ke catatan apa saja|, catatan mana saja yang mungkin terdampak)?(?: halaman ([1-9]\d{0,4}))?[?!. ]*$/iu);
+  if (wiki && /^(?:kalau aku mengubah )?catatan$/i.test(wiki[1]) && !wiki[3]) return null;
   const m=String(pesan).trim().match(/^(?:maou[, ]+)?(?:tolong )?(?:(?:cari|tampilkan|temukan) (?:semua )?catatan(?:ku)?|(?:dari semua catatanku,? )?(?:catatan )?mana saja) (?:yang )?(?:tentang|terkait|berhubungan dengan|membahas) (?:[“"]([^”"\n]+)[”"]|([\p{L}\p{M}\p{N} #_-]+?))(?: halaman ([1-9]\d{0,4}))?[?!. ]*$/iu);
   const e=String(pesan).trim().match(/^(?:maou[, ]+)?(?:cari|temukan|tampilkan) (?:identitas|artist|nama|alias|profil) [“"]?([^”"\n]+?)[”"]?(?: halaman ([1-9]\d{0,4}))?[?!. ]*$/iu);
-  if (!m && !e) return null;
-  const topik=e?e[1]:m[1]||m[2];
+  if (!m && !e && !wiki) return null;
+  const topik=wiki?'wiki':e?e[1]:m[1]||m[2];
   const pixiv=topik.match(/^pixiv(?: id)?[ :]+(\d+)$/i);
   const istilah=e?[pixiv?'pixiv:'+pixiv[1]:'nama:'+namaEntitas(topik)]:[...new Set(kata(topik))];
   if (!istilah.length || istilah.length>12 || topik.length>160 || /https?:\/\//i.test(topik)) return gagal('Gunakan 1–12 kata topik, bukan alamat tautan.');
@@ -137,6 +176,8 @@ export async function cariPengetahuan(pesan) {
   const saat=generasi;
   pangkas(new Set(daftar));
   if (!daftar.length) return gagal('Aku belum menemukan catatan yang bisa dibaca. Bisa sebutkan judul lengkapnya?');
+  const rel=wiki && petaRelasi(daftar,wiki,konteks);
+  if (wiki && !rel) return gagal('Buka catatan atau sebutkan satu judul unik dalam tanda kutip.');
   let blok=0,media=0;
   for (const n of daftar) {
     const tunggu=jeda();
@@ -148,17 +189,28 @@ export async function cariPengetahuan(pesan) {
     cek.push(x.valid);
     blok+=x.panjang;
     media+=x.media;
+    if (rel) { rel.baca(n,x.lokasi); continue; }
     const refs=istilah.map(k=>x.lokasi.get(k));
     if (refs.every(Boolean)) hasil.push({n,refs,skor:refs.reduce((s,r)=>s+r.nilai,0)});
   }
   const kini=terlihat();
   if (kini.length!==daftar.length || cek.some((valid,i)=>kini[i]!==daftar[i] || !valid())) return berubah();
+  if (rel) for (const [n,arah] of rel.hasil) hasil.push({n,arah,skor:0});
   hasil.sort((a,b)=>b.skor-a.skor);
-  const halaman=Number((e?e[2]:m[3])||1), maks=Math.max(1,Math.ceil(hasil.length/8));
+  const halaman=Number((wiki?wiki[4]:e?e[2]:m[3])||1), maks=Math.max(1,Math.ceil(hasil.length/8));
   if (halaman>maks) return {ok:false,sumber:'rag',aksi:[],teks:t('Halaman terakhir: {n}',{n:maks})};
   const baris=[t(e?'{n} dari {total} catatan cocok. Identitas tidak digabung.':'{n} dari {total} catatan memuat semua kata topik.',{n:hasil.length,total:daftar.length})],aksi=[];
-  for (const {n,refs} of hasil.slice((halaman-1)*8,halaman*8)) {
+  if (rel) baris[0]=t('Wikilink langsung: {n} · Hanya judul unik yang dapat dibaca. Panah menunjukkan arah rujukan.',{n:hasil.length});
+  for (const {n,refs,arah} of hasil.slice((halaman-1)*8,halaman*8)) {
     const judul=String(n.title||t('Tanpa judul')).slice(0,100);
+    if (arah) {
+      const pusat=String(rel.pusat.title||t('Tanpa judul')).slice(0,100);
+      if (arah.keluar) baris.push(`• ${pusat} #${arah.keluar.i} → ${judul}`);
+      if (arah.masuk) baris.push(`• ${judul} #${arah.masuk.i} → ${pusat}`);
+      const sub=arah.masuk?.sub;
+      aksi.push({jenis:sub?'lokasi-catatan':'buka-catatan',target:n.id,sub,label:judul});
+      continue;
+    }
     const label=r=>r.jenis?t(r.jenis):`${r.tipe?t(r.tipe)+' · ':''}#${r.i}${r.pos?' · '+r.pos:''}`;
     baris.push(`• ${judul} — ${[...new Set(refs.map(label))].join(', ')}`);
     const sub=refs.find(r=>r.sub && r.sub.length<=100)?.sub;

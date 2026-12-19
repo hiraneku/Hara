@@ -87,5 +87,13 @@ assert.deepEqual((await tanya('Cari profil Pixiv 123')).aksi.map(x=>x.sub),['b3'
 state.notes[0].locked=true;
 state.notes[1].blocks[0].content='Alias: Yukiko';
 assert.equal((await tanya('Cari artist Yuki')).bukti.terkait,0);
+state.notes=['Pusat','C#','Balik','Ganda','Ganda','Rahasia'].map((title,i)=>({title,id:'w'+i,locked:i===5,blocks:[{type:'paragraph',id:'x'+i,content:['[[C#|kode]] [[C#]] [[Ganda]] [[Rahasia]] [[Pusat]]','','[[pusat#Bab|alias]]'][i]||''}]}));
+const rel=await tanya('Hubungan catatan "Pusat"');
+assert.deepEqual(rel.aksi.map(x=>x.target),['w1','w2']);
+assert.ok(!rel.teks.includes('Rahasia'));
+assert.equal((await tanya('Backlink "Pusat"')).aksi[0].sub,'x2');
+assert.equal((await tanya('Catatan ini terhubung ke catatan apa saja?',{catatanKonteks:{id:'w0'}})).bukti.terkait,2);
+state.notes[2].blocks[0].content='';
+assert.equal((await tanya('Backlink "Pusat"')).bukti.terkait,0);
 w.close();
 console.log('OK');

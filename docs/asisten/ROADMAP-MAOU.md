@@ -167,3 +167,8 @@ Kasus wajib: “Coba catat itu di bagian paling bawah kategori adult” setelah 
 - `Cari identitas Yuki` menelusuri nilai utuh label Nama/Artist/Name/名前 dan Alias/AKA/別名 (daftar alias dipisahkan koma, 、 atau titik koma). `Cari profil Pixiv 123` mencari URL profil berdasarkan ID, bukan karya. Perintah lokal bahasa Indonesia, hasil ID/EN/JA.
 - Satu lokasi pertama per catatan, tanpa menyimpulkan kesamaan orang, menggabungkan sumber atau memanggil jaringan. Memakai batas RAM, akses, invalidasi dan paginasi 19A–B. Belum menyimpulkan identitas dari prosa atau menghubungkan alias dengan akun secara otomatis.
 - 41 skrip terarah lulus termasuk homonim, ID karya, kunci dan suntingan langsung. Berikutnya 19D: relasi wikilink eksplisit.
+
+### 19D — relasi wikilink langsung (cakupan awal)
+- `Hubungan catatan "Pusat"`, `Backlink "Pusat"`, `Catatan ini terhubung ke catatan apa saja?` (perlu ID aktif). Panah dari blok perujuk ke tujuan, satu hasil per tetangga, delapan per halaman. Pertanyaan dampak hanya mencari backlink langsung, bukan prediksi.
+- Membaca sintaks [[judul#bagian|alias]] di teks indeks, mendahulukan judul utuh. Tidak memvalidasi keberadaan bagian. Abaikan diri sendiri, tujuan ambigu/tidak terbaca dan halaman lampiran PDF. Belum menelusuri lintas beberapa langkah.
+- 41 skrip terarah lulus. Berikutnya 19E tag, folder dan proyek.

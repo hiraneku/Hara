@@ -267,7 +267,7 @@ export async function prosesPesanHybrid(masukan, {
     if (banding) return banding;
     const laporan = await bacaMendalam(masukan,riwayatLokal,catatanKonteks);
     if (laporan) return laporan;
-    const topik=await cariPengetahuan(masukan);
+    const topik=await cariPengetahuan(masukan,catatanKonteks);
     if (topik) return topik;
     const bukti = await verifikasiCatatan(masukan, riwayatLokal, catatanKonteks);
     if (bukti) return bukti;
