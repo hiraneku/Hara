@@ -182,5 +182,20 @@ assert.match((await tanya('Masukin https://pixiv.net/artworks/123 ke catatan Pix
 koleksi18.blocks.length=1;
 assert.ok((await tanya('Masukin https://pixiv.net/artworks/123 ke catatan Pixiv')).konfirmasi);
 assert.equal(koleksi18.blocks.length,1);
+const video18='AbCdef_12-3';
+const yt18=`https://www.youtube.com/watch?v=${video18}`;
+const koleksiVideo={id:'video18',title:'Video',blocks:[
+  {type:'paragraph',content:`<a href="https://youtu.be/${video18}?si=test">Video satu</a>`},
+  {type:'table',meta:{rows:[[`${yt18}&t=60`,`https://youtube.com/shorts/${video18}`]]}}
+]};
+state.notes=[koleksiVideo];
+const hasil18=await tanya(`Di catatan "Video" ada ${yt18}`);
+assert.equal(hasil18.bukti.cocok,2);
+assert.match(hasil18.teks,/R1C2/);
+assert.equal((await tanya('Baca catatan "Video"')).bukti.unik,2);
+assert.match((await tanya(`Masukin ${yt18} ke catatan "Video"`)).teks,/Sudah ada/);
+const variasi18=await tanya(`Masukin ${yt18}&t=90 ke catatan "Video"`);
+assert.ok(variasi18.konfirmasi);
+assert.equal(koleksiVideo.blocks.length,2);
 w.close();
 console.log('OK');
