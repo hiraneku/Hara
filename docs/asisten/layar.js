@@ -328,12 +328,12 @@ function htmlKonfirmasi(msg) {
   const presisi=k.tool==='catatan_presisi';
   const draf=presisi && lihatDraf(k.args?.token);
   if ((presisi && !draf) || (k.tool==='catatan_edit_blok' && !aktifBlok(k.args?.token))) return `<div class="as-konf as-konf-cancel">${esc(tr('Pratinjau tidak aktif. Buat ulang permintaannya.'))}</div>`;
-  return `<div class="as-konf" data-catatan="${presisi || k.tool==='catatan_buat_terstruktur'}" data-konf-msg="${esc(msg.id)}">
+  return `<div class="as-konf" data-catatan="${(presisi && !draf.hapus) || k.tool==='catatan_buat_terstruktur'}" data-konf-msg="${esc(msg.id)}">
     ${kartuBeda(draf)}
     ${k.tool==='catatan_edit_blok'?`<strong>${esc(k.ringkasan)}</strong>`:''}
     <div class="as-konf-judul" role="status">${esc(tr('Konfirmasi Aksi'))}</div>
     <div class="as-konf-btns">
-      <button type="button" class="as-btn-ok" ${draf?.pilih && draf.lewati.size===draf.beda.length?'disabled':''} data-as="konf-ya" data-msg="${esc(msg.id)}">${esc(tr(presisi?'Terapkan perubahan':'Ya, lanjutkan'))}</button>
+      <button type="button" class="as-btn-ok" ${draf?.pilih && draf.lewati.size===draf.beda.length?'disabled':''} data-as="konf-ya" data-msg="${esc(msg.id)}">${esc(tr(draf?.hapus?'Hapus duplikat':presisi?'Terapkan perubahan':'Ya, lanjutkan'))}</button>
       <button type="button" class="as-btn-batal" data-as="konf-batal" data-msg="${esc(msg.id)}">${esc(tr('Batal'))}</button>
     </div>
   </div>`;

@@ -49,8 +49,9 @@ export function kartuBeda(draf) {
   if (draf.pindah) return `<div class="ma-pindah">${esc(t('Pindah blok #{a} → #{b}',draf.pindah))}</div>`;
   const {beda,pilih,lewati}=draf;
   const isi=beda.map(({i,a,b})=>{
-    const label=pilih?`<label><input type="checkbox" aria-label="${esc(t('Sertakan blok #{n}',{n:i}))}" data-ma-blok="${i}" ${lewati.has(i)?'':'checked'}> #${i}</label>`:`<strong>#${i}</strong>`;
-    return `<section>${label}${pasangan(a,b)}</section>`;
+    const label=pilih?`<label><input type="checkbox" aria-label="${esc(t(draf.hapus?'Hapus blok #{n}':'Sertakan blok #{n}',{n:i}))}" data-ma-blok="${i}" ${lewati.has(i)?'':'checked'}> #${i}</label>`:`<strong>#${i}</strong>`;
+    const acuan=draf.hapus?`<small>${esc(t('Dipertahankan: #{n}',{n:draf.hapus.get(i)}))}</small>`:'';
+    return `<section>${label}${acuan}${pasangan(a,b)}</section>`;
   }).join('');
-  return `<details class="ma-beda" ${beda.length<=3?'open':''}><summary>${esc(t('Perubahan per blok'))} · ${beda.length}</summary>${isi}</details>`;
+  return `<details class="ma-beda" ${beda.length<=3?'open':''}><summary>${esc(t(draf.hapus?'Blok yang akan dihapus':'Perubahan per blok'))} · ${beda.length}</summary>${isi}</details>`;
 }

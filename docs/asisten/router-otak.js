@@ -1,3 +1,4 @@
+import { bersihKoleksi } from './bersih-koleksi.js?v=20261216024527';
 import { gabungKoleksi } from './gabung-koleksi.js?v=20261216024527';
 import { daftarKoleksi } from './daftar-koleksi.js?v=20261216024527';
 import { duplikatKoleksi } from './duplikat-koleksi.js?v=20261216024527';
@@ -251,6 +252,8 @@ export async function prosesPesanHybrid(masukan, {
   if (izinkanAksi && !konteksGrup && mode !== "continue") {
     const buat = siapkanCatatan(masukan);
     if (buat) return buat;
+    const bersih=await bersihKoleksi(masukan);
+    if (bersih) return bersih;
     const edit = rencanaEdit(masukan,riwayatLokal);
     if (edit) return edit;
     const gabung=await gabungKoleksi(masukan);

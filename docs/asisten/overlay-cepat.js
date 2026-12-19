@@ -227,7 +227,7 @@ function renderSheet() {
           : presisi && !draf ? `<div role="status">${esc(tr('Pratinjau tidak aktif. Buat ulang permintaannya.'))}</div>`
           : m.konfirmasi
           ? `${draf?kartuBeda({...draf,pilih:false}):''}<div class="ac-actions">
-              <button type="button" class="ac-act-btn primary" data-ac-konf-ya="${idx}">${ico('i-check2')} ${esc(tr('Konfirmasi'))}</button>
+              <button type="button" class="ac-act-btn primary" data-ac-konf-ya="${idx}">${ico('i-check2')} ${esc(tr(draf?.hapus?'Hapus duplikat':'Konfirmasi'))}</button>
               <button type="button" class="ac-act-btn danger" data-ac-konf-batal="${idx}">${esc(tr('Batal'))}</button>
             </div>`
           : '';
