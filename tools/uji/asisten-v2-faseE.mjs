@@ -42,7 +42,7 @@ assert.equal(rFoto.ok, true);
 assert.ok(daftarPresetKustom().some(p => p.nama === 'Senja Kyoto AI'), 'Preset harus tersimpan nyata di Studio Foto');
 assert.equal(adaResepTersalin(), true, 'Resep harus siap ditempel');
 
-batalkanAksiAgenTerakhir();
+await batalkanAksiAgenTerakhir();
 assert.ok(!daftarPresetKustom().some(p => p.nama === 'Senja Kyoto AI'), 'Undo harus menghapus preset kustom foto');
 
 /* 2. Uji piksel_proyek_lanjut (32x32 multi-layer) */
@@ -96,7 +96,7 @@ assert.equal(rTolakBawaan.ok, false, 'Rutinitas bawaan tidak boleh dihapus');
 const rRunKustom = await jalankanTool('rutinitas_kelola', { aksi: 'jalankan', nama: 'Cek Fokus Cepat' });
 assert.equal(rRunKustom.ok, true);
 
-batalkanAksiAgenTerakhir();
+await batalkanAksiAgenTerakhir();
 
 /* 5. Uji Multimodal Cloud Vision: validasi ketat anti-SSRF + kirim image_url + auto-retry fallback 400 */
 const imgValid = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';

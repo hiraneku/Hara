@@ -496,7 +496,8 @@ export function initAsistenCepat() {
     if (t.closest('[data-ac-pakai-ctx]')) { pakaiKonteks = true; renderSheet(); return; }
     if (t.closest('[data-ac-mic]')) { mulaiRekamSuaraCepat(); return; }
     if (t.closest('[data-ac-undo]')) {
-      if (batalkanAksiAgenTerakhir()) toast(tr('Aksi asisten diurungkan.'));
+      const hasil=await batalkanAksiAgenTerakhir();
+      toast(hasil.teks);
       renderSheet(); return;
     }
 

@@ -153,7 +153,7 @@ assert.equal(sisipRes.ok, true);
 assert.equal(nKompleks.blocks[1].type, 'callout');
 assert.equal(nKompleks.blocks[2].type, 'image', 'Gambar harus bergeser utuh ke posisi #2');
 
-const undoSisip = batalkanAksiAgenTerakhir();
+const undoSisip = await batalkanAksiAgenTerakhir();
 assert.equal(undoSisip.ok, true);
 assert.equal(nKompleks.blocks.length, 6, 'Undo 1-ketuk wajib mengembalikan jumlah blok asli');
 assert.equal(nKompleks.blocks[1].type, 'image');
@@ -181,7 +181,7 @@ assert.equal(gantiRes.ok, true);
 assert.ok(nKompleks.blocks.some(b => b.type === 'image'), 'Mode ganti tanpa timpaMedia wajib mempertahankan image');
 assert.ok(nKompleks.blocks.some(b => b.type === 'table'), 'Mode ganti tanpa timpaMedia wajib mempertahankan table');
 
-const undoGanti = batalkanAksiAgenTerakhir();
+const undoGanti = await batalkanAksiAgenTerakhir();
 assert.equal(undoGanti.ok, true, 'Undo catatan_edit wajib berfungsi');
 
 /* 5. Uji Wikilink Graf Cerdas (hormati catatan terkunci), Triage Inbox, & Pin/Arsip */
@@ -213,14 +213,14 @@ assert.equal(inboxRes.ok, true);
 assert.equal(nInbox.inbox, false, 'Catatan Inbox harus keluar dari Inbox');
 assert.ok(nInbox.tags.includes('terproses'));
 
-const undoInbox = batalkanAksiAgenTerakhir();
+const undoInbox = await batalkanAksiAgenTerakhir();
 assert.equal(undoInbox.ok, true);
 assert.equal(nInbox.inbox, true, 'Undo Triage Inbox wajib mengembalikan status inbox');
 
 const pinRes = await jalankanTool('catatan_pin_arsip', { noteId: nKompleks.id, aksi: 'pin' });
 assert.equal(pinRes.ok, true);
 assert.equal(nKompleks.pinned, true);
-batalkanAksiAgenTerakhir();
+await batalkanAksiAgenTerakhir();
 assert.equal(nKompleks.pinned, false);
 
 console.log('✓ Semua uji AI Hara v2 Fase A (Block-Aware Note Architect + Media Guard + Graf Cerdas) LULUS');

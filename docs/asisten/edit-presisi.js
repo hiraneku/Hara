@@ -1,3 +1,4 @@
+import { pemulihCatatan } from './pulih-catatan.js?v=20261216024527';
 import { alamat, konteksCari } from './verifikasi-catatan.js?v=20261216024527';
 import { bukti } from './bukti.js?v=20261216024527';
 import { bedaBlok } from './diff-catatan.js?v=20261216024527';
@@ -6,7 +7,7 @@ import { gabungkan } from './rencana-gabungan.js?v=20261216024527';
 import { t } from "../core/i18n.js?v=20261216024527";
 import { bacaTambahan, saringBaru } from './tambah-natural.js?v=20261216024527';
 import { uraiKonten } from './buat-terstruktur.js?v=20261216024527';
-import { state, save, simpanTahan } from '../core/store.js?v=20261216024527';
+import { state, simpanTahan } from '../core/store.js?v=20261216024527';
 import { tingkat } from './pembaca-blok.js?v=20261216024527';
 import { makeBlock, plainText } from '../notes/note-model.js?v=20261216024527';
 import { esc } from '../core/dom.js?v=20261216024527';
@@ -234,23 +235,7 @@ export async function terapkanEdit(token,undo) {
     return gagal('Penyimpanan gagal. Periksa kembali catatanmu.');
   }
   if (!valid() || versi(n)!==target) return gagal('Catatan berubah saat disimpan. Periksa hasilnya.');
-  const kini={blocks:n.blocks,updatedAt:n.updatedAt};
-  undo(t('Edit catatan "{judul}"',{judul:n.title}),()=>{
-    if (!valid() || versi(n)!==target) return false;
-    Object.assign(n,lama);
-    if (save()) return true;
-    Object.assign(n,kini);
-    return false;
-  },{token,pulihkan:async()=>{
-    if (!valid() || versi(n)!==target) return false;
-    Object.assign(n,lama);
-    const pulih=versi(n);
-    if (!await simpanTahan()) {
-      if (versi(n)===pulih) Object.assign(n,kini);
-      return false;
-    }
-    return valid() && versi(n)===pulih;
-  }});
+  undo(t('Edit catatan "{judul}"',{judul:n.title}),pemulihCatatan(n,lama),{token});
   return {ok:true,bukti:bukti('simpan',{catatan:1,blok:n.blocks.length}),teks:t('Perubahan sudah tersimpan.')+'\n'+p.ringkas,aksi:[{jenis:'buka-catatan',target:n.id,label:t('Buka catatan')},{jenis:'undo-presisi',target:token,label:t('Urungkan perubahan ini')}]};
 }
 

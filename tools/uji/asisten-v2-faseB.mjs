@@ -41,7 +41,7 @@ const rAudio = await jalankanTool('musik_atur_audio', { tempo: 0.85, pitch: -2 }
 assert.equal(rAudio.ok, true);
 assert.equal(M.keadaan().tempo, 0.85);
 assert.equal(M.keadaan().pitch, -2);
-batalkanAksiAgenTerakhir();
+await batalkanAksiAgenTerakhir();
 assert.equal(M.keadaan().tempo, 1);
 assert.equal(M.keadaan().pitch, 0);
 
@@ -53,7 +53,7 @@ assert.equal(M.keadaan().pitch, -2);
 assert.equal(EFEK_MOD.ambilEfek().reverb.aktif, true);
 assert.equal(EFEK_MOD.ambilEfek().reverb.p.wet, 52);
 
-batalkanAksiAgenTerakhir();
+await batalkanAksiAgenTerakhir();
 assert.equal(M.keadaan().tempo, 1, 'Undo Slowed+Reverb wajib mengembalikan tempo');
 assert.equal(M.keadaan().pitch, 0, 'Undo Slowed+Reverb wajib mengembalikan pitch');
 assert.equal(EFEK_MOD.ambilEfek().reverb.aktif, false, 'Undo Slowed+Reverb wajib mematikan reverb');
@@ -93,7 +93,7 @@ assert.deepEqual(EQ.ambilEq().gain.slice(0, 3), [4, 4, 4], 'Bass 3 pita awal har
 assert.deepEqual(EQ.ambilEq().gain.slice(7, 10), [-2, -2, -2], 'Treble 3 pita akhir harus -2 dB');
 assert.ok(EQ.ambilEq().kustom.some(x => x.nama === 'Hangat AI'), 'Preset EQ kustom harus tersimpan');
 
-batalkanAksiAgenTerakhir();
+await batalkanAksiAgenTerakhir();
 assert.deepEqual(EQ.ambilEq().gain.slice(0, 3), [0, 0, 0], 'Undo EQ wajib mengembalikan gain');
 
 /* 4. Uji musik_antre & musik_playlist_buat + Undo */
@@ -106,7 +106,7 @@ const jmlAwal = DAFTAR.semuaDaftar().length;
 const rPl = await jalankanTool('musik_playlist_buat', { nama: 'Fokus Malam AI' });
 assert.equal(rPl.ok, true);
 assert.equal(DAFTAR.semuaDaftar().length, jmlAwal + 1);
-batalkanAksiAgenTerakhir();
+await batalkanAksiAgenTerakhir();
 assert.equal(DAFTAR.semuaDaftar().length, jmlAwal, 'Undo playlist wajib menghapus playlist baru');
 
 /* 5. Uji musik_seek_loop_momen & musik_status_audio */

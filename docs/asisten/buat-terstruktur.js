@@ -1,6 +1,7 @@
+import { pemulihCatatan } from './pulih-catatan.js?v=20261216024527';
 import { bukti } from './bukti.js?v=20261216024527';
 import { daftarRuang, jalurRuang } from '../notes/ruang.js?v=20261216024527';
-import { state, save, simpanTahan } from '../core/store.js?v=20261216024527';
+import { state, simpanTahan } from '../core/store.js?v=20261216024527';
 import { makeNote } from '../notes/note-model.js?v=20261216024527';
 import { esc } from '../core/dom.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
@@ -56,14 +57,7 @@ export async function buatTerstruktur(token,undo) {
     return gagal('Penyimpanan gagal. Periksa kembali catatanmu.');
   }
   if (!utuh()) return gagal('Catatan berubah saat disimpan. Periksa hasilnya.');
-  undo(t('Buat catatan "{judul}"',{judul:n.title}),()=>{
-    if (!utuh()) return false;
-    const i=state.notes.indexOf(n);
-    state.notes.splice(i,1);
-    if (save()) return true;
-    state.notes.splice(i,0,n);
-    return false;
-  });
+  undo(t('Buat catatan "{judul}"',{judul:n.title}),pemulihCatatan(n));
   return {ok:true,bukti:bukti('simpan',{catatan:1,blok:n.blocks.length}),teks:t('Catatan "{judul}" berhasil dibuat.',{judul:n.title}),aksi:[{jenis:'buka-catatan',target:n.id,label:n.title}]};
 }
 

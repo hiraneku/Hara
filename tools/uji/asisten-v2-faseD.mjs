@@ -58,7 +58,7 @@ assert.equal(state.acaraKalender.length, 3, 'Harus menjadwalkan 2 blok fokus di 
 const blokBaru = state.acaraKalender.filter(a => a.id !== 'ac_sibuk_1');
 assert.ok(blokBaru.every(b => b.mulai >= rapatPagi.selesai), 'Blok fokus tidak boleh bentrok dengan rapat 09:00-10:00');
 
-batalkanAksiAgenTerakhir();
+await batalkanAksiAgenTerakhir();
 assert.equal(state.acaraKalender.length, 1, 'Undo Auto Time-Blocking wajib menghapus blok yang dibuat');
 
 /* 2. Uji fokus_ritual_deep_work */
@@ -71,7 +71,7 @@ const rDw = await jalankanTool('fokus_ritual_deep_work', {
 assert.equal(rDw.ok, true);
 assert.equal(JSON.parse(localStorage.getItem('hara.beranda.bento.fokus.v1')).menitFokus, 50);
 assert.equal(EFEK_MOD.ambilEfek().reverb.aktif, true, 'musikLofi=true wajib mengaktifkan efek lofi');
-batalkanAksiAgenTerakhir();
+await batalkanAksiAgenTerakhir();
 
 /* 3. Uji beranda_habit_atur (tambah -> toggle -> daftar -> hapus -> Undo) */
 const rHAdd = await jalankanTool('beranda_habit_atur', { aksi: 'tambah', nama: 'Meditasi 10 Menit' });
@@ -90,7 +90,7 @@ assert.match(rHList.teks, /Meditasi 10 Menit/);
 const rHDel = await jalankanTool('beranda_habit_atur', { aksi: 'hapus', nama: 'Meditasi 10 Menit' });
 assert.equal(rHDel.ok, true);
 assert.ok(!ambilDaftarHabit().some(h => h.nama === 'Meditasi 10 Menit'));
-batalkanAksiAgenTerakhir();
+await batalkanAksiAgenTerakhir();
 assert.ok(ambilDaftarHabit().some(h => h.nama === 'Meditasi 10 Menit'), 'Undo hapus habit wajib memulihkan habit');
 
 /* 4. Uji beranda_coretan_atur + Undo */
@@ -98,7 +98,7 @@ const rCor = await jalankanTool('beranda_coretan_atur', { aksi: 'ganti', isi: 'I
 assert.equal(rCor.ok, true);
 assert.equal(ambilCoretan(), 'Ide fitur baru: AI Routines');
 assert.equal(ambilTemaBeranda().widget.tampil.coretan, true);
-batalkanAksiAgenTerakhir();
+await batalkanAksiAgenTerakhir();
 assert.equal(ambilCoretan(), '');
 
 /* 5. Uji beranda_desain_atur + Full Snapshot Undo */
@@ -127,7 +127,7 @@ assert.equal(temaSesudah.kartu.rim, false);
 assert.equal(temaSesudah.aksen.warna, '#E07A5F');
 assert.equal(temaSesudah.widget.tampil.kilas, true);
 
-batalkanAksiAgenTerakhir();
+await batalkanAksiAgenTerakhir();
 const temaPulih = ambilTemaBeranda();
 assert.equal(temaPulih.hero.jam, temaSebelum.hero.jam, 'Undo desain Beranda wajib memulihkan jam asli');
 assert.equal(temaPulih.hero.partikel, temaSebelum.hero.partikel, 'Undo desain Beranda wajib memulihkan partikel asli');

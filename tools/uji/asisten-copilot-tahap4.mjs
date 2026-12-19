@@ -107,7 +107,7 @@ await uji('4. Kontrol Agen: Undo 1-Ketuk & Render Jejak Langkah Agen di Layar Ch
   assert.ok(html.includes('data-as="undo-agen"'));
 
   /* Klik Undo -> catatan yang baru dibuat langsung dibatalkan! */
-  const resUndo = batalkanAksiAgenTerakhir();
+  const resUndo = await batalkanAksiAgenTerakhir();
   assert.equal(resUndo.ok, true);
   assert.equal(state.notes.length, 0);
 });

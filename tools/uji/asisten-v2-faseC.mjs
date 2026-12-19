@@ -116,7 +116,7 @@ selesaiBatchUndoAgen();
 assert.equal(state.notes.length, jmlCatatanAwal + 1);
 assert.equal(EFEK_MOD.ambilEfek().lebar.aktif, true);
 
-const undoBatch = batalkanAksiAgenTerakhir();
+const undoBatch = await batalkanAksiAgenTerakhir();
 assert.equal(undoBatch.ok, true);
 assert.equal(state.notes.length, jmlCatatanAwal, 'Batch Undo wajib memulihkan catatan_buat');
 assert.equal(EFEK_MOD.ambilEfek().lebar.aktif, false, 'Batch Undo wajib memulihkan musik_atur_efek sekaligus');

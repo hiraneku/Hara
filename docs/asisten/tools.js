@@ -1,3 +1,4 @@
+import { pemulihCatatan, GAGAL_TULIS } from './pulih-catatan.js?v=20261216024527';
 import { bukti } from './bukti.js?v=20261216024527';
 import { buatTerstruktur } from './buat-terstruktur.js?v=20261216024527';
 import { terapkanEdit } from './edit-presisi.js?v=20261216024527';
@@ -88,9 +89,9 @@ export function selesaiBatchUndoAgen(labelBatch = '') {
       id: `uab_${Date.now().toString(36)}`,
       label,
       jumlahLangkah: langkah.length,
-      fnPulih: () => {
+      fnPulih: async () => {
         for (let i = langkah.length - 1; i >= 0; i--) {
-          try { if (langkah[i].fnPulih() === false) return false; } catch { return false; }
+          try { if (await langkah[i].fnPulih() === false) return false; } catch { return false; }
         }
         return true;
       },
@@ -113,25 +114,35 @@ export function catatUndoAgen(label, fnPulih, presisi=null) {
 export function dapatPulihPresisi(token) {
   return !!token && STACK_UNDO_AGEN.at(-1)?.presisi?.token===token;
 }
+let sedangPulih=false;
 export async function pulihPresisi(token) {
   if (!dapatPulihPresisi(token)) return false;
-  const entri=STACK_UNDO_AGEN.pop();
-  return entri.presisi.pulihkan();
+  return (await batalkanAksiAgenTerakhir()).ok;
 }
 
 export function adaUndoAgen() {
-  return STACK_UNDO_AGEN.length > 0;
+  return !sedangPulih && STACK_UNDO_AGEN.length > 0;
 }
 
-export function batalkanAksiAgenTerakhir() {
-  const entri = STACK_UNDO_AGEN.pop();
-  if (!entri) return { ok: false, teks: tr('Tidak ada aksi agen yang bisa dibatalkan.') };
+export async function batalkanAksiAgenTerakhir() {
+  const gagal={ok:false,teks:tr('Gagal membatalkan aksi agen.')};
+  if (sedangPulih) return gagal;
+  const entri=STACK_UNDO_AGEN.pop();
+  if (!entri) return {ok:false,teks:tr('Tidak ada aksi agen yang bisa dibatalkan.')};
+  const posisi=STACK_UNDO_AGEN.length;
+  sedangPulih=true;
   try {
-    if (entri.fnPulih() === false) return {ok:false,teks:tr("Gagal membatalkan aksi agen.")};
-    return { ok: true, label: entri.label, teks: tr('Aksi agen dibatalkan: {label}', { label: entri.label }) };
+    if (await entri.fnPulih() === false) return gagal;
+    return {ok:true,label:entri.label,teks:tr('Aksi agen dibatalkan: {label}',{label:entri.label})};
   } catch (e) {
-    return { ok: false, teks: e?.message || tr('Gagal membatalkan aksi agen.') };
+    // Hanya ulangi operasi tunggal yang sudah dikembalikan ke keadaan awal.
+    if (e===GAGAL_TULIS && STACK_UNDO_AGEN.length<12) {
+      STACK_UNDO_AGEN.splice(posisi,0,entri);
+      return {ok:false,teks:tr('Penyimpanan gagal. Periksa kembali catatanmu.')};
+    }
+    return gagal;
   }
+  finally { sedangPulih=false; }
 }
 
 /* Evaluasi ekspresi aritmetika aman (recursive descent parser — 0% eval/Function). */
@@ -1006,14 +1017,7 @@ daftar({
       return { ok:false, teks:tr('Penyimpanan gagal. Periksa kembali catatanmu.') };
     }
     if (!utuh()) return { ok:false, teks:tr('Catatan berubah saat disimpan. Periksa hasilnya.') };
-    catatUndoAgen(tr('Buat catatan "{judul}"', { judul: j }), () => {
-      if (!utuh()) return false;
-      const idx = state.notes.indexOf(n);
-      state.notes.splice(idx, 1);
-      if (save()) return true;
-      state.notes.splice(idx, 0, n);
-      return false;
-    });
+    catatUndoAgen(tr('Buat catatan "{judul}"', { judul: j }), pemulihCatatan(n));
     return {
       ok: true,
       noteId: n.id,
@@ -1049,14 +1053,7 @@ daftar({
       return {ok:false,teks:tr('Penyimpanan gagal. Periksa kembali catatanmu.')};
     }
     if (!utuh()) return {ok:false,teks:tr('Catatan berubah saat disimpan. Periksa hasilnya.')};
-    catatUndoAgen(tr('Edit catatan "{judul}"',{judul:n.title}),()=>{
-      if (!utuh()) return false;
-      const kini = {blocks:n.blocks, updatedAt:n.updatedAt};
-      Object.assign(n,lama);
-      if (save()) return true;
-      Object.assign(n,kini);
-      return false;
-    });
+    catatUndoAgen(tr('Edit catatan "{judul}"',{judul:n.title}), pemulihCatatan(n,lama));
     return {
       ok: true,
       teks: tr('Berhasil menambahkan "{isi}" ke catatan "{judul}".', { isi: teksIsi, judul: n.title || tr('Tanpa judul') }),
@@ -1590,17 +1587,16 @@ daftar({
       }
     }
     target.updatedAt = Date.now();
-    save();
+    const lama={title:snapJudul,blocks:snapBlok,updatedAt:snapWaktu};
+    const versi=JSON.stringify(target);
+    const sesuai=()=>findNote(targetId)===target && JSON.stringify(target)===versi;
+    if (!await simpanTahan()) {
+      if (sesuai()) Object.assign(target,lama);
+      return {ok:false,teks:tr('Penyimpanan gagal. Periksa kembali catatanmu.')};
+    }
+    if (!sesuai() || !catatanTerlihat(target)) return {ok:false,teks:tr('Catatan berubah saat disimpan. Periksa hasilnya.')};
     const judul = target.title || tr('Tanpa judul');
-    catatUndoAgen(tr('Edit catatan "{judul}"', { judul }), () => {
-      const n = findNote(targetId);
-      if (!n) return false;
-      n.title = snapJudul;
-      n.blocks = snapBlok;
-      n.updatedAt = snapWaktu;
-      save();
-      return true;
-    });
+    catatUndoAgen(tr('Edit catatan "{judul}"', { judul }), pemulihCatatan(target,lama));
     const infoGuard = jumlahMediaDijaga > 0
       ? ` ${tr('({n} blok media/kaya tetap dilindungi).', { n: jumlahMediaDijaga })}`
       : '';
@@ -1726,14 +1722,7 @@ daftar({
         throw new Error(tr('Penyimpanan gagal. Periksa kembali catatanmu.'));
       }
       if (!sesuai() || !catatanTerlihat(target)) throw new Error(tr('Catatan berubah saat disimpan. Periksa hasilnya.'));
-      catatUndoAgen(ket, () => {
-        const n = findNote(targetId);
-        if (!sesuai() || !catatanTerlihat(n)) return false;
-        n.blocks = snapBlok;
-        n.updatedAt = snapWaktu;
-        save();
-        return true;
-      });
+      catatUndoAgen(ket,pemulihCatatan(target,{blocks:snapBlok,updatedAt:snapWaktu}));
     };
 
     if (mode === 'rapikan_todo') {

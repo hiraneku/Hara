@@ -3400,9 +3400,10 @@ export function tanganiKlikAsisten(e) {
     return true;
   }
   if (aksi === 'undo-agen') {
-    const res = batalkanAksiAgenTerakhir();
-    toast(res.teks || tr('Aksi agen dibatalkan'));
-    segarLayarAsisten();
+    void batalkanAksiAgenTerakhir().then(res => {
+      toast(res.teks);
+      segarLayarAsisten();
+    });
     return true;
   }
   if (aksi === 'hapus-pesan') {
