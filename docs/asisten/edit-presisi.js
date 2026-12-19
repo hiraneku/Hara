@@ -43,7 +43,7 @@ export function pilihTujuanEdit(token) {
   if (!state.notes.includes(n) || !catatanTerlihat(n) || n.title!==sesi.judul.get(n)) {
     return gagal('Catatan atau aksesnya berubah saat diperiksa. Coba lagi, ya.');
   }
-  return susunEdit(n,sesi.m,sesi.tambah);
+  return susunEdit(n,sesi.m,{...sesi.tambah,dipilih:true});
 }
 
 // Normalisasi hanya tata bahasa perintah, bukan isi kutipan atau daftar bebas.
@@ -97,6 +97,13 @@ export function rencanaEdit(pesan,riwayat,konteks) {
   return susunEdit(daftar[0],m,tambah);
 }
 
+function tujuanMasihValid(n,tambah) {
+  if (state.notes.filter(x=>x.id===n.id).length!==1) return false;
+  if (tambah.id) return n.id===tambah.id;
+  if (tambah.pixiv) return tambah.dipilih || state.notes.filter(x=>catatanTerlihat(x) && /\bpixiv\b/i.test(x.title)).length===1;
+  return state.notes.filter(x=>catatanTerlihat(x) && x.title?.trim().toLowerCase()===tambah.judul.trim().toLowerCase()).length===1;
+}
+
 function susunEdit(n,m,tambah) {
   let awal=0, akhir=n.blocks.length;
   const lokasi=tambah?.natural && posisiKategori(n.blocks,m[2],tambah.tempat);
@@ -145,6 +152,13 @@ function susunEdit(n,m,tambah) {
       indeks=awal;
       while (indeks<akhir && !tingkat(n.blocks[indeks])) indeks++;
     }
+    if (lokasi?.sisip) {
+      const i=lokasi.indeks;
+      const semua=n.blocks.slice();
+      semua[i]={...semua[i],content:lokasi.sisip(esc(baru[0]))};
+      const posisi=t('Blok #{i} · Baris {n}',{i,n:lokasi.urut+1});
+      return pratinjau(n,m[2],semua,[`${posisi}\n${baru[0]}`],1,null,()=>tujuanMasihValid(n,tambah));
+    }
     if (lokasi) indeks=lokasi.indeks;
     if (sama || tambah?.format || (lokasi && ['bullet','ordered-list','paragraph'].includes(lokasi.contoh?.type))) {
       const contoh=lokasi?lokasi.contoh:n.blocks[sisip[1]?.toLowerCase()==='awal'?indeks:indeks-1];
@@ -163,7 +177,7 @@ function susunEdit(n,m,tambah) {
     const semua=n.blocks.slice();
     semua.splice(indeks,0,...data.blocks.map(b=>makeBlock(b)));
     if (lokasi) {
-      const cek=()=>posisiKategori(n.blocks,m[2],tambah.tempat)?.indeks===indeks;
+      const cek=()=>tujuanMasihValid(n,tambah) && posisiKategori(n.blocks,m[2],tambah.tempat)?.indeks===indeks;
       const tempat=lokasi.acuan!==undefined?t(tambah.tempat.sebelum?'Sebelum blok #{n}':'Setelah blok #{n}',{n:lokasi.acuan}):t(tambah.tempat==='awal'?'Awal daftar':'Akhir daftar');
       return pratinjau(n,m[2],semua,[`${tempat} · #${indeks}\n${data.preview.join('\n')}`],1,null,cek);
     }

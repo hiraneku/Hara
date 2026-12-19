@@ -55,6 +55,14 @@ for (const jenis of ['instan','native','endpoint']) {
   const cek=await tanya(soal);
   assert.equal(cek.bukti.cocok,0);
   const riwayatLokal=[{peran:'user',teks:soal},{peran:'assistant',...cek}];
+  n.blocks.push({type:'paragraph',id:'kategori',content:'Adult'},
+    {type:'paragraph',id:'contoh',content:'https://pixiv.net/users/99'});
+  const natural=await tanya('Coba catat itu di bagian paling bawah kategori adult',{riwayatLokal});
+  assert.equal(natural.konfirmasi.tool,'catatan_presisi');
+  const tambahKategori=await terapkan(natural.konfirmasi);
+  assert.equal(n.blocks.at(-1).content,link);
+  assert.ok(await pulihPresisi(tambahKategori.aksi[1].target));
+  n.blocks.splice(1);
   const {konfirmasi}=await tanya(lanjut,{riwayatLokal});
   assert.equal(n.blocks.length,1);
   const simpan=await terapkan(konfirmasi);

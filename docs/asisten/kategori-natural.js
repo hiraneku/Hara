@@ -104,7 +104,7 @@ export function kategoriNatural(pesan,riwayat=[],konteks) {
 }
 
 // Label polos hanya diterima bila diikuti deretan tautan; jangan melompati teks asing.
-export function posisiKategori(blocks,nama,tempat) {
+function cariPosisi(blocks,nama,tempat) {
   const cari=label(nama), cocok=[];
   if (!cari) return null;
   for (const [i,b] of blocks.entries()) {
@@ -128,8 +128,41 @@ export function posisiKategori(blocks,nama,tempat) {
     if (i===undefined) return null;
     return {indeks:i+Number(!tempat.sebelum),contoh:blocks[i],acuan:i};
   }
-  if (!entri.length) return blocks[awal].type==='heading'?{indeks:awal+1}:null;
+  if (!entri.length) return blocks[awal].type==='heading' && tempat==='awal'?{indeks:awal+1}:null;
   const atas=tempat==='awal';
   const acuan=atas?entri[0]:entri.at(-1);
   return {indeks:acuan+(atas?0:1),contoh:blocks[acuan]};
+}
+
+
+// Jika label dan daftar ditempel dalam satu paragraf, pertahankan pemisah asli.
+// Jangan menyisipkan ke dalam markup bersarang, tabel atau lampiran.
+export function posisiKategori(blocks,nama,tempat) {
+  const kandidat=[];
+  const pisah=/(<br\s*\/?>|\r?\n)/i;
+  const cari=label(nama);
+  if (!cari || !Array.isArray(blocks)) return null;
+  for (const [i,b] of blocks.entries()) {
+    if (!b?.type) return null;
+    const toggle=b.type==='toggle' && label(String(b.meta?.summary||''))===cari;
+    if (!toggle && (!['p','paragraph'].includes(b.type) || !pisah.test(b.content))) continue;
+    const potongan=String(b.content||'').split(pisah);
+    const baris=potongan.filter((_,j)=>j%2===0).map(content=>({type:'paragraph',content}));
+    if (toggle) baris.unshift({type:'heading',content:b.meta.summary});
+    const jumlah=baris.filter(x=>label(plainText({blocks:[x]}))===cari).length;
+    if (!jumlah) continue;
+    if (jumlah>1 || potongan.some((x,j)=>j%2===0 && /[<>]/.test(x))) return null;
+    const posisi=cariPosisi(baris,nama,tempat);
+    if (!posisi) return null;
+    const urut=posisi.indeks-Number(toggle);
+    const batas=urut*2;
+    const pemisah=potongan[1]||'<br>';
+    const sisip=isi=>batas>=potongan.length?b.content+pemisah+isi:
+      potongan.slice(0,batas).join('')+isi+pemisah+potongan.slice(batas).join('');
+    kandidat.push({indeks:i,sisip,urut});
+  }
+  if (!kandidat.length) return cariPosisi(blocks,nama,tempat);
+  if (kandidat.length!==1 || blocks.some(b=>['p','paragraph','heading'].includes(b.type) &&
+      !pisah.test(b.content) && label(plainText({blocks:[b]}))===cari)) return null;
+  return kandidat[0];
 }

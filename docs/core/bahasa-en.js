@@ -592,6 +592,7 @@ export const EN = {
   "Awal daftar": "Start of list",
   "Sebelum blok #{n}": "Before block #{n}",
   "Setelah blok #{n}": "After block #{n}",
+  "Blok #{i} · Baris {n}": "Block #{i} · Line {n}",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

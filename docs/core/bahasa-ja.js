@@ -592,6 +592,7 @@ export const JA = {
   "Awal daftar": "リストの先頭",
   "Sebelum blok #{n}": "ブロック #{n} の前",
   "Setelah blok #{n}": "ブロック #{n} の後",
+  "Blok #{i} · Baris {n}": "ブロック #{i} · {n} 行目",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

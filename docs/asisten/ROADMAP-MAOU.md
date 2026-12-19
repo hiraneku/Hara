@@ -155,3 +155,5 @@ Kasus wajib: “Coba catat itu di bagian paling bawah kategori adult” setelah 
 19B.1–4 — Resolusi tautan dari pengguna, tujuan ID pencarian/judul/konteks/Pixiv, batas entri per blok, atas/bawah, preview dan simpan/Undo. Uji screenshot sintetis dan presisi lulus.
 
 19B.5–6 — Rujukan link pertama/kedua/ke-N/terakhir, kategori yang sama dari pesan pengguna terkait, posisi sebelum/sesudah entri bernomor dan antara dua entri bertetangga. Uji Link1–Link3, baris kosong, posisi di luar jangkauan dan instruksi informal lulus.
+
+19B.7–8 — Daftar baris polos dalam satu paragraf (baris baru/br) dan toggle sederhana, format bullet/nomor/gaya aman, validasi ulang ambiguitas tujuan saat menyetujui. Skenario screenshot tiga rute (native/endpoint simulasi) dengan simpan dan Undo. 41 skrip lulus.

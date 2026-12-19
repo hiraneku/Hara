@@ -87,5 +87,21 @@ const c=await ask('Masukin link ke-2 ke kategori Adult',banyak);
 assert.equal(draf(c).blok[7].content,link);
 n.blocks=['Adult','','Link1','','Link2','','Link3'].map(blok);
 assert.equal(draf(await ask()).blok[7].content,link);
+for(const pemisah of ['<br>','\n']) {
+  n.blocks=[blok(['Adult','',url(1),url(2),'SFW',url(4)].join(pemisah),1)];
+  const inline=await ask();
+  assert.equal(draf(inline).blok[0].content,['Adult','',url(1),url(2),link,'SFW',url(4)].join(pemisah));
+}
+n.blocks=[{...blok(url(1),0),type:'toggle',meta:{summary:'Adult',open:false}}];
+assert.equal(draf(await ask()).blok[0].content,url(1)+'<br>'+link);
+const ambigu=await ask();
+state.notes.push({...n,id:'lain',title:'Pixiv lainnya'});
+assert.equal((await simpan(ambigu)).ok,false);
+assert.equal((await ask()).aksi.length,3);
+state.notes.pop();
+n.blocks=[blok('Adult',0),{...blok('<b>'+url(1)+'</b>',1),type:'bullet'}];
+const gaya=draf(await ask()).blok[2];
+assert.equal(gaya.type,'bullet');
+assert.equal(gaya.content,'<b>'+link+'</b>');
 w.close();
 console.log('OK');
