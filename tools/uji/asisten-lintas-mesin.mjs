@@ -61,6 +61,8 @@ for (const jenis of ['instan','native','endpoint']) {
   assert.equal((await tanya('Ada ga?',{riwayatLokal})).bukti.cocok,1);
   assert.equal((await tanya('Baca catatan "Pixiv"')).bukti.unik,1);
   assert.equal((await tanya('Bandingkan "Pixiv" dan "Salinan"')).bukti.jenis,'banding');
+  assert.equal((await tanya('Statistik koleksi di catatan Pixiv')).bukti.unik,1);
+  assert.equal((await tanya('Cek format link di catatan Pixiv')).bukti.masalah,0);
   assert.ok(await pulihPresisi(simpan.aksi[1].target));
   assert.equal(n.blocks.length,1);
   const buat=await tanya('Buat catatan "Baru":\nisi "Uji"');

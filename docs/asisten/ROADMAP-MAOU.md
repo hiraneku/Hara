@@ -134,3 +134,5 @@ Pengguna mengonfirmasi instalasi aman setelah rilis 410; pertahankan varian komp
 18D — “Cek duplikat link di catatan "Video"” atau “Cari link yang dobel di catatan Pixiv”. Hitung per kemunculan URL terbaca setelah pemisahan tanda baca, bukan per blok. Total = identitas unik + pengulangan identik + variasi tambahan. Sampai lima contoh posisi, tanpa menyalin URL di laporan. Hanya baca, periksa ulang izin dan judul unik. 38 skrip lulus.
 
 18E — “Tampilkan statistik koleksi di catatan "Video"”. Hitung total dan unik per platform, kategori unik, serta (total − unik) / total. “Statistik catatan” tetap laporan struktur lama. Laporan tanpa URL mentah. Uji integrasi lokal dan identitas lulus.
+
+18F — “Cek format link di catatan Pixiv”. Audit lokal kandidat HTTP(S)/www, URL berisi kredensial, format domain, persen, ID Pixiv dan YouTube watch. Maksimal lima lokasi tanpa menampilkan URL. Bukan pemeriksaan status daring atau validasi semua rute platform. 38/38 lulus termasuk tiga rute simulasi tanpa fetch/generate setelah menstabilkan waktu tunggu tes formulir arsip.

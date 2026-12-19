@@ -1,3 +1,4 @@
+import { kandidatUrl, masalahFormat } from './format-koleksi.js?v=20261216024527';
 import { statistikKoleksi } from './statistik-koleksi.js?v=20261216024527';
 import { state } from '../core/store.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
@@ -12,7 +13,8 @@ const gagal=teks=>({ok:false,sumber:'rag',teks:t(teks),aksi:[]});
 export async function duplikatKoleksi(pesan) {
   const perintah=String(pesan).trim();
   const statistik=/\b(?:koleksi|link|tautan|url)\s+(?:di )?catatan\b/i.test(perintah) && perintah.match(/^(?:maou[, ]+)?(?:tolong )?(?:(?:cek|tampilkan|lihat) )?(?:statistik|analisis|analisa)(?: koleksi)?(?: link| tautan| url)? (?:di )?catatan (?:[“"]([^“”"\n]+)[”"]|(pixiv))[?!. ]*$/i);
-  const m=statistik || perintah.match(/^(?:maou[, ]+)?(?:tolong )?(?:cek|cari|hitung|tampilkan) (?:duplikat(?: (?:link|tautan|url))?|(?:link|tautan|url)(?: yang)? (?:duplikat|dobel|kembar)) di catatan (?:[“"]([^“”"\n]+)[”"]|(pixiv))[?!. ]*$/i);
+  const audit=perintah.match(/^(?:maou[, ]+)?(?:tolong )?(?:(?:cek|periksa|cari) (?:format (?:link|tautan|url)|(?:link|tautan|url)(?: yang)? (?:rusak|bermasalah|tidak valid))|validasi (?:link|tautan|url)) di catatan (?:[“"]([^“”"\n]+)[”"]|(pixiv))[?!. ]*$/i);
+  const m=audit || statistik || perintah.match(/^(?:maou[, ]+)?(?:tolong )?(?:cek|cari|hitung|tampilkan) (?:duplikat(?: (?:link|tautan|url))?|(?:link|tautan|url)(?: yang)? (?:duplikat|dobel|kembar)) di catatan (?:[“"]([^“”"\n]+)[”"]|(pixiv))[?!. ]*$/i);
   if (!m) return null;
   const ringkas=statistik && statistikKoleksi();
   const cari=()=>state.notes.filter(n=>catatanTerlihat(n) && (m[2]?/\bpixiv\b/i.test(n.title):nama(n.title)===nama(m[1])));
@@ -22,7 +24,7 @@ export async function duplikatKoleksi(pesan) {
   const valid=()=>state.notes.includes(n) && catatanTerlihat(n) && n.blocks===blocks && blocks.length===blok && n.title===title && n.updatedAt===updatedAt;
   const berubah=()=>gagal('Catatan atau aksesnya berubah saat diperiksa. Coba lagi, ya.');
   const jeda=jadwalBaca(), awal=new Map(), literal=new Map(), aksi=[], contoh=[];
-  let jumlah=0,media=0,identik=0,variasi=0;
+  let kandidat=0,masalah=0,jumlah=0,media=0,identik=0,variasi=0;
   function lokasi({i,pos}) {
     const label=`#${i}`+(pos && pos!=='href'?` · ${pos}`:'');
     const sub=blocks[i]?.id;
@@ -36,12 +38,21 @@ export async function duplikatKoleksi(pesan) {
     if (!b?.type) {media++;continue;}
     if (['file','image','pdf','audio','video'].includes(b.type) || (b.type==='table' &&
         (!Array.isArray(b.meta?.rows)||b.meta.rows.some(r=>!Array.isArray(r))))) media++;
-    for (const {teks,pos} of bidangTautan(b)) {
+    for (const {teks,pos} of bidangTautan(b,!!audit)) {
       const sela=jeda();
       if (sela) { await sela; if (!valid()) return berubah(); }
-      for (const [raw] of teks.matchAll(polaUrl)) {
+      for (const [raw] of (audit?kandidatUrl(teks,pos):teks.matchAll(polaUrl))) {
         const jedaUrl=jeda();
         if (jedaUrl) { await jedaUrl; if (!valid()) return berubah(); }
+        if (audit) {
+          kandidat++;
+          const alasan=masalahFormat(raw);
+          if (alasan) {
+            masalah++;
+            if (contoh.length<5) contoh.push(`• ${lokasi({i,pos})} · ${t(alasan)}`);
+          }
+          continue;
+        }
         const key=alamat(raw);
         if (!key) continue;
         jumlah++;
@@ -58,6 +69,11 @@ export async function duplikatKoleksi(pesan) {
   }
   if (!valid() || cari().length!==1) return berubah();
   if (!aksi.length) aksi.push({jenis:'buka-catatan',target:n.id,label:t('Buka catatan')});
+  if (audit) {
+    const teks=[`“${title}”`,t('{n} kandidat URL · {m} perlu diperiksa',{n:kandidat,m:masalah}),...contoh,
+      t('Hanya format lokal. Status online tidak diperiksa. Maksimal lima contoh, tanpa perubahan.')].join('\n');
+    return {teks,sumber:'rag',aksi,bukti:bukti('format',{catatan:1,blok,media,kandidat,masalah})};
+  }
   const unik=awal.size;
   const teks=[`“${title}”`,t('{n} tautan · {u} identitas unik',{n:jumlah,u:unik}),
     t('Pengulangan identik: {a} · Variasi tambahan: {b}',{a:identik,b:variasi}),...(ringkas?ringkas.laporan(jumlah,unik):contoh),

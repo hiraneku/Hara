@@ -268,7 +268,11 @@ await uji('4. Arsip Bulan tersembunyi: tekan-tahan, panel netral, kegagalan gene
   const form = document.getElementById('form-arsip-bulan');
   form.querySelector('[name="kode-arsip"]').value = kodeSalah;
   form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-  await new Promise(r => setTimeout(r, 60));
+  // Tunggu respons formulir, bukan durasi tetap di runner paralel.
+  const batasGalat=Date.now()+2000;
+  while (!document.querySelector('[data-arsip-galat]')?.textContent.includes('tidak sesuai') && Date.now()<batasGalat) {
+    await new Promise(r=>setTimeout(r,20));
+  }
   assert.equal(pembicaraAktifSekarang('maou-sylvaine'), 'ordinary');
   assert.ok(document.querySelector('[data-arsip-galat]').textContent.includes('tidak sesuai'));
   assert.ok(!JSON.stringify(localStorage).includes(kodeSalah), 'Input gagal tidak boleh masuk penyimpanan');

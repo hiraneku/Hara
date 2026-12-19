@@ -221,5 +221,22 @@ koleksiVideo.blocks.push(...panjang.blocks);
 const proses18=tanya(cek18);
 setTimeout(()=>{koleksiVideo.locked=true;},0);
 assert.equal((await proses18).bukti,undefined);
+const tesFormat={id:'format18',title:'Tautan',blocks:[
+ {id:'href18',type:'paragraph',content:'<a href="https:/salah">https://contoh.id</a>'},
+ {type:'table',meta:{rows:[['https://example.org/a','https://www.pixiv.net/users/abc']]}},
+ {type:'paragraph',content:'https://rahasia:sandi@example.org https://youtu.be/AbCdef_12-3 https://youtube.com/watch?v=abc&v=xyz www.example.org'},
+ {type:'image',meta:{}}
+]};
+state.notes=[tesFormat];
+const audit18=await tanya('Cek format link di catatan "Tautan"');
+assert.equal(audit18.bukti.kandidat,7);
+assert.equal(audit18.bukti.masalah,5);
+assert.equal(audit18.bukti.media,1);
+assert.equal(audit18.aksi[0].sub,'href18');
+assert.match(audit18.teks,/R1C2/);
+assert.match(audit18.teks,/Status online tidak diperiksa/);
+assert.doesNotMatch(JSON.stringify(audit18),/rahasia|sandi|example.org/);
+tesFormat.locked=true;
+assert.equal((await tanya('Cari link rusak di catatan "Tautan"')).ok,false);
 w.close();
 console.log('OK');

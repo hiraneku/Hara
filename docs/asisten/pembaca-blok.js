@@ -28,14 +28,14 @@ export function tingkat(b) {
 }
 
 // Untuk inventaris URL, tujuan anchor adalah sumber, bukan tulisan labelnya.
-export function* bidangTautan(b) {
+export function* bidangTautan(b,audit=false) {
   if (!b?.type) return;
   if (/<a\s/i.test(b.content) && !['code','table','image','file','audio','math'].includes(b.type)) {
     const tpl=document.createElement('template');
     tpl.innerHTML=b.content;
     for (const a of tpl.content.querySelectorAll('a[href]')) {
       const href=a.getAttribute('href');
-      if (/^https?:\/\//i.test(href)) yield {teks:href,pos:'href'};
+      if (/^https?:\/\//i.test(href) || (audit && /^\s*(?:https?:|https?\/\/|www\.)/i.test(href))) yield {teks:href,pos:'href'};
       a.replaceWith(' ');
     }
     b={...b,content:tpl.innerHTML};
