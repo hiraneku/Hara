@@ -581,6 +581,7 @@ export const EN = {
   "Dipertahankan: #{n}": "Keeping: #{n}",
   "Blok yang akan dihapus": "Blocks to remove",
   "Hapus duplikat": "Remove duplicates",
+  "Dipilih untuk dihapus: {n}": "Selected for deletion: {n}",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

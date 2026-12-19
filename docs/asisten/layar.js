@@ -7,7 +7,7 @@ import { kartuBukti } from './bukti.js?v=20261216024527';
    - Progressive disclosure: Character Studio Pro (Fase 2) & Lab Latihan/Memori (Fase 3)
      tersedia secara opsional tanpa memenuhi layar chat utama. */
 
-import { kartuBeda } from './diff-catatan.js?v=20261216024527';
+import { kartuBeda, sinkronPilihan } from './diff-catatan.js?v=20261216024527';
 import { lihatDraf, pilihBlok, pilihTujuanEdit } from './edit-presisi.js?v=20261216024527';
 import { esc } from '../core/dom.js?v=20261216024527';
 import { t as tr } from '../core/i18n.js?v=20261216024527';
@@ -417,7 +417,7 @@ function htmlPesan(msg, karakter, { isTerakhirAi = false, ekspresi = null } = {}
     </article>`;
   }
 
-  const isRevealMsg = !isUser && pendingRevealMsg && pendingRevealMsg.id === msg.id;
+  const isRevealMsg = !isUser && !msg.konfirmasi && pendingRevealMsg && pendingRevealMsg.id === msg.id;
   const isUserEnter = isUser && userEnterMsgId && userEnterMsgId === msg.id;
   const rowCls = [
     'as-row',
@@ -2324,7 +2324,7 @@ function pasangEventInput() {
       const panel=cek.closest('[data-konf-msg]');
       const msg=sesiAktifKomp().pesan.find(x=>x.id===panel.dataset.konfMsg);
       const valid=pilihBlok(msg?.konfirmasi?.args?.token,Number(cek.dataset.maBlok),cek.checked);
-      panel.querySelector('.as-btn-ok').disabled=!valid || !panel.querySelector('[data-ma-blok]:checked');
+      sinkronPilihan(cek,panel.querySelector('.as-btn-ok'),valid);
     };
   }
   const feed = document.getElementById('as-feed');

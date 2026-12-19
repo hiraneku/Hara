@@ -53,5 +53,14 @@ export function kartuBeda(draf) {
     const acuan=draf.hapus?`<small>${esc(t('Dipertahankan: #{n}',{n:draf.hapus.get(i)}))}</small>`:'';
     return `<section>${label}${acuan}${pasangan(a,b)}</section>`;
   }).join('');
-  return `<details class="ma-beda" ${beda.length<=3?'open':''}><summary>${esc(t(draf.hapus?'Blok yang akan dihapus':'Perubahan per blok'))} · ${beda.length}</summary>${isi}</details>`;
+  const status=draf.hapus && pilih?`<div role="status" data-ma-jumlah>${esc(t('Dipilih untuk dihapus: {n}',{n:beda.length-lewati.size}))}</div>`:'';
+  return `<details class="ma-beda" ${beda.length<=3?'open':''}><summary>${esc(t(draf.hapus?'Blok yang akan dihapus':'Perubahan per blok'))} · ${beda.length}</summary>${status}${isi}</details>`;
+}
+
+export function sinkronPilihan(cek,tombol,valid) {
+  const kartu=cek.closest('.ma-beda');
+  const jumlah=kartu.querySelectorAll('[data-ma-blok]:checked').length;
+  tombol.disabled=!valid || !jumlah;
+  const status=kartu.querySelector('[data-ma-jumlah]');
+  if (status) status.textContent=valid?t('Dipilih untuk dihapus: {n}',{n:jumlah}):t('Pratinjau tidak aktif. Buat ulang permintaannya.');
 }

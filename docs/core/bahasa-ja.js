@@ -581,6 +581,7 @@ export const JA = {
   "Dipertahankan: #{n}": "保持：#{n}",
   "Blok yang akan dihapus": "削除予定のブロック",
   "Hapus duplikat": "重複を削除",
+  "Dipilih untuk dihapus: {n}": "削除対象：{n} 件",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

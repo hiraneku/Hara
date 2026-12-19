@@ -1,6 +1,6 @@
-import { kartuBeda } from './diff-catatan.js?v=20261216024527';
+import { kartuBeda, sinkronPilihan } from './diff-catatan.js?v=20261216024527';
 import { kartuBukti } from './bukti.js?v=20261216024527';
-import { lihatDraf, pilihTujuanEdit } from './edit-presisi.js?v=20261216024527';
+import { lihatDraf, pilihBlok, pilihTujuanEdit } from './edit-presisi.js?v=20261216024527';
 import { bukaSumberCatatan } from './sumber-catatan.js?v=20261216024527';
 /* Asisten Cepat Real-Time & Sadar Konteks Layar (Batch 1 #5 + Batch 2 #7/#8/#9/#10):
    - Bottom Sheet mengambang tanpa memutus layar kerja aktif (lazy snapshot freeze)
@@ -226,8 +226,8 @@ function renderSheet() {
         const konfHtml = m.memproses ? `<div role="status">${esc(tr('Memproses perubahan…'))}</div>`
           : presisi && !draf ? `<div role="status">${esc(tr('Pratinjau tidak aktif. Buat ulang permintaannya.'))}</div>`
           : m.konfirmasi
-          ? `${draf?kartuBeda({...draf,pilih:false}):''}<div class="ac-actions">
-              <button type="button" class="ac-act-btn primary" data-ac-konf-ya="${idx}">${ico('i-check2')} ${esc(tr(draf?.hapus?'Hapus duplikat':'Konfirmasi'))}</button>
+          ? `${draf?kartuBeda(draf):''}<div class="ac-actions">
+              <button type="button" class="ac-act-btn primary" ${draf?.pilih && draf.lewati.size===draf.beda.length?'disabled':''} data-ac-konf-ya="${idx}">${ico('i-check2')} ${esc(tr(draf?.hapus?'Hapus duplikat':'Konfirmasi'))}</button>
               <button type="button" class="ac-act-btn danger" data-ac-konf-batal="${idx}">${esc(tr('Batal'))}</button>
             </div>`
           : '';
@@ -495,6 +495,15 @@ export function initAsistenCepat() {
     if (e.target?.id === 'ac-input') draftInput = e.target.value;
   });
 
+  elSheet.addEventListener('change',e=>{
+    const cek=e.target.closest('[data-ma-blok]');
+    if (!cek) return;
+    const tombol=cek.closest('.ac-msg')?.querySelector('[data-ac-konf-ya]');
+    if (!tombol) return;
+    const k=pesanSesi[Number(tombol.dataset.acKonfYa)]?.konfirmasi;
+    const valid=pilihBlok(k?.args?.token,Number(cek.dataset.maBlok),cek.checked);
+    sinkronPilihan(cek,tombol,valid);
+  });
   elSheet.addEventListener('submit', e => {
     if (!e.target?.matches?.('[data-ac-form]')) return;
     e.preventDefault();
