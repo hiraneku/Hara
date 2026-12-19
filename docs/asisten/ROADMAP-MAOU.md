@@ -162,3 +162,8 @@ Kasus wajib: “Coba catat itu di bagian paling bawah kategori adult” setelah 
 - Variasi rujukan informal dan posisi tambahan. Instruksi dinamis untuk model saat aksi diizinkan: jelaskan pratinjau lokal, tanyakan detail yang kurang, jangan klaim simpan tanpa hasil. Ini panduan, bukan jaminan kepatuhan model.
 - Chromium 360×760, chat dan Asisten Cepat: cek URL Pixiv lalu “Coba catat itu di bagian paling bawah kategori adult” pada paragraf biasa. Tidak berubah sebelum konfirmasi; sesudahnya URL tepat setelah entri ketiga sebelum pemisah dan SFW, tombol Undo tersedia.
 - Belum mencakup bahasa bebas sembarang, penyisipan tabel/HTML kompleks, atau validasi perangkat dan model nyata. Berikutnya 19C.
+
+### 19C — pencarian identitas eksplisit (cakupan awal)
+- `Cari identitas Yuki` menelusuri nilai utuh label Nama/Artist/Name/名前 dan Alias/AKA/別名 (daftar alias dipisahkan koma, 、 atau titik koma). `Cari profil Pixiv 123` mencari URL profil berdasarkan ID, bukan karya. Perintah lokal bahasa Indonesia, hasil ID/EN/JA.
+- Satu lokasi pertama per catatan, tanpa menyimpulkan kesamaan orang, menggabungkan sumber atau memanggil jaringan. Memakai batas RAM, akses, invalidasi dan paginasi 19A–B. Belum menyimpulkan identitas dari prosa atau menghubungkan alias dengan akun secara otomatis.
+- 41 skrip terarah lulus termasuk homonim, ID karya, kunci dan suntingan langsung. Berikutnya 19D: relasi wikilink eksplisit.

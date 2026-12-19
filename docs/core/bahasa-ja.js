@@ -583,6 +583,7 @@ export const JA = {
   "Hapus duplikat": "重複を削除",
   "Dipilih untuk dihapus: {n}": "削除対象：{n} 件",
   "Gunakan 1–12 kata topik, bukan alamat tautan.": "URLではなく、トピックを1～12語で指定してください。",
+  "{n} dari {total} catatan cocok. Identitas tidak digabung.": "{total}件中{n}件が一致しました。人物の統合は行いません。",
   "{n} dari {total} catatan memuat semua kata topik.": "{total}件中{n}件のノートにすべての検索語が含まれています。",
   "Pencarian kata lokal": "ローカルキーワード検索",
   "Catatan cocok": "一致するノート",

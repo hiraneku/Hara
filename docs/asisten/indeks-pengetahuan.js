@@ -1,3 +1,4 @@
+import { alamat, polaUrl } from './identitas-url.js?v=20261216024527';
 import { state, onAfterSave } from '../core/store.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
@@ -9,6 +10,26 @@ import { bukti } from './bukti.js?v=20261216024527';
 function* kata(teks) {
   const normal=String(teks??'').normalize('NFC').toLowerCase();
   for (const [token] of normal.matchAll(/[\p{L}\p{N}\p{M}]+/gu)) yield token;
+}
+// Ruang kunci terpisah dari token topik. Jangan menghubungkan nama lintas baris.
+const namaEntitas=s=>s.normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();
+function* entitas(teks,href=false) {
+  if (typeof teks!=='string') return;
+  for (const [url] of teks.matchAll(polaUrl)) {
+    if (!/pixiv\.net/i.test(url)) continue;
+    const id=alamat(url);
+    if (id?.startsWith('pixiv:')) yield [id,'Pixiv'];
+  }
+  if (href) return;
+  for (const baris of teks.split(/\r?\n/)) {
+    const m=baris.trim().match(/^(nama|artist|alias|aka|name|名前|別名)\s*[:：]\s*(.{1,160})$/iu);
+    if (!m) continue;
+    const alias=/^(alias|aka|別名)$/i.test(m[1]);
+    for (const nama of alias?m[2].split(/[,;、]/):[m[2]]) {
+      const k=namaEntitas(nama);
+      if (k && !k.includes('://')) yield ['nama:'+k,alias?'Alias':'Nama'];
+    }
+  }
 }
 const metadata=n=>JSON.stringify([n.id,n.title,n.tags,n.tagsManual,n.updatedAt]);
 const terlihat=()=>state.notes.filter(catatanTerlihat);
@@ -85,6 +106,9 @@ async function indeks(n,jeda) {
       const sela=jeda();
       if (sela) { await sela; if (!valid()) return null; }
       // Jangan jadikan parameter alamat tersembunyi sebagai kata kunci topik.
+      for (const [k,tipe] of entitas(teks,pos==='href')) {
+        if (!lokasi.has(k)) lokasi.set(k,{i,pos,sub:b.id,nilai:1,tipe});
+      }
       if (pos==='href') continue;
       tambah(teks.replace(/https?:\/\/\S+/gi,' '),{i,pos,sub:b.id,nilai:1});
     }
@@ -103,9 +127,11 @@ async function indeks(n,jeda) {
 
 export async function cariPengetahuan(pesan) {
   const m=String(pesan).trim().match(/^(?:maou[, ]+)?(?:tolong )?(?:(?:cari|tampilkan|temukan) (?:semua )?catatan(?:ku)?|(?:dari semua catatanku,? )?(?:catatan )?mana saja) (?:yang )?(?:tentang|terkait|berhubungan dengan|membahas) (?:[“"]([^”"\n]+)[”"]|([\p{L}\p{M}\p{N} #_-]+?))(?: halaman ([1-9]\d{0,4}))?[?!. ]*$/iu);
-  if (!m) return null;
-  const topik=m[1]||m[2];
-  const istilah=[...new Set(kata(topik))];
+  const e=String(pesan).trim().match(/^(?:maou[, ]+)?(?:cari|temukan|tampilkan) (?:identitas|artist|nama|alias|profil) [“"]?([^”"\n]+?)[”"]?(?: halaman ([1-9]\d{0,4}))?[?!. ]*$/iu);
+  if (!m && !e) return null;
+  const topik=e?e[1]:m[1]||m[2];
+  const pixiv=topik.match(/^pixiv(?: id)?[ :]+(\d+)$/i);
+  const istilah=e?[pixiv?'pixiv:'+pixiv[1]:'nama:'+namaEntitas(topik)]:[...new Set(kata(topik))];
   if (!istilah.length || istilah.length>12 || topik.length>160 || /https?:\/\//i.test(topik)) return gagal('Gunakan 1–12 kata topik, bukan alamat tautan.');
   const daftar=terlihat(), jeda=jadwalBaca(), hasil=[], cek=[], ids=new Set();
   const saat=generasi;
@@ -128,12 +154,12 @@ export async function cariPengetahuan(pesan) {
   const kini=terlihat();
   if (kini.length!==daftar.length || cek.some((valid,i)=>kini[i]!==daftar[i] || !valid())) return berubah();
   hasil.sort((a,b)=>b.skor-a.skor);
-  const halaman=Number(m[3]||1), maks=Math.max(1,Math.ceil(hasil.length/8));
+  const halaman=Number((e?e[2]:m[3])||1), maks=Math.max(1,Math.ceil(hasil.length/8));
   if (halaman>maks) return {ok:false,sumber:'rag',aksi:[],teks:t('Halaman terakhir: {n}',{n:maks})};
-  const baris=[t('{n} dari {total} catatan memuat semua kata topik.',{n:hasil.length,total:daftar.length})],aksi=[];
+  const baris=[t(e?'{n} dari {total} catatan cocok. Identitas tidak digabung.':'{n} dari {total} catatan memuat semua kata topik.',{n:hasil.length,total:daftar.length})],aksi=[];
   for (const {n,refs} of hasil.slice((halaman-1)*8,halaman*8)) {
     const judul=String(n.title||t('Tanpa judul')).slice(0,100);
-    const label=r=>r.jenis?t(r.jenis):`#${r.i}${r.pos?' · '+r.pos:''}`;
+    const label=r=>r.jenis?t(r.jenis):`${r.tipe?t(r.tipe)+' · ':''}#${r.i}${r.pos?' · '+r.pos:''}`;
     baris.push(`• ${judul} — ${[...new Set(refs.map(label))].join(', ')}`);
     const sub=refs.find(r=>r.sub && r.sub.length<=100)?.sub;
     aksi.push({jenis:sub?'lokasi-catatan':'buka-catatan',target:n.id,sub,label:judul});

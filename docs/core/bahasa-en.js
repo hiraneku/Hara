@@ -583,6 +583,7 @@ export const EN = {
   "Hapus duplikat": "Remove duplicates",
   "Dipilih untuk dihapus: {n}": "Selected for deletion: {n}",
   "Gunakan 1–12 kata topik, bukan alamat tautan.": "Use 1–12 topic words, not a URL.",
+  "{n} dari {total} catatan cocok. Identitas tidak digabung.": "{n} of {total} notes match. Identities are not merged.",
   "{n} dari {total} catatan memuat semua kata topik.": "{n} of {total} notes contain all topic words.",
   "Pencarian kata lokal": "Local keyword search",
   "Catatan cocok": "Matching notes",
