@@ -42,12 +42,37 @@ export function pilihTujuanEdit(token) {
   return susunEdit(n,sesi.m,sesi.tambah);
 }
 
+// Normalisasi hanya tata bahasa perintah, bukan isi kutipan atau daftar bebas.
+function bahasaEdit(s) {
+  const bagian=s.split(/([“”"])/);
+  let kutip=false, bebas=false;
+  const kata=new Map(Object.entries({masukin:'tambahkan',tambahin:'tambahkan',hapusin:'hapus',
+    buang:'hapus',gantiin:'ganti',ubahin:'ubah',jadi:'menjadi',abis:'setelah',terus:'lalu',
+    kalo:'kalau',blm:'belum',udah:'sudah',trus:'lalu',abisnya:'setelah'}));
+  const normal=bagian.map((x,i)=>{
+    if (bebas) return x;
+    if (i%2) { kutip=!kutip; return '"'; }
+    if (kutip) return x;
+    const batas=x.match(/\b(?:tambahkan|tambahin|masukin|sisipkan|catat)(?: di (?:awal|akhir))?\s*:/i);
+    const akhir=batas ? batas.index+batas[0].length : x.length;
+    bebas=!!batas;
+    return x.slice(0,akhir).replace(/https?:\/\/\S+|\b\w+\b/gi,w=>kata.get(w.toLowerCase())??w)
+      .replace(/\b(?:dan kemudian|dan lalu|setelah itu)\b/gi,'lalu')
+      .replace(/\b(?:tapi |namun )?jangan (?:ubah|sentuh|otak-atik) bagian /gi,'lindungi bagian ')
+      +x.slice(akhir);
+  }).join('');
+  if (bebas || /https?:\/\//i.test(normal)) return normal;
+  const bersih=normal.replace(/(?:,? (?:ya|dong))?[.!]?$/i,'');
+  // Tujuan di belakang hanya untuk instruksi dengan kutipan lengkap.
+  const balik=bersih.match(/^((?:ubah|ganti|hapus|centang|buka centang|tebalkan|miringkan)\b(?:[^"\n]|"[^"\n]*")*)\s+(?:di|pada) catatan ("[^"\n]+"(?: bagian "[^"\n]+")?)$/i);
+  return balik ? `di catatan ${balik[2]}, ${balik[1]}` : bersih;
+}
+
 export function rencanaEdit(pesan,riwayat) {
-  const s = String(pesan).replace(/[“”]/g,'"').trim();
-  const tambah=bacaTambahan(s,riwayat);
+  const asli=String(pesan).trim().replace(/^(?:maou[, ]+)?(?:tolong |bantu |coba )?(?:dong )?/i,'');
+  const tambah=bacaTambahan(asli.replace(/[“”]/g,'"'),riwayat);
   if (tambah?.galat) return gagal('Aku belum memahami semua ketentuannya. Belum ada perubahan.');
-  const kata={masukin:'tambahkan',tambahin:'tambahkan',hapusin:'hapus',buang:'hapus',gantiin:'ganti',jadi:'menjadi',abis:'setelah',terus:'lalu'};
-  const perintah=s.split('"').map((x,i)=>i%2 ? x : x.replace(/\b\w+\b/g,w=>kata[w.toLowerCase()]||w)).join('"');
+  const perintah=bahasaEdit(asli);
   const m = tambah ? [null,tambah.judul,tambah.bagian,tambah.aksi] : perintah.match(/^(?:maou[, ]+)?(?:tolong )?(?:di |pada )catatan "([^"]+)"(?:\s*,?\s*(?:di |pada )?bagian "([^"]+)")?\s*[:,]?\s*((?:ubah|ganti|hapus|catat|tambahkan|sisipkan|jika|kalau|lindungi|centang|buka centang|tebalkan|miringkan|garisbawahi|coret|sorot|warnai)\b.+)$/is);
   if (!m) return null;
   const daftar = state.notes.filter(n=>catatanTerlihat(n) && (tambah?.pixiv ? /\bpixiv\b/i.test(n.title) : n.title?.trim().toLowerCase()===m[1].trim().toLowerCase()));
@@ -78,7 +103,7 @@ function susunEdit(n,m,tambah) {
   const teksPresisi=/^(?:ganti|ubah|hapus)\s+(?:(?:semua|pertama|terakhir)\s+)?(?:kata|frasa|kalimat|teks)\b/i;
   const bersyarat=/^(?:tambahkan|catat|sisipkan) (?:poin |checklist |isi )?"[^"]+" (?:kalau belum ada|jika belum ada|jangan dobel)$/i;
   // Pemisah di dalam kutipan adalah bagian dari isi, bukan perintah baru.
-  const rangkaian=m[3].split('"').map((x,i)=>i%2?x:x.replace(/,?\s+(?:lalu|kemudian)\s+(?=(?:ubah|ganti|hapus|catat|tambahkan|sisipkan|jika|kalau|lindungi|centang|buka centang|tebalkan|miringkan|garisbawahi|coret|sorot|warnai)\b)/gi,'\n')).join('"');
+  const rangkaian=m[3].split('"').map((x,i)=>i%2?x:x.replace(/,?\s+(?:lalu|kemudian|dan)\s+(?=(?:ubah|ganti|hapus|catat|tambahkan|sisipkan|jika|kalau|lindungi|centang|buka centang|tebalkan|miringkan|garisbawahi|coret|sorot|warnai)\b)/gi,'\n')).join('"');
   const baris=rangkaian.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   const struktur=/^(?:ubah (?:tautan|label tautan|(?:judul|isi|status) lipat|kolom)|tambahkan (?:baris|kolom)|centang|buka centang|(?:ubah|ganti) (?:judul bagian|heading|paragraf(?= "[^"]*" menjadi [a-z])|poin|nomor|callout))\b/i;
   const campur=baris.length>1 && (baris.some(x=>struktur.test(x)) || baris.some(x=>/^(?:tebalkan|miringkan|garisbawahi|coret|sorot|warnai)\b/i.test(x)) || /\n/.test(m[3]) || baris.some(x=>teksPresisi.test(x) || bersyarat.test(x) || /^hapus (?:semua )?(?:checklist|poin|paragraf (?!"))/i.test(x)));
@@ -129,7 +154,7 @@ function susunEdit(n,m,tambah) {
     return pratinjau(n,m[2],semua,[`Sisipkan pada #${indeks}:\n${data.preview.join('\n')}`]);
   }
   const blok=n.blocks.slice(awal,akhir);
-  const langkah=m[3].split(/\s+(?:lalu|kemudian|dan)\s+(?=(?:ubah|ganti|hapus|catat|tambahkan|sisipkan)\b)(?=(?:[^"]*"[^"]*")*[^"]*$)/i);
+  const langkah=rangkaian.split(/\n/);
   const batal=()=>gagal('Aku belum bisa memastikan semua langkah. Gunakan teks paragraf lengkap dalam tanda kutip dan pastikan lokasinya unik. Belum ada perubahan.');
   if (langkah.length>10) return batal();
   for (const baris of langkah) {
