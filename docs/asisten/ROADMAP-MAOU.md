@@ -186,3 +186,7 @@ Kasus wajib: “Coba catat itu di bagian paling bawah kategori adult” setelah 
 ### 19G — graf lokal wikilink (cakupan awal)
 - `Graf pengetahuan`, `Catatan mana yang paling banyak terhubung dengan catatan lain?`, `Ada catatan yang berdiri sendiri dan belum terhubung ke mana pun?`. Peringkat jumlah tetangga masuk/keluar unik, tanpa diri sendiri. Hanya judul tujuan unik dalam cakupan terbaca. Daftar teks, bukan visualisasi. Periksa arah melalui 19D.
 - Graf sementara, hentikan di atas 40.000 pasangan tanpa hasil parsial. Tidak menyimpulkan relasi dari tag, folder, entitas atau kemiripan. 41 skrip terarah lulus termasuk rujukan balik, duplikat, akses dan perubahan. Berikutnya 19H.
+
+### 19H — kemiripan kontekstual lokal (cakupan awal)
+- `Cari catatan yang mirip dengan catatan ini`, `Ada catatan lain yang membahas hal serupa?` (ID aktif), `Cari catatan mirip dengan "Riset"` (judul unik). Tampilkan alasan per hasil: wikilink, tag, properti proyek, folder pendukung, jumlah kata dan padanan. Folder saja tidak cukup.
+- Heuristik maksimal 64 token acuan awal dari judul, tag dan isi. Teks wikilink juga dapat menyumbang token. Bukan embedding, pemahaman semantik bebas atau rujukan ke riwayat percakapan. 41 skrip terarah lulus. Berikutnya 19I jalur dan bukti.

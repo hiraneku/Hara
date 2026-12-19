@@ -588,6 +588,8 @@ export const JA = {
   "Graf melebihi batas 40.000 pasangan. Periksa hubungan satu catatan.": "4万組を超えました。個別のノートの関連を確認してください。",
   "Tanpa tetangga wikilink terbaca: {n}/{total}.": "読み取れる隣接ノートなし: {n}/{total}。",
   "Graf wikilink: {n}/{total} catatan terhubung. Angka = tetangga unik masuk atau keluar.": "ウィキリンク: {n}/{total}件が接続。数字は入出力を合わせた隣接ノート数（重複なし）。",
+  "Kata sama: {a}, padanan: {b}": "共通語: {a}、類義語: {b}",
+  "Kemiripan lokal dengan “{judul}”: {n} kandidat. Bukan kepastian makna.": "「{judul}」に似た候補: {n}件。意味の一致は保証されません。",
   "Filter organisasi: {n} dari {total} catatan cocok.": "整理フィルター: {total}件中{n}件が一致しました。",
   "Buka catatan atau sebutkan satu judul unik dalam tanda kutip.": "ノートを開くか、一意のタイトルを引用符で囲んでください。",
   "Wikilink langsung: {n} · Hanya judul unik yang dapat dibaca. Panah menunjukkan arah rujukan.": "直接のウィキリンク: {n} · 読み取り可能な一意のタイトルのみ。矢印は参照の方向です。",

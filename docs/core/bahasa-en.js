@@ -588,6 +588,8 @@ export const EN = {
   "Graf melebihi batas 40.000 pasangan. Periksa hubungan satu catatan.": "Graph exceeds 40,000 pairs. Check one note instead.",
   "Tanpa tetangga wikilink terbaca: {n}/{total}.": "No readable wikilink neighbors: {n}/{total}.",
   "Graf wikilink: {n}/{total} catatan terhubung. Angka = tetangga unik masuk atau keluar.": "Wikilink graph: {n}/{total} notes connected. Counts show unique incoming or outgoing neighbors.",
+  "Kata sama: {a}, padanan: {b}": "Shared words: {a}, alternatives: {b}",
+  "Kemiripan lokal dengan “{judul}”: {n} kandidat. Bukan kepastian makna.": "Local similarity to “{judul}”: {n} candidates. Meaning may differ.",
   "Filter organisasi: {n} dari {total} catatan cocok.": "Organization filter: {n} of {total} notes match.",
   "Buka catatan atau sebutkan satu judul unik dalam tanda kutip.": "Open a note or specify one unique title in quotes.",
   "Wikilink langsung: {n} · Hanya judul unik yang dapat dibaca. Panah menunjukkan arah rujukan.": "Direct wikilinks: {n} · Only unique readable titles. Arrows show reference direction.",

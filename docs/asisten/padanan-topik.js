@@ -27,21 +27,21 @@ export function cocokTopik(istilah,lokasi,perluas) {
   const refs=[], via=[];
   let skor=0;
   for (const k of istilah) {
-    let ref=lokasi.get(k);
-    if (!ref && perluas) {
-      let pilih;
-      for (const alternatif of kamus.get(k)||[]) {
-        const calon=lokasi.get(alternatif);
-        if (calon && (!ref || calon.nilai>ref.nilai)) {
-          ref=calon;
-          pilih=alternatif;
-        }
-      }
-      if (pilih) via.push(`${k} → ${pilih}`);
-    }
+    const target=perluas?pilihToken(k,lokasi):k;
+    const ref=lokasi.get(target);
+    if (target!==k) via.push(`${k} → ${target}`);
     if (!ref) return null;
     refs.push(ref);
     skor+=ref.nilai;
   }
   return {refs,via,skor};
+}
+
+export function pilihToken(k,lokasi) {
+  if (lokasi.has(k)) return k;
+  let terbaik=k;
+  for (const calon of kamus.get(k)||[]) {
+    if ((lokasi.get(calon)?.nilai||0)>(lokasi.get(terbaik)?.nilai||0)) terbaik=calon;
+  }
+  return terbaik;
 }

@@ -42,8 +42,8 @@ export function filterCatatan(teks) {
 }
 
 // 19E: keanggotaan eksplisit, bukan kemiripan kata di isi catatan.
-const tagCatatan=n=>[...n.tags||[],...n.tagsManual||[]].map(x=>norm(x).replace(/^#/,'')).filter(Boolean);
-const proyekCatatan=n=>[...new Set((n.props||[]).filter(p=>/^(proyek|project|プロジェクト)$/.test(norm(p?.k))).map(p=>norm(p.v)).filter(Boolean))];
+export const tagCatatan=n=>[...n.tags||[],...n.tagsManual||[]].map(x=>norm(x).replace(/^#/,'')).filter(Boolean);
+export const proyekCatatan=n=>[...new Set((n.props||[]).filter(p=>/^(proyek|project|プロジェクト)$/.test(norm(p?.k))).map(p=>norm(p.v)).filter(Boolean))];
 
 export function organisasiCatatan(pesan,daftar,konteks) {
   const teks=String(pesan).trim().replace(/^maou[, ]+/i,'').replace(/[?!. ]+$/,'').replace(/[“”]/g,'"');
