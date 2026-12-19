@@ -358,5 +358,20 @@ assert.deepEqual(anime.blocks[0].meta.rows.slice(1),[['Frieren','9.5','Completed
 assert.ok(undo().ok);
 for (const salah of [tabelAnime.replace('Frieren','Lain'),tabelAnime.replace('Bocchi','Frieren'),tabelAnime.replace('Genre','Rating'),tabelAnime.replace('9.5','=2+2')]) assert.equal((await tanya(salah)).ok,false);
 assert.equal(JSON.stringify(anime),sebelumTabel);
+anime.blocks.push({type:'callout',content:'<a href="https://example.org/a" rel="noopener">lama</a>'},{type:'toggle',content:'awal',meta:{summary:'Info',open:false}});
+const asliKaya=JSON.stringify(anime);
+const rich=`Di catatan "Anime",
+ubah tautan "https://example.org/a" menjadi "https://example.org/b"
+ubah label tautan "https://example.org/b" menjadi "A & B"
+ubah judul lipat "Info" menjadi "Detail"
+ubah isi lipat "Detail" menjadi "<baru>"
+ubah status lipat "Detail" menjadi "buka"`;
+assert.ok((await jalankan(await tanya(rich))).ok);
+assert.equal(anime.blocks[1].content,'<a href="https://example.org/b" rel="noopener">A &amp; B</a>');
+assert.equal(anime.blocks[2].content,'&lt;baru&gt;');
+assert.equal(anime.blocks[2].meta.open,true);
+assert.ok(undo().ok);
+assert.equal((await tanya(rich.replace('https://example.org/b','javascript:alert(1)'))).ok,false);
+assert.equal(JSON.stringify(anime),asliKaya);
 w.close();
 console.log('OK');
