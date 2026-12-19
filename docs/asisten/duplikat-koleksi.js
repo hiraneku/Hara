@@ -1,3 +1,4 @@
+import { statistikKoleksi } from './statistik-koleksi.js?v=20261216024527';
 import { state } from '../core/store.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 import { bukti } from './bukti.js?v=20261216024527';
@@ -9,8 +10,11 @@ import { jadwalBaca } from './jeda-baca.js?v=20261216024527';
 const nama=s=>String(s||'').trim().normalize('NFC').toLowerCase();
 const gagal=teks=>({ok:false,sumber:'rag',teks:t(teks),aksi:[]});
 export async function duplikatKoleksi(pesan) {
-  const m=String(pesan).trim().match(/^(?:maou[, ]+)?(?:tolong )?(?:cek|cari|hitung|tampilkan) (?:duplikat(?: (?:link|tautan|url))?|(?:link|tautan|url)(?: yang)? (?:duplikat|dobel|kembar)) di catatan (?:[“"]([^“”"\n]+)[”"]|(pixiv))[?!. ]*$/i);
+  const perintah=String(pesan).trim();
+  const statistik=/\b(?:koleksi|link|tautan|url)\s+(?:di )?catatan\b/i.test(perintah) && perintah.match(/^(?:maou[, ]+)?(?:tolong )?(?:(?:cek|tampilkan|lihat) )?(?:statistik|analisis|analisa)(?: koleksi)?(?: link| tautan| url)? (?:di )?catatan (?:[“"]([^“”"\n]+)[”"]|(pixiv))[?!. ]*$/i);
+  const m=statistik || perintah.match(/^(?:maou[, ]+)?(?:tolong )?(?:cek|cari|hitung|tampilkan) (?:duplikat(?: (?:link|tautan|url))?|(?:link|tautan|url)(?: yang)? (?:duplikat|dobel|kembar)) di catatan (?:[“"]([^“”"\n]+)[”"]|(pixiv))[?!. ]*$/i);
   if (!m) return null;
+  const ringkas=statistik && statistikKoleksi();
   const cari=()=>state.notes.filter(n=>catatanTerlihat(n) && (m[2]?/\bpixiv\b/i.test(n.title):nama(n.title)===nama(m[1])));
   const hasil=cari();
   if (hasil.length!==1 || !Array.isArray(hasil[0].blocks)) return gagal('Aku perlu satu catatan yang bisa dibaca dengan judul unik. Belum ada perubahan.');
@@ -42,12 +46,13 @@ export async function duplikatKoleksi(pesan) {
         if (!key) continue;
         jumlah++;
         const url=tanpaPembungkus(raw), sama=literal.get(url), pertama=awal.get(key);
+        ringkas?.catat(key,!pertama);
         const ref={i,pos};
         if (!sama) literal.set(url,ref);
         if (!pertama) {awal.set(key,ref);continue;}
         // Satu kemunculan hanya masuk satu kategori: A, B, B → variasi 1, identik 1.
         if (sama) identik++; else variasi++;
-        if (contoh.length<5) contoh.push(`• ${t(sama?'URL identik':'Variasi URL')}: ${lokasi(sama||pertama)} → ${lokasi(ref)}`);
+        if (!ringkas && contoh.length<5) contoh.push(`• ${t(sama?'URL identik':'Variasi URL')}: ${lokasi(sama||pertama)} → ${lokasi(ref)}`);
       }
     }
   }
@@ -55,7 +60,7 @@ export async function duplikatKoleksi(pesan) {
   if (!aksi.length) aksi.push({jenis:'buka-catatan',target:n.id,label:t('Buka catatan')});
   const unik=awal.size;
   const teks=[`“${title}”`,t('{n} tautan · {u} identitas unik',{n:jumlah,u:unik}),
-    t('Pengulangan identik: {a} · Variasi tambahan: {b}',{a:identik,b:variasi}),...contoh,
-    t('Hanya tautan yang terbaca. Maksimal lima contoh. Tidak ada perubahan.')].join('\n');
+    t('Pengulangan identik: {a} · Variasi tambahan: {b}',{a:identik,b:variasi}),...(ringkas?ringkas.laporan(jumlah,unik):contoh),
+    ringkas?t('Pemeriksaan lokal, tanpa perubahan.'):t('Hanya tautan yang terbaca. Maksimal lima contoh. Tidak ada perubahan.')].join('\n');
   return {teks,sumber:'rag',aksi,bukti:bukti('baca',{catatan:1,blok,jumlah,unik,media,identik,variasi})};
 }

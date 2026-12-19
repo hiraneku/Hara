@@ -132,3 +132,5 @@ Pengguna mengonfirmasi instalasi aman setelah rilis 410; pertahankan varian komp
 18C — Identitas lokal untuk video YouTube (watch, youtu.be, shorts, embed, live), posting X/Twitter, media Instagram, pin Pinterest, repositori GitHub, enam jenis Spotify, posting Danbooru dan karya ArtStation. Parameter berbagi dikenal diabaikan pada pola ini; waktu, playlist, slide, fragmen dan parameter asing tetap URL lengkap. Bukan resolver daring atau pemeriksa status. 38 skrip lulus termasuk pencarian anchor/sel tabel, statistik dan deduplikasi YouTube.
 
 18D — “Cek duplikat link di catatan "Video"” atau “Cari link yang dobel di catatan Pixiv”. Hitung per kemunculan URL terbaca setelah pemisahan tanda baca, bukan per blok. Total = identitas unik + pengulangan identik + variasi tambahan. Sampai lima contoh posisi, tanpa menyalin URL di laporan. Hanya baca, periksa ulang izin dan judul unik. 38 skrip lulus.
+
+18E — “Tampilkan statistik koleksi di catatan "Video"”. Hitung total dan unik per platform, kategori unik, serta (total − unik) / total. “Statistik catatan” tetap laporan struktur lama. Laporan tanpa URL mentah. Uji integrasi lokal dan identitas lulus.
