@@ -1,3 +1,4 @@
+import { bukti } from './bukti.js?v=20261216024527';
 import { state } from '../core/store.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
@@ -93,6 +94,7 @@ export async function bandingCatatan(pesan) {
     baris.push(`${sisi} · ${notes[i].title}`,t('Tugas selesai {s}/{n} · Sel kosong {k}',{s:x.selesai,n:x.tugas,k:x.kosong}));
     if (x.ambigu || x.media) baris.push(t('Kunci ambigu: {a} · Media: {m} (hanya teks tersedia)',{a:x.ambigu,m:x.media}));
   }
+  let bedaTotal=0;
   const fokus=m[1]?.toLowerCase();
   for (const k of Object.keys(kategori)) {
     if (fokus && fokus!==k && !(fokus==='tautan' && k==='profil')) continue;
@@ -121,9 +123,10 @@ export async function bandingCatatan(pesan) {
       for (const [id,v] of p) if (!q.has(id)&&!v.ambigu && ++n<=3) contoh.push(`• ${i?'B':'A'}: ${String(v.label).slice(0,125)}${v.nilai===null?'':' = '+nilai(v)} ${sumber(v,i)}`);
       return n;
     }
+    bedaTotal+=beda;
     const l=hanya(x,y,0),r=hanya(y,x,1);
     baris.push('',t(kategori[k]),t('Sama {s} · Berbeda {d} · Hanya A {a} · Hanya B {b}',{s:sama,d:beda,a:l,b:r}),...contoh);
   }
   baris.push('',t('Perbandingan literal, maksimal tiga contoh per kelompok. Tidak ada perubahan.'));
-  return {teks:baris.join('\n'),aksi,sumber:'rag'};
+  return {bukti:bukti('banding',{catatan:2,blok:notes[0].blocks.length+notes[1].blocks.length,ambigu:a.ambigu+b.ambigu,media:a.media+b.media,beda:bedaTotal}),teks:baris.join('\n'),aksi,sumber:'rag'};
 }

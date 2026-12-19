@@ -1,3 +1,4 @@
+import { bukti } from './bukti.js?v=20261216024527';
 import { filterCatatan } from './filter-catatan.js?v=20261216024527';
 import { bidangTautan, bacaBlok, tingkat } from './pembaca-blok.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
@@ -53,19 +54,21 @@ export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
   const versi = daftar.map(n=>[n,n.updatedAt,n.blocks,n.blocks?.length]);
   let langkah=0;
   const temuan=[];
-  let jumlah=0;
+  let jumlah=0, media=0, blok=0;
   for (const n of daftar) {
     const posisi=[], sumber=[];
     const bagian=[];
     for (const [i,b] of (n.blocks || []).entries()) {
       if (++langkah % 200 === 0) await new Promise(resolve=>setTimeout(resolve,0));
-      if (!b) continue;
+      if (!b) { blok++; media++; continue; }
       const level=tingkat(b);
       if (level) {
         while (bagian.length && bagian.at(-1).level>=level) bagian.pop();
         bagian.push({level,nama:plainText({blocks:[b]}).slice(0,80)});
       }
       if (filter?.tipe && filter.tipe!==b.type) continue;
+      blok++;
+      if (['image','audio','video','file','pdf'].includes(b.type)) media++;
       for (const {teks,pos} of (target?bidangTautan(b):bacaBlok(b))) {
         if (filter) {
           if (!filter.istilah.every(x=>cocok(teks,/^https?:\/\//i.test(x)?alamat(x):null,normal(x)))) continue;
@@ -87,8 +90,10 @@ export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
     return hasil(t('Catatan atau aksesnya berubah saat diperiksa. Coba lagi, ya.'));
   }
   const lokasi = daftar.length===1 ? `“${daftar[0].title || t('Tanpa judul')}”` : t('{n} catatan yang bisa kubaca',{n:daftar.length});
-  if (!jumlah) return hasil(t('Aku sudah memeriksa {lokasi}. Yang kamu cari tidak kutemukan di teks dan tautan yang bisa kubaca.',{lokasi}));
+  const jejak=bukti('cari',{catatan:daftar.length,blok,cocok:jumlah,media});
+  if (!jumlah) return {bukti:jejak,...hasil(t('Aku sudah memeriksa {lokasi}. Yang kamu cari tidak kutemukan di teks dan tautan yang bisa kubaca.',{lokasi}))};
   const res = hasil(t('Ada! Aku menemukannya di {n} blok.',{n:jumlah})+'\n\n' + temuan.map(({n,posisi})=>`• ${n.title || t('Tanpa judul')} — ${posisi.join(', ')}`).join('\n'));
+  res.bukti=jejak;
   res.aksi=[];
   for (let urut=0;urut<5;urut++) {
     for (const {n,sumber} of temuan) {

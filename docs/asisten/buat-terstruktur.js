@@ -1,3 +1,4 @@
+import { bukti } from './bukti.js?v=20261216024527';
 import { daftarRuang, jalurRuang } from '../notes/ruang.js?v=20261216024527';
 import { state, save, simpanTahan } from '../core/store.js?v=20261216024527';
 import { makeNote } from '../notes/note-model.js?v=20261216024527';
@@ -63,7 +64,7 @@ export async function buatTerstruktur(token,undo) {
     state.notes.splice(i,0,n);
     return false;
   });
-  return {ok:true,teks:t('Catatan "{judul}" berhasil dibuat.',{judul:n.title}),aksi:[{jenis:'buka-catatan',target:n.id,label:n.title}]};
+  return {ok:true,bukti:bukti('simpan',{catatan:1,blok:n.blocks.length}),teks:t('Catatan "{judul}" berhasil dibuat.',{judul:n.title}),aksi:[{jenis:'buka-catatan',target:n.id,label:n.title}]};
 }
 
 export function uraiKonten(teks) {

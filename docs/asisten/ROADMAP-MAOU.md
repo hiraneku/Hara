@@ -94,3 +94,5 @@ Standar permanen seluruh tahap (termasuk peninjauan implementasi lama): priorita
 17L.1–6 — Kartu diff lokal saat menunggu, tanda +/−, sel tabel, status tugas dan format sebagai teks aman. Pilih blok untuk satu operasi penggantian independen ber-ID; rencana saling bergantung tetap utuh. Batalkan mencabut token.
 
 17L.7–10 — Riwayat ringkas di chat, tombol urungkan terikat aksi presisi teratas dalam memori, cek versi dan akses, tunggu hasil tulis dan rollback jika gagal. 32 skrip Asisten + audit lulus. Belum arsip snapshot permanen, uji WebView dan penilaian visual perangkat masih diperlukan.
+
+17M.1–7 — Bukti numerik terbatas dari pencarian, pembacaan, perbandingan dan hasil simpan terstruktur/presisi. Hitung blok cocok (bukan jumlah kemunculan), catat media dan kunci ambigu; jangan beri label pasti pada tebakan model, pratinjau atau kegagalan.

@@ -1,3 +1,4 @@
+import { bukti } from './bukti.js?v=20261216024527';
 import { state } from '../core/store.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
@@ -112,7 +113,7 @@ export async function bacaMendalam(pesan,riwayat=[],konteks=null) {
   tampil(t('Tugas tersisa (cuplikan)'),tugas);
   tampil(t('Bagian kosong (cuplikan)'),kosong);
   if (!lanjut) tampil(t('Cuplikan awal per bagian'),kutipan);
-  return {teks:baris.join('\n'),aksi,sumber:'rag'};
+  return {bukti:bukti('baca',{catatan:1,blok:total,media,jumlah,unik:tautan.size}),teks:baris.join('\n'),aksi,sumber:'rag'};
 }
 
 // Hanya untuk konteks yang sudah dipilih pengguna di mesin lokal.

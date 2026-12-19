@@ -1,3 +1,4 @@
+import { bukti } from './bukti.js?v=20261216024527';
 import { bedaBlok } from './diff-catatan.js?v=20261216024527';
 import { hapusBlok } from './hapus-blok.js?v=20261216024527';
 import { gabungkan } from './rencana-gabungan.js?v=20261216024527';
@@ -222,5 +223,5 @@ export async function terapkanEdit(token,undo) {
     }
     return valid() && versi(n)===pulih;
   }});
-  return {ok:true,teks:t('Perubahan sudah tersimpan.')+'\n'+p.ringkas,aksi:[{jenis:'buka-catatan',target:n.id,label:t('Buka catatan')},{jenis:'undo-presisi',target:token,label:t('Urungkan perubahan ini')}]};
+  return {ok:true,bukti:bukti('simpan',{catatan:1,blok:n.blocks.length}),teks:t('Perubahan sudah tersimpan.')+'\n'+p.ringkas,aksi:[{jenis:'buka-catatan',target:n.id,label:t('Buka catatan')},{jenis:'undo-presisi',target:token,label:t('Urungkan perubahan ini')}]};
 }
