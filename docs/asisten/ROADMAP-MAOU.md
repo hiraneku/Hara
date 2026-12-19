@@ -76,3 +76,5 @@ Target wajib lintas tahap: fungsi deterministik dapat dipakai tanpa model tambah
 17H.7 — Satu tabel dalam cakupan, kunci kolom pertama. Ubah kolom "Rating" baris "Frieren" menjadi "9.5", tambahkan baris "Nama | 9", tambahkan kolom "Genre". Uji rumus, duplikat, undo dan beberapa langkah.
 
 17H.8–10 — Ubah tautan HTTP(S) unik atau label polos berdasarkan href persis. Ubah judul, isi polos atau status buka/tutup blok lipat. Callout lewat konversi tipe dan format inline yang ada. 31 skrip Asisten dan audit lulus, termasuk pengujian gabungan, URL terlarang dan undo. Belum uji WebView fisik.
+
+17I.1–5 — Cari "mata" dan "biru" di semua catatan tag "seni" blok "paragraf" properti "Status=Aktif" sejak "2020-01-01". Semua kata pada bidang yang sama, folder dengan jalur lengkap, tanggal perubahan lokal inklusif. Email, nama berkas sederhana dan HEX.

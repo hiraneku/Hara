@@ -1,3 +1,4 @@
+import { filterCatatan } from './filter-catatan.js?v=20261216024527';
 import { bacaBlok, tingkat } from './pembaca-blok.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 import { state } from '../core/store.js?v=20261216024527';
@@ -28,20 +29,23 @@ export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
     const lalu = [...riwayat].reverse().find(p=>p.peran==='user'||p.role==='user');
     tanya = lalu?.teks || lalu?.content || '';
   }
+  const filter=filterCatatan(tanya.replace(/[“”]/g,'"'));
+  if (filter?.galat) return {sumber:'rag',aksi:[],teks:t('Periksa nama ruang, filter dan format tanggal YYYY-MM-DD.')};
+  const khusus=tanya.match(/\b(?:email|berkas|file|warna|hex)\s*:?\s*([\w.+-]+@[\w.-]+\.[a-z]+|#[a-f0-9]{6}|[\w.-]+\.[\w]+)\b/i);
   const urls = tanya.match(url) || [];
-  const kutip = tanya.match(/\b(?:id|nomor|kode)\s*:?\s*(\d+)\b/i) || [...tanya.matchAll(/[“"]([^“”"]+)[”"]/g)].at(-1);
+  const kutip = khusus || tanya.match(/\b(?:id|nomor|kode)\s*:?\s*(\d+)\b/i) || [...tanya.matchAll(/[“"]([^“”"]+)[”"]/g)].at(-1);
   const literal = urls[0] || kutip?.[0];
-  if (!literal || urls.length>1) return null;
-  const soal = normal(tanya.replace(literal,' '));
+  if (!filter && (!literal || urls.length>1)) return null;
+  const soal = filter?'cari di semua catatan':normal(tanya.replace(literal,' '));
   if (!/\b(?:ada|tercantum|mengandung|cek|cari|temukan|tersimpan)\b/.test(soal) || /\b(?:hapus|ubah|tambah|simpan|buat|edit|ganti|salin)\w*/.test(soal)) return null;
   const judul = soal.match(/\bcatatan(?:ku)?\b(.*)/)?.[1];
   if (judul===undefined && !konteks?.id) return null;
   const target = urls.length ? alamat(urls[0]) : null;
   const frasa = normal(kutip?.[1] || '');
-  if (!target && (urls.length || !frasa)) return null;
+  if (!filter && !target && (urls.length || !frasa)) return null;
   const nama = soal.match(/catatan(?:ku)?\s+[“"]([^”"]+)[”"]/)?.[1] || (judul || '').split(/\b(?:ada|apakah|mengandung|tercantum|cek|cari|tersimpan)\b/)[0]
     .replace(/\b(?:ini|itu|yang|berjudul|link|tautan|kata|frasa|teks|tidak|ga|gak|nggak|semua)\b/g,' ').replace(/[?:,.!“”"]/g,' ').trim();
-  let daftar = state.notes.filter(n=>catatanTerlihat(n) && (nama ? normal(n.title||'').includes(nama) : !konteks?.id || n.id===konteks.id));
+  let daftar = state.notes.filter(n=>catatanTerlihat(n) && (filter ? filter.terima(n) : nama ? normal(n.title||'').includes(nama) : !konteks?.id || n.id===konteks.id));
   const persis = daftar.filter(n=>nama && normal(n.title||'')===nama);
   if (persis.length) daftar=persis;
   const hasil = teks=>({teks,sumber:'rag',aksi:[]});
@@ -61,8 +65,13 @@ export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
         while (bagian.length && bagian.at(-1).level>=level) bagian.pop();
         bagian.push({level,nama:plainText({blocks:[b]}).slice(0,80)});
       }
+      if (filter?.tipe && filter.tipe!==b.type) continue;
       for (const {teks,pos} of bacaBlok(b)) {
-        if (!cocok(teks,target,frasa)) continue;
+        if (filter) {
+          if (!filter.istilah.every(x=>cocok(teks,/^https?:\/\//i.test(x)?alamat(x):null,normal(x)))) continue;
+        } else if (khusus) {
+          if (!normal(teks).split(/[^\p{L}\p{N}_.+@#-]+/u).includes(frasa)) continue;
+        } else if (!cocok(teks,target,frasa)) continue;
         jumlah++;
         const path=bagian.map(x=>x.nama).join(' → ');
         const lokasi=pos ? `#${i} · ${pos}` : `#${i}`;
