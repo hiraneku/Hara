@@ -182,7 +182,11 @@ function susunEdit(n,m,tambah) {
   return pratinjau(n,m[2],semua,langkah);
 }
 
-function pratinjau(n,bagian,semua,langkah,jumlah,pindah=null) {
+export function pratinjauGabungan(n,tambahan,ringkas,cekSumber) {
+  return pratinjau(n,null,[...n.blocks,...tambahan],[ringkas],tambahan.length,null,cekSumber);
+}
+
+function pratinjau(n,bagian,semua,langkah,jumlah,pindah=null,cekSumber=null) {
   const awal=versi(n);
   if (awal===versi({...n,blocks:semua})) return gagal('Langkah saling membatalkan. Tidak ada perubahan untuk disimpan.');
   const token=crypto.randomUUID();
@@ -191,7 +195,7 @@ function pratinjau(n,bagian,semua,langkah,jumlah,pindah=null) {
     (jumlah?t(' · Operasi: {n}',{n:jumlah}):'');
   const beda=bedaBlok(n.blocks,semua);
   const pilih=langkah.length===1 && beda.length>1 && beda.every(({i,a,b})=>a && b && a===n.blocks[i] && a.id && a.id===b.id);
-  pending={n,awal,pindah,blok:semua,token,akhir:Date.now()+300000,ringkas,beda,pilih,lewati:new Set()};
+  pending={n,awal,pindah,cekSumber,blok:semua,token,akhir:Date.now()+300000,ringkas,beda,pilih,lewati:new Set()};
   const teks=[t('Pratinjau “{judul}”',{judul}),ringkas,'',
     ...langkah.map((x,i)=>`${i+1}. ${x}`),'',t('Belum diterapkan.')].join('\n');
   return {ok:true,sumber:'aksi',teks,aksi:[],konfirmasi:{tool:'catatan_presisi',args:{token},
@@ -201,7 +205,7 @@ function pratinjau(n,bagian,semua,langkah,jumlah,pindah=null) {
 
 export function lihatDraf(token) {
   const p=pending;
-  if (!p || p.token!==token || Date.now()>p.akhir || !state.notes.includes(p.n) || !catatanTerlihat(p.n) || versi(p.n)!==p.awal) return null;
+  if (!p || p.token!==token || Date.now()>p.akhir || !state.notes.includes(p.n) || !catatanTerlihat(p.n) || versi(p.n)!==p.awal || (p.cekSumber && !p.cekSumber())) return null;
   return p;
 }
 export function pilihBlok(token,i,aktif) {
@@ -221,7 +225,7 @@ export async function terapkanEdit(token,undo) {
   pending=null;
   const {n,blok}=p;
   const valid=()=>state.notes.includes(n) && catatanTerlihat(n);
-  if (!valid() || Date.now()>p.akhir || versi(n)!==p.awal) return gagal('Pratinjau kedaluwarsa atau catatan berubah. Belum diterapkan.');
+  if (!valid() || Date.now()>p.akhir || versi(n)!==p.awal || (p.cekSumber && !p.cekSumber())) return gagal('Pratinjau kedaluwarsa atau catatan berubah. Belum diterapkan.');
   if (p.lewati.size) {
     if (p.lewati.size===p.beda.length) return gagal('Pilih minimal satu perubahan.');
     for (const i of p.lewati) blok[i]=n.blocks[i];

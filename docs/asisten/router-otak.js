@@ -1,3 +1,4 @@
+import { gabungKoleksi } from './gabung-koleksi.js?v=20261216024527';
 import { daftarKoleksi } from './daftar-koleksi.js?v=20261216024527';
 import { duplikatKoleksi } from './duplikat-koleksi.js?v=20261216024527';
 import { bandingCatatan } from './banding-catatan.js?v=20261216024527';
@@ -252,6 +253,8 @@ export async function prosesPesanHybrid(masukan, {
     if (buat) return buat;
     const edit = rencanaEdit(masukan,riwayatLokal);
     if (edit) return edit;
+    const gabung=await gabungKoleksi(masukan);
+    if (gabung) return gabung;
     const daftar=await daftarKoleksi(masukan);
     if (daftar) return daftar;
     const duplikat=await duplikatKoleksi(masukan);

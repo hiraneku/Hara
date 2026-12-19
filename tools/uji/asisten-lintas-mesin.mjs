@@ -63,6 +63,12 @@ for (const jenis of ['instan','native','endpoint']) {
   assert.equal((await tanya('Bandingkan "Pixiv" dan "Salinan"')).bukti.jenis,'banding');
   assert.equal((await tanya('Statistik koleksi di catatan Pixiv')).bukti.unik,1);
   assert.equal((await tanya('Cek format link di catatan Pixiv')).bukti.masalah,0);
+  assert.equal((await tanya('Tampilkan hanya profil Pixiv di catatan "Pixiv"')).bukti.unik,1);
+  assert.equal((await tanya('Bandingkan koleksi "Pixiv" dan "Salinan"')).bukti.beda,1);
+  const gabungan=await tanya('Gabungkan koleksi "Pixiv" ke "Salinan"');
+  assert.equal(gabungan.konfirmasi.tool,'catatan_presisi');
+  batalKonfirmasiCatatan(gabungan.konfirmasi);
+  assert.equal((await terapkan(gabungan.konfirmasi)).ok,false);
   assert.ok(await pulihPresisi(simpan.aksi[1].target));
   assert.equal(n.blocks.length,1);
   const buat=await tanya('Buat catatan "Baru":\nisi "Uji"');
