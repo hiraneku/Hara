@@ -136,3 +136,5 @@ Pengguna mengonfirmasi instalasi aman setelah rilis 410; pertahankan varian komp
 18E — “Tampilkan statistik koleksi di catatan "Video"”. Hitung total dan unik per platform, kategori unik, serta (total − unik) / total. “Statistik catatan” tetap laporan struktur lama. Laporan tanpa URL mentah. Uji integrasi lokal dan identitas lulus.
 
 18F — “Cek format link di catatan Pixiv”. Audit lokal kandidat HTTP(S)/www, URL berisi kredensial, format domain, persen, ID Pixiv dan YouTube watch. Maksimal lima lokasi tanpa menampilkan URL. Bukan pemeriksaan status daring atau validasi semua rute platform. 38/38 lulus termasuk tiga rute simulasi tanpa fetch/generate setelah menstabilkan waktu tunggu tes formulir arsip.
+
+18G — Daftar lokal baca-saja judul dikutip, filter platform/profil/karya, kelompok berurutan menurut platform/jenis, urut ID numerik, halaman 8 identitas dan lokasi pertama. Contoh: Urutkan profil Pixiv di catatan "A" berdasarkan ID naik halaman 2. Uji integrasi koleksi lulus.

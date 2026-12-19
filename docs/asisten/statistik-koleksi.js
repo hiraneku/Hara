@@ -17,7 +17,7 @@ const domain=new Map([
   ['instagram.com','Instagram'],['pinterest.com','Pinterest'],['pin.it','Pinterest'],
   ['github.com','GitHub'],['open.spotify.com','Spotify'],['danbooru.donmai.us','Danbooru'],['artstation.com','ArtStation'],
 ]);
-function kategori(key) {
+export function kategori(key) {
   const tipe=jenis.get(key.slice(0,key.indexOf(':')));
   if (tipe) return tipe;
   const host=new URL(key).hostname.replace(/^www\./,'');
