@@ -312,14 +312,20 @@ if [ "${GITHUB_REF:-}" = "refs/heads/arena/9191becd-hara" ]; then
   test -n "${HARA_KS_PATH:-}" && test -x "$APKSIGNER" || exit 1
   "$APKSIGNER" verify --min-sdk-version 36 --max-sdk-version 36 "$OUT/Hara.apk" || exit 1
   "$ZIPALIGN" -c -P 16 4 "$OUT/Hara.apk" || exit 1
+  source "$ROOT/android/scripts/apk-kompatibel.sh"
+  bangun_kompatibel
+  COMPAT="Hara-${HARA_VERSION_CODE}-compat"
   APK_NOTE="Hara ${HARA_VERSION_NAME} · ${GITHUB_SHA::7} · ${APK_BYTES} byte. Unduh Hara.apk langsung, bukan Source code. SHA-256: ${APK_SHA256}"
+  APK_NOTE+=$'\n'"Alternatif pembaruan dari 290: $COMPAT.apk atau ekstrak $COMPAT.zip (APK identik). SHA-256 APK alternatif: $(sha256sum "$OUT/$COMPAT.apk" | cut -d' ' -f1)"
   gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --draft --title "Hara ${HARA_VERSION_NAME} (Arena)" --notes "$APK_NOTE" || exit 1
-  gh release upload "$TAG" "$OUT/Hara.apk" --clobber || exit 1
-  DIGEST=$(gh release view "$TAG" --json assets --jq '.assets[] | select(.name=="Hara.apk") | .digest')
-  if [ "$DIGEST" != "sha256:$APK_SHA256" ]; then
-    echo "::error::SHA-256 APK di GitHub tidak cocok"
-    exit 1
-  fi
+  gh release upload "$TAG" "$OUT/Hara.apk" "$OUT/$COMPAT.apk" "$OUT/$COMPAT.zip" --clobber
+  for FILE in Hara.apk "$COMPAT.apk" "$COMPAT.zip"; do
+    DIGEST=$(gh release view "$TAG" --json assets --jq ".assets[] | select(.name==\"$FILE\") | .digest")
+    if [ "$DIGEST" != "sha256:$(sha256sum "$OUT/$FILE" | cut -d' ' -f1)" ]; then
+      echo "::error::SHA-256 $FILE di GitHub tidak cocok"
+      exit 1
+    fi
+  done
   gh release edit "$TAG" --draft=false --notes "$APK_NOTE" || exit 1
 fi
 
