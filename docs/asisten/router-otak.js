@@ -187,6 +187,7 @@ export function hentikanGenerasiAktif() {
 /* Titik masuk utama untuk layar Chat AI (menggantikan pemanggilan langsung prosesPesanInstan). */
 export async function prosesPesanHybrid(masukan, {
   riwayatPesan = [],
+  riwayatLokal = riwayatPesan,
   sekarang = new Date(),
   pref: prefOpsi = null,
   karakter: karOpsi = null,
@@ -247,13 +248,13 @@ export async function prosesPesanHybrid(masukan, {
   if (izinkanAksi && !konteksGrup && mode !== "continue") {
     const buat = siapkanCatatan(masukan);
     if (buat) return buat;
-    const edit = rencanaEdit(masukan,riwayatModel);
+    const edit = rencanaEdit(masukan,riwayatLokal);
     if (edit) return edit;
     const banding=await bandingCatatan(masukan);
     if (banding) return banding;
-    const laporan = await bacaMendalam(masukan,riwayatModel,catatanKonteks);
+    const laporan = await bacaMendalam(masukan,riwayatLokal,catatanKonteks);
     if (laporan) return laporan;
-    const bukti = await verifikasiCatatan(masukan, riwayatModel, catatanKonteks);
+    const bukti = await verifikasiCatatan(masukan, riwayatLokal, catatanKonteks);
     if (bukti) return bukti;
   }
   const statusAktif = statusMesinLlm();

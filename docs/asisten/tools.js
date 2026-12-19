@@ -1,3 +1,5 @@
+import { batalPembuatan } from './buat-terstruktur.js?v=20261216024527';
+import { batalDraf } from './edit-presisi.js?v=20261216024527';
 import { pemulihCatatan, GAGAL_TULIS } from './pulih-catatan.js?v=20261216024527';
 import { bukti } from './bukti.js?v=20261216024527';
 import { buatTerstruktur } from './buat-terstruktur.js?v=20261216024527';
@@ -3974,6 +3976,14 @@ export function daftarToolsOpenAi({ izinkanWeb = false, pesan = '', layarAktif =
 
 export function ambilTool(id) {
   return REGISTRY.get(id) || null;
+}
+
+export function batalKonfirmasiCatatan(k) {
+  const token=k?.args?.token;
+  if (!token) return;
+  if (k.tool==='catatan_edit_blok') batalBlok(token);
+  if (k.tool==='catatan_presisi') batalDraf(token);
+  if (k.tool==='catatan_buat_terstruktur') batalPembuatan(token);
 }
 
 export async function jalankanTool(id, args = {}, opsi = {}) {

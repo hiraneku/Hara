@@ -1,3 +1,8 @@
+import { kartuBukti } from './bukti.js?v=20261216024527';
+import { pilihTujuanEdit } from './edit-presisi.js?v=20261216024527';
+import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
+import { findNote } from '../notes/model.js?v=20261216024527';
+import { lompatKe } from '../notes/lompat-tautan.js?v=20261216024527';
 /* Asisten Cepat Real-Time & Sadar Konteks Layar (Batch 1 #5 + Batch 2 #7/#8/#9/#10):
    - Bottom Sheet mengambang tanpa memutus layar kerja aktif (lazy snapshot freeze)
    - Pill konteks transparan yang bisa dilepas 1-ketuk ([✕]) & hormat penuh enkripsi AES-GCM
@@ -17,7 +22,7 @@ import {
 import { karakterAktif } from './karakter.js?v=20261216024527';
 import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261216024527';
 import { renderMarkdownAsisten } from './markdown.js?v=20261216024527';
-import { jalankanTool, adaUndoAgen, batalkanAksiAgenTerakhir } from './tools.js?v=20261216024527';
+import { batalKonfirmasiCatatan, pulihPresisi, dapatPulihPresisi, jalankanTool, adaUndoAgen, batalkanAksiAgenTerakhir } from './tools.js?v=20261216024527';
 import {
   dukunganDikteSuara, sedangDikteSuara, mulaiDikteSuara, hentikanDikteSuara,
 } from './suara.js?v=20261216024527';
@@ -214,8 +219,8 @@ function renderSheet() {
   const isiHtml = pesanSesi.length
     ? pesanSesi.map((m, idx) => {
         if (m.peran === 'user') return `<div class="ac-msg user">${esc(m.teks)}</div>`;
-        const aksiHtml = (m.aksi || []).map(a =>
-          `<button type="button" class="ac-act-btn" data-ac-aksi-idx="${idx}" data-ac-target="${esc(a.target || '')}" data-ac-jenis="${esc(a.jenis || '')}">${esc(a.label || a.target)}</button>`
+        const aksiHtml = (m.aksi || []).filter(a=>a.jenis!=='undo-presisi' || dapatPulihPresisi(a.target)).map(a =>
+          `<button type="button" class="ac-act-btn" data-ac-aksi-idx="${idx}" data-ac-target="${esc(a.target || '')}" data-ac-sub="${esc(a.sub || '')}" data-ac-jenis="${esc(a.jenis || '')}">${esc(a.label || a.target)}</button>`
         ).join('');
         const konfHtml = m.konfirmasi
           ? `<div class="ac-actions">
@@ -229,10 +234,11 @@ function renderSheet() {
               <button type="button" class="ac-act-btn primary" data-ac-terapkan="${idx}">${ico('i-check2')} ${esc(tr('Terapkan'))}</button>
             </div>`
           : '';
-        const undoHtml = idx === pesanSesi.length - 1 && adaUndoAgen()
+        const undoHtml = idx === pesanSesi.length - 1 && adaUndoAgen() && !m.aksi?.some(a=>a.jenis==='undo-presisi')
           ? `<button type="button" class="ac-act-btn" data-ac-undo>${ico('i-undo')} ${esc(tr('Urungkan'))}</button>`
           : '';
         return `<div class="ac-msg ai"${m.aura ? ` data-maou-aura="${esc(m.aura)}"` : ''}>${renderMarkdownAsisten(m.teks)}
+          ${kartuBukti(m)}
           ${terapkanHtml}
           ${konfHtml}
           ${(aksiHtml || undoHtml) ? `<div class="ac-actions">${aksiHtml}${undoHtml}</div>` : ''}
@@ -281,6 +287,9 @@ async function kirimPesanCepat(teksRaw = '') {
   const ctxAktif = pakaiKonteks ? ambilKonteksBeku() : null;
   try {
     const res = await prosesPesanHybrid(teks, {
+      // Jangan sertakan metadata bukti dan token aksi dalam riwayat untuk model.
+      riwayatLokal: pesanSesi.slice(-10,-2).map(m=>({peran:m.peran==='user'?'user':'assistant',
+        teks:m.teks,sumber:m.sumber,bukti:m.bukti,aksi:m.aksi})),
       riwayatPesan: pesanSesi.slice(0, -2).map(m => ({ peran: m.peran === 'user' ? 'user' : 'assistant', teks: m.teks })),
       screenContext: ctxAktif,
       onStream: partial => {
@@ -294,10 +303,11 @@ async function kirimPesanCepat(teksRaw = '') {
     });
     aiSlot.teks = res?.teks || tr('Selesai.');
     aiSlot.sumber = res?.sumber || 'instan';
+    aiSlot.bukti = res?.bukti;
     aiSlot.aura = res?.aura || '';
     aiSlot.aksi = Array.isArray(res?.aksi) ? res.aksi : [];
     aiSlot.konfirmasi = res?.konfirmasi || null;
-    aiSlot.bisaTerapkan = Boolean(ctxAktif?.selection?.terapkan && !aiSlot.konfirmasi && aiSlot.teks.length >= 2 && aiSlot.teks.length <= 420);
+    aiSlot.bisaTerapkan = Boolean(ctxAktif?.selection?.terapkan && !aiSlot.bukti && !aiSlot.konfirmasi && aiSlot.teks.length >= 2 && aiSlot.teks.length <= 420);
   } catch (err) {
     aiSlot.teks = err?.message || tr('Maaf, terjadi gangguan saat memproses.');
     aiSlot.sumber = 'instan';
@@ -544,7 +554,8 @@ export function initAsistenCepat() {
       m.konfirmasi = null;
       const r = await jalankanTool(kf.tool, kf.args || {}, { sudahKonfirmasi: true });
       m.teks = r?.teks || tr('Aksi dijalankan.');
-      m.sumber = 'tool';
+      m.bukti = r?.bukti;
+      m.sumber = m.bukti ? 'aksi' : 'tool';
       if (Array.isArray(r?.aksi)) m.aksi = r.aksi;
       renderSheet(); return;
     }
@@ -552,7 +563,7 @@ export function initAsistenCepat() {
     const konfBatal = t.closest('[data-ac-konf-batal]');
     if (konfBatal) {
       const m = pesanSesi[Number(konfBatal.dataset.acKonfBatal)];
-      if (m) { m.konfirmasi = null; m.teks = tr('Aksi dibatalkan.'); }
+      if (m?.konfirmasi) { batalKonfirmasiCatatan(m.konfirmasi); m.konfirmasi = null; m.teks = tr('Aksi dibatalkan.'); }
       renderSheet(); return;
     }
 
@@ -560,6 +571,22 @@ export function initAsistenCepat() {
     if (actBtn) {
       const jenis = actBtn.dataset.acJenis;
       const target = actBtn.dataset.acTarget;
+      if (jenis==='undo-presisi') {
+        const ok=await pulihPresisi(target);
+        toast(ok?tr('Perubahan diurungkan dan hasilnya tersimpan.'):tr('Gagal membatalkan aksi agen.'));
+        renderSheet(); return;
+      }
+      if (jenis==='pilih-catatan-edit') {
+        pesanSesi.push({peran:'ai',...pilihTujuanEdit(target)});
+        renderSheet(); return;
+      }
+      if (jenis==='lokasi-catatan' || jenis==='buka-catatan') {
+        const n=findNote(target), sub=actBtn.dataset.acSub;
+        if (!n || !catatanTerlihat(n) || (jenis==='lokasi-catatan' && (!sub || n.blocks.filter(b=>b?.id===sub).length!==1))) {
+          toast(tr('Lokasi tidak tersedia. Cari ulang di catatan.')); return;
+        }
+        if (jenis==='lokasi-catatan') { tutupAsistenCepat(); lompatKe(target,sub); return; }
+      }
       if (jenis === 'buka-layar' && target) { tutupAsistenCepat(); go(target); }
       else if (jenis === 'buka-catatan' && target) {
         tutupAsistenCepat();

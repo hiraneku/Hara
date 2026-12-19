@@ -8,7 +8,7 @@ import { kartuBukti } from './bukti.js?v=20261216024527';
      tersedia secara opsional tanpa memenuhi layar chat utama. */
 
 import { kartuBeda } from './diff-catatan.js?v=20261216024527';
-import { lihatDraf, pilihBlok, batalDraf, pilihTujuanEdit } from './edit-presisi.js?v=20261216024527';
+import { lihatDraf, pilihBlok, pilihTujuanEdit } from './edit-presisi.js?v=20261216024527';
 import { esc } from '../core/dom.js?v=20261216024527';
 import { t as tr } from '../core/i18n.js?v=20261216024527';
 import { go } from '../core/router.js?v=20261216024527';
@@ -45,7 +45,7 @@ import {
 } from './otak-instan.js?v=20261216024527';
 import { prosesPesanHybrid, hentikanGenerasiAktif } from './router-otak.js?v=20261216024527';
 import { statusMesinLlm, ambilSetelanLlm, bersihkanKvCacheLokal } from './mesin-llm.js?v=20261216024527';
-import { aktifBlok, batalBlok, pulihPresisi, dapatPulihPresisi, jalankanTool, adaUndoAgen, batalkanAksiAgenTerakhir } from './tools.js?v=20261216024527';
+import { aktifBlok, batalKonfirmasiCatatan, pulihPresisi, dapatPulihPresisi, jalankanTool, adaUndoAgen, batalkanAksiAgenTerakhir } from './tools.js?v=20261216024527';
 import { daftarRutinitas } from './rutinitas.js?v=20261216024527';
 import { tambahExemplar, daftarExemplar, daftarLorebook } from './latihan.js?v=20261216024527';
 import {
@@ -2225,8 +2225,7 @@ async function prosesKonfirmasi(msgId, setuju) {
   if (!msg || !msg.konfirmasi || msg.konfirmasi.status !== 'menunggu') return;
 
   if (!setuju) {
-    if (msg.konfirmasi.tool==='catatan_edit_blok') batalBlok(msg.konfirmasi.args.token);
-    if (msg.konfirmasi.tool==='catatan_presisi') batalDraf(msg.konfirmasi.args.token);
+    batalKonfirmasiCatatan(msg.konfirmasi);
     perbaruiPesan(sesi.id, msgId, {
       konfirmasi: { ...msg.konfirmasi, status: 'dibatalkan' },
     });

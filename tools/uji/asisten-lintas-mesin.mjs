@@ -1,0 +1,97 @@
+import { JSDOM } from 'jsdom';
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { indexedDB as fakeIDB } from 'fake-indexeddb';
+
+process.chdir(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'));
+
+const dom = new JSDOM(fs.readFileSync('docs/index.html', 'utf8'), {
+  url: 'https://hara.test/',
+  pretendToBeVisual: true,
+});
+const { window: w } = dom;
+w.indexedDB = fakeIDB;
+for (const k of [
+  'document', 'getSelection', 'HTMLElement', 'Node', 'Range', 'MouseEvent',
+  'KeyboardEvent', 'Event', 'InputEvent', 'localStorage', 'Image', 'NodeFilter', 'FormData',
+]) {
+  if (w[k] !== undefined) globalThis[k] = w[k];
+}
+globalThis.window = w;
+globalThis.requestAnimationFrame = w.requestAnimationFrame.bind(w);
+globalThis.self = w;
+globalThis.indexedDB = w.indexedDB;
+globalThis.addEventListener = w.addEventListener.bind(w);
+Object.defineProperty(globalThis, 'navigator', { value: w.navigator, configurable: true });
+w.URL.createObjectURL = () => 'blob:f5/1';
+w.URL.revokeObjectURL = () => {};
+globalThis.URL = w.URL;
+
+const V = fs.readFileSync('docs/app.js', 'utf8').match(/\?v=(\d+)/)[1];
+await import(`../../docs/app.js?v=${V}`);
+
+const {state}=await import(`../../docs/core/store.js?v=${V}`);
+const {statusMesinLlm,simpanSetelanLlm}=await import(`../../docs/asisten/mesin-llm.js?v=${V}`);
+const {prosesPesanHybrid:tanya}=await import(`../../docs/asisten/router-otak.js?v=${V}`);
+const {batalKonfirmasiCatatan,jalankanTool,pulihPresisi}=await import(`../../docs/asisten/tools.js?v=${V}`);
+const {bukaAsistenCepat,tutupAsistenCepat}=await import(`../../docs/asisten/overlay-cepat.js?v=${V}`);
+let jaringan=0, inferensi=0;
+w.fetch=globalThis.fetch=async()=>{jaringan++;throw Error('Offline');};
+w.Capacitor={Plugins:{LocalLlm:{async getDeviceInfo(){return {nativeAvailable:true};},
+  async generate(){inferensi++;throw Error('Tidak boleh dipanggil');}}}};
+const link='https://pixiv.net/users/23107374';
+const soal=`Di catatan "Pixiv" ada link ini: ${link}`;
+const lanjut='Kalau belum ada, masukin';
+const terapkan=k=>jalankanTool(k.tool,k.args,{sudahKonfirmasi:true});
+for (const jenis of ['instan','native','endpoint']) {
+  simpanSetelanLlm({modeRouter:jenis==='instan'?'instan':'otomatis',sumberLlm:jenis==='instan'?'native':jenis,
+    modelAktifFile:'uji.gguf',endpointAktif:true,endpointUrl:'https://example.org/v1',endpointModel:'uji'});
+  assert.equal(statusMesinLlm().jenis,jenis);
+  const n={id:'satu',title:'Pixiv',blocks:[{id:'a',type:'paragraph',content:'Awal'}]};
+  state.notes=[n,{id:'dua',title:'Salinan',blocks:[]}];
+  const cek=await tanya(soal);
+  assert.equal(cek.bukti.cocok,0);
+  const riwayatLokal=[{peran:'user',teks:soal},{peran:'assistant',...cek}];
+  const {konfirmasi}=await tanya(lanjut,{riwayatLokal});
+  assert.equal(n.blocks.length,1);
+  const simpan=await terapkan(konfirmasi);
+  assert.equal(simpan.bukti.jenis,'simpan');
+  assert.equal((await tanya('Ada ga?',{riwayatLokal})).bukti.cocok,1);
+  assert.equal((await tanya('Baca catatan "Pixiv"')).bukti.unik,1);
+  assert.equal((await tanya('Bandingkan "Pixiv" dan "Salinan"')).bukti.jenis,'banding');
+  assert.ok(await pulihPresisi(simpan.aksi[1].target));
+  assert.equal(n.blocks.length,1);
+  const buat=await tanya('Buat catatan "Baru":\nisi "Uji"');
+  batalKonfirmasiCatatan(buat.konfirmasi);
+  assert.equal((await terapkan(buat.konfirmasi)).ok,false);
+  assert.equal(state.notes.length,2);
+}
+bukaAsistenCepat({abaikanKonteks:true});
+async function tunggu(cek) {
+  for (let i=0;i<100;i++) {
+    if (cek()) return;
+    await new Promise(r=>setTimeout(r,10));
+  }
+  assert.fail('Asisten cepat tidak selesai');
+}
+async function kirim(teks) {
+  const input=document.querySelector('#ac-input');
+  input.value=teks;
+  input.dispatchEvent(new w.Event('input',{bubbles:true}));
+  input.form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
+  await tunggu(()=>!document.querySelector('.ac-send').disabled);
+}
+await kirim(soal);
+assert.ok(document.querySelector('#ac-body .ma-bukti'));
+await kirim(lanjut);
+document.querySelector('[data-ac-konf-ya]').click();
+await tunggu(()=>document.querySelectorAll('#ac-body .ma-bukti').length===2);
+assert.equal(state.notes[0].blocks.length,2);
+assert.equal(document.querySelectorAll('#ac-body .ma-bukti').length,2);
+tutupAsistenCepat();
+assert.equal(jaringan,0);
+assert.equal(inferensi,0);
+w.close();
+console.log('OK');

@@ -8,6 +8,9 @@ import { t } from '../core/i18n.js?v=20261216024527';
 import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
 
 let rencana;
+export function batalPembuatan(token) {
+  if (rencana?.token===token) rencana=null;
+}
 const gagal=teks=>({ok:false,teks:t(teks),sumber:'aksi',aksi:[]});
 const kunci=s=>s.normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ');
 const ada=judul=>state.notes.some(n=>catatanTerlihat(n) && kunci(n.title||'')===kunci(judul));
