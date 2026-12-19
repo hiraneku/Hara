@@ -126,3 +126,5 @@ Standar permanen seluruh tahap (termasuk peninjauan implementasi lama): priorita
 
 ### 18 — Koleksi lokal
 Pengguna mengonfirmasi instalasi aman setelah rilis 410; pertahankan varian kompatibilitas. 18A — Satu modul identitas HTTP(S) untuk verifikasi, hitung, perbandingan dan deduplikasi. Pertahankan kapitalisasi path, query dan fragmen umum (tanda baca akhir teks bebas tetap heuristik). Abaikan URL berkredensial. Tanpa koneksi atau penulisan ulang catatan. Uji identitas dan verifikasi lulus.
+
+18B — Profil dan karya Pixiv memakai ID string terpisah, mendukung users/artworks dan member.php?id / member_illust.php?illust_id (tanpa mode atau medium). Hitung karya unik pada laporan. Subhalaman, host tiruan dan ID ganda tidak digabung otomatis. Uji 38 skrip lulus. Berikutnya 18C platform lain, D klasifikasi duplikat, E statistik, F validasi, G urutan/filter, H perbandingan, I pembersihan aman, J integrasi dan QA.

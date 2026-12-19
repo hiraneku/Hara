@@ -533,6 +533,7 @@ export const EN = {
   "Memproses perubahan…": "Processing changes…",
   "Sertakan blok #{n}": "Include block #{n}",
   "Pindah blok #{a} → #{b}": "Move block #{a} → #{b}",
+  "{n} karya Pixiv unik": "{n} unique Pixiv artworks",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

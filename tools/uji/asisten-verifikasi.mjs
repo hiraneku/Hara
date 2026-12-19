@@ -166,5 +166,21 @@ assert.equal((await tanya('Cari “https://pixiv.net/users/123” di semua catat
 const akhirTabel=await tanya('Di catatan "Arsip Lama" ada "akhir tabel"?');
 assert.match(akhirTabel.teks,/R2C1201/);
 assert.equal(akhirTabel.bukti.media,1);
+const koleksi18={id:'koleksi18',title:'Pixiv',blocks:[
+  {type:'paragraph',content:'https://www.pixiv.net/member.php?id=123'},
+  {type:'paragraph',content:'<a href="https://pixiv.net/member_illust.php?mode=medium&amp;illust_id=123">Karya</a>'},
+  {type:'paragraph',content:'https://www.pixiv.net/en/artworks/123?utm_source=test'}
+]};
+state.notes=[koleksi18];
+const statistik18=await tanya('Baca catatan "Pixiv"');
+assert.equal(statistik18.bukti.unik,2);
+assert.match(statistik18.teks,/1 profil Pixiv unik/);
+assert.match(statistik18.teks,/1 karya Pixiv unik/);
+assert.equal((await tanya('Di catatan Pixiv ada https://pixiv.net/users/123')).bukti.cocok,1);
+assert.equal((await tanya('Di catatan Pixiv ada https://pixiv.net/artworks/123')).bukti.cocok,2);
+assert.match((await tanya('Masukin https://pixiv.net/artworks/123 ke catatan Pixiv')).teks,/Sudah ada/);
+koleksi18.blocks.length=1;
+assert.ok((await tanya('Masukin https://pixiv.net/artworks/123 ke catatan Pixiv')).konfirmasi);
+assert.equal(koleksi18.blocks.length,1);
 w.close();
 console.log('OK');

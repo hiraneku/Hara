@@ -25,7 +25,7 @@ export async function bacaMendalam(pesan,riwayat=[],konteks=null) {
   const total=blocks.length;
   const valid=()=>state.notes.includes(n) && catatanTerlihat(n) && n.blocks===blocks && blocks.length===total && n.updatedAt===updatedAt && n.title===title;
   const jalur=[], tautan=new Set(), tugas=[], kosong=[], kutipan=[];
-  let selesai=0,sisa=0,jumlah=0,media=0,bagian=0,tanpaIsi=0,profil=0;
+  let selesai=0,sisa=0,jumlah=0,media=0,bagian=0,tanpaIsi=0,profil=0,karya=0;
   const jeda=jadwalBaca();
   let aktif={nama:t('Tanpa judul'),link:0}, terbanyak=aktif;
   function tutup(level) {
@@ -74,7 +74,10 @@ export async function bacaMendalam(pesan,riwayat=[],konteks=null) {
       jumlah++;
       const sebelumnya=tautan.size;
       tautan.add(id);
-      if (tautan.size!==sebelumnya && id.startsWith('pixiv:')) profil++;
+      if (tautan.size!==sebelumnya) {
+        if (id.startsWith('pixiv:')) profil++;
+        if (id.startsWith('pixiv-karya:')) karya++;
+      }
       if (++aktif.link>terbanyak.link) terbanyak=aktif;
     }
     for (const {teks:isi,pos} of bacaBlok(sumberTeks)) {
@@ -105,6 +108,7 @@ export async function bacaMendalam(pesan,riwayat=[],konteks=null) {
   const baris=[`“${title||t('Tanpa judul')}”`,t('{total} blok diperiksa · {bagian} bagian · {tanpaIsi} kosong',{total,bagian,tanpaIsi}),
     t('{jumlah} tautan · {unik} unik · {artist} profil Pixiv unik',{jumlah,unik:tautan.size,artist:profil}),
     t('Tugas: {selesai} selesai · {sisa} tersisa',{selesai,sisa})];
+  if (karya) baris.splice(3,0,t('{n} karya Pixiv unik',{n:karya}));
   if (jumlah) baris.push(t('Tautan terbanyak: {nama} ({n})',{nama:terbanyak.nama,n:terbanyak.link}));
   if (media) baris.push(t('Media atau blok tak terbaca: {n}. Hanya teks yang tersedia diperiksa.',{n:media}));
   const aksi=[];

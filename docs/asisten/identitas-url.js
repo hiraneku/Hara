@@ -24,7 +24,21 @@ export function alamat(s) {
   try {
     const u=new URL(tanpaPembungkus(s));
     if (u.username || u.password) return null;
-    const profil=!u.port && /^(?:www\.)?pixiv\.net$/.test(u.hostname) && u.pathname.match(/^\/(?:[a-z]{2}\/)?users\/(\d+)\/?$/);
-    return profil ? `pixiv:${profil[1]}` : u.href;
+    if (!u.port && /^(?:www\.)?pixiv\.net$/.test(u.hostname)) return identitasPixiv(u);
+    return u.href;
   } catch { return null; }
+}
+
+// ID tetap string, termasuk angka panjang. Subhalaman koleksi bukan profil.
+function identitasPixiv(u) {
+  const m=u.pathname.match(/^\/(?:[a-z]{2}\/)?(users|artworks)\/(\d+)\/?$/);
+  if (m) return m[1]==='users' ? `pixiv:${m[2]}` : `pixiv-karya:${m[2]}`;
+  const profil=u.pathname==='/member.php';
+  if (!profil && u.pathname!=='/member_illust.php') return u.href;
+  const ids=u.searchParams.getAll(profil?'id':'illust_id');
+  if (ids.length!==1 || !/^\d+$/.test(ids[0])) return u.href;
+  if (profil) return `pixiv:${ids[0]}`;
+  const modes=u.searchParams.getAll('mode');
+  if (modes.length && (modes.length!==1 || modes[0]!=='medium')) return u.href;
+  return `pixiv-karya:${ids[0]}`;
 }

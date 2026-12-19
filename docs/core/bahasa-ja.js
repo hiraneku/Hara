@@ -533,6 +533,7 @@ export const JA = {
   "Memproses perubahan…": "変更を処理中…",
   "Sertakan blok #{n}": "ブロック #{n} を含める",
   "Pindah blok #{a} → #{b}": "ブロック移動 #{a} → #{b}",
+  "{n} karya Pixiv unik": "Pixivの作品（重複を除く）：{n}件",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",
