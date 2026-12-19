@@ -1,7 +1,7 @@
 // 18A — Identitas untuk perbandingan lokal. Jangan menulis ulang isi catatan.
 export const polaUrl = /https?:\/\/[^\s<>"'`“”‘’「」]+/gi;
 
-function tanpaPembungkus(s) {
+export function tanpaPembungkus(s) {
   if (!/[).,!?;。！？、}\]]$/.test(s)) return s;
   const pasangan={')':'(',']':'[','}':'{'};
   const saldo={'(':0,'[':0,'{':0};

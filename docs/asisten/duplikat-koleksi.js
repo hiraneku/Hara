@@ -1,0 +1,61 @@
+import { state } from '../core/store.js?v=20261216024527';
+import { t } from '../core/i18n.js?v=20261216024527';
+import { bukti } from './bukti.js?v=20261216024527';
+import { alamat, polaUrl, tanpaPembungkus } from './identitas-url.js?v=20261216024527';
+import { bidangTautan } from './pembaca-blok.js?v=20261216024527';
+import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
+import { jadwalBaca } from './jeda-baca.js?v=20261216024527';
+
+const nama=s=>String(s||'').trim().normalize('NFC').toLowerCase();
+const gagal=teks=>({ok:false,sumber:'rag',teks:t(teks),aksi:[]});
+export async function duplikatKoleksi(pesan) {
+  const m=String(pesan).trim().match(/^(?:maou[, ]+)?(?:tolong )?(?:cek|cari|hitung|tampilkan) (?:duplikat(?: (?:link|tautan|url))?|(?:link|tautan|url)(?: yang)? (?:duplikat|dobel|kembar)) di catatan (?:[“"]([^“”"\n]+)[”"]|(pixiv))[?!. ]*$/i);
+  if (!m) return null;
+  const cari=()=>state.notes.filter(n=>catatanTerlihat(n) && (m[2]?/\bpixiv\b/i.test(n.title):nama(n.title)===nama(m[1])));
+  const hasil=cari();
+  if (hasil.length!==1 || !Array.isArray(hasil[0].blocks)) return gagal('Aku perlu satu catatan yang bisa dibaca dengan judul unik. Belum ada perubahan.');
+  const n=hasil[0], {blocks,title,updatedAt}=n, blok=blocks.length;
+  const valid=()=>state.notes.includes(n) && catatanTerlihat(n) && n.blocks===blocks && blocks.length===blok && n.title===title && n.updatedAt===updatedAt;
+  const berubah=()=>gagal('Catatan atau aksesnya berubah saat diperiksa. Coba lagi, ya.');
+  const jeda=jadwalBaca(), awal=new Map(), literal=new Map(), aksi=[], contoh=[];
+  let jumlah=0,media=0,identik=0,variasi=0;
+  function lokasi({i,pos}) {
+    const label=`#${i}`+(pos && pos!=='href'?` · ${pos}`:'');
+    const sub=blocks[i]?.id;
+    if (sub && sub.length<=100 && aksi.length<8 && !aksi.some(a=>a.sub===sub))
+      aksi.push({jenis:'lokasi-catatan',target:n.id,sub,label});
+    return label;
+  }
+  for (const [i,b] of blocks.entries()) {
+    const tunggu=jeda();
+    if (tunggu) { await tunggu; if (!valid()) return berubah(); }
+    if (!b?.type) {media++;continue;}
+    if (['file','image','pdf','audio','video'].includes(b.type) || (b.type==='table' &&
+        (!Array.isArray(b.meta?.rows)||b.meta.rows.some(r=>!Array.isArray(r))))) media++;
+    for (const {teks,pos} of bidangTautan(b)) {
+      const sela=jeda();
+      if (sela) { await sela; if (!valid()) return berubah(); }
+      for (const [raw] of teks.matchAll(polaUrl)) {
+        const jedaUrl=jeda();
+        if (jedaUrl) { await jedaUrl; if (!valid()) return berubah(); }
+        const key=alamat(raw);
+        if (!key) continue;
+        jumlah++;
+        const url=tanpaPembungkus(raw), sama=literal.get(url), pertama=awal.get(key);
+        const ref={i,pos};
+        if (!sama) literal.set(url,ref);
+        if (!pertama) {awal.set(key,ref);continue;}
+        // Satu kemunculan hanya masuk satu kategori: A, B, B → variasi 1, identik 1.
+        if (sama) identik++; else variasi++;
+        if (contoh.length<5) contoh.push(`• ${t(sama?'URL identik':'Variasi URL')}: ${lokasi(sama||pertama)} → ${lokasi(ref)}`);
+      }
+    }
+  }
+  if (!valid() || cari().length!==1) return berubah();
+  if (!aksi.length) aksi.push({jenis:'buka-catatan',target:n.id,label:t('Buka catatan')});
+  const unik=awal.size;
+  const teks=[`“${title}”`,t('{n} tautan · {u} identitas unik',{n:jumlah,u:unik}),
+    t('Pengulangan identik: {a} · Variasi tambahan: {b}',{a:identik,b:variasi}),...contoh,
+    t('Hanya tautan yang terbaca. Maksimal lima contoh. Tidak ada perubahan.')].join('\n');
+  return {teks,sumber:'rag',aksi,bukti:bukti('baca',{catatan:1,blok,jumlah,unik,media,identik,variasi})};
+}
