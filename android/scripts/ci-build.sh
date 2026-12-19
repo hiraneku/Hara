@@ -308,6 +308,7 @@ if [ "${GITHUB_REF:-}" = "refs/heads/arena/9191becd-hara" ]; then
   # Satu URL per build: jangan timpa APK saat pengguna sedang mengunduh.
   set -e
   TAG="apk-9191becd-${GITHUB_RUN_NUMBER}"
+  python3 "$ROOT/android/scripts/periksa-maou.py" "$OUT/Hara.apk" | tee -a "$LOG"
   test -n "${HARA_KS_PATH:-}" && test -x "$APKSIGNER" || exit 1
   "$APKSIGNER" verify --min-sdk-version 36 --max-sdk-version 36 "$OUT/Hara.apk" || exit 1
   "$ZIPALIGN" -c -P 16 4 "$OUT/Hara.apk" || exit 1
