@@ -90,3 +90,5 @@ Standar permanen seluruh tahap (termasuk peninjauan implementasi lama): priorita
 17K.1–8 — Bandingkan catatan "A" dengan "B". Identitas unik, jalur heading, status tugas, properti dan sel per judul kolom/kunci baris. Kunci ganda tidak ditebak. Perbandingan struktural bukan inferensi semantik.
 
 17K.9–10 — Lokasi blok dan sel A/B, hingga tiga contoh per kelompok dan delapan tombol. Perbaiki pencarian, deduplikasi dan perbandingan URL agar tidak salah menganggap label hyperlink sebagai tujuan. 32 skrip Asisten + audit lulus; uji filter URL tambahan lulus. Belum diuji Android fisik.
+
+17L.1–6 — Kartu diff lokal saat menunggu, tanda +/−, sel tabel, status tugas dan format sebagai teks aman. Pilih blok untuk satu operasi penggantian independen ber-ID; rencana saling bergantung tetap utuh. Batalkan mencabut token.

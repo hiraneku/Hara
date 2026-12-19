@@ -6,7 +6,8 @@
    - Progressive disclosure: Character Studio Pro (Fase 2) & Lab Latihan/Memori (Fase 3)
      tersedia secara opsional tanpa memenuhi layar chat utama. */
 
-import { pilihTujuanEdit } from './edit-presisi.js?v=20261216024527';
+import { kartuBeda } from './diff-catatan.js?v=20261216024527';
+import { lihatDraf, pilihBlok, batalDraf, pilihTujuanEdit } from './edit-presisi.js?v=20261216024527';
 import { esc } from '../core/dom.js?v=20261216024527';
 import { t as tr } from '../core/i18n.js?v=20261216024527';
 import { go } from '../core/router.js?v=20261216024527';
@@ -324,10 +325,14 @@ function htmlKonfirmasi(msg) {
   if (k.status === 'dibatalkan') {
     return `<div class="as-konf as-konf-cancel"><span>✕ ${esc(tr('Dibatalkan'))}</span></div>`;
   }
+  const presisi=k.tool==='catatan_presisi';
+  const draf=presisi && lihatDraf(k.args?.token);
+  if (presisi && !draf) return `<div class="as-konf as-konf-cancel">${esc(tr('Pratinjau tidak aktif. Buat ulang permintaannya.'))}</div>`;
   return `<div class="as-konf" data-konf-msg="${esc(msg.id)}">
+    ${kartuBeda(draf)}
     <div class="as-konf-judul">${esc(tr('Konfirmasi Aksi'))}</div>
     <div class="as-konf-btns">
-      <button type="button" class="as-btn-ok" data-as="konf-ya" data-msg="${esc(msg.id)}">${esc(tr('Ya, lanjutkan'))}</button>
+      <button type="button" class="as-btn-ok" ${draf && draf.lewati.size===draf.beda.length?'disabled':''} data-as="konf-ya" data-msg="${esc(msg.id)}">${esc(tr('Ya, lanjutkan'))}</button>
       <button type="button" class="as-btn-batal" data-as="konf-batal" data-msg="${esc(msg.id)}">${esc(tr('Batal'))}</button>
     </div>
   </div>`;
@@ -2216,6 +2221,7 @@ async function prosesKonfirmasi(msgId, setuju) {
   if (!msg || !msg.konfirmasi || msg.konfirmasi.status !== 'menunggu') return;
 
   if (!setuju) {
+    if (msg.konfirmasi.tool==='catatan_presisi') batalDraf(msg.konfirmasi.args.token);
     perbaruiPesan(sesi.id, msgId, {
       konfirmasi: { ...msg.konfirmasi, status: 'dibatalkan' },
     });
@@ -2304,6 +2310,14 @@ function perbaruiSlashDom() {
 }
 
 function pasangEventInput() {
+  for (const cek of document.querySelectorAll('#as-page [data-ma-blok]')) {
+    cek.onchange=()=>{
+      const panel=cek.closest('[data-konf-msg]');
+      const msg=sesiAktifKomp().pesan.find(x=>x.id===panel.dataset.konfMsg);
+      const valid=pilihBlok(msg?.konfirmasi?.args?.token,Number(cek.dataset.maBlok),cek.checked);
+      panel.querySelector('.as-btn-ok').disabled=!valid || !panel.querySelector('[data-ma-blok]:checked');
+    };
+  }
   const feed = document.getElementById('as-feed');
   if (feed && !feed.dataset.scrollBound) {
     feed.dataset.scrollBound = '1';

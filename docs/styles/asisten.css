@@ -4783,3 +4783,14 @@ body.dark .as-bubble{
   border-radius:14px; padding:9px 14px; font-variant-numeric:tabular-nums;
 }
 .as-aksi-chip[data-jenis="lokasi-catatan"]:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.ma-beda { margin-bottom:12px; font-size:13px; line-height:1.55; overflow-wrap:anywhere; }
+.ma-beda summary,.ma-beda label { min-height:44px; cursor:pointer; font-weight:600; }
+.ma-beda summary { padding-block:12px; box-sizing:border-box; }
+.ma-beda label { display:flex; align-items:center; gap:8px; }
+.ma-beda input { width:20px; height:20px; accent-color:var(--accent); }
+.ma-beda section { padding-block:8px; border-top:1px solid var(--border); }
+.ma-beda-baris { display:grid; grid-template-columns:14px minmax(0,1fr); gap:5px; padding:8px; margin-top:4px; border-radius:9px; white-space:pre-wrap; }
+.ma-beda-baris[data-arah="−"] { background:color-mix(in srgb,#dc6363 15%,transparent); border-inline-start:3px solid #d67070; }
+.ma-beda-baris[data-arah="+"] { background:color-mix(in srgb,#46b38b 15%,transparent); border-inline-start:3px solid #46b38b; }
+.ma-beda :focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.ma-beda section:has(input:not(:checked)) .ma-beda-baris { opacity:.55; }

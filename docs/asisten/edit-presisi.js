@@ -1,3 +1,4 @@
+import { bedaBlok } from './diff-catatan.js?v=20261216024527';
 import { hapusBlok } from './hapus-blok.js?v=20261216024527';
 import { gabungkan } from './rencana-gabungan.js?v=20261216024527';
 import { t } from "../core/i18n.js?v=20261216024527";
@@ -157,12 +158,30 @@ function pratinjau(n,bagian,semua,langkah,jumlah) {
   const judul=bagian?`${n.title} → ${bagian}`:n.title;
   const ringkas=t('Blok: {awal} → {akhir}',{awal:n.blocks.length,akhir:semua.length})+
     (jumlah?t(' · Operasi: {n}',{n:jumlah}):'');
-  pending={n,awal,blok:semua,token,akhir:Date.now()+300000,ringkas};
+  const beda=bedaBlok(n.blocks,semua);
+  const pilih=langkah.length===1 && beda.length>1 && beda.every(({i,a,b})=>a && b && a===n.blocks[i] && a.id && a.id===b.id);
+  pending={n,awal,blok:semua,token,akhir:Date.now()+300000,ringkas,beda,pilih,lewati:new Set()};
   const teks=[t('Pratinjau “{judul}”',{judul}),ringkas,'',
     ...langkah.map((x,i)=>`${i+1}. ${x}`),'',t('Belum diterapkan.')].join('\n');
   return {ok:true,sumber:'aksi',teks,aksi:[],konfirmasi:{tool:'catatan_presisi',args:{token},
     status:'menunggu',ringkasan:t('Terapkan perubahan pada “{judul}”?',{judul})}};
 
+}
+
+export function lihatDraf(token) {
+  const p=pending;
+  if (!p || p.token!==token || Date.now()>p.akhir || !state.notes.includes(p.n) || !catatanTerlihat(p.n) || versi(p.n)!==p.awal) return null;
+  return p;
+}
+export function pilihBlok(token,i,aktif) {
+  const p=lihatDraf(token);
+  if (!p?.pilih || !p.beda.some(x=>x.i===i)) return false;
+  if (aktif) p.lewati.delete(i);
+  else p.lewati.add(i);
+  return true;
+}
+export function batalDraf(token) {
+  if (pending?.token===token) pending=null;
 }
 
 export async function terapkanEdit(token,undo) {
@@ -172,6 +191,11 @@ export async function terapkanEdit(token,undo) {
   const {n,blok}=p;
   const valid=()=>state.notes.includes(n) && catatanTerlihat(n);
   if (!valid() || Date.now()>p.akhir || versi(n)!==p.awal) return gagal('Pratinjau kedaluwarsa atau catatan berubah. Belum diterapkan.');
+  if (p.lewati.size) {
+    if (p.lewati.size===p.beda.length) return gagal('Pilih minimal satu perubahan.');
+    for (const i of p.lewati) blok[i]=n.blocks[i];
+    p.ringkas=t('Blok diterapkan: {n}',{n:p.beda.length-p.lewati.size});
+  }
   const lama={blocks:n.blocks,updatedAt:n.updatedAt};
   n.blocks=blok;
   n.updatedAt=Date.now();
