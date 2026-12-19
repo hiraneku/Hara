@@ -6,7 +6,7 @@ import { state } from '../core/store.js?v=20261216024527';
 import { plainText } from '../notes/note-model.js?v=20261216024527';
 import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
 
-const url = /https?:\/\/[^\s<>"'`]+/gi;
+const url = /https?:\/\/[^\s<>"'`“”]+/gi;
 const normal = s => s.normalize('NFC').toLowerCase().replace(/\s+/g,' ').trim();
 export function alamat(s) {
   try {
@@ -30,28 +30,35 @@ export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
   if (sebelumnya) tanya=sebelumnya.teks;
   const filter=filterCatatan(tanya.replace(/[“”]/g,'"'));
   if (filter?.galat) return {sumber:'rag',aksi:[],teks:t('Periksa nama ruang, filter dan format tanggal YYYY-MM-DD.')};
-  const khusus=tanya.match(/\b(?:email|berkas|file|warna|hex)\s*:?\s*([\w.+-]+@[\w.-]+\.[a-z]+|#[a-f0-9]{6}|[\w.-]+\.[\w]+)\b/i);
-  const urls = tanya.match(url) || [];
-  const kutip = khusus || tanya.match(/\b(?:id|nomor|kode)\s*:?\s*(\d+)\b/i) || [...tanya.matchAll(/[“"]([^“”"]+)[”"]/g)].at(-1);
+  const istilah=filter?.istilah.map(x=>({teks:normal(x),url:/^https?:\/\//i.test(x)?alamat(x):null}));
+  if (istilah?.some(x=>/^https?:\/\//i.test(x.teks) && !x.url))
+    return {sumber:'rag',aksi:[],teks:t('Periksa nama ruang, filter dan format tanggal YYYY-MM-DD.')};
+  const cariUrl=istilah?.some(x=>x.url);
+  // Jangan memakai judul sebagai kata kunci bila tujuan ditulis di belakang.
+  const tanpaJudul=tanya.replace(/\bcatatan(?:ku)?\s+[“"][^“”"]+[”"]/i,'catatan');
+  const khusus=tanpaJudul.match(/\b(?:email|berkas|file|warna|hex)\s*:?\s*([\w.+-]+@[\w.-]+\.[a-z]+|#[a-f0-9]{6}|[\w.-]+\.[\w]+)\b/i);
+  const urls = tanpaJudul.match(url) || [];
+  const kutip = khusus || tanpaJudul.match(/\b(?:id|nomor|kode)\s*:?\s*(\d+)\b/i) || [...tanpaJudul.matchAll(/[“"]([^“”"]+)[”"]/g)].at(-1);
   const literal = urls[0] || kutip?.[0];
   if (!filter && (!literal || urls.length>1)) return null;
-  const soal = filter?'cari di semua catatan':normal(tanya.replace(literal,' '));
+  const soal = filter?'cari di semua catatan':normal(tanpaJudul.replace(literal,' '));
   if (!/\b(?:ada|tercantum|mengandung|cek|cari|temukan|tersimpan)\b/.test(soal) || /\b(?:hapus|ubah|tambah|simpan|buat|edit|ganti|salin)\w*/.test(soal)) return null;
   const judul = soal.match(/\bcatatan(?:ku)?\b(.*)/)?.[1];
   if (judul===undefined && !konteks?.id) return null;
-  const target = urls.length ? alamat(urls[0]) : null;
+  const target = !filter && urls.length ? alamat(urls[0]) : null;
   const frasa = normal(kutip?.[1] || '');
   if (!filter && !target && (urls.length || !frasa)) return null;
-  const nama = soal.match(/catatan(?:ku)?\s+[“"]([^”"]+)[”"]/)?.[1] || (judul || '').split(/\b(?:ada|apakah|mengandung|tercantum|cek|cari|tersimpan)\b/)[0]
+  const eksplisit = !filter && normal(tanya).match(/catatan(?:ku)?\s+[“"]([^”"]+)[”"]/)?.[1];
+  const nama = eksplisit || (judul || '').split(/\b(?:ada|apakah|mengandung|tercantum|cek|cari|tersimpan)\b/)[0]
     .replace(/\b(?:ini|itu|yang|berjudul|link|tautan|kata|frasa|teks|tidak|ga|gak|nggak|semua)\b/g,' ').replace(/[?:,.!“”"]/g,' ').trim();
-  let daftar = state.notes.filter(n=>catatanTerlihat(n) && (filter ? filter.terima(n) : nama ? normal(n.title||'').includes(nama) : !konteks?.id || n.id===konteks.id));
+  let daftar = state.notes.filter(n=>catatanTerlihat(n) && (filter ? filter.terima(n) : eksplisit ? normal(n.title||'')===eksplisit : nama ? normal(n.title||'').includes(nama) : !konteks?.id || n.id===konteks.id));
   if (sebelumnya?.id) daftar=daftar.filter(n=>n.id===sebelumnya.id);
   const persis = daftar.filter(n=>nama && normal(n.title||'')===nama);
   if (persis.length) daftar=persis;
   const hasil = teks=>({teks,sumber:'rag',aksi:[]});
   if (!daftar.length) return hasil(t('Aku belum menemukan catatan yang bisa dibaca. Bisa sebutkan judul lengkapnya?'));
-  const versi = daftar.map(n=>[n,n.updatedAt,n.blocks,n.blocks?.length]);
-  let langkah=0;
+  const versi = daftar.map(n=>[n,n.updatedAt,n.blocks,n.blocks?.length,n.title]);
+  let langkah=0, bidang=0;
   const temuan=[];
   let jumlah=0, media=0, blok=0;
   for (const n of daftar) {
@@ -59,7 +66,7 @@ export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
     const bagian=[];
     for (const [i,b] of (n.blocks || []).entries()) {
       if (++langkah % 200 === 0) await new Promise(resolve=>setTimeout(resolve,0));
-      if (!b) { blok++; media++; continue; }
+      if (!b?.type) { if (!filter?.tipe) { blok++; media++; } continue; }
       const level=tingkat(b);
       if (level) {
         while (bagian.length && bagian.at(-1).level>=level) bagian.pop();
@@ -67,10 +74,12 @@ export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
       }
       if (filter?.tipe && filter.tipe!==b.type) continue;
       blok++;
-      if (['image','audio','video','file','pdf'].includes(b.type)) media++;
-      for (const {teks,pos} of (target?bidangTautan(b):bacaBlok(b))) {
+      if (['image','audio','video','file','pdf'].includes(b.type) ||
+          (b.type==='table' && (!Array.isArray(b.meta?.rows) || b.meta.rows.some(r=>!Array.isArray(r))))) media++;
+      for (const {teks,pos} of (target || cariUrl ? bidangTautan(b) : bacaBlok(b))) {
+        if (++bidang % 500 === 0) await new Promise(resolve=>setTimeout(resolve,0));
         if (filter) {
-          if (!filter.istilah.every(x=>cocok(teks,/^https?:\/\//i.test(x)?alamat(x):null,normal(x)))) continue;
+          if (!istilah.every(x=>cocok(teks,x.url,x.teks))) continue;
         } else if (khusus) {
           if (!normal(teks).split(/[^\p{L}\p{N}_.+@#-]+/u).includes(frasa)) continue;
         } else if (!cocok(teks,target,frasa)) continue;
@@ -85,7 +94,7 @@ export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
     if (posisi.length && temuan.length<5) temuan.push({n,posisi,sumber});
   }
   const sekarang = new Set(state.notes);
-  if (versi.some(([n,w,b,l])=>!sekarang.has(n) || !catatanTerlihat(n) || n.updatedAt!==w || n.blocks!==b || b?.length!==l)) {
+  if (versi.some(([n,w,b,l,judulAwal])=>n.title!==judulAwal || (filter && !filter.terima(n)) || !sekarang.has(n) || !catatanTerlihat(n) || n.updatedAt!==w || n.blocks!==b || b?.length!==l)) {
     return hasil(t('Catatan atau aksesnya berubah saat diperiksa. Coba lagi, ya.'));
   }
   const lokasi = daftar.length===1 ? `“${daftar[0].title || t('Tanpa judul')}”` : t('{n} catatan yang bisa kubaca',{n:daftar.length});

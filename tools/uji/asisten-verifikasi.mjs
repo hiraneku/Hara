@@ -126,5 +126,18 @@ sumber.locked=true;
 state.notes.push({id:'lain',title:'Pixiv',blocks:[]});
 assert.equal((await tanya(lanjut,{riwayatPesan:sesi})).ok,false);
 assert.equal((await tanya('Ada ga?',{riwayatPesan:sesi})).bukti,undefined);
+state.notes=[{id:'tepat',title:'Arsip Lama',blocks:[
+  {type:'paragraph',content:'<a href=https://pixiv.net/users/&#49;23>https://pixiv.net/users/456</a>'},
+  {type:'table',meta:{rows:[null,Array(1200).fill('a').concat('akhir tabel')]}},
+  {type:'paragraph',content:'Karya biru'}
+]}];
+assert.equal((await tanya('Cari "Karya biru" di catatan "Arsip Lama"')).bukti.cocok,1);
+assert.equal((await tanya('Di catatan "Arsip" ada "Karya biru"?')).bukti,undefined);
+assert.equal((await tanya('Di catatan "Arsip Lama" ada ID 123?')).bukti.cocok,1);
+assert.equal((await tanya('Cari "https://pixiv.net/users/456" di semua catatan')).bukti.cocok,0);
+assert.equal((await tanya('Cari “https://pixiv.net/users/123” di semua catatan')).bukti.cocok,1);
+const akhirTabel=await tanya('Di catatan "Arsip Lama" ada "akhir tabel"?');
+assert.match(akhirTabel.teks,/R2C1201/);
+assert.equal(akhirTabel.bukti.media,1);
 w.close();
 console.log('OK');

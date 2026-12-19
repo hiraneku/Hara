@@ -2,6 +2,7 @@ import { plainText } from '../notes/note-model.js?v=20261216024527';
 
 // Pisahkan bidang supaya frasa tidak cocok melintasi dua sel yang berbeda.
 export function* bacaBlok(blok) {
+  if (!blok?.type) return;
   if (blok.type==='table' && Array.isArray(blok.meta?.rows)) {
     for (const [r,row] of blok.meta.rows.entries()) {
       if (!Array.isArray(row)) continue;
@@ -13,8 +14,12 @@ export function* bacaBlok(blok) {
   }
   yield {teks:plainText({blocks:[blok]}),pos:''};
   if (['image','file','audio','code','math'].includes(blok.type)) return;
-  for (const m of String(blok.content||'').matchAll(/<a\b[^>]*?\shref\s*=\s*(["'])(.*?)\1/gi)) {
-    yield {teks:m[2].replace(/&amp;/g,'&'),pos:'href'};
+  if (/<a\s/i.test(blok.content)) {
+    const tpl=document.createElement('template');
+    tpl.innerHTML=blok.content;
+    for (const a of tpl.content.querySelectorAll('a[href]')) {
+      yield {teks:a.getAttribute('href'),pos:'href'};
+    }
   }
 }
 
@@ -24,6 +29,7 @@ export function tingkat(b) {
 
 // Untuk inventaris URL, tujuan anchor adalah sumber, bukan tulisan labelnya.
 export function* bidangTautan(b) {
+  if (!b?.type) return;
   if (/<a\s/i.test(b.content) && !['code','table','image','file','audio','math'].includes(b.type)) {
     const tpl=document.createElement('template');
     tpl.innerHTML=b.content;
