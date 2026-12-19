@@ -194,3 +194,8 @@ Kasus wajib: “Coba catat itu di bagian paling bawah kategori adult” setelah 
 ### 19I — jalur dan bukti wikilink (cakupan awal)
 - `Apa hubungan antara "A" dan "D"?`, `Cari jalur dari catatan ini ke "D"`. BFS melalui wikilink masuk/keluar pada graf terbaca. Tampilkan satu jalur terpendek, jumlah langkah, delapan langkah pertama dan arah tautan asli, nomor blok mulai 1 serta tombol sumber unik. Bukan bukti hubungan semantik atau keberadaan bagian tujuan.
 - 41 skrip terarah lulus termasuk arah terbalik, pintasan terkunci, suntingan, judul ambigu dan jalur terputus. Berikutnya 19J integrasi, privasi, performa.
+
+### 19J — integrasi & QA (cakupan awal, APK #434 / 671f636)
+- Validasi ulang sumber blok kaya/tabel walau timestamp tetap. Kartu bukti langsung interaktif tanpa menunggu animasi. Chromium 360×760: tombol sumber jalur membuka blok kedua yang dipilih, alur kategori Pixiv dua giliran lulus di chat dan Asisten Cepat.
+- 303/303 skrip tools/uji lulus. Konfigurasi instan/native/endpoint simulasi: rute lokal diuji tanpa fetch/generate. Uji sintetis 1.000 catatan satu blok, jalur 998 langkah, 8 aksi, cache 128 catatan. Perubahan tabel dan pagehide membatalkan hasil. CI Android 50527629786 sukses, APK kompatibel dan ZIP tersedia.
+- Belum uji fisik Infinix, TalkBack, RAM/baterai perangkat, vault nyata, GGUF dan endpoint sebenarnya. Tahap berikutnya 20: perencanaan, alat, verifikasi, pencegahan loop.
