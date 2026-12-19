@@ -88,3 +88,5 @@ Target wajib lintas tahap: fungsi deterministik dapat dipakai tanpa model tambah
 Standar permanen seluruh tahap (termasuk peninjauan implementasi lama): prioritaskan akurasi berdasarkan bukti, pemahaman konteks, keselamatan data, konsistensi lintas fitur dan bahasa, pengalaman visual dan kinerja Lokal 0 MB. Periksa ulang perilaku sebelumnya saat menambah kemampuan dan uji kasus ambigu, gagal, data besar serta privasi.
 
 17K.1–8 — Bandingkan catatan "A" dengan "B". Identitas unik, jalur heading, status tugas, properti dan sel per judul kolom/kunci baris. Kunci ganda tidak ditebak. Perbandingan struktural bukan inferensi semantik.
+
+17K.9–10 — Lokasi blok dan sel A/B, hingga tiga contoh per kelompok dan delapan tombol. Perbaiki pencarian, deduplikasi dan perbandingan URL agar tidak salah menganggap label hyperlink sebagai tujuan. 32 skrip Asisten + audit lulus; uji filter URL tambahan lulus. Belum diuji Android fisik.

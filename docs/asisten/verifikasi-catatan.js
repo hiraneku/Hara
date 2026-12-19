@@ -1,5 +1,5 @@
 import { filterCatatan } from './filter-catatan.js?v=20261216024527';
-import { bacaBlok, tingkat } from './pembaca-blok.js?v=20261216024527';
+import { bidangTautan, bacaBlok, tingkat } from './pembaca-blok.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 import { state } from '../core/store.js?v=20261216024527';
 import { plainText } from '../notes/note-model.js?v=20261216024527';
@@ -66,7 +66,7 @@ export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
         bagian.push({level,nama:plainText({blocks:[b]}).slice(0,80)});
       }
       if (filter?.tipe && filter.tipe!==b.type) continue;
-      for (const {teks,pos} of bacaBlok(b)) {
+      for (const {teks,pos} of (target?bidangTautan(b):bacaBlok(b))) {
         if (filter) {
           if (!filter.istilah.every(x=>cocok(teks,/^https?:\/\//i.test(x)?alamat(x):null,normal(x)))) continue;
         } else if (khusus) {

@@ -1,7 +1,7 @@
 import { state } from '../core/store.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
-import { bacaBlok, tingkat } from './pembaca-blok.js?v=20261216024527';
+import { bacaBlok, bidangTautan, tingkat } from './pembaca-blok.js?v=20261216024527';
 import { alamat } from './verifikasi-catatan.js?v=20261216024527';
 
 const rapi=x=>String(x??'').normalize('NFC').trim().replace(/\s+/g,' ');
@@ -30,6 +30,13 @@ async function indeks(n,valid) {
     if (['file','audio','image','video','pdf'].includes(b.type)) media++;
     const rows=b.type==='table'?b.meta?.rows:null;
     const level=tingkat(b);
+    const anchor=/<a\s/i.test(b.content);
+    if (anchor) for (const {teks} of bidangTautan(b)) {
+      for (const url of teks.match(/https?:\/\/[^\s<>"'`]+/gi)||[]) {
+        const id=alamat(url);
+        if (id) isi(id.startsWith('pixiv:')?'profil':'tautan',id,url,ref);
+      }
+    }
     for (const {teks,pos} of bacaBlok(b)) {
       if (++langkah%500===0) {
         await new Promise(r=>setTimeout(r,0));
@@ -37,7 +44,7 @@ async function indeks(n,valid) {
       }
       const texte=rapi(teks);
       const source=pos && pos!=='href'?{...ref,pos}:ref;
-      for (const url of texte.match(/https?:\/\/[^\s<>"'`]+/gi)||[]) {
+      if (!anchor) for (const url of texte.match(/https?:\/\/[^\s<>"'`]+/gi)||[]) {
         const id=alamat(url);
         if (id) isi(id.startsWith('pixiv:')?'profil':'tautan',id,url,source);
       }
@@ -88,7 +95,7 @@ export async function bandingCatatan(pesan) {
   }
   const fokus=m[1]?.toLowerCase();
   for (const k of Object.keys(kategori)) {
-    if (fokus && fokus!==k) continue;
+    if (fokus && fokus!==k && !(fokus==='tautan' && k==='profil')) continue;
     const x=a.data[k],y=b.data[k];
     if (!fokus && !x.size && !y.size) continue;
     const contoh=[];
@@ -107,11 +114,11 @@ export async function bandingCatatan(pesan) {
       const w=y.get(id);
       if (!w || v.ambigu || w.ambigu) continue;
       if (v.nilai===w.nilai) sama++;
-      else if (++beda<=3) contoh.push(`• ${v.label.slice(0,90)}: A ${nilai(v)} ≠ B ${nilai(w)} · ${sumber(v,0)} / ${sumber(w,1)}`);
+      else if (++beda<=3) contoh.push(`• ${String(v.label).slice(0,90)}: A ${nilai(v)} ≠ B ${nilai(w)} · ${sumber(v,0)} / ${sumber(w,1)}`);
     }
     function hanya(p,q,i) {
       let n=0;
-      for (const [id,v] of p) if (!q.has(id)&&!v.ambigu && ++n<=3) contoh.push(`• ${i?'B':'A'}: ${v.label.slice(0,125)}${v.nilai===null?'':' = '+nilai(v)} ${sumber(v,i)}`);
+      for (const [id,v] of p) if (!q.has(id)&&!v.ambigu && ++n<=3) contoh.push(`• ${i?'B':'A'}: ${String(v.label).slice(0,125)}${v.nilai===null?'':' = '+nilai(v)} ${sumber(v,i)}`);
       return n;
     }
     const l=hanya(x,y,0),r=hanya(y,x,1);

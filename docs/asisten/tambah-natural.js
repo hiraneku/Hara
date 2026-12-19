@@ -1,4 +1,4 @@
-import { bacaBlok } from './pembaca-blok.js?v=20261216024527';
+import { bidangTautan, bacaBlok } from './pembaca-blok.js?v=20261216024527';
 import { alamat } from './verifikasi-catatan.js?v=20261216024527';
 
 // Klausa yang tidak dipahami tidak boleh dibuang dari permintaan menulis.
@@ -43,7 +43,7 @@ export function saringBaru(n,permintaan) {
     if (!unik.has(id)) unik.set(id,x);
   }
   for (const b of n.blocks) {
-    for (const {teks} of bacaBlok(b)) {
+    for (const {teks} of (link?bidangTautan(b):bacaBlok(b))) {
       if (link) {
         for (const x of teks.match(/https?:\/\/[^\s<>"'`]+/gi)||[]) unik.delete(alamat(x));
       } else unik.delete(normal(teks));
