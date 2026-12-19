@@ -4,6 +4,7 @@
    [[Judul#^ref]]. Dipindahkan dari index.js supaya modul editor juga bisa
    memakainya tanpa mengimpor index.js. */
 
+import { state } from '../core/store.js?v=20261216024527';
 import { openNote } from './model.js?v=20261216024527';
 import { docEl } from './editor/caret.js?v=20261216024527';
 import { toast } from '../core/toast.js?v=20261216024527';
@@ -19,10 +20,10 @@ export function lompatKe(noteId, bid) {
   if (!bid) return;
   setTimeout(() => {
     const d = docEl();
-    if (!d) return;
-    const el = d.querySelector(`[data-bid="${bid}"]`);
+    if (!d || state.openId!==noteId) return;
+    const el = Array.from(d.children).find(x=>x.dataset.bid===bid);
     if (!el) return;
-    try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* tua */ }
+    try { el.scrollIntoView({ block: 'center', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth' }); } catch (e) { /* tua */ }
     el.classList.add('blk-lompat');
     setTimeout(() => el.classList.remove('blk-lompat'), 1900);
   }, 90);

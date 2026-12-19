@@ -483,6 +483,8 @@ export const EN = {
   "Pilih bagian lipat unik dengan isi polos atau status buka/tutup.": "Choose a unique toggle with plain text or status buka/tutup.",
   "Gunakan satu tautan HTTP atau HTTPS yang unik dan label teks biasa.": "Use a unique HTTP or HTTPS link and a plain text label.",
   "Periksa tabel, nama kolom dan kunci baris. Target harus unik dan rumus tidak boleh ditimpa.": "Check the table, column and row key. Targets must be unique and formulas cannot be overwritten.",
+  "Lokasi tidak tersedia. Cari ulang di catatan.": "Location unavailable. Search your notes again.",
+  "Periksa nama ruang, filter dan format tanggal YYYY-MM-DD.": "Check the space, filters and YYYY-MM-DD date format.",
   "Kunci posisi": "Lock position",
   "Galeri widget": "Widget gallery",
   "Cari widget": "Find widgets",

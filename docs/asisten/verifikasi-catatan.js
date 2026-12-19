@@ -55,7 +55,7 @@ export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
   const temuan=[];
   let jumlah=0;
   for (const n of daftar) {
-    const posisi=[];
+    const posisi=[], sumber=[];
     const bagian=[];
     for (const [i,b] of (n.blocks || []).entries()) {
       if (++langkah % 200 === 0) await new Promise(resolve=>setTimeout(resolve,0));
@@ -75,11 +75,12 @@ export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
         jumlah++;
         const path=bagian.map(x=>x.nama).join(' → ');
         const lokasi=pos ? `#${i} · ${pos}` : `#${i}`;
+        if (posisi.length<5 && b.id && b.id.length<=100) sumber.push({id:b.id,lokasi});
         if (posisi.length<5) posisi.push(path ? `${path} (${lokasi})` : lokasi);
         break;
       }
     }
-    if (posisi.length && temuan.length<5) temuan.push({n,posisi});
+    if (posisi.length && temuan.length<5) temuan.push({n,posisi,sumber});
   }
   const sekarang = new Set(state.notes);
   if (versi.some(([n,w,b,l])=>!sekarang.has(n) || !catatanTerlihat(n) || n.updatedAt!==w || n.blocks!==b || b?.length!==l)) {
@@ -88,6 +89,15 @@ export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
   const lokasi = daftar.length===1 ? `“${daftar[0].title || t('Tanpa judul')}”` : t('{n} catatan yang bisa kubaca',{n:daftar.length});
   if (!jumlah) return hasil(t('Aku sudah memeriksa {lokasi}. Yang kamu cari tidak kutemukan di teks dan tautan yang bisa kubaca.',{lokasi}));
   const res = hasil(t('Ada! Aku menemukannya di {n} blok.',{n:jumlah})+'\n\n' + temuan.map(({n,posisi})=>`• ${n.title || t('Tanpa judul')} — ${posisi.join(', ')}`).join('\n'));
-  res.aksi = temuan.map(({n})=>({jenis:'buka-catatan',target:n.id,label:t('Buka "{judul}"',{judul:n.title || t('Tanpa judul')})}));
+  res.aksi=[];
+  for (let urut=0;urut<5;urut++) {
+    for (const {n,sumber} of temuan) {
+      const x=sumber[urut];
+      const judul=n.title || t('Tanpa judul');
+      if (x) res.aksi.push({jenis:'lokasi-catatan',target:n.id,sub:x.id,label:`${x.lokasi} · ${judul}`});
+      else if (!urut) res.aksi.push({jenis:'buka-catatan',target:n.id,label:t('Buka "{judul}"',{judul})});
+      if (res.aksi.length===8) return res;
+    }
+  }
   return res;
 }

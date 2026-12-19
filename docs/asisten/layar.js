@@ -11,7 +11,9 @@ import { esc } from '../core/dom.js?v=20261216024527';
 import { t as tr } from '../core/i18n.js?v=20261216024527';
 import { go } from '../core/router.js?v=20261216024527';
 import { toast } from '../core/toast.js?v=20261216024527';
-import { openNote } from '../notes/model.js?v=20261216024527';
+import { lompatKe } from '../notes/lompat-tautan.js?v=20261216024527';
+import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
+import { findNote, openNote } from '../notes/model.js?v=20261216024527';
 import * as A from '../musik/aksi.js?v=20261216024527';
 import {
   pintasanSesi, aturPintasanSesi, sesiAktif, sesiById, daftarSesi, buatSesiBaru, pilihSesi, pilihSesiUntukKarakter, hapusSesi,
@@ -334,7 +336,7 @@ function htmlKonfirmasi(msg) {
 function htmlAksi(aksi = []) {
   if (!aksi.length) return '';
   return `<div class="as-aksi-bar">${aksi.map((a, idx) =>
-    `<button type="button" class="as-aksi-chip" data-as="aksi-kartu" data-jenis="${esc(a.jenis)}" data-target="${esc(a.target)}" data-idx="${idx}">${esc(a.label)}</button>`
+    `<button type="button" class="as-aksi-chip" data-as="aksi-kartu" data-jenis="${esc(a.jenis)}" data-target="${esc(a.target)}" data-sub="${esc(a.sub||'')}" data-idx="${idx}">${esc(a.label)}</button>`
   ).join('')}</div>`;
 }
 
@@ -2248,7 +2250,16 @@ async function prosesKonfirmasi(msgId, setuju) {
   segarLayarAsisten();
 }
 
-async function tanganiAksiKartu(jenis, target) {
+async function tanganiAksiKartu(jenis, target, sub) {
+  if (jenis==='lokasi-catatan') {
+    const n=findNote(target);
+    if (!catatanTerlihat(n) || !sub || n.blocks.filter(b=>b.id===sub).length!==1) {
+      toast(tr('Lokasi tidak tersedia. Cari ulang di catatan.'));
+      return;
+    }
+    lompatKe(target,sub);
+    return;
+  }
   if (jenis === 'pilih-catatan-edit') {
     const sesi=sesiAktifKomp();
     const hasil=pilihTujuanEdit(target);
@@ -3176,7 +3187,7 @@ export function tanganiKlikAsisten(e) {
     return true;
   }
   if (aksi === 'aksi-kartu') {
-    tanganiAksiKartu(el.dataset.jenis, el.dataset.target);
+    tanganiAksiKartu(el.dataset.jenis, el.dataset.target, el.dataset.sub);
     return true;
   }
   if (aksi === 'nilai-bagus') {

@@ -483,6 +483,8 @@ export const JA = {
   "Pilih bagian lipat unik dengan isi polos atau status buka/tutup.": "一意の折りたたみを選択し、プレーンテキストまたは buka/tutup を指定してください。",
   "Gunakan satu tautan HTTP atau HTTPS yang unik dan label teks biasa.": "一意のHTTPまたはHTTPSリンクとプレーンテキストのラベルを指定してください。",
   "Periksa tabel, nama kolom dan kunci baris. Target harus unik dan rumus tidak boleh ditimpa.": "表、列名、行キーを確認してください。対象は一意である必要があり、数式は上書きできません。",
+  "Lokasi tidak tersedia. Cari ulang di catatan.": "場所が見つかりません。ノートを再検索してください。",
+  "Periksa nama ruang, filter dan format tanggal YYYY-MM-DD.": "スペース、フィルター、日付形式 YYYY-MM-DD を確認してください。",
   "Kunci posisi": "位置を固定",
   "Galeri widget": "ウィジェットギャラリー",
   "Cari widget": "ウィジェットを検索",

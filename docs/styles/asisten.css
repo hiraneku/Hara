@@ -4777,3 +4777,9 @@ body.dark .as-bubble{
   overflow-wrap:anywhere; text-align:start; line-height:1.4;
 }
 .as-aksi-chip[data-jenis="pilih-catatan-edit"]:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.as-aksi-chip[data-jenis="lokasi-catatan"] {
+  min-height:44px; max-width:100%; height:auto; white-space:normal;
+  overflow-wrap:anywhere; text-align:start; line-height:1.4;
+  border-radius:14px; padding:9px 14px; font-variant-numeric:tabular-nums;
+}
+.as-aksi-chip[data-jenis="lokasi-catatan"]:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
