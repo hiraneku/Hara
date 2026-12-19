@@ -1,5 +1,6 @@
 import { pemulihCatatan } from './pulih-catatan.js?v=20261216024527';
-import { alamat, konteksCari } from './verifikasi-catatan.js?v=20261216024527';
+import { alamat, polaUrl } from './identitas-url.js?v=20261216024527';
+import { konteksCari } from './verifikasi-catatan.js?v=20261216024527';
 import { bukti } from './bukti.js?v=20261216024527';
 import { bedaBlok } from './diff-catatan.js?v=20261216024527';
 import { hapusBlok } from './hapus-blok.js?v=20261216024527';
@@ -254,7 +255,7 @@ function lanjutTautan(s,riwayat) {
   }
   const asal=konteksCari(riwayat||[]);
   if (!asal?.terikat || !asal.id) return klarifikasi();
-  const links=asal.teks.match(/https?:\/\/[^\s<>"'`“”]+/gi);
+  const links=asal.teks.match(polaUrl);
   if (links?.length!==1 || !asal.teks.endsWith(links[0]) || /[.,!?;)]$/.test(links[0])) return klarifikasi();
   const link=links[0];
   const n=state.notes.find(x=>x.id===asal.id && catatanTerlihat(x));

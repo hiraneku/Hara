@@ -1,5 +1,5 @@
 import { bidangTautan, bacaBlok } from './pembaca-blok.js?v=20261216024527';
-import { alamat } from './verifikasi-catatan.js?v=20261216024527';
+import { alamat, polaUrl } from './identitas-url.js?v=20261216024527';
 
 // Klausa yang tidak dipahami tidak boleh dibuang dari permintaan menulis.
 export function bacaTambahan(s,riwayat=[]) {
@@ -8,7 +8,7 @@ export function bacaTambahan(s,riwayat=[]) {
   let isi=awal[1]||awal[2];
   if (!awal[1] && /^(ini|itu|yang tadi)$/i.test(isi)) {
     const lalu=[...riwayat].reverse().find(p=>p.peran==='user'||p.role==='user');
-    const links=String(lalu?.teks||lalu?.content||'').match(/https?:\/\/[^\s<>"'`]+/gi);
+    const links=String(lalu?.teks||lalu?.content||'').match(polaUrl);
     if (!links || links.length!==1) return {galat:true};
     isi=links[0];
   }
@@ -45,7 +45,7 @@ export function saringBaru(n,permintaan) {
   for (const b of n.blocks) {
     for (const {teks} of (link?bidangTautan(b):bacaBlok(b))) {
       if (link) {
-        for (const x of teks.match(/https?:\/\/[^\s<>"'`]+/gi)||[]) unik.delete(alamat(x));
+        for (const x of teks.match(polaUrl)||[]) unik.delete(alamat(x));
       } else unik.delete(normal(teks));
       if (!unik.size) return [];
     }

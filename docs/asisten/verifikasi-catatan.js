@@ -7,19 +7,11 @@ import { state } from '../core/store.js?v=20261216024527';
 import { plainText } from '../notes/note-model.js?v=20261216024527';
 import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
 
-const url = /https?:\/\/[^\s<>"'`“”]+/gi;
+import { alamat, polaUrl } from './identitas-url.js?v=20261216024527';
+export { alamat };
 const normal = s => s.normalize('NFC').toLowerCase().replace(/\s+/g,' ').trim();
-export function alamat(s) {
-  try {
-    const u = new URL(s.replace(/[.,!?;)]+$/, ''));
-    // Halaman seniman sama meski bahasa tampilan dan parameter pelacak berbeda.
-    const profil = /^(?:www\.)?pixiv\.net$/.test(u.hostname) && u.pathname.match(/^\/(?:[a-z]{2}\/)?users\/(\d+)\/?$/);
-    return profil ? `pixiv:${profil[1]}` : u.href;
-  } catch { return null; }
-}
-
 export function cocok(teks, target, frasa) {
-  if (target) return (teks.match(url) || []).some(x=>alamat(x)===target);
+  if (target) return (teks.match(polaUrl) || []).some(x=>alamat(x)===target);
   const isi = normal(teks);
   return /^\d+$/.test(frasa) ? isi.split(/\D+/).includes(frasa) : isi.includes(frasa);
 }
@@ -38,7 +30,7 @@ export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
   // Jangan memakai judul sebagai kata kunci bila tujuan ditulis di belakang.
   const tanpaJudul=tanya.replace(/\bcatatan(?:ku)?\s+[“"][^“”"]+[”"]/i,'catatan');
   const khusus=tanpaJudul.match(/\b(?:email|berkas|file|warna|hex)\s*:?\s*([\w.+-]+@[\w.-]+\.[a-z]+|#[a-f0-9]{6}|[\w.-]+\.[\w]+)\b/i);
-  const urls = tanpaJudul.match(url) || [];
+  const urls = tanpaJudul.match(polaUrl) || [];
   const kutip = khusus || tanpaJudul.match(/\b(?:id|nomor|kode)\s*:?\s*(\d+)\b/i) || [...tanpaJudul.matchAll(/[“"]([^“”"]+)[”"]/g)].at(-1);
   const literal = urls[0] || kutip?.[0];
   if (!filter && (!literal || urls.length>1)) return null;

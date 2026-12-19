@@ -4,7 +4,7 @@ import { state } from '../core/store.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
 import { bacaBlok, tingkat } from './pembaca-blok.js?v=20261216024527';
-import { alamat } from './verifikasi-catatan.js?v=20261216024527';
+import { alamat, polaUrl } from './identitas-url.js?v=20261216024527';
 
 const normal=s=>String(s||'').normalize('NFC').trim().toLowerCase();
 const hasil=teks=>({teks,sumber:'rag',aksi:[]});
@@ -84,7 +84,7 @@ export async function bacaMendalam(pesan,riwayat=[],konteks=null) {
         if (!valid()) return berubah();
       }
       if (!cuplikan) cuplikan=isi.trim().replace(/\s+/g,' ').slice(0,125);
-      if (pos!=='href') for (const x of isi.match(/https?:\/\/[^\s<>"'`]+/gi)||[]) hitung(x);
+      if (pos!=='href') for (const x of isi.match(polaUrl)||[]) hitung(x);
     }
     if (level) continue;
     const aset=['image','file','audio','pdf','video'].includes(b.type);

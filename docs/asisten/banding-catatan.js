@@ -4,7 +4,7 @@ import { state } from '../core/store.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
 import { bacaBlok, bidangTautan, tingkat } from './pembaca-blok.js?v=20261216024527';
-import { alamat } from './verifikasi-catatan.js?v=20261216024527';
+import { alamat, polaUrl } from './identitas-url.js?v=20261216024527';
 
 const rapi=x=>String(x??'').normalize('NFC').trim().replace(/\s+/g,' ');
 const nama=x=>rapi(x).toLowerCase();
@@ -36,7 +36,7 @@ async function indeks(n,valid) {
     const level=tingkat(b);
     const anchor=/<a\s/i.test(b.content);
     if (anchor) for (const {teks} of bidangTautan(b)) {
-      for (const url of teks.match(/https?:\/\/[^\s<>"'`]+/gi)||[]) {
+      for (const url of teks.match(polaUrl)||[]) {
         const id=alamat(url);
         if (id) isi(id.startsWith('pixiv:')?'profil':'tautan',id,url,ref);
       }
@@ -49,7 +49,7 @@ async function indeks(n,valid) {
       }
       const texte=rapi(teks);
       const source=pos && pos!=='href'?{...ref,pos}:ref;
-      if (!anchor) for (const url of texte.match(/https?:\/\/[^\s<>"'`]+/gi)||[]) {
+      if (!anchor) for (const url of texte.match(polaUrl)||[]) {
         const id=alamat(url);
         if (id) isi(id.startsWith('pixiv:')?'profil':'tautan',id,url,source);
       }
