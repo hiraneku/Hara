@@ -4794,3 +4794,11 @@ body.dark .as-bubble{
 .ma-beda-baris[data-arah="+"] { background:color-mix(in srgb,#46b38b 15%,transparent); border-inline-start:3px solid #46b38b; }
 .ma-beda :focus-visible { outline:2px solid currentColor; outline-offset:2px; }
 .ma-beda section:has(input:not(:checked)) .ma-beda-baris { opacity:.55; }
+.ma-bukti { margin-block:12px 6px; border-radius:16px; border:1px solid color-mix(in srgb,currentColor 18%,transparent); background:color-mix(in srgb,var(--accent) 8%,transparent); padding-inline:13px; font-size:13px; line-height:1.5; overflow-wrap:anywhere; }
+.ma-bukti[data-batas=true] { background:color-mix(in srgb,#dba354 9%,transparent); }
+.ma-bukti summary { min-height:44px; box-sizing:border-box; padding-block:12px; cursor:pointer; font-weight:600; }
+.ma-bukti summary:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.ma-bukti dl { margin:0; }
+.ma-bukti dl div { display:flex; justify-content:space-between; gap:12px; border-top:1px solid color-mix(in srgb,currentColor 14%,transparent); padding-block:6px; }
+.ma-bukti dd { margin:0; font-weight:650; font-variant-numeric:tabular-nums; }
+.ma-bukti time { display:block; padding-block:7px 12px; font-size:12px; }

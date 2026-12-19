@@ -1,3 +1,4 @@
+import { kartuBukti } from './bukti.js?v=20261216024527';
 /* Layar Utama Asisten Karakter Hara (Fase 1–3 — Desain Visual Editorial Glass):
    - Chat multi-sesi dengan riwayat & pencarian sesi + ringkasan otomatis Memori Episodik.
    - Living Context adaptif + Welcome Hero modern + saran cepat kontekstual.
@@ -432,6 +433,7 @@ function htmlPesan(msg, karakter, { isTerakhirAi = false, ekspresi = null } = {}
       ${blokPikir}
       <div class="as-bubble-body"${isRevealMsg ? ` id="as-reveal-body-${esc(msg.id)}"` : ''}>${isRevealMsg ? '' : renderTeksAman(msg.teks)}</div>
       ${!isUser ? htmlSumberWeb(msg.sumberWeb) : ''}
+      ${!isUser ? kartuBukti(msg) : ''}
       ${!isUser ? htmlKonfirmasi(msg) : ''}
       ${!isUser ? htmlAksi(msg.aksi) : ''}
       ${blokTrace}
@@ -1722,7 +1724,7 @@ function buatPenjawabGrup({
       toolDipakai: h.toolDipakai || '',
       jejakLangkah: h.jejakLangkah || [],
       aura: h.aura || '',
-      aksi: h.aksi || [],
+      bukti: h.bukti, aksi: h.aksi || [],
       sumberWeb: h.sumberWeb || [],
       konfirmasi: h.konfirmasi || null,
       tokensPerSec: h.tokensPerSec || 0,
@@ -1869,7 +1871,7 @@ export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false, gambarUr
         toolDipakai: hasil.toolDipakai || '',
         jejakLangkah: hasil.jejakLangkah || [],
         aura: hasil.aura || '',
-        aksi: hasil.aksi || [],
+        bukti: hasil.bukti, aksi: hasil.aksi || [],
         sumberWeb: hasil.sumberWeb || [],
         konfirmasi: hasil.konfirmasi || null,
         tokensPerSec: hasil.tokensPerSec || 0,
@@ -2065,7 +2067,7 @@ export async function regenerasiPesanAi(msgId) {
         toolDipakai: hasil.toolDipakai || '',
         jejakLangkah: hasil.jejakLangkah || [],
         aura: hasil.aura || '',
-        aksi: hasil.aksi || [],
+        bukti: hasil.bukti, aksi: hasil.aksi || [],
         sumberWeb: hasil.sumberWeb || [],
         konfirmasi: hasil.konfirmasi || null,
         tokensPerSec: hasil.tokensPerSec || 0,
@@ -2195,7 +2197,7 @@ export async function simpanEditPesanUser(msgId, teksBaru) {
         pemikiran: hasil.pemikiran || '',
         sumber: hasil.sumber || 'instan',
         toolDipakai: hasil.toolDipakai || '',
-        aksi: hasil.aksi || [],
+        bukti: hasil.bukti, aksi: hasil.aksi || [],
         sumberWeb: hasil.sumberWeb || [],
         konfirmasi: hasil.konfirmasi || null,
         tokensPerSec: hasil.tokensPerSec || 0,
@@ -2249,7 +2251,7 @@ async function prosesKonfirmasi(msgId, setuju) {
     teks: res.teks,
     sumber: 'aksi',
     toolDipakai: msg.konfirmasi.tool,
-    aksi: res.aksi || [],
+    bukti: res.bukti, aksi: res.aksi || [],
   });
   if (msgAiKonf && msgAiKonf.teks && apakahSilkAktif(ambilPrefAsisten())) {
     pendingRevealMsg = { id: msgAiKonf.id, teks: msgAiKonf.teks, sudahTampil: 0 };
@@ -2277,7 +2279,7 @@ async function tanganiAksiKartu(jenis, target, sub) {
   if (jenis === 'pilih-catatan-edit') {
     const sesi=sesiAktifKomp();
     const hasil=pilihTujuanEdit(target);
-    tambahPesan(sesi.id,{peran:'assistant',teks:hasil.teks,sumber:hasil.sumber,
+    tambahPesan(sesi.id,{peran:'assistant',teks:hasil.teks,sumber:hasil.sumber,bukti:hasil.bukti,
       aksi:hasil.aksi||[],konfirmasi:hasil.konfirmasi||null});
     segarLayarAsisten();
     return;
