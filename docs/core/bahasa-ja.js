@@ -583,6 +583,8 @@ export const JA = {
   "Hapus duplikat": "重複を削除",
   "Dipilih untuk dihapus: {n}": "削除対象：{n} 件",
   "Gunakan 1–12 kata topik, bukan alamat tautan.": "URLではなく、トピックを1～12語で指定してください。",
+  "Sebutkan nama proyek atau jalur folder yang lengkap dan unik.": "プロジェクト名または一意のフォルダのフルパスを指定してください。",
+  "Filter organisasi: {n} dari {total} catatan cocok.": "整理フィルター: {total}件中{n}件が一致しました。",
   "Buka catatan atau sebutkan satu judul unik dalam tanda kutip.": "ノートを開くか、一意のタイトルを引用符で囲んでください。",
   "Wikilink langsung: {n} · Hanya judul unik yang dapat dibaca. Panah menunjukkan arah rujukan.": "直接のウィキリンク: {n} · 読み取り可能な一意のタイトルのみ。矢印は参照の方向です。",
   "{n} dari {total} catatan cocok. Identitas tidak digabung.": "{total}件中{n}件が一致しました。人物の統合は行いません。",

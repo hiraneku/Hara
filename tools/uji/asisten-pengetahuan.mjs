@@ -95,5 +95,13 @@ assert.equal((await tanya('Backlink "Pusat"')).aksi[0].sub,'x2');
 assert.equal((await tanya('Catatan ini terhubung ke catatan apa saja?',{catatanKonteks:{id:'w0'}})).bukti.terkait,2);
 state.notes[2].blocks[0].content='';
 assert.equal((await tanya('Backlink "Pusat"')).bukti.terkait,0);
+state.notes=[{id:'org',title:'Pixiv',tagsManual:['Seni'],folderId:'Karya',props:[{k:'Project',v:'Hara'}],blocks:[]},{id:'lain',title:'Seni',blocks:[]}];
+const ctx={catatanKonteks:{id:'org'}};
+for (const pesan of ['Catatan apa saja yang punya tag #seni?', 'Cari semua catatan yang berhubungan dengan proyek ini','Di folder ini ada catatan tentang Pixiv nggak?', 'Cari catatan di folder Karya']) {
+  assert.deepEqual((await tanya(pesan,ctx)).aksi.map(x=>x.target),['org'],pesan);
+}
+assert.equal((await tanya('Ada catatan yang belum punya tag?')).aksi[0].target,'lain');
+state.notes[0].props.push({k:'Proyek',v:'Lain'});
+assert.equal((await tanya('Cari catatan proyek ini',ctx)).ok,false);
 w.close();
 console.log('OK');

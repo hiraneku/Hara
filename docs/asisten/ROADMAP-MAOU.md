@@ -172,3 +172,8 @@ Kasus wajib: “Coba catat itu di bagian paling bawah kategori adult” setelah 
 - `Hubungan catatan "Pusat"`, `Backlink "Pusat"`, `Catatan ini terhubung ke catatan apa saja?` (perlu ID aktif). Panah dari blok perujuk ke tujuan, satu hasil per tetangga, delapan per halaman. Pertanyaan dampak hanya mencari backlink langsung, bukan prediksi.
 - Membaca sintaks [[judul#bagian|alias]] di teks indeks, mendahulukan judul utuh. Tidak memvalidasi keberadaan bagian. Abaikan diri sendiri, tujuan ambigu/tidak terbaca dan halaman lampiran PDF. Belum menelusuri lintas beberapa langkah.
 - 41 skrip terarah lulus. Berikutnya 19E tag, folder dan proyek.
+
+### 19E — organisasi eksplisit (cakupan awal)
+- `Catatan apa saja yang punya tag #seni?`, `Ada catatan yang belum punya tag?`, `Cari catatan tanpa folder`, `Cari catatan di folder "Karya / Referensi"`, `Di folder ini ada catatan tentang Pixiv nggak?`. Folder langsung saja, bukan turunannya. Konteks ID catatan diutamakan sebelum ruang aktif.
+- `Cari semua catatan yang berhubungan dengan proyek ini` memakai satu nilai unik properti Proyek/Project/プロジェクト pada catatan aktif, bukan tebakan dari judul. Alternatif `Cari catatan proyek "Hara"`. Filter tanpa topik tidak membaca isi blok. Belum menyimpulkan proyek implisit atau mengatur ulang catatan.
+- 41 skrip terarah lulus. Berikutnya 19F sinonim dan pencarian lintas bahasa.
