@@ -13,9 +13,8 @@ import { esc } from '../core/dom.js?v=20261216024527';
 import { t as tr } from '../core/i18n.js?v=20261216024527';
 import { go } from '../core/router.js?v=20261216024527';
 import { toast } from '../core/toast.js?v=20261216024527';
-import { lompatKe } from '../notes/lompat-tautan.js?v=20261216024527';
-import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
-import { findNote, openNote } from '../notes/model.js?v=20261216024527';
+import { bukaSumberCatatan } from './sumber-catatan.js?v=20261216024527';
+import { openNote } from '../notes/model.js?v=20261216024527';
 import * as A from '../musik/aksi.js?v=20261216024527';
 import {
   pintasanSesi, aturPintasanSesi, sesiAktif, sesiById, daftarSesi, buatSesiBaru, pilihSesi, pilihSesiUntukKarakter, hapusSesi,
@@ -2276,13 +2275,8 @@ async function tanganiAksiKartu(jenis, target, sub) {
     segarLayarAsisten();
     return;
   }
-  if (jenis==='lokasi-catatan') {
-    const n=findNote(target);
-    if (!catatanTerlihat(n) || !sub || n.blocks.filter(b=>b.id===sub).length!==1) {
-      toast(tr('Lokasi tidak tersedia. Cari ulang di catatan.'));
-      return;
-    }
-    lompatKe(target,sub);
+  if (jenis==='lokasi-catatan' || jenis==='buka-catatan') {
+    bukaSumberCatatan(jenis,target,sub);
     return;
   }
   if (jenis === 'pilih-catatan-edit') {
@@ -2295,10 +2289,6 @@ async function tanganiAksiKartu(jenis, target, sub) {
   }
   if (jenis === 'buka-layar' && target) {
     go(target);
-    return;
-  }
-  if (jenis === 'buka-catatan' && target) {
-    openNote(target);
     return;
   }
   if (jenis === 'putar-lagu' && target) {

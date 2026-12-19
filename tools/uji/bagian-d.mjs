@@ -109,15 +109,22 @@ oke('D19h klik baris terkunci → layar kunci, isi tidak dirender',
   !d.querySelector('.ed-doc') && !d.body.textContent.includes('judul rahasia'));
 oke('D19i tombol Kembali tampil di layar kunci',
   d.getElementById('back').style.display !== 'none');
+// Tunggu hasil UI, bukan asumsi durasi tetap ketika suite dijalankan paralel.
+async function tungguKunci(selesai) {
+  const akhir=Date.now()+3000;
+  while (!selesai() && Date.now()<akhir) await sleep(20);
+}
 /* PIN salah → tetap terkunci */
 ketik(d.querySelector('[data-lk-in]'), '0000'); await sleep(10);
-klik(d.querySelector('[data-lk-buka]')); await sleep(60);
+klik(d.querySelector('[data-lk-buka]'));
+await tungguKunci(()=>d.querySelector('[data-lk-salah]')?.hidden===false);
 oke('D19j PIN salah: tetap di layar kunci + pesan salah',
   router.cur === 'kunci' && !d.querySelector('[data-lk-salah]').hidden,
   router.cur);
 /* PIN benar → editor terbuka */
 ketik(d.querySelector('[data-lk-in]'), salinPin); await sleep(10);
-klik(d.querySelector('[data-lk-buka]')); await sleep(80);
+klik(d.querySelector('[data-lk-buka]'));
+await tungguKunci(()=>router.cur==='editor' && d.querySelector('.ed-doc'));
 oke('D19k PIN benar → editor dibuka dengan isi asli',
   router.cur === 'editor' && !!d.querySelector('.ed-doc') &&
   d.body.textContent.includes('judul rahasia'), router.cur);

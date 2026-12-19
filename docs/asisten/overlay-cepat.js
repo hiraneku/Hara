@@ -1,9 +1,7 @@
 import { kartuBeda } from './diff-catatan.js?v=20261216024527';
 import { kartuBukti } from './bukti.js?v=20261216024527';
 import { lihatDraf, pilihTujuanEdit } from './edit-presisi.js?v=20261216024527';
-import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
-import { findNote } from '../notes/model.js?v=20261216024527';
-import { lompatKe } from '../notes/lompat-tautan.js?v=20261216024527';
+import { bukaSumberCatatan } from './sumber-catatan.js?v=20261216024527';
 /* Asisten Cepat Real-Time & Sadar Konteks Layar (Batch 1 #5 + Batch 2 #7/#8/#9/#10):
    - Bottom Sheet mengambang tanpa memutus layar kerja aktif (lazy snapshot freeze)
    - Pill konteks transparan yang bisa dilepas 1-ketuk ([✕]) & hormat penuh enkripsi AES-GCM
@@ -591,18 +589,10 @@ export function initAsistenCepat() {
         renderSheet(); return;
       }
       if (jenis==='lokasi-catatan' || jenis==='buka-catatan') {
-        const n=findNote(target), sub=actBtn.dataset.acSub;
-        if (!n || !catatanTerlihat(n) || (jenis==='lokasi-catatan' && (!sub || n.blocks.filter(b=>b?.id===sub).length!==1))) {
-          toast(tr('Lokasi tidak tersedia. Cari ulang di catatan.')); return;
-        }
-        if (jenis==='lokasi-catatan') { tutupAsistenCepat(); lompatKe(target,sub); return; }
+        bukaSumberCatatan(jenis,target,actBtn.dataset.acSub,tutupAsistenCepat);
+        return;
       }
       if (jenis === 'buka-layar' && target) { tutupAsistenCepat(); go(target); }
-      else if (jenis === 'buka-catatan' && target) {
-        tutupAsistenCepat();
-        const { openNote } = await import('../notes/model.js?v=20261216024527');
-        openNote(target);
-      }
     }
   });
 

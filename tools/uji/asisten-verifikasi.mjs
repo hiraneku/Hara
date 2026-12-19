@@ -71,9 +71,30 @@ const hasilCari=await tanya(cari);
 assert.equal(hasilCari.aksi[0].sub,"lokasi");
 assert.equal(hasilCari.aksi[0].jenis,"lokasi-catatan");
 assert.equal((await tanya(cari.replace("2020-01-01","2020-02-31"))).aksi.length,0);
-const {lompatKe}=await import(`../../docs/notes/lompat-tautan.js?v=${V}`);
+
 state.notes=[{id:"test-nav",title:"Nav",blocks:[{id:"bid-a",type:"paragraph",content:"Cari",meta:{}}]}];
-lompatKe("test-nav","bid-a");
+const {bukaSumberCatatan}=await import(`../../docs/asisten/sumber-catatan.js?v=${V}`);
+const nav=state.notes[0];
+const asalId=state.openId;
+let ditutup=0;
+const buka=(jenis='buka-catatan',sub='bid-a')=>bukaSumberCatatan(jenis,nav.id,sub,()=>ditutup++);
+for (const k of ['locked','deletedAt']) {
+  nav[k]=true;
+  assert.equal(buka(),false);
+  assert.equal(buka('lokasi-catatan'),false);
+  delete nav[k];
+}
+state.notes.push({...nav});
+assert.equal(buka(),false);
+state.notes.pop();
+nav.blocks.push({...nav.blocks[0]});
+assert.equal(buka('lokasi-catatan'),false);
+nav.blocks.pop();
+assert.equal(buka('lokasi-catatan','absen'),false);
+assert.equal(ditutup,0);
+assert.equal(state.openId,asalId);
+assert.equal(buka('lokasi-catatan'),true);
+assert.equal(ditutup,1);
 await new Promise(r=>setTimeout(r,160));
 assert.ok(document.querySelector(".ed-doc [data-bid=bid-a].blk-lompat"));
 const panjang={title:'Pixiv Besar',id:'koleksi',blocks:[
