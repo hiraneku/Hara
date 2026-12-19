@@ -64,10 +64,14 @@ function posisiRelatif(pos) {
 
 export function kategoriNatural(pesan,riwayat=[],konteks) {
   let s=pesan.replace(/[“”]/g,'"').replace(/^(?:(?:tolong|coba|bantu|dong) )+/i,'');
+  s=s.replace(/^(?:kalau|kalo|jika) (?:belum|blm) ada[, ]+/i,'');
   s=s.replace(/\b(?:di situ|disitu|ke situ|kesitu|di sana|di tempat yang sama)\b$/i,'di kategori yang sama');
   if (!kataAksi.test(s) || !/\b(?:kategori|bagian|section)\b/i.test(s.replace(/"[^"]*"/g,''))) return null;
   s=s.replace(kataAksi,'').replace(/^(?:link|tautan|url)(?: pixiv)?\s+/i,'');
   s=s.replace(/^(?:itu|ini) yang (?:tadi|barusan) /i,'yang tadi ').replace(/^yang baru aku kirim /i,'yang barusan aku kirim ');
+  if (/^(?:ke|di|pada)\s/i.test(s)) s='itu '+s;
+  s=s.replace(/^yang (?:aku|saya) (?:kirim|kasih) (?:tadi|barusan) /i,'yang tadi ')
+    .replace(/^(?:tersebut|tadi itu) /i,'itu ');
   const acuan=s.match(/^(https?:\/\/[^\s"<>]+|(?:yang )?(?:ini|itu|tadi|sebelumnya|barusan|baru saja|pertama|kedua|ketiga|keempat|kelima|terakhir|(?:ke[- ]?|nomor )?\d{1,5})(?: (?:aku |ku|saya )?(?:kirim|kasih|sebut)(?:kan)?)?)\s+/i);
   if (!acuan) return /^"/.test(s)?null:gagal;
   const r=/^https?:/i.test(acuan[1])?{link:acuan[1]}:rujukan(riwayat,normal(acuan[1]).match(/pertama|kedua|ketiga|keempat|kelima|terakhir|(?:ke[- ]?|nomor )?\d{1,5}/)?.[0]);
@@ -79,6 +83,7 @@ export function kategoriNatural(pesan,riwayat=[],konteks) {
     if (!lalu) return posisiGagal;
     s=s.replace(sama,()=>`kategori "${lalu.bagian}"`);
   }
+  s=s.replace(/\s*,\s*(?=(?:di|ke|pada) )/gi,' ');
   const tujuan=s.match(/(?:^|\s)(?:ke |di |pada )?(?:catatan|koleksi) (?:"([^"\n]+)"|(pixiv)\b|(?:yang )?(?:tadi|itu|ini)\b)/i);
   if (tujuan) s=s.replace(tujuan[0],' ').trim();
   const eksplisit=tujuan?.[1]||tujuan?.[2];
@@ -87,9 +92,11 @@ export function kategoriNatural(pesan,riwayat=[],konteks) {
   const judul=tujuan?.[1]||(!eksplisit && !id && (r.judul||lalu?.judul));
   const pixiv=!judul && !id && (!!tujuan?.[2] || /^pixiv(?:-karya)?:/.test(alamat(r.link)));
   if (!id && !judul && !pixiv) return gagal;
+  s=s.replace(/^(?:ke|di) bagian (?:paling )?(bawah|atas) (?:dari |di )?kategori /i,'$1 kategori ');
   const format=/,? (?:ikuti|samakan|samain) format(?:nya)?(?: seperti (?:sebelumnya|yang lain))?$/i.test(s);
   s=s.replace(/,? (?:ikuti|samakan|samain) format(?:nya)?(?: seperti (?:sebelumnya|yang lain))?$/i,'')
     .replace(/,? (?:jangan (?:dobel|duplikat)|(?:kalau|jika|kalo) (?:belum|blm) ada)$/i,'');
+  s=s.replace(/^(?:ke|di) (?:ujung|urutan) (paling )?(akhir|awal) /i,'$2 ');
   const nama=s.match(/\b(?:kategori|bagian|section)\s+(?!paling |atas |bawah |awal |akhir )(?:(?:yang )?bernama )?(?:"([^"\n]+)"|([\p{L}\p{N}_-]+))/iu);
   if (!nama) return posisiGagal;
   const bagian=nama[1]||nama[2];
@@ -128,7 +135,10 @@ function cariPosisi(blocks,nama,tempat) {
     if (i===undefined) return null;
     return {indeks:i+Number(!tempat.sebelum),contoh:blocks[i],acuan:i};
   }
-  if (!entri.length) return blocks[awal].type==='heading' && tempat==='awal'?{indeks:awal+1}:null;
+  if (!entri.length) {
+    const kosong=awal+1===blocks.length || blocks[awal+1]?.type==='heading';
+    return blocks[awal].type==='heading' && (kosong || tempat==='awal')?{indeks:awal+1}:null;
+  }
   const atas=tempat==='awal';
   const acuan=atas?entri[0]:entri.at(-1);
   return {indeks:acuan+(atas?0:1),contoh:blocks[acuan]};

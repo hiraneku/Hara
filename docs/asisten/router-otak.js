@@ -485,6 +485,9 @@ export async function prosesPesanHybrid(masukan, {
     && !intentAnalisis.adaHipotetis
     && profInf.maksTool > 0;
   const tambahanSys = [];
+  if (izinkanAksi && !konteksGrup && /\b(?:catat(?:an|kan|in)?|kategori|masukin|tambahin|sisipkan|tautan)\b/i.test(masukan)) {
+    tambahanSys.push('Hara dapat menambahkan tautan ke catatan lewat pratinjau lokal. Jangan menyangkal kemampuan aplikasi atau mengaku telah menulis tanpa hasil simpan. Jika sumber atau posisi belum jelas, minta URL, judul catatan, dan nama kategori.');
+  }
   const blokGrup = blokSistemKonteksGrup(konteksGrup);
   if (blokGrup) tambahanSys.push(blokGrup.content);
   if (butuhTools) {

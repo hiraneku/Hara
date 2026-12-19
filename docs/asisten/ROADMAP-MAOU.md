@@ -157,3 +157,8 @@ Kasus wajib: “Coba catat itu di bagian paling bawah kategori adult” setelah 
 19B.5–6 — Rujukan link pertama/kedua/ke-N/terakhir, kategori yang sama dari pesan pengguna terkait, posisi sebelum/sesudah entri bernomor dan antara dua entri bertetangga. Uji Link1–Link3, baris kosong, posisi di luar jangkauan dan instruksi informal lulus.
 
 19B.7–8 — Daftar baris polos dalam satu paragraf (baris baru/br) dan toggle sederhana, format bullet/nomor/gaya aman, validasi ulang ambiguitas tujuan saat menyetujui. Skenario screenshot tiga rute (native/endpoint simulasi) dengan simpan dan Undo. 41 skrip lulus.
+
+### 19B.9–10 — kemampuan & integrasi (cakupan awal)
+- Variasi rujukan informal dan posisi tambahan. Instruksi dinamis untuk model saat aksi diizinkan: jelaskan pratinjau lokal, tanyakan detail yang kurang, jangan klaim simpan tanpa hasil. Ini panduan, bukan jaminan kepatuhan model.
+- Chromium 360×760, chat dan Asisten Cepat: cek URL Pixiv lalu “Coba catat itu di bagian paling bawah kategori adult” pada paragraf biasa. Tidak berubah sebelum konfirmasi; sesudahnya URL tepat setelah entri ketiga sebelum pemisah dan SFW, tombol Undo tersedia.
+- Belum mencakup bahasa bebas sembarang, penyisipan tabel/HTML kompleks, atau validasi perangkat dan model nyata. Berikutnya 19C.

@@ -103,5 +103,9 @@ n.blocks=[blok('Adult',0),{...blok('<b>'+url(1)+'</b>',1),type:'bullet'}];
 const gaya=draf(await ask()).blok[2];
 assert.equal(gaya.type,'bullet');
 assert.equal(gaya.content,'<b>'+link+'</b>');
+for (const kalimat of ['Kalau belum ada, masukin ke kategori Adult','Catat link tersebut di ujung akhir kategori Adult','Tambahin yang aku kirim tadi di bagian paling bawah dari kategori Adult']) {
+  const hasil=await ask(kalimat);
+  assert.ok(hasil.konfirmasi,kalimat+': '+hasil.teks);
+}
 w.close();
 console.log('OK');
