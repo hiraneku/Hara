@@ -1,3 +1,4 @@
+import { bacaMendalam } from './baca-mendalam.js?v=20261216024527';
 import { siapkanCatatan } from './buat-terstruktur.js?v=20261216024527';
 import { rencanaEdit } from './edit-presisi.js?v=20261216024527';
 import { verifikasiCatatan } from './verifikasi-catatan.js?v=20261216024527';
@@ -247,6 +248,8 @@ export async function prosesPesanHybrid(masukan, {
     if (buat) return buat;
     const edit = rencanaEdit(masukan,riwayatModel);
     if (edit) return edit;
+    const laporan = await bacaMendalam(masukan,riwayatModel,catatanKonteks);
+    if (laporan) return laporan;
     const bukti = await verifikasiCatatan(masukan, riwayatModel, catatanKonteks);
     if (bukti) return bukti;
   }

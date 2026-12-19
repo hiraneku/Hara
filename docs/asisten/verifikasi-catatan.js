@@ -74,7 +74,7 @@ export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
         } else if (!cocok(teks,target,frasa)) continue;
         jumlah++;
         const path=bagian.map(x=>x.nama).join(' → ');
-        const lokasi=pos ? `#${i} · ${pos}` : `#${i}`;
+        const lokasi=pos && pos!=='href' ? `#${i} · ${pos}` : `#${i}`;
         if (posisi.length<5 && b.id && b.id.length<=100) sumber.push({id:b.id,lokasi});
         if (posisi.length<5) posisi.push(path ? `${path} (${lokasi})` : lokasi);
         break;

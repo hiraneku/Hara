@@ -80,3 +80,5 @@ Target wajib lintas tahap: fungsi deterministik dapat dipakai tanpa model tambah
 17I.1–5 — Cari "mata" dan "biru" di semua catatan tag "seni" blok "paragraf" properti "Status=Aktif" sejak "2020-01-01". Semua kata pada bidang yang sama, folder dengan jalur lengkap, tanggal perubahan lokal inklusif. Email, nama berkas sederhana dan HEX.
 
 17I.6–10 — Tombol sumber menuju ID blok asli, cek akses dan keunikan saat dibuka. Hingga 8 tombol dari 5 catatan, sorot blok sementara, hormati reduced motion saat menggulir. 34 skrip lulus dan uji lompat DOM terpisah. Belum uji sentuh Android, tidak menyorot per sel.
+
+17J.1–6 — Baca seluruh catatan "Judul" atau baca koleksi Pixiv-ku. Pindai bertahap; hitung tautan HTTP(S), profil Pixiv, tugas, bagian kosong dan tautan langsung per bagian. Kutipan awal terbatas, bukan rangkuman generatif. Uji 10.000 profil dan pencabutan akses.

@@ -76,4 +76,25 @@ state.notes=[{id:"test-nav",title:"Nav",blocks:[{id:"bid-a",type:"paragraph",con
 lompatKe("test-nav","bid-a");
 await new Promise(r=>setTimeout(r,160));
 assert.ok(document.querySelector(".ed-doc [data-bid=bid-a].blk-lompat"));
+const panjang={title:'Pixiv Besar',id:'koleksi',blocks:[
+ {type:'heading',content:'Koleksi',meta:{level:1}},
+ ...Array.from({length:10000},(_,i)=>({type:'paragraph',content:`https://pixiv.net/users/${i}`})),
+ {type:'paragraph',content:'<a href="https://pixiv.net/en/users/1">https://pixiv.net/en/users/1</a>'},
+ {type:'heading',content:'Anak',meta:{level:2}},
+ {type:'todo',id:'akhir',content:'Baca lagi'},
+ {type:'heading',content:'Kosong',meta:{level:2}},
+]};
+state.notes=[panjang];
+const baca='Maou, baca seluruh catatan "Pixiv Besar"';
+const lap=await tanya(baca);
+assert.match(lap.teks,/10001 tautan · 10000 unik · 10000 profil/);
+assert.match(lap.teks,/3 bagian · 1 kosong/);
+assert.equal(lap.aksi[0].sub,'akhir');
+panjang.blocks.at(-2).meta={checked:true};
+assert.match((await tanya('Berapa tugasnya?',{riwayatPesan:[{peran:'user',teks:baca}]})).teks,/1 selesai · 0 tersisa/);
+const saat= tanya(baca);
+setTimeout(()=>{panjang.locked=true;},0);
+assert.match((await saat).teks,/aksesnya berubah/);
+assert.doesNotMatch((await tanya(baca)).teks,/Pixiv Besar/);
 w.close();
+console.log('OK');

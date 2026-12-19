@@ -1,0 +1,115 @@
+import { state } from '../core/store.js?v=20261216024527';
+import { t } from '../core/i18n.js?v=20261216024527';
+import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
+import { bacaBlok, tingkat } from './pembaca-blok.js?v=20261216024527';
+import { alamat } from './verifikasi-catatan.js?v=20261216024527';
+
+const normal=s=>String(s||'').normalize('NFC').trim().toLowerCase();
+const hasil=teks=>({teks,sumber:'rag',aksi:[]});
+const berubah=()=>hasil(t('Catatan atau aksesnya berubah saat diperiksa. Coba lagi, ya.'));
+const awal=/^(?:maou[, ]+)?(?:tolong |coba )?(?:baca(?:kan)?(?: seluruh| semua)?|ringkas(?:kan)?|statistik|hitung (?:link|tautan|tugas) di) catatan(?:ku)?\s+(?:[“"]([^”"]+)[”"]|(?:koleksi )?(pixiv)(?:-?ku)?|(?:ini|itu))\s*[.!?]?$/i;
+
+export async function bacaMendalam(pesan,riwayat=[],konteks=null) {
+  const teks=String(pesan).trim();
+  const lanjut=/^(?:berapa (?:jumlah )?(?:link|tautan|profil|tugas)(?:nya)?|(?:tampilkan |apa saja )?tugas yang belum selesai|bagian mana yang kosong)[?!. ]*$/i.test(teks);
+  const lalu=lanjut && [...riwayat].reverse().find(x=>x.peran==='user'||x.role==='user');
+  const m=awal.exec(lanjut?String(lalu?.teks||lalu?.content||'').trim():teks);
+  if (!m) return null;
+  const daftar=state.notes.filter(n=>catatanTerlihat(n) && (m[1]?normal(n.title)===normal(m[1]):m[2]?/\bpixiv\b/i.test(n.title):n.id===konteks?.id));
+  if (daftar.length!==1) return hasil(t('Aku perlu satu catatan yang bisa dibaca dengan judul unik. Belum ada perubahan.'));
+  const n=daftar[0], {blocks,updatedAt,title}=n;
+  if (!Array.isArray(blocks)) return berubah();
+  const total=blocks.length;
+  const valid=()=>state.notes.includes(n) && catatanTerlihat(n) && n.blocks===blocks && blocks.length===total && n.updatedAt===updatedAt && n.title===title;
+  const jalur=[], tautan=new Set(), profil=new Set(), tugas=[], kosong=[], kutipan=[];
+  let selesai=0,sisa=0,jumlah=0,media=0,bagian=0,tanpaIsi=0,unit=0;
+  let aktif={nama:t('Tanpa judul'),link:0}, terbanyak=aktif;
+  function tutup(level) {
+    while (jalur.length && jalur.at(-1).level>=level) {
+      const x=jalur.pop();
+      if (!x.isi) { tanpaIsi++; if (kosong.length<4) kosong.push(x); }
+    }
+  }
+  for (let i=0;i<total;i++) {
+    if (i && i%150===0) {
+      await new Promise(r=>setTimeout(r,0));
+      if (!valid()) return berubah();
+    }
+    const b=blocks[i];
+    if (!b?.type) { media++; continue; }
+    const level=tingkat(b);
+    let cuplikan='';
+    let sumberTeks=b;
+    if (level) {
+      cuplikan=bacaBlok(b).next().value.teks.trim().slice(0,125);
+
+      tutup(level); bagian++;
+      const nama=cuplikan||t('Tanpa judul');
+      aktif={level,nama:[...jalur.map(x=>x.label),nama].join(' → '),label:nama,link:0,i,id:b.id};
+      jalur.push(aktif);
+
+    }
+    // Pisahkan href dari URL mandiri tanpa menghitung ulang label tautan.
+    if (/<a\s/i.test(b.content) && !['code','table'].includes(b.type)) {
+      const tpl=document.createElement('template');
+      tpl.innerHTML=b.content;
+      for (const a of tpl.content.querySelectorAll('a[href]')) {
+        const href=a.getAttribute('href');
+        if (/^https?:\/\//i.test(href)) {
+          hitung(href);
+          if (!cuplikan) cuplikan=bacaBlok(b).next().value.teks.trim().slice(0,125);
+          a.replaceWith(' ');
+        }
+      }
+      sumberTeks={...b,content:tpl.innerHTML};
+    }
+    function hitung(x) {
+      const id=alamat(x);
+      if (!id) return;
+      jumlah++; tautan.add(id);
+      if (id.startsWith('pixiv:')) profil.add(id);
+      if (++aktif.link>terbanyak.link) terbanyak=aktif;
+    }
+    for (const {teks:isi,pos} of bacaBlok(sumberTeks)) {
+      if (++unit%500===0) {
+        await new Promise(r=>setTimeout(r,0));
+        if (!valid()) return berubah();
+      }
+      if (!cuplikan) cuplikan=isi.trim().replace(/\s+/g,' ').slice(0,125);
+      if (pos!=='href') for (const x of isi.match(/https?:\/\/[^\s<>"'`]+/gi)||[]) hitung(x);
+    }
+    if (level) continue;
+    const aset=['image','file','audio','pdf','video'].includes(b.type);
+    if (aset) media++;
+    if (cuplikan || aset) for (const x of jalur) x.isi=true;
+    const sumber={i,id:b.id,nama:cuplikan||t('Tanpa judul')};
+    if (b.type==='todo') {
+      if (b.meta?.checked) selesai++;
+      else { sisa++; if (tugas.length<5) tugas.push(sumber); }
+    }
+    if (cuplikan && !aktif.dikutip && kutipan.length<5) {
+      aktif.dikutip=true;
+      kutipan.push({...sumber,nama:`${aktif.nama} · ${cuplikan}`});
+    }
+  }
+  tutup(0);
+  if (!valid()) return berubah();
+  const baris=[`“${title||t('Tanpa judul')}”`,t('{total} blok diperiksa · {bagian} bagian · {tanpaIsi} kosong',{total,bagian,tanpaIsi}),
+    t('{jumlah} tautan · {unik} unik · {artist} profil Pixiv unik',{jumlah,unik:tautan.size,artist:profil.size}),
+    t('Tugas: {selesai} selesai · {sisa} tersisa',{selesai,sisa})];
+  if (jumlah) baris.push(t('Tautan terbanyak: {nama} ({n})',{nama:terbanyak.nama,n:terbanyak.link}));
+  if (media) baris.push(t('Media atau blok tak terbaca: {n}. Hanya teks yang tersedia diperiksa.',{n:media}));
+  const aksi=[];
+  function tampil(judul,list) {
+    if (!list.length) return;
+    baris.push('',judul);
+    for (const x of list) {
+      baris.push(`• #${x.i} ${x.nama}`);
+      if (x.id && x.id.length<=100 && aksi.length<8 && !aksi.some(a=>a.sub===x.id)) aksi.push({jenis:'lokasi-catatan',target:n.id,sub:x.id,label:`#${x.i} · ${x.nama.slice(0,60)}`});
+    }
+  }
+  tampil(t('Tugas tersisa (cuplikan)'),tugas);
+  tampil(t('Bagian kosong (cuplikan)'),kosong);
+  if (!lanjut) tampil(t('Cuplikan awal per bagian'),kutipan);
+  return {teks:baris.join('\n'),aksi,sumber:'rag'};
+}

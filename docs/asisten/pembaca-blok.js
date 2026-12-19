@@ -14,7 +14,7 @@ export function* bacaBlok(blok) {
   yield {teks:plainText({blocks:[blok]}),pos:''};
   if (['image','file','audio','code','math'].includes(blok.type)) return;
   for (const m of String(blok.content||'').matchAll(/<a\b[^>]*?\shref\s*=\s*(["'])(.*?)\1/gi)) {
-    yield {teks:m[2].replace(/&amp;/g,'&'),pos:''};
+    yield {teks:m[2].replace(/&amp;/g,'&'),pos:'href'};
   }
 }
 
