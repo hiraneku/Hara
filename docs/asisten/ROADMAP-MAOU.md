@@ -84,3 +84,7 @@ Target wajib lintas tahap: fungsi deterministik dapat dipakai tanpa model tambah
 17J.1–6 — Baca seluruh catatan "Judul" atau baca koleksi Pixiv-ku. Pindai bertahap; hitung tautan HTTP(S), profil Pixiv, tugas, bagian kosong dan tautan langsung per bagian. Kutipan awal terbatas, bukan rangkuman generatif. Uji 10.000 profil dan pencabutan akses.
 
 17J.7–10 — Cuplikan kata kunci hingga 1400 karakter dari konteks pilihan di LLM native, tanpa memperluas konteks endpoint. Pertanyaan singkat setelah perintah baca memindai ulang. Pertahankan ringkas catatan ini dari editor. 31/32 skrip awal, regresi konteks diperbaiki; fase5 dan verifikasi lulus ulang. Belum uji perangkat/native.
+
+Standar permanen seluruh tahap (termasuk peninjauan implementasi lama): prioritaskan akurasi berdasarkan bukti, pemahaman konteks, keselamatan data, konsistensi lintas fitur dan bahasa, pengalaman visual dan kinerja Lokal 0 MB. Periksa ulang perilaku sebelumnya saat menambah kemampuan dan uji kasus ambigu, gagal, data besar serta privasi.
+
+17K.1–8 — Bandingkan catatan "A" dengan "B". Identitas unik, jalur heading, status tugas, properti dan sel per judul kolom/kunci baris. Kunci ganda tidak ditebak. Perbandingan struktural bukan inferensi semantik.
