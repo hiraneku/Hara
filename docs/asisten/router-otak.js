@@ -1,4 +1,4 @@
-import { bacaMendalam } from './baca-mendalam.js?v=20261216024527';
+import { bacaMendalam, pilihCuplikan } from './baca-mendalam.js?v=20261216024527';
 import { siapkanCatatan } from './buat-terstruktur.js?v=20261216024527';
 import { rencanaEdit } from './edit-presisi.js?v=20261216024527';
 import { verifikasiCatatan } from './verifikasi-catatan.js?v=20261216024527';
@@ -472,7 +472,9 @@ export async function prosesPesanHybrid(masukan, {
     tambahanSys.push(susunInstruksiToolCalling({ pesan: masukan, layarAktif: layarEfektif }));
   }
   if (catatanKonteks && catatanKonteks.judul) {
-    tambahanSys.push(`Catatan Hara yang sedang dibuka pengguna ("${catatanKonteks.judul}"):\n${String(catatanKonteks.isi || '').slice(0, 1400)}`);
+    const isi=String(catatanKonteks.isi || '');
+    const petikan=statusAktif.jenis==='native'?pilihCuplikan(isi,masukan):isi.slice(0,1400);
+    tambahanSys.push(`Catatan Hara yang sedang dibuka pengguna ("${catatanKonteks.judul}"):\n${petikan}`);
   }
   if (teksKonteksWeb) {
     tambahanSys.push(teksKonteksWeb);

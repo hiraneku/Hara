@@ -96,5 +96,8 @@ const saat= tanya(baca);
 setTimeout(()=>{panjang.locked=true;},0);
 assert.match((await saat).teks,/aksesnya berubah/);
 assert.doesNotMatch((await tanya(baca)).teks,/Pixiv Besar/);
+const {pilihCuplikan}=await import(`../../docs/asisten/baca-mendalam.js?v=${V}`);
+const potong=pilihCuplikan("a".repeat(9000)+" proyek ilustrasi", "proyek ilustrasi");
+assert.ok(potong.length<=1400 && potong.includes("proyek ilustrasi"));
 w.close();
 console.log('OK');

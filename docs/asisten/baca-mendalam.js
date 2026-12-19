@@ -15,6 +15,7 @@ export async function bacaMendalam(pesan,riwayat=[],konteks=null) {
   const lalu=lanjut && [...riwayat].reverse().find(x=>x.peran==='user'||x.role==='user');
   const m=awal.exec(lanjut?String(lalu?.teks||lalu?.content||'').trim():teks);
   if (!m) return null;
+  if (!m[1] && !m[2] && konteks?.isi && /^ringkas/i.test(teks)) return null;
   const daftar=state.notes.filter(n=>catatanTerlihat(n) && (m[1]?normal(n.title)===normal(m[1]):m[2]?/\bpixiv\b/i.test(n.title):n.id===konteks?.id));
   if (daftar.length!==1) return hasil(t('Aku perlu satu catatan yang bisa dibaca dengan judul unik. Belum ada perubahan.'));
   const n=daftar[0], {blocks,updatedAt,title}=n;
@@ -112,4 +113,22 @@ export async function bacaMendalam(pesan,riwayat=[],konteks=null) {
   tampil(t('Bagian kosong (cuplikan)'),kosong);
   if (!lanjut) tampil(t('Cuplikan awal per bagian'),kutipan);
   return {teks:baris.join('\n'),aksi,sumber:'rag'};
+}
+
+// Hanya untuk konteks yang sudah dipilih pengguna di mesin lokal.
+export function pilihCuplikan(isi,pesan) {
+  if (isi.length<=1400) return isi;
+  const kata=[...new Set(normal(pesan).match(/[\p{L}\p{N}]{3,}/gu)||[])].filter(x=>!['apa','catatan','yang','dan','ini','dari'].includes(x)).slice(0,12);
+  const unggul=[];
+  for (let i=320;i<isi.length;i+=300) {
+    const potong=isi.slice(i,i+348);
+    const teks=normal(potong);
+    const skor=kata.filter(x=>teks.includes(x)).length;
+    if (!skor) continue;
+    unggul.push({i,skor,potong});
+    unggul.sort((a,b)=>b.skor-a.skor);
+    if (unggul.length>3) unggul.pop();
+  }
+  if (!unggul.length) return isi.slice(0,1400);
+  return [isi.slice(0,320),...unggul.sort((a,b)=>a.i-b.i).map(x=>x.potong)].join('\n…\n');
 }
