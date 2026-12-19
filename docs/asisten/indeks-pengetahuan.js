@@ -74,6 +74,12 @@ function simpan(n,x) {
   cache.set(n,x);
 }
 
+// Jangan serialisasi lampiran atau metadata media yang tidak dibaca indeks.
+function jejakKaya(b) {
+  if (b?.type==='table') return JSON.stringify(b.meta?.rows);
+  return JSON.stringify([...bacaBlok(b)]);
+}
+
 async function indeks(n,jeda) {
   const lama=cache.get(n);
   if (lama?.valid()) {
@@ -85,7 +91,9 @@ async function indeks(n,jeda) {
   const saat=generasi;
   const {blocks}=n, meta=metadata(n), panjang=blocks.length;
   const valid=()=>saat===generasi && catatanTerlihat(n) && n.blocks===blocks && panjang===blocks.length && meta===metadata(n);
-  let jejak=panjang<=10000 && meta.length<=4096?[]:null;
+  // Jejak per pemindaian juga melindungi catatan yang tidak masuk cache.
+  const jejak=[];
+  let cacheable=panjang<=10000 && meta.length<=4096;
   const lokasi=new Map();
   function tambah(teks,ref) {
     for (const token of kata(teks)) {
@@ -98,10 +106,9 @@ async function indeks(n,jeda) {
   for (const [i,b] of blocks.entries()) {
     const tunggu=jeda();
     if (tunggu) { await tunggu; if (!valid()) return null; }
-    if (jejak) {
-      if (!sederhana.has(b?.type) || typeof b.content!=='string' || b.content.length>8192) jejak=null;
-      else jejak.push([b.type,b.id,b.content]);
-    }
+    const sederhanaTeks=sederhana.has(b?.type) && typeof b.content==='string';
+    if (!sederhanaTeks || b.content.length>8192) cacheable=false;
+    jejak.push([b?.type,b?.id,b?.content,sederhanaTeks?null:jejakKaya(b)]);
     if (!b?.type) {media++;continue;}
     if (['file','image','pdf','audio','video'].includes(b.type) || (b.type==='table' &&
         (!Array.isArray(b.meta?.rows)||b.meta.rows.some(r=>!Array.isArray(r))))) media++;
@@ -122,10 +129,10 @@ async function indeks(n,jeda) {
     }
   }
   if (!valid()) return null;
-  if (!jejak) return {lokasi,media,panjang,valid};
   // Tangkap suntingan langsung, pengurutan, dan pergantian ID walau timestamp sama.
-  const cocok=()=>valid() && jejak.every(([tipe,id,isi],i)=>blocks[i]?.type===tipe && blocks[i].id===id && blocks[i].content===isi);
+  const cocok=()=>valid() && jejak.every(([tipe,id,isi,detail],i)=>blocks[i]?.type===tipe && blocks[i]?.id===id && blocks[i]?.content===isi && (detail===null || jejakKaya(blocks[i])===detail));
   if (!cocok()) return null;
+  if (!cacheable || cache.size>=128) return {lokasi,media,panjang,valid:cocok};
   let bobot=panjang+1;
   for (const k of lokasi.keys()) bobot+=1+Math.ceil(k.length/16);
   const x={lokasi,media,panjang,valid:cocok,biaya:bobot};

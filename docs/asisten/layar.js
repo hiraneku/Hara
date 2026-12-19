@@ -417,7 +417,7 @@ function htmlPesan(msg, karakter, { isTerakhirAi = false, ekspresi = null } = {}
     </article>`;
   }
 
-  const isRevealMsg = !isUser && !msg.konfirmasi && pendingRevealMsg && pendingRevealMsg.id === msg.id;
+  const isRevealMsg = !isUser && !msg.konfirmasi && !msg.bukti && pendingRevealMsg && pendingRevealMsg.id === msg.id;
   const isUserEnter = isUser && userEnterMsgId && userEnterMsgId === msg.id;
   const rowCls = [
     'as-row',

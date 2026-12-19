@@ -52,6 +52,12 @@ for (const jenis of ['instan','native','endpoint']) {
   const n={id:'satu',title:'Pixiv',blocks:[{id:'a',type:'paragraph',content:'Awal'}]};
   state.notes=[n,{id:'dua',title:'Salinan',blocks:[]}];
   assert.equal((await tanya('Cari catatan tentang Pixiv')).bukti.terkait,1);
+  state.notes[1].blocks=[{id:'ref',type:'paragraph',content:'[[Pixiv]] Artist: Yuki'}];
+  for (const q of ['Graf pengetahuan','Cari catatan tentang seniman','Backlink "Pixiv"','Cari catatan tanpa tag','Cari catatan mirip dengan "Pixiv"','Hubungan "Pixiv" dengan "Salinan"']) {
+    const hasil=await tanya(q);
+    assert.ok(hasil.bukti.terkait,jenis+': '+q);
+  }
+  state.notes[1].blocks=[];
   const cek=await tanya(soal);
   assert.equal(cek.bukti.cocok,0);
   const riwayatLokal=[{peran:'user',teks:soal},{peran:'assistant',...cek}];
