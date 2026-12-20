@@ -17,6 +17,8 @@ import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
 
 // Hanya satu pratinjau aktif. Riwayat chat tidak menyimpan salinan seluruh catatan.
 let pending;
+// Konteks perintah kategori terakhir agar posisi dapat dikoreksi sebelum konfirmasi.
+let naturalTerakhir;
 const gagal = teks=>({ok:false,teks:t(teks),aksi:[],sumber:'aksi'});
 const versi = n=>JSON.stringify([n.title,n.blocks,n.updatedAt]);
 // Hanya gaya yang membungkus seluruh teks. Jangan salin tautan, atribut atau ID.
@@ -39,7 +41,7 @@ export function pilihTujuanEdit(token) {
   const n=sesi?.opsi.get(token);
   if (!sesi || Date.now()>sesi.akhir || !sesi.opsi.has(token)) return gagal('Pratinjau tidak aktif. Buat ulang permintaannya.');
   pilihan=null;
-  if (!n) return {sumber:'aksi',aksi:[],teks:t('Baik, aksi dibatalkan. Tidak ada data yang diubah.')};
+  if (!n) { naturalTerakhir=null; return {sumber:'aksi',aksi:[],teks:t('Baik, aksi dibatalkan. Tidak ada data yang diubah.')}; }
   if (!state.notes.includes(n) || !catatanTerlihat(n) || n.title!==sesi.judul.get(n)) {
     return gagal('Catatan atau aksesnya berubah saat diperiksa. Coba lagi, ya.');
   }
@@ -74,6 +76,16 @@ function bahasaEdit(s) {
 
 export function rencanaEdit(pesan,riwayat,konteks) {
   const asli=String(pesan).trim().replace(/^(?:maou[, ]+)?(?:tolong |bantu |coba )?(?:dong )?/i,'');
+  // Koreksi posisi ketika pratinjau kategori masih menunggu konfirmasi.
+  const koreksi=asli.match(/^(?:bukan|salah|keliru|maaf|eh|oh|lho)[,!. ]+(?:seharusnya |harusnya |yang benar )?(?:taruh|simpan|catat|pindah|geser|letakkan|masukkan|masukin|taruhkan)?\s*(?:itu |tautan |link |nya |yang )?(?:di|ke)\s+(?:paling\s+)?(atas|bawah|awal|akhir|depan|belakang)(?:\s+(?:sekali|banget))?[.!]*$/i);
+  if (koreksi && pending && naturalTerakhir?.token===pending.token && Date.now()<naturalTerakhir.akhir) {
+    const {n,m,tambah}=naturalTerakhir;
+    if (!state.notes.includes(n) || !catatanTerlihat(n)) return gagal('Pratinjau tidak aktif. Buat ulang permintaannya.');
+    const tempat=/^(atas|awal|depan)$/.test(koreksi[1])?'awal':'akhir';
+    const hasil=susunEdit(n,m,{...tambah,tempat});
+    if (hasil?.konfirmasi) naturalTerakhir={tambah:{...tambah,tempat},m,n,token:hasil.konfirmasi.args.token,akhir:Date.now()+300000};
+    return hasil;
+  }
   const lanjut=lanjutTautan(asli,riwayat);
   if (lanjut) return lanjut;
   const kategori=kategoriNatural(asli,riwayat,konteks);
@@ -94,7 +106,10 @@ export function rencanaEdit(pesan,riwayat,konteks) {
       aksi:[...opsi].map(([target,n])=>({jenis:'pilih-catatan-edit',target,label:n?.title||t('Batal')}))};
   }
   if (daftar.length!==1) return gagal('Aku perlu satu catatan yang bisa dibaca dengan judul unik. Belum ada perubahan.');
-  return susunEdit(daftar[0],m,tambah);
+  const hasil=susunEdit(daftar[0],m,tambah);
+  naturalTerakhir=tambah?.natural && hasil?.konfirmasi
+    ? {tambah,m,n:daftar[0],token:hasil.konfirmasi.args.token,akhir:Date.now()+300000} : null;
+  return hasil;
 }
 
 function tujuanMasihValid(n,tambah) {
@@ -246,7 +261,7 @@ export function pilihBlok(token,i,aktif) {
   return true;
 }
 export function batalDraf(token) {
-  if (pending?.token===token) pending=null;
+  if (pending?.token===token) { pending=null; naturalTerakhir=null; }
 }
 
 export async function terapkanEdit(token,undo) {

@@ -111,6 +111,19 @@ for (const r of [[sebelumnya],[sebelumnya,{peran:'assistant',konfirmasi:{status:
 assert.equal((await ask('Masukin '+link+' di kategori yang sama',[user('Kategori Adult atau SFW?')])).ok,false);
 const c=await ask('Masukin link ke-2 ke kategori Adult',banyak);
 assert.equal(draf(c).blok[7].content,link);
+// 19K.3: tautan polos menyusul instruksi tanpa tautan, lalu koreksi posisi sebelum konfirmasi.
+const instruksi=[...riwayat,user('Simpan di kategori Adult paling bawah')];
+const polos=await ask(link,instruksi);
+assert.equal(draf(polos)?.blok[7].content,link,polos.teks);
+const koreksi=await ask('Bukan, taruh di paling atas',
+  [...instruksi,user(link),{peran:'assistant',teks:polos.teks,sumber:'aksi',konfirmasi:polos.konfirmasi}]);
+assert.equal(draf(koreksi)?.blok[2].content,link,koreksi.teks);
+const batalKoreksi=await ask('Salah, seharusnya di paling bawah',
+  [...instruksi,user(link),{peran:'assistant',teks:koreksi.teks,sumber:'aksi',konfirmasi:koreksi.konfirmasi}]);
+assert.equal(draf(batalKoreksi)?.blok[7].content,link,batalKoreksi.teks);
+const sudah=await simpan(batalKoreksi);
+assert.equal(sudah.ok,true);
+assert.notEqual((await ask('Bukan, taruh di paling atas',[user('Cuaca sekarang?')])).konfirmasi?.tool,'catatan_presisi');
 n.blocks=['Adult','','Link1','','Link2','','Link3'].map(blok);
 assert.equal(draf(await ask()).blok[7].content,link);
 for(const pemisah of ['<br>','\n']) {

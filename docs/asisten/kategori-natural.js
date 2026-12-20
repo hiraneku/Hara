@@ -79,6 +79,25 @@ export function kategoriNatural(pesan,riwayat=[],konteks,warisi=true) {
       s=`${aksi[0]} ${depan[1]} ${sisa}`.trim();
     }
   }
+  // Tautan polos setelah instruksi kategori yang belum punya tautan: gabungkan.
+  const polos=s.match(/^(?:(?:link|tautan|url)\s+)?(https?:\/\/\S+)$/i);
+  if (polos && (polos[1].match(polaUrl)||[]).length===1 && alamat(polos[1])) {
+    for (const p of riwayat.slice(-8).reverse()) {
+      const peran=p.peran||p.role;
+      if (peran==='assistant') {
+        if (p.konfirmasi && p.konfirmasi.status!=='disetujui') return null;
+        continue;
+      }
+      if (peran!=='user') return null;
+      const teks=String(p.teks||p.content||'').trim().replace(/^maou[, ]+/i,'')
+        .replace(/^(?:(?:tolong|coba|bantu|dong|boleh|mohon) )+/i,'');
+      if (polaUrl.test(teks)) return null;
+      if (!kataAksi.test(teks) || !/\b(?:kategori|bagian|section)\b/i.test(teks.replace(/"[^"]*"/g,''))) return null;
+      const hasil=kategoriNatural(teks.replace(kataAksi,m=>m+polos[1]+' '),riwayat,konteks,false);
+      return hasil?.natural?hasil:null;
+    }
+    return null;
+  }
   const ulang=s.match(/^(?:lakukan|kerjakan|ulangi)(?: hal yang sama)? (?:seperti|kayak) (?:tadi|sebelumnya)(?: (?:untuk|buat) (?:(?:link|tautan) )?(ini|https?:\/\/\S+))?[.!?]*$/i);
   if (ulang) {
     if (!warisi) return posisiGagal;
