@@ -62,6 +62,16 @@ for (const teks of ['<b>Adult</b>','🔞 Adult','━━━━ ADULT ━━━━
   n.blocks[0].content=teks;
   assert.equal(draf(await ask())?.blok[7].content,link);
 }
+for (const [s,i] of [
+  ['Masukin link ini ke dalam kategori Adult',7],
+  ['Kak, simpan link ini di kategori Adult',7],
+  ['Link ini mau aku taruh di kategori Adult paling bawah',7],
+  ['simpan di bagian adult: '+link,7],
+  ['Masukkan ini di bagian kategori Adult di paling bawah',7],
+]) {
+  const hasil=await ask(s);
+  assert.equal(draf(hasil)?.blok[i].content,link,s+' '+hasil.teks);
+}
 const banyak=[user(url(8)+' '+link)];
 assert.equal((await ask(q,banyak)).ok,false);
 assert.equal((await ask(q,[...riwayat,user('Cuaca sekarang?')])).ok,false);

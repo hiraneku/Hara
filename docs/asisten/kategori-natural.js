@@ -67,7 +67,18 @@ function posisiRelatif(pos) {
 }
 
 export function kategoriNatural(pesan,riwayat=[],konteks,warisi=true) {
-  let s=pesan.trim().replace(/[“”]/g,'"').replace(/^(?:(?:tolong|coba|bantu|dong|boleh|bisa nggak|bisa gak|bisa|mohon|bantuin) )+/i,'');
+  let s=pesan.trim().replace(/[“”]/g,'"').replace(/^(?:(?:tolong|coba|bantu|dong|boleh|bisa nggak|bisa gak|bisa|mohon|bantuin) )+/i,'')
+    .replace(/^(?:(?:kak|mbak|mas|bro|bos|sis|maou)[,.:;\s]+)+/i,'');
+  // Susun ulang "link ini mau aku taruh ..." menjadi perintah standar tanpa menebak posisi.
+  const depan=s.match(/^(?:link|tautan|url)\s+(ini|tadi|tersebut)\b(.*)$/i);
+  if (depan) {
+    const aksi=depan[2].match(/\b(?:taruh|taro|simpan(?:kan|in)?|catat(?:kan|in)?|masuk(?:kan|in)|tambah(?:kan|in)?|sisip(?:kan|in)?|letakkan|tempel(?:kan|in)?)\b/i);
+    if (aksi && /\b(?:kategori|bagian|section)\b/i.test(depan[2])) {
+      const sisa=(depan[2].slice(0,aksi.index)+depan[2].slice(aksi.index+aksi[0].length))
+        .replace(/^(?:\s*(?:mau|ingin|akan|dulu|lagi)?\s*(?:aku|saya|ku)\s*)+/i,' ').trim();
+      s=`${aksi[0]} ${depan[1]} ${sisa}`.trim();
+    }
+  }
   const ulang=s.match(/^(?:lakukan|kerjakan|ulangi)(?: hal yang sama)? (?:seperti|kayak) (?:tadi|sebelumnya)(?: (?:untuk|buat) (?:(?:link|tautan) )?(ini|https?:\/\/\S+))?[.!?]*$/i);
   if (ulang) {
     if (!warisi) return posisiGagal;
@@ -92,6 +103,8 @@ export function kategoriNatural(pesan,riwayat=[],konteks,warisi=true) {
     .replace(/^(?:tersebut|tadi itu) /i,'itu ');
   s=s.replace(/^(?:yang )?(?:baru saja|barusan|tadi) (?:aku|saya|ku) ?(?:bagikan|kirimkan|share|kasih) /i,'yang tadi ')
     .replace(/^yang (?:baru saja|barusan) (?:kukirim|aku kirim|saya kirim) /i,'yang tadi ');
+  const ekor=s.match(/^(.+?)\s*[:\-–]\s*(https?:\/\/\S+)\s*$/i);
+  if (ekor && !/^https?:/i.test(s) && /\b(?:kategori|bagian|section)\b/i.test(ekor[1])) s=`${ekor[2]} ${ekor[1]}`;
   const acuan=s.match(/^(https?:\/\/[^\s"<>]+|(?:yang )?(?:ini|itu|tadi|sebelumnya|barusan|baru saja|pertama|kedua|ketiga|keempat|kelima|terakhir|(?:ke[- ]?|nomor )?\d{1,5})(?: (?:aku |ku|saya )?(?:kirim|kasih|sebut)(?:kan)?)?)\s+/i);
   if (!acuan) return /^"/.test(s)?null:gagal;
   const r=/^https?:/i.test(acuan[1])?{link:acuan[1]}:rujukan(riwayat,normal(acuan[1]).match(/pertama|kedua|ketiga|keempat|kelima|terakhir|(?:ke[- ]?|nomor )?\d{1,5}/)?.[0]);
@@ -119,10 +132,11 @@ export function kategoriNatural(pesan,riwayat=[],konteks,warisi=true) {
   s=s.replace(/,? (?:ikuti|samakan|samain) format(?:nya)?(?: seperti (?:sebelumnya|yang lain))?$/i,'')
     .replace(/,? (?:jangan (?:dobel|duplikat)|(?:kalau|jika|kalo) (?:belum|blm) ada)$/i,'');
   s=s.replace(/^(?:ke|di) (?:ujung|urutan) (paling )?(akhir|awal) /i,'$2 ');
+  s=s.replace(/\b(?:di\s+)?bagian\s+(?=kategori\b)/gi,'di ');
   const nama=s.match(/\b(?:kategori|bagian|section)\s+(?!paling |atas |bawah |awal |akhir )(?:(?:yang )?bernama )?(?:"([^"\n]+)"|([\p{L}\p{N}_-]+))/iu);
   if (!nama) return posisiGagal;
   const bagian=nama[1]||nama[2];
-  const pos=normal(s.replace(nama[0],' ')).replace(/^,\s*|,\s*$/g,'').replace(/^(?:ke|di|pada)\b\s*/,'').replace(/\s+(?:di|dari|pada)$/,'').replace(/^bagian /,'').replace(/^(?:tepat |persis )/,'').replace(/^(?:paling |urutan )?(awal|akhir) sekali$/,'$1').replace(/^(atas|bawah) banget$/,'$1').replace(/^(?:paling )?ujung (atas|bawah)$/,'$1').replace(/^(?:di|ke) /,'').replace(/^paling akhir$/, 'akhir').replace(/^setelah entri paling akhir$/, 'akhir');
+  const pos=normal(s.replace(nama[0],' ')).replace(/^,\s*|,\s*$/g,'').replace(/^itu\s+(?=(?:ke|di|pada)\b)/,'').replace(/^(?:ke|di)\s+dalam\s*/,'').replace(/^(?:(?:ke|di|pada)\b\s*)+/,'').replace(/\s+(?:di|dari|pada)$/,'').replace(/^bagian /,'').replace(/^(?:tepat |persis )/,'').replace(/^(?:paling |urutan )?(awal|akhir) sekali$/,'$1').replace(/^(atas|bawah) banget$/,'$1').replace(/^(?:paling )?ujung (atas|bawah)$/,'$1').replace(/^(?:di|ke) /,'').replace(/^paling akhir$/, 'akhir').replace(/^setelah entri paling akhir$/, 'akhir');
   let tempat;
   if (/^(?:(?:paling )?(?:bawah|akhir|belakang)|(?:setelah|sesudah|habis|abis) (?:link|entri|tautan) terakhir|sebelum kategori berikutnya)?$/.test(pos)) tempat='akhir';
   else if (/^(?:(?:paling )?(?:atas|awal|depan)|sebelum (?:link|entri|tautan) pertama)$/.test(pos)) tempat='awal';

@@ -213,7 +213,10 @@ Status terpisah: implementasi / pengujian / validasi nyata. Kelulusan tes bukan 
 | 19F–H | 20 kelompok kata, graf wikilink, kemiripan 64 token | Ukur positif palsu typo, bahasa Jepang dan graf campuran. Bedakan inferensi dari bukti. |
 | 19I–J | BFS, sumber blok, QA sintetis | Perlu jalur alternatif, konflik sumber dan perangkat nyata. APK #434 hanya baseline sebelum 19K. |
 
-### 19K.2–3 — iterasi 1: bahasa dan rujukan
+### 19K.2 — iterasi 2: bentuk percakapan sehari-hari
+Implementasi berjalan / 41 skrip terarah dan 303 seluruh skrip lulus / belum diuji fisik. Dikenali: sapaan Kak/Mas/Bro, "link ini mau aku taruh ...", tautan setelah titik dua ("simpan di bagian adult: <url>"), "di bagian kategori Adult", "ke dalam kategori", "masukkan ini di ...", posisi "ujung atas/bawah", "atas/bawah banget", "tepat/persis", "sekali". Belum: maksud implisit tanpa kata kerja, perintah berantai dalam satu kalimat, koreksi instruksi sebelumnya setelah pratinjau.
+
+### 19K.3 — iterasi 1: bahasa dan rujukan (sebagian)
 Implementasi parsial / 41 skrip terarah lulus / belum diuji pada perangkat. `Lakukan seperti sebelumnya` memakai tautan baru pengguna dan satu instruksi kategori yang dapat dibaca ulang dalam 10 pesan. Pertahankan posisi relatif dan pratinjau, bukan mengulang simpan. Tolak sumber lama, topik terputus, konfirmasi tertunda/gagal/dibatalkan. Belum mendukung rantai pengulangan, konteks panjang atau semua bentuk percakapan. Berikutnya uji melalui UI, klarifikasi dan struktur kompleks.
 
 ### Antrean 19K (belum selesai)
