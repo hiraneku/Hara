@@ -177,6 +177,20 @@ function cariPosisi(blocks,nama,tempat) {
   const awal=cocok[0], entri=[];
   for (let i=awal+1;i<blocks.length;i++) {
     const b=blocks[i];
+    // Daftar tautan berupa tabel: sisipkan sebagai baris, bukan blok baru.
+    if (b?.type==='table' && Array.isArray(b.meta?.rows)) {
+      if (entri.length) break;
+      const {baris,kolom}=entriTabel(b.meta.rows,0);
+      if (!baris.length) break;
+      if (typeof tempat==='object') {
+        const no=tempat.nomor===-1?baris.length:tempat.nomor;
+        const e=baris[no-1];
+        if (e===undefined || jumlahUrlBaris(b.meta.rows[e]||[])>1) return null;
+        return {indeks:i,tabel:{baris:e+Number(!tempat.sebelum),kolom},contoh:undefined};
+      }
+      if (tempat==='awal') return {indeks:i,tabel:{baris:baris[0],kolom},contoh:undefined};
+      return {indeks:i,tabel:{baris:baris.at(-1)+1,kolom},contoh:undefined};
+    }
     if (!['paragraph','p','bullet','ordered-list','todo'].includes(b?.type)) break;
     if (!plainText({blocks:[b]}).trim() && !/<a\s/i.test(b.content)) continue;
     const tautan=[...bidangTautan(b)].flatMap(x=>x.teks.match(polaUrl)||[]).filter(x=>alamat(x));
@@ -200,8 +214,34 @@ function cariPosisi(blocks,nama,tempat) {
 }
 
 
-// Jika label dan daftar ditempel dalam satu paragraf, pertahankan pemisah asli.
-// Jangan menyisipkan ke dalam markup bersarang, tabel atau lampiran.
+// Baris tabel menjadi entri bila memuat satu sel URL murni. Baris judul di atas
+// entri pertama dilewati; baris kosong dilewati; baris tanpa tautan setelah entri
+// pertama menjadi batas. kolomLabel dipakai bila label kategori ada di dalam
+// tabel: teks asing di kolom itu menandai kategori berikutnya.
+function entriTabel(rows,mulai=0,kolomLabel=-1) {
+  const baris=[]; let kolom=-1;
+  const pola=/^https?:\/\/\S+$/i;
+  const urlKolom=row=>row.findIndex(v=>{const t=String(v??'').trim(); return pola.test(t) && alamat(t);});
+  const kosong=row=>row.every(v=>!String(v??'').trim());
+  for (let r=Math.max(0,mulai);r<rows.length;r++) {
+    const row=rows[r];
+    if (!Array.isArray(row)) break;
+    const c=kolomLabel>=0 && r>mulai?String(row[kolomLabel]??'').trim():'';
+    if (c && !pola.test(c)) break;
+    const k=urlKolom(row);
+    if (k<0) {
+      if (baris.length && !kosong(row)) break;
+      continue;
+    }
+    baris.push(r);
+    if (kolom<0) kolom=k;
+  }
+  return {baris,kolom:kolom<0?0:kolom};
+}
+function jumlahUrlBaris(row) {
+  return row.filter(v=>{const t=String(v??'').trim(); return /^https?:\/\/\S+$/i.test(t) && alamat(t);}).length;
+}
+
 export function posisiKategori(blocks,nama,tempat) {
   const kandidat=[];
   const pisah=/(<br\s*\/?>|\r?\n)/i;
@@ -209,6 +249,32 @@ export function posisiKategori(blocks,nama,tempat) {
   if (!cari || !Array.isArray(blocks)) return null;
   for (const [i,b] of blocks.entries()) {
     if (!b?.type) return null;
+    // Label kategori di dalam sel tabel: satu-satunya kandidat dari blok ini.
+    if (b.type==='table' && Array.isArray(b.meta?.rows)) {
+      const rows=b.meta.rows;
+      const labelRows=[];
+      rows.forEach((row,ri)=>{ if (Array.isArray(row) && row.some(c=>label(String(c??''))===cari)) labelRows.push(ri); });
+      if (labelRows.length>1) return null;
+      if (labelRows.length===1) {
+        const L=labelRows[0];
+        const kolomLabel=rows[L].findIndex(c=>label(String(c??''))===cari);
+        const {baris,kolom}=entriTabel(rows,L,kolomLabel);
+        let pos;
+        if (typeof tempat==='object') {
+          const no=tempat.nomor===-1?baris.length:tempat.nomor;
+          const e=baris[no-1];
+          if (e===undefined || jumlahUrlBaris(rows[e]||[])>1) return null;
+          pos=e+Number(!tempat.sebelum);
+        } else if (tempat==='awal') {
+          if (!baris.length) pos=L+1;
+          else { if (baris[0]<=L) return null; pos=baris[0]; }
+        } else pos=baris.length?baris.at(-1)+1:L+1;
+        if (pos<=L) return null;
+        kandidat.push({indeks:i,tabel:{baris:pos,kolom},contoh:b});
+        continue;
+      }
+      continue;
+    }
     const toggle=b.type==='toggle' && label(String(b.meta?.summary||''))===cari;
     if (!toggle && (!['p','paragraph'].includes(b.type) || !pisah.test(b.content))) continue;
     const potongan=String(b.content||'').split(pisah);

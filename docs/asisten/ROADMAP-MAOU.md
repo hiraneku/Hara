@@ -222,7 +222,10 @@ Implementasi berjalan / 41 terarah + 303 seluruh skrip lulus / belum diuji fisik
 ### 19K.3 — iterasi 1: bahasa dan rujukan (sebagian)
 Implementasi parsial / 41 skrip terarah lulus / belum diuji pada perangkat. `Lakukan seperti sebelumnya` memakai tautan baru pengguna dan satu instruksi kategori yang dapat dibaca ulang dalam 10 pesan. Pertahankan posisi relatif dan pratinjau, bukan mengulang simpan. Tolak sumber lama, topik terputus, konfirmasi tertunda/gagal/dibatalkan. Belum mendukung rantai pengulangan, konteks panjang atau semua bentuk percakapan. Berikutnya uji melalui UI, klarifikasi dan struktur kompleks.
 
+### 19K.4 — struktur kompleks: tabel, todo, bersarang
+Implementasi berjalan / 41 terarah + 303 seluruh skrip lulus / belum diuji fisik. Kategori pada tabel dikenali dua cara: label di sel tabel (baris label jadi batas; label baru di kolom sama mengakhiri daftar) atau heading/paragraf di atas tabel (baris entri = sel URL murni; baris judul dilewati, baris kosong dilewati, baris tanpa tautan setelah entri pertama jadi batas). Penyisipan menambah baris baru pada posisi benar tanpa mengubah sel lain, pratinjau menampilkan "Blok #i · Baris n", dan entri ganda (lebih dari satu URL pada baris acuan untuk posisi relatif) ditolak dengan klarifikasi. Contoh `todo` kini menghasilkan blok `todo` baru, bukan paragraf; heading bersarang (H2→H3) dan toggle tetap bekerja. Belum: perintah berantai, koreksi judul/kategori sebelum konfirmasi, klarifikasi ambigu lintas blok.
+
 ### Antrean 19K (belum selesai)
-- .4 struktur kompleks; .5 pengenalan/resolusi entitas; .6 identitas lintas platform; .7 relasi lanjutan; .8 hierarki tag/folder/proyek.
+- .5 pengenalan/resolusi entitas; .6 identitas lintas platform; .7 relasi lanjutan; .8 hierarki tag/folder/proyek.
 - .9 kamus multibahasa; .10 typo/slang/fuzzy; .11 bahasa Jepang; .12 graf terpadu; .13 pencarian kontekstual; .14 arsitektur semantik opsional.
 - .15 penelusuran berbagai relasi; .16 bukti/keyakinan/kontradiksi; .17 klarifikasi; .18 integrasi 0 MB/GGUF/endpoint; .19 performa/privasi; .20 regresi dan validasi kemampuan.

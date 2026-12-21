@@ -146,5 +146,40 @@ for (const kalimat of ['Kalau belum ada, masukin ke kategori Adult','Catat link 
   const hasil=await ask(kalimat);
   assert.ok(hasil.konfirmasi,kalimat+': '+hasil.teks);
 }
+// 19K.4: struktur kompleks — heading+daftar-blok, tabel dengan label di sel,
+// label di heading setelah tabel, todo, dan posisi relatif pada tabel.
+n.blocks=[{id:'h',type:'heading',content:'Adult',meta:{level:2}},
+  {id:'t',type:'table',meta:{rows:[[url(1)],[url(2)]]}}];
+const tabelAkhir=draf(await ask('Catat link itu di kategori Adult paling bawah',
+  [user(`Simpan link ini: ${link}`)]));
+assert.equal(tabelAkhir.blok[1].meta.rows.length,3,tabelAkhir.blok[1].meta.rows);
+assert.deepEqual(tabelAkhir.blok[1].meta.rows[2],[link]);
+const tabelAwal=draf(await ask('Kalau belum ada, masukin link itu ke kategori Adult paling atas',
+  [user(`Simpan link ini: ${link}`)]));
+assert.deepEqual(tabelAwal.blok[1].meta.rows[0],[link]);
+const tabelRel=await ask('Tambahin yang aku kirim tadi di kategori Adult setelah link ke-2',
+  [user(`Simpan link ini: ${link}`)]);
+assert.deepEqual(draf(tabelRel).blok[1].meta.rows[2],[link]);
+assert.equal((await simpan(tabelRel)).ok,true);
+assert.match((await ask('Simpan link itu ke kategori Adult',
+  [user(`Simpan link ini: ${link}`)])).teks,/Sudah ada/);
+n.blocks=[{id:'t',type:'table',meta:{rows:[['Adult',url(1)],['',url(2)],['SFW',url(4)]]}}];
+const selLabel=draf(await ask('Catat link itu di kategori Adult paling bawah',
+  [user(`Simpan link ini: ${link}`)]));
+assert.deepEqual(selLabel.blok[0].meta.rows[2],['',link]);
+const selAmbig=await ask('Kalau belum ada, masukin link itu ke kategori Adult paling atas',
+  [user(`Simpan link ini: ${link}`)]);
+assert.equal(selAmbig.konfirmasi?.tool,undefined,selAmbig.teks);
+n.blocks=[{id:'h',type:'heading',content:'Adult',meta:{level:2}},
+  {id:'t',type:'table',meta:{rows:[[url(1)]]}}];
+const setelahJudul=draf(await ask('Tambahin link itu di kategori Adult setelah link pertama',
+  [user(`Simpan link ini: ${link}`)]));
+assert.deepEqual(setelahJudul.blok[1].meta.rows[1],[link]);
+n.blocks=[{id:'h',type:'heading',content:'Adult',meta:{level:2}},{id:'d',type:'todo',content:url(1)}];
+const todoKategori=draf(await ask('Tambahin link itu di kategori Adult setelah link pertama',
+  [user(`Simpan link ini: ${link}`)]));
+assert.equal(todoKategori.blok[1].content,url(1));
+assert.equal(todoKategori.blok[2].type,'todo');
+assert.equal(todoKategori.blok[2].content,link);
 w.close();
 console.log('OK');

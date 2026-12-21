@@ -174,8 +174,24 @@ function susunEdit(n,m,tambah) {
       const posisi=t('Blok #{i} · Baris {n}',{i,n:lokasi.urut+1});
       return pratinjau(n,m[2],semua,[`${posisi}\n${baru[0]}`],1,null,()=>tujuanMasihValid(n,tambah));
     }
+    // Kategori berupa tabel: tambahkan sebagai baris, jangan ubah sel lain.
+    if (lokasi?.tabel) {
+      const i=lokasi.indeks;
+      const sumber=n.blocks[i];
+      const lama=sumber?.meta?.rows;
+      if (!Array.isArray(lama)) return gagal('Struktur tabel berubah. Buat ulang permintaannya.');
+      const rows=lama.map(r=>Array.isArray(r)?r.slice():[String(r??'')]);
+      const lebar=Math.max(1,...rows.map(r=>r.length),lokasi.tabel.kolom+1);
+      const baris=baru.map(x=>{const r=Array(lebar).fill(''); r[lokasi.tabel.kolom]=x; return r;});
+      rows.splice(Math.min(lokasi.tabel.baris,rows.length),0,...baris);
+      const semua=n.blocks.slice();
+      semua[i]={...sumber,meta:{...sumber.meta,rows}};
+      const posisi=t('Blok #{i} · Baris {n}',{i,n:Math.min(lokasi.tabel.baris,rows.length-baris.length)+1});
+      return pratinjau(n,m[2],semua,[`${posisi}\n${baru.join('\n')}`],baris.length,null,
+        ()=>tujuanMasihValid(n,tambah) && posisiKategori(n.blocks,m[2],tambah.tempat)?.tabel!==undefined);
+    }
     if (lokasi) indeks=lokasi.indeks;
-    if (sama || tambah?.format || (lokasi && ['bullet','ordered-list','paragraph'].includes(lokasi.contoh?.type))) {
+    if (sama || tambah?.format || (lokasi && ['bullet','ordered-list','paragraph','todo'].includes(lokasi.contoh?.type))) {
       const contoh=lokasi?lokasi.contoh:n.blocks[sisip[1]?.toLowerCase()==='awal'?indeks:indeks-1];
       if (!['todo','bullet','ordered-list','paragraph','callout'].includes(contoh?.type)) {
         return gagal('Tidak ada blok teks yang bisa dijadikan contoh di posisi itu.');
