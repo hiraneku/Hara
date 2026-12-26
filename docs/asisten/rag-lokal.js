@@ -10,7 +10,7 @@ import {
   kejadianAcaraPadaTanggal, labelWaktuAcara,
 } from '../notes/kalender-acara-murni.js?v=20261216024527';
 import { saringPanggilanUser } from './owner-bond.js?v=20261216024527';
-import { KELOMPOK_SINONIM, normalisasiKata } from './kamus-topik.js?v=20261216024527';
+import { KELOMPOK_SINONIM, KAMUS_SLANG_TOPIK, normalisasiKata } from './kamus-topik.js?v=20261216024527';
 
 export function isoDariDate(d = new Date()) {
   const th = d.getFullYear();
@@ -132,6 +132,11 @@ const KLASTER_SINONIM = KELOMPOK_SINONIM;
 
 export function ekspansiKueriSinonim(kueri = '') {
   const dasar = new Set(tokenisasi(kueri));
+  // Slang topik yang eksplisit juga berguna untuk scoring RAG; fuzzy bebas
+  // tetap tidak diterapkan pada seluruh teks dokumen.
+  for (const [asal, target] of Object.entries(KAMUS_SLANG_TOPIK)) {
+    if (dasar.has(asal)) dasar.add(target);
+  }
   const tambah = new Set(dasar);
   for (const klaster of KLASTER_SINONIM) {
     if (klaster.some(k => dasar.has(k))) {

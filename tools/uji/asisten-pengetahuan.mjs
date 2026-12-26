@@ -326,5 +326,39 @@ const {ekspansiKueriSinonim}=await import(`../../docs/asisten/rag-lokal.js?v=${V
 assert.ok(ekspansiKueriSinonim('task').includes('タスク'));
 assert.ok(ekspansiKueriSinonim('money').includes('支出'));
 assert.ok(!ekspansiKueriSinonim('illustration').includes('イラスト'));
+
+// 19K.10: typo/slang/fuzzy hanya untuk topik lokal.
+state.notes=[
+  {id:'f-id',title:'Ilustrasi',blocks:[]},
+  {id:'f-en',title:'Illustration',blocks:[]},
+  {id:'f-ja',title:'イラスト',blocks:[]},
+  {id:'f-typo',title:'Ilutrsi',blocks:[]},
+  {id:'f-other',title:'Artistic',blocks:[]},
+  {id:'f-lock',title:'Ilustrasi',locked:true,blocks:[]},
+  {id:'f-del',title:'Ilustrasi',deletedAt:1,blocks:[]},
+];
+kosongkanIndeks();
+const target10=async pesan=>(await tanya(pesan)).aksi.map(x=>x.target);
+const expected10=new Set(['f-id','f-en','f-ja','f-typo']);
+for (const pesan of ['Cari catatan tentang ilustrasi','Cari catatan tentang ilutrsi']) {
+  assert.deepEqual(new Set(await target10(pesan)),expected10,pesan);
+}
+assert.deepEqual(await target10('Cari catatan tentang "ilutrsi"'),['f-typo']);
+assert.deepEqual(await target10('Cari catatan tentang artistic'),['f-other']);
+state.notes=[
+  {id:'f-music',title:'Musik',blocks:[]},
+  {id:'f-song',title:'Lagu',blocks:[]},
+  {id:'f-season',title:'Musim',blocks:[]},
+];
+assert.deepEqual(new Set(await target10('Cari catatan tentang muzik')),new Set(['f-music','f-song']));
+assert.deepEqual(await target10('Cari catatan tentang musim'),['f-season']);
+state.notes=[{id:'f-tag',title:'Tag',tags:['ilustrasi'],blocks:[]}];
+assert.equal((await tanya('Cari catatan dengan tag ilutrsi')).bukti.terkait,0);
+state.notes=[{id:'f-project',title:'Proyek',props:[{k:'Proyek',v:'Ilustrasi'}],blocks:[]}];
+assert.equal((await tanya('Cari catatan proyek "ilutrsi"')).bukti.terkait,0);
+state.notes=[{id:'f-entity',title:'Profil',blocks:[{id:'fe',type:'paragraph',content:'Artist: Yuki'}]}];
+assert.equal((await tanya('Cari identitas senimann')).bukti.terkait,0);
+assert.ok(ekspansiKueriSinonim('cpek').includes('気分'));
+assert.ok(ekspansiKueriSinonim('tdr').includes('休憩'));
 w.close();
 console.log('OK');

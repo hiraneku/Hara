@@ -33,7 +33,7 @@ export const KELOMPOK_TOPIK = Object.freeze([
   ['pendapatan', 'income', '収入', 'revenue', '収益'],
   ['uang', 'money', 'お金'],
   ['dompet', 'wallet', '財布'],
-  ['mood', 'feeling', 'feelings', '気分'],
+  ['mood', 'feeling', 'feelings', '気分', 'capek', 'lelah', 'tired', 'stress', '疲れ'],
   ['tidur', 'sleep', '睡眠'],
   ['kode', 'code', 'codes', 'コード', 'pemrograman', 'programming', 'プログラミング'],
   ['desain', 'design', 'デザイン'],
@@ -54,6 +54,16 @@ export const KELOMPOK_SINONIM = Object.freeze([
   ['proyek', 'rencana', 'ide', 'strategi', 'desain', 'project', 'plan', 'idea', 'design', '計画', '案'],
   ['kode', 'coding', 'bug', 'error', 'debug', 'aplikasi', 'fitur', 'program', 'code', 'fix', 'バグ'],
 ].map(bekuGrup));
+
+/* Singkatan yang sengaja dibatasi untuk topik. Jangan memperluas seluruh
+   KAMUS_SINGKATAN_CHAT: kata pendek seperti "td" atau "pr" terlalu ambigu. */
+export const KAMUS_SLANG_TOPIK = Object.freeze({
+  ilus: 'ilustrasi',
+  muzik: 'musik',
+  cpek: 'capek',
+  cpk: 'capek',
+  tdr: 'tidur',
+});
 
 function buatIndeks(kelompok, nama) {
   const peta = new Map();
@@ -76,16 +86,34 @@ function buatIndeks(kelompok, nama) {
 
 const INDEKS_TOPIK = buatIndeks(KELOMPOK_TOPIK, 'topik');
 const INDEKS_SINONIM = buatIndeks(KELOMPOK_SINONIM, 'sinonim');
+for (const [alias, target] of Object.entries(KAMUS_SLANG_TOPIK)) {
+  if (INDEKS_TOPIK.has(alias)) throw new Error(`Alias slang topik juga alias kamus: ${alias}`);
+  if (!INDEKS_TOPIK.has(target)) throw new Error(`Target slang topik tidak dikenal: ${target}`);
+}
 const KOSONG = Object.freeze([]);
 const petaUntuk = lingkup => lingkup === 'topik' ? INDEKS_TOPIK : lingkup === 'sinonim' ? INDEKS_SINONIM : null;
 
+function grupDariPeta(peta, token, denganSlang) {
+  const langsung = peta.get(token);
+  if (langsung) return langsung;
+  if (denganSlang) {
+    const target = KAMUS_SLANG_TOPIK[token];
+    if (target) return peta.get(target);
+  }
+  return null;
+}
+
 export function keluargaKata(k, lingkup = 'topik') {
-  return petaUntuk(lingkup)?.get(normalisasiKata(k))?.kata || KOSONG;
+  const peta = petaUntuk(lingkup);
+  const grup = peta ? grupDariPeta(peta, normalisasiKata(k), lingkup === 'topik') : null;
+  return grup?.kata || KOSONG;
 }
 
 export function kanonikKata(k, lingkup = 'topik') {
   const token = normalisasiKata(k);
-  return petaUntuk(lingkup)?.get(token)?.kanonik ?? token;
+  const peta = petaUntuk(lingkup);
+  const grup = peta ? grupDariPeta(peta, token, lingkup === 'topik') : null;
+  return grup?.kanonik ?? token;
 }
 
 export function statistikKamus() {
