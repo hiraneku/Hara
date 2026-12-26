@@ -598,6 +598,7 @@ export const EN = {
   "Wikilink langsung: {n} · Hanya judul unik yang dapat dibaca. Panah menunjukkan arah rujukan.": "Direct wikilinks: {n} · Only unique readable titles. Arrows show reference direction.",
   "{n} dari {total} catatan cocok. Identitas tidak digabung.": "{n} of {total} notes match. Identities are not merged.",
   "Sebutkan satu nama entitas yang lengkap.": "Specify one complete entity name.",
+  "Sebutkan ID atau handle profil yang valid untuk platform tersebut.": "Specify a valid profile ID or handle for that platform.",
   "Judul catatan ambigu. Pilih satu catatan dengan judul unik.": "The note title is ambiguous. Choose one note with a unique title.",
   "Catatan yang disebutkan tidak ditemukan atau tidak dapat dibaca.": "The mentioned note was not found or cannot be read.",
   "Nama atau identitas yang sama tidak digabung otomatis. Gunakan judul catatan untuk mempersempit sumber.": "Same names or identities are not merged automatically. Use a note title to narrow the source.",

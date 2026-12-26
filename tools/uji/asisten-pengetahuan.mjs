@@ -199,5 +199,57 @@ en2.blocks[0].content='Nama: Yukiko';
 assert.equal((await tanya('Cari identitas Yuki di catatan "Profil B"')).bukti.terkait,0);
 en1.blocks[1].meta.rows[1][1]='Aki、Sora';
 assert.equal((await tanya('Cari identitas Hana')).bukti.terkait,0);
+
+// 19K.6: identitas profil lintas platform tetap terpisah dari konten.
+state.notes=[
+  {id:'xprofil',title:'Akun X',blocks:[{id:'xp',type:'paragraph',content:'https://x.com/Yuki?s=20'}]},
+  {id:'xpost',title:'Post X',blocks:[{id:'xs',type:'paragraph',content:'https://x.com/yuki/status/123'}]},
+  {id:'ghprofil',title:'Akun GitHub',blocks:[{id:'gp',type:'paragraph',content:'https://github.com/Yuki/'}]},
+  {id:'ghrepo',title:'Repo GitHub',blocks:[{id:'gr',type:'paragraph',content:'https://github.com/yuki/Hara'}]},
+  {id:'ytprofil',title:'Akun YouTube',blocks:[{id:'yp',type:'paragraph',content:'https://youtube.com/@Yuki'}]},
+  {id:'ytvideo',title:'Video YouTube',blocks:[{id:'yv',type:'paragraph',content:'https://youtu.be/AbCdef_12-3'}]},
+  {id:'igprofil',title:'Akun Instagram',blocks:[{id:'ip',type:'paragraph',content:'https://instagram.com/Yuki._Art'}]},
+  {id:'spotifyprofil',title:'Artis Spotify',blocks:[{id:'sp',type:'paragraph',content:'https://open.spotify.com/artist/0123456789abcdefABCDEF'}]},
+  {id:'danprofil',title:'Akun Danbooru',blocks:[{id:'dp',type:'paragraph',content:'https://danbooru.donmai.us/users/123'}]},
+  {id:'artprofil',title:'Akun ArtStation',blocks:[{id:'ap',type:'paragraph',content:'https://artstation.com/Yuki_Art'}]},
+  {id:'pinprofil',title:'Akun Pinterest',blocks:[{id:'pp2',type:'paragraph',content:'https://pinterest.com/Yuki_Art'}]},
+];
+kosongkanIndeks();
+for (const [pesan,target] of [
+  ['Cari profil X yuki','xprofil'],
+  ['Cari profil GitHub yuki','ghprofil'],
+  ['Cari profil YouTube @yuki','ytprofil'],
+  ['Cari profil Instagram yuki._art','igprofil'],
+  ['Cari profil Spotify artist 0123456789abcdefABCDEF','spotifyprofil'],
+  ['Cari profil Danbooru 123','danprofil'],
+  ['Cari profil ArtStation yuki_art','artprofil'],
+  ['Cari profil Pinterest yuki_art','pinprofil'],
+]) {
+  const hasil=await tanya(pesan);
+  assert.deepEqual(hasil.aksi.map(x=>x.target),[target],pesan+' '+hasil.teks);
+  assert.equal(hasil.bukti.terkait,1,pesan);
+  assert.doesNotMatch(hasil.teks,/https?:\/\//,pesan);
+}
+assert.match((await tanya('Cari profil X yuki')).teks,/X \/ Twitter/);
+const profilSatuCatatan=await tanya('Cari profil X yuki di catatan "Akun X"');
+assert.deepEqual(profilSatuCatatan.aksi.map(x=>x.target),['xprofil']);
+assert.equal(profilSatuCatatan.bukti.catatan,1);
+const platformAmbig=await tanya('Cari profil X not-valid!');
+assert.equal(platformAmbig.ok,false);
+assert.equal(platformAmbig.aksi.length,0);
+for (const pesan of ['Cari profil Yuki','Cari profil Facebook Yuki','Cari profil X']) {
+  const hasil=await tanya(pesan);
+  assert.equal(hasil.ok,false,pesan);
+  assert.equal(hasil.aksi.length,0,pesan);
+  assert.match(hasil.teks,/platform/i,pesan);
+}
+state.notes.push({id:'tabelprofil',title:'Tabel profil',blocks:[{
+  id:'tp',type:'table',meta:{rows:[['https://github.com/Tabel'],['https://github.com/tabel']]},
+}]});
+kosongkanIndeks();
+const tabelProfil=await tanya('Cari profil GitHub tabel di catatan "Tabel profil"');
+assert.notEqual(tabelProfil.ok,false,tabelProfil.teks);
+assert.match(tabelProfil.teks,/R1C1/);
+assert.match(tabelProfil.teks,/R2C1/);
 w.close();
 console.log('OK');

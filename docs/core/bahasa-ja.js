@@ -598,6 +598,7 @@ export const JA = {
   "Wikilink langsung: {n} · Hanya judul unik yang dapat dibaca. Panah menunjukkan arah rujukan.": "直接のウィキリンク: {n} · 読み取り可能な一意のタイトルのみ。矢印は参照の方向です。",
   "{n} dari {total} catatan cocok. Identitas tidak digabung.": "{total}件中{n}件が一致しました。人物の統合は行いません。",
   "Sebutkan satu nama entitas yang lengkap.": "エンティティの完全な名前を1つ指定してください。",
+  "Sebutkan ID atau handle profil yang valid untuk platform tersebut.": "そのプラットフォームの有効なプロフィール IDまたはハンドルを指定してください。",
   "Judul catatan ambigu. Pilih satu catatan dengan judul unik.": "ノートのタイトルが曖昧です。一意のタイトルのノートを1つ選んでください。",
   "Catatan yang disebutkan tidak ditemukan atau tidak dapat dibaca.": "指定されたノートが見つからないか、読み取れません。",
   "Nama atau identitas yang sama tidak digabung otomatis. Gunakan judul catatan untuk mempersempit sumber.": "同じ名前・同一性は自動で統合しません。ノートのタイトルで出典を絞り込んでください。",

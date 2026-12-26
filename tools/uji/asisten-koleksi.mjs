@@ -133,5 +133,28 @@ state.notes.pop();
 koleksi.blocks=Array(102).fill(link).map(paragraf);
 assert.equal((await usul()).ok,false);
 assert.equal(koleksi.blocks.length,102);
+
+// 19K.6: koleksi memakai kunci profil yang sama dengan pencarian entitas.
+state.notes=[{id:'lintas',title:'Lintas',blocks:[
+  paragraf('https://x.com/Yuki?s=20',0),
+  paragraf('https://twitter.com/yuki',1),
+  paragraf('https://x.com/yuki/status/123',2),
+  paragraf('https://github.com/Yuki/',3),
+  paragraf('https://github.com/yuki/Hara',4),
+]}];
+const lintas=await tanya('Tampilkan koleksi di catatan "Lintas"');
+assert.equal(lintas.bukti.jumlah,5);
+assert.equal(lintas.bukti.unik,4);
+assert.match(lintas.teks,/X \/ Twitter/);
+assert.match(lintas.teks,/GitHub/);
+assert.doesNotMatch(lintas.teks,/https?:\/\//);
+const distribusiLintas=await tanya('Maou, tampilkan statistik koleksi di catatan "Lintas"');
+assert.equal(distribusiLintas.bukti.unik,4);
+assert.match(distribusiLintas.teks,/Profil/);
+const duplikatLintas=await tanya('Cek duplikat link di catatan "Lintas"');
+assert.equal(duplikatLintas.bukti.jumlah,5);
+assert.equal(duplikatLintas.bukti.unik,4);
+assert.equal(duplikatLintas.bukti.identik,0);
+assert.equal(duplikatLintas.bukti.variasi,1);
 w.close();
 console.log('OK');

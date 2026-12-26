@@ -3,10 +3,13 @@ import { t } from '../core/i18n.js?v=20261216024527';
 // Identitas berkonteks (misalnya video dengan waktu mulai) masih milik platformnya.
 const jenis=new Map([
   ['pixiv',['Pixiv','Profil']],['pixiv-karya',['Pixiv','Karya']],
-  ['yt-video',['YouTube','Video']],['x-post',['X / Twitter','Postingan']],
-  ['ig-media',['Instagram','Media']],['pin',['Pinterest','Pin']],
-  ['gh-repo',['GitHub','Repositori']],['danbooru-post',['Danbooru','Postingan']],
-  ['artstation-work',['ArtStation','Karya']],['spotify-track',['Spotify','Lagu']],
+  ['yt-video',['YouTube','Video']],['yt-handle',['YouTube','Profil']],['yt-channel',['YouTube','Profil']],
+  ['x-post',['X / Twitter','Postingan']],['x-profil',['X / Twitter','Profil']],
+  ['ig-media',['Instagram','Media']],['ig-profil',['Instagram','Profil']],
+  ['pin',['Pinterest','Pin']],['pin-profil',['Pinterest','Profil']],
+  ['gh-repo',['GitHub','Repositori']],['gh-profil',['GitHub','Profil']],
+  ['danbooru-post',['Danbooru','Postingan']],['danbooru-profil',['Danbooru','Profil']],
+  ['artstation-work',['ArtStation','Karya']],['artstation-profil',['ArtStation','Profil']],['spotify-track',['Spotify','Lagu']],
   ['spotify-album',['Spotify','Album']],['spotify-playlist',['Spotify','Playlist']],
   ['spotify-episode',['Spotify','Episode']],['spotify-show',['Spotify','Acara']],
   ['spotify-artist',['Spotify','Artis']],

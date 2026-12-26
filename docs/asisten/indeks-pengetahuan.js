@@ -84,13 +84,15 @@ async function indeks(n,jeda) {
     }
   }
   function tambahEntitas(entitas,ref) {
-    const sumber={...ref,tipe:entitas.tipe,nama:entitas.nilai,baris:entitas.baris};
+    const sumber={...ref,tipe:entitas.tipe,nama:entitas.nilai,baris:entitas.baris,
+      profil:!!entitas.profil,platform:entitas.platform,identitas:entitas.kunci};
     if (!lokasi.has(entitas.kunci)) lokasi.set(entitas.kunci,sumber);
     const daftar=entitasLokasi.get(entitas.kunci)||[];
     const sama=daftar.findIndex(x=>x.i===sumber.i && x.sub===sumber.sub &&
-      x.tipe===sumber.tipe && x.nama===sumber.nama &&
+      x.identitas===sumber.identitas && x.tipe===sumber.tipe && x.nama===sumber.nama &&
       ((x.pos===sumber.pos && x.baris===sumber.baris) ||
-       (entitas.sumber==='url' && x.tipe==='Pixiv')));
+       (entitas.sumber==='url' && sumber.profil && x.profil &&
+        ((x.pos==='href' && sumber.pos==='') || (x.pos==='' && sumber.pos==='href')))));
     if (sama>=0) {
       // Teks dan href yang sama tidak perlu dua bukti; utamakan alamat sumber.
       if (sumber.pos==='href' && daftar[sama].pos!=='href') daftar[sama]=sumber;
@@ -239,7 +241,7 @@ export async function cariPengetahuan(pesan,konteks) {
   let daftar;
   const filter=e?null:organisasiCatatan(pesan,()=>daftar??=terlihat(),konteks);
   if (!m && !e && !wiki && !filter && !graf && !mirip && !jalur) return null;
-  if (e?.galat) return gagal(e.galat==='tautan'?'Gunakan 1–12 kata topik, bukan alamat tautan.':'Sebutkan satu nama entitas yang lengkap.');
+  if (e?.galat) return gagal(e.galat==='tautan'?'Gunakan 1–12 kata topik, bukan alamat tautan.':e.galat==='platform'?'Sebutkan ID atau handle profil yang valid untuk platform tersebut.':'Sebutkan satu nama entitas yang lengkap.');
   daftar??=terlihat();
   if (filter?.galat) return gagal('Sebutkan nama proyek atau jalur folder yang lengkap dan unik.');
   let cakupan=null;
@@ -361,7 +363,7 @@ export async function cariPengetahuan(pesan,konteks) {
       aksi.push({jenis:sub?'lokasi-catatan':'buka-catatan',target:n.id,sub,label:judul});
       continue;
     }
-    const label=r=>r.jenis?t(r.jenis):`${r.tipe?t(r.tipe)+' · ':''}#${r.i}${r.pos?' · '+r.pos:''}`;
+    const label=r=>r.jenis?t(r.jenis):`${r.platform&&r.platform!==r.tipe?r.platform+' · ':''}${r.tipe?t(r.tipe)+' · ':''}#${r.i}${r.pos?' · '+r.pos:''}`;
     baris.push(!refs.length?`• ${judul}`:`• ${judul} — ${[...new Set(refs.map(label))].join(', ')}`);
     if (via?.length) baris.push(`  ↳ ${via.join(', ')}`);
     const sub=refs.find(r=>r.sub && r.sub.length<=100)?.sub;

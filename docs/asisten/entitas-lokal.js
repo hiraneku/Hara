@@ -1,4 +1,4 @@
-import { alamat, polaUrl } from './identitas-url.js?v=20261216024527';
+import { polaUrl, identitasProfil, kunciProfilDariKueri } from './identitas-url.js?v=20261216024527';
 
 /* 19K.5 — Pengenalan entitas hanya dari deklarasi eksplisit.
    Nama dalam prosa tidak cukup untuk menyimpulkan orang, proyek, atau akun. */
@@ -39,14 +39,12 @@ function* namaDariLabel(label, nilai) {
   }
 }
 
-// URL hanya menjadi identitas bila identitas-url mengenalinya sebagai profil Pixiv.
+// URL hanya menjadi entitas bila identitas-url mengenali rute profilnya.
 export function* bacaEntitasTeks(teks, href = false) {
   if (typeof teks !== 'string') return;
   for (const [url] of teks.matchAll(polaUrl)) {
-    const id = alamat(url);
-    if (id?.startsWith('pixiv:')) {
-      yield { kunci: id, nilai: id.slice(6), tipe: 'Pixiv', label: 'Pixiv', sumber: 'url' };
-    }
+    const profil = identitasProfil(url);
+    if (profil) yield { ...profil, label: profil.platform, sumber: 'url' };
   }
   if (href) return;
   const barisTeks = polos(teks).split(/\r?\n/);
@@ -109,6 +107,11 @@ export function bacaKueriEntitas(pesan) {
     kunci: 'pixiv:' + pixiv[1], nama: 'Pixiv ' + pixiv[1],
     halaman, catatan, jenis: m[1],
   };
+  if (m[1].toLowerCase() === 'profil') {
+    const kunci = kunciProfilDariKueri(body.replace(/^profil\s+/iu, ''));
+    if (!kunci || kunci.galat) return { galat: 'platform', halaman, catatan };
+    return { kunci, nama: body, halaman, catatan, jenis: m[1] };
+  }
   return {
     kunci: 'nama:' + normalisasiEntitas(body), nama: body,
     halaman, catatan, jenis: m[1],
