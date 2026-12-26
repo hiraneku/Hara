@@ -297,5 +297,34 @@ localStorage.setItem('hara.v1.ruang',JSON.stringify([
 const ambigu8=await tanya('Cari catatan di folder "Duplikat"');
 assert.equal(ambigu8.ok,false);
 assert.equal(ambigu8.aksi.length,0);
+
+// 19K.9: padanan multibahasa hanya untuk topik, bukan identitas/filter.
+state.notes=[
+  {id:'m-id',title:'Ilustrasi',blocks:[]},
+  {id:'m-en',title:'Illustration',blocks:[]},
+  {id:'m-ja',title:'イラスト',blocks:[]},
+  {id:'m-bukan',title:'Artistic',blocks:[]},
+  {id:'m-kunci',title:'Illustration',locked:true,blocks:[]},
+  {id:'m-hapus',title:'Illustration',deletedAt:1,blocks:[]},
+];
+kosongkanIndeks();
+const target9=async pesan=>(await tanya(pesan)).aksi.map(x=>x.target);
+for (const pesan of ['Cari catatan tentang ilustrasi','Cari catatan tentang illustration','Cari catatan tentang イラスト']) {
+  assert.deepEqual(new Set(await target9(pesan)),new Set(['m-id','m-en','m-ja']),pesan);
+}
+assert.deepEqual(await target9('Cari catatan tentang "ilustrasi"'),['m-id']);
+assert.deepEqual(await target9('Cari catatan tentang artistic'),['m-bukan']);
+state.notes=[{id:'m-lagu',title:'Lagu',blocks:[]}];
+assert.deepEqual(await target9('Cari catatan tentang musik'),['m-lagu']);
+state.notes=[{id:'t-en',title:'Tag',tags:['illustration'],blocks:[]}];
+assert.equal((await tanya('Cari catatan dengan tag ilustrasi')).bukti.terkait,0);
+state.notes=[{id:'p-en',title:'Proyek',props:[{k:'Proyek',v:'Illustration'}],blocks:[]}];
+assert.equal((await tanya('Cari catatan proyek "ilustrasi"')).bukti.terkait,0);
+state.notes=[{id:'e-artist',title:'Profil',blocks:[{id:'ea',type:'paragraph',content:'Artist: Yuki'}]}];
+assert.equal((await tanya('Cari identitas seniman')).bukti.terkait,0);
+const {ekspansiKueriSinonim}=await import(`../../docs/asisten/rag-lokal.js?v=${V}`);
+assert.ok(ekspansiKueriSinonim('task').includes('タスク'));
+assert.ok(ekspansiKueriSinonim('money').includes('支出'));
+assert.ok(!ekspansiKueriSinonim('illustration').includes('イラスト'));
 w.close();
 console.log('OK');

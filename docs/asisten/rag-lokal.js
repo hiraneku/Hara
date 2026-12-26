@@ -10,6 +10,7 @@ import {
   kejadianAcaraPadaTanggal, labelWaktuAcara,
 } from '../notes/kalender-acara-murni.js?v=20261216024527';
 import { saringPanggilanUser } from './owner-bond.js?v=20261216024527';
+import { KELOMPOK_SINONIM, normalisasiKata } from './kamus-topik.js?v=20261216024527';
 
 export function isoDariDate(d = new Date()) {
   const th = d.getFullYear();
@@ -46,7 +47,7 @@ const STOPWORDS = new Set([
 
 /* Pecah teks jadi token normalisasi; mendukung Latin dan karakter Jepang (CJK/Kana). */
 export function tokenisasi(teks) {
-  const s = String(teks || '').toLowerCase();
+  const s = normalisasiKata(teks);
   const hasil = [];
   const latin = s.match(/[a-z0-9\u00c0-\u024f]+/g) || [];
   for (const w of latin) {
@@ -125,17 +126,9 @@ export function skorCocokTeks(kueri, { judul = '', tag = '', isi = '' }) {
   return Math.round(skor * (0.65 + 0.55 * cakupan));
 }
 
-/* Klaster sinonim lintas bahasa (ID/EN/JA) untuk RAG Hibrida (#4) */
-const KLASTER_SINONIM = [
-  ['uang', 'dompet', 'tabungan', 'anggaran', 'budget', 'biaya', 'belanja', 'hemat', 'pengeluaran', 'wallet', 'money', 'saving', 'expense', '予算', '支出', '貯金'],
-  ['liburan', 'jalan', 'wisata', 'perjalanan', 'travel', 'trip', 'vacation', 'holiday', '旅行'],
-  ['jadwal', 'agenda', 'kalender', 'rapat', 'meeting', 'deadline', 'tenggat', 'schedule', 'calendar', '予定', '締切'],
-  ['tugas', 'todo', 'kerjaan', 'pr', 'task', 'checklist', 'action', 'タスク'],
-  ['mood', 'perasaan', 'emosi', 'capek', 'lelah', 'stres', 'sedih', 'senang', 'ritme', 'tired', 'stress', 'feeling', '気分', '疲れ'],
-  ['tidur', 'istirahat', 'begadang', 'insomnia', 'sleep', 'rest', '睡眠', '休憩'],
-  ['proyek', 'rencana', 'ide', 'strategi', 'desain', 'project', 'plan', 'idea', 'design', '計画', '案'],
-  ['kode', 'coding', 'bug', 'error', 'debug', 'aplikasi', 'fitur', 'program', 'code', 'fix', 'バグ'],
-];
+/* Data klaster sinonim RAG kini dibagi dengan kamus topik, tetapi lingkupnya
+   tetap terpisah agar perluasan RAG tidak mengubah semantik filter/entitas. */
+const KLASTER_SINONIM = KELOMPOK_SINONIM;
 
 export function ekspansiKueriSinonim(kueri = '') {
   const dasar = new Set(tokenisasi(kueri));

@@ -1,5 +1,6 @@
 import { pembanding, jejakOrganisasi } from './kemiripan.js?v=20261216024527';
 import { cocokTopik } from './padanan-topik.js?v=20261216024527';
+import { normalisasiKata } from './kamus-topik.js?v=20261216024527';
 import { organisasiCatatan } from './filter-catatan.js?v=20261216024527';
 import { normalisasiEntitas, bacaEntitasTeks, bacaEntitasTabel, bacaKueriEntitas } from './entitas-lokal.js?v=20261216024527';
 import {
@@ -15,7 +16,7 @@ import { bukti } from './bukti.js?v=20261216024527';
 
 // Kata utuh, bukan perkiraan semantik. Simpan lokasi pertama, bukan cuplikan isi.
 function* kata(teks) {
-  const normal=String(teks??'').normalize('NFC').toLowerCase();
+  const normal=normalisasiKata(teks);
   for (const [token] of normal.matchAll(/[\p{L}\p{N}\p{M}]+/gu)) yield token;
 }
 // Ruang kunci entitas terpisah dari token topik. Sumber yang sama nama

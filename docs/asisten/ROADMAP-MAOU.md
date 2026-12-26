@@ -179,7 +179,7 @@ Kasus wajib: “Coba catat itu di bagian paling bawah kategori adult” setelah 
 - 41 skrip terarah lulus. Berikutnya 19F sinonim dan pencarian lintas bahasa.
 
 ### 19F — padanan topik lokal (cakupan awal)
-- `Cari catatan tentang seniman favorit` mencari semua kata atau padanannya dalam 20 kelompok ID/EN/JA. Urutan: paling sedikit perluasan lalu bobot lokasi. Tampilkan jumlah terpisah dan pasangan kata yang dipakai per catatan.
+- `Cari catatan tentang seniman favorit` mencari semua kata atau padanannya dalam 20 kelompok awal ID/EN/JA. Urutan: paling sedikit perluasan lalu bobot lokasi. Tampilkan jumlah terpisah dan pasangan kata yang dipakai per catatan.
 - `Cari catatan tentang "seniman favorit"` mematikan perluasan (semua token asli, bukan frasa berurutan). Identitas, wikilink, kunci filter dan aksi tulis tidak diperluas. Bukan terjemahan umum, segmentasi kalimat Jepang atau pemahaman makna kontekstual.
 - 41 skrip terarah lulus. Berikutnya 19G graf pengetahuan lokal.
 
@@ -237,6 +237,9 @@ Implementasi berjalan / 304 skrip `tools/uji` lulus, termasuk tes terarah `asist
 ### 19K.8 — hierarki organisasi eksplisit
 Implementasi berjalan / 304 skrip `tools/uji` lulus termasuk tes terarah `asisten-pengetahuan.mjs` / belum diuji fisik. Filter tag `#induk` mencakup `#induk/anak` tanpa mencocokkan prefix seperti `seni-extra`; filter folder memakai `parentId` dan `turunanRuang`, dengan jalur yang harus unik. Proyek hanya memakai nilai properti `Proyek`/`Project`/`プロジェクト` yang sudah didukung 19E: jalur eksplisit seperti `Hara/Ilustrasi` dapat dicari dari induknya, tanpa graf, BFS, atau inferensi dari judul/wikilink. Properti `relasi`, `induk`, dan `parent` lama tidak dijadikan deklarasi relasi baru dan tidak ditulis ulang. Cakupan tetap memakai catatan yang lolos `catatanTerlihat`; kueri topik/wikilink lama tetap menjadi fallback. Jalur tetap lokal 0 MB.
 
+### 19K.9 — kamus multibahasa eksplisit
+Implementasi berjalan / 305 skrip `tools/uji` lulus termasuk tes terarah `asisten-kamus-multibahasa.mjs` dan fixture integrasi `asisten-pengetahuan.mjs` / belum diuji fisik. `kamus-topik.js` menjadi sumber data bersama untuk 29 kelompok topik ID/EN/JA dan 8 klaster sinonim RAG dengan lingkup yang sengaja terpisah. Alias dinormalisasi NFC dan lowercase, kanonik serta prioritas padanan bersifat deterministik, dan alias ganda ditolak saat modul dimuat. Pencocokan persis tetap didahulukan; query yang dikutip tetap mematikan perluasan. Perluasan hanya untuk pencarian topik/kemiripan lokal dan tidak menambahkan terjemahan umum, segmentasi kalimat Jepang, fuzzy matching, inferensi identitas/proyek/tag/relasi, atau perluasan aksi tulis. Catatan terkunci/dihapus tetap dikecualikan; jalur tetap lokal 0 MB.
+
 ### Antrean 19K (belum selesai)
-- .9 kamus multibahasa; .10 typo/slang/fuzzy; .11 bahasa Jepang; .12 graf terpadu; .13 pencarian kontekstual; .14 arsitektur semantik opsional.
+- .10 typo/slang/fuzzy; .11 bahasa Jepang; .12 graf terpadu; .13 pencarian kontekstual; .14 arsitektur semantik opsional.
 - .15 penelusuran berbagai relasi; .16 bukti/keyakinan/kontradiksi; .17 klarifikasi; .18 integrasi 0 MB/GGUF/endpoint; .19 performa/privasi; .20 regresi dan validasi kemampuan.
