@@ -1,7 +1,7 @@
 import { pembanding, jejakOrganisasi } from './kemiripan.js?v=20261216024527';
 import { cocokTopik } from './padanan-topik.js?v=20261216024527';
 import { organisasiCatatan } from './filter-catatan.js?v=20261216024527';
-import { alamat, polaUrl } from './identitas-url.js?v=20261216024527';
+import { normalisasiEntitas, bacaEntitasTeks, bacaEntitasTabel, bacaKueriEntitas } from './entitas-lokal.js?v=20261216024527';
 import { state, onAfterSave } from '../core/store.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
@@ -14,26 +14,8 @@ function* kata(teks) {
   const normal=String(teks??'').normalize('NFC').toLowerCase();
   for (const [token] of normal.matchAll(/[\p{L}\p{N}\p{M}]+/gu)) yield token;
 }
-// Ruang kunci terpisah dari token topik. Jangan menghubungkan nama lintas baris.
-const namaEntitas=s=>s.normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase();
-function* entitas(teks,href=false) {
-  if (typeof teks!=='string') return;
-  for (const [url] of teks.matchAll(polaUrl)) {
-    if (!/pixiv\.net/i.test(url)) continue;
-    const id=alamat(url);
-    if (id?.startsWith('pixiv:')) yield [id,'Pixiv'];
-  }
-  if (href) return;
-  for (const baris of teks.split(/\r?\n/)) {
-    const m=baris.trim().match(/^(nama|artist|alias|aka|name|名前|別名)\s*[:：]\s*(.{1,160})$/iu);
-    if (!m) continue;
-    const alias=/^(alias|aka|別名)$/i.test(m[1]);
-    for (const nama of alias?m[2].split(/[,;、]/):[m[2]]) {
-      const k=namaEntitas(nama);
-      if (k && !k.includes('://')) yield ['nama:'+k,alias?'Alias':'Nama'];
-    }
-  }
-}
+// Ruang kunci entitas terpisah dari token topik. Sumber yang sama nama
+// tetap dicatat terpisah; indeks tidak menyimpulkan kesamaan identitas.
 const metadata=n=>JSON.stringify([n.id,n.title,n.tags,n.tagsManual,n.updatedAt]);
 const terlihat=()=>state.notes.filter(catatanTerlihat);
 const gagal=teks=>({ok:false,sumber:'rag',teks:t(teks),aksi:[]});
@@ -94,11 +76,29 @@ async function indeks(n,jeda) {
   // Jejak per pemindaian juga melindungi catatan yang tidak masuk cache.
   const jejak=[];
   let cacheable=panjang<=10000 && meta.length<=4096;
-  const lokasi=new Map();
+  const lokasi=new Map(), entitasLokasi=new Map();
+  let jumlahEntitas=0;
   function tambah(teks,ref) {
     for (const token of kata(teks)) {
       if (!lokasi.has(token)) lokasi.set(token,ref);
     }
+  }
+  function tambahEntitas(entitas,ref) {
+    const sumber={...ref,tipe:entitas.tipe,nama:entitas.nilai,baris:entitas.baris};
+    if (!lokasi.has(entitas.kunci)) lokasi.set(entitas.kunci,sumber);
+    const daftar=entitasLokasi.get(entitas.kunci)||[];
+    const sama=daftar.findIndex(x=>x.i===sumber.i && x.sub===sumber.sub &&
+      x.tipe===sumber.tipe && x.nama===sumber.nama &&
+      ((x.pos===sumber.pos && x.baris===sumber.baris) ||
+       (entitas.sumber==='url' && x.tipe==='Pixiv')));
+    if (sama>=0) {
+      // Teks dan href yang sama tidak perlu dua bukti; utamakan alamat sumber.
+      if (sumber.pos==='href' && daftar[sama].pos!=='href') daftar[sama]=sumber;
+      return;
+    }
+    daftar.push(sumber);
+    entitasLokasi.set(entitas.kunci,daftar);
+    jumlahEntitas++;
   }
   tambah(n.title,{jenis:'Judul',nilai:4});
   for (const tag of [...n.tags||[],...n.tagsManual||[]]) tambah(tag,{jenis:'Tag',nilai:2});
@@ -112,12 +112,22 @@ async function indeks(n,jeda) {
     if (!b?.type) {media++;continue;}
     if (['file','image','pdf','audio','video'].includes(b.type) || (b.type==='table' &&
         (!Array.isArray(b.meta?.rows)||b.meta.rows.some(r=>!Array.isArray(r))))) media++;
+    const tabelEntitas=new Map();
+    if (b.type==='table' && Array.isArray(b.meta?.rows)) {
+      for (const entitas of bacaEntitasTabel(b.meta.rows)) {
+        if (!tabelEntitas.has(entitas.pos)) tabelEntitas.set(entitas.pos,[]);
+        tabelEntitas.get(entitas.pos).push(entitas);
+      }
+    }
     for (const {teks,pos} of bacaBlok(b)) {
       const sela=jeda();
       if (sela) { await sela; if (!valid()) return null; }
       // Jangan jadikan parameter alamat tersembunyi sebagai kata kunci topik.
-      for (const [k,tipe] of entitas(teks,pos==='href')) {
-        if (!lokasi.has(k)) lokasi.set(k,{i,pos,sub:b.id,nilai:1,tipe});
+      for (const entitas of bacaEntitasTeks(teks,pos==='href')) {
+        tambahEntitas(entitas,{i,pos,sub:b.id,nilai:1});
+      }
+      for (const entitas of tabelEntitas.get(pos)||[]) {
+        tambahEntitas(entitas,{i,pos,sub:b.id,nilai:1});
       }
       if (pos==='href') continue;
       for (const [,isi] of teks.matchAll(/\[\[([^\[\]\n]+)\]\]/g)) {
@@ -132,10 +142,12 @@ async function indeks(n,jeda) {
   // Tangkap suntingan langsung, pengurutan, dan pergantian ID walau timestamp sama.
   const cocok=()=>valid() && jejak.every(([tipe,id,isi,detail],i)=>blocks[i]?.type===tipe && blocks[i]?.id===id && blocks[i]?.content===isi && (detail===null || jejakKaya(blocks[i])===detail));
   if (!cocok()) return null;
-  if (!cacheable || cache.size>=128) return {lokasi,media,panjang,valid:cocok};
-  let bobot=panjang+1;
+  if (!cacheable || cache.size>=128 || jumlahEntitas>10000) {
+    return {lokasi,entitasLokasi,media,panjang,valid:cocok};
+  }
+  let bobot=panjang+1+jumlahEntitas;
   for (const k of lokasi.keys()) bobot+=1+Math.ceil(k.length/16);
-  const x={lokasi,media,panjang,valid:cocok,biaya:bobot};
+  const x={lokasi,entitasLokasi,media,panjang,valid:cocok,biaya:bobot};
   if (state.notes.includes(n)) simpan(n,x);
   return x;
 }
@@ -221,23 +233,30 @@ export async function cariPengetahuan(pesan,konteks) {
   const wiki=String(pesan).trim().match(/^(?:maou[, ]+)?(hubungan|relasi|backlink|(?:ada )?catatan (?:lain |mana saja )?yang merujuk ke|(?:kalau aku mengubah )?catatan) (?:catatan )?(?:ini|[“"]([^”"\n]+)[”"])( terhubung ke catatan apa saja|, catatan mana saja yang mungkin terdampak)?(?: halaman ([1-9]\d{0,4}))?[?!. ]*$/iu);
   if (wiki && /^(?:kalau aku mengubah )?catatan$/i.test(wiki[1]) && !wiki[3]) return null;
   const m=String(pesan).trim().match(/^(?:maou[, ]+)?(?:tolong )?(?:(?:cari|tampilkan|temukan) (?:semua )?catatan(?:ku)?|(?:dari semua catatanku,? )?(?:catatan )?mana saja) (?:yang )?(?:tentang|terkait|berhubungan dengan|membahas) (?:[“"]([^”"\n]+)[”"]|([\p{L}\p{M}\p{N} #_-]+?))(?: halaman ([1-9]\d{0,4}))?[?!. ]*$/iu);
-  const e=String(pesan).trim().match(/^(?:maou[, ]+)?(?:cari|temukan|tampilkan) (?:identitas|artist|nama|alias|profil) [“"]?([^”"\n]+?)[”"]?(?: halaman ([1-9]\d{0,4}))?[?!. ]*$/iu);
+  const e=bacaKueriEntitas(pesan);
   const graf=String(pesan).trim().match(/^(?:maou[, ]+)?(?:tampilkan |cari |ada )?(graf (?:pengetahuan|catatan)|catatan (?:mana )?(?:yang )?paling banyak terhubung(?: dengan catatan lain)?|catatan (?:yang )?(?:berdiri sendiri(?: dan belum terhubung(?: ke mana pun)?)?|belum terhubung(?: ke mana pun)?|tanpa wikilink|terisolasi))(?: halaman ([1-9]\d{0,4}))?[?!. ]*$/iu);
   const terpisah=graf && /berdiri|belum|tanpa|terisolasi/i.test(graf[1]);
   let daftar;
-  const filter=organisasiCatatan(pesan,()=>daftar??=terlihat(),konteks);
+  const filter=e?null:organisasiCatatan(pesan,()=>daftar??=terlihat(),konteks);
   if (!m && !e && !wiki && !filter && !graf && !mirip && !jalur) return null;
+  if (e?.galat) return gagal(e.galat==='tautan'?'Gunakan 1–12 kata topik, bukan alamat tautan.':'Sebutkan satu nama entitas yang lengkap.');
   daftar??=terlihat();
   if (filter?.galat) return gagal('Sebutkan nama proyek atau jalur folder yang lengkap dan unik.');
-  const topik=filter?(filter.topik||'filter'):(wiki||graf||mirip||jalur)?'wiki':e?e[1]:m[1]||m[2];
+  let cakupan=null;
+  const topik=filter?(filter.topik||'filter'):(wiki||graf||mirip||jalur)?'wiki':e?e.nama:m[1]||m[2];
   const perluas=!e && !wiki && !m?.[1] && !/[#“”"]/.test(topik);
-  const pixiv=topik.match(/^pixiv(?: id)?[ :]+(\d+)$/i);
-  const istilah=e?[pixiv?'pixiv:'+pixiv[1]:'nama:'+namaEntitas(topik)]:[...new Set(kata(topik))];
+  const istilah=e?[e.kunci]:[...new Set(kata(topik))];
   if (!istilah.length || istilah.length>12 || topik.length>160 || /https?:\/\//i.test(topik)) return gagal('Gunakan 1–12 kata topik, bukan alamat tautan.');
   const jeda=jadwalBaca(), hasil=[], cek=[], ids=new Set();
   const saat=generasi;
   pangkas(new Set(daftar));
   if (!daftar.length) return gagal('Aku belum menemukan catatan yang bisa dibaca. Bisa sebutkan judul lengkapnya?');
+  if (e?.catatan) {
+    const judul=normalisasiEntitas(e.catatan);
+    const pilihan=daftar.filter(n=>normalisasiEntitas(n.title||'')===judul);
+    if (pilihan.length!==1) return gagal(pilihan.length?'Judul catatan ambigu. Pilih satu catatan dengan judul unik.':'Catatan yang disebutkan tidak ditemukan atau tidak dapat dibaca.');
+    cakupan=pilihan[0];
+  }
   const rel=(wiki||graf||mirip||jalur) && petaRelasi(daftar,mirip?{2:mirip[1]}:wiki,konteks,graf||jalur,jalur);
   let awal,akhir;
   if (jalur) {
@@ -260,6 +279,7 @@ export async function cariPengetahuan(pesan,konteks) {
   for (const n of daftar) {
     if (!n.id || ids.has(n.id) || !Array.isArray(n.blocks)) return berubah();
     ids.add(n.id);
+    if (cakupan && n!==cakupan) continue;
     if (filter && !filter.topik) {
       if (filter.tes(n)) hasil.push({n,refs:[],skor:0});
       continue;
@@ -268,7 +288,7 @@ export async function cariPengetahuan(pesan,konteks) {
     if (tunggu) { await tunggu; if (saat!==generasi || !catatanTerlihat(n)) return berubah(); }
     const x=mirip && n===rel.pusat?acuan:await indeks(n,jeda);
     if (!x || saat!==generasi) return berubah();
-    const masuk=!filter || filter.tes(n);
+    const masuk=(!cakupan || n===cakupan) && (!filter || filter.tes(n));
     cek.push(filter?()=>x.valid() && filter.tes(n)===masuk:x.valid);
     blok+=x.panjang;
     media+=x.media;
@@ -286,7 +306,15 @@ export async function cariPengetahuan(pesan,konteks) {
       if (rel.baca(n,x.lokasi)===false) return gagal('Graf melebihi batas 40.000 pasangan. Periksa hubungan satu catatan.');
       continue;
     }
-    const cocok=masuk && cocokTopik(istilah,x.lokasi,perluas);
+    let cocok=null;
+    if (masuk) {
+      if (e) {
+        const refs=x.entitasLokasi?.get(e.kunci)||[];
+        if (refs.length) cocok={refs,via:[],skor:1};
+      } else {
+        cocok=cocokTopik(istilah,x.lokasi,perluas);
+      }
+    }
     if (cocok) hasil.push({n,...cocok});
   }
   const kini=terlihat();
@@ -301,9 +329,11 @@ export async function cariPengetahuan(pesan,konteks) {
   }
   if (rel && !mirip) for (const [n,arah] of rel.hasil) hasil.push({n,arah,skor:0});
   hasil.sort((a,b)=>(a.via?.length||0)-(b.via?.length||0) || b.skor-a.skor);
-  const halaman=Number((mirip?mirip[2]:graf?graf[2]:filter?filter.halaman:wiki?wiki[4]:e?e[2]:m[3])||1), maks=Math.max(1,Math.ceil(hasil.length/8));
+  const halaman=Number((mirip?mirip[2]:graf?graf[2]:filter?filter.halaman:wiki?wiki[4]:e?e.halaman:m[3])||1), maks=Math.max(1,Math.ceil(hasil.length/8));
   if (halaman>maks) return {ok:false,sumber:'rag',aksi:[],teks:t('Halaman terakhir: {n}',{n:maks})};
-  const baris=[t(e?'{n} dari {total} catatan cocok. Identitas tidak digabung.':'{n} dari {total} catatan memuat semua kata topik.',{n:hasil.length,total:daftar.length})],aksi=[];
+  const total=cakupan?1:daftar.length;
+  const baris=[t(e?'{n} dari {total} catatan cocok. Identitas tidak digabung.':'{n} dari {total} catatan memuat semua kata topik.',{n:hasil.length,total})],aksi=[];
+  if (e && hasil.length>1) baris.push(t('Nama atau identitas yang sama tidak digabung otomatis. Gunakan judul catatan untuk mempersempit sumber.'));
   if (filter) baris[0]=t('Filter organisasi: {n} dari {total} catatan cocok.',{n:hasil.length,total:daftar.length});
   const luas=hasil.filter(x=>x.via?.length).length;
   if (luas) baris[0]=t('Kata persis: {a} · Dengan padanan lokal: {b}',{a:hasil.length-luas,b:luas});
@@ -338,5 +368,5 @@ export async function cariPengetahuan(pesan,konteks) {
     aksi.push({jenis:sub?'lokasi-catatan':'buka-catatan',target:n.id,sub,label:judul});
   }
   if (maks>1) baris.push(t('Halaman {a}/{b} · Urutan catatan tidak berubah.',{a:halaman,b:maks}));
-  return {sumber:'rag',aksi,teks:baris.join('\n'),bukti:bukti('topik',{catatan:daftar.length,blok,media,terkait:hasil.length})};
+  return {sumber:'rag',aksi,teks:baris.join('\n'),bukti:bukti('topik',{catatan:cakupan?1:daftar.length,blok,media,terkait:hasil.length})};
 }

@@ -153,5 +153,51 @@ const putus=tanya('Graf pengetahuan');
 setTimeout(()=>w.dispatchEvent(new w.Event('pagehide')),0);
 assert.equal((await putus).bukti,undefined);
 assert.equal(statusIndeks().catatan,0);
+
+// 19K.5: entitas eksplisit, sumber tabel, homonim, dan klarifikasi judul.
+state.notes=[
+  {id:'en1',title:'Profil A',blocks:[
+    {id:'ep1',type:'paragraph',content:'Artist: Yuki\nAlias: Aki, Yukiko'},
+    {id:'et1',type:'table',meta:{rows:[['Nama','Yuki'],['Alias','Aki、Hana']]}},
+  ]},
+  {id:'en2',title:'Profil B',blocks:[{id:'ep2',type:'paragraph',content:'Nama: Yuki'}]},
+  {id:'prosa',title:'Prosa',blocks:[{id:'pp',type:'paragraph',content:'Yuki datang tanpa label'}]},
+  {id:'karya',title:'Karya',blocks:[{id:'kp',type:'paragraph',content:'https://pixiv.net/artworks/123'}]},
+  {id:'profil',title:'Profil Pixiv',blocks:[{id:'up',type:'paragraph',content:'<a href="https://pixiv.net/users/123">Yuki</a>'}]},
+];
+const en1=state.notes[0], en2=state.notes[1];
+kosongkanIndeks();
+const semuaEntitas=await tanya('Cari identitas Yuki');
+assert.deepEqual(new Set(semuaEntitas.aksi.map(x=>x.target)),new Set(['en1','en2']));
+assert.ok(!semuaEntitas.aksi.some(x=>['prosa','karya','profil'].includes(x.target)));
+assert.match(semuaEntitas.teks,/tidak digabung otomatis/);
+const tabelEntitas=await tanya('Cari identitas Hana');
+assert.deepEqual(tabelEntitas.aksi.map(x=>x.target),['en1']);
+assert.match(tabelEntitas.teks,/R2C2/);
+assert.deepEqual((await tanya('Cari alias Aki')).aksi.map(x=>x.target),['en1']);
+const tanpaInferensi=await tanya('Cari identitas Aki');
+assert.deepEqual(tanpaInferensi.aksi.map(x=>x.target),['en1']);
+const diSatu=await tanya('Cari identitas "Yuki" di catatan "Profil B"');
+assert.deepEqual(diSatu.aksi.map(x=>x.target),['en2']);
+assert.equal(diSatu.bukti.catatan,1);
+const profil=await tanya('Cari profil Pixiv 123');
+assert.deepEqual(profil.aksi.map(x=>x.target),['profil']);
+assert.ok(!profil.aksi.some(x=>x.target==='karya'));
+state.notes.push(
+  {id:'dup1',title:'Profil B',blocks:[{id:'d1',type:'paragraph',content:'Nama: Yuki'}]},
+  {id:'dup2',title:'Profil B',blocks:[{id:'d2',type:'paragraph',content:'Nama: Yuki'}]},
+);
+const ambigu=await tanya('Cari identitas Yuki di catatan "Profil B"');
+assert.equal(ambigu.ok,false);
+assert.equal(ambigu.aksi.length,0);
+assert.match(ambigu.teks,/judul catatan ambigu/i);
+state.notes=state.notes.filter(n=>!['dup1','dup2'].includes(n.id));
+en2.locked=true;
+assert.equal((await tanya('Cari identitas Yuki di catatan "Profil B"')).ok,false);
+en2.locked=false;
+en2.blocks[0].content='Nama: Yukiko';
+assert.equal((await tanya('Cari identitas Yuki di catatan "Profil B"')).bukti.terkait,0);
+en1.blocks[1].meta.rows[1][1]='Aki、Sora';
+assert.equal((await tanya('Cari identitas Hana')).bukti.terkait,0);
 w.close();
 console.log('OK');
