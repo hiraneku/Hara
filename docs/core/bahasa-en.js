@@ -8826,6 +8826,18 @@ export const EN = {
   "Perekaman sempat bermasalah; bagian yang terekam tetap disimpan.": "Recording was interrupted by an error; the captured audio was saved.",
   "Mikrofon berhenti; bagian yang terekam tetap disimpan.": "The microphone stopped; the captured audio was saved.",
   "IndexedDB tidak tersedia. Rekaman hanya tersimpan sementara selama sesi ini.": "IndexedDB is unavailable. Recordings will only be kept for this session.",
+  "Perintah relasi belum lengkap. Belum ada perubahan.": "The relation command is incomplete. No changes have been made.",
+  "Relasi sudah ada di catatan ini. Tidak ada perubahan.": "This relation already exists in the note. No changes were made.",
+  "Relasi yang diminta tidak ditemukan atau ambigu. Belum ada perubahan.": "The requested relation was not found or is ambiguous. No changes have been made.",
+  "Relasi baru sudah ada di catatan ini. Belum ada perubahan.": "The new relation already exists in this note. No changes have been made.",
+  "Relasi sudah sesuai. Tidak ada perubahan.": "The relation already matches. No changes were made.",
+  "Relasi hanya menerima nama entitas atau profil, bukan alamat tautan.": "Relations accept only an entity name or profile, not a link address.",
+  "Sebutkan satu nama entitas atau profil yang lengkap.": "Provide one complete entity name or profile.",
+  "Nama \"{nama}\" ambigu. Gunakan judul catatan untuk mempersempit sumber.": "The name \"{nama}\" is ambiguous. Use a note title to narrow the source.",
+  "Homonim: {nama}. Sebutkan judul catatan untuk mempersempit sumber.": "Homonym: {nama}. Provide a note title to narrow the source.",
+  "Relasi eksplisit satu hop: {n}.": "Explicit one-hop relations: {n}.",
+  "Tidak ada relasi eksplisit yang cocok.": "No matching explicit relations.",
+  "Halaman {a}/{b} · Relasi satu hop.": "Page {a}/{b} · One-hop relations.",
 };
 
 /* Papan Klip: tambahkan hanya kunci yang belum punya terjemahan. */

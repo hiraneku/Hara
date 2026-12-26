@@ -2,6 +2,10 @@ import { pembanding, jejakOrganisasi } from './kemiripan.js?v=20261216024527';
 import { cocokTopik } from './padanan-topik.js?v=20261216024527';
 import { organisasiCatatan } from './filter-catatan.js?v=20261216024527';
 import { normalisasiEntitas, bacaEntitasTeks, bacaEntitasTabel, bacaKueriEntitas } from './entitas-lokal.js?v=20261216024527';
+import {
+  bacaRelasiTeks, bacaRelasiTabel, bacaKueriRelasi, bangunGrafRelasi,
+  resolusiRelasi, relasiTetangga, labelEntitas,
+} from './relasi-lokal.js?v=20261216024527';
 import { state, onAfterSave } from '../core/store.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
@@ -59,7 +63,23 @@ function simpan(n,x) {
 // Jangan serialisasi lampiran atau metadata media yang tidak dibaca indeks.
 function jejakKaya(b) {
   if (b?.type==='table') return JSON.stringify(b.meta?.rows);
-  return JSON.stringify([...bacaBlok(b)]);
+  const relasi=JSON.stringify([...relasiDariBlok(b)].map(d=>[d.dari?.kunci,d.ke?.kunci,d.arah,d.baris,d.pos??d.sumber?.pos,d.teksAsli]));
+  return JSON.stringify([...bacaBlok(b)])+relasi;
+}
+
+const RELASI_TEKSTUAL=new Set(['paragraph','p','heading','bullet','ordered-list','todo','callout','quote','toggle']);
+function* relasiDariBlok(b) {
+  if (b?.type==='table' && Array.isArray(b.meta?.rows)) {
+    for (const d of bacaRelasiTabel(b.meta.rows)) yield {...d,sumber:{pos:d.pos,baris:d.baris??null}};
+    return;
+  }
+  if (!RELASI_TEKSTUAL.has(b?.type)) return;
+  if (typeof b.content==='string') {
+    for (const d of bacaRelasiTeks(b.content)) yield {...d,sumber:{pos:'',baris:d.baris}};
+  }
+  if (b.type==='toggle' && typeof b.meta?.summary==='string') {
+    for (const d of bacaRelasiTeks(b.meta.summary)) yield {...d,sumber:{pos:'summary',baris:d.baris}};
+  }
 }
 
 async function indeks(n,jeda) {
@@ -76,7 +96,7 @@ async function indeks(n,jeda) {
   // Jejak per pemindaian juga melindungi catatan yang tidak masuk cache.
   const jejak=[];
   let cacheable=panjang<=10000 && meta.length<=4096;
-  const lokasi=new Map(), entitasLokasi=new Map();
+  const lokasi=new Map(), entitasLokasi=new Map(), relasiLokal=[];
   let jumlahEntitas=0;
   function tambah(teks,ref) {
     for (const token of kata(teks)) {
@@ -114,6 +134,9 @@ async function indeks(n,jeda) {
     if (!b?.type) {media++;continue;}
     if (['file','image','pdf','audio','video'].includes(b.type) || (b.type==='table' &&
         (!Array.isArray(b.meta?.rows)||b.meta.rows.some(r=>!Array.isArray(r))))) media++;
+    for (const d of relasiDariBlok(b)) {
+      relasiLokal.push({...d,sumber:{i,pos:d.sumber.pos,sub:b.id,baris:d.sumber.baris}});
+    }
     const tabelEntitas=new Map();
     if (b.type==='table' && Array.isArray(b.meta?.rows)) {
       for (const entitas of bacaEntitasTabel(b.meta.rows)) {
@@ -140,16 +163,17 @@ async function indeks(n,jeda) {
       tambah(teks.replace(/https?:\/\/\S+/gi,' '),{i,pos,sub:b.id,nilai:1});
     }
   }
+  jumlahEntitas+=relasiLokal.length;
   if (!valid()) return null;
   // Tangkap suntingan langsung, pengurutan, dan pergantian ID walau timestamp sama.
   const cocok=()=>valid() && jejak.every(([tipe,id,isi,detail],i)=>blocks[i]?.type===tipe && blocks[i]?.id===id && blocks[i]?.content===isi && (detail===null || jejakKaya(blocks[i])===detail));
   if (!cocok()) return null;
   if (!cacheable || cache.size>=128 || jumlahEntitas>10000) {
-    return {lokasi,entitasLokasi,media,panjang,valid:cocok};
+    return {lokasi,entitasLokasi,relasi:relasiLokal,media,panjang,valid:cocok};
   }
   let bobot=panjang+1+jumlahEntitas;
   for (const k of lokasi.keys()) bobot+=1+Math.ceil(k.length/16);
-  const x={lokasi,entitasLokasi,media,panjang,valid:cocok,biaya:bobot};
+  const x={lokasi,entitasLokasi,relasi:relasiLokal,media,panjang,valid:cocok,biaya:bobot};
   if (state.notes.includes(n)) simpan(n,x);
   return x;
 }
@@ -320,9 +344,9 @@ export async function cariPengetahuan(pesan,konteks) {
     if (cocok) hasil.push({n,...cocok});
   }
   const kini=terlihat();
-  if (filter?.topik) {
+  if (filter) {
     const ulang=organisasiCatatan(pesan,()=>kini,konteks);
-    if (ulang.galat || ulang.kunci!==filter.kunci) return berubah();
+    if (ulang.galat || ulang.kunci!==filter.kunci || ulang.jejak!==filter.jejak) return berubah();
   }
   if (kini.length!==daftar.length || kini.some((n,i)=>n!==daftar[i]) || cek.some(valid=>!valid())) return berubah();
   if (jalur) return telusuri(rel.tetangga,awal,akhir,{catatan:daftar.length,blok,media});
@@ -371,4 +395,95 @@ export async function cariPengetahuan(pesan,konteks) {
   }
   if (maks>1) baris.push(t('Halaman {a}/{b} · Urutan catatan tidak berubah.',{a:halaman,b:maks}));
   return {sumber:'rag',aksi,teks:baris.join('\n'),bukti:bukti('topik',{catatan:cakupan?1:daftar.length,blok,media,terkait:hasil.length})};
+}
+
+/* 19K.7 — Graf relasi eksplisit hanya dibaca dari deklarasi, bukan dari prose
+   atau properti catatan lama. Semua sumber diverifikasi ulang setelah pemindaian. */
+function sumberRelasi(edge) {
+  const n=edge.sumber.note,r=edge.sumber.ref||{};
+  const judul=String(n.title||t('Tanpa judul')).slice(0,100);
+  const blok=Number.isInteger(r.i)?` #${r.i+1}`:'';
+  const sel=r.pos?` · ${r.pos}`:'';
+  return `${judul}${blok}${sel}`;
+}
+function aksiSumberRelasi(edge) {
+  const n=edge.sumber.note,r=edge.sumber.ref||{};
+  const sub=typeof r.sub==='string'&&r.sub.length<=100?r.sub:undefined;
+  return {jenis:sub?'lokasi-catatan':'buka-catatan',target:n.id,sub,
+    label:String(n.title||t('Tanpa judul')).slice(0,100)};
+}
+function jejakBlokRelasi(edge) {
+  const r=edge.sumber.ref||{};
+  return JSON.stringify([edge.sumber.note.id,r.i??null,r.sub??null]);
+}
+function jawabanRelasi(edges,ambigu,{daftar,blok,media,halaman=1,cakupan=null}={}) {
+  const daftarEdge=edges.map(x=>x.edge||x);
+  const entri=daftarEdge.map(edge=>({teks:`• ${labelEntitas(edge.dari)} ${edge.operator} ${labelEntitas(edge.ke)} — ${sumberRelasi(edge)}`,aksi:aksiSumberRelasi(edge)}));
+  for (const a of ambigu) {
+    const tempat=a.nodes.map(n=>n.note?.title).filter(Boolean).join(', ');
+    entri.push({teks:`• ${labelEntitas(a.entitas)} — ${t('Homonim: {nama}. Sebutkan judul catatan untuk mempersempit sumber.',{nama:tempat||labelEntitas(a.entitas)})}`,aksi:null});
+  }
+  const maks=Math.max(1,Math.ceil(entri.length/8));
+  if (halaman>maks) return {ok:false,sumber:'rag',aksi:[],teks:t('Halaman terakhir: {n}',{n:maks})};
+  const baris=[t('Relasi eksplisit satu hop: {n}.',{n:edges.length})];
+  if (!entri.length) baris.push(t('Tidak ada relasi eksplisit yang cocok.'));
+  for (const x of entri.slice((halaman-1)*8,halaman*8)) {
+    baris.push(x.teks);
+  }
+  const aksi=entri.slice((halaman-1)*8,halaman*8).map(x=>x.aksi).filter(Boolean);
+  if (maks>1) baris.push(t('Halaman {a}/{b} · Relasi satu hop.',{a:halaman,b:maks}));
+  const cocok=new Set(daftarEdge.map(jejakBlokRelasi)).size;
+  return {sumber:'rag',aksi,teks:baris.join('\n'),
+    bukti:bukti('cari',{catatan:cakupan?1:daftar.length,blok,media,cocok,ambigu:ambigu.length})};
+}
+function galatRelasi(teks,p) {
+  return {ok:false,sumber:'rag',teks:t(teks,p),aksi:[]};
+}
+
+export async function cariRelasiLokal(pesan) {
+  const q=bacaKueriRelasi(pesan);
+  if (!q) return null;
+  if (q.galat) {
+    if (q.galat==='platform') return gagal('Sebutkan ID atau handle profil yang valid untuk platform tersebut.');
+    if (q.galat==='tautan') return galatRelasi('Relasi hanya menerima nama entitas atau profil, bukan alamat tautan.');
+    return galatRelasi('Sebutkan satu nama entitas atau profil yang lengkap.');
+  }
+  const daftar=terlihat();
+  pangkas(new Set(daftar));
+  if (!daftar.length) return gagal('Aku belum menemukan catatan yang bisa dibaca. Bisa sebutkan judul lengkapnya?');
+  let cakupan=null;
+  if (q.catatan) {
+    const judul=normalisasiEntitas(q.catatan);
+    const pilihan=daftar.filter(n=>normalisasiEntitas(n.title||'')===judul);
+    if (pilihan.length!==1) return gagal(pilihan.length?'Judul catatan ambigu. Pilih satu catatan dengan judul unik.':'Catatan yang disebutkan tidak ditemukan atau tidak dapat dibaca.');
+    cakupan=pilihan[0];
+  }
+  const saat=generasi,jeda=jadwalBaca(),indeksData=new Map(),ids=new Set(),cek=[];
+  let blok=0,media=0;
+  for (const n of daftar) {
+    if (!n.id||ids.has(n.id)||!Array.isArray(n.blocks)) return berubah();
+    ids.add(n.id);
+    const tunggu=jeda();
+    if (tunggu) { await tunggu; if (saat!==generasi||!catatanTerlihat(n)) return berubah(); }
+    const x=await indeks(n,jeda);
+    if (!x||saat!==generasi||!catatanTerlihat(n)) return berubah();
+    indeksData.set(n,x);
+    blok+=x.panjang; media+=x.media;
+    cek.push(()=>x.valid());
+  }
+  const kini=terlihat();
+  if (kini.length!==daftar.length||kini.some((n,i)=>n!==daftar[i])||cek.some(valid=>!valid())) return berubah();
+  const graf=bangunGrafRelasi(daftar,indeksData);
+  const opsi={daftar,blok,media,halaman:q.halaman||1,cakupan};
+  if (q.kunci===null) {
+    const edges=graf.edges.filter(e=>e.sumber.note===cakupan);
+    return jawabanRelasi(edges,[],opsi);
+  }
+  const resolved=resolusiRelasi(graf,q.kunci,cakupan);
+  if (resolved.status==='ambig') {
+    return galatRelasi('Nama "{nama}" ambigu. Gunakan judul catatan untuk mempersempit sumber.',{nama:q.ref?.nama||labelEntitas(resolved.nodes[0])});
+  }
+  if (resolved.status!=='ok') return jawabanRelasi([],[],opsi);
+  const tetangga=relasiTetangga(graf,resolved.node,cakupan);
+  return jawabanRelasi(tetangga.hasil,tetangga.ambigu||[],opsi);
 }

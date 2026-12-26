@@ -1,7 +1,25 @@
-import { daftarRuang, jalurRuang, ruangAktif } from '../notes/ruang.js?v=20261216024527';
+import { cocokTagHierarki } from '../notes/tags.js?v=20261216024527';
+import { daftarRuang, jalurRuang, ruangAktif, turunanRuang } from '../notes/ruang.js?v=20261216024527';
 
 const norm=x=>String(x??'').normalize('NFC').trim().toLowerCase();
+const normJalur=x=>norm(x).replace(/\s*\/\s*/g,'/');
 const jenis={tabel:'table',judul:'heading',paragraf:'paragraph',gambar:'image',berkas:'file',checklist:'todo',poin:'bullet',kode:'code',lipat:'toggle'};
+
+// 19E memakai properti proyek yang sudah eksplisit. .8 hanya memperluas
+// pencocokan pada batas segmen jalur; tidak membuat relasi dari properti lama.
+export const tagCatatan=n=>[...n.tags||[],...n.tagsManual||[]].map(x=>norm(x).replace(/^#/,'')).filter(Boolean);
+export const proyekCatatan=n=>[...new Set((n.props||[]).filter(p=>/^(proyek|project|プロジェクト)$/.test(norm(p?.k))).map(p=>norm(p.v)).filter(Boolean))];
+const deklarasiLama=/↔|->|→|-&(?:amp;)?gt;|&(?:amp;)?(?:harr|rarr);|&(?:amp;)?#0*(?:8596|8594);|&(?:amp;)?#x0*(?:2194|2192);|\[\[|\]\]|[\r\n<>]|^\s*relasi\s*[:：]/iu;
+const cocokJalur=(nilai,target,tag=false)=>{
+  const a=normJalur(nilai),b=normJalur(target);
+  const x=tag?a.replace(/^#/, ''):a,y=tag?b.replace(/^#/, ''):b;
+  // Pencocokan eksak lama tetap ada; operator/wikilink tidak diperluas sebagai
+  // deklarasi hierarki baru.
+  return x===y || (!deklarasiLama.test(x) && cocokTagHierarki(x,y));
+};
+const cocokTag=(tag,filter)=>cocokJalur(tag,filter,true);
+const cocokProyek=(proyek,filter)=>cocokJalur(proyek,filter);
+const jejakRuang=ruang=>JSON.stringify(ruang.map(r=>[r.id,r.nama,r.parentId||null]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));
 
 // Sintaks eksplisit: cari "mata" dan "biru" di semua catatan tag "seni" blok "tabel".
 export function filterCatatan(teks) {
@@ -9,10 +27,10 @@ export function filterCatatan(teks) {
   if (!m) return null;
   const istilah=[...m[1].matchAll(/"([^"]+)"/g)].map(x=>x[1].trim().replace(/\s+/g,' '));
   if (istilah.some(x=>!x) || istilah.length>8) return {galat:true};
-  let s=m[2].trim(), tipe;
+  let s=m[2].trim(), tipe, jejak=null;
   const tes=[];
   while (s) {
-    const op=s.match(/^(tag|folder|ruang|blok|properti|sejak|sampai)\s+"([^"]+)"(?:\s+|$)/i);
+    const op=s.match(/^(tag|folder|ruang|proyek|blok|properti|sejak|sampai)\s+"([^"]+)"(?:\s+|$)/i);
     if (!op) return {galat:true};
     s=s.slice(op[0].length);
     const k=op[1].toLowerCase(), v=norm(op[2]);
@@ -20,7 +38,8 @@ export function filterCatatan(teks) {
     if (k==='blok') {
       if (tipe) return {galat:true};
       tipe=Object.hasOwn(jenis,v)?jenis[v]:v;
-    } else if (k==='tag') tes.push(n=>[...n.tags||[],...n.tagsManual||[]].some(x=>norm(x)===v.replace(/^#/,'')));
+    } else if (k==='tag') tes.push(n=>tagCatatan(n).some(x=>cocokTag(x,v)));
+    else if (k==='proyek') tes.push(n=>proyekCatatan(n).some(x=>cocokProyek(x,v)));
     else if (k==='properti') {
       const i=v.indexOf('=');
       if (i<1) return {galat:true};
@@ -35,16 +54,15 @@ export function filterCatatan(teks) {
       const ruang=daftarRuang();
       const cocok=ruang.filter(r=>norm(jalurRuang(r.id,ruang))===v.replace(/\s*\/\s*/g,' / '));
       if (cocok.length!==1) return {galat:true};
-      tes.push(n=>n.folderId===cocok[0].id);
+      const keturunan=turunanRuang(cocok[0].id,ruang);
+      jejak=jejakRuang(ruang);
+      tes.push(n=>keturunan.has(n.folderId));
     }
   }
-  return {istilah,tipe,terima:n=>tes.every(fn=>fn(n))};
+  return {istilah,tipe,jejak,terima:n=>tes.every(fn=>fn(n))};
 }
 
 // 19E: keanggotaan eksplisit, bukan kemiripan kata di isi catatan.
-export const tagCatatan=n=>[...n.tags||[],...n.tagsManual||[]].map(x=>norm(x).replace(/^#/,'')).filter(Boolean);
-export const proyekCatatan=n=>[...new Set((n.props||[]).filter(p=>/^(proyek|project|プロジェクト)$/.test(norm(p?.k))).map(p=>norm(p.v)).filter(Boolean))];
-
 export function organisasiCatatan(pesan,daftar,konteks) {
   const teks=String(pesan).trim().replace(/^maou[, ]+/i,'').replace(/[?!. ]+$/,'').replace(/[“”]/g,'"');
   const halaman=teks.match(/ halaman ([1-9]\d{0,4})$/i);
@@ -56,22 +74,24 @@ export function organisasiCatatan(pesan,daftar,konteks) {
   if (!m || (awal===inti && !/^di (folder|ruang) /i.test(inti))) return null;
   const jenis=norm(m[1]), nilai=norm(m[2]||m[3]), ini=!m[2] && nilai==='ini';
   const aktif=ini && konteks?.id && daftar().find(n=>n.id===konteks?.id);
-  const hasil={halaman:halaman?.[1],topik:m[4]};
+  const hasil={halaman:halaman?.[1],topik:m[4],jejak:null};
   if (!nilai) return {galat:true};
   if (jenis==='tag') {
-    hasil.tes=n=>tagCatatan(n).includes(nilai.replace(/^#/,''));
+    hasil.tes=n=>tagCatatan(n).some(x=>cocokTag(x,nilai));
   } else if (jenis==='proyek') {
     const pilihan=ini?(aktif?proyekCatatan(aktif):[]):[nilai];
     if (pilihan.length!==1) return {galat:true};
     hasil.kunci=pilihan[0];
-    hasil.tes=n=>proyekCatatan(n).includes(pilihan[0]);
+    hasil.tes=n=>proyekCatatan(n).some(x=>cocokProyek(x,pilihan[0]));
   } else {
     const ruang=daftarRuang();
     const cocok=ini?ruang.filter(r=>r.id===(konteks?.id?aktif?.folderId:ruangAktif())):
       ruang.filter(r=>norm(jalurRuang(r.id,ruang))===nilai.replace(/\s*\/\s*/g,' / '));
     if (cocok.length!==1) return {galat:true};
+    const keturunan=turunanRuang(cocok[0].id,ruang);
     hasil.kunci=cocok[0].id;
-    hasil.tes=n=>n.folderId===cocok[0].id;
+    hasil.jejak=jejakRuang(ruang);
+    hasil.tes=n=>keturunan.has(n.folderId);
   }
   return hasil;
 }

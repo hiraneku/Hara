@@ -251,5 +251,51 @@ const tabelProfil=await tanya('Cari profil GitHub tabel di catatan "Tabel profil
 assert.notEqual(tabelProfil.ok,false,tabelProfil.teks);
 assert.match(tabelProfil.teks,/R1C1/);
 assert.match(tabelProfil.teks,/R2C1/);
+// 19K.8: hierarki organisasi hanya dari deklarasi yang sudah ada.
+localStorage.setItem('hara.v1.ruang',JSON.stringify([
+  {id:'rk',nama:'Karya'},
+  {id:'rr',nama:'Referensi',parentId:'rk'},
+  {id:'rs',nama:'Riset',parentId:'rr'},
+  {id:'rl',nama:'Lain'},
+]));
+const blok8=(id,teks)=>({id,type:'paragraph',content:teks});
+state.notes=[
+  {id:'h-induk',title:'Induk',tags:['seni'],folderId:'rk',props:[{k:'Proyek',v:'Hara'}],blocks:[blok8('hi','alpha')]},
+  {id:'h-anak',title:'Anak',tags:['seni/ilustrasi'],folderId:'rr',props:[{k:'Project',v:'Hara/Ilustrasi'}],blocks:[blok8('ha','beta')]},
+  {id:'h-cucu',title:'Cucu',tagsManual:['seni/ilustrasi/detail'],folderId:'rs',props:[{k:'プロジェクト',v:'Hara/Ilustrasi/Detail'}],blocks:[blok8('hc','gamma')]},
+  {id:'h-bukan',title:'Bukan',tags:['seni-extra'],folderId:'rl',props:[{k:'Proyek',v:'Haralain'}],blocks:[blok8('hb','alpha')]},
+  {id:'h-judul',title:'Hara',blocks:[blok8('hj','Hara tanpa properti')]},
+  {id:'h-properti-lama',title:'Properti lama',props:[{k:'relasi',v:'Hara -> Lain'},{k:'induk',v:'Hara'},{k:'Proyek',v:'Hara/Ilustrasi -> Lain'},{k:'Project',v:'Hara/Ilustrasi &rarr; Lain'}],blocks:[blok8('hp','delta')]},
+  {id:'h-kunci',title:'Rahasia',tags:['seni/rahasia'],folderId:'rr',props:[{k:'Proyek',v:'Hara/Rahasia'}],locked:true,blocks:[blok8('hk','epsilon')]},
+  {id:'h-hapus',title:'Hapus',tags:['seni/hapus'],folderId:'rs',props:[{k:'Proyek',v:'Hara/Hapus'}],deletedAt:1,blocks:[blok8('hd','zeta')]},
+];
+kosongkanIndeks();
+const targets8=async(pesan,konteks)=>(await tanya(pesan,konteks)).aksi.map(x=>x.target);
+const set8=x=>new Set(x);
+assert.deepEqual(set8(await targets8('Catatan apa saja yang punya tag #seni?')),set8(['h-induk','h-anak','h-cucu']));
+assert.deepEqual(set8(await targets8('Cari catatan dengan tag #seni/ilustrasi')),set8(['h-anak','h-cucu']));
+assert.deepEqual(set8(await targets8('Cari catatan di folder "Karya"')),set8(['h-induk','h-anak','h-cucu']));
+assert.deepEqual(set8(await targets8('Cari catatan proyek "Hara"')),set8(['h-induk','h-anak','h-cucu']));
+assert.deepEqual(set8(await targets8('Cari catatan proyek "Hara/Ilustrasi"')),set8(['h-anak','h-cucu']));
+assert.deepEqual(set8(await targets8('Cari semua catatan yang berhubungan dengan proyek ini',{catatanKonteks:{id:'h-anak'}})),set8(['h-anak','h-cucu']));
+const {filterCatatan}=await import(`../../docs/asisten/filter-catatan.js?v=${V}`);
+const filter8=filterCatatan('Cari "beta" di semua catatan tag "seni" folder "Karya" proyek "Hara"');
+assert.ok(filter8 && !filter8.galat);
+for (const id of ['h-induk','h-anak','h-cucu']) assert.equal(filter8.terima(state.notes.find(n=>n.id===id)),true,id);
+for (const id of ['h-bukan','h-properti-lama']) assert.equal(filter8.terima(state.notes.find(n=>n.id===id)),false,id);
+const proyekLama8=filterCatatan('Cari "delta" di semua catatan proyek "Hara"');
+assert.equal(proyekLama8.terima(state.notes.find(n=>n.id==='h-properti-lama')),false);
+const persisLama8=filterCatatan('Cari "delta" di semua catatan proyek "Hara/Ilustrasi -> Lain"');
+assert.equal(persisLama8.terima(state.notes.find(n=>n.id==='h-properti-lama')),true);
+const fallback8=await tanya('Cari catatan tentang "Hara"');
+assert.ok(fallback8.aksi.some(x=>x.target==='h-judul'));
+assert.ok(!fallback8.aksi.some(x=>x.target==='h-properti-lama'));
+assert.equal(state.notes.find(n=>n.id==='h-properti-lama').props.length,4);
+localStorage.setItem('hara.v1.ruang',JSON.stringify([
+  {id:'rd1',nama:'Duplikat'},{id:'rd2',nama:'Duplikat'},
+]));
+const ambigu8=await tanya('Cari catatan di folder "Duplikat"');
+assert.equal(ambigu8.ok,false);
+assert.equal(ambigu8.aksi.length,0);
 w.close();
 console.log('OK');

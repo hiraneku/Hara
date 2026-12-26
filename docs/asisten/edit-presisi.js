@@ -247,6 +247,11 @@ export function pratinjauPembersihan(n,hapus,ringkas,cekSumber) {
   return pratinjau(n,null,hasil,[ringkas],hapus.size,null,cekSumber,hapus);
 }
 
+// Lapisan relasi memakai gerbang pratinjau/konfirmasi/simpan/Undo yang sama.
+export function pratinjauRelasi(n,semua,ringkas,cekSumber=null) {
+  return pratinjau(n,null,semua,[ringkas],1,null,cekSumber);
+}
+
 function pratinjau(n,bagian,semua,langkah,jumlah,pindah=null,cekSumber=null,hapus=null) {
   const awal=versi(n);
   if (awal===versi({...n,blocks:semua})) return gagal('Langkah saling membatalkan. Tidak ada perubahan untuk disimpan.');
@@ -278,6 +283,9 @@ export function pilihBlok(token,i,aktif) {
 }
 export function batalDraf(token) {
   if (pending?.token===token) { pending=null; naturalTerakhir=null; }
+}
+export function batalkanDrafAktif() {
+  pending=null; naturalTerakhir=null; pilihan=null;
 }
 
 export async function terapkanEdit(token,undo) {

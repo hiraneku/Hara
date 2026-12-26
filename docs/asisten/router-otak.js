@@ -1,4 +1,4 @@
-import { cariPengetahuan } from './indeks-pengetahuan.js?v=20261216024527';
+import { cariPengetahuan, cariRelasiLokal } from './indeks-pengetahuan.js?v=20261216024527';
 import { bersihKoleksi } from './bersih-koleksi.js?v=20261216024527';
 import { gabungKoleksi } from './gabung-koleksi.js?v=20261216024527';
 import { daftarKoleksi } from './daftar-koleksi.js?v=20261216024527';
@@ -7,6 +7,7 @@ import { bandingCatatan } from './banding-catatan.js?v=20261216024527';
 import { bacaMendalam, pilihCuplikan } from './baca-mendalam.js?v=20261216024527';
 import { siapkanCatatan } from './buat-terstruktur.js?v=20261216024527';
 import { rencanaEdit } from './edit-presisi.js?v=20261216024527';
+import { rencanaRelasi } from './relasi-aksi.js?v=20261216024527';
 import { verifikasiCatatan } from './verifikasi-catatan.js?v=20261216024527';
 /* Hybrid Router & JSON Tool Calling (Fase 4.4):
    Menghubungkan seluruh otak Asisten Karakter Hara secara mulus:
@@ -251,6 +252,10 @@ export async function prosesPesanHybrid(masukan, {
   }
 
   if (izinkanAksi && !konteksGrup && mode !== "continue") {
+    const relasiTulis=rencanaRelasi(masukan);
+    if (relasiTulis) return relasiTulis;
+    const relasiBaca=await cariRelasiLokal(masukan);
+    if (relasiBaca) return relasiBaca;
     const buat = siapkanCatatan(masukan);
     if (buat) return buat;
     const bersih=await bersihKoleksi(masukan);

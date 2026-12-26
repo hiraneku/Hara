@@ -179,12 +179,14 @@ function profilUrl(u) {
 }
 
 // Metadata hanya untuk kunci profil; URL karya/postingan tidak ikut ter-resolusi.
-export function identitasProfil(s) {
-  const kunci=alamat(s);
+export function identitasDariKunci(kunci) {
   if (typeof kunci!=='string') return null;
   const i=kunci.indexOf(':'), detail=DETAIL_PROFIL[kunci.slice(0,i)];
   if (!detail) return null;
   return {kunci,platform:detail[0],tipe:detail[1],nilai:kunci.slice(i+1),profil:true};
+}
+export function identitasProfil(s) {
+  return identitasDariKunci(alamat(s));
 }
 
 // Kueri platform eksplisit; username tanpa platform tetap memakai ruang nama 19K.5.

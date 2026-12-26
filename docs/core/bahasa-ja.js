@@ -8793,6 +8793,18 @@ export const JA = {
   "Perekaman sempat bermasalah; bagian yang terekam tetap disimpan.": "録音中に問題が発生しましたが、録音済みの音声は保存されました。",
   "Mikrofon berhenti; bagian yang terekam tetap disimpan.": "マイクが停止しましたが、録音済みの音声は保存されました。",
   "IndexedDB tidak tersedia. Rekaman hanya tersimpan sementara selama sesi ini.": "IndexedDBを利用できないため、録音はこのセッション中のみ保持されます。",
+  "Perintah relasi belum lengkap. Belum ada perubahan.": "関係コマンドが不完全です。変更は行っていません。",
+  "Relasi sudah ada di catatan ini. Tidak ada perubahan.": "この関係はノートに既にあります。変更はありません。",
+  "Relasi yang diminta tidak ditemukan atau ambigu. Belum ada perubahan.": "要求された関係が見つからないか曖昧です。変更は行っていません。",
+  "Relasi baru sudah ada di catatan ini. Belum ada perubahan.": "新しい関係はこのノートに既にあります。変更は行っていません。",
+  "Relasi sudah sesuai. Tidak ada perubahan.": "関係は既に一致しています。変更はありません。",
+  "Relasi hanya menerima nama entitas atau profil, bukan alamat tautan.": "関係はエンティティ名またはプロフィールのみを受け付け、リンク先は受け付けません。",
+  "Sebutkan satu nama entitas atau profil yang lengkap.": "完全なエンティティ名またはプロフィールを1つ指定してください。",
+  "Nama \"{nama}\" ambigu. Gunakan judul catatan untuk mempersempit sumber.": "名前「{nama}」が曖昧です。ノートのタイトルで範囲を絞ってください。",
+  "Homonim: {nama}. Sebutkan judul catatan untuk mempersempit sumber.": "同名異人：{nama}。ノートのタイトルを指定して範囲を絞ってください。",
+  "Relasi eksplisit satu hop: {n}.": "明示的な1ホップの関係：{n}。",
+  "Tidak ada relasi eksplisit yang cocok.": "一致する明示的な関係はありません。",
+  "Halaman {a}/{b} · Relasi satu hop.": "ページ {a}/{b} · 1ホップの関係。",
 };
 
 /* Papan Klip: tambahkan hanya kunci yang belum punya terjemahan. */
