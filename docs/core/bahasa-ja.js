@@ -8883,6 +8883,10 @@ export const JA = {
   "Lama: **\"{lama}\"**": "旧:**「{lama}」**",
   "Baru: **\"{baru}\"**": "新:**「{baru}」**",
   "Balas **ya** untuk menyimpan, atau **tidak** untuk membatalkan.": "保存するには**はい**、キャンセルするには**いいえ**と返信してください。",
+  "Baik, kusimpan untuk sesi ini saja (tidak ditulis permanen): **\"{isi}\"**. Sesi berganti atau aplikasi ditutup, fakta ini hilang.": "分かりました。このセッションのみに保存しました（永続化されません）:**「{isi}」**。セッションが切り替わるかアプリを閉じると、この事実は消えます。",
+  "sesi ini saja": "このセッションのみ",
+  "Sudah kubersihkan {n} memori sesi ini. Fakta permanen tidak berubah.": "このセッションのメモリを{n}件消去しました。永続メモリは変更されていません。",
+  "Tidak ada memori sesi sementara untuk dibersihkan.": "消去する一時セッションメモリはありません。",
 };
 
 /* Papan Klip: tambahkan hanya kunci yang belum punya terjemahan. */

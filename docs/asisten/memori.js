@@ -8,7 +8,7 @@ import { skorCocokTeks, tokenisasi } from './rag-lokal.js?v=20261216024527';
 import { normalisasiTeksCari, cocokKataKunciFuzzy } from './bahasa-cermin.js?v=20261216024527';
 import { adalahKandidatNoiseMemori } from './brilliance.js?v=20261216024527';
 import { simpanMemoriInti, simpanTimelineEpisodik } from './memori-idb.js?v=20261216024527';
-import { ambilPrefAsisten } from './simpan.js?v=20261216024527';
+import { ambilPrefAsisten, sesiAktif } from './simpan.js?v=20261216024527';
 
 const KUNCI_PROFIL = 'hara.v3.asisten.memori.profil';
 const KUNCI_EPISODIK = 'hara.v3.asisten.memori.episodik';
@@ -200,14 +200,146 @@ export function deteksiPerintahIngat(teks) {
   const asli = String(teks || '').trim();
   const m = asli.match(/^(?:ingat(?:kan)?\s+(?:bahwa|kalau|ya)?|catat\s+tentang(?:ku|\s+saya)\s*:?|remember\s+(?:that)?|覚えて(?:おいて)?)\s*:?\s*(.+)$/i);
   if (!m) return null;
-  const fakta = m[1].trim();
+  let fakta = m[1].trim();
+  /* 21.2: penanda sesi sementara — di akhir maupun awal isi fakta. */
+  let sementara = false;
+  const penandaAkhir = /[\s,;—-]*\b(?:hanya\s+untuk\s+sesi\s+ini|sesi\s+ini\s+saja|untuk\s+sesi\s+ini|session[- ]only|just\s+for\s+(?:this|the)\s+session)\b\s*\.?\s*$/i;
+  if (penandaAkhir.test(fakta)) {
+    sementara = true;
+    fakta = fakta.replace(penandaAkhir, '').trim();
+  } else {
+    const penandaAwal = /^(?:sementara|sesi\s+ini\s+saja)\s*:?\s+/i;
+    if (penandaAwal.test(fakta)) {
+      sementara = true;
+      fakta = fakta.replace(penandaAwal, '').trim();
+    }
+  }
   if (fakta.length < 4) return null;
   let kategori = 'lainnya';
   if (/(?:nama|tinggal|kerja|kuliah|profesi|umur|asal)/i.test(fakta)) kategori = 'identitas';
   else if (/(?:suka|hobi|favorit|gemar|senang|love|like)/i.test(fakta)) kategori = 'minat';
   else if (/(?:target|tujuan|rencana|ingin|mau\s+belajar|goal)/i.test(fakta)) kategori = 'tujuan';
   else if (/(?:panggil|bahasa|ringkas|format|lebih\s+suka|prefer)/i.test(fakta)) kategori = 'preferensi';
-  return { kategori, isi: fakta };
+  return { kategori, isi: fakta, sementara };
+}
+
+/* ── 21.2: MEMORI SESI SEMENTARA (RAM SAJA, PER SESI) ────────────────────
+   Fakta yang diminta pengguna "hanya untuk sesi ini": hidup hanya di RAM
+   modul ini, terikat id sesi aktif saat disimpan, TIDAK PERNAH ditulis ke
+   localStorage/IndexedDB. Berganti sesi menyembunyikan fakta sesi lain
+   (tetap di RAM dengan batas global) — kembali ke sesi asal menampilkannya
+   lagi; restart aplikasi menghapus semuanya secara alami.
+   Bentuk butir sama dengan profil agar nomor gabungan, pencarian relevan,
+   dan konfirmasi 21.1 dapat memperlakukannya secara seragam. */
+export const MAKS_SEMENTARA = 20;
+let cacheSementara = [];
+
+function idSesiAktifKini() {
+  try { return sesiAktif()?.id || ''; } catch { return ''; }
+}
+
+/* Batas global RAM lintas sesi: fakta sesi lain hanya disembunyikan dari
+   daftar sesi aktif (bukan dihapus), tetapi akumulasi antar-sesi dalam satu
+   umur aplikasi tetap dibatasi — tertua tak terkunci dibuang lebih dulu. */
+const MAKS_SEMENTARA_GLOBAL = 40;
+function pangkasGlobalSementara() {
+  if (cacheSementara.length <= MAKS_SEMENTARA_GLOBAL) return;
+  const urut = cacheSementara.slice().sort((a, b) => (a.dibuat || 0) - (b.dibuat || 0));
+  const buang = new Set(urut.filter(x => !x.terkunci).slice(0, cacheSementara.length - MAKS_SEMENTARA_GLOBAL));
+  cacheSementara = cacheSementara.filter(x => !buang.has(x));
+}
+
+export function tambahFaktaSesiSementara({ kategori = 'preferensi', isi = '', kompartemen = 'ordinary' } = {}) {
+  const teks = String(isi || '').replace(/\s+/g, ' ').trim().slice(0, 240);
+  if (!teks) return null;
+  const k = normalisasiKompartemen(kompartemen);
+  const idSesi = idSesiAktifKini();
+  const duplikat = cacheSementara.find(x => x.sesiId === idSesi && x.kompartemen === k && x.isi.toLowerCase() === teks.toLowerCase());
+  if (duplikat) {
+    duplikat.diubah = Date.now();
+    return { ...duplikat };
+  }
+  const kat = KATEGORI_MEMORI.some(c => c.id === kategori) ? kategori : 'lainnya';
+  const item = {
+    id: idUnik('sess'),
+    kategori: kat,
+    isi: teks,
+    terkunci: false,
+    kompartemen: k,
+    sementara: true,
+    sesiId: idSesi,
+    dibuat: Date.now(),
+    diubah: Date.now(),
+  };
+  cacheSementara.push(item);
+  const milik = cacheSementara.filter(x => x.sesiId === idSesi && x.kompartemen === k);
+  if (milik.length > MAKS_SEMENTARA) {
+    const buang = new Set(milik.filter(x => !x.terkunci).slice(0, milik.length - MAKS_SEMENTARA));
+    cacheSementara = cacheSementara.filter(x => !buang.has(x));
+  }
+  pangkasGlobalSementara();
+  return { ...item };
+}
+
+export function daftarSesiSementara({ kompartemen = 'ordinary' } = {}) {
+  const k = normalisasiKompartemen(kompartemen);
+  const idSesi = idSesiAktifKini();
+  return cacheSementara
+    .filter(x => x.sesiId === idSesi && x.kompartemen === k)
+    .slice()
+    .sort((a, b) => Number(!!b.terkunci) - Number(!!a.terkunci) || (b.diubah || 0) - (a.diubah || 0))
+    .map(x => ({ ...x }));
+}
+
+/* Daftar bernomor 21.1 atas gabungan persisten + sesi sementara sesi aktif:
+   nomor persisten dulu (urutannya persis daftarProfilUser), lalu sementara.
+   Setiap entri membawa `nomor` global itu dan bendera `sementara`. */
+export function daftarMemoriGabungan({ kompartemen = 'ordinary' } = {}) {
+  const persisten = daftarProfilUser({ kompartemen });
+  const sementara = daftarSesiSementara({ kompartemen });
+  return [
+    ...persisten.map((p, i) => ({ ...p, nomor: i + 1, sementara: false })),
+    ...sementara.map((x, j) => ({ ...x, nomor: persisten.length + j + 1, sementara: true })),
+  ];
+}
+
+export function faktaSesiSementaraById(id) {
+  const idSesi = idSesiAktifKini();
+  const item = cacheSementara.find(x => x.id === id && x.sesiId === idSesi);
+  return item ? { ...item } : null;
+}
+
+export function ubahFaktaSesiSementara(id, patch = {}, { kompartemen = null } = {}) {
+  const idSesi = idSesiAktifKini();
+  const item = cacheSementara.find(x => x.id === id && x.sesiId === idSesi
+    && (kompartemen === null || normalisasiKompartemen(x.kompartemen) === normalisasiKompartemen(kompartemen)));
+  if (!item) return null;
+  if (patch.isi !== undefined) item.isi = String(patch.isi).replace(/\s+/g, ' ').trim().slice(0, 240) || item.isi;
+  if (patch.kategori !== undefined && KATEGORI_MEMORI.some(c => c.id === patch.kategori)) item.kategori = patch.kategori;
+  if (typeof patch.terkunci === 'boolean') item.terkunci = patch.terkunci;
+  item.diubah = Date.now();
+  return { ...item };
+}
+
+export function hapusFaktaSesiSementara(id, { kompartemen = null } = {}) {
+  const idSesi = idSesiAktifKini();
+  const idx = cacheSementara.findIndex(x => x.id === id && x.sesiId === idSesi
+    && (kompartemen === null || normalisasiKompartemen(x.kompartemen) === normalisasiKompartemen(kompartemen)));
+  if (idx < 0) return false;
+  cacheSementara.splice(idx, 1);
+  return true;
+}
+
+export function bersihkanMemoriSesiSementara({ kompartemen = 'ordinary' } = {}) {
+  const idSesi = idSesiAktifKini();
+  const k = normalisasiKompartemen(kompartemen);
+  const sebelum = cacheSementara.filter(x => x.sesiId === idSesi && x.kompartemen === k).length;
+  cacheSementara = cacheSementara.filter(x => !(x.sesiId === idSesi && x.kompartemen === k));
+  return sebelum;
+}
+
+export function kosongkanMemoriSesiSementara() {
+  cacheSementara = [];
 }
 
 /* ── LAPIS 2: MEMORI EPISODIK (LINTAS SESI, TERISOLASI 2-KOMPARTEMEN) ──── */
@@ -431,7 +563,9 @@ export function konsolidasiMemoriEpisodik(karakterId = '', { kompartemen = 'ordi
 
 /* Ambil fakta Profil User relevan (yang dikunci selalu diprioritaskan + fuzzy recall per kompartemen). */
 export function cariProfilRelevan(kueri = '', batas = 8, { kompartemen = 'ordinary' } = {}) {
-  const semua = daftarProfilUser({ kompartemen });
+  /* 21.2: fakta sesi sementara sesi aktif ikut dinilai relevan (ditandai
+     `sementara`) agar dapat dipakai konteks — tanpa pernah tersimpan. */
+  const semua = [...daftarProfilUser({ kompartemen }), ...daftarSesiSementara({ kompartemen })];
   if (!kueri || semua.length <= batas) return semua.slice(0, batas);
   const qNorm = normalisasiTeksCari(kueri);
   const qKata = qNorm.split(' ').filter(w => w.length >= 4);

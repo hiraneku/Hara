@@ -8916,6 +8916,10 @@ export const EN = {
   "Lama: **\"{lama}\"**": "Old: **\"{lama}\"**",
   "Baru: **\"{baru}\"**": "New: **\"{baru}\"**",
   "Balas **ya** untuk menyimpan, atau **tidak** untuk membatalkan.": "Reply **yes** to save, or **no** to cancel.",
+  "Baik, kusimpan untuk sesi ini saja (tidak ditulis permanen): **\"{isi}\"**. Sesi berganti atau aplikasi ditutup, fakta ini hilang.": "Okay, saved for this session only (not written permanently): **\"{isi}\"**. When the session changes or the app closes, this fact is gone.",
+  "sesi ini saja": "this session only",
+  "Sudah kubersihkan {n} memori sesi ini. Fakta permanen tidak berubah.": "Cleared {n} session memories. Permanent facts are unchanged.",
+  "Tidak ada memori sesi sementara untuk dibersihkan.": "There are no temporary session memories to clear.",
 };
 
 /* Papan Klip: tambahkan hanya kunci yang belum punya terjemahan. */
