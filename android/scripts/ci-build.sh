@@ -329,6 +329,14 @@ if [ "${GITHUB_REF:-}" = "refs/heads/arena/9191becd-hara" ]; then
   gh release edit "$TAG" --draft=false --notes "$APK_NOTE" || exit 1
 fi
 
+if [ "${GITHUB_REF:-}" = "refs/heads/arena/9ea1a76d-hara" ] && [ -n "${GH_TOKEN:-}" ]; then
+  TAG=apk-arena-9ea1a76d
+  APK_NOTE="APK langsung dari branch Arena, commit ${GITHUB_SHA::7} (run #${GITHUB_RUN_NUMBER}). Versi: 1.0.${GITHUB_RUN_NUMBER}. Ukuran: ${APK_BYTES} byte. SHA-256: \`${APK_SHA256}\`. Ditandatangani v1+v2+v3 & terverifikasi unzip + zipalign + aapt2 (badging & xmltree) + apksigner."
+  gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "Hara APK (Arena 9ea1a76d terbaru)" --notes "$APK_NOTE"
+  gh release edit "$TAG" --notes "$APK_NOTE" --prerelease
+  gh release upload "$TAG" "$OUT/Hara.apk" --clobber
+fi
+
 if [ "${GITHUB_REF:-}" = "refs/heads/arena/7430b9fe-hara" ] && [ -n "${GH_TOKEN:-}" ]; then
   TAG=apk-arena-7430b9fe
   APK_NOTE="APK langsung dari branch Arena, commit ${GITHUB_SHA::7} (run #${GITHUB_RUN_NUMBER}). Versi: 1.0.${GITHUB_RUN_NUMBER}. Ukuran: ${APK_BYTES} byte. SHA-256: \`${APK_SHA256}\`. Ditandatangani v1+v2+v3 & terverifikasi unzip + zipalign + aapt2 (badging & xmltree) + apksigner."
