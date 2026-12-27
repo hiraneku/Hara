@@ -8868,6 +8868,19 @@ export const EN = {
   "Aku hentikan di sini karena pemanggilan alatnya berulang tanpa hasil baru. Ini yang sudah ditemukan sejauh ini:": "I stopped here because the tool calls kept repeating with no new results. Here is what was found so far:",
   "Langkah agen habis sebelum tuntas, jadi ini hasil sementara yang sudah ditemukan:": "The agent ran out of steps before finishing, so this is the partial result found so far:",
   "Permintaan itu belum bisa dijalankan sampai selesai. Coba ulangi dengan kalimat yang lebih spesifik.": "That request could not be completed. Please try again with a more specific sentence.",
+  "Untuk melanjutkan, aku butuh {label}. Ketik {label} itu sekarang, atau kirim pesan lain untuk membatalkannya.": "To continue, I need {label}. Type {label} now, or send another message to cancel.",
+  "Catatan tujuannya tidak terbaca saat diperiksa ulang, jadi aku belum bisa memastikan perubahan itu tersimpan.": "The target note could not be read on re-check, so I cannot confirm that change was saved.",
+  "kata kunci pencarian": "the search keyword",
+  "judul catatan": "the note title",
+  "judul catatan tujuan": "the destination note title",
+  "isi teks": "the text content",
+  "isi yang akan ditulis": "the content to write",
+  "nama entitas": "the entity name",
+  "titik awal": "the starting point",
+  "titik tujuan": "the destination",
+  "tanggal": "the date",
+  "nama": "the name",
+  "tag": "the tag",
 };
 
 /* Papan Klip: tambahkan hanya kunci yang belum punya terjemahan. */

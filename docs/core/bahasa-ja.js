@@ -8835,6 +8835,19 @@ export const JA = {
   "Aku hentikan di sini karena pemanggilan alatnya berulang tanpa hasil baru. Ini yang sudah ditemukan sejauh ini:": "新しい結果がないままツールの呼び出しが繰り返されたため、ここで停止しました。これまでに見つかったものは次のとおりです:",
   "Langkah agen habis sebelum tuntas, jadi ini hasil sementara yang sudah ditemukan:": "エージェントのステップが完了前に尽きたため、現在の暫定結果は次のとおりです:",
   "Permintaan itu belum bisa dijalankan sampai selesai. Coba ulangi dengan kalimat yang lebih spesifik.": "そのリクエストを完了できませんでした。より具体的な文でやり直してください。",
+  "Untuk melanjutkan, aku butuh {label}. Ketik {label} itu sekarang, atau kirim pesan lain untuk membatalkannya.": "続けるためには{label}が必要です。今すぐ{label}を入力してください。または別のメッセージを送ってキャンセルしてください。",
+  "Catatan tujuannya tidak terbaca saat diperiksa ulang, jadi aku belum bisa memastikan perubahan itu tersimpan.": "再確認時に目的のノートを読み取れなかったため、その変更が保存されたか確認できません。",
+  "kata kunci pencarian": "検索キーワード",
+  "judul catatan": "ノートのタイトル",
+  "judul catatan tujuan": "移動先ノートのタイトル",
+  "isi teks": "テキスト内容",
+  "isi yang akan ditulis": "書き込む内容",
+  "nama entitas": "エンティティ名",
+  "titik awal": "開始点",
+  "titik tujuan": "目的地",
+  "tanggal": "日付",
+  "nama": "名前",
+  "tag": "タグ",
 };
 
 /* Papan Klip: tambahkan hanya kunci yang belum punya terjemahan. */

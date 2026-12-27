@@ -33,11 +33,37 @@ export function bersihkanKlarifikasi(token = null) {
   if (token === null || tertunda.token === token) tertunda = null;
 }
 
+/* 20.2 — Slot klarifikasi agen: SATU argumen alat yang hilang ditanyakan
+   sekali (pola token + kedaluwarsa yang sama). Payload membawa alat,
+   argumen parsial, dan argumen yang ditanyakan, agar setelah jawaban
+   pengguna alat dapat dijalankan ulang secara deterministik. Slot ini
+   terpisah dari slot .17 agar jawaban pendek atas pertanyaan pilihan tidak
+   tertukar dengan pertanyaan isian argumen. */
+let tertundaAgen = null;
+
+export function simpanKlarifikasiAgen(data) {
+  const token = crypto.randomUUID();
+  tertundaAgen = { ...data, token, akhir: Date.now() + UMUR_KLARIFIKASI_MS };
+  setTimeout(() => { if (tertundaAgen?.token === token) tertundaAgen = null; }, UMUR_KLARIFIKASI_MS).unref?.();
+  return tertundaAgen;
+}
+
+export function ambilKlarifikasiAgenAktif(sekarang = Date.now()) {
+  if (!tertundaAgen) return null;
+  if (sekarang > tertundaAgen.akhir) { tertundaAgen = null; return null; }
+  return tertundaAgen;
+}
+
+export function bersihkanKlarifikasiAgen(token = null) {
+  if (!tertundaAgen) return;
+  if (token === null || tertundaAgen.token === token) tertundaAgen = null;
+}
+
 /* 19K.19 — Penguncian catatan membuang pertanyaan tertunda: label pilihan
    memuat cuplikan isi catatan yang terbaca saat pertanyaan dibuat, dan
    snapshot itu tidak boleh bertahan di RAM setelah akses dicabut. */
 if (typeof document !== 'undefined') {
-  document.addEventListener('hara-kunci-catatan', () => { tertunda = null; });
+  document.addEventListener('hara-kunci-catatan', () => { tertunda = null; tertundaAgen = null; });
 }
 
 const normJawab = s => String(s ?? '').normalize('NFC').trim().toLowerCase().replace(/[?!.]+$/u, '').trim();

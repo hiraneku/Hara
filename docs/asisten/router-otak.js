@@ -1,6 +1,7 @@
 import { cariPengetahuan, cariRelasiLokal } from './indeks-pengetahuan.js?v=20261216024527';
 import {
   ambilKlarifikasiAktif, bersihkanKlarifikasi, uraiJawabanKlarifikasi, bangunTerusan,
+  simpanKlarifikasiAgen, ambilKlarifikasiAgenAktif, bersihkanKlarifikasiAgen,
 } from './klarifikasi.js?v=20261216024527';
 import { bersihKoleksi } from './bersih-koleksi.js?v=20261216024527';
 import { gabungKoleksi } from './gabung-koleksi.js?v=20261216024527';
@@ -171,6 +172,127 @@ export function uraiToolCallsLlm(teks = '') {
   return { calls: calls.slice(0, 4), teksBersih, terpotong };
 }
 
+/* 20.2 — Klarifikasi agen atas argumen alat yang hilang. Label ramah untuk
+   parameter umum diterjemahkan lewat tr(); nama teknis hanya cadangan. */
+const LABEL_ARGUMEN_AGEN = {
+  kueri: 'kata kunci pencarian',
+  judul: 'judul catatan',
+  targetJudul: 'judul catatan tujuan',
+  teks: 'isi teks',
+  isi: 'isi yang akan ditulis',
+  entitas: 'nama entitas',
+  dari: 'titik awal',
+  ke: 'titik tujuan',
+  tanggalIso: 'tanggal',
+  url: 'URL',
+  nama: 'nama',
+  tag: 'tag',
+};
+export function labelArgumenAgen(arg = '') {
+  const label = LABEL_ARGUMEN_AGEN[String(arg || '')];
+  return label ? tr(label) : String(arg || '');
+}
+
+function uraiHilangDariGalat(galat = '') {
+  const m = /belum terisi untuk [\w-]+: ([^.]+)\./.exec(String(galat || ''));
+  return m ? m[1].split(',').map(x => x.trim()).filter(Boolean) : [];
+}
+
+/* Jawaban atas pertanyaan argumen agen: teks bebas pendek yang layak menjadi
+   nilai argumen. Perintah baru (verb aksi di depan, pertanyaan utuh, markup,
+   atau URL) ditolak — pending lalu dibuang sebagai ganti topik, sama seperti
+   anti-tebakan .17. */
+export function uraiJawabanKlarifikasiAgen(teks = '') {
+  const s = String(teks || '').normalize('NFC').trim();
+  if (!s || s.length > 160) return null;
+  if (/[<>]/.test(s) || /:\/\//.test(s)) return null;
+  if (/^(?:cari|carikan|temukan|tampilkan|tunjukkan|buat|buatkan|tambahkan|sisipkan|hapus|hapuskan|ubah|ganti|hubungkan|tautkan|jalur|telusuri|baca|buka|apa|siapa|di mana|kapan|kenapa|mengapa|bagaimana|adakah|apakah)\b/i.test(s)) return null;
+  return s;
+}
+
+/* 20.2 — Verifikasi baca-ulang tulisan alat: setelah alat tulis melaporkan
+   sukses, catatan tujuan dibaca ulang dari store. 'ok' bila masih ada dan
+   terbaca; 'gagal' bila hilang/terkunci/dibuang; 'tidak-dicek' bila alat
+   observasi atau hasil alat tidak menunjuk catatan tujuan mana pun. Ini
+   hanya bukti keberadaan — bukan klaim isi di luar yang dibaca ulang. */
+export function verifikasiTulisanAlat(tool, res) {
+  if (!tool || !res || adalahToolObservasi(tool)) return 'tidak-dicek';
+  const dariAksi = Array.isArray(res.aksi)
+    ? res.aksi.find(a => a && (a.jenis === 'buka-catatan' || a.jenis === 'lokasi-catatan') && a.target)
+    : null;
+  const targetId = dariAksi?.target || res.noteId || null;
+  if (!targetId) return 'tidak-dicek';
+  const n = findNote(targetId);
+  return n && catatanTerlihat(n) ? 'ok' : 'gagal';
+}
+
+function pertanyaanArgumenAgen(label) {
+  return tr('Untuk melanjutkan, aku butuh {label}. Ketik {label} itu sekarang, atau kirim pesan lain untuk membatalkannya.', { label });
+}
+
+/* Jalankan ulang alat dengan argumen yang baru saja diisi pengguna.
+   Masih ada argumen wajib lain -> ajukan SATU pertanyaan berikutnya dengan
+   pending baru; alat selesai -> hasil deterministiknya dikembalikan apa
+   adanya (termasuk kartu konfirmasi bila alat memintanya). */
+async function jalankanKlarifikasiAgen(tertunda, jawaban, { sekarang, pref, karakter, pembicara, panggilanUser, emosiAktif }) {
+  const aura = tentukanAuraMood(emosiAktif?.id || 'nyaman', sekarang);
+  const args = { ...(tertunda.args || {}), [tertunda.argHilang]: jawaban };
+  const val = validasiDanPerbaikiArgumenTool(tertunda.tool, args);
+  if (!val.ok) {
+    const hilang = uraiHilangDariGalat(val.galat);
+    if (!hilang.length) {
+      return {
+        teks: hiasBalasanKarakter(tr('Permintaan itu belum bisa dijalankan sampai selesai. Coba ulangi dengan kalimat yang lebih spesifik.'), pref, { sapa: false, karakter, pembicara }),
+        sumber: 'aksi', aura, aksi: [],
+        jejakLangkah: [{ langkah: 1, tool: tertunda.tool, ok: false, galat: val.galat }],
+        alasanBerhenti: '', hasilParsial: false,
+      };
+    }
+    const argBerikut = hilang[0];
+    const labelBerikut = labelArgumenAgen(argBerikut);
+    const argsBersih = Object.fromEntries(Object.entries(val.args).filter(([, v]) => v !== undefined && v !== null && v !== ''));
+    simpanKlarifikasiAgen({ tool: tertunda.tool, args: argsBersih, argHilang: argBerikut, label: labelBerikut, pesanAsal: tertunda.pesanAsal });
+    return {
+      teks: hiasBalasanKarakter(pertanyaanArgumenAgen(labelBerikut), pref, { sapa: false, karakter, pembicara }),
+      sumber: 'aksi', aura, aksi: [],
+      jejakLangkah: [{ langkah: 1, tool: tertunda.tool, ok: false, galat: val.galat }],
+      alasanBerhenti: '', hasilParsial: false,
+    };
+  }
+  const lc = kumpulkanLivingContext(sekarang, {
+    ...pref, panggilanUser, pembicara,
+    ownerNama: karakter?.ownerBond?.aktif ? karakter.ownerBond.ownerNama : '',
+  });
+  let res = null;
+  mulaiBatchUndoAgen();
+  try {
+    res = await jalankanTool(tertunda.tool, val.args, {
+      konfirmasiDestruktif: pref.konfirmasiDestruktif !== false,
+      ctx: { livingContext: lc, pref, karakter, sekarang, pembicara },
+    });
+  } finally {
+    selesaiBatchUndoAgen();
+  }
+  const verif = verifikasiTulisanAlat(tertunda.tool, res);
+  let teksAkhir = String(res?.teks || '').trim();
+  if (verif === 'gagal') {
+    const barisVerif = tr('Catatan tujuannya tidak terbaca saat diperiksa ulang, jadi aku belum bisa memastikan perubahan itu tersimpan.');
+    teksAkhir = teksAkhir ? `${teksAkhir}\n\n${barisVerif}` : barisVerif;
+  }
+  if (!teksAkhir) teksAkhir = tr('Permintaan itu belum bisa dijalankan sampai selesai. Coba ulangi dengan kalimat yang lebih spesifik.');
+  return {
+    teks: hiasBalasanKarakter(teksAkhir, pref, { sapa: false, karakter, pembicara }),
+    sumber: 'aksi',
+    aura,
+    aksi: Array.isArray(res?.aksi) ? res.aksi.slice(0, 6) : [],
+    konfirmasi: res?.konfirmasi || null,
+    segarLayar: !!res?.segarLayar,
+    toolDipakai: tertunda.tool,
+    jejakLangkah: [{ langkah: 1, tool: tertunda.tool, ok: !!res?.ok, ...(verif !== 'tidak-dicek' ? { verifikasi: verif } : {}) }],
+    alasanBerhenti: '', hasilParsial: false,
+  };
+}
+
 /* Tentukan apakah pesan ditangani Otak Instan 0 MB (<10 ms) atau dikirim ke LLM lokal. */
 export function putuskanRuteOtak(masukan, { sekarang = new Date(), setelan = null } = {}) {
   const st = setelan || ambilSetelanLlm();
@@ -294,6 +416,25 @@ export async function prosesPesanHybrid(masukan, {
             : await cariPengetahuan(tertundaKlarifikasi.pesanAsal,tertundaKlarifikasi.konteksId?{id:tertundaKlarifikasi.konteksId}:catatanKonteks,terusanKlarifikasi);
           if (hasilLanjutan) return hasilLanjutan;
         } else bersihkanKlarifikasi(tertundaKlarifikasi.token);
+      }
+    }
+    /* 20.2: jawaban atas pertanyaan argumen alat dari batch 20.1 (kegagalan
+       argumen wajib -> satu pertanyaan). Didahulukan sebelum perencanaan
+       lain seperti .17; pesan yang tampak sebagai perintah/topik baru
+       membuang pending dan mengalir normal. */
+    if (mode === "normal") {
+      const tertundaAgen = ambilKlarifikasiAgenAktif();
+      if (tertundaAgen) {
+        const jawabanAgen = uraiJawabanKlarifikasiAgen(masukan);
+        if (jawabanAgen !== null) {
+          bersihkanKlarifikasiAgen(tertundaAgen.token);
+          const hasilAgen = await jalankanKlarifikasiAgen(tertundaAgen, jawabanAgen, {
+            sekarang, pref, karakter, pembicara, panggilanUser: panggilanAman, emosiAktif,
+          });
+          if (hasilAgen) return hasilAgen;
+        } else {
+          bersihkanKlarifikasiAgen(tertundaAgen.token);
+        }
       }
     }
     const relasiTulis=rencanaRelasi(masukan);
@@ -611,6 +752,9 @@ export async function prosesPesanHybrid(masukan, {
   let alasanBerhenti = '';
   let loopTerdeteksi = false;
   let putaranTanpaHasilBaru = 0;
+  /* 20.2: sebab kegagalan alat terakhir — hanya argumen hilang yang bisa
+     beralih menjadi pertanyaan klarifikasi di perakitan akhir. */
+  let sebabGagalTerakhir = null;
 
   mulaiBatchUndoAgen();
   try {
@@ -709,6 +853,7 @@ export async function prosesPesanHybrid(masukan, {
       const ke = (percobaanAlat.get(sidik) || 0) + 1;
       percobaanAlat.set(sidik, ke);
       if (!skemaIds.has(c.tool)) {
+        sebabGagalTerakhir = null;
         jejakLangkah.push({ langkah: langkah + 1, tool: c.tool, ok: false, galat: 'alat-tidak-dikenal' });
         jejakRencana.langkah.push({ tool: c.tool, status: 'skip-unknown' });
         if (ke >= 2) loopTerdeteksi = true;
@@ -720,6 +865,11 @@ export async function prosesPesanHybrid(masukan, {
       if (!val.ok) {
         jejakLangkah.push({ langkah: langkah + 1, tool: c.tool, ok: false, galat: val.galat });
         jejakRencana.langkah.push({ tool: c.tool, status: ke >= 2 ? 'loop' : 'auto-repair', galat: val.galat });
+        sebabGagalTerakhir = {
+          jenis: 'argumen-hilang', tool: c.tool,
+          args: Object.fromEntries(Object.entries(val.args || {}).filter(([, v]) => v !== undefined && v !== null && v !== '')),
+          hilang: uraiHilangDariGalat(val.galat),
+        };
         if (ke >= 2) {
           loopTerdeteksi = true;
           observasiPutaran.push(`[LOOP TERDETEKSI ${c.tool}]: Panggilan yang sama sudah dicoba dan argumennya tetap belum lengkap. Berhenti mengulang; jelaskan informasi yang masih kurang kepada pengguna.`);
@@ -746,6 +896,7 @@ export async function prosesPesanHybrid(masukan, {
         konfirmasiDestruktif: pref.konfirmasiDestruktif !== false,
         ctx: { livingContext: lc, pref, karakter, sekarang, pembicara },
       });
+      sebabGagalTerakhir = null;
       jejakLangkah.push({ langkah: langkah + 1, tool: c.tool, ok: !!res.ok });
       jejakRencana.langkah.push({ tool: c.tool, status: res.butuhKonfirmasi ? 'tunggu-konfirmasi' : (res.ok ? 'selesai' : 'gagal') });
       if (res.butuhKonfirmasi) {
@@ -758,6 +909,18 @@ export async function prosesPesanHybrid(masukan, {
         hasilToolTeks.push(res.teks);
         teksHasilSemua.push(res.teks);
         observasiPutaran.push(`[Hasil ${c.tool}]: ${res.teks}`);
+      }
+      /* 20.2: verifikasi baca-ulang tulisan (hanya alat tulis yang menunjuk
+         catatan tujuan); kegagalan verifikasi diberitakan ke model agar
+         tidak diklaim tersimpan. */
+      const verifTulis = verifikasiTulisanAlat(c.tool, res);
+      if (verifTulis !== 'tidak-dicek') {
+        jejakLangkah[jejakLangkah.length - 1].verifikasi = verifTulis;
+        jejakRencana.langkah[jejakRencana.langkah.length - 1].verifikasi = verifTulis;
+        if (verifTulis === 'gagal') {
+          observasiPutaran.push(`[VERIFIKASI TULISAN GAGAL ${c.tool}]: Catatan tujuan tidak ditemukan atau tidak terbaca saat dibaca ulang. Jangan klaim perubahan tersimpan; laporkan apa adanya kepada pengguna.`);
+          adaObservasi = true;
+        }
       }
       if (adalahToolObservasi(c.tool)) adaObservasi = true;
       if (Array.isArray(res.aksi)) aksiGabung.push(...res.aksi);
@@ -845,6 +1008,24 @@ export async function prosesPesanHybrid(masukan, {
       ? tr('Aku hentikan di sini karena pemanggilan alatnya berulang tanpa hasil baru. Ini yang sudah ditemukan sejauh ini:')
       : tr('Langkah agen habis sebelum tuntas, jadi ini hasil sementara yang sudah ditemukan:');
     teksFinalBersih = buktiBersih ? `${pembuka}\n\n${buktiBersih}` : '';
+  }
+  /* 20.2: kegagalan terakhir berupa argumen wajib yang hilang -> ajukan
+     SATU pertanyaan dan simpan pending (token+5 menit); jawaban pengguna
+     menjalankan ulang alat itu secara deterministik (jalankanKlarifikasiAgen).
+     Hanya mode normal, hanya tanpa bukti, dan mendahului fallback instan
+     karena instan tidak dapat mengarang nilai argumen yang hilang. */
+  if (!teksFinalBersih && !konfirmasiDestruktif && mode === 'normal' && izinkanAksi
+    && sebabGagalTerakhir?.jenis === 'argumen-hilang' && sebabGagalTerakhir.hilang?.length) {
+    const argHilang = sebabGagalTerakhir.hilang[0];
+    const label = labelArgumenAgen(argHilang);
+    simpanKlarifikasiAgen({
+      tool: sebabGagalTerakhir.tool,
+      args: sebabGagalTerakhir.args,
+      argHilang,
+      label,
+      pesanAsal: masukan,
+    });
+    teksFinalBersih = pertanyaanArgumenAgen(label);
   }
   if (!teksFinalBersih && !aksiInstanDiblokir && !konfirmasiDestruktif) {
     const fb = await prosesPesanInstan(masukan, { sekarang, pref, karakter, pembicara, modeVoice, modeOverride, riwayatPesan: riwayatModel });
