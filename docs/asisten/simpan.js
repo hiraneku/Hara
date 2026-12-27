@@ -126,6 +126,34 @@ function normalisasiSumberWeb(sumberWeb) {
     }));
 }
 
+/* 20.4 — Normalisasi jejak langkah agen bersama (pesan & varian): selain
+   alat/ok, galat ringkas dan hasil verifikasi baca-ulang (20.2) ikut
+   tersimpan — hanya nilai aman — agar status langkah tetap tampil persis
+   setelah sesi dimuat ulang. */
+function normalisasiJejakLangkah(list) {
+  if (!Array.isArray(list) || !list.length) return undefined;
+  const out = list
+    .filter(j => j && typeof j.tool === 'string')
+    .slice(0, 8)
+    .map(j => ({
+      langkah: Number(j.langkah) || 1,
+      tool: String(j.tool).slice(0, 64),
+      ok: !!j.ok,
+      ...(typeof j.galat === 'string' && j.galat.trim() ? { galat: String(j.galat).slice(0, 64) } : {}),
+      ...(j.verifikasi === 'ok' || j.verifikasi === 'gagal' ? { verifikasi: j.verifikasi } : {}),
+    }));
+  return out.length ? out : undefined;
+}
+
+/* 20.4 — Medan kejujuran agen (20.1–20.3) ikut tersimpan pada pesan/varian;
+   nilai di luar enum dibuang. */
+function terapkanMedanKejujuranAgen(out, m) {
+  if (['loop', 'langkah-habis', 'terpotong'].includes(m?.alasanBerhenti)) out.alasanBerhenti = m.alasanBerhenti;
+  if (m?.hasilParsial === true) out.hasilParsial = true;
+  if (['tidak-ada-eksekusi', 'verifikasi-gagal'].includes(m?.klaimTanpaBukti)) out.klaimTanpaBukti = m.klaimTanpaBukti;
+  return out;
+}
+
 function normalisasiVarian(v) {
   if (!v || typeof v !== 'object') return null;
   const jejak = normalisasiJejakSumber(v.konteksSumber);
@@ -153,12 +181,9 @@ function normalisasiVarian(v) {
   if (typeof v.aura === 'string' && /^(?:mint|blush|slate|moon)$/.test(v.aura)) {
     out.aura = v.aura;
   }
-  if (Array.isArray(v.jejakLangkah) && v.jejakLangkah.length) {
-    out.jejakLangkah = v.jejakLangkah
-      .filter(j => j && typeof j.tool === 'string')
-      .slice(0, 8)
-      .map(j => ({ langkah: Number(j.langkah) || 1, tool: String(j.tool).slice(0, 64), ok: !!j.ok }));
-  }
+  const jejakVarian = normalisasiJejakLangkah(v.jejakLangkah);
+  if (jejakVarian) out.jejakLangkah = jejakVarian;
+  terapkanMedanKejujuranAgen(out, v);
   const sw = normalisasiSumberWeb(v.sumberWeb);
   if (sw.length) out.sumberWeb = sw;
   return out;
@@ -204,12 +229,9 @@ function normalisasiPesan(m) {
   if (typeof m.modeGrup === 'string' && m.modeGrup.trim()) out.modeGrup = m.modeGrup.trim().slice(0, 24);
   const sw = normalisasiSumberWeb(m.sumberWeb);
   if (sw.length) out.sumberWeb = sw;
-  if (Array.isArray(m.jejakLangkah) && m.jejakLangkah.length) {
-    out.jejakLangkah = m.jejakLangkah
-      .filter(j => j && typeof j.tool === 'string')
-      .slice(0, 8)
-      .map(j => ({ langkah: Number(j.langkah) || 1, tool: String(j.tool).slice(0, 64), ok: !!j.ok }));
-  }
+  const jejakPesan = normalisasiJejakLangkah(m.jejakLangkah);
+  if (jejakPesan) out.jejakLangkah = jejakPesan;
+  terapkanMedanKejujuranAgen(out, m);
   if (Array.isArray(m.varians) && m.varians.length) {
     const vars = m.varians.map(normalisasiVarian).filter(Boolean).slice(0, 10);
     if (vars.length) {

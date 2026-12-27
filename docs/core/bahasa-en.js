@@ -8882,6 +8882,19 @@ export const EN = {
   "nama": "the name",
   "tag": "the tag",
   "Catatan: aku belum menjalankan perubahan apa pun untuk permintaan ini, jadi belum ada yang tersimpan. Sebutkan lagi dengan lebih spesifik bila ingin kulakukan.": "Note: I have not actually made any change for this request, so nothing has been saved yet. Please say it again more specifically if you want me to do it.",
+  "berhasil": "succeeded",
+  "gagal": "failed",
+  "dihentikan: loop": "stopped: loop",
+  "alat tidak dikenal": "unknown tool",
+  "terverifikasi saat dibaca ulang": "verified on re-read",
+  "verifikasi baca-ulang gagal": "re-read verification failed",
+  "hasil parsial": "partial result",
+  "klaim tanpa bukti": "unsupported claim",
+  "keluaran terpotong": "output truncated",
+  "pemanggilan alat berulang": "repeated tool calls",
+  "langkah agen habis": "agent steps exhausted",
+  "tidak ada eksekusi tulis berhasil": "no successful write execution",
+  "proses agen:": "agent process:",
 };
 
 /* Papan Klip: tambahkan hanya kunci yang belum punya terjemahan. */

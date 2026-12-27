@@ -8849,6 +8849,19 @@ export const JA = {
   "nama": "名前",
   "tag": "タグ",
   "Catatan: aku belum menjalankan perubahan apa pun untuk permintaan ini, jadi belum ada yang tersimpan. Sebutkan lagi dengan lebih spesifik bila ingin kulakukan.": "注記: このリクエストではまだ何も変更を実行していないので、まだ保存されていません。実行してほしい場合は、より具体的に伝えてください。",
+  "berhasil": "成功",
+  "gagal": "失敗",
+  "dihentikan: loop": "停止：ループ",
+  "alat tidak dikenal": "不明なツール",
+  "terverifikasi saat dibaca ulang": "読み直しで検証済み",
+  "verifikasi baca-ulang gagal": "読み直し検証に失敗",
+  "hasil parsial": "暫定結果",
+  "klaim tanpa bukti": "根拠のない主張",
+  "keluaran terpotong": "出力が途中で切断",
+  "pemanggilan alat berulang": "ツールの繰り返し呼び出し",
+  "langkah agen habis": "エージェントのステップが尽きた",
+  "tidak ada eksekusi tulis berhasil": "書き込み実行が成功していない",
+  "proses agen:": "エージェントの処理:",
 };
 
 /* Papan Klip: tambahkan hanya kunci yang belum punya terjemahan. */

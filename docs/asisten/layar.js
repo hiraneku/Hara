@@ -401,16 +401,59 @@ function htmlPesan(msg, karakter, { isTerakhirAi = false, ekspresi = null } = {}
   const blokPikir = !isUser && msg.pemikiran
     ? `<details class="as-think-box"><summary>${esc(tr('Proses Berpikir'))}</summary><div class="as-think-isi">${renderTeksAman(msg.pemikiran)}</div></details>`
     : '';
-  const blokTrace = !isUser && Array.isArray(msg.jejakLangkah) && msg.jejakLangkah.length
+  /* 20.4 — Pelaporan jejak agen: status tiap langkah (termasuk verifikasi
+     baca-ulang 20.2) tampil sebagai penanda + title sebab, dan lencana
+     kejujuran menandai hasil parsial (20.1), keluaran terpotong (20.1), dan
+     klaim tanpa bukti (20.3). Teks galat mentah tidak ditampilkan — hanya
+     ringkasan sebab yang diterjemahkan. */
+  const judulLangkahTrace = (j) => {
+    const bagian = [String(j?.tool || '')];
+    if (j?.ok) bagian.push(tr('berhasil'));
+    else if (j?.galat === 'loop') bagian.push(tr('dihentikan: loop'));
+    else if (j?.galat === 'alat-tidak-dikenal') bagian.push(tr('alat tidak dikenal'));
+    else bagian.push(tr('gagal'));
+    if (j?.verifikasi === 'ok') bagian.push(tr('terverifikasi saat dibaca ulang'));
+    else if (j?.verifikasi === 'gagal') bagian.push(tr('verifikasi baca-ulang gagal'));
+    return bagian.filter(Boolean).join(' · ');
+  };
+  const kelasLangkahTrace = (j) => {
+    if (j?.verifikasi === 'gagal') return ' verif-gagal';
+    if (!j?.ok && j?.galat === 'loop') return ' loop';
+    if (!j?.ok) return ' gagal';
+    return '';
+  };
+  const penandaLangkahTrace = (j) => {
+    if (j?.verifikasi === 'gagal') return '<span class="as-trace-mark" aria-hidden="true">⚠</span>';
+    if (j?.ok) return '<span class="as-trace-mark" aria-hidden="true">✓</span>';
+    if (j?.galat === 'loop') return '<span class="as-trace-mark" aria-hidden="true">↺</span>';
+    return '<span class="as-trace-mark" aria-hidden="true">✕</span>';
+  };
+  const labelAlasanBerhenti = (a) => (a === 'loop' ? tr('pemanggilan alat berulang')
+    : a === 'langkah-habis' ? tr('langkah agen habis') : '');
+  const lencanaTrace = [];
+  if (msg.hasilParsial || msg.alasanBerhenti === 'loop' || msg.alasanBerhenti === 'langkah-habis') {
+    lencanaTrace.push(`<span class="as-trace-badge parsial" title="${esc(labelAlasanBerhenti(msg.alasanBerhenti))}">${esc(tr('hasil parsial'))}</span>`);
+  }
+  if (msg.alasanBerhenti === 'terpotong') {
+    lencanaTrace.push(`<span class="as-trace-badge terpotong">${esc(tr('keluaran terpotong'))}</span>`);
+  }
+  if (msg.klaimTanpaBukti) {
+    const sebabKlaimTrace = msg.klaimTanpaBukti === 'verifikasi-gagal'
+      ? tr('verifikasi baca-ulang gagal') : tr('tidak ada eksekusi tulis berhasil');
+    lencanaTrace.push(`<span class="as-trace-badge klaim" title="${esc(sebabKlaimTrace)}">${esc(tr('klaim tanpa bukti'))}</span>`);
+  }
+  const adaLangkahTrace = Array.isArray(msg.jejakLangkah) && msg.jejakLangkah.length > 0;
+  const blokTrace = !isUser && (adaLangkahTrace || lencanaTrace.length)
     ? `<div class="as-agen-trace">
         <div class="as-trace-hd">
           <span class="as-trace-dot" aria-hidden="true">✓</span>
-          <span class="as-trace-lbl">${esc(tr('{n} langkah agen:', { n: msg.jejakLangkah.length }))}</span>
+          <span class="as-trace-lbl">${esc(adaLangkahTrace ? tr('{n} langkah agen:', { n: msg.jejakLangkah.length }) : tr('proses agen:'))}</span>
+          ${lencanaTrace.join('')}
           ${isTerakhirAi && adaUndoAgen() ? `<button type="button" class="as-trace-undo" data-as="undo-agen">${ICO.undo}<span>${esc(tr('Batalkan (Undo)'))}</span></button>` : ''}
         </div>
-        <div class="as-trace-steps">
-          ${msg.jejakLangkah.map((j, i) => `<span class="as-trace-step"><i>${i + 1}</i>${esc(j.tool)}</span>`).join('<span class="as-trace-sep" aria-hidden="true">→</span>')}
-        </div>
+        ${adaLangkahTrace ? `<div class="as-trace-steps">
+          ${msg.jejakLangkah.map((j, i) => `<span class="as-trace-step${kelasLangkahTrace(j)}" title="${esc(judulLangkahTrace(j))}"><i>${i + 1}</i>${esc(j.tool || '')}${penandaLangkahTrace(j)}</span>`).join('<span class="as-trace-sep" aria-hidden="true">→</span>')}
+        </div>` : ''}
       </div>`
     : '';
 
@@ -1739,6 +1782,9 @@ function buatPenjawabGrup({
       sumber: h.sumber || 'instan',
       toolDipakai: h.toolDipakai || '',
       jejakLangkah: h.jejakLangkah || [],
+      alasanBerhenti: h.alasanBerhenti || '',
+      hasilParsial: !!h.hasilParsial,
+      klaimTanpaBukti: h.klaimTanpaBukti || '',
       aura: h.aura || '',
       bukti: h.bukti, aksi: h.aksi || [],
       sumberWeb: h.sumberWeb || [],
@@ -1888,6 +1934,9 @@ export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false, gambarUr
         sumber: hasil.sumber || 'instan',
         toolDipakai: hasil.toolDipakai || '',
         jejakLangkah: hasil.jejakLangkah || [],
+        alasanBerhenti: hasil.alasanBerhenti || '',
+        hasilParsial: !!hasil.hasilParsial,
+        klaimTanpaBukti: hasil.klaimTanpaBukti || '',
         aura: hasil.aura || '',
         bukti: hasil.bukti, aksi: hasil.aksi || [],
         sumberWeb: hasil.sumberWeb || [],
@@ -2086,6 +2135,9 @@ export async function regenerasiPesanAi(msgId) {
         sumber: hasil.sumber || 'instan',
         toolDipakai: hasil.toolDipakai || '',
         jejakLangkah: hasil.jejakLangkah || [],
+        alasanBerhenti: hasil.alasanBerhenti || '',
+        hasilParsial: !!hasil.hasilParsial,
+        klaimTanpaBukti: hasil.klaimTanpaBukti || '',
         aura: hasil.aura || '',
         bukti: hasil.bukti, aksi: hasil.aksi || [],
         sumberWeb: hasil.sumberWeb || [],
