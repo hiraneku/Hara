@@ -8832,6 +8832,9 @@ export const JA = {
   "…dan {n} catatan lain. Balas dengan nomor atau judul catatannya.": "…ほか{n}件のノート。番号かノートタイトルで返信してください。",
   "Balas dengan nomornya, judul catatannya, atau ketik ulang pertanyaannya secara lengkap.": "番号、ノートタイトル、または質問を全文で再入力して返信してください。",
   "diubah {tanggal}": "{tanggal}に変更",
+  "Aku hentikan di sini karena pemanggilan alatnya berulang tanpa hasil baru. Ini yang sudah ditemukan sejauh ini:": "新しい結果がないままツールの呼び出しが繰り返されたため、ここで停止しました。これまでに見つかったものは次のとおりです:",
+  "Langkah agen habis sebelum tuntas, jadi ini hasil sementara yang sudah ditemukan:": "エージェントのステップが完了前に尽きたため、現在の暫定結果は次のとおりです:",
+  "Permintaan itu belum bisa dijalankan sampai selesai. Coba ulangi dengan kalimat yang lebih spesifik.": "そのリクエストを完了できませんでした。より具体的な文でやり直してください。",
 };
 
 /* Papan Klip: tambahkan hanya kunci yang belum punya terjemahan. */

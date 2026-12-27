@@ -8865,6 +8865,9 @@ export const EN = {
   "…dan {n} catatan lain. Balas dengan nomor atau judul catatannya.": "…and {n} more notes. Reply with the number or the note title.",
   "Balas dengan nomornya, judul catatannya, atau ketik ulang pertanyaannya secara lengkap.": "Reply with its number, its note title, or type your question again in full.",
   "diubah {tanggal}": "changed {tanggal}",
+  "Aku hentikan di sini karena pemanggilan alatnya berulang tanpa hasil baru. Ini yang sudah ditemukan sejauh ini:": "I stopped here because the tool calls kept repeating with no new results. Here is what was found so far:",
+  "Langkah agen habis sebelum tuntas, jadi ini hasil sementara yang sudah ditemukan:": "The agent ran out of steps before finishing, so this is the partial result found so far:",
+  "Permintaan itu belum bisa dijalankan sampai selesai. Coba ulangi dengan kalimat yang lebih spesifik.": "That request could not be completed. Please try again with a more specific sentence.",
 };
 
 /* Papan Klip: tambahkan hanya kunci yang belum punya terjemahan. */

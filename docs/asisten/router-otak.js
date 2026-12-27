@@ -110,11 +110,15 @@ export function susunInstruksiToolCalling({ pesan = '', layarAktif = '' } = {}) 
   ].join('\n');
 }
 
-/* Ekstrak seluruh panggilan tool JSON dari keluaran LLM secara aman (0% eval). */
+/* Ekstrak seluruh panggilan tool JSON dari keluaran LLM secara aman (0% eval).
+   20.1: fragmen panggilan yang terpotong (tag/fence tanpa penutup, mis. hasil
+   generasi berhenti di tengah) ditandai `terpotong` dan dibuang dari teks
+   bersih agar tidak pernah tampil sebagai jawaban pengguna. */
 export function uraiToolCallsLlm(teks = '') {
   const s = String(teks || '');
   const calls = [];
   let teksBersih = s;
+  let terpotong = false;
 
   /* 1. Format resmi <tool_call>{...}</tool_call> */
   const reTag = /<tool_call>\s*(\{[\s\S]*?\})\s*<\/tool_call>/gi;
@@ -130,7 +134,14 @@ export function uraiToolCallsLlm(teks = '') {
       }
     } catch { /* abaikan JSON cacat */ }
   }
-  teksBersih = teksBersih.replace(reTag, '').trim();
+  teksBersih = teksBersih.replace(/<tool_call>\s*\{[\s\S]*?\}\s*<\/tool_call>/gi, '').trim();
+
+  /* Fragmen tag yang belum tertutup = keluaran terpotong di tengah panggilan. */
+  const sisaTag = /<tool_call/i.exec(teksBersih);
+  if (sisaTag) {
+    terpotong = true;
+    teksBersih = teksBersih.slice(0, sisaTag.index).trim();
+  }
 
   /* 2. Fallback: blok ```json {"tool": "...", "args": {...}} ``` jika tidak memakai tag */
   if (!calls.length) {
@@ -147,9 +158,17 @@ export function uraiToolCallsLlm(teks = '') {
         }
       } catch { /* abaikan */ }
     }
+    /* Fence yang tidak tertutup dan berisi panggilan alat juga terpotong. */
+    if (!calls.length && !terpotong) {
+      const pagar = /```/.exec(teksBersih);
+      if (pagar && /"tool"\s*:/.test(teksBersih.slice(pagar.index))) {
+        terpotong = true;
+        teksBersih = teksBersih.slice(0, pagar.index).trim();
+      }
+    }
   }
 
-  return { calls: calls.slice(0, 4), teksBersih };
+  return { calls: calls.slice(0, 4), teksBersih, terpotong };
 }
 
 /* Tentukan apakah pesan ditangani Otak Instan 0 MB (<10 ms) atau dikirim ke LLM lokal. */
@@ -578,6 +597,20 @@ export async function prosesPesanHybrid(masukan, {
   let teksFinalLoop = '';
   let hasilLlmTerakhir = null;
   let adaToolDipanggil = false;
+  /* 20.1 — Deteksi loop alat: sidik (alat+argumen stabil) yang sama tidak
+     dijalankan ulang; model diberi satu observasi peringatan untuk beralih
+     strategi, lalu loop dihentikan dengan pelaporan hasil parsial yang jujur
+     (ganti strategi / klarifikasi), bukan dump observasi mentah. */
+  const percobaanAlat = new Map();
+  const teksHasilSemua = [];
+  const sidikAlat = (tool, args) => {
+    const rapikan = (v) => Array.isArray(v) ? v.map(rapikan)
+      : (v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, rapikan(v[k])])) : v);
+    return `${tool}|${JSON.stringify(rapikan(args || {}))}`;
+  };
+  let alasanBerhenti = '';
+  let loopTerdeteksi = false;
+  let putaranTanpaHasilBaru = 0;
 
   mulaiBatchUndoAgen();
   try {
@@ -617,26 +650,9 @@ export async function prosesPesanHybrid(masukan, {
     }
 
     const adaNativeCalls = Array.isArray(hasilLlm.toolCalls) && hasilLlm.toolCalls.length > 0;
-    /* Fallback mulus ke Otak Instan 0 MB jika langkah pertama LLM gagal / kosong */
-    if (!hasilLlm.ok || (!hasilLlm.teks?.trim() && !adaNativeCalls)) {
-      if (langkah === 0) {
-        if (aksiInstanDiblokir) {
-          return { teks: '', sumber: 'instan', aksi: [], lewatiAksiGrup: true };
-        }
-        const fb = await prosesPesanInstan(masukan, { sekarang, pref, karakter, pembicara, modeVoice, modeOverride, riwayatPesan: riwayatModel });
-        return {
-          ...fb,
-          aura: fb.aura || tentukanAuraMood(emosiAktif?.id || 'nyaman', sekarang),
-          sumberWeb: sumberWebKonteks,
-          catatanFallback: hasilLlm.pesan || '',
-        };
-      }
-      break;
-    }
-
     const { pemikiran, jawaban } = pisahThinking(hasilLlm.teks || '');
     if (pemikiran) pemikiranAkhir = pemikiranAkhir ? `${pemikiranAkhir}\n\n${pemikiran}` : pemikiran;
-    const { calls: tagCalls, teksBersih } = uraiToolCallsLlm(jawaban);
+    const { calls: tagCalls, teksBersih, terpotong } = uraiToolCallsLlm(jawaban);
 
     /* Gabungkan Native OpenAI tool_calls + fallback <tool_call> JSON tanpa duplikat */
     const calls = [];
@@ -649,8 +665,28 @@ export async function prosesPesanHybrid(masukan, {
       }
     }
 
+    /* Fallback mulus ke Otak Instan 0 MB jika langkah pertama LLM gagal / kosong,
+       atau keluarannya terpotong di tengah panggilan alat tanpa teks terpakai */
+    if (!hasilLlm.ok || (!hasilLlm.teks?.trim() && !adaNativeCalls) || (terpotong && !calls.length && !teksBersih.trim())) {
+      if (langkah === 0) {
+        if (aksiInstanDiblokir) {
+          return { teks: '', sumber: 'instan', aksi: [], lewatiAksiGrup: true };
+        }
+        const fb = await prosesPesanInstan(masukan, { sekarang, pref, karakter, pembicara, modeVoice, modeOverride, riwayatPesan: riwayatModel });
+        return {
+          ...fb,
+          aura: fb.aura || tentukanAuraMood(emosiAktif?.id || 'nyaman', sekarang),
+          sumberWeb: sumberWebKonteks,
+          catatanFallback: hasilLlm.pesan || hasilLlm.teks || '',
+        };
+      }
+      if (terpotong) alasanBerhenti = 'terpotong';
+      break;
+    }
+
     if (!calls.length) {
       teksFinalLoop = teksBersih || jawaban;
+      if (terpotong) alasanBerhenti = 'terpotong';
       break;
     }
     /* Giliran grup non-pertama boleh berbicara, tetapi tidak boleh menjalankan
@@ -664,20 +700,46 @@ export async function prosesPesanHybrid(masukan, {
     const hasilToolTeks = [];
     const observasiPutaran = [];
     let adaObservasi = false;
+    let adaEksekusiBaru = false;
 
     for (const c of calls.slice(0, 4)) {
+      /* 20.1: sidik panggilan dihitung untuk semua percobaan (valid/gagal/
+         tak dikenal) agar pengulangan identik terdeteksi lintas putaran. */
+      const sidik = sidikAlat(c.tool, c.args);
+      const ke = (percobaanAlat.get(sidik) || 0) + 1;
+      percobaanAlat.set(sidik, ke);
       if (!skemaIds.has(c.tool)) {
+        jejakLangkah.push({ langkah: langkah + 1, tool: c.tool, ok: false, galat: 'alat-tidak-dikenal' });
         jejakRencana.langkah.push({ tool: c.tool, status: 'skip-unknown' });
+        if (ke >= 2) loopTerdeteksi = true;
+        observasiPutaran.push(`[ALAT TIDAK DIKENAL ${c.tool}]: Alat itu tidak tersedia. Panggil hanya alat yang terdaftar, atau jawab langsung bila tidak perlu alat.`);
+        adaObservasi = true;
         continue;
       }
       const val = validasiDanPerbaikiArgumenTool(c.tool, c.args);
       if (!val.ok) {
         jejakLangkah.push({ langkah: langkah + 1, tool: c.tool, ok: false, galat: val.galat });
-        jejakRencana.langkah.push({ tool: c.tool, status: 'auto-repair', galat: val.galat });
-        observasiPutaran.push(`[PERBAIKAN ARGUMEN ${c.tool}]: ${val.galat} Panggil ulang dengan argumen lengkap atau jelaskan kekurangan informasi.`);
+        jejakRencana.langkah.push({ tool: c.tool, status: ke >= 2 ? 'loop' : 'auto-repair', galat: val.galat });
+        if (ke >= 2) {
+          loopTerdeteksi = true;
+          observasiPutaran.push(`[LOOP TERDETEKSI ${c.tool}]: Panggilan yang sama sudah dicoba dan argumennya tetap belum lengkap. Berhenti mengulang; jelaskan informasi yang masih kurang kepada pengguna.`);
+        } else {
+          observasiPutaran.push(`[PERBAIKAN ARGUMEN ${c.tool}]: ${val.galat} Panggil ulang dengan argumen lengkap atau jelaskan kekurangan informasi.`);
+        }
         adaObservasi = true;
         continue;
       }
+      if (ke >= 2) {
+        /* Panggilan identik diulang: jangan eksekusi ulang — hasil yang sama
+           sudah diterima model; beri peringatan loop untuk beralih strategi. */
+        loopTerdeteksi = true;
+        jejakLangkah.push({ langkah: langkah + 1, tool: c.tool, ok: false, galat: 'loop' });
+        jejakRencana.langkah.push({ tool: c.tool, status: 'loop' });
+        observasiPutaran.push(`[LOOP TERDETEKSI ${c.tool}]: Panggilan yang sama sudah dijalankan dan hasilnya sudah kamu terima. Jangan ulangi lagi; pakai hasil itu untuk menjawab, atau jawab dengan yang sudah ditemukan.`);
+        adaObservasi = true;
+        continue;
+      }
+      adaEksekusiBaru = true;
       toolTerakhir = c.tool;
       if (typeof onStatus === 'function') onStatus('agen', { langkah: langkah + 1, tool: c.tool });
       const res = await jalankanTool(c.tool, val.args, {
@@ -694,6 +756,7 @@ export async function prosesPesanHybrid(masukan, {
       }
       if (res.teks) {
         hasilToolTeks.push(res.teks);
+        teksHasilSemua.push(res.teks);
         observasiPutaran.push(`[Hasil ${c.tool}]: ${res.teks}`);
       }
       if (adalahToolObservasi(c.tool)) adaObservasi = true;
@@ -708,6 +771,16 @@ export async function prosesPesanHybrid(masukan, {
       if (teksBersih) bagian.push(teksBersih);
       if (hasilToolTeks.length) bagian.push(hasilToolTeks.join('\n'));
       teksFinalLoop = bagian.join('\n\n').trim() || jawaban;
+      break;
+    }
+
+    /* 20.1: satu putaran penuh tanpa eksekusi baru berarti model mengabaikan
+       peringatan loop — hentikan di sini; perakitan akhir melaporkan hasil
+       parsial yang sudah ditemukan apa adanya. */
+    if (adaEksekusiBaru) putaranTanpaHasilBaru = 0;
+    else if (loopTerdeteksi) putaranTanpaHasilBaru += 1;
+    if (loopTerdeteksi && putaranTanpaHasilBaru >= 2) {
+      alasanBerhenti = 'loop';
       break;
     }
 
@@ -727,21 +800,63 @@ export async function prosesPesanHybrid(masukan, {
         role: 'user',
         content: `[OBSERVASI ALAT HARA]\n${observasiPutaran.join('\n')}\n\nGunakan data hasil alat di atas untuk melanjutkan langkah berikutnya bila perlu, atau berikan jawaban akhir yang ringkas, alami, dan akurat kepada pengguna.`,
       });
-      teksFinalLoop = hasilToolTeks.length ? hasilToolTeks.join('\n') : observasiPutaran.join('\n');
+      teksFinalLoop = hasilToolTeks.length ? hasilToolTeks.join('\n') : teksHasilSemua.join('\n');
       continue;
     }
 
-    /* Tidak perlu putaran lanjut (mis. aksi langsung 1-langkah + teks jawaban sudah lengkap) */
+    /* Tidak perlu putaran lanjut (mis. aksi langsung 1-langkah + teks jawaban sudah lengkap).
+       Observasi internal tahap perbaikan/loop tidak pernah menjadi jawaban
+       pengguna — bila tak ada bukti maupun teks model, akui dengan jujur.
+       Bila langkah terakhir habis padahal model masih ingin melanjutkan
+       (ada observasi baru), akhir ini dilaporkan sebagai hasil parsial. */
+    if (maksLangkah > 1 && langkah === maksLangkah - 1 && observasiPutaran.length > 0
+      && (adaObservasi || (adaNativeCalls && !teksBersih))) {
+      alasanBerhenti = 'langkah-habis';
+    }
     const bagian = [];
     if (teksBersih) bagian.push(teksBersih);
     if (hasilToolTeks.length) bagian.push(hasilToolTeks.join('\n'));
-    else if (observasiPutaran.length && !teksBersih) bagian.push(observasiPutaran.join('\n'));
+    else if (observasiPutaran.length && !teksBersih) bagian.push(tr('Permintaan itu belum bisa dijalankan sampai selesai. Coba ulangi dengan kalimat yang lebih spesifik.'));
     teksFinalLoop = bagian.join('\n\n').trim() || jawaban;
     break;
   }
   } finally {
     selesaiBatchUndoAgen();
   }
+
+  /* 20.1 — Verifikasi akhir sebelum jawaban tampil:
+     - penanda observasi internal ([PERBAIKAN ARGUMEN…], [LOOP…], sisa
+       <tool_call>) disaring dari teks final maupun bukti;
+     - akhir karena loop/langkah-habis dilaporkan sebagai hasil parsial
+       dengan bukti bersih yang sudah terkumpul, apa adanya;
+     - kegagalan tanpa bukti sama sekali beralih strategi ke Otak Instan
+       deterministik; bila itu pun kosong, akui keterbatasan dengan jujur. */
+  const bersihkanPenandaInternal = (t) => String(t || '')
+    .replace(/<tool_call>[\s\S]*?(?:<\/tool_call>|$)/gi, '')
+    .split('\n')
+    .filter(b => !/^\[(PERBAIKAN ARGUMEN|ALAT TIDAK DIKENAL|LOOP TERDETEKSI|OBSERVASI ALAT HARA)\]/.test(b.trim()))
+    .join('\n')
+    .trim();
+  let teksFinalBersih = bersihkanPenandaInternal(teksFinalLoop);
+  let sumberFallbackInstan = '';
+  const buktiBersih = bersihkanPenandaInternal(teksHasilSemua.join('\n\n'));
+  if (alasanBerhenti === 'loop' || alasanBerhenti === 'langkah-habis') {
+    const pembuka = alasanBerhenti === 'loop'
+      ? tr('Aku hentikan di sini karena pemanggilan alatnya berulang tanpa hasil baru. Ini yang sudah ditemukan sejauh ini:')
+      : tr('Langkah agen habis sebelum tuntas, jadi ini hasil sementara yang sudah ditemukan:');
+    teksFinalBersih = buktiBersih ? `${pembuka}\n\n${buktiBersih}` : '';
+  }
+  if (!teksFinalBersih && !aksiInstanDiblokir && !konfirmasiDestruktif) {
+    const fb = await prosesPesanInstan(masukan, { sekarang, pref, karakter, pembicara, modeVoice, modeOverride, riwayatPesan: riwayatModel });
+    if (fb?.teks?.trim()) {
+      teksFinalBersih = fb.teks;
+      sumberFallbackInstan = fb.sumber || 'instan';
+    }
+  }
+  if (!teksFinalBersih) {
+    teksFinalBersih = tr('Permintaan itu belum bisa dijalankan sampai selesai. Coba ulangi dengan kalimat yang lebih spesifik.');
+  }
+  teksFinalLoop = teksFinalBersih;
 
   const teksFinalMentah = hiasBalasanKarakter(teksFinalLoop || tr('Maaf, aku belum mendapat hasil yang lengkap untuk permintaan itu.'), pref, {
     sapa: false,
@@ -769,16 +884,19 @@ export async function prosesPesanHybrid(masukan, {
       })
     : { teks: hasilNormal.teks, temuan: [], dikoreksi: false };
   const teksFinal = hasilVerif.teks;
-  if (jejakRencana.status === 'jalan') jejakRencana.status = 'selesai';
+  if (jejakRencana.status === 'jalan') jejakRencana.status = alasanBerhenti || 'selesai';
 
   return {
     teks: teksFinal,
     pemikiran: pemikiranAkhir,
-    sumber: sumberWebGabung.length ? 'web' : (adaToolDipanggil ? 'aksi' : 'llm'),
+    sumber: sumberFallbackInstan || (sumberWebGabung.length ? 'web' : (adaToolDipanggil ? 'aksi' : 'llm')),
     sumberWeb: sumberWebGabung.slice(0, 6),
     toolDipakai: toolTerakhir,
     jejakLangkah,
     jejakRencana,
+    /* 20.1: alasan loop agen berhenti + tanda hasil parsial (untuk jejak UI/log) */
+    alasanBerhenti: alasanBerhenti || '',
+    hasilParsial: alasanBerhenti === 'loop' || alasanBerhenti === 'langkah-habis',
     tier: intentAnalisis.tier,
     sesiBaru: intentAnalisis.sesiBaru,
     aura: tentukanAuraMood(hasilNormal.emosi || 'nyaman', sekarang),
