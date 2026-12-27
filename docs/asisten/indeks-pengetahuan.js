@@ -9,6 +9,7 @@ import { normalisasiEntitas, bacaEntitasTeks, bacaEntitasTabel, bacaKueriEntitas
 import {
   bacaRelasiTeks, bacaRelasiTabel, bacaKueriRelasi, bangunGrafRelasi,
   resolusiRelasi, relasiPenelusuran, telusuriRelasiEntitas, labelEntitas,
+  kelompokPernyataanRelasi, kunciRelasi, kunciPasangan,
 } from './relasi-lokal.js?v=20261216024527';
 import { state, onAfterSave } from '../core/store.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
@@ -671,16 +672,53 @@ function jejakBlokRelasi(edge) {
   const r=edge.sumber.ref||{};
   return JSON.stringify([edge.sumber.note.id,r.i??null,r.sub??null]);
 }
-function jawabanRelasi(edges,ambigu,{daftar,blok,media,halaman=1,cakupan=null,langkah=1}={}) {
+function jawabanRelasi(edges,ambigu,{daftar,blok,media,halaman=1,cakupan=null,langkah=1,grafRelasi=null}={}) {
   const daftarEdge=edges.map(x=>x.edge||x);
-  const entri=edges.map(x=>{
+  /* 19K.16: deklarasi identik digabung dengan semua sumbernya dari seluruh
+     graf, dan pasangan yang punya varian berbeda ditandai terus terang.
+     Tidak ada varian yang dipilih sebagai kebenaran. */
+  const perVarianGlobal=new Map(), pasanganBeda=new Map();
+  if (grafRelasi) {
+    for (const g of kelompokPernyataanRelasi(grafRelasi)) {
+      pasanganBeda.set(g.pasangan,g.bertentangan);
+      for (const v of g.varian) perVarianGlobal.set(v.kunci,v);
+    }
+  }
+  const perVarian=new Map();
+  for (const x of edges) {
     const edge=x.edge||x;
-    const jarak=x.jarak>1?` · ${t('Jarak {j} langkah',{j:x.jarak})}`:'';
-    return {teks:`• ${labelEntitas(edge.dari)} ${edge.operator} ${labelEntitas(edge.ke)} — ${sumberRelasi(edge)}${jarak}`,aksi:aksiSumberRelasi(edge)};
-  });
+    const vk=kunciRelasi(edge);
+    let g=perVarian.get(vk);
+    if (!g) {
+      g={edge,jarak:x.jarak,sumberSet:[],pasangan:kunciPasangan(edge)};
+      perVarian.set(vk,g);
+    }
+    g.sumberSet.push(edge);
+    if ((x.jarak||1)<(g.jarak||1)) g.jarak=x.jarak;
+  }
+  const entri=[];
+  const pasanganTerlihatBeda=new Set();
+  for (const g of perVarian.values()) {
+    const edge=g.edge;
+    const global=perVarianGlobal.get(kunciRelasi(edge));
+    const sumberEdge=global?global.edges:g.sumberSet;
+    let teks=`• ${labelEntitas(edge.dari)} ${edge.operator} ${labelEntitas(edge.ke)} — ${[...new Set(sumberEdge.map(sumberRelasi))].join(', ')}`;
+    if (sumberEdge.length>1) teks+=` · ${t('dinyatakan di {n} catatan',{n:sumberEdge.length})}`;
+    if (pasanganBeda.get(g.pasangan)) {
+      pasanganTerlihatBeda.add(g.pasangan);
+      teks+=` · ${t('pernyataan berbeda untuk pasangan ini')}`;
+    }
+    if (g.jarak>1) teks+=` · ${t('Jarak {j} langkah',{j:g.jarak})}`;
+    const aksis=[];
+    for (const e of sumberEdge) {
+      const a=aksiSumberRelasi(e);
+      if (a&&!aksis.some(x=>x.target===a.target&&x.sub===a.sub)) aksis.push(a);
+    }
+    entri.push({teks,aksis});
+  }
   for (const a of ambigu) {
     const tempat=a.nodes.map(n=>n.note?.title).filter(Boolean).join(', ');
-    entri.push({teks:`• ${labelEntitas(a.entitas)} — ${t('Homonim: {nama}. Sebutkan judul catatan untuk mempersempit sumber.',{nama:tempat||labelEntitas(a.entitas)})}`,aksi:null});
+    entri.push({teks:`• ${labelEntitas(a.entitas)} — ${t('Homonim: {nama}. Sebutkan judul catatan untuk mempersempit sumber.',{nama:tempat||labelEntitas(a.entitas)})}`,aksis:[]});
   }
   const maks=Math.max(1,Math.ceil(entri.length/8));
   if (halaman>maks) return {ok:false,sumber:'rag',aksi:[],teks:t('Halaman terakhir: {n}',{n:maks})};
@@ -689,11 +727,12 @@ function jawabanRelasi(edges,ambigu,{daftar,blok,media,halaman=1,cakupan=null,la
   for (const x of entri.slice((halaman-1)*8,halaman*8)) {
     baris.push(x.teks);
   }
-  const aksi=entri.slice((halaman-1)*8,halaman*8).map(x=>x.aksi).filter(Boolean);
+  const aksi=entri.slice((halaman-1)*8,halaman*8).flatMap(x=>x.aksis||[]);
   if (maks>1) baris.push(langkah>1?t('Halaman {a}/{b} · Relasi sampai {d} langkah.',{a:halaman,b:maks,d:langkah}):t('Halaman {a}/{b} · Relasi satu hop.',{a:halaman,b:maks}));
   const cocok=new Set(daftarEdge.map(jejakBlokRelasi)).size;
   return {sumber:'rag',aksi,teks:baris.join('\n'),
-    bukti:bukti('cari',{catatan:cakupan?1:daftar.length,blok,media,cocok,ambigu:ambigu.length})};
+    bukti:bukti('cari',{catatan:cakupan?1:daftar.length,blok,media,cocok,ambigu:ambigu.length,
+      ...(pasanganTerlihatBeda.size?{konflik:pasanganTerlihatBeda.size}:{})})};
 }
 function galatRelasi(teks,p) {
   return {ok:false,sumber:'rag',teks:t(teks,p),aksi:[]};
@@ -735,6 +774,34 @@ function jawabanJalurRelasi(tel,refs,{daftar,blok,media,cakupan=null}={}) {
   return {sumber:'rag',aksi,teks:baris.join('\n'),bukti:jejakBukti(tel.langkah.length)};
 }
 
+/* 19K.16 — Daftar pasangan yang pernyataannya berbeda antar sumber. Setiap
+   varian ditampilkan dengan semua sumbernya; tidak ada yang dipilih
+   otomatis sebagai kebenaran. */
+function jawabanKonflikRelasi(kelompok,{daftar,blok,media,halaman=1,cakupan=null}={}) {
+  const entri=[],blokCocok=new Set();
+  for (const g of kelompok) for (const v of g.varian) {
+    for (const e of v.edges) blokCocok.add(jejakBlokRelasi(e));
+    const aksis=[];
+    for (const e of v.edges) {
+      const a=aksiSumberRelasi(e);
+      if (a&&!aksis.some(x=>x.target===a.target&&x.sub===a.sub)) aksis.push(a);
+    }
+    entri.push({
+      teks:`• ${labelEntitas(v.dari)} ${v.operator} ${labelEntitas(v.ke)} — ${[...new Set(v.edges.map(sumberRelasi))].join(', ')}`,
+      aksis,
+    });
+  }
+  const maks=Math.max(1,Math.ceil(entri.length/8));
+  if (halaman>maks) return {ok:false,sumber:'rag',aksi:[],teks:t('Halaman terakhir: {n}',{n:maks})};
+  const baris=[t('Pasangan dengan pernyataan berbeda: {n}. Tidak ada varian yang dipilih otomatis.',{n:kelompok.length})];
+  if (!entri.length) baris.push(t('Tidak ada pasangan relasi dengan pernyataan berbeda dalam cakupan yang dapat dibaca.'));
+  for (const x of entri.slice((halaman-1)*8,halaman*8)) baris.push(x.teks);
+  const aksi=entri.slice((halaman-1)*8,halaman*8).flatMap(x=>x.aksis||[]);
+  if (maks>1) baris.push(t('Halaman {a}/{b} · Semua varian ditampilkan apa adanya.',{a:halaman,b:maks}));
+  return {sumber:'rag',aksi,teks:baris.join('\n'),
+    bukti:bukti('cari',{catatan:cakupan?1:daftar.length,blok,media,cocok:blokCocok.size,ambigu:0,konflik:kelompok.length})};
+}
+
 export async function cariRelasiLokal(pesan) {
   const q=bacaKueriRelasi(pesan);
   if (!q) return null;
@@ -771,7 +838,12 @@ export async function cariRelasiLokal(pesan) {
   const kini=terlihat();
   if (kini.length!==daftar.length||kini.some((n,i)=>n!==daftar[i])||cek.some(valid=>!valid())) return berubah();
   const graf=bangunGrafRelasi(daftar,indeksData);
-  const opsi={daftar,blok,media,halaman:q.halaman||1,cakupan};
+  const opsi={daftar,blok,media,halaman:q.halaman||1,cakupan,grafRelasi:graf};
+  if (q.konflik) {
+    let kelompok=kelompokPernyataanRelasi(graf).filter(g=>g.bertentangan);
+    if (cakupan) kelompok=kelompok.filter(g=>g.varian.some(v=>v.edges.some(e=>e.sumber.note===cakupan)));
+    return jawabanKonflikRelasi(kelompok,opsi);
+  }
   if (q.jalur) {
     const raD=resolusiRelasi(graf,q.jalur.dari.kunci,cakupan);
     const rbK=resolusiRelasi(graf,q.jalur.ke.kunci,cakupan);

@@ -8819,6 +8819,12 @@ export const JA = {
   "Sebutkan dua rujukan entitas yang berbeda untuk jalur relasi.": "関係経路には2つの異なるエンティティ参照を指定してください。",
   "Langkah penelusuran maksimal 3. Sebutkan 1 sampai 3 langkah.": "探索の深さは最大3ステップです。1〜3ステップを指定してください。",
   "Jalur lintas relasi: {n} langkah. Bukan jalur wikilink semata; setiap langkah menampilkan sumbernya.": "関係横断経路：{n}ステップ。ウィキリンクだけの経路ではありません。各ステップに出典を表示します。",
+  "dinyatakan di {n} catatan": "{n}件のノートに記載",
+  "pernyataan berbeda untuk pasangan ini": "このペアには異なる記述があります",
+  "Pasangan dengan pernyataan berbeda: {n}. Tidak ada varian yang dipilih otomatis.": "記述が異なるペア：{n}。どのバリアントも自動では選択されません。",
+  "Tidak ada pasangan relasi dengan pernyataan berbeda dalam cakupan yang dapat dibaca.": "読み取り可能な範囲に、記述が異なる関係ペアはありません。",
+  "Halaman {a}/{b} · Semua varian ditampilkan apa adanya.": "ページ {a}/{b} · すべてのバリアントをそのまま表示。",
+  "Pernyataan relasi berbeda": "異なる関係の記述",
 };
 
 /* Papan Klip: tambahkan hanya kunci yang belum punya terjemahan. */

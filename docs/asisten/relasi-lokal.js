@@ -257,6 +257,24 @@ export function bacaKueriRelasi(pesan) {
     if (rDari.profil&&rDari.kunci===rKe.kunci) return {galat:'jalur',halaman:1,catatan:jcatatan};
     return {jalur:{dari:rDari,ke:rKe},halaman:1,catatan:jcatatan,jenis:'jalur-entitas'};
   }
+  /* 19K.16 — Kueri konflik pernyataan: pasangan yang deklarasinya berbeda
+     bentuk antar sumber. Sisa kalimat selain halaman/cakupan catatan membuat
+     bentuk ini tidak jadi dipilih. */
+  const konflikM=s.match(/^(?:(?:cari|temukan|tampilkan|baca)\s+konflik\s+relasi|relasi\s+yang\s+bertentangan|pernyataan\s+relasi(?:\s+yang\s+berbeda)?)(?:\s+([\s\S]+))?$/iu);
+  if (konflikM) {
+    let kb=String(konflikM[1]||'').trim();
+    let khalaman=1;
+    const khp=kb.match(/\s+halaman\s+([1-9]\d{0,4})\s*[?!.]*$/iu);
+    if (khp) { khalaman=Number(khp[1]); kb=kb.slice(0,khp.index).trim(); }
+    let kcatatan=null;
+    const kt=kb.match(/^(?:di|pada)\s+catatan\s+[“"]([^”"\n]+)[”"]\s*[?!.]*$/iu);
+    if (kt) { kcatatan=kt[1].trim(); kb=''; }
+    kb=kb.replace(/[?!.\\s]+$/u,'').trim();
+    if (!kb) {
+      if (kcatatan==='') return {galat:'kosong',halaman:khalaman,catatan:null};
+      return {konflik:true,halaman:khalaman,catatan:kcatatan};
+    }
+  }
   let body=null,jenis=null,m;
   m=s.match(/^(?:cari|temukan|tampilkan|baca)\s+relasi\s+(profil|entitas|identitas|nama|artist|alias)\s+([\s\S]+)$/iu);
   if (m) {
@@ -483,6 +501,42 @@ export function relasiPenelusuran(graph,node,scope=null,maksLangkah=1) {
     ||kolasi.compare(labelEntitas(a.entitas),labelEntitas(b.entitas))
     ||kolasi.compare(a.edge.sumber.note.title||'',b.edge.sumber.note.title||''));
   return {status:'ok',hasil,ambigu};
+}
+
+/* 19K.16 — Pernyataan relasi dikelompokkan per pasangan entitas. Varian
+   adalah bentuk deklarasi yang dinormalisasi (kunciRelasi): arah dan urutan
+   ujung untuk sisi satu-arah dibedakan, sisi dua-arah tidak. Pasangan dengan
+   lebih dari satu varian adalah pernyataan berbeda yang TIDAK dipilihkan
+   pemenangnya; varian yang sama dari banyak sumber adalah bukti berulang
+   yang tetap menampilkan semua sumbernya. */
+export function kelompokPernyataanRelasi(graph) {
+  const perPasangan=new Map();
+  for (const edge of graph.edges||[]) {
+    const pasangan=kunciPasangan(edge);
+    if (!pasangan) continue;
+    let g=perPasangan.get(pasangan);
+    if (!g) {
+      g={pasangan,dari:edge.dari,ke:edge.ke,varian:new Map()};
+      perPasangan.set(pasangan,g);
+    }
+    const vk=kunciRelasi(edge);
+    let v=g.varian.get(vk);
+    if (!v) {
+      v={kunci:vk,arah:edge.arah,operator:edge.operator,dari:edge.dari,ke:edge.ke,edges:[]};
+      g.varian.set(vk,v);
+    }
+    v.edges.push(edge);
+  }
+  const kolasi=new Intl.Collator('id',{numeric:true});
+  const hasil=[...perPasangan.values()].map(g=>({
+    pasangan:g.pasangan,dari:g.dari,ke:g.ke,
+    varian:[...g.varian.values()],
+    bertentangan:g.varian.size>1,
+  }));
+  hasil.sort((a,b)=>kolasi.compare(labelEntitas(a.dari),labelEntitas(b.dari))
+    ||kolasi.compare(labelEntitas(a.ke),labelEntitas(b.ke))
+    ||kolasi.compare(a.pasangan,b.pasangan));
+  return hasil;
 }
 
 export function telusuriRelasiEntitas(graph,awal,akhir,scope=null) {

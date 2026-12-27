@@ -8852,6 +8852,12 @@ export const EN = {
   "Sebutkan dua rujukan entitas yang berbeda untuk jalur relasi.": "Provide two different entity references for a relation path.",
   "Langkah penelusuran maksimal 3. Sebutkan 1 sampai 3 langkah.": "Tracing depth is at most 3 steps. Specify 1 to 3 steps.",
   "Jalur lintas relasi: {n} langkah. Bukan jalur wikilink semata; setiap langkah menampilkan sumbernya.": "Cross-relation path: {n} steps. Not a wikilink-only path; every step shows its source.",
+  "dinyatakan di {n} catatan": "stated in {n} notes",
+  "pernyataan berbeda untuk pasangan ini": "differing statements exist for this pair",
+  "Pasangan dengan pernyataan berbeda: {n}. Tidak ada varian yang dipilih otomatis.": "Pairs with differing statements: {n}. No variant is chosen automatically.",
+  "Tidak ada pasangan relasi dengan pernyataan berbeda dalam cakupan yang dapat dibaca.": "No relation pair has differing statements in the readable scope.",
+  "Halaman {a}/{b} · Semua varian ditampilkan apa adanya.": "Page {a}/{b} · All variants shown as stated.",
+  "Pernyataan relasi berbeda": "Differing relation statements",
 };
 
 /* Papan Klip: tambahkan hanya kunci yang belum punya terjemahan. */
