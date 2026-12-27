@@ -360,5 +360,32 @@ state.notes=[{id:'f-entity',title:'Profil',blocks:[{id:'fe',type:'paragraph',con
 assert.equal((await tanya('Cari identitas senimann')).bukti.terkait,0);
 assert.ok(ekspansiKueriSinonim('cpek').includes('気分'));
 assert.ok(ekspansiKueriSinonim('tdr').includes('休憩'));
+
+// 19K.11: alias Jepang eksplisit dalam run tanpa spasi, bukan substring bebas.
+state.notes=[
+  {id:'ja-run',title:'Memo',blocks:[{id:'jr',type:'paragraph',content:'イラストを描く'}]},
+  {id:'ja-music',title:'音楽を聴く',blocks:[]},
+  {id:'ja-book',title:'本を読む',blocks:[]},
+  {id:'ja-long',title:'イラストレーション',blocks:[]},
+  {id:'ja-artist',title:'音楽家',blocks:[]},
+  {id:'ja-lock',title:'イラストを描く',locked:true,blocks:[]},
+  {id:'ja-del',title:'音楽を聴く',deletedAt:1,blocks:[]},
+];
+kosongkanIndeks();
+const target11=async pesan=>(await tanya(pesan)).aksi.map(x=>x.target);
+for (const pesan of ['Cari catatan tentang ilustrasi','Cari catatan tentang イラスト','Cari catatan tentang "イラスト"']) {
+  assert.deepEqual(await target11(pesan),['ja-run'],pesan);
+}
+assert.deepEqual(await target11('Cari catatan tentang 音楽'),['ja-music']);
+assert.deepEqual(await target11('Cari catatan tentang 本'),['ja-book']);
+assert.deepEqual(await target11('Cari catatan tentang 音楽家'),['ja-artist']);
+assert.deepEqual(await target11('Cari catatan tentang イラストレーション'),['ja-long']);
+assert.deepEqual(await target11('Cari catatan tentang "ilustrasi"'),[]);
+state.notes=[{id:'ja-tag',title:'Tag',tags:['音楽'],blocks:[]}];
+assert.equal((await tanya('Cari catatan dengan tag music')).bukti.terkait,0);
+assert.equal((await tanya('Cari catatan dengan tag 音楽')).bukti.terkait,1);
+state.notes=[{id:'ja-project',title:'Proyek',props:[{k:'Proyek',v:'音楽'}],blocks:[]}];
+assert.equal((await tanya('Cari catatan proyek "music"')).bukti.terkait,0);
+assert.equal((await tanya('Cari catatan proyek "音楽"')).bukti.terkait,1);
 w.close();
 console.log('OK');

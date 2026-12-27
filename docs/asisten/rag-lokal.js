@@ -11,6 +11,7 @@ import {
 } from '../notes/kalender-acara-murni.js?v=20261216024527';
 import { saringPanggilanUser } from './owner-bond.js?v=20261216024527';
 import { KELOMPOK_SINONIM, KAMUS_SLANG_TOPIK, normalisasiKata } from './kamus-topik.js?v=20261216024527';
+import { tokenJepang, cocokAliasJepang, hitungAliasJepang, aliasJepangDikenal } from './jepang-topik.js?v=20261216024527';
 
 export function isoDariDate(d = new Date()) {
   const th = d.getFullYear();
@@ -45,6 +46,18 @@ const STOPWORDS = new Set([
   'about', 'my', 'your', 'are', 'was', 'were', 'have', 'has', 'had', 'not',
 ]);
 
+const BATAS_ALIAS_RAG = 24;
+
+function memuatIstilah(teks, istilah) {
+  const jepang = cocokAliasJepang(teks, istilah);
+  return jepang === null ? String(teks).includes(istilah) : jepang;
+}
+
+function frekuensiIstilah(teks, istilah) {
+  const jepang = hitungAliasJepang(teks, istilah);
+  return jepang === null ? String(teks).split(istilah).length - 1 : jepang;
+}
+
 /* Pecah teks jadi token normalisasi; mendukung Latin dan karakter Jepang (CJK/Kana). */
 export function tokenisasi(teks) {
   const s = normalisasiKata(teks);
@@ -58,8 +71,16 @@ export function tokenisasi(teks) {
   for (const w of cjk) {
     hasil.push(w);
     if (w.length >= 3) {
-      for (let i = 0; i <= w.length - 2 && i < 12; i++) hasil.push(w.slice(i, i + 2));
+      for (let i = 0; i <= w.length - 2 && i < 12; i++) {
+        const kandidat = w.slice(i, i + 2);
+        if (!aliasJepangDikenal(kandidat) || cocokAliasJepang(w, kandidat)) hasil.push(kandidat);
+      }
     }
+  }
+  // Alias Jepang dibatasi oleh modul yang sama dengan indeks topik. Batas
+  // jumlah menjaga kueri panjang tetap kecil tanpa fuzzy bebas pada dokumen.
+  for (const w of tokenJepang(s).slice(0, BATAS_ALIAS_RAG)) {
+    if (!hasil.includes(w)) hasil.push(w);
   }
   return hasil;
 }
@@ -84,26 +105,28 @@ export function catatanTerlihat(n) {
 
 /* Skor kecocokan kueri terhadap judul + tag + isi (BM25-ringan + bonus frasa). */
 export function skorCocokTeks(kueri, { judul = '', tag = '', isi = '' }) {
-  const q = String(kueri || '').trim().toLowerCase();
+  const q = normalisasiKata(kueri);
   if (!q) return 0;
-  const tokQ = tokenisasi(q);
-  const j = String(judul || '').toLowerCase();
-  const tg = String(tag || '').toLowerCase();
-  const b = String(isi || '').toLowerCase();
+  const tokQ = aliasJepangDikenal(q) ? [q] : tokenisasi(q);
+  const j = normalisasiKata(judul);
+  const tg = normalisasiKata(tag);
+  const b = normalisasiKata(isi);
   if (!tokQ.length) {
-    if (j.includes(q)) return 40;
-    if (tg.includes(q)) return 25;
-    if (b.includes(q)) return 15;
+    if (memuatIstilah(j, q)) return 40;
+    if (memuatIstilah(tg, q)) return 25;
+    if (memuatIstilah(b, q)) return 15;
     return 0;
   }
 
   let skor = 0;
   let cocokUnik = 0;
+  const qJepang = aliasJepangDikenal(q);
+  const cocokKueri = teks => qJepang ? cocokAliasJepang(teks, q) : teks.includes(q);
   if (q.length >= 3) {
     if (j === q) skor += 80;
-    else if (j.includes(q)) skor += 42;
-    if (tg.includes(q)) skor += 24;
-    if (b.includes(q)) skor += 20;
+    else if (cocokKueri(j)) skor += 42;
+    if (cocokKueri(tg)) skor += 24;
+    if (cocokKueri(b)) skor += 20;
   }
 
   const dilihat = new Set();
@@ -111,10 +134,10 @@ export function skorCocokTeks(kueri, { judul = '', tag = '', isi = '' }) {
     if (dilihat.has(t)) continue;
     dilihat.add(t);
     let kena = false;
-    if (j.includes(t)) { skor += 22; kena = true; }
-    if (tg.includes(t)) { skor += 14; kena = true; }
-    if (b.includes(t)) {
-      const frekuensi = Math.min(4, b.split(t).length - 1);
+    if (memuatIstilah(j, t)) { skor += 22; kena = true; }
+    if (memuatIstilah(tg, t)) { skor += 14; kena = true; }
+    if (memuatIstilah(b, t)) {
+      const frekuensi = Math.min(4, Math.max(1, frekuensiIstilah(b, t)));
       skor += 6 + frekuensi * 2.5;
       kena = true;
     }
@@ -131,7 +154,8 @@ export function skorCocokTeks(kueri, { judul = '', tag = '', isi = '' }) {
 const KLASTER_SINONIM = KELOMPOK_SINONIM;
 
 export function ekspansiKueriSinonim(kueri = '') {
-  const dasar = new Set(tokenisasi(kueri));
+  const q = normalisasiKata(kueri);
+  const dasar = new Set(aliasJepangDikenal(q) ? [q] : tokenisasi(q));
   // Slang topik yang eksplisit juga berguna untuk scoring RAG; fuzzy bebas
   // tetap tidak diterapkan pada seluruh teks dokumen.
   for (const [asal, target] of Object.entries(KAMUS_SLANG_TOPIK)) {
@@ -150,10 +174,10 @@ export function ekspansiKueriSinonim(kueri = '') {
 export function skorCocokHibrida(kueri, doc = {}) {
   const skorDasar = skorCocokTeks(kueri, doc);
   const ekspansi = ekspansiKueriSinonim(kueri);
-  const teks = `${doc.judul || ''} ${doc.tag || ''} ${doc.isi || ''}`.toLowerCase();
+  const teks = normalisasiKata(`${doc.judul || ''} ${doc.tag || ''} ${doc.isi || ''}`);
   let bonusSinonim = 0;
   for (const term of ekspansi) {
-    if (teks.includes(term)) bonusSinonim += 7;
+    if (memuatIstilah(teks, term)) bonusSinonim += 7;
   }
   return skorDasar + Math.min(35, bonusSinonim);
 }

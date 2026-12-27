@@ -1,6 +1,5 @@
 import { pembanding, jejakOrganisasi } from './kemiripan.js?v=20261216024527';
 import { cocokTopik } from './padanan-topik.js?v=20261216024527';
-import { normalisasiKata } from './kamus-topik.js?v=20261216024527';
 import { organisasiCatatan } from './filter-catatan.js?v=20261216024527';
 import { normalisasiEntitas, bacaEntitasTeks, bacaEntitasTabel, bacaKueriEntitas } from './entitas-lokal.js?v=20261216024527';
 import {
@@ -13,12 +12,9 @@ import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
 import { bacaBlok } from './pembaca-blok.js?v=20261216024527';
 import { jadwalBaca } from './jeda-baca.js?v=20261216024527';
 import { bukti } from './bukti.js?v=20261216024527';
+import { tokenKataTopik } from './jepang-topik.js?v=20261216024527';
 
-// Kata utuh, bukan perkiraan semantik. Simpan lokasi pertama, bukan cuplikan isi.
-function* kata(teks) {
-  const normal=normalisasiKata(teks);
-  for (const [token] of normal.matchAll(/[\p{L}\p{N}\p{M}]+/gu)) yield token;
-}
+// Token utuh dan alias Jepang eksplisit; bukan segmentasi morfologis bebas.
 // Ruang kunci entitas terpisah dari token topik. Sumber yang sama nama
 // tetap dicatat terpisah; indeks tidak menyimpulkan kesamaan identitas.
 const metadata=n=>JSON.stringify([n.id,n.title,n.tags,n.tagsManual,n.updatedAt]);
@@ -100,7 +96,7 @@ async function indeks(n,jeda) {
   const lokasi=new Map(), entitasLokasi=new Map(), relasiLokal=[];
   let jumlahEntitas=0;
   function tambah(teks,ref) {
-    for (const token of kata(teks)) {
+    for (const token of tokenKataTopik(teks)) {
       if (!lokasi.has(token)) lokasi.set(token,ref);
     }
   }
@@ -272,7 +268,7 @@ export async function cariPengetahuan(pesan,konteks) {
   let cakupan=null;
   const topik=filter?(filter.topik||'filter'):(wiki||graf||mirip||jalur)?'wiki':e?e.nama:m[1]||m[2];
   const perluas=!e && !wiki && !m?.[1] && !/[#“”"]/.test(topik);
-  const istilah=e?[e.kunci]:[...new Set(kata(topik))];
+  const istilah=e?[e.kunci]:[...new Set(tokenKataTopik(topik))];
   if (!istilah.length || istilah.length>12 || topik.length>160 || /https?:\/\//i.test(topik)) return gagal('Gunakan 1–12 kata topik, bukan alamat tautan.');
   const jeda=jadwalBaca(), hasil=[], cek=[], ids=new Set();
   const saat=generasi;
