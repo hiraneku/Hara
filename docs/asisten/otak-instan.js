@@ -585,7 +585,26 @@ export function analisisIntent(masukan, dasar = new Date()) {
   }
 
   /* 13. SAPAAN, IDENTITAS KARAKTER, & BANTUAN */
-  if (/^(?:halo|hai|hi|hello|hey|pagi|siang|sore|malam|selamat\s+(?:pagi|siang|sore|malam)|yo|oy|こんにちは|おはよう|こんばんは)[!.\s]*$/i.test(asli)) {
+  /* Sapaan toleran vokatif: "Halo maou" / "Halo, apa kabar?" adalah sapaan,
+     bukan kueri. Tanpa toleransi ini sapaan jatuh ke fallback RAG di bawah
+     dan dibalas daftar vault/memori — bug nyata yang terlihat di perangkat
+     ("Halo maou" → dump catatan berisi #halo). Kata aksi/perintah setelah
+     sapaan tetap membatalkannya ("Halo cari catatan …" bukan sapaan). */
+  const sapaanM = asli.match(/^(?:(?:halo|hai|hi|hello|hey|yo|oy|pagi|siang|sore|malam|selamat\s+(?:pagi|siang|sore|malam))(?=$|[\s,!.:;?])|こんにちは|おはよう|こんばんは)/i);
+  if (sapaanM) {
+    const kataSisa = asli.slice(sapaanM[0].length).replace(/^[\s,!.:;?]+/, '').replace(/[\s!.?]+$/, '')
+      .split(/\s+/).map(k => k.replace(/[^\p{L}'’-]/gu, '').toLowerCase()).filter(Boolean);
+    const kataAksiSapa = /^(?:cari|carikan|buat|buatkan|buka|tolong|bantu|catat|catatkan|tambah|tambahkan|hapus|ubah|ganti|putar|mainkan|jelaskan|ringkas|rangkum|tampilkan|temukan|bacakan|bisa|ingat|ingatkan|simpan)$/i;
+    const kataTanyaAwal = /^(?:apa|bagaimana|gimana|mengapa|kenapa|kapan|siapa|bisa)$/i;
+    const adaAksi = kataSisa.some(k => kataAksiSapa.test(k));
+    const tanyaAwal = kataSisa.length > 0 && kataTanyaAwal.test(kataSisa[0]);
+    if (!adaAksi && !tanyaAwal && kataSisa.length <= 10) return { jenis: 'sapa' };
+  }
+  /* Basa-basi pendek ("Maou lagi apa", "apa kabar?") adalah obrolan, bukan
+     kueri memori — tanpa ini ia jatuh ke dump "Memori Sebelumnya". */
+  if (asli.length <= 80
+    && /(?:apa\s+kabar|bagaimana\s+kabar|gimana\s+kabar|lagi\s+apa|lagi\s+ngapain|sedang\s+apa|sedang\s+ngapain|what\s+are\s+you\s+doing|how\s+are\s+you)/i.test(rendah)
+    && !/\b(?:catatan|cari|jelaskan|ringkas)/i.test(rendah)) {
     return { jenis: 'sapa' };
   }
   if (/(?:terima\s*kasih|makasih|thanks|thank\s*you|ありがとう)/i.test(rendah) && asli.length < 40) {
