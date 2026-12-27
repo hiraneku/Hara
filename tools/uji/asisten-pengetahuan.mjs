@@ -138,7 +138,7 @@ assert.equal((await tanya('Cari jalur dari catatan ini ke "D"',{catatanKonteks:{
 state.notes[0].blocks[0].content='';
 assert.equal((await tanya('Hubungan "A" dengan "D"')).bukti.terkait,0);
 state.notes.push({...state.notes[0],id:'duplikat'});
-assert.equal((await tanya('Hubungan "A" dengan "D"')).ok,false);
+assert.match((await tanya('Hubungan "A" dengan "D"')).teks,/Yang mana yang dimaksud/);
 const sel={type:'table',meta:{rows:[['[[N1]]']]}};
 state.notes=Array.from({length:1000},(_,i)=>({id:'n'+i,title:'N'+i,blocks:[i?{id:'b'+i,type:'paragraph',content:'[[N'+(i+1)+']]'}:sel]}));
 const scan=tanya('Graf pengetahuan');
@@ -188,9 +188,9 @@ state.notes.push(
   {id:'dup2',title:'Profil B',blocks:[{id:'d2',type:'paragraph',content:'Nama: Yuki'}]},
 );
 const ambigu=await tanya('Cari identitas Yuki di catatan "Profil B"');
-assert.equal(ambigu.ok,false);
-assert.equal(ambigu.aksi.length,0);
-assert.match(ambigu.teks,/judul catatan ambigu/i);
+assert.notEqual(ambigu.ok,false);
+assert.match(ambigu.teks,/Yang mana yang dimaksud/);
+assert.equal(ambigu.aksi.length,3);
 state.notes=state.notes.filter(n=>!['dup1','dup2'].includes(n.id));
 en2.locked=true;
 assert.equal((await tanya('Cari identitas Yuki di catatan "Profil B"')).ok,false);

@@ -8825,6 +8825,11 @@ export const JA = {
   "Tidak ada pasangan relasi dengan pernyataan berbeda dalam cakupan yang dapat dibaca.": "読み取り可能な範囲に、記述が異なる関係ペアはありません。",
   "Halaman {a}/{b} · Semua varian ditampilkan apa adanya.": "ページ {a}/{b} · すべてのバリアントをそのまま表示。",
   "Pernyataan relasi berbeda": "異なる関係の記述",
+  "Judul \"{judul}\" dipakai {n} catatan berbeda. Yang mana yang dimaksud?": "タイトル「{judul}」は{n}件の異なるノートで使われています。どちらですか？",
+  "Nama \"{nama}\" muncul di {n} catatan. Yang mana yang dimaksud?": "名前「{nama}」は{n}件のノートに登場します。どちらですか？",
+  "…dan {n} catatan lain. Balas dengan nomor atau judul catatannya.": "…ほか{n}件のノート。番号かノートタイトルで返信してください。",
+  "Balas dengan nomornya, judul catatannya, atau ketik ulang pertanyaannya secara lengkap.": "番号、ノートタイトル、または質問を全文で再入力して返信してください。",
+  "diubah {tanggal}": "{tanggal}に変更",
 };
 
 /* Papan Klip: tambahkan hanya kunci yang belum punya terjemahan. */

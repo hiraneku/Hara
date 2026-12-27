@@ -1,4 +1,7 @@
 import { cariPengetahuan, cariRelasiLokal } from './indeks-pengetahuan.js?v=20261216024527';
+import {
+  ambilKlarifikasiAktif, bersihkanKlarifikasi, uraiJawabanKlarifikasi, bangunTerusan,
+} from './klarifikasi.js?v=20261216024527';
 import { bersihKoleksi } from './bersih-koleksi.js?v=20261216024527';
 import { gabungKoleksi } from './gabung-koleksi.js?v=20261216024527';
 import { daftarKoleksi } from './daftar-koleksi.js?v=20261216024527';
@@ -252,6 +255,23 @@ export async function prosesPesanHybrid(masukan, {
   }
 
   if (izinkanAksi && !konteksGrup && mode !== "continue") {
+    /* 19K.17: jawaban atas klarifikasi satu pertanyaan didahulukan dari
+       perencanaan lain; gagal-urai berarti topik berganti dan klarifikasi
+       dibuang. Mode selain normal tidak mengonsumsi jawaban. */
+    if (mode === "normal") {
+      const tertundaKlarifikasi=ambilKlarifikasiAktif();
+      if (tertundaKlarifikasi) {
+        const pilihanKlarifikasi=uraiJawabanKlarifikasi(masukan,tertundaKlarifikasi);
+        if (pilihanKlarifikasi) {
+          bersihkanKlarifikasi(tertundaKlarifikasi.token);
+          const terusanKlarifikasi=bangunTerusan(tertundaKlarifikasi,pilihanKlarifikasi);
+          const hasilLanjutan=tertundaKlarifikasi.sumber==='relasi'
+            ? await cariRelasiLokal(tertundaKlarifikasi.pesanAsal,terusanKlarifikasi)
+            : await cariPengetahuan(tertundaKlarifikasi.pesanAsal,tertundaKlarifikasi.konteksId?{id:tertundaKlarifikasi.konteksId}:catatanKonteks,terusanKlarifikasi);
+          if (hasilLanjutan) return hasilLanjutan;
+        } else bersihkanKlarifikasi(tertundaKlarifikasi.token);
+      }
+    }
     const relasiTulis=rencanaRelasi(masukan);
     if (relasiTulis) return relasiTulis;
     const relasiBaca=await cariRelasiLokal(masukan);

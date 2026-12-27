@@ -4,6 +4,9 @@ import {
   cocokKonsepSemantik, semantikAktif, skorSemantik, tokenRelevanSemantik,
 } from './semantik-lokal.js?v=20261216024527';
 import { ambilPrefAsisten } from './simpan.js?v=20261216024527';
+import {
+  MAKS_PILIHAN_KLARIFIKASI, MAKS_TAMPIL_KLARIFIKASI, simpanKlarifikasi,
+} from './klarifikasi.js?v=20261216024527';
 import { organisasiCatatan } from './filter-catatan.js?v=20261216024527';
 import { normalisasiEntitas, bacaEntitasTeks, bacaEntitasTabel, bacaKueriEntitas } from './entitas-lokal.js?v=20261216024527';
 import {
@@ -186,7 +189,7 @@ async function indeks(n,jeda) {
 }
 
 // Hanya judul dalam cakupan akses. Jangan memakai pencarian global editor.
-function petaRelasi(daftar,permintaan,konteks,graf,jalur) {
+function petaRelasi(daftar,permintaan,konteks,graf,jalur,paksaPusatId=null) {
   // Graf sementara per permintaan. Batasi pasangan tanpa mengembalikan peringkat parsial.
   const tetangga=graf?new Map(daftar.map(n=>[n,jalur?new Map():new Set()])):null;
   let pasangan=0;
@@ -195,7 +198,8 @@ function petaRelasi(daftar,permintaan,konteks,graf,jalur) {
     const k=String(n.title||'').trim().toLowerCase();
     if (k) judul.set(k,judul.has(k)?null:n);
   }
-  const pusat=graf?null:permintaan[2]?judul.get(permintaan[2].trim().toLowerCase()):daftar.find(n=>n.id===konteks?.id);
+  const pusatDariPermintaan=()=>permintaan?.[2]?judul.get(permintaan[2].trim().toLowerCase()):daftar.find(n=>n.id===konteks?.id);
+  const pusat=graf?null:(paksaPusatId?daftar.find(n=>n.id===paksaPusatId)||pusatDariPermintaan():pusatDariPermintaan());
   if (!graf && !pusat) return null;
   const balik=!graf && (/backlink|merujuk/i.test(permintaan[1]) || /terdampak/i.test(permintaan[3]));
   function baca(n,lokasi) {
@@ -416,7 +420,7 @@ function jawabanGrafTerpadu({daftar,hasil,grafRelasi,blok,media,halaman=1}) {
   })};
 }
 
-export async function cariPengetahuan(pesan,konteks) {
+export async function cariPengetahuan(pesan,konteks,terusan=null) {
   const jalur=String(pesan).trim().match(/^(?:maou[, ]+)?(?:(?:apa |ada |tunjukkan |telusuri |cari )?(?:hubungan|jalur|kaitan)(?: terpendek)?(?: antara| dari)?|lewat catatan mana) (?:catatan )?(?:ini|[“"]([^”"\n]+)[”"]) (?:dan|ke|dengan|terhubung ke) (?:catatan )?[“"]([^”"\n]+)[”"][?!. ]*$/iu);
   const mirip=String(pesan).trim().match(/^(?:maou[, ]+)?(?:tolong )?(?:cari |ada |tampilkan |temukan )?(?:(?:catatan (?:lain )?)?(?:yang )?(?:mirip|serupa|paling relevan) dengan (?:catatan )?(?:ini|apa yang sedang aku buka|[“"]([^”"\n]+)[”"])|catatan lain yang membahas hal serupa)(?: halaman ([1-9]\d{0,4}))?[?!. ]*$/iu);
   const wiki=String(pesan).trim().match(/^(?:maou[, ]+)?(hubungan|relasi|backlink|(?:ada )?catatan (?:lain |mana saja )?yang merujuk ke|(?:kalau aku mengubah )?catatan) (?:catatan )?(?:ini|[“"]([^”"\n]+)[”"])( terhubung ke catatan apa saja|, catatan mana saja yang mungkin terdampak)?(?: halaman ([1-9]\d{0,4}))?[?!. ]*$/iu);
@@ -453,17 +457,41 @@ export async function cariPengetahuan(pesan,konteks) {
   if (e?.catatan) {
     const judul=normalisasiEntitas(e.catatan);
     const pilihan=daftar.filter(n=>normalisasiEntitas(n.title||'')===judul);
-    if (pilihan.length!==1) return gagal(pilihan.length?'Judul catatan ambigu. Pilih satu catatan dengan judul unik.':'Catatan yang disebutkan tidak ditemukan atau tidak dapat dibaca.');
-    cakupan=pilihan[0];
+    const paksa=terusan?.perUntuk?.cakupan?pilihan.find(n=>n.id===terusan.perUntuk.cakupan):null;
+    if (paksa) cakupan=paksa;
+    else if (pilihan.length===1) cakupan=pilihan[0];
+    else if (pilihan.length>1) {
+      return jawabanKlarifikasi({jenis:'judul',untuk:'cakupan',sumber:'pengetahuan',pesan,
+        konteksId:konteks?.id,judul:String(pilihan[0].title||e.catatan),kandidat:pilihan,terusanLalu:terusan});
+    } else return gagal('Catatan yang disebutkan tidak ditemukan atau tidak dapat dibaca.');
   }
-  const rel=(wiki||graf||mirip||jalur) && petaRelasi(daftar,mirip?{2:mirip[1]}:wiki,konteks,graf||jalur,jalur);
+  const rel=(wiki||graf||mirip||jalur) && petaRelasi(daftar,mirip?{2:mirip[1]}:wiki,konteks,graf||jalur,jalur,terusan?.perUntuk?.pusat||null);
   let awal,akhir;
   if (jalur) {
-    awal=jalur[1]?rel.judul.get(jalur[1].trim().toLowerCase()):daftar.find(n=>n.id===konteks?.id);
-    akhir=rel.judul.get(jalur[2].trim().toLowerCase());
+    const paksa=(untuk)=>terusan?.perUntuk?.[untuk]?daftar.find(n=>n.id===terusan.perUntuk[untuk]):undefined;
+    awal=jalur[1]?(paksa('awal')||rel.judul.get(jalur[1].trim().toLowerCase())):daftar.find(n=>n.id===konteks?.id);
+    akhir=paksa('akhir')||rel.judul.get(jalur[2].trim().toLowerCase());
+    const kandidatJudul=teks=>daftar.filter(n=>String(n.title||'').trim().toLowerCase()===teks.trim().toLowerCase());
+    if (jalur[1]&&!awal) {
+      const kandidat=kandidatJudul(jalur[1]);
+      if (kandidat.length>1) return jawabanKlarifikasi({jenis:'judul',untuk:'awal',sumber:'pengetahuan',pesan,konteksId:konteks?.id,judul:String(kandidat[0].title||jalur[1]),kandidat,terusanLalu:terusan});
+    }
+    if (!akhir) {
+      const kandidat=kandidatJudul(jalur[2]);
+      if (kandidat.length>1) return jawabanKlarifikasi({jenis:'judul',untuk:'akhir',sumber:'pengetahuan',pesan,konteksId:konteks?.id,judul:String(kandidat[0].title||jalur[2]),kandidat,terusanLalu:terusan});
+    }
     if (!awal || !akhir || awal===akhir) return gagal('Sebutkan dua judul berbeda dan unik dalam tanda kutip.');
   }
-  if ((wiki||mirip) && !rel) return gagal('Buka catatan atau sebutkan satu judul unik dalam tanda kutip.');
+  if ((wiki||mirip) && !rel) {
+    const judulPusat=String((mirip?mirip[1]:wiki?.[2])||'').trim();
+    if (judulPusat) {
+      const kandidat=daftar.filter(n=>String(n.title||'').trim().toLowerCase()===judulPusat.toLowerCase());
+      if (kandidat.length>1) {
+        return jawabanKlarifikasi({jenis:'judul',untuk:'pusat',sumber:'pengetahuan',pesan,konteksId:konteks?.id,judul:String(kandidat[0].title||judulPusat),kandidat,terusanLalu:terusan});
+      }
+    }
+    return gagal('Buka catatan atau sebutkan satu judul unik dalam tanda kutip.');
+  }
   let acuan,banding;
   if (mirip) {
     if (!Array.isArray(rel.pusat.blocks)) return berubah();
@@ -738,6 +766,52 @@ function galatRelasi(teks,p) {
   return {ok:false,sumber:'rag',teks:t(teks,p),aksi:[]};
 }
 
+/* 19K.17 — Satu pertanyaan klarifikasi untuk kueri ambigu. Pilihan selalu
+   catatan terbaca kini (daftar sudah difilter visibilitas), maksimal empat
+   ditampilkan; selebihnya tetap dapat dipilih dengan judulnya. Jawaban
+   pengguna menjalankan ulang kueri asli lewat terusan di router. */
+const normKunciJawaban=s=>String(s??'').normalize('NFC').trim().toLowerCase();
+function cuplikanCatatan(n) {
+  for (const b of n.blocks||[]) {
+    if (typeof b?.content==='string') {
+      const teks=b.content.replace(/<[^>]*>/g,' ').replace(/[ \t]+/g,' ').trim();
+      if (teks) return teks.slice(0,48);
+    }
+  }
+  return '';
+}
+function labelPilihanJudul(n) {
+  const judul=String(n.title||t('Tanpa judul')).slice(0,100);
+  const potongan=[];
+  if (Number.isFinite(n.updatedAt)&&n.updatedAt>0) {
+    potongan.push(t('diubah {tanggal}',{tanggal:new Date(n.updatedAt).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})}));
+  }
+  const cuplikan=cuplikanCatatan(n);
+  if (cuplikan) potongan.push(`"${cuplikan}"`);
+  return potongan.length?`${judul} — ${potongan.join(' · ')}`:judul;
+}
+function jawabanKlarifikasi({jenis,untuk,sumber,pesan,konteksId=null,judul=null,nama=null,kunci=null,kandidat,terusanLalu=null}) {
+  const unik=[...new Map((kandidat||[]).filter(n=>n?.id).map(n=>[n.id,n])).values()];
+  const pilihan=unik.slice(0,MAKS_PILIHAN_KLARIFIKASI).map(n=>{
+    const judulNote=String(n.title||t('Tanpa judul')).slice(0,100);
+    const label=jenis==='judul'?labelPilihanJudul(n):`${nama} — di "${judulNote}"`;
+    const kunciJawaban=[...new Set([judulNote,label,cuplikanCatatan(n)].filter(Boolean).map(normKunciJawaban))];
+    return {id:n.id,label,kunciJawaban};
+  });
+  simpanKlarifikasi({jenis,untuk,sumber,pesanAsal:pesan,konteksId:konteksId||null,judul,nama,kunci,pilihan,terusanLalu});
+  const baris=[jenis==='judul'
+    ? t('Judul "{judul}" dipakai {n} catatan berbeda. Yang mana yang dimaksud?',{judul:String(judul).slice(0,100),n:unik.length})
+    : t('Nama "{nama}" muncul di {n} catatan. Yang mana yang dimaksud?',{nama:String(nama).slice(0,100),n:unik.length})];
+  pilihan.slice(0,MAKS_TAMPIL_KLARIFIKASI).forEach((p,i)=>baris.push(`${i+1}. ${p.label}`));
+  if (unik.length>MAKS_TAMPIL_KLARIFIKASI) {
+    baris.push(t('…dan {n} catatan lain. Balas dengan nomor atau judul catatannya.',{n:unik.length-MAKS_TAMPIL_KLARIFIKASI}));
+  }
+  baris.push(t('Balas dengan nomornya, judul catatannya, atau ketik ulang pertanyaannya secara lengkap.'));
+  return {sumber:'rag',
+    aksi:unik.slice(0,MAKS_TAMPIL_KLARIFIKASI).map(n=>({jenis:'buka-catatan',target:n.id,label:String(n.title||t('Tanpa judul')).slice(0,100)})),
+    teks:baris.join('\n')};
+}
+
 /* 19K.15 — Jawaban jalur entitas ke entitas. Panah mengikuti deklarasi asli;
    traversal mundur pada sisi satu-arah memakai panah terbalik. */
 function jawabanJalurRelasi(tel,refs,{daftar,blok,media,cakupan=null}={}) {
@@ -802,7 +876,7 @@ function jawabanKonflikRelasi(kelompok,{daftar,blok,media,halaman=1,cakupan=null
     bukti:bukti('cari',{catatan:cakupan?1:daftar.length,blok,media,cocok:blokCocok.size,ambigu:0,konflik:kelompok.length})};
 }
 
-export async function cariRelasiLokal(pesan) {
+export async function cariRelasiLokal(pesan,terusan=null) {
   const q=bacaKueriRelasi(pesan);
   if (!q) return null;
   if (q.galat) {
@@ -819,8 +893,13 @@ export async function cariRelasiLokal(pesan) {
   if (q.catatan) {
     const judul=normalisasiEntitas(q.catatan);
     const pilihan=daftar.filter(n=>normalisasiEntitas(n.title||'')===judul);
-    if (pilihan.length!==1) return gagal(pilihan.length?'Judul catatan ambigu. Pilih satu catatan dengan judul unik.':'Catatan yang disebutkan tidak ditemukan atau tidak dapat dibaca.');
-    cakupan=pilihan[0];
+    const paksa=terusan?.perUntuk?.cakupan?pilihan.find(n=>n.id===terusan.perUntuk.cakupan):null;
+    if (paksa) cakupan=paksa;
+    else if (pilihan.length===1) cakupan=pilihan[0];
+    else if (pilihan.length>1) {
+      return jawabanKlarifikasi({jenis:'judul',untuk:'cakupan',sumber:'relasi',pesan,
+        judul:String(pilihan[0].title||q.catatan),kandidat:pilihan,terusanLalu:terusan});
+    } else return gagal('Catatan yang disebutkan tidak ditemukan atau tidak dapat dibaca.');
   }
   const saat=generasi,jeda=jadwalBaca(),indeksData=new Map(),ids=new Set(),cek=[];
   let blok=0,media=0;
@@ -845,13 +924,19 @@ export async function cariRelasiLokal(pesan) {
     return jawabanKonflikRelasi(kelompok,opsi);
   }
   if (q.jalur) {
-    const raD=resolusiRelasi(graf,q.jalur.dari.kunci,cakupan);
-    const rbK=resolusiRelasi(graf,q.jalur.ke.kunci,cakupan);
+    const scopeDari=terusan?.perUntuk?.['jalur-dari']?(daftar.find(n=>n.id===terusan.perUntuk['jalur-dari'])||cakupan):cakupan;
+    const scopeKe=terusan?.perUntuk?.['jalur-ke']?(daftar.find(n=>n.id===terusan.perUntuk['jalur-ke'])||cakupan):cakupan;
+    const raD=resolusiRelasi(graf,q.jalur.dari.kunci,scopeDari);
+    const rbK=resolusiRelasi(graf,q.jalur.ke.kunci,scopeKe);
     if (raD.status==='ambig') {
-      return galatRelasi('Nama "{nama}" ambigu. Gunakan judul catatan untuk mempersempit sumber.',{nama:q.jalur.dari.nama||labelEntitas(raD.nodes[0])});
+      return jawabanKlarifikasi({jenis:'entitas',untuk:'jalur-dari',sumber:'relasi',pesan,
+        nama:q.jalur.dari.nama||labelEntitas(raD.nodes[0]),kunci:q.jalur.dari.kunci,
+        kandidat:raD.nodes.map(n=>n.note).filter(Boolean),terusanLalu:terusan});
     }
     if (rbK.status==='ambig') {
-      return galatRelasi('Nama "{nama}" ambigu. Gunakan judul catatan untuk mempersempit sumber.',{nama:q.jalur.ke.nama||labelEntitas(rbK.nodes[0])});
+      return jawabanKlarifikasi({jenis:'entitas',untuk:'jalur-ke',sumber:'relasi',pesan,
+        nama:q.jalur.ke.nama||labelEntitas(rbK.nodes[0]),kunci:q.jalur.ke.kunci,
+        kandidat:rbK.nodes.map(n=>n.note).filter(Boolean),terusanLalu:terusan});
     }
     const tel=(raD.status==='ok'&&rbK.status==='ok')
       ?telusuriRelasiEntitas(graf,raD.node,rbK.node,cakupan):{status:'tidak-ditemukan',langkah:[]};
@@ -861,17 +946,20 @@ export async function cariRelasiLokal(pesan) {
     const edges=graf.edges.filter(e=>e.sumber.note===cakupan);
     return jawabanRelasi(edges,[],opsi);
   }
-  const resolved=resolusiRelasi(graf,q.kunci,cakupan);
+  const cakupanEfektif=terusan?.perUntuk?.relasi?(daftar.find(n=>n.id===terusan.perUntuk.relasi)||cakupan):cakupan;
+  const resolved=resolusiRelasi(graf,q.kunci,cakupanEfektif);
   if (resolved.status==='ambig') {
-    return galatRelasi('Nama "{nama}" ambigu. Gunakan judul catatan untuk mempersempit sumber.',{nama:q.ref?.nama||labelEntitas(resolved.nodes[0])});
+    return jawabanKlarifikasi({jenis:'entitas',untuk:'relasi',sumber:'relasi',pesan,
+      nama:q.ref?.nama||labelEntitas(resolved.nodes[0]),kunci:q.kunci,
+      kandidat:resolved.nodes.map(n=>n.note).filter(Boolean),terusanLalu:terusan});
   }
   if (resolved.status!=='ok') return jawabanRelasi([],[],opsi);
   /* 19K.15: penelusuran multi-hop terbatas menggantikan tetangga satu hop;
      pada kedalaman 1 hasilnya identik dengan perilaku lama. */
-  const tetangga=relasiPenelusuran(graf,resolved.node,cakupan,q.langkah||1);
+  const tetangga=relasiPenelusuran(graf,resolved.node,cakupanEfektif,q.langkah||1);
   if (tetangga.status==='terlalu-besar') {
     return galatRelasi('Penelusuran relasi berhenti pada batas aman (40.000 simpul). Persempit dengan judul catatan untuk membatasi sumber.');
   }
   if (tetangga.status!=='ok') return jawabanRelasi([],[],opsi);
-  return jawabanRelasi(tetangga.hasil,tetangga.ambigu||[],{...opsi,langkah:q.langkah||1});
+  return jawabanRelasi(tetangga.hasil,tetangga.ambigu||[],{...opsi,cakupan:cakupanEfektif,langkah:q.langkah||1});
 }

@@ -92,10 +92,13 @@ const homonim = await tanya('Jalur relasi "Nama Aki" ke "Nama Eki"');
 assert.match(homonim.teks, /Tidak ditemukan jalur relasi eksplisit/);
 assert.doesNotMatch(homonim.teks, /Nama Budi ↔ Nama Eki/);
 
-/* Ujung ambigu meminta klarifikasi, bukan tebakan. */
+/* Ujung ambigu meminta satu klarifikasi, bukan tebakan; jawaban singkat
+   melanjutkan kueri asli dengan ujung yang terpilih. */
 const ambig = await tanya('Jalur relasi "Nama Budi" ke "Nama Eki"');
-assert.equal(ambig.ok, false);
-assert.match(ambig.teks, /ambigu/);
+assert.match(ambig.teks, /muncul di 2 catatan\. Yang mana/);
+assert.match(ambig.teks, /1\. Budi — di "Satu"/);
+const ambigLanjut = await tanya('Satu');
+assert.match(ambigLanjut.teks, /Tidak ditemukan jalur relasi eksplisit/);
 
 /* Rujukan sama pada occurrence yang sama dikenali apa adanya. */
 const sama = await tanya('Jalur relasi "Nama Aki" ke "Nama Aki" di catatan "Satu"');

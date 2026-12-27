@@ -96,7 +96,7 @@ assert.doesNotMatch(r.teks, /label X|Rahasia/);
 assert.deepEqual(r.aksi.map(x => [x.target, x.sub]), [['a', 'a1']]);
 r = await tanya('Cari relasi GitHub yuki');
 assert.match(r.teks, /X yuki ↔ GitHub yuki/);
-assert.equal((await tanya('Cari relasi Nama Aki')).ok, false);
+assert.match((await tanya('Cari relasi Nama Aki')).teks, /Yang mana yang dimaksud/);
 r = await tanya('Cari relasi Nama Aki di catatan "Profil A"');
 assert.match(r.teks, /Aki -> Budi/);
 assert.doesNotMatch(r.teks, /Cici/);

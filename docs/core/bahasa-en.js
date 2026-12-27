@@ -8858,6 +8858,11 @@ export const EN = {
   "Tidak ada pasangan relasi dengan pernyataan berbeda dalam cakupan yang dapat dibaca.": "No relation pair has differing statements in the readable scope.",
   "Halaman {a}/{b} · Semua varian ditampilkan apa adanya.": "Page {a}/{b} · All variants shown as stated.",
   "Pernyataan relasi berbeda": "Differing relation statements",
+  "Judul \"{judul}\" dipakai {n} catatan berbeda. Yang mana yang dimaksud?": "The title \"{judul}\" is used by {n} different notes. Which one do you mean?",
+  "Nama \"{nama}\" muncul di {n} catatan. Yang mana yang dimaksud?": "The name \"{nama}\" appears in {n} notes. Which one do you mean?",
+  "…dan {n} catatan lain. Balas dengan nomor atau judul catatannya.": "…and {n} more notes. Reply with the number or the note title.",
+  "Balas dengan nomornya, judul catatannya, atau ketik ulang pertanyaannya secara lengkap.": "Reply with its number, its note title, or type your question again in full.",
+  "diubah {tanggal}": "changed {tanggal}",
 };
 
 /* Papan Klip: tambahkan hanya kunci yang belum punya terjemahan. */
