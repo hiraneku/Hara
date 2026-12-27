@@ -1182,12 +1182,14 @@ export async function ujiKoneksiEndpoint(opsi = null) {
     };
     if (st.endpointApiKey) headers.Authorization = `Bearer ${st.endpointApiKey}`;
     if (urlTarget.includes('openrouter.ai') && !headers['X-Title']) headers['X-Title'] = 'Hara';
+    /* Probe dibuat seminimal mungkin: beberapa router/model free menolak
+       temperature: 0 atau stream eksplisit dengan HTTP 400 generik padahal
+       chat biasa (tanpa parameter itu) berjalan normal di model yang sama.
+       Yang diuji di sini hanya URL + model + kunci yang bisa melayani. */
     const testBody = {
       model: st.endpointModel,
       messages: [{ role: 'user', content: 'Balas dengan satu kata: OK' }],
       max_tokens: 64,
-      temperature: 0,
-      stream: false,
     };
     const cobaNonThink = !adalahEndpointLokal(urlTarget) && modelDukungEnableThinking(urlTarget, st.endpointModel);
     if (cobaNonThink) testBody.enable_thinking = false;
