@@ -15,7 +15,7 @@ export function pembanding(pusat,lokasi) {
     fitur.push([k,r.nilai]);
     if (fitur.length===64) break;
   }
-  return (n,indeks,arah)=>{
+  const banding=(n,indeks,arah)=>{
     const alasan=[], dipakai=new Set();
     let skor=0, asli=0, alternatif=0, sub;
     if (arah) {
@@ -37,6 +37,10 @@ export function pembanding(pusat,lokasi) {
     if (!alasan.length && asli+alternatif<2 && skor<5) return null;
     if (asli || alternatif) alasan.push(t('Kata sama: {a}, padanan: {b}',{a:asli,b:alternatif}));
     if (pusat.folderId && pusat.folderId===n.folderId) { skor++; alasan.push(t('Folder')); }
-    return {n,skor,alasan,sub};
+    return {n,skor,alasan,sub,lokasi:indeks};
   };
+  /* Fitur acuan diekspos untuk penajaman peringkat semantik 19K.14;
+     teks alasan hasil di atas tetap menjadi bukti yang ditampilkan. */
+  banding.fitur=fitur;
+  return banding;
 }

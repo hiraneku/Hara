@@ -5862,6 +5862,8 @@ export const EN = {
   "Gaya Respons": "Response Style",
   "Hangat menyesuaikan situasi; Profesional selalu jernih. Konteks teknis dan krisis tetap menyesuaikan otomatis demi kejelasan dan keselamatan.": "Warm adapts to the situation; Professional stays clear. Technical and crisis contexts still adjust automatically for clarity and safety.",
   "Gunakan & simpan memori jangka panjang": "Use & save long-term memory",
+  "Peringkat semantik lokal saat mencari catatan": "Local semantic ranking when searching notes",
+  "Memakai bobot statistik lokal untuk menajamkan urutan hasil pencarian catatan. Jika dimatikan, urutan kembali seperti sebelumnya dan pencarian tetap berjalan.": "Uses local statistical weighting to sharpen note search result order. When off, ordering returns to the previous behavior and search still works.",
   "Jika dimatikan, Maou tidak memakai atau menambah memori. Data lama tetap bisa dilihat, diedit, dan dihapus lewat Lab Latihan & Memori.": "When off, Maou will not use or add memory. Existing memories can still be viewed, edited, and deleted via the Training & Memory Lab.",
   "Izinkan Konteks Hidup (sapaan adaptif)": "Allow Living Context (adaptive greetings)",
   "Bagikan lagu yang sedang diputar": "Share currently playing track",

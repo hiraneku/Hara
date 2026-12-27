@@ -886,6 +886,11 @@ function htmlSetelan(pref, karakter) {
           </label>
           <p class="as-sheet-note">${esc(tr('Jika dimatikan, Maou tidak memakai atau menambah memori. Data lama tetap bisa dilihat, diedit, dan dihapus lewat Lab Latihan & Memori.'))}</p>
           <label class="as-toggle">
+            <input type="checkbox" name="semantikLokalAktif" ${pref.semantikLokalAktif !== false ? 'checked' : ''}>
+            <span>${esc(tr('Peringkat semantik lokal saat mencari catatan'))}</span>
+          </label>
+          <p class="as-sheet-note">${esc(tr('Memakai bobot statistik lokal untuk menajamkan urutan hasil pencarian catatan. Jika dimatikan, urutan kembali seperti sebelumnya dan pencarian tetap berjalan.'))}</p>
+          <label class="as-toggle">
             <input type="checkbox" name="konfirmasiDestruktif" ${pref.konfirmasiDestruktif ? 'checked' : ''}>
             <span>${esc(tr('Konfirmasi 1-ketuk sebelum aksi hapus'))}</span>
           </label>
@@ -2523,6 +2528,7 @@ function pasangEventInput() {
         izinKalender: form.querySelector('[name="izinKalender"]')?.checked !== false,
         izinMood: form.querySelector('[name="izinMood"]')?.checked !== false,
         memoriAktif: form.querySelector('[name="memoriAktif"]')?.checked !== false,
+        semantikLokalAktif: form.querySelector('[name="semantikLokalAktif"]')?.checked !== false,
         konfirmasiDestruktif: form.querySelector('[name="konfirmasiDestruktif"]')?.checked !== false,
       });
       simpanSetelanWeb({ modeWeb });

@@ -21,6 +21,7 @@ export const PREF_AWAL = Object.freeze({
   izinMood: true,
   konfirmasiDestruktif: true,
   memoriAktif: true,          /* izinkan pakai & simpan memori jangka panjang */
+  semantikLokalAktif: true,   /* peringkat semantik lokal 19K.14 (bisa dimatikan) */
   animasiTeks: 'halus',       /* halus | cepat | instan */
 });
 
@@ -71,6 +72,7 @@ export function normalisasiPref(raw) {
     izinMood: typeof r.izinMood === 'boolean' ? r.izinMood : true,
     konfirmasiDestruktif: typeof r.konfirmasiDestruktif === 'boolean' ? r.konfirmasiDestruktif : true,
     memoriAktif: typeof r.memoriAktif === 'boolean' ? r.memoriAktif : true,
+    semantikLokalAktif: typeof r.semantikLokalAktif === 'boolean' ? r.semantikLokalAktif : true,
     animasiTeks: ['halus', 'cepat', 'instan'].includes(r.animasiTeks) ? r.animasiTeks : PREF_AWAL.animasiTeks,
   };
 }

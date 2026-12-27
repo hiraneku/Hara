@@ -5829,6 +5829,8 @@ export const JA = {
   "Gaya Respons": "応答スタイル",
   "Hangat menyesuaikan situasi; Profesional selalu jernih. Konteks teknis dan krisis tetap menyesuaikan otomatis demi kejelasan dan keselamatan.": "温かみは状況に合わせ、プロフェッショナルは常に明確にします。技術・危機の文脈では、明確さと安全のため自動で調整します。",
   "Gunakan & simpan memori jangka panjang": "長期メモリを使用・保存",
+  "Peringkat semantik lokal saat mencari catatan": "ノート検索時のローカル意味順位",
+  "Memakai bobot statistik lokal untuk menajamkan urutan hasil pencarian catatan. Jika dimatikan, urutan kembali seperti sebelumnya dan pencarian tetap berjalan.": "ローカル統計重みでノート検索結果の順序を調整します。オフにすると以前の順序に戻り、検索は引き続き動作します。",
   "Jika dimatikan, Maou tidak memakai atau menambah memori. Data lama tetap bisa dilihat, diedit, dan dihapus lewat Lab Latihan & Memori.": "オフにするとMaouはメモリを使用・追加しません。既存のメモリはトレーニング＆メモリラボで表示・編集・削除できます。",
   "Izinkan Konteks Hidup (sapaan adaptif)": "ライブコンテキストを許可（状況に応じた挨拶）",
   "Bagikan lagu yang sedang diputar": "再生中の曲を共有",

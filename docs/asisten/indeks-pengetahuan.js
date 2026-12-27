@@ -1,5 +1,9 @@
 import { pembanding, jejakOrganisasi } from './kemiripan.js?v=20261216024527';
-import { cocokTopik } from './padanan-topik.js?v=20261216024527';
+import { cocokTopik, pilihTokenDenganMode } from './padanan-topik.js?v=20261216024527';
+import {
+  cocokKonsepSemantik, semantikAktif, skorSemantik, tokenRelevanSemantik,
+} from './semantik-lokal.js?v=20261216024527';
+import { ambilPrefAsisten } from './simpan.js?v=20261216024527';
 import { organisasiCatatan } from './filter-catatan.js?v=20261216024527';
 import { normalisasiEntitas, bacaEntitasTeks, bacaEntitasTabel, bacaKueriEntitas } from './entitas-lokal.js?v=20261216024527';
 import {
@@ -97,7 +101,12 @@ async function indeks(n,jeda) {
   let jumlahEntitas=0;
   function tambah(teks,ref) {
     for (const token of tokenKataTopik(teks)) {
-      if (!lokasi.has(token)) lokasi.set(token,ref);
+      const ada=lokasi.get(token);
+      /* Frekuensi per token untuk peringkat semantik 19K.14. Objek lokasi
+         disalin per token agar hitungan satu kata tidak bocor ke kata lain
+         dalam segmen yang sama. Referensi pertama tetap yang ditampilkan. */
+      if (ada) ada.frekuensi=(ada.frekuensi||1)+1;
+      else lokasi.set(token,{...ref,frekuensi:1});
     }
   }
   function tambahEntitas(entitas,ref) {
@@ -312,6 +321,14 @@ export async function cariPengetahuan(pesan,konteks) {
   const perluas=!e && !wiki && !m?.[1] && !/[#“”"]/.test(topik);
   const istilah=e?[e.kunci]:[...new Set(tokenKataTopik(topik))];
   if (!istilah.length || istilah.length>12 || topik.length>160 || /https?:\/\//i.test(topik)) return gagal('Gunakan 1–12 kata topik, bukan alamat tautan.');
+  /* 19K.14 — lapisan semantik lokal opsional: hanya penajaman peringkat
+     di dalam kelas bukti yang sama, plus fallback konsep sinonim bila
+     hasil persis/padanan kosong. Identitas, wikilink, graf, dan jalur
+     tidak pernah diperluas; kueri dikutip tidak diperluas. */
+  const semOn=semantikAktif(ambilPrefAsisten());
+  const tokenSem=semOn && !e && !wiki && !graf && !jalur ? tokenRelevanSemantik(istilah,{perluas}) : new Set();
+  const dfSem=new Map(); let jumlahSem=0,totalPanjangSem=0;
+  const hasilSemCadangan=[];
   const jeda=jadwalBaca(), hasil=[], cek=[], ids=new Set();
   const saat=generasi;
   pangkas(new Set(daftar));
@@ -355,6 +372,10 @@ export async function cariPengetahuan(pesan,konteks) {
     const x=mirip && n===rel.pusat?acuan:await indeks(n,jeda);
     if (!x || saat!==generasi) return berubah();
     if (indeksData) indeksData.set(n,x);
+    if (tokenSem.size) {
+      jumlahSem++; totalPanjangSem+=x.lokasi.size;
+      for (const tk of tokenSem) if (x.lokasi.has(tk)) dfSem.set(tk,(dfSem.get(tk)||0)+1);
+    }
     const masuk=(!cakupan || n===cakupan) && (!filter || filter.tes(n));
     cek.push(filter?()=>x.valid() && filter.tes(n)===masuk:x.valid);
     blok+=x.panjang;
@@ -365,7 +386,7 @@ export async function cariPengetahuan(pesan,konteks) {
       if (n!==rel.pusat) {
         rel.baca(n,x.lokasi);
         const hasilMirip=banding(n,x.lokasi,rel.hasil.get(n));
-        if (hasilMirip) hasil.push(hasilMirip);
+        if (hasilMirip) hasil.push({...hasilMirip,semLokasi:x.lokasi});
       }
       continue;
     }
@@ -382,7 +403,11 @@ export async function cariPengetahuan(pesan,konteks) {
         cocok=cocokTopik(istilah,x.lokasi,perluas);
       }
     }
-    if (cocok) hasil.push({n,...cocok});
+    if (cocok) hasil.push({n,...cocok,semLokasi:x.lokasi});
+    else if (semOn && masuk && m && perluas) {
+      const konsep=cocokKonsepSemantik(istilah,x.lokasi);
+      if (konsep) hasilSemCadangan.push({n,...konsep,semLokasi:x.lokasi});
+    }
   }
   const kini=terlihat();
   if (filter) {
@@ -400,7 +425,63 @@ export async function cariPengetahuan(pesan,konteks) {
     return jawabanGrafTerpadu({daftar,hasil,grafRelasi,blok,media,halaman:Number(graf[2]||1)});
   }
   if (rel && !mirip) for (const [n,arah] of rel.hasil) hasil.push({n,arah,skor:0});
-  hasil.sort((a,b)=>(a.via?.length||0)-(b.via?.length||0) || b.skor-a.skor);
+  /* 19K.14: fallback konsep hanya dipakai bila jalur persis/padanan
+     kosong; skornya dihitung dari lokasi yang sudah tervalidasi di atas. */
+  if (semOn && !hasil.length && hasilSemCadangan.length) hasil.push(...hasilSemCadangan);
+  if (semOn && hasil.length>1) {
+    const rerataPanjang=jumlahSem?totalPanjangSem/jumlahSem:0;
+    if (mirip && banding?.fitur) {
+      const semua=[acuan?.lokasi,...hasil.map(h=>h.semLokasi)].filter(Boolean);
+      const sasaranMirip=hasil.map(h=>{
+        const sasaran=[],terpakai=new Set();
+        for (const [k] of banding.fitur) {
+          const target=pilihTokenDenganMode(k,h.semLokasi).target;
+          if (terpakai.has(target)) continue;
+          terpakai.add(target);
+          const ref=h.semLokasi.get(target);
+          if (ref) sasaran.push({token:target,ref});
+        }
+        return sasaran;
+      });
+      const dfMirip=new Map();
+      for (const sasaran of sasaranMirip) for (const s of sasaran) {
+        if (!dfMirip.has(s.token)) dfMirip.set(s.token,semua.filter(l=>l.has(s.token)).length);
+      }
+      const rerataMirip=semua.length?semua.reduce((a,l)=>a+l.size,0)/semua.length:0;
+      hasil.forEach((h,i)=>{
+        h.semSkor=skorSemantik({sasaran:sasaranMirip[i],lokasi:h.semLokasi,df:dfMirip,totalDok:Math.max(1,semua.length),rerataPanjang:rerataMirip});
+      });
+    } else if (tokenSem.size) {
+      for (const h of hasil) {
+        if (!h.semLokasi) continue;
+        const sasaran=[],terpakai=new Set();
+        for (const mentah of istilah) {
+          const target=perluas?pilihTokenDenganMode(mentah,h.semLokasi).target:mentah;
+          if (terpakai.has(target)) continue;
+          terpakai.add(target);
+          const ref=h.semLokasi.get(target);
+          if (ref) sasaran.push({token:target,ref});
+        }
+        h.semSkor=skorSemantik({sasaran,lokasi:h.semLokasi,df:dfSem,totalDok:jumlahSem||daftar.length,rerataPanjang});
+      }
+    }
+  }
+  hasil.sort((a,b)=>{
+    const va=a.via?.length||0,vb=b.via?.length||0;
+    if (va!==vb) return va-vb;
+    if (mirip) {
+      if (b.skor!==a.skor) return b.skor-a.skor;
+      return semOn?((b.semSkor||0)-(a.semSkor||0)):0;
+    }
+    /* Semantik menajamkan urutan di dalam kelas bukti yang sama;
+       kelas persis selalu di atas padanan, dan bobot bidang lama
+       menjadi penentu sesudahnya. */
+    if (semOn && tokenSem.size) {
+      const beda=(b.semSkor||0)-(a.semSkor||0);
+      if (beda) return beda;
+    }
+    return b.skor-a.skor;
+  });
   const halaman=Number((mirip?mirip[2]:graf?graf[2]:filter?filter.halaman:wiki?wiki[4]:e?e.halaman:m[3])||1), maks=Math.max(1,Math.ceil(hasil.length/8));
   if (halaman>maks) return {ok:false,sumber:'rag',aksi:[],teks:t('Halaman terakhir: {n}',{n:maks})};
   const total=cakupan?1:daftar.length;
