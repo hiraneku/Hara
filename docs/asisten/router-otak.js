@@ -226,6 +226,23 @@ export function verifikasiTulisanAlat(tool, res) {
   return n && catatanTerlihat(n) ? 'ok' : 'gagal';
 }
 
+/* 20.3 — Detektor klaim sukses tulis pada teks akhir model. Hanya berlaku
+   bila giliran ini memang memakai alat (adaToolDipanggil), agar obrolan
+   kreatif murni ("sudah kubuatkan puisinya") tidak pernah ditandai. Klaim
+   yang didukung eksekusi tulis berhasil lulus apa adanya; yang tanpa
+   eksekusi atau dengan verifikasi baca-ulang gagal dilaporkan sebabnya
+   agar perakitan akhir dapat menambahkan catatan koreksi yang jujur. */
+const POLA_KLAIM_SUKSES_TULIS = /(?:\b(?:sudah|telah)\s+(?:ku|kami)?\s*(?:buat|buatkan|tambah|tambahkan|simpan|simpankan|tulis|tuliskan|hapus|hapuskan|ubah|ubahkan|pindah|pindahkan|arsip|arsipkan)\b|\bberhasil\s+(?:di)?(?:buat|disimpan|ditambahkan|ditulis|dihapus|diubah|dipindahkan|diarsipkan|tersimpan|terhapus|terbuat)\b|\b(?:has been|have been|successfully)\b[^.\n]{0,40}\b(?:created|saved|added|deleted|written|updated|moved|archived)\b|\bi(?:'ve| have)\s+(?:just\s+)?(?:created|saved|added|deleted|written|updated|moved|archived)\b|(?:作成|保存|追加|削除|変更|移動|アーカイブ)しました)/i;
+
+export function deteksiKlaimSuksesTanpaBukti({ teks = '', jejakLangkah = [], adaToolDipanggil = false } = {}) {
+  if (!adaToolDipanggil) return '';
+  if (!POLA_KLAIM_SUKSES_TULIS.test(String(teks || ''))) return '';
+  const langkah = Array.isArray(jejakLangkah) ? jejakLangkah : [];
+  if (langkah.some(j => j && j.verifikasi === 'gagal')) return 'verifikasi-gagal';
+  const tulisBerhasil = langkah.some(j => j && j.ok && !adalahToolObservasi(j.tool));
+  return tulisBerhasil ? '' : 'tidak-ada-eksekusi';
+}
+
 function pertanyaanArgumenAgen(label) {
   return tr('Untuk melanjutkan, aku butuh {label}. Ketik {label} itu sekarang, atau kirim pesan lain untuk membatalkannya.', { label });
 }
@@ -1037,6 +1054,18 @@ export async function prosesPesanHybrid(masukan, {
   if (!teksFinalBersih) {
     teksFinalBersih = tr('Permintaan itu belum bisa dijalankan sampai selesai. Coba ulangi dengan kalimat yang lebih spesifik.');
   }
+  /* 20.3 — Verifikasi klaim akhir terhadap jejak eksekusi: klaim sukses
+     tulis yang tidak didukung eksekusi tulis berhasil (atau yang gagal
+     verifikasi baca-ulang 20.2) diberi catatan koreksi eksplisit, bukan
+     dibiarkan sebagai fakta. Tidak berlaku pada kartu konfirmasi. */
+  const sebabKlaim = konfirmasiDestruktif ? '' : deteksiKlaimSuksesTanpaBukti({
+    teks: teksFinalBersih, jejakLangkah, adaToolDipanggil,
+  });
+  if (sebabKlaim === 'tidak-ada-eksekusi') {
+    teksFinalBersih += `\n\n${tr('Catatan: aku belum menjalankan perubahan apa pun untuk permintaan ini, jadi belum ada yang tersimpan. Sebutkan lagi dengan lebih spesifik bila ingin kulakukan.')}`;
+  } else if (sebabKlaim === 'verifikasi-gagal') {
+    teksFinalBersih += `\n\n${tr('Catatan tujuannya tidak terbaca saat diperiksa ulang, jadi aku belum bisa memastikan perubahan itu tersimpan.')}`;
+  }
   teksFinalLoop = teksFinalBersih;
 
   const teksFinalMentah = hiasBalasanKarakter(teksFinalLoop || tr('Maaf, aku belum mendapat hasil yang lengkap untuk permintaan itu.'), pref, {
@@ -1078,6 +1107,8 @@ export async function prosesPesanHybrid(masukan, {
     /* 20.1: alasan loop agen berhenti + tanda hasil parsial (untuk jejak UI/log) */
     alasanBerhenti: alasanBerhenti || '',
     hasilParsial: alasanBerhenti === 'loop' || alasanBerhenti === 'langkah-habis',
+    /* 20.3: klaim sukses tulis model yang tidak didukung jejak eksekusi */
+    klaimTanpaBukti: sebabKlaim || '',
     tier: intentAnalisis.tier,
     sesiBaru: intentAnalisis.sesiBaru,
     aura: tentukanAuraMood(hasilNormal.emosi || 'nyaman', sekarang),
