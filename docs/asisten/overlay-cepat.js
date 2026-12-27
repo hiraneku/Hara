@@ -568,6 +568,9 @@ export function initAsistenCepat() {
       if (!kf) return;
       m.konfirmasi = null;
       m.konteksSumber = null;
+      m.bukti = null;
+      m.aksi = [];
+      delete m.ok;
       m.memproses=true;
       renderSheet();
       let r;
@@ -575,10 +578,11 @@ export function initAsistenCepat() {
       catch { r={ok:false,teks:tr('Aksi gagal')}; }
       finally { m.memproses=false; }
       m.teks = r?.teks || tr(r?.ok?'Aksi dijalankan.':'Aksi gagal');
-      m.ok = r?.ok;
-      m.bukti = r?.bukti;
+      if (typeof r?.ok === 'boolean') m.ok = r.ok;
+      else delete m.ok;
+      m.bukti = r?.bukti || null;
       m.sumber = m.bukti ? 'aksi' : 'tool';
-      if (Array.isArray(r?.aksi)) m.aksi = r.aksi;
+      m.aksi = Array.isArray(r?.aksi) ? r.aksi : [];
       renderSheet(); return;
     }
 
@@ -589,6 +593,8 @@ export function initAsistenCepat() {
         batalKonfirmasiCatatan(m.konfirmasi);
         m.konfirmasi = null;
         m.konteksSumber = null;
+        m.bukti = null;
+        m.aksi = [];
         delete m.ok;
         m.teks = tr('Aksi dibatalkan.');
       }

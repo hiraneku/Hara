@@ -164,15 +164,23 @@ function sumberCatatan(p) {
 function turnDari(riwayat) {
   const turns = [];
   let aktif = null;
+  let sebelumTurn = true;
   for (const p of Array.isArray(riwayat) ? riwayat.slice(-MAKS_PESAN) : []) {
     const peran = peranPesan(p);
     if (PERAN_USER.has(peran)) {
       aktif = { user: p, assistant: [] };
       turns.push(aktif);
-    } else if (PERAN_ASSISTANT.has(peran) && aktif) {
+      sebelumTurn = false;
+    } else if (PERAN_ASSISTANT.has(peran)) {
+      if (!aktif) {
+        // Potongan dapat dimulai dari sisa turn yang pesan pengguna-nya
+        // berada di luar jendela. Sisa itu tidak boleh dipakai sebagai sumber.
+        if (sebelumTurn) continue;
+        return null;
+      }
       aktif.assistant.push(p);
     } else {
-      // Sistem, role asing, atau assistant tanpa turn memutus rantai.
+      // Sistem atau role asing tetap memutus rantai.
       return null;
     }
   }
@@ -310,9 +318,10 @@ export function resolusiPencarianKonteks(pesan, riwayat = [], {
   }
   if (!turn.sumber.id) return klarifikasi('catatan-tidak-tunggal');
   const valid = validasiSumber(turn.sumber, notes, terlihat, {
-    // Pola tanya-ulang lama menghitung ulang kueri pada state kini. Rujukan
-    // baru tanpa kompatibilitas wajib memakai sidik snapshot yang sama.
-    validasiVersi: validasiVersi ?? !kompatibilitas,
+    // Pola tanya-ulang lama boleh menghitung ulang hasil nihil pada state
+    // kini. Bukti positif tanpa snapshot tetap memeriksa versi; rujukan baru
+    // tanpa kompatibilitas wajib memakai sidik snapshot yang sama.
+    validasiVersi: validasiVersi ?? (!kompatibilitas || turn.sumber.bukti?.cocok !== 0),
     wajibUnikJudul: true,
     wajibMetadata: !kompatibilitas,
   });

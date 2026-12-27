@@ -7,7 +7,7 @@ import { state } from '../core/store.js?v=20261216024527';
 import { plainText } from '../notes/note-model.js?v=20261216024527';
 import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
 import {
-  resolusiPencarianKonteks, denganJejakSumberLokal,
+  resolusiPencarianKonteks, denganJejakSumberLokal, sidikCatatan,
 } from './konteks-pencarian.js?v=20261216024527';
 
 import { alamat, polaUrl } from './identitas-url.js?v=20261216024527';
@@ -64,7 +64,7 @@ export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
   if (persis.length) daftar=persis;
   const hasil = teks=>({teks,sumber:'rag',aksi:[]});
   if (!daftar.length) return hasil(t('Aku belum menemukan catatan yang bisa dibaca. Bisa sebutkan judul lengkapnya?'));
-  const versi = daftar.map(n=>[n,n.updatedAt,n.blocks,n.blocks?.length,n.title]);
+  const versi = daftar.map(n=>[n,n.updatedAt,n.blocks,n.blocks?.length,n.title,sidikCatatan(n)]);
   const jeda=jadwalBaca();
   const temuan=[];
   let jumlah=0, media=0, blok=0;
@@ -104,7 +104,7 @@ export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
     if (posisi.length && temuan.length<5) temuan.push({n,posisi,sumber});
   }
   const sekarang = new Set(state.notes);
-  if (versi.some(([n,w,b,l,judulAwal])=>n.title!==judulAwal || (filter && !filter.terima(n)) || !sekarang.has(n) || !catatanTerlihat(n) || n.updatedAt!==w || n.blocks!==b || b?.length!==l)) {
+  if (versi.some(([n,w,b,l,judulAwal,sidikAwal])=>n.title!==judulAwal || (filter && !filter.terima(n)) || !sekarang.has(n) || !catatanTerlihat(n) || n.updatedAt!==w || n.blocks!==b || b?.length!==l || !sidikAwal || sidikCatatan(n)!==sidikAwal)) {
     return hasil(t('Catatan atau aksesnya berubah saat diperiksa. Coba lagi, ya.'));
   }
   const lokasi = daftar.length===1 ? `“${daftar[0].title || t('Tanpa judul')}”` : t('{n} catatan yang bisa kubaca',{n:daftar.length});

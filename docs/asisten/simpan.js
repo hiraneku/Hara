@@ -126,17 +126,20 @@ function normalisasiSumberWeb(sumberWeb) {
 
 function normalisasiVarian(v) {
   if (!v || typeof v !== 'object') return null;
+  const jejak = normalisasiJejakSumber(v.konteksSumber);
+  const jejakRusak = v.konteksSumber != null && !jejak;
   const out = {
     teks: String(v.teks || '').slice(0, 12000),
     waktu: Number(v.waktu) || Date.now(),
     sumber: typeof v.sumber === 'string' ? v.sumber : '',
     toolDipakai: typeof v.toolDipakai === 'string' ? v.toolDipakai : '',
-    bukti: normalisasiBukti(v.bukti),
+    bukti: jejakRusak ? null : normalisasiBukti(v.bukti),
     aksi: normalisasiAksi(v.aksi),
     konfirmasi: normalisasiKonfirmasi(v.konfirmasi),
     ok: typeof v.ok === 'boolean' ? v.ok : undefined,
-    konteksSumber: normalisasiJejakSumber(v.konteksSumber) || undefined,
+    konteksSumber: jejak || undefined,
   };
+  if (jejakRusak) delete out.ok;
   if (out.ok === undefined) delete out.ok;
   if (out.konteksSumber === undefined) delete out.konteksSumber;
   if (typeof v.pemikiran === 'string' && v.pemikiran.trim()) {
@@ -163,6 +166,8 @@ function normalisasiPesan(m) {
   if (!m || typeof m !== 'object') return null;
   const peran = m.peran === 'user' ? 'user' : 'assistant';
   const teks = String(m.teks || '').slice(0, 12000);
+  const jejak = peran==='assistant' ? normalisasiJejakSumber(m.konteksSumber) : null;
+  const jejakRusak = peran==='assistant' && m.konteksSumber != null && !jejak;
   const out = {
     id: String(m.id || idUnik('msg')),
     peran,
@@ -170,11 +175,11 @@ function normalisasiPesan(m) {
     waktu: Number(m.waktu) || Date.now(),
     sumber: typeof m.sumber === 'string' ? m.sumber : '',
     toolDipakai: typeof m.toolDipakai === 'string' ? m.toolDipakai : '',
-    bukti: peran==='assistant'?normalisasiBukti(m.bukti):null,
+    bukti: peran==='assistant' && !jejakRusak ? normalisasiBukti(m.bukti) : null,
     aksi: normalisasiAksi(m.aksi),
     konfirmasi: normalisasiKonfirmasi(m.konfirmasi),
-    ok: peran==='assistant' && typeof m.ok === 'boolean' ? m.ok : undefined,
-    konteksSumber: peran==='assistant' ? normalisasiJejakSumber(m.konteksSumber) || undefined : undefined,
+    ok: peran==='assistant' && !jejakRusak && typeof m.ok === 'boolean' ? m.ok : undefined,
+    konteksSumber: peran==='assistant' && !jejakRusak ? jejak || undefined : undefined,
   };
   if (out.ok === undefined) delete out.ok;
   if (out.konteksSumber === undefined) delete out.konteksSumber;
@@ -518,7 +523,9 @@ export function perbaruiPesan(sesiId, msgId, patch = {}) {
   }
   if (patch.aksi !== undefined) {
     m.aksi = normalisasiAksi(patch.aksi);
+    m.bukti=null;
     m.konteksSumber=null;
+    delete m.ok;
   }
   if (patch.konfirmasi !== undefined) m.konfirmasi = normalisasiKonfirmasi(patch.konfirmasi);
   if (typeof patch.sumber === 'string') m.sumber = patch.sumber;
@@ -550,26 +557,27 @@ function salinVarianDariPesan(m) {
 }
 
 function terapkanVarianKePesan(m, v) {
-  if (!v) return;
-  m.bukti=normalisasiBukti(v.bukti);
-  m.teks = v.teks;
-  m.sumber = v.sumber || '';
-  m.toolDipakai = v.toolDipakai || '';
-  m.aksi = normalisasiAksi(v.aksi);
-  m.konfirmasi = normalisasiKonfirmasi(v.konfirmasi);
-  m.ok = typeof v.ok === 'boolean' ? v.ok : undefined;
-  if (m.ok === undefined) delete m.ok;
-  m.konteksSumber = normalisasiJejakSumber(v.konteksSumber) || null;
-  m.waktu = v.waktu || Date.now();
-  if (v.pemikiran) m.pemikiran = v.pemikiran;
+  const bersih = normalisasiVarian(v);
+  if (!bersih) return;
+  m.bukti = bersih.bukti;
+  m.teks = bersih.teks;
+  m.sumber = bersih.sumber;
+  m.toolDipakai = bersih.toolDipakai;
+  m.aksi = bersih.aksi;
+  m.konfirmasi = bersih.konfirmasi;
+  if (bersih.ok === undefined) delete m.ok;
+  else m.ok = bersih.ok;
+  m.konteksSumber = bersih.konteksSumber || null;
+  m.waktu = bersih.waktu;
+  if (bersih.pemikiran) m.pemikiran = bersih.pemikiran;
   else delete m.pemikiran;
-  if (v.aura) m.aura = v.aura;
+  if (bersih.aura) m.aura = bersih.aura;
   else delete m.aura;
-  if (Array.isArray(v.jejakLangkah) && v.jejakLangkah.length) m.jejakLangkah = v.jejakLangkah;
+  if (bersih.jejakLangkah?.length) m.jejakLangkah = bersih.jejakLangkah;
   else delete m.jejakLangkah;
-  if (v.tokensPerSec) m.tokensPerSec = v.tokensPerSec;
+  if (bersih.tokensPerSec) m.tokensPerSec = bersih.tokensPerSec;
   else delete m.tokensPerSec;
-  if (v.sumberWeb?.length) m.sumberWeb = normalisasiSumberWeb(v.sumberWeb);
+  if (bersih.sumberWeb?.length) m.sumberWeb = bersih.sumberWeb;
   else delete m.sumberWeb;
 }
 

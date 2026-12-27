@@ -4,7 +4,7 @@ import { state } from '../core/store.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
 import {
-  resolusiBacaKonteks, denganJejakSumberLokal, adalahRujukanBaca,
+  resolusiBacaKonteks, denganJejakSumberLokal, adalahRujukanBaca, sidikCatatan,
 } from './konteks-pencarian.js?v=20261216024527';
 import { bacaBlok, tingkat } from './pembaca-blok.js?v=20261216024527';
 import { alamat, polaUrl } from './identitas-url.js?v=20261216024527';
@@ -61,8 +61,9 @@ export async function bacaMendalam(pesan,riwayat=[],konteks=null) {
   if (daftar.length!==1) return klarifikasiBaca();
   const n=daftar[0], {blocks,updatedAt,title}=n;
   if (!Array.isArray(blocks)) return berubah();
+  const sidikAwal=sidikCatatan(n);
   const total=blocks.length;
-  const valid=()=>state.notes.includes(n) && catatanTerlihat(n) && n.blocks===blocks && blocks.length===total && n.updatedAt===updatedAt && n.title===title;
+  const valid=()=>state.notes.includes(n) && catatanTerlihat(n) && n.blocks===blocks && blocks.length===total && n.updatedAt===updatedAt && n.title===title && sidikAwal && sidikCatatan(n)===sidikAwal;
   const jalur=[], tautan=new Set(), tugas=[], kosong=[], kutipan=[];
   let selesai=0,sisa=0,jumlah=0,media=0,bagian=0,tanpaIsi=0,profil=0,karya=0;
   const jeda=jadwalBaca();

@@ -29,6 +29,11 @@ await import(`../../docs/app.js?v=${V}`);
 const { state } = await import(`../../docs/core/store.js?v=${V}`);
 const { prosesPesanHybrid: tanya } = await import(`../../docs/asisten/router-otak.js?v=${V}`);
 const { simpanSetelanLlm } = await import(`../../docs/asisten/mesin-llm.js?v=${V}`);
+const { go } = await import(`../../docs/core/router.js?v=${V}`);
+const { pilihKarakter } = await import(`../../docs/asisten/karakter.js?v=${V}`);
+const {
+  kirimPesanPengguna, regenerasiPesanAi, lanjutkanPesanAi, simpanEditPesanUser,
+} = await import(`../../docs/asisten/layar.js?v=${V}`);
 let jaringan = 0;
 w.fetch = globalThis.fetch = async () => { jaringan++; throw Error('Offline'); };
 w.Capacitor = { Plugins: { LocalLlm: { async generate() { throw Error('LLM tidak boleh dipanggil'); } } } };
@@ -61,6 +66,37 @@ assert.equal(kedua.bukti.cocok, 1);
 const h2 = [...h1, user('Yang tadi?'), assistant(kedua)];
 const ketiga = await tanya('Itu', { riwayatPesan: h2 });
 assert.equal(ketiga.bukti.cocok, 1);
+// Riwayat lama tanpa snapshot tetap kompatibel untuk bentuk tanya-ulang.
+const buktiPositifLama = { ...pertama };
+delete buktiPositifLama.konteksSumber;
+for (const pertanyaan of ['Ada ga?', 'Jadi ketemu gak?', 'Blok berapa?']) {
+  const kompatibel = await tanya(pertanyaan, {
+    riwayatPesan: [user(q), assistant(buktiPositifLama)],
+  });
+  assert.equal(kompatibel.bukti?.jenis, 'cari', pertanyaan);
+  assert.equal(kompatibel.bukti?.cocok, 1, pertanyaan);
+}
+const qNihil = 'Di catatan "Sumber" ada "absen"?';
+const nihil = await tanya(qNihil);
+assert.equal(nihil.bukti?.cocok, 0);
+assert.equal(nihil.konteksSumber, undefined);
+n.updatedAt = nihil.bukti.waktu + 1;
+const nihilUlang = await tanya('Ada ga?', {
+  riwayatPesan: [user(qNihil), assistant(nihil)],
+});
+assert.equal(nihilUlang.bukti?.cocok, 0);
+n.updatedAt = 1;
+// Potongan delapan pesan boleh diawali sisa turn lama; jangan memulai
+// resolusi dari assistant tanpa pesan pengguna pendampingnya.
+const jendelaDelapan = [
+  assistant({ sumber: 'llm', teks: 'Sisa turn lama' }),
+  user('Topik lama'), assistant({ sumber: 'llm', teks: 'Jawaban lama' }),
+  assistant({ sumber: 'llm', teks: 'Tambahan lama' }),
+  ...h1,
+  user('Yang tadi?'), assistant(kedua),
+];
+const dalamJendela = await tanya('Itu', { riwayatPesan: jendelaDelapan });
+assert.equal(dalamJendela.bukti?.cocok, 1);
 const sebelumRegenerate = JSON.stringify(h1);
 const regenerate = await tanya('Yang tadi?', { riwayatPesan: h1, mode: 'regenerate', variasiKe: 1 });
 assert.equal(regenerate.bukti.jenis, 'cari');
@@ -119,6 +155,65 @@ n.blocks[1].meta.checked = false;
 tanpaBukti(await tanya('Berapa tugasnya?', { riwayatPesan: hb }));
 n.blocks[1].meta.checked = true;
 
+// Konteks editor adalah pilihan eksplisit, tetapi tidak menggantikan
+// judul eksplisit atau follow-up yang berakar dari riwayat baca.
+const editor = note('editor', 'Editor', [
+  { id: 'editor-1', type: 'paragraph', content: 'Editor alpha' },
+]);
+const riwayatNote = note('riwayat', 'Riwayat', [
+  { id: 'riwayat-1', type: 'paragraph', content: 'Riwayat alpha' },
+]);
+state.notes = [editor, riwayatNote];
+const bacaRiwayat = await tanya('Baca catatan "Riwayat"');
+const hRiwayat = riwayat('Baca catatan "Riwayat"', bacaRiwayat);
+const ctxEditor = { id: editor.id, judul: editor.title, isi: 'Editor alpha' };
+const dariEditor = await tanya('Baca catatan itu', {
+  riwayatPesan: hRiwayat, catatanKonteks: ctxEditor,
+});
+assert.match(dariEditor.teks, /Editor/);
+assert.equal(dariEditor.konteksSumber.catatan[0].id, editor.id);
+const judulEksplisit = await tanya('Baca catatan "Riwayat"', { catatanKonteks: ctxEditor });
+assert.match(judulEksplisit.teks, /Riwayat/);
+const followEditor = await tanya('Berapa tugasnya?', {
+  riwayatPesan: hRiwayat, catatanKonteks: ctxEditor,
+});
+assert.match(followEditor.teks, /Riwayat/);
+const hTulisEditor = [
+  ...hRiwayat,
+  user('Simpan "beta" di catatan "Riwayat"'),
+  assistant({ sumber: 'aksi', ok: true, teks: 'Tersimpan.', aksi: [] }),
+];
+const editorSetelahTulis = await tanya('Baca catatan itu', {
+  riwayatPesan: hTulisEditor, catatanKonteks: ctxEditor,
+});
+assert.match(editorSetelahTulis.teks, /Editor/);
+tanpaBukti(await tanya('Berapa tugasnya?', {
+  riwayatPesan: hTulisEditor, catatanKonteks: ctxEditor,
+}));
+state.notes = [n];
+
+// Mutasi isi di tempat selama pemindaian panjang harus membatalkan hasil,
+// walaupun referensi array, panjang blok, dan updatedAt tidak berubah.
+const { bacaMendalam } = await import(`../../docs/asisten/baca-mendalam.js?v=${V}`);
+const raceNote = note('race', 'Race', Array.from({ length: 10000 }, (_, i) => ({
+  id: `race-${i}`, type: 'paragraph', content: i ? 'isi' : 'alpha',
+})));
+state.notes = [raceNote];
+const pemindaianRace = bacaMendalam('Baca catatan "Race"');
+setTimeout(() => { raceNote.blocks[0].content = 'diubah'; }, 0);
+const hasilRace = await pemindaianRace;
+assert.match(hasilRace?.teks || '', /aksesnya berubah/);
+const { verifikasiCatatan } = await import(`../../docs/asisten/verifikasi-catatan.js?v=${V}`);
+const raceSearchNote = note('race-search', 'Race Pencarian', Array.from({ length: 10000 }, (_, i) => ({
+  id: `race-search-${i}`, type: 'paragraph', content: i ? 'isi' : 'alpha',
+})));
+state.notes = [raceSearchNote];
+const pencarianRace = verifikasiCatatan('Di catatan "Race Pencarian" ada "alpha"?');
+setTimeout(() => { raceSearchNote.blocks[0].content = 'diubah'; }, 0);
+const hasilPencarianRace = await pencarianRace;
+assert.match(hasilPencarianRace?.teks || '', /aksesnya berubah/);
+state.notes = [n];
+
 // Homonim judul membatalkan rujukan ke satu catatan.
 const lain = note('lain', 'Lain', []);
 state.notes = [n, lain];
@@ -137,7 +232,7 @@ assert.equal(lanjut.teks.length > 0, true);
 // Metadata tetap mengikuti varian, tetapi dihapus saat teks dilanjutkan.
 const {
   buatSesiBaru, tambahPesan, tambahVarianPesan, lanjutkanIsiPesan,
-  editPesanDanPotongSetelah, perbaruiPesan, sesiById,
+  editPesanDanPotongSetelah, perbaruiPesan, sesiById, pilihSesi, pilihVarianPesan,
 } = await import(`../../docs/asisten/simpan.js?v=${V}`);
 const sesi = buatSesiBaru({ judul: 'Uji konteks pencarian' });
 tambahPesan(sesi.id, user(q));
@@ -155,8 +250,92 @@ assert.equal(sesiById(sesi.id).pesan.at(-1).konteksSumber, null);
 const msgAksi = tambahPesan(sesi.id, assistant(pertama));
 perbaruiPesan(sesi.id, msgAksi.id, { aksi: [] });
 assert.equal(sesiById(sesi.id).pesan.at(-1).konteksSumber, null);
+const msgAksiUbah = tambahPesan(sesi.id, assistant({ ...pertama, ok: true }));
+perbaruiPesan(sesi.id, msgAksiUbah.id, {
+  aksi: [{ jenis: 'buka-catatan', target: 'lain', label: 'Lain' }],
+});
+const pesanAksiUbah = sesiById(sesi.id).pesan.find(x => x.id === msgAksiUbah.id);
+assert.equal(pesanAksiUbah.konteksSumber, null);
+assert.equal(pesanAksiUbah.bukti, null);
+assert.equal(pesanAksiUbah.ok, undefined);
+state.notes = [n, lain];
+const { konteksCari } = await import(`../../docs/asisten/verifikasi-catatan.js?v=${V}`);
+assert.equal(konteksCari([user(q), assistant(pesanAksiUbah)]), null);
+state.notes = [n];
+const msgMetadataRusak = tambahPesan(sesi.id, assistant({
+  ...pertama,
+  konteksSumber: { ...pertama.konteksSumber, catatan: 'rusak' },
+}));
+assert.equal(msgMetadataRusak.bukti, null);
+assert.equal(msgMetadataRusak.konteksSumber, undefined);
+n.blocks[0].content = 'diubah';
+assert.equal(konteksCari([user(q), assistant(msgMetadataRusak)]), null);
+const buktiPositifTanpaMetadata = { ...pertama };
+delete buktiPositifTanpaMetadata.konteksSumber;
+n.blocks[0].content = 'diubah';
+n.updatedAt = pertama.bukti.waktu + 1;
+assert.equal(konteksCari([user(q), assistant(buktiPositifTanpaMetadata)]), null);
+n.blocks[0].content = 'alpha';
+n.updatedAt = 1;
 const msgUser = tambahPesan(sesi.id, { ...user(q), konteksSumber: pertama.konteksSumber });
 assert.equal(msgUser.konteksSumber, undefined);
+
+const sesiVarianRusak = buatSesiBaru({ judul: 'Uji varian metadata rusak' });
+tambahPesan(sesiVarianRusak.id, user(q));
+const msgVarianRusak = tambahPesan(sesiVarianRusak.id, assistant(pertama));
+tambahVarianPesan(sesiVarianRusak.id, msgVarianRusak.id, {
+  ...pertama,
+  ok: true,
+  konteksSumber: { ...pertama.konteksSumber, catatan: 'rusak' },
+});
+const varianRusak = sesiById(sesiVarianRusak.id).pesan.find(x => x.id === msgVarianRusak.id);
+assert.equal(varianRusak.bukti, null);
+assert.equal(varianRusak.konteksSumber, null);
+assert.equal(varianRusak.ok, undefined);
+// Varian lama/corrupt di status sesi pun tidak boleh memulihkan bukti saat dipilih.
+const msgVarianPilih = sesiById(sesiVarianRusak.id).pesan.find(x => x.id === msgVarianRusak.id);
+const varianMentah = msgVarianPilih.varians.at(-1);
+varianMentah.konteksSumber = { ...pertama.konteksSumber, catatan: 'rusak' };
+varianMentah.bukti = pertama.bukti;
+varianMentah.ok = true;
+const varianDiterapkan = pilihVarianPesan(sesiVarianRusak.id, msgVarianRusak.id, msgVarianPilih.varians.length - 1);
+assert.equal(varianDiterapkan.bukti, null);
+assert.equal(varianDiterapkan.konteksSumber, null);
+assert.equal(varianDiterapkan.ok, undefined);
+
+// Pemanggil layar yang nyata harus meneruskan metadata, bukan hanya router.
+go('asisten');
+pilihKarakter('hara');
+const uiSesi = buatSesiBaru({ karakterId: 'hara' });
+pilihSesi(uiSesi.id);
+state.notes = [n];
+await kirimPesanPengguna(q);
+let uiPesan = sesiById(uiSesi.id).pesan;
+assert.equal(uiPesan.length, 2);
+assert.ok(uiPesan.at(-1).konteksSumber);
+await kirimPesanPengguna('Yang tadi?');
+uiPesan = sesiById(uiSesi.id).pesan;
+assert.equal(uiPesan.length, 4);
+const uiFollow = uiPesan.at(-1);
+assert.ok(uiFollow.konteksSumber);
+await regenerasiPesanAi(uiFollow.id);
+uiPesan = sesiById(uiSesi.id).pesan;
+const uiRegen = uiPesan.find(x => x.id === uiFollow.id);
+assert.ok(uiRegen.konteksSumber);
+assert.equal(uiRegen.bukti?.cocok, 1);
+assert.ok(uiRegen.varians.at(-1).konteksSumber);
+const uiUserFollow = uiPesan.find(x => x.peran === 'user' && x.teks === 'Yang tadi?');
+await simpanEditPesanUser(uiUserFollow.id, 'Itu');
+uiPesan = sesiById(uiSesi.id).pesan;
+assert.equal(uiPesan.length, 4);
+const uiEdit = uiPesan.at(-1);
+assert.ok(uiEdit.konteksSumber);
+assert.equal(uiEdit.bukti?.cocok, 1);
+await lanjutkanPesanAi(uiEdit.id);
+uiPesan = sesiById(uiSesi.id).pesan;
+const uiContinue = uiPesan.find(x => x.id === uiEdit.id);
+assert.equal(uiContinue.konteksSumber, null);
+assert.equal(uiContinue.bukti, null);
 
 // Overlay memakai riwayat lokal yang sama tanpa memanggil jaringan/LLM.
 const { bukaAsistenCepat, tutupAsistenCepat } = await import(`../../docs/asisten/overlay-cepat.js?v=${V}`);
@@ -177,6 +356,15 @@ async function kirim(teks) {
 await kirim(q);
 await kirim('Yang tadi?');
 assert.equal(document.querySelectorAll('.ac-msg').length, 4);
+assert.equal(document.querySelectorAll('#ac-body .ma-bukti').length, 2);
+const jumlahCatatanSebelumBatal = state.notes.length;
+await kirim('Buat catatan "Baru":\nisi "Uji"');
+assert.ok(document.querySelector('[data-ac-konf-batal]'));
+document.querySelector('[data-ac-konf-batal]').click();
+assert.equal(state.notes.length, jumlahCatatanSebelumBatal);
+assert.equal(document.querySelector('#ac-body .ac-msg.ai:last-child .ma-bukti'), null);
+await kirim('Yang tadi?');
+assert.equal(document.querySelectorAll('#ac-body .ma-bukti').length, 2);
 assert.equal(jaringan, 0);
 tutupAsistenCepat();
 w.close();
