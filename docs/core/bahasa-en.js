@@ -692,6 +692,7 @@ export const EN = {
   "Catatan harian untuk hari ini": "Today's journal entry",
   "Belum ada catatan": "No notes yet",
   "Belum ada catatan yang bisa dibaca.": "No readable notes yet.",
+  "Baik, aku tidak menjalankannya. Kalimat itu kubaca sebagai obrolan, bukan perintah. Kalau nanti ingin kucari atau kukerjakan, katakan dengan kalimat perintah biasa ya.": "Okay, I won't run it. I read that sentence as conversation, not a command. If you later want me to search for or do it, say it as a plain command sentence.",
   "Ketuk tombol + untuk menulis yang pertama.": "Tap + to write your first one.",
   "Tulis catatan": "Write a note",
   "Catatan yang kamu tulis akan muncul di sini. Mulai dari yang pertama.": "Notes you write will appear here. Start with the first one.",

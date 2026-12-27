@@ -294,7 +294,10 @@ export function analisisIntent(masukan, dasar = new Date()) {
   if (!asli) return { jenis: 'kosong' };
 
   /* Guard anti-salah-eksekusi (U3): jangan jalankan aksi instan saat ada negasi, hipotetis, how-to, atau kalimat lampau */
-  if (/(?:\b(?:jangan|gak\s+usah|nggak\s+usah|tidak\s+usah|tak\s+usah|tidak\s+perlu|batal|don'?t|do\s+not|kalau\s+aku|jika\s+aku|seandainya|what\s+if|if\s+i|gimana\s+cara|bagaimana\s+cara|how\s+to|tadi\s+aku\s+(?:sudah|udah)|aku\s+(?:sudah|udah|baru\s+saja)\s+(?:hapus|buat|buka|simpan|catat|ganti))\b|やめ|しないで|もし|作り方|やり方)/i.test(rendah)) {
+  if (/(?:\b(?:jangan|gak\s+usah|nggak\s+usah|tidak\s+usah|tak\s+usah|tidak\s+perlu|batal|don'?t|do\s+not|kalau\s+aku|jika\s+aku|seandainya|what\s+if|if\s+i)\b|やめ|しないで|もし)/i.test(rendah)) {
+    return { jenis: 'obrolan', kueri: asli, alasan: 'tolak-aksi' };
+  }
+  if (/(?:\b(?:gimana\s+cara|bagaimana\s+cara|how\s+to|tadi\s+aku\s+(?:sudah|udah)|aku\s+(?:sudah|udah|baru\s+saja)\s+(?:hapus|buat|buka|simpan|catat|ganti))\b|作り方|やり方)/i.test(rendah)) {
     return { jenis: 'obrolan', kueri: asli };
   }
 
@@ -895,6 +898,19 @@ export async function prosesPesanInstan(masukan, {
       teks: bungkus(teksBantuan),
       sumber: 'instan',
       aksi: [{ jenis: 'buka-layar', target: 'asisten-studio', label: tr('Buka Character Studio Pro') }],
+    };
+  }
+
+  if (intent.jenis === 'obrolan' && intent.alasan === 'tolak-aksi') {
+    /* 19K.20 — Negasi/hipotetis adalah obrolan TENTANG aksi: jangan menjalankannya,
+       dan jangan pula membalasnya dengan dump vault/memori. Jawab dengan tenang. */
+    const isMaouTolak = karakter?.id === 'preset-maou' && bahasaDominan === 'id';
+    return {
+      teks: bungkus(isMaouTolak
+        ? 'baik, aku tidak menjalankannya.. kalimat tadi kubaca sebagai obrolan saja, bukan perintah.. kalau nanti memang ingin kucari atau kukerjakan, katakan dengan kalimat perintah biasa ya.. °~°'
+        : tr('Baik, aku tidak menjalankannya. Kalimat itu kubaca sebagai obrolan, bukan perintah. Kalau nanti ingin kucari atau kukerjakan, katakan dengan kalimat perintah biasa ya.')),
+      sumber: 'instan',
+      aksi: [],
     };
   }
 
