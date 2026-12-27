@@ -250,6 +250,46 @@ function telusuri(graf,awal,akhir,stat) {
   return {sumber:'rag',aksi,teks:baris.join('\n'),bukti:bukti('topik',{...stat,terkait:jejak.length?jejak.length+1:0})};
 }
 
+/* 19K.12 — Satu tampilan untuk bukti wikilink dan relasi eksplisit.
+   Keduanya tetap berjenis berbeda: tidak ada pemetaan nama ke judul atau BFS
+   lintas relasi sebelum 19K.15. */
+function jawabanGrafTerpadu({daftar,hasil,grafRelasi,blok,media,halaman=1}) {
+  const teksBanding=(a,b)=>a<b?-1:a>b?1:0;
+  const catatan=hasil.filter(x=>x?.n).sort((a,b)=>(b.skor||0)-(a.skor||0)
+    ||teksBanding(String(a.n.title||''),String(b.n.title||'')));
+  const relasi=grafRelasi?.edges||[];
+  const entri=[
+    ...catatan.map(x=>({jenis:'catatan',x})),
+    ...relasi.map(x=>({jenis:'relasi',x})),
+  ];
+  const maks=Math.max(1,Math.ceil(entri.length/8));
+  if (halaman>maks) return {ok:false,sumber:'rag',aksi:[],teks:t('Halaman terakhir: {n}',{n:maks})};
+  const baris=[t('Graf terpadu: {n} catatan terhubung · {m} relasi eksplisit satu hop.',{n:catatan.length,m:relasi.length})];
+  const aksi=[];
+  for (const item of entri.slice((halaman-1)*8,halaman*8)) {
+    if (item.jenis==='catatan') {
+      const n=item.x.n,judul=String(n.title||t('Tanpa judul')).slice(0,100);
+      baris.push(`• ${judul} — ${item.x.skor||0} · ${t('Wikilink')}`);
+      aksi.push({jenis:'buka-catatan',target:n.id,label:judul});
+      continue;
+    }
+    const edge=item.x;
+    const dari=labelEntitas(edge.dari)||edge.dari?.kunci||'?';
+    const ke=labelEntitas(edge.ke)||edge.ke?.kunci||'?';
+    const operator=edge.arah==='dua-arah'?'↔':edge.operator||'->';
+    baris.push(`• ${sumberRelasi(edge)} — ${dari} ${operator} ${ke} · ${t('Relasi eksplisit')}`);
+    const aksiSumber=aksiSumberRelasi(edge);
+    if (aksiSumber) aksi.push(aksiSumber);
+  }
+  if (!entri.length) baris.push(t('Tidak ada wikilink atau relasi eksplisit dalam cakupan terbaca.'));
+  const homonim=Array.from(grafRelasi?.nodes?.values()||[]).filter(n=>n.homonim).length;
+  if (homonim) baris.push(t('Nama yang sama tetap occurrence per catatan dan tidak digabung otomatis.'));
+  if (maks>1) baris.push(t('Halaman {a}/{b} · Sumber dan tipe bukti dipertahankan.',{a:halaman,b:maks}));
+  return {sumber:'rag',aksi,teks:baris.join('\n'),bukti:bukti('topik',{
+    catatan:daftar.length,blok,media,terkait:catatan.length,ambigu:homonim,
+  })};
+}
+
 export async function cariPengetahuan(pesan,konteks) {
   const jalur=String(pesan).trim().match(/^(?:maou[, ]+)?(?:(?:apa |ada |tunjukkan |telusuri |cari )?(?:hubungan|jalur|kaitan)(?: terpendek)?(?: antara| dari)?|lewat catatan mana) (?:catatan )?(?:ini|[“"]([^”"\n]+)[”"]) (?:dan|ke|dengan|terhubung ke) (?:catatan )?[“"]([^”"\n]+)[”"][?!. ]*$/iu);
   const mirip=String(pesan).trim().match(/^(?:maou[, ]+)?(?:tolong )?(?:cari |ada |tampilkan |temukan )?(?:(?:catatan (?:lain )?)?(?:yang )?(?:mirip|serupa|paling relevan) dengan (?:catatan )?(?:ini|apa yang sedang aku buka|[“"]([^”"\n]+)[”"])|catatan lain yang membahas hal serupa)(?: halaman ([1-9]\d{0,4}))?[?!. ]*$/iu);
@@ -257,8 +297,10 @@ export async function cariPengetahuan(pesan,konteks) {
   if (wiki && /^(?:kalau aku mengubah )?catatan$/i.test(wiki[1]) && !wiki[3]) return null;
   const m=String(pesan).trim().match(/^(?:maou[, ]+)?(?:tolong )?(?:(?:cari|tampilkan|temukan) (?:semua )?catatan(?:ku)?|(?:dari semua catatanku,? )?(?:catatan )?mana saja) (?:yang )?(?:tentang|terkait|berhubungan dengan|membahas) (?:[“"]([^”"\n]+)[”"]|([\p{L}\p{M}\p{N} #_-]+?))(?: halaman ([1-9]\d{0,4}))?[?!. ]*$/iu);
   const e=bacaKueriEntitas(pesan);
-  const graf=String(pesan).trim().match(/^(?:maou[, ]+)?(?:tampilkan |cari |ada )?(graf (?:pengetahuan|catatan)|catatan (?:mana )?(?:yang )?paling banyak terhubung(?: dengan catatan lain)?|catatan (?:yang )?(?:berdiri sendiri(?: dan belum terhubung(?: ke mana pun)?)?|belum terhubung(?: ke mana pun)?|tanpa wikilink|terisolasi))(?: halaman ([1-9]\d{0,4}))?[?!. ]*$/iu);
+  const graf=String(pesan).trim().match(/^(?:maou[, ]+)?(?:tampilkan |cari |ada )?(graf (?:pengetahuan|catatan|terpadu|relasi terpadu)|catatan (?:mana )?(?:yang )?paling banyak terhubung(?: dengan catatan lain)?|catatan (?:yang )?(?:berdiri sendiri(?: dan belum terhubung(?: ke mana pun)?)?|belum terhubung(?: ke mana pun)?|tanpa wikilink|terisolasi))(?: halaman ([1-9]\d{0,4}))?[?!. ]*$/iu);
   const terpisah=graf && /berdiri|belum|tanpa|terisolasi/i.test(graf[1]);
+  const grafTerpadu=!!graf && /terpadu/i.test(graf[1]);
+  const grafPengetahuan=!!graf && /graf (?:pengetahuan|catatan)/i.test(graf[1]);
   let daftar;
   const filter=e?null:organisasiCatatan(pesan,()=>daftar??=terlihat(),konteks);
   if (!m && !e && !wiki && !filter && !graf && !mirip && !jalur) return null;
@@ -299,6 +341,7 @@ export async function cariPengetahuan(pesan,konteks) {
     banding=pembanding(rel.pusat,acuan.lokasi);
   }
   let blok=0,media=0;
+  const indeksData=graf?new Map():null;
   for (const n of daftar) {
     if (!n.id || ids.has(n.id) || !Array.isArray(n.blocks)) return berubah();
     ids.add(n.id);
@@ -311,6 +354,7 @@ export async function cariPengetahuan(pesan,konteks) {
     if (tunggu) { await tunggu; if (saat!==generasi || !catatanTerlihat(n)) return berubah(); }
     const x=mirip && n===rel.pusat?acuan:await indeks(n,jeda);
     if (!x || saat!==generasi) return berubah();
+    if (indeksData) indeksData.set(n,x);
     const masuk=(!cakupan || n===cakupan) && (!filter || filter.tes(n));
     cek.push(filter?()=>x.valid() && filter.tes(n)===masuk:x.valid);
     blok+=x.panjang;
@@ -349,6 +393,11 @@ export async function cariPengetahuan(pesan,konteks) {
   if (jalur) return telusuri(rel.tetangga,awal,akhir,{catatan:daftar.length,blok,media});
   if (graf) for (const [n,set] of rel.tetangga) {
     if (terpisah ? !set.size : set.size) hasil.push({n,skor:set.size});
+  }
+  const grafRelasi=(grafTerpadu||grafPengetahuan)&&indeksData?.size===daftar.length
+    ? bangunGrafRelasi(daftar,indeksData):null;
+  if (grafTerpadu || grafRelasi?.edges.length) {
+    return jawabanGrafTerpadu({daftar,hasil,grafRelasi,blok,media,halaman:Number(graf[2]||1)});
   }
   if (rel && !mirip) for (const [n,arah] of rel.hasil) hasil.push({n,arah,skor:0});
   hasil.sort((a,b)=>(a.via?.length||0)-(b.via?.length||0) || b.skor-a.skor);
