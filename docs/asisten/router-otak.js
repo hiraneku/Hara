@@ -23,7 +23,8 @@ import { verifikasiCatatan } from './verifikasi-catatan.js?v=20261216024527';
 import { t as tr } from '../core/i18n.js?v=20261216024527';
 import { ambilPrefAsisten } from './simpan.js?v=20261216024527';
 import { karakterAktif } from './karakter.js?v=20261216024527';
-import { kumpulkanLivingContext } from './rag-lokal.js?v=20261216024527';
+import { kumpulkanLivingContext, catatanTerlihat } from './rag-lokal.js?v=20261216024527';
+import { findNote } from '../notes/model.js?v=20261216024527';
 import { rakitKonteksOptimal } from './konteks.js?v=20261216024527';
 import {
   daftarSkemaTools, daftarToolsOpenAi, adalahToolObservasi, jalankanTool,
@@ -218,6 +219,10 @@ export async function prosesPesanHybrid(masukan, {
   konteksGrup = '',
   izinkanAksi = true,
 } = {}) {
+  /* 19K.19 — Konteks catatan adalah snapshot saat tombol ditekan. Bila
+     catatan itu sejak itu dikunci/dibuang/dihapus, snapshotnya gugur di
+     sini agar tidak pernah masuk jalur instan maupun payload LLM. */
+  if (catatanKonteks?.id&&!catatanTerlihat(findNote(catatanKonteks.id))) catatanKonteks=null;
   const pref = prefOpsi || ambilPrefAsisten();
   const karakter = karOpsi || karakterAktif();
   const pembicara = karakter?.ownerBond?.aktif

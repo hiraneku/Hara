@@ -33,6 +33,13 @@ export function bersihkanKlarifikasi(token = null) {
   if (token === null || tertunda.token === token) tertunda = null;
 }
 
+/* 19K.19 — Penguncian catatan membuang pertanyaan tertunda: label pilihan
+   memuat cuplikan isi catatan yang terbaca saat pertanyaan dibuat, dan
+   snapshot itu tidak boleh bertahan di RAM setelah akses dicabut. */
+if (typeof document !== 'undefined') {
+  document.addEventListener('hara-kunci-catatan', () => { tertunda = null; });
+}
+
 const normJawab = s => String(s ?? '').normalize('NFC').trim().toLowerCase().replace(/[?!.]+$/u, '').trim();
 
 /* Jawaban sah: nomor pilihan, pertama/terakhir, label persis, atau teks yang

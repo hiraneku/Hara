@@ -509,7 +509,16 @@ export function relasiPenelusuran(graph,node,scope=null,maksLangkah=1) {
    lebih dari satu varian adalah pernyataan berbeda yang TIDAK dipilihkan
    pemenangnya; varian yang sama dari banyak sumber adalah bukti berulang
    yang tetap menampilkan semua sumbernya. */
+/* 19K.19 — Memo per objek graf: pengelompokan adalah fungsi murni dari graf
+   yang immutable setelah dibangun, dan semua pemanggil hanya membaca
+   (filter/iterasi) tanpa memutasinya, jadi hasil yang sama dipakai ulang
+   antar-kueri tanpa menghitung ulang kelompok dan urutannya. */
+const memoKelompok=new WeakMap();
 export function kelompokPernyataanRelasi(graph) {
+  if (graph&&typeof graph==='object') {
+    const ada=memoKelompok.get(graph);
+    if (ada) return ada;
+  }
   const perPasangan=new Map();
   for (const edge of graph.edges||[]) {
     const pasangan=kunciPasangan(edge);
@@ -536,6 +545,7 @@ export function kelompokPernyataanRelasi(graph) {
   hasil.sort((a,b)=>kolasi.compare(labelEntitas(a.dari),labelEntitas(b.dari))
     ||kolasi.compare(labelEntitas(a.ke),labelEntitas(b.ke))
     ||kolasi.compare(a.pasangan,b.pasangan));
+  if (graph&&typeof graph==='object') memoKelompok.set(graph,hasil);
   return hasil;
 }
 

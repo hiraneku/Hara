@@ -34,7 +34,8 @@ const berubah=()=>gagal('Catatan atau aksesnya berubah saat diperiksa. Coba lagi
 // Hanya blok dengan sumber teks skalar. Metadata kaya selalu dibaca ulang.
 const cache=new Map();
 const sederhana=new Set(['paragraph','p','heading','bullet','ordered-list','todo','callout']);
-let generasi=0, biaya=0, terpakai=0, dibangun=0;
+let generasi=0, biaya=0, terpakai=0, dibangun=0, grafDibangun=0;
+let grafMemo=null;
 function buang(n) {
   const entri=cache.get(n);
   if (entri) { biaya-=entri.biaya; cache.delete(n); }
@@ -43,14 +44,33 @@ export function kosongkanIndeks() {
   generasi++;
   cache.clear();
   biaya=0;
+  grafMemo=null;
 }
-export function statusIndeks() { return {catatan:cache.size,biaya,terpakai,dibangun}; }
+export function statusIndeks() { return {catatan:cache.size,biaya,terpakai,dibangun,grafDibangun}; }
 function pangkas(aktif) {
   for (const [n,x] of cache) if (!aktif.has(n) || !x.valid()) buang(n);
 }
 onAfterSave(()=>{
   if (cache.size) pangkas(new Set(state.notes));
 });
+/* 19K.19 — Graf relasi adalah turunan murni dari daftar catatan terbaca dan
+   entri indeksnya. Memo satu slot memakai identitas objek: urutan daftar dan
+   entri indeks yang sama persis berarti graf yang sama; edit, kunci, atau
+   susun ulang apa pun mengubah identitas sehingga graf dibangun ulang.
+   Pemanggil tetap memvalidasi entri lewat valid() sebelum sampai sini. */
+function grafRelasiTerpakai(daftar,indeksData) {
+  if (grafMemo&&grafMemo.daftar.length===daftar.length) {
+    let sama=true;
+    for (let i=0;i<daftar.length;i++) {
+      if (grafMemo.daftar[i]!==daftar[i]||grafMemo.peta.get(daftar[i])!==indeksData.get(daftar[i])) { sama=false; break; }
+    }
+    if (sama) return grafMemo.graf;
+  }
+  const graf=bangunGrafRelasi(daftar,indeksData);
+  grafDibangun++;
+  grafMemo={daftar:[...daftar],peta:new Map(indeksData),graf};
+  return graf;
+}
 if (typeof document!=='undefined') {
   document.addEventListener('hara-kunci-catatan',kosongkanIndeks);
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) kosongkanIndeks(); });
@@ -568,7 +588,7 @@ export async function cariPengetahuan(pesan,konteks,terusan=null) {
     /* 19K.15: hanya bila jalur wikilink nihil, telusuri gabungan wikilink +
        deklarasi relasi eksplisit. Jalur wikilink yang ada tidak pernah diganti. */
     if (indeksData?.size===daftar.length) {
-      const lintas=telusuriLintasRelasi({tetangga:rel.tetangga,grafE:bangunGrafRelasi(daftar,indeksData),awal,akhir});
+      const lintas=telusuriLintasRelasi({tetangga:rel.tetangga,grafE:grafRelasiTerpakai(daftar,indeksData),awal,akhir});
       if (lintas.status==='ok'&&lintas.langkah.length) return renderJalurLintas(lintas,stat);
     }
     return telusuri(rel.tetangga,awal,akhir,stat);
@@ -577,7 +597,7 @@ export async function cariPengetahuan(pesan,konteks,terusan=null) {
     if (terpisah ? !set.size : set.size) hasil.push({n,skor:set.size});
   }
   const grafRelasi=(grafTerpadu||grafPengetahuan)&&indeksData?.size===daftar.length
-    ? bangunGrafRelasi(daftar,indeksData):null;
+    ? grafRelasiTerpakai(daftar,indeksData):null;
   if (grafTerpadu || grafRelasi?.edges.length) {
     return jawabanGrafTerpadu({daftar,hasil,grafRelasi,blok,media,halaman:Number(graf[2]||1)});
   }
@@ -923,7 +943,7 @@ export async function jalankanKueriRelasi(q,terusan=null,pesan='') {
   }
   const kini=terlihat();
   if (kini.length!==daftar.length||kini.some((n,i)=>n!==daftar[i])||cek.some(valid=>!valid())) return berubah();
-  const graf=bangunGrafRelasi(daftar,indeksData);
+  const graf=grafRelasiTerpakai(daftar,indeksData);
   const opsi={daftar,blok,media,halaman:q.halaman||1,cakupan,grafRelasi:graf};
   if (q.konflik) {
     let kelompok=kelompokPernyataanRelasi(graf).filter(g=>g.bertentangan);

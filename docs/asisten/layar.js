@@ -204,6 +204,17 @@ let autoScrollLengket = true;
 let kunciAvatarHeaderTerakhir = '';
 let paksaWebAktif = false;
 let catatanKonteksAktif = null; /* { id, judul, isi } dari tombol "Tanya [Karakter]" di Editor Catatan */
+
+/* 19K.19 — Snapshot konteks tidak boleh bertahan setelah catatan dikunci:
+   bersihkan variabel dan pil miliknya segera (router tetap menjadi penegak
+   terakhir untuk pemanggil mana pun). */
+if (typeof document !== 'undefined') {
+  document.addEventListener('hara-kunci-catatan', () => {
+    if (!catatanKonteksAktif) return;
+    catatanKonteksAktif = null;
+    document.querySelector('[data-as="lepas-catatan-konteks"]')?.closest('.as-ctx-pill')?.remove();
+  });
+}
 let timerPesanLuar;
 let pesanTertundaDariLuar = ''; /* pesan dari widget Sahabat Hara di Beranda */
 
