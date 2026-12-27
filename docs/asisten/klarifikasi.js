@@ -45,6 +45,7 @@ export function simpanKlarifikasiAgen(data) {
   const token = crypto.randomUUID();
   tertundaAgen = { ...data, token, akhir: Date.now() + UMUR_KLARIFIKASI_MS };
   setTimeout(() => { if (tertundaAgen?.token === token) tertundaAgen = null; }, UMUR_KLARIFIKASI_MS).unref?.();
+  tertundaKonfirmasiMemori = null;
   return tertundaAgen;
 }
 
@@ -59,11 +60,48 @@ export function bersihkanKlarifikasiAgen(token = null) {
   if (token === null || tertundaAgen.token === token) tertundaAgen = null;
 }
 
+/* 21.1 — Slot konfirmasi memori: tindakan lupakan/ubah atas satu fakta
+   menunggu jawaban ya/tidak pengguna (pola token + kedaluwarsa sama).
+   Payload membawa id fakta + cap versi `diubah` saat pertanyaan diajukan,
+   agar eksekusi dapat menolak bila fakta berubah di antaranya (validasi
+   versi). Slot ini saling meniadakan dengan slot klarifikasi agen — hanya
+   satu pertanyaan interaktif boleh menggantung dalam satu waktu. */
+let tertundaKonfirmasiMemori = null;
+
+export function simpanKonfirmasiMemori(data) {
+  const token = crypto.randomUUID();
+  tertundaKonfirmasiMemori = { ...data, token, akhir: Date.now() + UMUR_KLARIFIKASI_MS };
+  setTimeout(() => { if (tertundaKonfirmasiMemori?.token === token) tertundaKonfirmasiMemori = null; }, UMUR_KLARIFIKASI_MS).unref?.();
+  tertundaAgen = null;
+  return tertundaKonfirmasiMemori;
+}
+
+export function ambilKonfirmasiMemoriAktif(sekarang = Date.now()) {
+  if (!tertundaKonfirmasiMemori) return null;
+  if (sekarang > tertundaKonfirmasiMemori.akhir) { tertundaKonfirmasiMemori = null; return null; }
+  return tertundaKonfirmasiMemori;
+}
+
+export function bersihkanKonfirmasiMemori(token = null) {
+  if (!tertundaKonfirmasiMemori) return;
+  if (token === null || tertundaKonfirmasiMemori.token === token) tertundaKonfirmasiMemori = null;
+}
+
+/* Jawaban konfirmasi hanya kata tunggal utuh (ya/tidak + tanda baca ekor):
+   kalimat perintah baru tidak pernah ditelan sebagai jawaban. */
+export function uraiJawabanKonfirmasi(teks = '') {
+  const s = String(teks || '').normalize('NFC').trim().toLowerCase();
+  if (!s || s.length > 60) return null;
+  if (/^(?:ya|iya|yakin|lanjutkan|setuju|hapus|simpan|yes|yep|ok|oke|confirm|はい|うん)(?:[.!]*)$/u.test(s)) return 'ya';
+  if (/^(?:tidak|batal|batalkan|jangan|stop|no|cancel|いいえ|やめる)(?:[.!]*)$/u.test(s)) return 'tidak';
+  return null;
+}
+
 /* 19K.19 — Penguncian catatan membuang pertanyaan tertunda: label pilihan
    memuat cuplikan isi catatan yang terbaca saat pertanyaan dibuat, dan
    snapshot itu tidak boleh bertahan di RAM setelah akses dicabut. */
 if (typeof document !== 'undefined') {
-  document.addEventListener('hara-kunci-catatan', () => { tertunda = null; tertundaAgen = null; });
+  document.addEventListener('hara-kunci-catatan', () => { tertunda = null; tertundaAgen = null; tertundaKonfirmasiMemori = null; });
 }
 
 const normJawab = s => String(s ?? '').normalize('NFC').trim().toLowerCase().replace(/[?!.]+$/u, '').trim();

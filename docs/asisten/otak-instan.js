@@ -5,7 +5,8 @@
    - Gaya karakter personal + sapaan Living Context. */
 
 import { t as tr } from '../core/i18n.js?v=20261216024527';
-import { ambilPrefAsisten } from './simpan.js?v=20261216024527';
+import { ambilPrefAsisten, ubahPrefAsisten } from './simpan.js?v=20261216024527';
+import { simpanKonfirmasiMemori } from './klarifikasi.js?v=20261216024527';
 import {
   karakterAktif, daftarKarakter, pilihKarakter,
 } from './karakter.js?v=20261216024527';
@@ -14,7 +15,7 @@ import {
 } from './latihan.js?v=20261216024527';
 import {
   deteksiPerintahIngat, tambahFaktaUser, daftarProfilUser, cariEpisodikRelevan,
-  memoriJangkaPanjangAktif,
+  memoriJangkaPanjangAktif, ubahFaktaUser, hapusFaktaUser,
 } from './memori.js?v=20261216024527';
 import {
   pembicaraAktifSekarang, saringPanggilanUser, deteksiKlaimOwnerAtauRomansa,
@@ -456,8 +457,25 @@ export function analisisIntent(masukan, dasar = new Date()) {
     return { jenis: 'ingat_fakta', fakta: faktaIngat };
   }
   if (/(?:apa\s+yang\s+kamu\s+ingat|ingat\s+apa\s+tentang|lihat\s+memori|daftar\s+memori|what\s+do\s+you\s+remember|my\s+memory|何を覚えて)/i.test(rendah)) {
-    return { jenis: 'lihat_memori' };
+    const mKatMemori = rendah.match(/\bkategori\s+(identitas|minat|tujuan|preferensi|lainnya)\b/i);
+    return { jenis: 'lihat_memori', kategori: mKatMemori ? mKatMemori[1].toLowerCase() : null };
   }
+  /* 21.1 — Manajemen memori dari chat. Nomor mengikuti urutan persis
+     daftarProfilUser (terkunci dulu, lalu terbaru) — sama dengan daftar
+     bernomor di "lihat memori" — sehingga rujukan nomor tidak ambigu.
+     "Buka kunci" diperiksa sebelum "kunci" karena memuat kata kunci. */
+  const mBukaKunciMemori = rendah.match(/\b(?:buka\s+kunci|lepas\s+kunci|bukakan\s+kunci)\s+(?:memori|fakta|ingatan)(?:\s+nomor|\s+no\.?|\s*#)?\s*(\d{1,3})\b/i);
+  if (mBukaKunciMemori) return { jenis: 'kunci_memori', nomor: Number(mBukaKunciMemori[1]), terkunci: false };
+  const mKunciMemori = rendah.match(/\b(?:kunci|kuncikan)\s+(?:memori|fakta|ingatan)(?:\s+nomor|\s+no\.?|\s*#)?\s*(\d{1,3})\b/i);
+  if (mKunciMemori) return { jenis: 'kunci_memori', nomor: Number(mKunciMemori[1]), terkunci: true };
+  const mLupakanNomor = rendah.match(/\b(?:lupakan|hapus(?:kan)?|buang)\s+(?:memori|fakta|ingatan)(?:\s+nomor|\s+no\.?|\s*#)?\s*(\d{1,3})\b/i);
+  if (mLupakanNomor) return { jenis: 'lupakan_memori', nomor: Number(mLupakanNomor[1]) };
+  const mLupakanIsi = asli.match(/\b(?:lupakan|hapus(?:kan)?)\s+(?:memori|fakta|ingatan)\s+tentang\s+(.+)$/i);
+  if (mLupakanIsi && mLupakanIsi[1].trim().length >= 2) return { jenis: 'lupakan_memori', nomor: null, kueri: mLupakanIsi[1].trim() };
+  const mUbahMemori = asli.match(/\b(?:ubah|ganti|perbaiki)\s+(?:memori|fakta|ingatan)(?:\s+nomor|\s+no\.?|\s*#)?\s*(\d{1,3})\s+(?:menjadi|jadi|ke)\s+(.+)$/i);
+  if (mUbahMemori) return { jenis: 'ubah_memori', nomor: Number(mUbahMemori[1]), isiBaru: mUbahMemori[2].trim() };
+  if (/\b(?:nonaktifkan|matikan|disable)\s+memori\b/i.test(rendah)) return { jenis: 'nonaktifkan_memori' };
+  if (/\b(?:aktifkan|nyalakan|enable)\s+memori\b/i.test(rendah)) return { jenis: 'aktifkan_memori' };
 
   /* 8. KALENDER — LIHAT JADWAL & TAMBAH AGENDA */
   if (/(?:apa\s+)?(?:jadwal|agenda|kegiatan|schedule|events?|予定)/i.test(rendah) &&
@@ -622,6 +640,33 @@ export function analisisIntent(masukan, dasar = new Date()) {
 }
 
 /* Proses satu pesan pengguna dan kembalikan objek respons asisten yang siap dirender. */
+/* 21.1 — Eksekusi konfirmasi memori (lupakan/ubah) dengan VALIDASI VERSI:
+   cap `diubah` yang disimpan saat pertanyaan diajukan harus sama persis
+   dengan fakta kini, dan kompartemennya tidak bertukar. Fakta yang berubah
+   atau hilang di antaranya dibatalkan dengan jujur — tidak pernah ditebak
+   atau dipaksakan. Dipanggil router sesaat setelah jawaban ya/tidak. */
+export function jalankanKonfirmasiMemori(tertunda, jawaban, { pref = null, karakter = null, pembicara = 'ordinary' } = {}) {
+  const selesai = (teks) => ({
+    teks: hiasBalasanKarakter(teks, pref || ambilPrefAsisten(), { sapa: false, karakter, pembicara }),
+    sumber: 'memori',
+    aksi: [],
+  });
+  if (jawaban !== 'ya') return selesai(tr('Baik, tidak ada perubahan pada memori.'));
+  const kini = daftarProfilUser({ semua: true }).find(f => f.id === tertunda?.id);
+  if (!kini) return selesai(tr('Memori itu sudah tidak ada.'));
+  if (kini.diubah !== tertunda.diubah || kini.kompartemen !== tertunda.kompartemen) {
+    return selesai(tr('Fakta itu sudah berubah sejak ditampilkan, jadi aku tidak jadi mengubahnya. Lihat memori lagi untuk daftar terbaru.'));
+  }
+  if (tertunda.jenis === 'ubah') {
+    const hasil = ubahFaktaUser(kini.id, { isi: tertunda.isiBaru }, { kompartemen: tertunda.kompartemen });
+    if (!hasil) return selesai(tr('Fakta itu sudah berubah sejak ditampilkan, jadi aku tidak jadi mengubahnya. Lihat memori lagi untuk daftar terbaru.'));
+    return selesai(tr('Sudah kuubah: **"{baru}"**.', { baru: hasil.isi }));
+  }
+  const terhapus = hapusFaktaUser(kini.id, { kompartemen: tertunda.kompartemen });
+  if (!terhapus) return selesai(tr('Memori itu sudah tidak ada.'));
+  return selesai(tr('Sudah kulupakan: **"{isi}"**. Fakta itu tidak lagi dipakai atau ditampilkan.', { isi: kini.isi }));
+}
+
 export async function prosesPesanInstan(masukan, {
   sekarang = new Date(),
   pref: prefOpsi = null,
@@ -751,21 +796,43 @@ export async function prosesPesanInstan(masukan, {
     };
   }
 
+  /* 21.1 — Resolusi nomor memori: nomor selalu indeks global urutan
+     daftarProfilUser kompartemen pembicara (terkunci dulu, lalu terbaru),
+     sama persis dengan penomoran di bawah — termasuk saat difilter kategori. */
+  const memoriDariNomor = (nomor) => {
+    const list = daftarProfilUser({ kompartemen: pembicara });
+    const n = Number(nomor);
+    return Number.isInteger(n) && n >= 1 && n <= list.length ? list[n - 1] : null;
+  };
+  const memoriTidakDitemukan = (nomor) => ({
+    teks: tr('Memori nomor {n} tidak ditemukan. Ketik **"lihat memori"** untuk daftarnya.', { n: nomor }),
+    sumber: 'memori',
+    aksi: [],
+  });
+
   if (intent.jenis === 'lihat_memori') {
-    const profil = daftarProfilUser({ kompartemen: pembicara });
+    const semuaProfil = daftarProfilUser({ kompartemen: pembicara });
     const epi = cariEpisodikRelevan('', karakter.id, 4, { kompartemen: pembicara });
-    if (!profil.length && !epi.length) {
+    const berKategori = intent.kategori
+      ? semuaProfil.map((p, i) => ({ p, n: i + 1 })).filter(x => x.p.kategori === intent.kategori)
+      : semuaProfil.map((p, i) => ({ p, n: i + 1 }));
+    if (!berKategori.length && !epi.length) {
       return {
-        teks: tr('Saat ini aku belum menyimpan fakta memori khusus tentangmu. Kamu bisa mengetik **"Ingat bahwa ..."** kapan saja, atau membukanya di Lab Latihan & Memori.'),
+        teks: intent.kategori
+          ? tr('Belum ada memori kategori {kat}.', { kat: intent.kategori })
+          : tr('Saat ini aku belum menyimpan fakta memori khusus tentangmu. Kamu bisa mengetik **"Ingat bahwa ..."** kapan saja, atau membukanya di Lab Latihan & Memori.'),
         sumber: 'memori',
         aksi: [{ jenis: 'buka-layar', target: 'asisten-lab', label: tr('Buka Lab Latihan & Memori') }],
       };
     }
     const baris = [tr('Ini yang kusimpan di memoriku saat ini (100% lokal di perangkatmu):')];
-    if (profil.length) {
+    if (berKategori.length) {
       baris.push(`\n**${tr('Profil User')}:**`);
-      for (const p of profil.slice(0, 8)) {
-        baris.push(`• [${p.kategori}] ${p.isi}${p.terkunci ? ' 📌' : ''}`);
+      for (const { p, n } of berKategori.slice(0, 12)) {
+        baris.push(`• #${n} [${p.kategori}] ${p.isi}${p.terkunci ? ' 📌' : ''}`);
+      }
+      if (berKategori.length > 12) {
+        baris.push(tr('dan {n} lainnya. Persempit dengan kategori, misalnya **"lihat memori kategori minat"**.', { n: berKategori.length - 12 }));
       }
     }
     if (epi.length) {
@@ -778,6 +845,91 @@ export async function prosesPesanInstan(masukan, {
       teks: baris.join('\n'),
       sumber: 'memori',
       aksi: [{ jenis: 'buka-layar', target: 'asisten-lab', label: tr('Kelola Memori') }],
+    };
+  }
+
+  /* 21.1 — Lupakan/ubah memori selalu lewat konfirmasi tertunda (pending RAM
+     di klarifikasi.js) dengan validasi versi saat dieksekusi; tidak ada
+     penghapusan diam-diam dari satu kalimat. */
+  if (intent.jenis === 'lupakan_memori') {
+    let target = null;
+    if (intent.nomor != null) {
+      target = memoriDariNomor(intent.nomor);
+      if (!target) return memoriTidakDitemukan(intent.nomor);
+    } else {
+      const k = String(intent.kueri || '').trim().toLowerCase();
+      const cocok = daftarProfilUser({ kompartemen: pembicara })
+        .map((p, i) => ({ p, n: i + 1 }))
+        .filter(x => x.p.isi.toLowerCase().includes(k));
+      if (!cocok.length) {
+        return { teks: tr('Tidak ada memori yang cocok dengan "{kueri}".', { kueri: intent.kueri }), sumber: 'memori', aksi: [] };
+      }
+      if (cocok.length > 1) {
+        const baris = [tr('Kutemukan {n} memori yang cocok. Sebutkan nomornya untuk melupakannya:', { n: cocok.length }),
+          ...cocok.map(x => `• #${x.n} [${x.p.kategori}] ${x.p.isi}`)];
+        return { teks: baris.join('\n'), sumber: 'memori', aksi: [] };
+      }
+      target = cocok[0].p;
+    }
+    simpanKonfirmasiMemori({ jenis: 'lupakan', id: target.id, diubah: target.diubah, kompartemen: pembicara, isi: target.isi });
+    return {
+      teks: tr('Yakin ingin melupakan fakta ini? **"{isi}"** Balas **ya** untuk menghapus, atau **tidak** untuk membatalkan.', { isi: target.isi }),
+      sumber: 'memori',
+      aksi: [],
+    };
+  }
+
+  if (intent.jenis === 'ubah_memori') {
+    const target = memoriDariNomor(intent.nomor);
+    if (!target) return memoriTidakDitemukan(intent.nomor);
+    const isiBaru = String(intent.isiBaru || '').replace(/\s+/g, ' ').trim();
+    if (isiBaru.length < 4) {
+      return { teks: tr('Maaf, teks memori terlalu singkat untuk disimpan.'), sumber: 'memori', aksi: [] };
+    }
+    simpanKonfirmasiMemori({ jenis: 'ubah', id: target.id, diubah: target.diubah, kompartemen: pembicara, isi: target.isi, isiBaru });
+    return {
+      teks: [
+        tr('Ubah fakta ini?'),
+        tr('Lama: **"{lama}"**', { lama: target.isi }),
+        tr('Baru: **"{baru}"**', { baru: isiBaru }),
+        tr('Balas **ya** untuk menyimpan, atau **tidak** untuk membatalkan.'),
+      ].join('\n'),
+      sumber: 'memori',
+      aksi: [],
+    };
+  }
+
+  if (intent.jenis === 'kunci_memori') {
+    const target = memoriDariNomor(intent.nomor);
+    if (!target) return memoriTidakDitemukan(intent.nomor);
+    if (target.terkunci === intent.terkunci) {
+      return {
+        teks: intent.terkunci
+          ? tr('Memori nomor {n} memang sudah terkunci.', { n: intent.nomor })
+          : tr('Kunci memori nomor {n} memang sudah terbuka.', { n: intent.nomor }),
+        sumber: 'memori',
+        aksi: [],
+      };
+    }
+    ubahFaktaUser(target.id, { terkunci: intent.terkunci }, { kompartemen: pembicara });
+    return {
+      teks: intent.terkunci
+        ? tr('Memori nomor {n} sudah kukunci.', { n: intent.nomor })
+        : tr('Kunci memori nomor {n} sudah kubuka.', { n: intent.nomor }),
+      sumber: 'memori',
+      aksi: [],
+    };
+  }
+
+  if (intent.jenis === 'nonaktifkan_memori' || intent.jenis === 'aktifkan_memori') {
+    const aktif = intent.jenis === 'aktifkan_memori';
+    ubahPrefAsisten({ memoriAktif: aktif });
+    return {
+      teks: aktif
+        ? tr('Memori sudah kuaktifkan lagi. Aku bisa menyimpan dan memakai memori jangka panjang seperti biasa.')
+        : tr('Memori sudah kunonaktifkan. Aku tidak akan menyimpan atau memakai memori jangka panjang baru sampai kamu mengaktifkan lagi. Data lama tetap bisa dilihat atau dihapus.'),
+      sumber: 'memori',
+      aksi: [],
     };
   }
 

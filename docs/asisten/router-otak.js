@@ -2,6 +2,7 @@ import { cariPengetahuan, cariRelasiLokal } from './indeks-pengetahuan.js?v=2026
 import {
   ambilKlarifikasiAktif, bersihkanKlarifikasi, uraiJawabanKlarifikasi, bangunTerusan,
   simpanKlarifikasiAgen, ambilKlarifikasiAgenAktif, bersihkanKlarifikasiAgen,
+  ambilKonfirmasiMemoriAktif, bersihkanKonfirmasiMemori, uraiJawabanKonfirmasi,
 } from './klarifikasi.js?v=20261216024527';
 import { bersihKoleksi } from './bersih-koleksi.js?v=20261216024527';
 import { gabungKoleksi } from './gabung-koleksi.js?v=20261216024527';
@@ -35,7 +36,7 @@ import {
 import { analisisMaksudPresisi } from './intent-presisi.js?v=20261216024527';
 import { tentukanAuraMood } from './maou-jiwa.js?v=20261216024527';
 import {
-  analisisIntent, prosesPesanInstan, hiasBalasanKarakter,
+  analisisIntent, prosesPesanInstan, hiasBalasanKarakter, jalankanKonfirmasiMemori,
 } from './otak-instan.js?v=20261216024527';
 import {
   ambilSetelanLlm, statusMesinLlm, jalankanInferensiLlm, hentikanInferensiLlm, pisahThinking,
@@ -329,7 +330,8 @@ export function putuskanRuteOtak(masukan, { sekarang = new Date(), setelan = nul
 
   if (st.modeRouter === 'llm') {
     /* Bahkan di mode Utamakan LLM, perintah eksplisit ganti karakter & ingat fakta instan tetap diproses akurat */
-    if (intent.jenis === 'ganti_karakter' || intent.jenis === 'ingat_fakta') {
+    if (intent.jenis === 'ganti_karakter' || intent.jenis === 'ingat_fakta'
+      || ['lupakan_memori', 'ubah_memori', 'kunci_memori', 'aktifkan_memori', 'nonaktifkan_memori'].includes(intent.jenis)) {
       return { rute: 'instan', intent, alasan: 'perintah_sistem_langsung' };
     }
     return { rute: 'llm', intent, alasan: 'mode_utamakan_llm' };
@@ -340,6 +342,7 @@ export function putuskanRuteOtak(masukan, { sekarang = new Date(), setelan = nul
      - Obrolan bebas, pertanyaan RAG kompleks, ringkasan, sapaan kaya → LLM lokal! */
   const jenisInstanCepat = new Set([
     'tool', 'ganti_karakter', 'ingat_fakta', 'lihat_memori', 'info_musik', 'info_waktu',
+    'lupakan_memori', 'ubah_memori', 'kunci_memori', 'aktifkan_memori', 'nonaktifkan_memori',
   ]);
   if (jenisInstanCepat.has(intent.jenis)) {
     return { rute: 'instan', intent, alasan: 'aksi_cepat_jelas' };
@@ -452,6 +455,20 @@ export async function prosesPesanHybrid(masukan, {
         } else {
           bersihkanKlarifikasiAgen(tertundaAgen.token);
         }
+      }
+    }
+    /* 21.1: jawaban atas konfirmasi lupakan/ubah memori (validasi versi di
+       jalankanKonfirmasiMemori). Bukan jawaban ya/tidak -> pending dibuang
+       sebagai ganti topik dan pesan mengalir normal. */
+    if (mode === "normal") {
+      const tertundaKonfirmasiMemori = ambilKonfirmasiMemoriAktif();
+      if (tertundaKonfirmasiMemori) {
+        const jawabanKonfirmasi = uraiJawabanKonfirmasi(masukan);
+        if (jawabanKonfirmasi !== null) {
+          bersihkanKonfirmasiMemori(tertundaKonfirmasiMemori.token);
+          return jalankanKonfirmasiMemori(tertundaKonfirmasiMemori, jawabanKonfirmasi, { pref, karakter, pembicara });
+        }
+        bersihkanKonfirmasiMemori(tertundaKonfirmasiMemori.token);
       }
     }
     const relasiTulis=rencanaRelasi(masukan);
