@@ -1,4 +1,5 @@
 import { normalisasiBukti } from './bukti.js?v=20261216024527';
+import { normalisasiJejakSumber } from './konteks-pencarian.js?v=20261216024527';
 /* Penyimpanan lokal modul Asisten Karakter Hara:
    - Multi-sesi riwayat percakapan (maks 40 sesi, 120 pesan/sesi) di localStorage.
    - Preferensi karakter dasar & privasi Living Context (siap diperluas di Fase 2–3). */
@@ -133,7 +134,11 @@ function normalisasiVarian(v) {
     bukti: normalisasiBukti(v.bukti),
     aksi: normalisasiAksi(v.aksi),
     konfirmasi: normalisasiKonfirmasi(v.konfirmasi),
+    ok: typeof v.ok === 'boolean' ? v.ok : undefined,
+    konteksSumber: normalisasiJejakSumber(v.konteksSumber) || undefined,
   };
+  if (out.ok === undefined) delete out.ok;
+  if (out.konteksSumber === undefined) delete out.konteksSumber;
   if (typeof v.pemikiran === 'string' && v.pemikiran.trim()) {
     out.pemikiran = v.pemikiran.slice(0, 6000);
   }
@@ -168,7 +173,11 @@ function normalisasiPesan(m) {
     bukti: peran==='assistant'?normalisasiBukti(m.bukti):null,
     aksi: normalisasiAksi(m.aksi),
     konfirmasi: normalisasiKonfirmasi(m.konfirmasi),
+    ok: peran==='assistant' && typeof m.ok === 'boolean' ? m.ok : undefined,
+    konteksSumber: peran==='assistant' ? normalisasiJejakSumber(m.konteksSumber) || undefined : undefined,
   };
+  if (out.ok === undefined) delete out.ok;
+  if (out.konteksSumber === undefined) delete out.konteksSumber;
   if (typeof m.pemikiran === 'string' && m.pemikiran.trim()) {
     out.pemikiran = m.pemikiran.slice(0, 6000);
   }
@@ -501,9 +510,16 @@ export function perbaruiPesan(sesiId, msgId, patch = {}) {
   if (!s) return null;
   const m = s.pesan.find(x => x.id === msgId);
   if (!m) return null;
-  if (typeof patch.teks === 'string') m.bukti=null;
-  if (typeof patch.teks === 'string') m.teks = patch.teks.slice(0, 12000);
-  if (patch.aksi !== undefined) m.aksi = normalisasiAksi(patch.aksi);
+  if (typeof patch.teks === 'string') {
+    m.bukti=null;
+    m.konteksSumber=null;
+    delete m.ok;
+    m.teks = patch.teks.slice(0, 12000);
+  }
+  if (patch.aksi !== undefined) {
+    m.aksi = normalisasiAksi(patch.aksi);
+    m.konteksSumber=null;
+  }
   if (patch.konfirmasi !== undefined) m.konfirmasi = normalisasiKonfirmasi(patch.konfirmasi);
   if (typeof patch.sumber === 'string') m.sumber = patch.sumber;
   if (typeof patch.umpanBalik === 'string') m.umpanBalik = patch.umpanBalik;
@@ -525,6 +541,8 @@ function salinVarianDariPesan(m) {
     bukti: m.bukti,
     aksi: m.aksi || [],
     konfirmasi: m.konfirmasi || null,
+    ok: m.ok,
+    konteksSumber: m.konteksSumber || null,
     sumberWeb: m.sumberWeb || [],
     tokensPerSec: m.tokensPerSec || 0,
     waktu: m.waktu || Date.now(),
@@ -539,6 +557,9 @@ function terapkanVarianKePesan(m, v) {
   m.toolDipakai = v.toolDipakai || '';
   m.aksi = normalisasiAksi(v.aksi);
   m.konfirmasi = normalisasiKonfirmasi(v.konfirmasi);
+  m.ok = typeof v.ok === 'boolean' ? v.ok : undefined;
+  if (m.ok === undefined) delete m.ok;
+  m.konteksSumber = normalisasiJejakSumber(v.konteksSumber) || null;
   m.waktu = v.waktu || Date.now();
   if (v.pemikiran) m.pemikiran = v.pemikiran;
   else delete m.pemikiran;
@@ -594,6 +615,8 @@ export function lanjutkanIsiPesan(sesiId, msgId, tambahanTeks = '', meta = {}) {
   if (!tambah) return m;
   const sep = m.teks && !/[\s\n]$/.test(m.teks) ? '\n\n' : '';
   m.bukti=null;
+  m.konteksSumber=null;
+  delete m.ok;
   m.teks = `${m.teks}${sep}${tambah}`.slice(0, 12000);
   if (meta.tokensPerSec) m.tokensPerSec = Number(meta.tokensPerSec);
   if (Array.isArray(m.varians) && m.varians.length) {
@@ -613,6 +636,8 @@ export function editPesanDanPotongSetelah(sesiId, msgId, teksBaru = '') {
   const bersih = String(teksBaru || '').trim().slice(0, 12000);
   if (!bersih) return null;
   s.pesan[idx].bukti=null;
+  s.pesan[idx].konteksSumber=null;
+  delete s.pesan[idx].ok;
   s.pesan[idx].teks = bersih;
   s.pesan[idx].waktu = Date.now();
   s.pesan = s.pesan.slice(0, idx + 1);

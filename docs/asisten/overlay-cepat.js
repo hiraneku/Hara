@@ -292,7 +292,8 @@ async function kirimPesanCepat(teksRaw = '') {
     const res = await prosesPesanHybrid(teks, {
       // Jangan sertakan metadata bukti dan token aksi dalam riwayat untuk model.
       riwayatLokal: pesanSesi.slice(-10,-2).map(m=>({peran:m.peran==='user'?'user':'assistant',
-        teks:m.teks,sumber:m.sumber,bukti:m.bukti,aksi:m.aksi})),
+        teks:m.teks,sumber:m.sumber,bukti:m.bukti,aksi:m.aksi,ok:m.ok,
+        konfirmasi:m.konfirmasi,konteksSumber:m.konteksSumber})),
       riwayatPesan: pesanSesi.slice(0, -2).map(m => ({ peran: m.peran === 'user' ? 'user' : 'assistant', teks: m.teks })),
       screenContext: ctxAktif,
       onStream: partial => {
@@ -310,6 +311,8 @@ async function kirimPesanCepat(teksRaw = '') {
     aiSlot.aura = res?.aura || '';
     aiSlot.aksi = Array.isArray(res?.aksi) ? res.aksi : [];
     aiSlot.konfirmasi = res?.konfirmasi || null;
+    aiSlot.ok = res?.ok;
+    aiSlot.konteksSumber = res?.konteksSumber || null;
     aiSlot.bisaTerapkan = Boolean(ctxAktif?.selection?.terapkan && !aiSlot.bukti && !aiSlot.konfirmasi && aiSlot.teks.length >= 2 && aiSlot.teks.length <= 420);
   } catch (err) {
     aiSlot.teks = err?.message || tr('Maaf, terjadi gangguan saat memproses.');
@@ -564,6 +567,7 @@ export function initAsistenCepat() {
       const kf = m?.konfirmasi;
       if (!kf) return;
       m.konfirmasi = null;
+      m.konteksSumber = null;
       m.memproses=true;
       renderSheet();
       let r;
@@ -571,6 +575,7 @@ export function initAsistenCepat() {
       catch { r={ok:false,teks:tr('Aksi gagal')}; }
       finally { m.memproses=false; }
       m.teks = r?.teks || tr(r?.ok?'Aksi dijalankan.':'Aksi gagal');
+      m.ok = r?.ok;
       m.bukti = r?.bukti;
       m.sumber = m.bukti ? 'aksi' : 'tool';
       if (Array.isArray(r?.aksi)) m.aksi = r.aksi;
@@ -580,7 +585,13 @@ export function initAsistenCepat() {
     const konfBatal = t.closest('[data-ac-konf-batal]');
     if (konfBatal) {
       const m = pesanSesi[Number(konfBatal.dataset.acKonfBatal)];
-      if (m?.konfirmasi) { batalKonfirmasiCatatan(m.konfirmasi); m.konfirmasi = null; m.teks = tr('Aksi dibatalkan.'); }
+      if (m?.konfirmasi) {
+        batalKonfirmasiCatatan(m.konfirmasi);
+        m.konfirmasi = null;
+        m.konteksSumber = null;
+        delete m.ok;
+        m.teks = tr('Aksi dibatalkan.');
+      }
       renderSheet(); return;
     }
 

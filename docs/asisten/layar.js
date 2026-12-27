@@ -1727,6 +1727,8 @@ function buatPenjawabGrup({
       bukti: h.bukti, aksi: h.aksi || [],
       sumberWeb: h.sumberWeb || [],
       konfirmasi: h.konfirmasi || null,
+      ok: h.ok,
+      konteksSumber: h.konteksSumber || null,
       tokensPerSec: h.tokensPerSec || 0,
       karakterId: kar.id,
       karakterNama: kar.nama,
@@ -1874,6 +1876,8 @@ export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false, gambarUr
         bukti: hasil.bukti, aksi: hasil.aksi || [],
         sumberWeb: hasil.sumberWeb || [],
         konfirmasi: hasil.konfirmasi || null,
+        ok: hasil.ok,
+        konteksSumber: hasil.konteksSumber || null,
         tokensPerSec: hasil.tokensPerSec || 0,
       });
     }
@@ -2070,6 +2074,8 @@ export async function regenerasiPesanAi(msgId) {
         bukti: hasil.bukti, aksi: hasil.aksi || [],
         sumberWeb: hasil.sumberWeb || [],
         konfirmasi: hasil.konfirmasi || null,
+        ok: hasil.ok,
+        konteksSumber: hasil.konteksSumber || null,
         tokensPerSec: hasil.tokensPerSec || 0,
       });
       if (apakahSilkAktif(ambilPrefAsisten())) {
@@ -2200,6 +2206,8 @@ export async function simpanEditPesanUser(msgId, teksBaru) {
         bukti: hasil.bukti, aksi: hasil.aksi || [],
         sumberWeb: hasil.sumberWeb || [],
         konfirmasi: hasil.konfirmasi || null,
+        ok: hasil.ok,
+        konteksSumber: hasil.konteksSumber || null,
         tokensPerSec: hasil.tokensPerSec || 0,
       });
     }

@@ -6,6 +6,9 @@ import { t } from '../core/i18n.js?v=20261216024527';
 import { state } from '../core/store.js?v=20261216024527';
 import { plainText } from '../notes/note-model.js?v=20261216024527';
 import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
+import {
+  resolusiPencarianKonteks, denganJejakSumberLokal,
+} from './konteks-pencarian.js?v=20261216024527';
 
 import { alamat, polaUrl } from './identitas-url.js?v=20261216024527';
 export { alamat };
@@ -19,8 +22,19 @@ export function cocok(teks, target, frasa) {
 // Verifikasi lokal sebelum pemotongan konteks model. Jangan menyimpan salinan isi.
 export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
   let tanya = String(pesan).trim();
-  const sebelumnya=ulang.test(tanya) ? konteksCari(riwayat) : null;
-  if (sebelumnya) tanya=sebelumnya.teks;
+  const rujukan=resolusiPencarianKonteks(tanya,riwayat,{
+    notes:state.notes,
+    terlihat:catatanTerlihat,
+    jenis:'cari',
+    kompatibilitas:ulang.test(tanya),
+  });
+  let sebelumnya=null;
+  if (rujukan.status==='resolved') {
+    tanya=rujukan.teks;
+    sebelumnya={id:rujukan.id,terikat:rujukan.terikat,legacy:rujukan.legacy};
+  } else if (rujukan.status!=='bukan-rujukan') {
+    return {ok:false,sumber:'rag',aksi:[],teks:t('Aku perlu konteks pencarian lokal yang masih valid. Sebutkan kueri atau judul catatannya lagi.')};
+  }
   const filter=filterCatatan(tanya.replace(/[“”]/g,'"'));
   if (filter?.galat) return {sumber:'rag',aksi:[],teks:t('Periksa nama ruang, filter dan format tanggal YYYY-MM-DD.')};
   const istilah=filter?.istilah.map(x=>({teks:normal(x),url:/^https?:\/\//i.test(x)?alamat(x):null}));
@@ -95,7 +109,10 @@ export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
   }
   const lokasi = daftar.length===1 ? `“${daftar[0].title || t('Tanpa judul')}”` : t('{n} catatan yang bisa kubaca',{n:daftar.length});
   const jejak=bukti('cari',{catatan:daftar.length,blok,cocok:jumlah,media});
-  if (!jumlah) return {bukti:jejak,...hasil(t('Aku sudah memeriksa {lokasi}. Yang kamu cari tidak kutemukan di teks dan tautan yang bisa kubaca.',{lokasi})),aksi:daftar.length===1?[{jenis:'buka-catatan',target:daftar[0].id,label:t('Buka catatan')}]:[]};
+  if (!jumlah) {
+    const res={bukti:jejak,...hasil(t('Aku sudah memeriksa {lokasi}. Yang kamu cari tidak kutemukan di teks dan tautan yang bisa kubaca.',{lokasi})),aksi:daftar.length===1?[{jenis:'buka-catatan',target:daftar[0].id,label:t('Buka catatan')}]:[]};
+    return denganJejakSumberLokal(res,state.notes,null,catatanTerlihat);
+  }
   const res = hasil(t('Ada! Aku menemukannya di {n} blok.',{n:jumlah})+'\n\n' + temuan.map(({n,posisi})=>`• ${n.title || t('Tanpa judul')} — ${posisi.join(', ')}`).join('\n'));
   res.bukti=jejak;
   res.aksi=[];
@@ -105,33 +122,23 @@ export async function verifikasiCatatan(pesan, riwayat=[], konteks=null) {
       const judul=n.title || t('Tanpa judul');
       if (x) res.aksi.push({jenis:'lokasi-catatan',target:n.id,sub:x.id,label:`${x.lokasi} · ${judul}`});
       else if (!urut) res.aksi.push({jenis:'buka-catatan',target:n.id,label:t('Buka "{judul}"',{judul})});
-      if (res.aksi.length===8) return res;
+      if (res.aksi.length===8) return denganJejakSumberLokal(res,state.notes,null,catatanTerlihat);
     }
   }
-  return res;
+  return denganJejakSumberLokal(res,state.notes,null,catatanTerlihat);
 }
 
 // Hanya lewati pertanyaan ulang, bukan pergantian topik atau jawaban model.
+// Alur tulis memakai kompatibilitas lama hanya untuk riwayat tanpa metadata;
+// hasil RAG baru tetap divalidasi terhadap catatan saat ini.
 const ulang=/^(?:jadi\s+)?(?:ada(?:\s*(?:ga|gak|nggak|ngga|tidak|kah))?|ketemu(?: ga| gak)?|di mana|dimana|blok berapa|cek lagi)[?!. ]*$/i;
 export function konteksCari(riwayat) {
-  let id, jawaban, tunggal=true, lengkap=true;
-  for (const p of riwayat.slice(-8).reverse()) {
-    const peran=p.peran||p.role;
-    if (peran==='assistant') {
-      if (jawaban || p.sumber!=='rag' || p.bukti?.jenis!=='cari') return null;
-      jawaban=p;
-      if (p.bukti.catatan===1) {
-        const target=p.aksi?.[0]?.target;
-        if (!target || (id && id!==target)) return null;
-        id=target;
-      } else tunggal=false;
-      continue;
-    }
-    if (peran!=='user') return null;
-    const teks=String(p.teks||p.content||'').trim();
-    if (!jawaban) lengkap=false;
-    if (!ulang.test(teks)) return {teks,id,terikat:lengkap && tunggal};
-    jawaban=null;
-  }
-  return null;
+  const r=resolusiPencarianKonteks('Ada ga?',riwayat,{
+    notes:state.notes,
+    terlihat:catatanTerlihat,
+    jenis:'cari',
+    kompatibilitas:true,
+  });
+  if (r.status!=='resolved') return null;
+  return {teks:r.teks,id:r.id,terikat:r.terikat};
 }

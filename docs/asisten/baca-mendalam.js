@@ -3,6 +3,9 @@ import { bukti } from './bukti.js?v=20261216024527';
 import { state } from '../core/store.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
+import {
+  resolusiBacaKonteks, denganJejakSumberLokal, adalahRujukanBaca,
+} from './konteks-pencarian.js?v=20261216024527';
 import { bacaBlok, tingkat } from './pembaca-blok.js?v=20261216024527';
 import { alamat, polaUrl } from './identitas-url.js?v=20261216024527';
 
@@ -11,15 +14,51 @@ const hasil=teks=>({teks,sumber:'rag',aksi:[]});
 const berubah=()=>hasil(t('Catatan atau aksesnya berubah saat diperiksa. Coba lagi, ya.'));
 const awal=/^(?:maou[, ]+)?(?:tolong |coba )?(?:baca(?:kan)?(?: seluruh| semua)?|ringkas(?:kan)?|statistik|hitung (?:link|tautan|tugas) di) catatan(?:ku)?\s+(?:[“"]([^”"]+)[”"]|(?:koleksi )?(pixiv)(?:-?ku)?|(?:ini|itu))\s*[.!?]?$/i;
 
+const followPola=/^(?:berapa (?:jumlah )?(?:link|tautan|profil|tugas)(?:nya)?|(?:tampilkan |apa saja )?tugas yang belum selesai|bagian mana yang kosong)[?!. ]*$/i;
+const klarifikasiBaca=(status='klarifikasi')=>({ok:false,...hasil(t(status==='tidak-tersedia'
+  ? 'Catatan atau aksesnya berubah saat diperiksa. Coba lagi, ya.'
+  : 'Aku perlu konteks baca lokal yang masih valid. Sebutkan judul catatannya lagi.'))});
+
 export async function bacaMendalam(pesan,riwayat=[],konteks=null) {
   const teks=String(pesan).trim();
-  const lanjut=/^(?:berapa (?:jumlah )?(?:link|tautan|profil|tugas)(?:nya)?|(?:tampilkan |apa saja )?tugas yang belum selesai|bagian mana yang kosong)[?!. ]*$/i.test(teks);
-  const lalu=lanjut && [...riwayat].reverse().find(x=>x.peran==='user'||x.role==='user');
-  const m=awal.exec(lanjut?String(lalu?.teks||lalu?.content||'').trim():teks);
+  const mAwal=awal.exec(teks);
+  const lanjut=followPola.test(teks);
+  const rujuk=!lanjut && (adalahRujukanBaca(teks)
+    || !!mAwal && !mAwal[1] && !mAwal[2] && /\b(?:ini|itu|tadi|sebelumnya)\b/i.test(teks));
+  // Ringkas dari editor tetap diserahkan ke LLM; resolver hanya untuk riwayat
+  // baca lokal yang nyata, bukan cuplikan editor yang sedang dibuka.
+  if (!lanjut && mAwal && !mAwal[1] && !mAwal[2] && konteks?.isi && /^ringkas/i.test(teks)) return null;
+  const editorTarget = !lanjut && mAwal && !mAwal[1] && !mAwal[2] && konteks?.id;
+  let resolusi=null;
+  if (lanjut || rujuk) {
+    resolusi=resolusiBacaKonteks(teks,riwayat,{
+      notes:state.notes,
+      terlihat:catatanTerlihat,
+      kompatibilitas:true,
+    });
+    // Pilihan editor adalah konteks eksplisit pengguna, bukan warisan riwayat.
+    if (editorTarget) {
+      resolusi={status:'resolved',id:konteks.id,legacy:true,teks,follow:false};
+    } else if (resolusi.status!=='bukan-rujukan' && resolusi.status!=='resolved') {
+      return klarifikasiBaca(resolusi.status);
+    }
+  }
+  let m=mAwal, targetId=null;
+  if (resolusi?.status==='resolved') {
+    targetId=resolusi.id || null;
+    if (lanjut) {
+      m=awal.exec(resolusi.teks);
+      if (!m) return klarifikasiBaca();
+    } else if (!m && rujuk) {
+      // Pemindaian memakai ID yang sudah diverifikasi; judul tidak diperlukan.
+      m=[teks,null,null];
+    }
+  }
   if (!m) return null;
-  if (!m[1] && !m[2] && konteks?.isi && /^ringkas/i.test(teks)) return null;
-  const daftar=state.notes.filter(n=>catatanTerlihat(n) && (m[1]?normal(n.title)===normal(m[1]):m[2]?/\bpixiv\b/i.test(n.title):n.id===konteks?.id));
-  if (daftar.length!==1) return hasil(t('Aku perlu satu catatan yang bisa dibaca dengan judul unik. Belum ada perubahan.'));
+  const daftar=state.notes.filter(n=>catatanTerlihat(n) && (targetId
+    ? n.id===targetId
+    : m[1]?normal(n.title)===normal(m[1]):m[2]?/\bpixiv\b/i.test(n.title):n.id===konteks?.id));
+  if (daftar.length!==1) return klarifikasiBaca();
   const n=daftar[0], {blocks,updatedAt,title}=n;
   if (!Array.isArray(blocks)) return berubah();
   const total=blocks.length;
@@ -123,7 +162,8 @@ export async function bacaMendalam(pesan,riwayat=[],konteks=null) {
   tampil(t('Tugas tersisa (cuplikan)'),tugas);
   tampil(t('Bagian kosong (cuplikan)'),kosong);
   if (!lanjut) tampil(t('Cuplikan awal per bagian'),kutipan);
-  return {bukti:bukti('baca',{catatan:1,blok:total,media,jumlah,unik:tautan.size}),teks:baris.join('\n'),aksi,sumber:'rag'};
+  const res={bukti:bukti('baca',{catatan:1,blok:total,media,jumlah,unik:tautan.size}),teks:baris.join('\n'),aksi,sumber:'rag'};
+  return denganJejakSumberLokal(res,state.notes,n.id,catatanTerlihat);
 }
 
 // Hanya untuk konteks yang sudah dipilih pengguna di mesin lokal.
