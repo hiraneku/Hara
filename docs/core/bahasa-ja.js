@@ -8807,6 +8807,18 @@ export const JA = {
   "Relasi eksplisit satu hop: {n}.": "明示的な1ホップの関係：{n}。",
   "Tidak ada relasi eksplisit yang cocok.": "一致する明示的な関係はありません。",
   "Halaman {a}/{b} · Relasi satu hop.": "ページ {a}/{b} · 1ホップの関係。",
+  "Relasi eksplisit sampai {d} langkah: {n}.": "{d}ステップ以内の明示的な関係：{n}。",
+  "Halaman {a}/{b} · Relasi sampai {d} langkah.": "ページ {a}/{b} · {d}ステップ以内の関係。",
+  "Jarak {j} langkah": "{j}ステップの距離",
+  "Jalur relasi: {n} langkah.": "関係経路：{n}ステップ。",
+  "Menampilkan 8 dari {n} langkah.": "{n}ステップ中8ステップを表示。",
+  "Kedua rujukan menunjuk entitas dan occurrence yang sama.": "両方の参照は同じエンティティと出現箇所を指しています。",
+  "Tidak ditemukan jalur relasi eksplisit antara \"{a}\" dan \"{b}\" dalam catatan yang dapat dibaca.": "読み取り可能なノート内に「{a}」と「{b}」を結ぶ明示的な関係経路は見つかりませんでした。",
+  "Nama yang sama adalah occurrence per catatan dan tidak digabung otomatis.": "同じ名前はノートごとの出現箇所であり、自動では統合されません。",
+  "Penelusuran relasi berhenti pada batas aman (40.000 simpul). Persempit dengan judul catatan untuk membatasi sumber.": "関係探索は安全上限（4万ノード）で停止しました。範囲を絞るにはノートタイトルを指定してください。",
+  "Sebutkan dua rujukan entitas yang berbeda untuk jalur relasi.": "関係経路には2つの異なるエンティティ参照を指定してください。",
+  "Langkah penelusuran maksimal 3. Sebutkan 1 sampai 3 langkah.": "探索の深さは最大3ステップです。1〜3ステップを指定してください。",
+  "Jalur lintas relasi: {n} langkah. Bukan jalur wikilink semata; setiap langkah menampilkan sumbernya.": "関係横断経路：{n}ステップ。ウィキリンクだけの経路ではありません。各ステップに出典を表示します。",
 };
 
 /* Papan Klip: tambahkan hanya kunci yang belum punya terjemahan. */

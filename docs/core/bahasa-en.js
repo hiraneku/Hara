@@ -8840,6 +8840,18 @@ export const EN = {
   "Relasi eksplisit satu hop: {n}.": "Explicit one-hop relations: {n}.",
   "Tidak ada relasi eksplisit yang cocok.": "No matching explicit relations.",
   "Halaman {a}/{b} · Relasi satu hop.": "Page {a}/{b} · One-hop relations.",
+  "Relasi eksplisit sampai {d} langkah: {n}.": "Explicit relations up to {d} steps: {n}.",
+  "Halaman {a}/{b} · Relasi sampai {d} langkah.": "Page {a}/{b} · Relations up to {d} steps.",
+  "Jarak {j} langkah": "{j}-step distance",
+  "Jalur relasi: {n} langkah.": "Relation path: {n} steps.",
+  "Menampilkan 8 dari {n} langkah.": "Showing 8 of {n} steps.",
+  "Kedua rujukan menunjuk entitas dan occurrence yang sama.": "Both references point to the same entity and occurrence.",
+  "Tidak ditemukan jalur relasi eksplisit antara \"{a}\" dan \"{b}\" dalam catatan yang dapat dibaca.": "No explicit relation path found between \"{a}\" and \"{b}\" in readable notes.",
+  "Nama yang sama adalah occurrence per catatan dan tidak digabung otomatis.": "The same name is a per-note occurrence and is never merged automatically.",
+  "Penelusuran relasi berhenti pada batas aman (40.000 simpul). Persempit dengan judul catatan untuk membatasi sumber.": "Relation tracing stopped at the safety limit (40,000 nodes). Narrow it with a note title to limit the source.",
+  "Sebutkan dua rujukan entitas yang berbeda untuk jalur relasi.": "Provide two different entity references for a relation path.",
+  "Langkah penelusuran maksimal 3. Sebutkan 1 sampai 3 langkah.": "Tracing depth is at most 3 steps. Specify 1 to 3 steps.",
+  "Jalur lintas relasi: {n} langkah. Bukan jalur wikilink semata; setiap langkah menampilkan sumbernya.": "Cross-relation path: {n} steps. Not a wikilink-only path; every step shows its source.",
 };
 
 /* Papan Klip: tambahkan hanya kunci yang belum punya terjemahan. */

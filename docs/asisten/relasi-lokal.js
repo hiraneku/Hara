@@ -1,5 +1,7 @@
 // 19K.7 — Relasi entitas/akun yang dinyatakan eksplisit.
-// Modul ini murni lokal: tidak ada inferensi identitas, pencarian daring, atau BFS.
+// 19K.15 — Rantai deklarasi dan penelusuran BFS terbatas HANYA di atas
+// deklarasi eksplisit itu sendiri: tidak ada inferensi identitas dari nama
+// yang sama, prose, tag, folder, proyek, atau semantik, dan tidak ada jaringan.
 import { identitasDariKunci, identitasProfil, kunciProfilDariKueri } from './identitas-url.js?v=20261216024527';
 
 const PLATFORM=new Set(['pixiv','x','twitter','youtube','instagram','github','spotify','danbooru','artstation','pinterest']);
@@ -113,7 +115,8 @@ export function labelEntitas(entitas) {
   return entitas.profil?labelDariIdentitas(identitasDariKunci(entitas.kunci)):entitas.nama||entitas.nilai||entitas.kunci||'';
 }
 
-// Satu operator saja. Rantai A ↔ B -> C sengaja ditolak sampai 19K.15.
+// Satu operator saja. Rantai A ↔ B -> C ditolak di API ini (dipakai jalur
+// tulis yang sempit); pembaca indeks memakai bacaRantaiRelasi sejak 19K.15.
 export function bacaDeklarasiRelasi(s) {
   const teks=polos(s).trim().replace(/[ \t]+/g,' ');
   if (!teks||teks.length>400) return {galat:true};
@@ -131,13 +134,49 @@ export function bacaDeklarasiRelasi(s) {
     deklarasi:`Relasi: ${deklarasiReferensi(dari)} ${operatorKanonik} ${deklarasiReferensi(ke)}`};
 }
 
+/* 19K.15 — Rantai deklarasi untuk pembacaan indeks: `Relasi: A ↔ B -> C`
+   menjadi dua deklarasi berurutan dengan operatornya masing-masing.
+   Seluruh rantai ditolak bila satu ruas saja tidak valid, sama seperti
+   deklarasi tunggal; batas 8 entitas menjaga satu baris/sel tetap kecil.
+   Jalur tulis tetap memakai bacaDeklarasiRelasi (satu deklarasi per perintah). */
+export const MAKS_ENTITAS_RANTAI = 8;
+
+export function bacaRantaiRelasi(s) {
+  const teks=polos(s).trim().replace(/[ \t]+/g,' ');
+  if (!teks||teks.length>400) return {galat:true};
+  const berlabel=teks.match(/^\s*(?:(?:[-*+•]|\[[ xX]\])\s+)?relasi\s*[:：]\s*([\s\S]+)$/iu);
+  const body=(berlabel?berlabel[1]:teks).trim();
+  if (!body||body.length>320||/[\r\n]/.test(body)) return {galat:true};
+  const operator=[...body.matchAll(/↔|->|→/g)];
+  if (!operator.length) return {galat:'format'};
+  if (operator.length>=MAKS_ENTITAS_RANTAI) return {galat:'banyak'};
+  const ruas=[],refs=[];
+  let terakhir=0;
+  for (const op of operator) { ruas.push(body.slice(terakhir,op.index)); terakhir=op.index+op[0].length; }
+  ruas.push(body.slice(terakhir));
+  for (const x of ruas) {
+    const ref=bacaReferensiEntitas(x);
+    if (ref.galat) return {galat:ref.galat};
+    refs.push(ref);
+  }
+  const hasil=[];
+  for (let i=0;i<operator.length;i++) {
+    const dari=refs[i],ke=refs[i+1];
+    if (dari.kunci===ke.kunci) return {galat:'sendiri'};
+    const op=operator[i][0],operatorKanonik=op==='→'?'->':op;
+    hasil.push({dari,ke,arah:op==='↔'?'dua-arah':'satu-arah',operator:operatorKanonik,teksAsli:body,
+      deklarasi:`Relasi: ${deklarasiReferensi(dari)} ${operatorKanonik} ${deklarasiReferensi(ke)}`});
+  }
+  return hasil;
+}
+
 export function* bacaRelasiTeks(teks) {
   if (typeof teks!=='string') return;
   for (const [baris,isi] of polos(teks).split(/\r?\n/).entries()) {
     const m=isi.match(/^\s*(?:(?:[-*+•]|\[[ xX]\])\s+)?relasi\s*[:：]\s*(.+?)\s*$/iu);
     if (!m) continue;
-    const d=bacaDeklarasiRelasi(m[1]);
-    if (!d.galat) yield {...d,baris,deklarasiAsli:isi.trim()};
+    const d=bacaRantaiRelasi(m[1]);
+    if (Array.isArray(d)) for (const x of d) yield {...x,baris,deklarasiAsli:isi.trim()};
   }
 }
 
@@ -153,10 +192,10 @@ export function* bacaRelasiTabel(rows) {
       if (!/^relasi\s*[:：]?$/iu.test(label)) continue;
       const pos=`R${r+1}C${c+2}`,nilai=polos(row[c+1]).trim();
       if (!nilai) continue;
-      const d=bacaDeklarasiRelasi(nilai);
-      if (d.galat) continue;
+      const d=bacaRantaiRelasi(nilai);
+      if (!Array.isArray(d)) continue;
       nilaiBerlabel.add(pos);
-      yield {...d,pos,tabel:true,bentuk:'label-nilai',label};
+      for (const x of d) yield {...x,pos,tabel:true,bentuk:'label-nilai',label};
     }
   }
   for (const [r,row] of rows.entries()) {
@@ -164,8 +203,8 @@ export function* bacaRelasiTabel(rows) {
     for (const [c,value] of row.entries()) {
       const pos=`R${r+1}C${c+1}`,teks=polos(value).trim();
       if (nilaiBerlabel.has(pos)||!/^relasi\s*[:：]/iu.test(teks)) continue;
-      const d=bacaDeklarasiRelasi(teks);
-      if (!d.galat) yield {...d,pos,tabel:true,bentuk:'sel-utuh'};
+      const d=bacaRantaiRelasi(teks);
+      if (Array.isArray(d)) for (const x of d) yield {...x,pos,tabel:true,bentuk:'sel-utuh'};
     }
   }
 }
@@ -187,6 +226,37 @@ export function bacaKueriRelasi(pesan) {
   let s=String(pesan??'').trim().replace(/^(?:maou[, ]+)?(?:tolong |bantu |coba )?(?:dong )?/i,'');
   // Bentuk wikilink lama tetap milik pencarian pengetahuan, bukan nama entitas.
   if (/^(?:relasi|hubungan)\s+(?:catatan\s+)?(?:ini|["“])/iu.test(s)) return null;
+  /* 19K.15 — Jalur entitas ke entitas di atas deklarasi eksplisit. Rujukan
+     dikutip paling aman; tanpa kutip, pemisah `ke` (atau `dan` untuk bentuk
+     `antara`) hanya dibaca sekali. Jalur antar catatan tetap milik bentuk
+     lama di pencarian pengetahuan. */
+  const jalurM=s.match(/^(?:jalur|telusuri)\s+relasi\s+(antara\s+)?([\s\S]+)$/iu);
+  if (jalurM) {
+    let jb=jalurM[2].trim().replace(/\s+halaman\s+[1-9]\d{0,4}\s*[?!.]*$/iu,'').trim();
+    let jcatatan=null;
+    const jt=jb.match(/\s+(?:di|pada)\s+(?:catatan\s+)?[“"]([^”"\n]+)[”"]\s*[?!.]*$/iu);
+    if (jt) {
+      jcatatan=jt[1].trim(); jb=jb.slice(0,jt.index).trim();
+      if (!jcatatan) return {galat:'jalur',halaman:1,catatan:null};
+    }
+    let dariT=null,keT=null;
+    const qp=jb.match(/^[“"]([^”"\n]+)[”"]\s+(?:ke|dan)\s+[“"]([^”"\n]+)[”"]\s*[?!.]*$/iu);
+    if (qp) { dariT=qp[1]; keT=qp[2]; }
+    else {
+      const sep=jb.match(jalurM[1]?/\s+dan\s+/iu:/\s+ke\s+/iu);
+      if (sep) { dariT=jb.slice(0,sep.index); keT=jb.slice(sep.index+sep[0].length); }
+    }
+    if (dariT===null||keT===null) return {galat:'jalur',halaman:1,catatan:jcatatan};
+    const rDari=bacaReferensiEntitas(dariT.replace(/[?!.]+$/u,'').trim());
+    const rKe=bacaReferensiEntitas(keT.replace(/[?!.]+$/u,'').trim());
+    if (rDari.galat||rKe.galat) {
+      const g=rDari.galat==='platform'||rKe.galat==='platform'?'platform'
+        :(rDari.galat==='tautan'||rKe.galat==='tautan')?'tautan':'jalur';
+      return {galat:g,halaman:1,catatan:jcatatan};
+    }
+    if (rDari.profil&&rDari.kunci===rKe.kunci) return {galat:'jalur',halaman:1,catatan:jcatatan};
+    return {jalur:{dari:rDari,ke:rKe},halaman:1,catatan:jcatatan,jenis:'jalur-entitas'};
+  }
   let body=null,jenis=null,m;
   m=s.match(/^(?:cari|temukan|tampilkan|baca)\s+relasi\s+(profil|entitas|identitas|nama|artist|alias)\s+([\s\S]+)$/iu);
   if (m) {
@@ -210,6 +280,16 @@ export function bacaKueriRelasi(pesan) {
   body=String(body??'').trim();
   const hp=body.match(/\s+halaman\s+([1-9]\d{0,4})\s*[?!.]*$/iu);
   if (hp) { halaman=Number(hp[1]); body=body.slice(0,hp.index).trim(); }
+  /* 19K.15 — Kedalaman penelusuran tetangga: bawaan 1 langkah (perilaku lama),
+     maksimal MAKS_LANGKAH_RELASI. Sufiks dibaca sebelum rujukan agar nama
+     yang diawali kata kerja tidak termakan. */
+  let langkah=1;
+  const ls=body.match(/(?:\s+sampai\s+|\s+)([1-9]\d*)\s+langkah\s*[?!.]*$/iu);
+  if (ls) {
+    langkah=Number(ls[1]);
+    body=body.slice(0,ls.index).trim();
+    if (langkah>MAKS_LANGKAH_RELASI) return {galat:'langkah',halaman,catatan:null,langkah};
+  }
   const noteOnly=body.match(/^(?:di|pada)\s+catatan\s+[“"]([^”"\n]+)[”"][.!?]*$/iu);
   if (noteOnly) {
     const catatan=noteOnly[1].trim();
@@ -224,11 +304,11 @@ export function bacaKueriRelasi(pesan) {
     body=body.slice(0,tujuan.index).trim();
   }
   body=body.replace(/[?!.\s]+$/u,'').trim();
-  if (!body) return {galat:'kosong',halaman,catatan};
+  if (!body) return {galat:'kosong',halaman,catatan,langkah};
   if (body.length>160||/https?:\/\//i.test(body)) return {galat:'tautan',halaman,catatan};
   const ref=bacaReferensiEntitas(body,{profilOnly:jenis==='profil',namaOnly:['nama','artist','alias'].includes(jenis)});
   if (ref.galat) return {galat:ref.galat==='platform'?'platform':ref.galat==='tautan'?'tautan':'referensi',halaman,catatan};
-  return {kunci:ref.kunci,ref,halaman,catatan,jenis:jenis||'entitas'};
+  return {kunci:ref.kunci,ref,halaman,catatan,langkah,jenis:jenis||'entitas'};
 }
 
 // Perintah tulis sengaja sempit: judul tujuan harus unik dan dikutip. Bentuk
@@ -345,4 +425,88 @@ export function relasiTetangga(graph,node,scope=null) {
   hasil.sort((a,b)=>kolasi.compare(labelEntitas(a.entitas),labelEntitas(b.entitas))
     ||kolasi.compare(a.edge.sumber.note.title||'',b.edge.sumber.note.title||''));
   return ambigu.length?{status:'ambig',ambigu,hasil}:{status:'ok',hasil};
+}
+
+/* 19K.15 — Penelusuran terbatas di atas graf deklarasi eksplisit. Tepi
+   ditelusuri dua arah untuk keterjangkauan, tetapi setiap langkah tetap
+   membawa deklarasi dan arah aslinya. Node nama adalah occurrence per
+   catatan sehingga BFS tidak pernah melintasi catatan lewat nama yang sama;
+   hanya profil (kunci platform/ID eksplisit) yang menyatu lintas catatan. */
+export const MAKS_LANGKAH_RELASI = 3;
+export const MAKS_KUNJUNGAN_RELASI = 40000;
+
+function petaTetangga(graph,scope) {
+  const peta=new Map();
+  const tambah=(node,step)=> {
+    if (!peta.has(node)) peta.set(node,[]);
+    peta.get(node).push(step);
+  };
+  for (const edge of graph.edges) {
+    if (scope&&edge.sumber.note!==scope) continue;
+    if (edge.dari===edge.ke) continue;
+    tambah(edge.dari,{lain:edge.ke,edge,maju:true,direction:edge.arah==='dua-arah'?'dua-arah':'keluar'});
+    tambah(edge.ke,{lain:edge.dari,edge,maju:false,direction:edge.arah==='dua-arah'?'dua-arah':'masuk'});
+  }
+  return peta;
+}
+
+export function relasiPenelusuran(graph,node,scope=null,maksLangkah=1) {
+  const hasil=[],ambigu=[];
+  if (!node) return {status:'tidak-ditemukan',hasil,ambigu};
+  const maks=Math.max(1,Math.min(MAKS_LANGKAH_RELASI,Math.floor(Number(maksLangkah)||1)));
+  const peta=petaTetangga(graph,scope);
+  const jarak=new Map([[node,0]]);
+  const edgeTerlihat=new Set(),ambiguTerlihat=new Set();
+  const antre=[node];
+  for (const kini of antre) {
+    const d=jarak.get(kini);
+    if (d>=maks) continue;
+    for (const {lain,edge,direction} of peta.get(kini)||[]) {
+      if (!jarak.has(lain)) {
+        jarak.set(lain,d+1);
+        if (jarak.size>MAKS_KUNJUNGAN_RELASI) return {status:'terlalu-besar',hasil,ambigu};
+        antre.push(lain);
+      }
+      if (!edgeTerlihat.has(edge)) {
+        edgeTerlihat.add(edge);
+        hasil.push({entitas:lain,edge,direction,jarak:jarak.get(lain)});
+        const kandidat=graph.olehKunci.get(lain.kunci)||[];
+        if (!lain.profil&&kandidat.length>1&&lain.note!==scope&&!ambiguTerlihat.has(lain.nodeKey)) {
+          ambiguTerlihat.add(lain.nodeKey);
+          ambigu.push({entitas:lain,nodes:kandidat,edge});
+        }
+      }
+    }
+  }
+  const kolasi=new Intl.Collator('id',{numeric:true});
+  hasil.sort((a,b)=>(a.jarak-b.jarak)
+    ||kolasi.compare(labelEntitas(a.entitas),labelEntitas(b.entitas))
+    ||kolasi.compare(a.edge.sumber.note.title||'',b.edge.sumber.note.title||''));
+  return {status:'ok',hasil,ambigu};
+}
+
+export function telusuriRelasiEntitas(graph,awal,akhir,scope=null) {
+  if (!awal||!akhir) return {status:'tidak-ditemukan',langkah:[]};
+  if (awal===akhir) return {status:'sama',langkah:[]};
+  const peta=petaTetangga(graph,scope);
+  const asal=new Map([[awal,null]]);
+  const antre=[awal];
+  for (const kini of antre) {
+    if (asal.has(akhir)) break;
+    for (const {lain,edge,maju} of peta.get(kini)||[]) {
+      if (asal.has(lain)) continue;
+      asal.set(lain,{sebelum:kini,edge,maju});
+      if (asal.size>MAKS_KUNJUNGAN_RELASI) return {status:'terlalu-besar',langkah:[]};
+      antre.push(lain);
+    }
+  }
+  if (!asal.has(akhir)) return {status:'tidak-ditemukan',langkah:[]};
+  const langkah=[];
+  for (let n=akhir;n!==awal;) {
+    const via=asal.get(n);
+    langkah.push({edge:via.edge,dariNode:via.sebelum,keNode:n,maju:via.maju});
+    n=via.sebelum;
+  }
+  langkah.reverse();
+  return {status:'ok',langkah};
 }
