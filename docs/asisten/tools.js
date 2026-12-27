@@ -37,6 +37,8 @@ import {
   cariVaultLokal, catatanTerlihat, ringkasTeksCatatan, agendaPadaTanggal,
   daftarTugasTerbuka, kumpulkanLivingContext, isoDariDate, zonaLokal, teksCatatan,
 } from './rag-lokal.js?v=20261216024527';
+import { jalankanKueriRelasi } from './indeks-pengetahuan.js?v=20261216024527';
+import { bacaReferensiEntitas } from './relasi-lokal.js?v=20261216024527';
 import { cariWebPublik, bacaHalamanWeb } from './cari-web.js?v=20261216024527';
 import {
   markdownKeBlokCatatan, BLOK_TERLINDUNGI, klonBlokCatatan, ringkasStrukturBlokCatatan,
@@ -1092,6 +1094,125 @@ daftar({
         label: c.judul,
       })),
     };
+  },
+});
+
+/* 19K.18 — Pembaca relasi untuk LLM (GGUF native & endpoint). Ketiga alat
+   read-only ini memakai inti kueri yang sama dengan jalur chat
+   (jalankanKueriRelasi) sehingga bukti, sitasi blok, pengelompokan
+   pernyataan, dan pertanyaan klarifikasi selalu identik di ketiga mesin.
+   Rujukan divalidasi parser yang sama; model tidak pernah mengarang relasi. */
+function petakanHasilRelasi(res) {
+  if (!res) return { ok: false, teks: tr('Belum ada catatan yang bisa dibaca.'), aksi: [] };
+  if (res.ok === false) return { ok: false, teks: res.teks || '', aksi: [] };
+  if (!res.bukti) {
+    /* Balasan tanpa bukti dari inti relasi adalah pertanyaan klarifikasi
+       19K.17 yang tersimpan di RAM: jawaban pengguna berikutnya menjalankan
+       ulang kueri. Sampaikan apa adanya — model tidak memilihkan jawaban. */
+    return {
+      ok: true,
+      teks: `${res.teks}\n[Pertanyaan klarifikasi di atas terbuka untuk dijawab pengguna; sampaikan apa adanya dan jangan memilihkan jawaban.]`,
+      aksi: Array.isArray(res.aksi) ? res.aksi : [],
+    };
+  }
+  return { ok: true, teks: res.teks || '', aksi: Array.isArray(res.aksi) ? res.aksi : [] };
+}
+const klampHalamanRelasi = v => {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 1 && n <= 9999 ? n : 1;
+};
+const klampLangkahRelasi = v => {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 1 && n <= 3 ? n : 1;
+};
+const kutipAmanRelasi = s => String(s || '').replace(/["\r\n]/g, '').trim();
+
+daftar({
+  id: 'catatan_relasi',
+  nama: 'Relasi Entitas',
+  kategori: 'catatan',
+  deskripsi: 'Membaca relasi eksplisit satu nama entitas atau profil: tetangga langsung, deklarasi asli dengan sitasi catatan dan blok, sampai N langkah bila diminta. Jawaban identik dengan perintah chat Cari relasi. Homonim ambigu menghasilkan pertanyaan klarifikasi, bukan tebakan.',
+  destruktif: false,
+  params: { entitas: 'string', jenis: 'string?', di_catatan: 'string?', langkah: 'number?', halaman: 'number?' },
+  async jalankan(args = {}) {
+    const entitas = String(args.entitas || '').trim();
+    if (!entitas) return { ok: false, teks: tr('Sebutkan satu nama entitas atau profil yang lengkap.'), aksi: [] };
+    const jenis = String(args.jenis || '').trim().toLowerCase();
+    const profilOnly = jenis === 'profil';
+    const namaOnly = ['nama', 'artist', 'alias'].includes(jenis);
+    const ref = bacaReferensiEntitas(entitas, { profilOnly, namaOnly });
+    if (ref.galat) {
+      const pesan = ref.galat === 'platform'
+        ? tr('Sebutkan ID atau handle profil yang valid untuk platform tersebut.')
+        : ref.galat === 'tautan'
+          ? tr('Relasi hanya menerima nama entitas atau profil, bukan alamat tautan.')
+          : tr('Sebutkan satu nama entitas atau profil yang lengkap.');
+      return { ok: false, teks: pesan, aksi: [] };
+    }
+    const halaman = klampHalamanRelasi(args.halaman);
+    const langkah = klampLangkahRelasi(args.langkah);
+    const di = kutipAmanRelasi(args.di_catatan);
+    const q = { kunci: ref.kunci, ref, halaman, catatan: di || null, langkah, jenis: jenis || 'entitas' };
+    /* Pesan sintetis mengikuti urutan parser bacaKueriRelasi (halaman →
+       langkah → di catatan) agar jawaban klarifikasi 19K.17 dapat
+       menjalankan ulang kueri asli dari pesanAsal yang tersimpan. */
+    const awalan = profilOnly ? 'profil ' : namaOnly ? 'nama ' : '';
+    let pesanSintetis = `Cari relasi ${awalan}${entitas}`;
+    if (di) pesanSintetis += ` di catatan "${di}"`;
+    if (langkah > 1) pesanSintetis += ` sampai ${langkah} langkah`;
+    if (halaman > 1) pesanSintetis += ` halaman ${halaman}`;
+    return petakanHasilRelasi(await jalankanKueriRelasi(q, null, pesanSintetis));
+  },
+});
+
+daftar({
+  id: 'catatan_jalur_relasi',
+  nama: 'Jalur Relasi',
+  kategori: 'catatan',
+  deskripsi: 'Menelusuri jalur relasi eksplisit dari satu entitas ke entitas lain. Arah deklarasi asli dipertahankan; langkah mundur ditandai panah terbalik. Jawaban identik dengan perintah chat Jalur relasi. Tidak ditemukan berarti tidak dikarang.',
+  destruktif: false,
+  params: { dari: 'string', ke: 'string', di_catatan: 'string?' },
+  async jalankan(args = {}) {
+    const dari = String(args.dari || '').trim();
+    const ke = String(args.ke || '').trim();
+    if (!dari || !ke) return { ok: false, teks: tr('Sebutkan dua rujukan entitas yang berbeda untuk jalur relasi.'), aksi: [] };
+    const rDari = bacaReferensiEntitas(dari);
+    const rKe = bacaReferensiEntitas(ke);
+    if (rDari.galat || rKe.galat) {
+      const galat = rDari.galat === 'platform' || rKe.galat === 'platform' ? 'platform'
+        : rDari.galat === 'tautan' || rKe.galat === 'tautan' ? 'tautan' : 'jalur';
+      const pesan = galat === 'platform'
+        ? tr('Sebutkan ID atau handle profil yang valid untuk platform tersebut.')
+        : galat === 'tautan'
+          ? tr('Relasi hanya menerima nama entitas atau profil, bukan alamat tautan.')
+          : tr('Sebutkan dua rujukan entitas yang berbeda untuk jalur relasi.');
+      return { ok: false, teks: pesan, aksi: [] };
+    }
+    if (rDari.profil && rDari.kunci === rKe.kunci) {
+      return { ok: false, teks: tr('Sebutkan dua rujukan entitas yang berbeda untuk jalur relasi.'), aksi: [] };
+    }
+    const di = kutipAmanRelasi(args.di_catatan);
+    const q = { jalur: { dari: rDari, ke: rKe }, halaman: 1, catatan: di || null, jenis: 'jalur-entitas' };
+    const pesanSintetis = `Jalur relasi "${dari}" ke "${ke}"${di ? ` di catatan "${di}"` : ''}`;
+    return petakanHasilRelasi(await jalankanKueriRelasi(q, null, pesanSintetis));
+  },
+});
+
+daftar({
+  id: 'catatan_konflik_relasi',
+  nama: 'Konflik Relasi',
+  kategori: 'catatan',
+  deskripsi: 'Menampilkan pasangan entitas yang pernyataan relasinya bertentangan antar catatan beserta semua varian dan sumbernya. Tidak ada varian yang dipilih sebagai kebenaran. Jawaban identik dengan perintah chat Cari konflik relasi.',
+  destruktif: false,
+  params: { di_catatan: 'string?', halaman: 'number?' },
+  async jalankan(args = {}) {
+    const halaman = klampHalamanRelasi(args.halaman);
+    const di = kutipAmanRelasi(args.di_catatan);
+    const q = { konflik: true, halaman, catatan: di || null };
+    let pesanSintetis = 'Cari konflik relasi';
+    if (di) pesanSintetis += ` di catatan "${di}"`;
+    if (halaman > 1) pesanSintetis += ` halaman ${halaman}`;
+    return petakanHasilRelasi(await jalankanKueriRelasi(q, null, pesanSintetis));
   },
 });
 
@@ -3449,6 +3570,9 @@ daftar({
    membaca data asli Hara lalu memutuskan langkah berikutnya atau menyusun jawaban final. */
 const TOOL_OBSERVASI = new Set([
   'catatan_cari',
+  'catatan_relasi',
+  'catatan_jalur_relasi',
+  'catatan_konflik_relasi',
   'catatan_ringkas',
   'catatan_baca',
   'catatan_baca_struktur',
@@ -3471,7 +3595,7 @@ const TOOL_OBSERVASI = new Set([
    tetap ramping (< ~28–32 tool) dan hemat token meskipun Registry terus berkembang (>60 tool). */
 const POLA_DOMAIN_TOOL = [
   { kat: 'musik', re: /\b(musik|music|lagu|song|track|putar|play|pause|jeda|skip|next|prev|tempo|pitch|semitone|slowed|reverb|nightcore|8d|lofi|lo-?fi|echo|delay|spasial|spatial|dsp|konvolusi|eq|equalizer|ekualiser|bass|treble|antrean|queue|shuffle|repeat|playlist|lirik|lyrics|loop|seek|sleep\s*timer|wrapped|dj|momen|audio|suara)\b/i },
-  { kat: 'catatan', re: /\b(catatan|note|notes|vault|blok|block|tabel|table|callout|toggle|math|chart|diagram|mermaid|gambar|image|wikilink|graf|graph|inbox|triage|tag|pin|arsip|archive|jurnal|journal|rapikan|rangkum|ringkas|todo|to-?do|tulis|edit|sisip|hapus)\b/i },
+  { kat: 'catatan', re: /\b(catatan|note|notes|vault|blok|block|tabel|table|callout|toggle|math|chart|diagram|mermaid|gambar|image|wikilink|graf|graph|relasi|hubungan|konflik|inbox|triage|tag|pin|arsip|archive|jurnal|journal|rapikan|rangkum|ringkas|todo|to-?do|tulis|edit|sisip|hapus)\b/i },
   { kat: 'kalender', re: /\b(kalender|calendar|jadwal|schedule|agenda|event|acara|rapat|meeting|slot|kosong|time.?block|tugas|task|deadline|besok|lusa|minggu|hari\s+ini|pomodoro|fokus|focus|ambience|hujan|deep\s*work)\b/i },
   { kat: 'fokus', re: /\b(pomodoro|fokus|focus|deep\s*work|ritual|ambience|hujan|kafe|ombak|standby|konsentrasi)\b/i },
   { kat: 'beranda', re: /\b(beranda|home|tema|theme|jam|clock|font|partikel|glass|widget|cuaca|weather|standby|mood|habit|kebiasaan|countdown|hitung\s*mundur|coretan|prioritas|top\s*3|briefing|rekap|dompet|saldo|uang|pengeluaran|pemasukan|anggaran|langganan|cicilan|utang|piutang|safe.?to.?spend|ritme|energi|syukur|napas)\b/i },

@@ -682,6 +682,7 @@ export const JA = {
   "Tanpa judul": "無題",
   "Catatan harian untuk hari ini": "今日のジャーナル",
   "Belum ada catatan": "ノートがまだありません",
+  "Belum ada catatan yang bisa dibaca.": "まだ読めるノートがありません。",
   "Ketuk tombol + untuk menulis yang pertama.": "+ボタンをタップして、最初のノートを書いてみましょう。",
   "Tulis catatan": "ノートを書く",
   "Catatan yang kamu tulis akan muncul di sini. Mulai dari yang pertama.": "書いたノートはここに表示されます。最初の1件から始めましょう。",

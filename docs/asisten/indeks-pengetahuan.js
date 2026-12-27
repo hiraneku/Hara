@@ -886,6 +886,13 @@ export async function cariRelasiLokal(pesan,terusan=null) {
     if (q.galat==='jalur') return galatRelasi('Sebutkan dua rujukan entitas yang berbeda untuk jalur relasi.');
     return galatRelasi('Sebutkan satu nama entitas atau profil yang lengkap.');
   }
+  return jalankanKueriRelasi(q,terusan,pesan);
+}
+
+/* 19K.18 — Inti kueri relasi terstruktur: dipakai bersama jalur chat
+   (q dari bacaKueriRelasi) dan tool LLM (q dari parameter tervalidasi)
+   agar bukti, klarifikasi, dan pengelompokan pernyataan selalu identik. */
+export async function jalankanKueriRelasi(q,terusan=null,pesan='') {
   const daftar=terlihat();
   pangkas(new Set(daftar));
   if (!daftar.length) return gagal('Aku belum menemukan catatan yang bisa dibaca. Bisa sebutkan judul lengkapnya?');

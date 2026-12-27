@@ -691,6 +691,7 @@ export const EN = {
   "Tanpa judul": "Untitled",
   "Catatan harian untuk hari ini": "Today's journal entry",
   "Belum ada catatan": "No notes yet",
+  "Belum ada catatan yang bisa dibaca.": "No readable notes yet.",
   "Ketuk tombol + untuk menulis yang pertama.": "Tap + to write your first one.",
   "Tulis catatan": "Write a note",
   "Catatan yang kamu tulis akan muncul di sini. Mulai dari yang pertama.": "Notes you write will appear here. Start with the first one.",
