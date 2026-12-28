@@ -18,6 +18,7 @@ import {
   memoriJangkaPanjangAktif, ubahFaktaUser, hapusFaktaUser,
   tambahFaktaSesiSementara, daftarMemoriGabungan, faktaSesiSementaraById,
   ubahFaktaSesiSementara, hapusFaktaSesiSementara, bersihkanMemoriSesiSementara,
+  konsolidasiMemoriEpisodik, daftarEpisodik,
 } from './memori.js?v=20261216024527';
 import {
   catatRujukan, deteksiRujukanPercakapan, maksudRujukan, argumenBerupaRujukan, rujukanTerakhir,
@@ -483,6 +484,14 @@ export function analisisIntent(masukan, dasar = new Date()) {
   if (/\b(?:nonaktifkan|matikan|disable)\s+memori\b/i.test(rendah)) return { jenis: 'nonaktifkan_memori' };
   if (/\b(?:aktifkan|nyalakan|enable)\s+memori\b/i.test(rendah)) return { jenis: 'aktifkan_memori' };
 
+  /* 21.4 — Rapikan memori: konsolidasi episodik selalu lewat pratinjau +
+     konfirmasi tertunda (slot 21.1), tidak pernah menggabung diam-diam
+     atas perintah manual chat. */
+  if (/\b(?:rapikan|konsolidasikan|gabungkan)\s+(?:semua\s+)?(?:memori|ingatan|episodik|ringkasan\s+sesi)\b/i.test(rendah)
+    || /\b(?:tidy\s+up|consolidate)(?:\s+your\s+|\s+the\s+)?(?:memory|memories)\b/i.test(rendah)) {
+    return { jenis: 'rapikan_memori' };
+  }
+
   /* 21.3 — Rujukan percakapan: pesan elips/anaphora ("yang tadi itu apa?",
      "buka yang itu") hanya menjadi intent rujukan bila sesi aktif sudah
      punya entitas terakhir untuk dirujuk; selain itu perilaku lama utuh. */
@@ -665,6 +674,15 @@ export function jalankanKonfirmasiMemori(tertunda, jawaban, { pref = null, karak
     aksi: [],
   });
   if (jawaban !== 'ya') return selesai(tr('Baik, tidak ada perubahan pada memori.'));
+  /* 21.4: konfirmasi konsolidasi episodik — jalankan konsolidasi nyata saat
+     ini juga (bukan rencana lama) dan laporkan hitungan persis hasilnya. */
+  if (tertunda?.jenis === 'konsolidasi') {
+    const hasil = konsolidasiMemoriEpisodik(tertunda.karakterId || '', { kompartemen: tertunda.kompartemen || 'ordinary' });
+    const tersisaKomp = daftarEpisodik(tertunda.karakterId || '', { kompartemen: tertunda.kompartemen || 'ordinary' }).length;
+    return selesai(hasil.digabung > 0
+      ? tr('Selesai — {n} entri episodik duplikat sudah kugabung. Tersisa {m} entri.', { n: hasil.digabung, m: tersisaKomp })
+      : tr('Tidak ada yang perlu digabung lagi. Tersisa {m} entri episodik.', { m: tersisaKomp }));
+  }
   /* 21.2: fakta sesi sementara di-lookup dari RAM sesi aktif (bukan storage);
      validasi versi & kompartemen tetap sama persis dengan jalur persisten. */
   if (tertunda?.sementara) {
@@ -984,6 +1002,31 @@ export async function prosesPesanInstan(masukan, {
       sumber: 'memori',
       aksi: [],
     };
+  }
+
+  /* 21.4 — "Rapikan memori": dry-run dulu; bila ada duplikat berjudul sama,
+     tampilkan pratinjau dan tunggu konfirmasi. Eksekusi memvalidasi ulang
+     dengan menjalankan konsolidasi nyata dan melaporkan hitungan persis. */
+  if (intent.jenis === 'rapikan_memori') {
+    const rencana = konsolidasiMemoriEpisodik(karakter.id, { kompartemen: pembicara, kering: true });
+    const totalKomp = daftarEpisodik(karakter.id, { kompartemen: pembicara }).length;
+    if (!rencana.digabung) {
+      return {
+        teks: tr('Memori episodiku sudah rapi untuk kompartemen ini. Tidak ada ringkasan duplikat yang perlu digabung — {n} entri tersimpan.', { n: totalKomp }),
+        sumber: 'memori',
+        aksi: [],
+      };
+    }
+    simpanKonfirmasiMemori({
+      jenis: 'konsolidasi', kompartemen: pembicara, karakterId: karakter.id,
+      judulDugaan: rencana.rencana.map(r => r.judul),
+    });
+    const baris = [
+      tr('Kutemukan {n} entri episodik duplikat yang bisa digabung:', { n: rencana.digabung }),
+      ...rencana.rencana.map(r => `• **${r.judul}** ×${r.jumlah}`),
+      tr('Penggabungan hanya menyatukan judul yang sama persis; entri terkunci tidak disentuh. Balas **ya** untuk menggabung, **tidak** untuk membatalkan.'),
+    ];
+    return { teks: baris.join('\n'), sumber: 'memori', aksi: [] };
   }
 
   if (intent.jenis === 'nonaktifkan_memori' || intent.jenis === 'aktifkan_memori') {

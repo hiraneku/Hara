@@ -394,6 +394,7 @@ export function simpanRingkasanSesi(sesi, karakterId = 'maou-sylvaine', { kompar
   if (idx >= 0) arr[idx] = item;
   else arr.unshift(item);
   simpanEpisodik();
+  konsolidasiOtomatisBilaPerlu(item.karakterId, { kompartemen: k });
   return { ...item, kataKunci: [...item.kataKunci] };
 }
 
@@ -417,6 +418,7 @@ export function tambahEpisodikManual({ judul = '', ringkasan = '', karakterId = 
   };
   arr.unshift(item);
   simpanEpisodik();
+  konsolidasiOtomatisBilaPerlu(item.karakterId, { kompartemen: k });
   simpanTimelineEpisodik({
     id: `mig_t_${item.id}`,
     judul: j,
@@ -527,14 +529,21 @@ export function deteksiDanTandaiKonflikProfil(isiBaru = '', { kompartemen = 'ord
 }
 
 /* Konsolidasi memori episodik ("sleep consolidation"): gabungkan duplikat judul/kata kunci (#6) */
-export function konsolidasiMemoriEpisodik(karakterId = '', { kompartemen = 'ordinary' } = {}) {
+/* 21.4 — Konsolidasi episodik: gabungkan entri berjudul sama persis dalam
+   satu kompartemen (+karakter). `kering: true` hanya menghitung rencana
+   ({rencana: [{judul, jumlah}]}) tanpa menulis apa pun — dipakai pratinjau
+   konfirmasi chat. Entri terkunci dan lintas kompartemen/karakter tidak
+   pernah disentuh; teks ringkasan digabung, bukan dibuang. */
+export function konsolidasiMemoriEpisodik(karakterId = '', { kompartemen = 'ordinary', kering = false } = {}) {
   const k = normalisasiKompartemen(kompartemen);
-  const arr = muatEpisodik();
+  const dalamLingkup = ep => normalisasiKompartemen(ep.kompartemen) === k && (!karakterId || ep.karakterId === karakterId);
+  const arr = muatEpisodik().map(ep => (dalamLingkup(ep) ? { ...ep } : ep));
   const dilihat = new Map();
+  const kelompok = new Map();
   let digabung = 0;
   const sisa = [];
   for (const ep of arr) {
-    if (normalisasiKompartemen(ep.kompartemen) !== k || (karakterId && ep.karakterId !== karakterId)) {
+    if (!dalamLingkup(ep)) {
       sisa.push(ep);
       continue;
     }
@@ -549,17 +558,36 @@ export function konsolidasiMemoriEpisodik(karakterId = '', { kompartemen = 'ordi
         target.ringkasan = `${target.ringkasan} | ${ep.ringkasan}`.slice(0, 420);
       }
       target.waktu = Math.max(target.waktu || 0, ep.waktu || 0);
+      const g = kelompok.get(kunci);
+      if (g) g.jumlah++;
       digabung++;
     } else {
       dilihat.set(kunci, ep);
+      kelompok.set(kunci, { judul: ep.judul, jumlah: 1 });
       sisa.push(ep);
     }
   }
-  if (digabung > 0) {
+  if (!kering && digabung > 0) {
     cacheEpisodik = sisa;
     simpanEpisodik();
   }
-  return { digabung, tersisa: sisa.length };
+  return {
+    digabung,
+    tersisa: sisa.length,
+    rencana: [...kelompok.values()].filter(g => g.jumlah > 1),
+  };
+}
+
+/* 21.4 — Pemicu otomatis: begitu jumlah entri episodik satu kompartemen
+   mencapai ambang, duplikat berjudul sama langsung digabung di jalur tulis
+   (simpan ringkasan sesi / tambah manual). Di bawah ambang tidak ada
+   pekerjaan — perilaku lama utuh. Mengembalikan null bila tak berubah. */
+export const AMBANG_KONSOLIDASI_EPISODIK = 48;
+export function konsolidasiOtomatisBilaPerlu(karakterId = '', { kompartemen = 'ordinary' } = {}) {
+  const k = normalisasiKompartemen(kompartemen);
+  if (daftarEpisodik(karakterId, { kompartemen: k }).length < AMBANG_KONSOLIDASI_EPISODIK) return null;
+  const hasil = konsolidasiMemoriEpisodik(karakterId, { kompartemen: k });
+  return hasil.digabung > 0 ? hasil : null;
 }
 
 /* Ambil fakta Profil User relevan (yang dikunci selalu diprioritaskan + fuzzy recall per kompartemen). */

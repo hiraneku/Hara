@@ -8921,6 +8921,11 @@ export const EN = {
   "Aku belum punya topik terakhir di sesi ini, jadi belum ada yang bisa kurujuk. Sebutkan judul catatan atau topiknya langsung ya.": "I don't have a last topic in this session yet, so there is nothing to refer to. Please mention the note title or topic directly.",
   "Terakhir kita membahas **\"{judul}\"**.": "We last discussed **\"{judul}\"**.",
   "Fakta terakhir yang kita bahas: **\"{isi}\"**{sesi}": "The last fact we discussed: **\"{isi}\"**{sesi}",
+  "Memori episodiku sudah rapi untuk kompartemen ini. Tidak ada ringkasan duplikat yang perlu digabung — {n} entri tersimpan.": "My episodic memory is already tidy for this compartment. No duplicate summaries need merging — {n} entries stored.",
+  "Kutemukan {n} entri episodik duplikat yang bisa digabung:": "I found {n} duplicate episodic entries that can be merged:",
+  "Penggabungan hanya menyatukan judul yang sama persis; entri terkunci tidak disentuh. Balas **ya** untuk menggabung, **tidak** untuk membatalkan.": "Merging only joins exactly identical titles; locked entries are untouched. Reply **yes** to merge, **no** to cancel.",
+  "Selesai — {n} entri episodik duplikat sudah kugabung. Tersisa {m} entri.": "Done — {n} duplicate episodic entries merged. {m} entries remain.",
+  "Tidak ada yang perlu digabung lagi. Tersisa {m} entri episodik.": "Nothing left to merge. {m} episodic entries remain.",
   "Sudah kubersihkan {n} memori sesi ini. Fakta permanen tidak berubah.": "Cleared {n} session memories. Permanent facts are unchanged.",
   "Tidak ada memori sesi sementara untuk dibersihkan.": "There are no temporary session memories to clear.",
 };

@@ -8888,6 +8888,11 @@ export const JA = {
   "Aku belum punya topik terakhir di sesi ini, jadi belum ada yang bisa kurujuk. Sebutkan judul catatan atau topiknya langsung ya.": "このセッションにはまだ最後の話題がないため、参照できるものがありません。ノートのタイトルや話題を直接教えてください。",
   "Terakhir kita membahas **\"{judul}\"**.": "最後に話したのは **「{judul}」** です。",
   "Fakta terakhir yang kita bahas: **\"{isi}\"**{sesi}": "最後に話した事実： **「{isi}」**{sesi}",
+  "Memori episodiku sudah rapi untuk kompartemen ini. Tidak ada ringkasan duplikat yang perlu digabung — {n} entri tersimpan.": "このコンパートメントのエピソード記憶は既に整理されています。重複した要約はありません — {n} 件保存されています。",
+  "Kutemukan {n} entri episodik duplikat yang bisa digabung:": "統合できる重複エピソードが {n} 件見つかりました：",
+  "Penggabungan hanya menyatukan judul yang sama persis; entri terkunci tidak disentuh. Balas **ya** untuk menggabung, **tidak** untuk membatalkan.": "統合は完全に同一のタイトル同士のみで、ロックされた項目には触れません。統合する場合は **はい**、キャンセルする場合は **いいえ** と返信してください。",
+  "Selesai — {n} entri episodik duplikat sudah kugabung. Tersisa {m} entri.": "完了 — 重複エピソード {n} 件を統合しました。残り {m} 件です。",
+  "Tidak ada yang perlu digabung lagi. Tersisa {m} entri episodik.": "統合するものはもうありません。エピソードは {m} 件残っています。",
   "Sudah kubersihkan {n} memori sesi ini. Fakta permanen tidak berubah.": "このセッションのメモリを{n}件消去しました。永続メモリは変更されていません。",
   "Tidak ada memori sesi sementara untuk dibersihkan.": "消去する一時セッションメモリはありません。",
 };
