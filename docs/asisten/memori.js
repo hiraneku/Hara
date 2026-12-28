@@ -9,6 +9,7 @@ import { normalisasiTeksCari, cocokKataKunciFuzzy } from './bahasa-cermin.js?v=2
 import { adalahKandidatNoiseMemori } from './brilliance.js?v=20261216024527';
 import { simpanMemoriInti, simpanTimelineEpisodik } from './memori-idb.js?v=20261216024527';
 import { ambilPrefAsisten, sesiAktif } from './simpan.js?v=20261216024527';
+import { idFaktaKonteksKerja } from './konteks-kerja.js?v=20261216024527';
 
 const KUNCI_PROFIL = 'hara.v3.asisten.memori.profil';
 const KUNCI_EPISODIK = 'hara.v3.asisten.memori.episodik';
@@ -570,6 +571,10 @@ export function cariProfilRelevan(kueri = '', batas = 8, { kompartemen = 'ordina
   const qNorm = normalisasiTeksCari(kueri);
   const qKata = qNorm.split(' ').filter(w => w.length >= 4);
   const terkunci = semua.filter(x => x.terkunci);
+  /* 21.3: fakta yang sedang berada di konteks kerja sesi (baru saja
+     dibahas) mendapat bobot tambahan agar ikut terpilih untuk kueri
+     elips. Tanpa rujukan tercatat, himpunan ini kosong → perilaku lama. */
+  const idKerja = idFaktaKonteksKerja({ kompartemen });
   const lain = semua.filter(x => !x.terkunci).map(x => {
     let skor = Math.max(
       skorCocokTeks(kueri, { judul: x.isi, tag: x.kategori }),
@@ -580,7 +585,8 @@ export function cariProfilRelevan(kueri = '', batas = 8, { kompartemen = 'ordina
         if (cocokKataKunciFuzzy(kw, `${x.isi} ${x.kategori}`).cocok) skor += 8;
       }
     }
-    return { ...x, skor };
+    const diKonteksKerja = idKerja.has(x.id);
+    return { ...x, skor: skor + (diKonteksKerja ? 25 : 0), ...(diKonteksKerja ? { dariKonteksKerja: true } : {}) };
   }).sort((a, b) => b.skor - a.skor || b.diubah - a.diubah);
   return [...terkunci, ...lain].slice(0, batas);
 }

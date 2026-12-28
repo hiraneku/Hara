@@ -8918,6 +8918,9 @@ export const EN = {
   "Balas **ya** untuk menyimpan, atau **tidak** untuk membatalkan.": "Reply **yes** to save, or **no** to cancel.",
   "Baik, kusimpan untuk sesi ini saja (tidak ditulis permanen): **\"{isi}\"**. Sesi berganti atau aplikasi ditutup, fakta ini hilang.": "Okay, saved for this session only (not written permanently): **\"{isi}\"**. When the session changes or the app closes, this fact is gone.",
   "sesi ini saja": "this session only",
+  "Aku belum punya topik terakhir di sesi ini, jadi belum ada yang bisa kurujuk. Sebutkan judul catatan atau topiknya langsung ya.": "I don't have a last topic in this session yet, so there is nothing to refer to. Please mention the note title or topic directly.",
+  "Terakhir kita membahas **\"{judul}\"**.": "We last discussed **\"{judul}\"**.",
+  "Fakta terakhir yang kita bahas: **\"{isi}\"**{sesi}": "The last fact we discussed: **\"{isi}\"**{sesi}",
   "Sudah kubersihkan {n} memori sesi ini. Fakta permanen tidak berubah.": "Cleared {n} session memories. Permanent facts are unchanged.",
   "Tidak ada memori sesi sementara untuk dibersihkan.": "There are no temporary session memories to clear.",
 };

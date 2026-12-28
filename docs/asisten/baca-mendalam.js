@@ -8,6 +8,7 @@ import {
 } from './konteks-pencarian.js?v=20261216024527';
 import { bacaBlok, tingkat } from './pembaca-blok.js?v=20261216024527';
 import { alamat, polaUrl } from './identitas-url.js?v=20261216024527';
+import { rujukanTerakhir } from './konteks-kerja.js?v=20261216024527';
 
 const normal=s=>String(s||'').normalize('NFC').trim().toLowerCase();
 const hasil=teks=>({teks,sumber:'rag',aksi:[]});
@@ -40,7 +41,17 @@ export async function bacaMendalam(pesan,riwayat=[],konteks=null) {
     if (editorTarget) {
       resolusi={status:'resolved',id:konteks.id,legacy:true,teks,follow:false};
     } else if (resolusi.status!=='bukan-rujukan' && resolusi.status!=='resolved') {
-      return klarifikasiBaca(resolusi.status);
+      /* 21.3 — Konteks kerja sesi (konteks-kerja.js): entitas catatan
+         terakhir yang tercatat dari aksi nyata sesi ini menjadi kandidat
+         resolusi berikutnya sebelum meminta klarifikasi. Hanya untuk
+         rujukan-baca murni (bukan follow-up pola), dan tetap wajib lolos
+         catatanTerlihat pada pemindaian di bawah. */
+      const rujukanKerja = rujuk && !lanjut ? rujukanTerakhir() : null;
+      const idKerja = rujukanKerja?.jenis === 'catatan'
+        ? (rujukanKerja.id || state.notes.find(n => catatanTerlihat(n) && normal(n.title) === normal(rujukanKerja.label))?.id || null)
+        : null;
+      if (idKerja) resolusi = { status:'resolved', id:idKerja, teks, follow:lanjut };
+      else return klarifikasiBaca(resolusi.status);
     }
   }
   let m=mAwal, targetId=null;

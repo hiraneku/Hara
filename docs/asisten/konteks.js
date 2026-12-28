@@ -32,6 +32,7 @@ import { cariMemoriDalam } from './memori-idb.js?v=20261216024527';
 import { formatGrafHidupUntukPrompt } from './graf-hidup.js?v=20261216024527';
 import { analisisKebutuhanPendampingan, susunDirektifPendamping } from './pendamping-adaptif.js?v=20261216024527';
 import { ambilPrefAsisten } from './simpan.js?v=20261216024527';
+import { selesaikanRujukan, daftarRujukan } from './konteks-kerja.js?v=20261216024527';
 
 export const PRESET_KONTEKS = Object.freeze([2048, 4096, 8192]);
 const KUNCI_BUDGET = 'hara.v3.asisten.konteksBatas';
@@ -120,7 +121,12 @@ export function rakitKonteksOptimal({
 
   /* Auto-Mode Switcher, 8-State Emotional Engine, Cermin Bahasa/Dialek, & Kueri Tahan Fragmen (Fase 2–3) */
   const cerminBahasa = deteksiBahasaDanDialek(kueri, riwayatPesan);
-  const kueriCari = riwayatPesan.length ? perkayaKueriLintasGiliran(kueri, riwayatPesan, 2) : kueri;
+  let kueriCari = riwayatPesan.length ? perkayaKueriLintasGiliran(kueri, riwayatPesan, 2) : kueri;
+  /* 21.3 — Kueri elips/anaphora ("yang tadi itu?") diperkaya label entitas
+     terakhir sesi aktif agar penilaian memori/RAG/Lorebook memakai topik
+     yang benar; pesan asli pengguna tidak pernah diubah. */
+  const rujukanKonteks = selesaikanRujukan(kueri, { kompartemen: speaker });
+  if (rujukanKonteks?.label) kueriCari = `${rujukanKonteks.label} ${kueriCari}`.trim();
   const intentAktif = intentAnalisis || analisisMaksudPresisi(kueri, { riwayatPesan, screenContext });
   const direktifPresisiTeks = susunDirektifPresisiLayer2(intentAktif);
   const skillRelevan = cariSkillRelevan(kueri, k.id, 3);
@@ -464,6 +470,8 @@ export function rakitKonteksOptimal({
       pendampingan: pendampingHasil.mode,
       gayaRespons: gayaDipakai,
       memoriAktif: memoriDipakai,
+      rujukanTerakhir: rujukanKonteks?.label || null,
+      ukuranKonteksKerja: daftarRujukan({ kompartemen: speaker }).length,
     },
     anggaran: {
       batas,

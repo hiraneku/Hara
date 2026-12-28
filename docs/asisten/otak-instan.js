@@ -20,6 +20,9 @@ import {
   ubahFaktaSesiSementara, hapusFaktaSesiSementara, bersihkanMemoriSesiSementara,
 } from './memori.js?v=20261216024527';
 import {
+  catatRujukan, deteksiRujukanPercakapan, maksudRujukan, argumenBerupaRujukan, rujukanTerakhir,
+} from './konteks-kerja.js?v=20261216024527';
+import {
   pembicaraAktifSekarang, saringPanggilanUser, deteksiKlaimOwnerAtauRomansa,
 } from './owner-bond.js?v=20261216024527';
 import {
@@ -480,6 +483,13 @@ export function analisisIntent(masukan, dasar = new Date()) {
   if (/\b(?:nonaktifkan|matikan|disable)\s+memori\b/i.test(rendah)) return { jenis: 'nonaktifkan_memori' };
   if (/\b(?:aktifkan|nyalakan|enable)\s+memori\b/i.test(rendah)) return { jenis: 'aktifkan_memori' };
 
+  /* 21.3 — Rujukan percakapan: pesan elips/anaphora ("yang tadi itu apa?",
+     "buka yang itu") hanya menjadi intent rujukan bila sesi aktif sudah
+     punya entitas terakhir untuk dirujuk; selain itu perilaku lama utuh. */
+  if (deteksiRujukanPercakapan(asli) && rujukanTerakhir()) {
+    return { jenis: 'rujukan', maksud: maksudRujukan(asli) };
+  }
+
   /* 8. KALENDER — LIHAT JADWAL & TAMBAH AGENDA */
   if (/(?:apa\s+)?(?:jadwal|agenda|kegiatan|schedule|events?|予定)/i.test(rendah) &&
       !/(?:buat|tambah|jadwalkan|catat|add|create|schedule\s+a)/i.test(rendah)) {
@@ -808,6 +818,7 @@ export async function prosesPesanInstan(masukan, {
       if (!tersimpanSesi) {
         return { teks: tr('Maaf, teks memori terlalu singkat untuk disimpan.'), sumber: 'memori', aksi: [] };
       }
+      catatRujukan({ jenis: 'fakta', id: tersimpanSesi.id, label: tersimpanSesi.isi, sementara: true }, { kompartemen: pembicara });
       return {
         teks: hiasBalasanKarakter(
           tr('Baik, kusimpan untuk sesi ini saja (tidak ditulis permanen): **"{isi}"**. Sesi berganti atau aplikasi ditutup, fakta ini hilang.', { isi: tersimpanSesi.isi }),
@@ -822,6 +833,7 @@ export async function prosesPesanInstan(masukan, {
     if (!tersimpan) {
       return { teks: tr('Maaf, teks memori terlalu singkat untuk disimpan.'), sumber: 'instan', aksi: [] };
     }
+    catatRujukan({ jenis: 'fakta', id: tersimpan.id, label: tersimpan.isi }, { kompartemen: pembicara });
     return {
       teks: hiasBalasanKarakter(
         tr('Baik, sudah kusimpan ke Profil Memori ({kat}): **"{isi}"**. Kamu bisa melihat, mengedit, atau menghapusnya kapan saja.', {
@@ -1013,11 +1025,73 @@ export async function prosesPesanInstan(masukan, {
     };
   }
 
+  /* 21.3 — Jawaban atas rujukan elips ("yang tadi itu apa?"): tampilkan
+     entitas terakhir sesi aktif (catatan dari vault / fakta RAM), atau
+     jujur bila sesi belum membahas apa pun. */
+  if (intent.jenis === 'rujukan') {
+    const rujukan = rujukanTerakhir({ kompartemen: pembicara });
+    if (!rujukan) {
+      return {
+        teks: tr('Aku belum punya topik terakhir di sesi ini, jadi belum ada yang bisa kurujuk. Sebutkan judul catatan atau topiknya langsung ya.'),
+        sumber: 'konteks',
+        aksi: [],
+      };
+    }
+    if (rujukan.jenis === 'fakta') {
+      return {
+        teks: tr('Fakta terakhir yang kita bahas: **"{isi}"**{sesi}', {
+          isi: rujukan.label,
+          sesi: rujukan.sementara ? ` (${tr('sesi ini saja')})` : '',
+        }),
+        sumber: 'memori',
+        aksi: [],
+      };
+    }
+    const hit = cariVaultLokal(rujukan.label, { batasCatatan: 1, batasAgenda: 0, batasTugas: 0, batasLagu: 0 }).catatan[0];
+    const barisRujukan = [tr('Terakhir kita membahas **"{judul}"**.', { judul: hit?.judul || rujukan.label })];
+    if (hit?.cuplikan) barisRujukan.push(hit.cuplikan);
+    const aksiRujukan = [];
+    const targetRujukan = hit?.id || rujukan.id;
+    if (targetRujukan) aksiRujukan.push({ jenis: 'buka-catatan', target: targetRujukan, label: hit?.judul || rujukan.label });
+    return { teks: barisRujukan.join('\n'), sumber: 'konteks', aksi: aksiRujukan };
+  }
+
   if (intent.jenis === 'tool') {
-    const res = await jalankanTool(intent.tool, intent.args, {
+    /* 21.3 — Substitusi argumen anaphora: "ringkas yang tadi" menjalankan
+       tool dengan judul entitas terakhir, bukan pencarian harfiah. */
+    let argsFinal = intent.args;
+    const kunciRujukan = Object.keys(argsFinal || {}).find(k => typeof argsFinal[k] === 'string' && argumenBerupaRujukan(argsFinal[k]));
+    if (kunciRujukan) {
+      const rujukan = rujukanTerakhir({ kompartemen: pembicara });
+      if (!rujukan) {
+        return {
+          teks: tr('Aku belum punya topik terakhir di sesi ini, jadi belum ada yang bisa kurujuk. Sebutkan judul catatan atau topiknya langsung ya.'),
+          sumber: 'konteks',
+          aksi: [],
+        };
+      }
+      argsFinal = { ...argsFinal, [kunciRujukan]: rujukan.label };
+    }
+    const res = await jalankanTool(intent.tool, argsFinal, {
       konfirmasiDestruktif: pref.konfirmasiDestruktif !== false,
       ctx: { livingContext: lc, pref, karakter, sekarang, pembicara },
     });
+    /* 21.3 — Entitas yang berhasil disentuh tool menjadi rujukan berikut:
+       aksi buka-catatan, atau judul/kueri eksplisit pada tool catatan. */
+    if (res.ok) {
+      const labelAksiCatatan = (l) => String(l || '').replace(/^(?:Buka|Open)\s+/i, '').trim().replace(/^["“]|["”]$/g, '').trim();
+      for (const aksiRes of (res.aksi || [])) {
+        if (aksiRes.jenis === 'buka-catatan') {
+          catatRujukan({ jenis: 'catatan', id: aksiRes.target, label: labelAksiCatatan(aksiRes.label) }, { kompartemen: pembicara });
+        }
+      }
+      if (String(intent.tool).startsWith('catatan_')) {
+        const labelEksplisit = argsFinal?.judul || argsFinal?.kueri;
+        if (labelEksplisit && !argumenBerupaRujukan(String(labelEksplisit))) {
+          catatRujukan({ jenis: 'catatan', label: String(labelEksplisit) }, { kompartemen: pembicara });
+        }
+      }
+    }
     return {
       teks: hiasBalasanKarakter(res.teks, pref, { sapa: !res.butuhKonfirmasi && res.ok, karakter, pembicara }),
       sumber: 'aksi',
@@ -1141,6 +1215,16 @@ export async function prosesPesanInstan(masukan, {
     };
   }
 
+  /* 21.3 — Pesan elips tanpa entitas sesi untuk dirujuk: jawab jujur,
+     jangan mencari harfiah "yang tadi" di seluruh vault. */
+  if (intent.jenis === 'rag' && deteksiRujukanPercakapan(masukan) && !rujukanTerakhir({ kompartemen: pembicara })) {
+    return {
+      teks: tr('Aku belum punya topik terakhir di sesi ini, jadi belum ada yang bisa kurujuk. Sebutkan judul catatan atau topiknya langsung ya.'),
+      sumber: 'konteks',
+      aksi: [],
+    };
+  }
+
   /* 3. Gabungkan Lorebook Dinamis, Kurikulum Karakter, Memori Episodik, Skill Playbook, & RAG Vault */
   /* Sembunyikan kartu aturan internal kanon agar instruksi sistem tidak tampil mentah di mode 0 MB */
   const loreTerpicu = picuLorebook(karakter.id, intent.kueri, { batas: 3, kompartemen: pembicara })
@@ -1218,6 +1302,11 @@ export async function prosesPesanInstan(masukan, {
           aksi.push({ jenis: 'putar-lagu', target: l.id, label: `▶ ${l.nama}` });
         }
       }
+    }
+
+    /* 21.3 — Hit catatan teratas menjadi entitas terakhir sesi ini. */
+    if (rag.catatan[0]) {
+      catatRujukan({ jenis: 'catatan', id: rag.catatan[0].id, label: rag.catatan[0].judul }, { kompartemen: pembicara });
     }
 
     const sumber = loreTerpicu.length ? 'lorebook'

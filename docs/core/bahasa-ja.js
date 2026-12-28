@@ -8885,6 +8885,9 @@ export const JA = {
   "Balas **ya** untuk menyimpan, atau **tidak** untuk membatalkan.": "保存するには**はい**、キャンセルするには**いいえ**と返信してください。",
   "Baik, kusimpan untuk sesi ini saja (tidak ditulis permanen): **\"{isi}\"**. Sesi berganti atau aplikasi ditutup, fakta ini hilang.": "分かりました。このセッションのみに保存しました（永続化されません）:**「{isi}」**。セッションが切り替わるかアプリを閉じると、この事実は消えます。",
   "sesi ini saja": "このセッションのみ",
+  "Aku belum punya topik terakhir di sesi ini, jadi belum ada yang bisa kurujuk. Sebutkan judul catatan atau topiknya langsung ya.": "このセッションにはまだ最後の話題がないため、参照できるものがありません。ノートのタイトルや話題を直接教えてください。",
+  "Terakhir kita membahas **\"{judul}\"**.": "最後に話したのは **「{judul}」** です。",
+  "Fakta terakhir yang kita bahas: **\"{isi}\"**{sesi}": "最後に話した事実： **「{isi}」**{sesi}",
   "Sudah kubersihkan {n} memori sesi ini. Fakta permanen tidak berubah.": "このセッションのメモリを{n}件消去しました。永続メモリは変更されていません。",
   "Tidak ada memori sesi sementara untuk dibersihkan.": "消去する一時セッションメモリはありません。",
 };
