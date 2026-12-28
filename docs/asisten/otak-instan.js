@@ -23,6 +23,7 @@ import {
 import {
   catatRujukan, deteksiRujukanPercakapan, maksudRujukan, argumenBerupaRujukan, rujukanTerakhir,
 } from './konteks-kerja.js?v=20261216024527';
+import { tulisBukuCatatanMaou, daftarBukuCatatanMaou } from './memori-idb.js?v=20261216024527';
 import {
   pembicaraAktifSekarang, saringPanggilanUser, deteksiKlaimOwnerAtauRomansa,
 } from './owner-bond.js?v=20261216024527';
@@ -490,6 +491,15 @@ export function analisisIntent(masukan, dasar = new Date()) {
   if (/\b(?:rapikan|konsolidasikan|gabungkan)\s+(?:semua\s+)?(?:memori|ingatan|episodik|ringkasan\s+sesi)\b/i.test(rendah)
     || /\b(?:tidy\s+up|consolidate)(?:\s+your\s+|\s+the\s+)?(?:memory|memories)\b/i.test(rendah)) {
     return { jenis: 'rapikan_memori' };
+  }
+
+  /* 21.5 — Buku Catatan Maou (S11) dari chat: tulis & lihat diary. */
+  const mTulisDiary = asli.match(/^(?:tulis(?:kan)?|catat(?:kan)?|write|log)\s+(?:di\s+)?(?:buku\s+harian|buku\s+catatan\s+maou|diary)\s*[:\-]?\s*(.+)$/i)
+    || asli.match(/^(?:buku\s+harian|diary(?:\s+entry)?)\s*[:]\s*(.+)$/i);
+  if (mTulisDiary && mTulisDiary[1].trim()) return { jenis: 'tulis_diary', isi: mTulisDiary[1].trim() };
+  if (/^(?:lihat|tampilkan|baca|buka|show)\s+(?:buku\s+harian|buku\s+catatan\s+maou|diary)(?:\s+terakhir)?[.!?]*$/i.test(rendah)
+    || /^buku\s+harian[.!?]*$/i.test(rendah)) {
+    return { jenis: 'lihat_diary' };
   }
 
   /* 21.3 — Rujukan percakapan: pesan elips/anaphora ("yang tadi itu apa?",
@@ -1027,6 +1037,54 @@ export async function prosesPesanInstan(masukan, {
       tr('Penggabungan hanya menyatukan judul yang sama persis; entri terkunci tidak disentuh. Balas **ya** untuk menggabung, **tidak** untuk membatalkan.'),
     ];
     return { teks: baris.join('\n'), sumber: 'memori', aksi: [] };
+  }
+
+  /* 21.5 — Buku Catatan Maou (S11): tulis/lihat diary dari chat. Mood entri
+     memakai emosi sesi saat ini; deteksi rahasia ada di store; saklar
+     memori global menghentikan penulisan, melihat data lama tetap boleh. */
+  if (intent.jenis === 'tulis_diary') {
+    if (!memoriJangkaPanjangAktif()) {
+      return {
+        teks: tr('Memori jangka panjang sedang dimatikan, jadi buku harian tidak bisa kutulis. Kamu bisa mengaktifkannya lagi di Karakter & Privasi.'),
+        sumber: 'memori',
+        aksi: [],
+      };
+    }
+    const tersimpanDiary = await tulisBukuCatatanMaou({
+      isi: intent.isi, mood: emosiAktif?.id || 'nyaman', kompartemen: pembicara, karakterId: karakter.id,
+    });
+    if (!tersimpanDiary) {
+      return {
+        teks: tr('Isi buku harian tidak bisa kosong, dan tidak boleh berisi kata sandi atau rahasia.'),
+        sumber: 'memori',
+        aksi: [],
+      };
+    }
+    const ringkasIsi = tersimpanDiary.isi.length > 140 ? `${tersimpanDiary.isi.slice(0, 139)}…` : tersimpanDiary.isi;
+    return {
+      teks: tr('Sudah kutulis di Buku Catatan Maou ({tanggal}, mood {mood}): **"{isi}"**', {
+        tanggal: tersimpanDiary.tanggalIso, mood: tersimpanDiary.mood, isi: ringkasIsi,
+      }),
+      sumber: 'memori',
+      aksi: [],
+    };
+  }
+
+  if (intent.jenis === 'lihat_diary') {
+    const entri = daftarBukuCatatanMaou({ kompartemen: pembicara, karakterId: karakter.id, batas: 5 });
+    if (!entri.length) {
+      return {
+        teks: tr('Buku Catatan Maou masih kosong untuk kompartemen ini. Tulis dengan **"Tulis buku harian: ..."**.'),
+        sumber: 'memori',
+        aksi: [],
+      };
+    }
+    const barisDiary = [tr('Ini isi Buku Catatan Maou terakhirmu (kompartemen ini):')];
+    for (const e of entri) {
+      const isiPendek = e.isi.length > 180 ? `${e.isi.slice(0, 179)}…` : e.isi;
+      barisDiary.push(`• **${e.tanggalIso}** (${e.mood}) — ${isiPendek}`);
+    }
+    return { teks: barisDiary.join('\n'), sumber: 'memori', aksi: [] };
   }
 
   if (intent.jenis === 'nonaktifkan_memori' || intent.jenis === 'aktifkan_memori') {

@@ -8893,6 +8893,11 @@ export const JA = {
   "Penggabungan hanya menyatukan judul yang sama persis; entri terkunci tidak disentuh. Balas **ya** untuk menggabung, **tidak** untuk membatalkan.": "統合は完全に同一のタイトル同士のみで、ロックされた項目には触れません。統合する場合は **はい**、キャンセルする場合は **いいえ** と返信してください。",
   "Selesai — {n} entri episodik duplikat sudah kugabung. Tersisa {m} entri.": "完了 — 重複エピソード {n} 件を統合しました。残り {m} 件です。",
   "Tidak ada yang perlu digabung lagi. Tersisa {m} entri episodik.": "統合するものはもうありません。エピソードは {m} 件残っています。",
+  "Memori jangka panjang sedang dimatikan, jadi buku harian tidak bisa kutulis. Kamu bisa mengaktifkannya lagi di Karakter & Privasi.": "長期メモリがオフのため、日記を書けません。キャラクターとプライバシーで再度オンにできます。",
+  "Isi buku harian tidak bisa kosong, dan tidak boleh berisi kata sandi atau rahasia.": "日記の内容は空にできず、パスワードや秘密を含めることはできません。",
+  "Sudah kutulis di Buku Catatan Maou ({tanggal}, mood {mood}): **\"{isi}\"**": "Maouのノートに書きました（{tanggal}、mood {mood}）:**「{isi}」**",
+  "Buku Catatan Maou masih kosong untuk kompartemen ini. Tulis dengan **\"Tulis buku harian: ...\"**.": "このコンパートメントのMaouのノートはまだ空です。**「日記を書く：...」** のように書いてください。",
+  "Ini isi Buku Catatan Maou terakhirmu (kompartemen ini):": "最新のMaouのノート（このコンパートメント）の内容です：",
   "Sudah kubersihkan {n} memori sesi ini. Fakta permanen tidak berubah.": "このセッションのメモリを{n}件消去しました。永続メモリは変更されていません。",
   "Tidak ada memori sesi sementara untuk dibersihkan.": "消去する一時セッションメモリはありません。",
 };

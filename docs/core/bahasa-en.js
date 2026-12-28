@@ -8926,6 +8926,11 @@ export const EN = {
   "Penggabungan hanya menyatukan judul yang sama persis; entri terkunci tidak disentuh. Balas **ya** untuk menggabung, **tidak** untuk membatalkan.": "Merging only joins exactly identical titles; locked entries are untouched. Reply **yes** to merge, **no** to cancel.",
   "Selesai — {n} entri episodik duplikat sudah kugabung. Tersisa {m} entri.": "Done — {n} duplicate episodic entries merged. {m} entries remain.",
   "Tidak ada yang perlu digabung lagi. Tersisa {m} entri episodik.": "Nothing left to merge. {m} episodic entries remain.",
+  "Memori jangka panjang sedang dimatikan, jadi buku harian tidak bisa kutulis. Kamu bisa mengaktifkannya lagi di Karakter & Privasi.": "Long-term memory is off, so I can't write in the diary. You can turn it back on in Character & Privacy.",
+  "Isi buku harian tidak bisa kosong, dan tidak boleh berisi kata sandi atau rahasia.": "Diary entries can't be empty and must not contain passwords or secrets.",
+  "Sudah kutulis di Buku Catatan Maou ({tanggal}, mood {mood}): **\"{isi}\"**": "Written in Maou's Notebook ({tanggal}, mood {mood}): **\"{isi}\"**",
+  "Buku Catatan Maou masih kosong untuk kompartemen ini. Tulis dengan **\"Tulis buku harian: ...\"**.": "Maou's Notebook is still empty for this compartment. Write with **\"Write diary: ...\"**.",
+  "Ini isi Buku Catatan Maou terakhirmu (kompartemen ini):": "Here are your latest Maou's Notebook entries (this compartment):",
   "Sudah kubersihkan {n} memori sesi ini. Fakta permanen tidak berubah.": "Cleared {n} session memories. Permanent facts are unchanged.",
   "Tidak ada memori sesi sementara untuk dibersihkan.": "There are no temporary session memories to clear.",
 };
