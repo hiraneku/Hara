@@ -36,7 +36,7 @@ import {
 import { resetJiwaSesi, tentukanAuraMood } from './maou-jiwa.js?v=20261216024527';
 import { hitungMatematikaAman } from './kalkulator-lokal.js?v=20261216024527';
 import { cariVaultLokal, kumpulkanLivingContext, isoDariDate, skorCocokTeks } from './rag-lokal.js?v=20261216024527';
-import { jalankanTool, hitungEkspresiAman } from './tools.js?v=20261216024527';
+import { jalankanTool, hitungEkspresiAman, daftarUndoAgen, batalkanAksiAgenTerakhir } from './tools.js?v=20261216024527';
 import { analisisKebutuhanPendampingan, responsKrisisLokal } from './pendamping-adaptif.js?v=20261216024527';
 
 const NAMA_HARI_MAP = Object.freeze({
@@ -500,6 +500,17 @@ export function analisisIntent(masukan, dasar = new Date()) {
   if (/^(?:lihat|tampilkan|baca|buka|show)\s+(?:buku\s+harian|buku\s+catatan\s+maou|diary)(?:\s+terakhir)?[.!?]*$/i.test(rendah)
     || /^buku\s+harian[.!?]*$/i.test(rendah)) {
     return { jenis: 'lihat_diary' };
+  }
+
+  /* 22.1 — Undo agen dari chat: hanya frasa imperatif utuh. "batalkan"
+     telanjang sengaja tidak ditangkap agar tidak menabrak jawaban
+     konfirmasi tertunda (21.1) atau guard negasi. */
+  const mUrungkan = rendah.match(/^(?:urungkan|undo)(?:\s+(?:aksi|perubahan|langkah|tindakan))?(?:\s+(?:terakhir|tadi))?(?:\s+nomor\s*(\d{1,2}))?\s*[.!?]*$/i)
+    || rendah.match(/^(?:batalkan|kembalikan)\s+(?:aksi|perubahan|langkah|tindakan)(?:\s+(?:terakhir|tadi))?(?:\s+nomor\s*(\d{1,2}))?\s*[.!?]*$/i);
+  if (mUrungkan) return { jenis: 'urungkan_aksi', nomor: mUrungkan[1] ? Number(mUrungkan[1]) : null };
+  if (/^(?:riwayat|daftar)\s+(?:aksi|aksi\s+agen|undo|perubahan)(?:\s+agen)?\s*[.!?]*$/i.test(rendah)
+    || /^(?:tampilkan|lihat)\s+(?:riwayat|daftar)\s+(?:aksi|undo)\b[^.!?]*$/i.test(rendah)) {
+    return { jenis: 'riwayat_aksi' };
   }
 
   /* 21.3 — Rujukan percakapan: pesan elips/anaphora ("yang tadi itu apa?",
@@ -1085,6 +1096,60 @@ export async function prosesPesanInstan(masukan, {
       barisDiary.push(`• **${e.tanggalIso}** (${e.mood}) — ${isiPendek}`);
     }
     return { teks: barisDiary.join('\n'), sumber: 'memori', aksi: [] };
+  }
+
+  /* 22.1 — Riwayat undo agen dari chat: label saja, terbaru dulu. */
+  if (intent.jenis === 'riwayat_aksi') {
+    const daftarUndo = daftarUndoAgen();
+    if (!daftarUndo.length) {
+      return {
+        teks: tr('Riwayat aksi agen masih kosong. Belum ada perubahan agen untuk diurungkan.'),
+        sumber: 'aksi',
+        aksi: [],
+      };
+    }
+    const barisUndo = [
+      tr('Riwayat undo agen (terbaru dulu):'),
+      ...daftarUndo.map((u, i) => `• #${i + 1} ${u.label}`),
+      tr('Ketik "urungkan" untuk membatalkan nomor #1 di atas.'),
+    ];
+    return { teks: barisUndo.join('\n'), sumber: 'aksi', aksi: [] };
+  }
+
+  /* 22.1 — Urungkan aksi agen dari chat. Undo berjalan LIFO dari stack:
+     nomor selain #1 ditolak jujur sampai yang lebih baru diurungkan.
+     Kegagalan pemulih (catatan berubah sejak aksi) diteruskan apa adanya. */
+  if (intent.jenis === 'urungkan_aksi') {
+    const daftarUndo = daftarUndoAgen();
+    if (!daftarUndo.length) {
+      return {
+        teks: tr('Tidak ada aksi agen yang bisa diurungkan. Riwayat undo kosong.'),
+        sumber: 'aksi',
+        aksi: [],
+      };
+    }
+    const nomor = intent.nomor ?? 1;
+    if (nomor < 1 || nomor > daftarUndo.length) {
+      return {
+        teks: tr('Nomor undo {n} di luar riwayat (hanya {m} aksi). Ketik "riwayat aksi" untuk daftarnya.', { n: nomor, m: daftarUndo.length }),
+        sumber: 'aksi',
+        aksi: [],
+      };
+    }
+    if (nomor > 1) {
+      return {
+        teks: tr('Undo harus dari yang terbaru. Urungkan dulu **{label}** (nomor #1), baru nomor {n} bisa dicapai.', { label: daftarUndo[0].label, n: nomor }),
+        sumber: 'aksi',
+        aksi: [],
+      };
+    }
+    const resUrungkan = await batalkanAksiAgenTerakhir();
+    if (!resUrungkan.ok) return { teks: resUrungkan.teks, sumber: 'aksi', aksi: [] };
+    return {
+      teks: tr('Sudah kuurungkan: {label}. Isi catatan dikembalikan seperti sebelum aksi itu.', { label: resUrungkan.label }),
+      sumber: 'aksi',
+      aksi: [],
+    };
   }
 
   if (intent.jenis === 'nonaktifkan_memori' || intent.jenis === 'aktifkan_memori') {

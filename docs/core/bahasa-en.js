@@ -8931,6 +8931,13 @@ export const EN = {
   "Sudah kutulis di Buku Catatan Maou ({tanggal}, mood {mood}): **\"{isi}\"**": "Written in Maou's Notebook ({tanggal}, mood {mood}): **\"{isi}\"**",
   "Buku Catatan Maou masih kosong untuk kompartemen ini. Tulis dengan **\"Tulis buku harian: ...\"**.": "Maou's Notebook is still empty for this compartment. Write with **\"Write diary: ...\"**.",
   "Ini isi Buku Catatan Maou terakhirmu (kompartemen ini):": "Here are your latest Maou's Notebook entries (this compartment):",
+  "Riwayat aksi agen masih kosong. Belum ada perubahan agen untuk diurungkan.": "Agent action history is still empty. No agent changes to undo yet.",
+  "Riwayat undo agen (terbaru dulu):": "Agent undo history (newest first):",
+  "Ketik \"urungkan\" untuk membatalkan nomor #1 di atas.": "Type \"undo\" to cancel #1 above.",
+  "Tidak ada aksi agen yang bisa diurungkan. Riwayat undo kosong.": "There is no agent action to undo. The undo history is empty.",
+  "Nomor undo {n} di luar riwayat (hanya {m} aksi). Ketik \"riwayat aksi\" untuk daftarnya.": "Undo number {n} is outside the history (only {m} actions). Type \"action history\" for the list.",
+  "Undo harus dari yang terbaru. Urungkan dulu **{label}** (nomor #1), baru nomor {n} bisa dicapai.": "Undo must go newest-first. Undo **{label}** (#1) first, only then can #{n} be reached.",
+  "Sudah kuurungkan: {label}. Isi catatan dikembalikan seperti sebelum aksi itu.": "Undone: {label}. The note content is restored to before that action.",
   "Sudah kubersihkan {n} memori sesi ini. Fakta permanen tidak berubah.": "Cleared {n} session memories. Permanent facts are unchanged.",
   "Tidak ada memori sesi sementara untuk dibersihkan.": "There are no temporary session memories to clear.",
 };

@@ -149,6 +149,15 @@ export async function batalkanAksiAgenTerakhir() {
   finally { sedangPulih=false; }
 }
 
+/* 22.1 — Daftar riwayat undo untuk chat: hanya label + jumlah langkah.
+   Fungsi pemulih tidak pernah diekspos ke lapisan teks/UI. */
+export function daftarUndoAgen() {
+  return STACK_UNDO_AGEN.slice().reverse().map(entri => ({
+    label: entri.label,
+    jumlahLangkah: entri.jumlahLangkah || 1,
+  }));
+}
+
 /* Evaluasi ekspresi aritmetika aman (recursive descent parser — 0% eval/Function). */
 import { hitungMatematikaAman } from './kalkulator-lokal.js?v=20261216024527';
 

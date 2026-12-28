@@ -8898,6 +8898,13 @@ export const JA = {
   "Sudah kutulis di Buku Catatan Maou ({tanggal}, mood {mood}): **\"{isi}\"**": "Maouのノートに書きました（{tanggal}、mood {mood}）:**「{isi}」**",
   "Buku Catatan Maou masih kosong untuk kompartemen ini. Tulis dengan **\"Tulis buku harian: ...\"**.": "このコンパートメントのMaouのノートはまだ空です。**「日記を書く：...」** のように書いてください。",
   "Ini isi Buku Catatan Maou terakhirmu (kompartemen ini):": "最新のMaouのノート（このコンパートメント）の内容です：",
+  "Riwayat aksi agen masih kosong. Belum ada perubahan agen untuk diurungkan.": "エージェントの履歴はまだ空です。取り消す変更はまだありません。",
+  "Riwayat undo agen (terbaru dulu):": "エージェントの取り消し履歴（新しい順）：",
+  "Ketik \"urungkan\" untuk membatalkan nomor #1 di atas.": "上の #1 を取り消すには「取り消して」と入力してください。",
+  "Tidak ada aksi agen yang bisa diurungkan. Riwayat undo kosong.": "取り消すエージェントの操作はありません。履歴は空です。",
+  "Nomor undo {n} di luar riwayat (hanya {m} aksi). Ketik \"riwayat aksi\" untuk daftarnya.": "取り消し番号 {n} は履歴の範囲外です（{m} 件のみ）。一覧は「操作履歴」と入力してください。",
+  "Undo harus dari yang terbaru. Urungkan dulu **{label}** (nomor #1), baru nomor {n} bisa dicapai.": "取り消しは新しいものから行います。まず **{label}**（#1）を取り消してから #{n} に到達できます。",
+  "Sudah kuurungkan: {label}. Isi catatan dikembalikan seperti sebelum aksi itu.": "取り消しました：{label}。ノートの内容はその操作前に戻りました。",
   "Sudah kubersihkan {n} memori sesi ini. Fakta permanen tidak berubah.": "このセッションのメモリを{n}件消去しました。永続メモリは変更されていません。",
   "Tidak ada memori sesi sementara untuk dibersihkan.": "消去する一時セッションメモリはありません。",
 };
