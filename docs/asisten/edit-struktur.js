@@ -27,7 +27,7 @@ export function editStruktur(blok,awal,akhir,instruksi) {
     return {hasil,rincian:[`#${i} · ${instruksi}`]};
   }
   const judul=instruksi.match(/^(?:ubah|ganti) (?:judul bagian|heading) "([^"\n]+)" menjadi "([^"\n]+)"[.]?$/i);
-  const tugas=instruksi.match(/^(centang|buka centang) "([^"\n]+)"[.]?$/i);
+  const tugas=instruksi.match(/^(centang|buka centang)(?:\s+(?:tugas|checklist|poin))?\s+"([^"\n]+)"[.]?$/i);
   const daftar=instruksi.match(/^ubah (paragraf|poin|nomor|callout) "([^"\n]+)" menjadi (paragraf|poin|nomor|checklist|callout)[.]?$/i);
   if (!judul && !tugas && !daftar) return null;
   const lama=judul?'heading':tugas?'todo':tipe[daftar[1].toLowerCase()];

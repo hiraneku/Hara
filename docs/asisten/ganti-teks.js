@@ -7,12 +7,16 @@ const batas=(s,i,j)=>!huruf.test(s.slice(Math.max(0,i-2),i).match(/.$/u)?.[0]||'
 
 export function gantiTeks(blok,awal,akhir,perintah) {
   const [utama,...kecuali]=perintah.split(/,?\s+kecuali bagian\s+(?="[^"\n]+"(?:,?\s+kecuali bagian |[.!]?$))/i);
-  const format=utama.match(/^(tebalkan|miringkan|garisbawahi|coret|sorot|warnai)\s+(?:(semua|pertama|terakhir)\s+)?(?:(kata|frasa|teks)\s+)?"([^"\n]+)"(?:\s+(?:dengan )?(#[a-f0-9]{6}))?[.!]?$/i);
+  const format=utama.match(/^(tebalkan|miringkan|garisbawahi|coret|sorot|warnai)\s+(?:(semua|pertama|terakhir)\s+)?(?:(kata|frasa|teks|tulisan|baris)\s+)?"([^"\n]+)"(?:\s+(?:dengan )?(#[a-f0-9]{6}))?[.!]?$/i)
+    /* 22.4: target format tanpa kutip — sampai akhir kalimat, warna HEX tetap diakui. */
+    || utama.match(/^(tebalkan|miringkan|garisbawahi|coret|sorot|warnai)\s+(?:(semua|pertama|terakhir)\s+)?(?:(kata|frasa|teks|tulisan|baris)\s+)?([^".,:\n]+?)(?:\s+(?:dengan\s+)?(#[a-f0-9]{6}))?[.!]?$/i);
   const gaya=format?.[1].toLowerCase();
   const warna=format?.[5]?.toLowerCase();
   if (format && (gaya==='warnai')!==!!warna) return {galat:'Gunakan warnai dengan warna HEX enam digit, misalnya #e6194b.'};
-  const hapus=utama.match(/^hapus\s+(?:(semua|pertama|terakhir)\s+)?(kata|frasa|kalimat|teks)\s+"([^"\n]+)"[.!]?$/i);
-  const m=format || hapus || utama.match(/^(?:ganti|ubah)\s+(?:(semua|pertama|terakhir)\s+)?(kata|frasa|kalimat|teks)\s+"([^"\n]+)"\s+(?:menjadi|dengan)\s+"([^"\n]+)"[.!]?$/i);
+  const hapus=utama.match(/^hapus\s+(?:(semua|pertama|terakhir)\s+)?(kata|frasa|kalimat|teks|tulisan)\s+"([^"\n]+)"[.!]?$/i)
+    || utama.match(/^hapus\s+(?:(semua|pertama|terakhir)\s+)?(kata|frasa|kalimat|teks|tulisan)\s+([^".,:\n]+?)[.!]?$/i);
+  const m=format || hapus || utama.match(/^(?:ganti|ubah)\s+(?:(semua|pertama|terakhir)\s+)?(kata|frasa|kalimat|teks|tulisan)\s+"([^"\n]+)"\s+(?:menjadi|dengan)\s+"([^"\n]+)"[.!]?$/i)
+    || utama.match(/^(?:ganti|ubah)\s+(?:(semua|pertama|terakhir)\s+)?(kata|frasa|kalimat|teks|tulisan)\s+(.+?)\s+(?:menjadi|jadi|dengan)\s+(.+?)[.!]?$/i);
   if (!m) return null;
   const [,pilihan,tipe='teks',dari,ke='']=format?format.slice(1):m;
   const mode=pilihan?.toLowerCase();

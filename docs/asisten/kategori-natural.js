@@ -125,7 +125,9 @@ export function kategoriNatural(pesan,riwayat=[],konteks,warisi=true) {
   const ekor=s.match(/^(.+?)\s*[:\-–]\s*(https?:\/\/\S+)\s*$/i);
   if (ekor && !/^https?:/i.test(s) && /\b(?:kategori|bagian|section)\b/i.test(ekor[1])) s=`${ekor[2]} ${ekor[1]}`;
   const acuan=s.match(/^(https?:\/\/[^\s"<>]+|(?:yang )?(?:ini|itu|tadi|sebelumnya|barusan|baru saja|pertama|kedua|ketiga|keempat|kelima|terakhir|(?:ke[- ]?|nomor )?\d{1,5})(?: (?:aku |ku|saya )?(?:kirim|kasih|sebut)(?:kan)?)?)\s+/i);
-  if (!acuan) return /^"/.test(s)?null:gagal;
+  /* 22.4: tanpa tautan/anaphora tautan tetapi jelas berbingkai catatan —
+     kembalikan ke frame editor (edit-presisi), jangan galat tautan. */
+  if (!acuan) return (!polaUrl.test(s) && /\b(?:catatan|koleksi)\b/i.test(s)) ? null : (/^"/.test(s)?null:gagal);
   const r=/^https?:/i.test(acuan[1])?{link:acuan[1]}:rujukan(riwayat,normal(acuan[1]).match(/pertama|kedua|ketiga|keempat|kelima|terakhir|(?:ke[- ]?|nomor )?\d{1,5}/)?.[0]);
   if (!r || !alamat(r.link) || r.link.length>4000) return gagal;
   s=s.slice(acuan[0].length).trim().replace(/(?:,? (?:ya|dong|aja|deh|tolong))?[.!?]?$/i,'');

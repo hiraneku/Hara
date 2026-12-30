@@ -11,12 +11,12 @@ function sederhana(b) {
 
 export function hapusBlok(blok,awal,akhir,perintah) {
   const [utama,...kecuali]=perintah.split(/,?\s+kecuali bagian\s+(?="[^"\n]+"(?:,?\s+kecuali bagian |[.!]?$))/i);
-  const op=utama.match(/^hapus (?:semua )?(checklist (?:yang )?(?:sudah )?selesai|paragraf kosong|(?:paragraf|poin) duplikat|paragraf (?:yang )?mengandung "([^"\n]+)")[.!]?$/i);
+  const op=utama.match(/^hapus (?:semua )?(checklist (?:yang )?(?:sudah )?selesai|paragraf kosong|(?:paragraf|poin) duplikat|paragraf (?:yang )?mengandung "([^"\n]+)"|(checklist|tugas|poin|baris))[.!]?$/i);
   if (!op) return null;
   const skip=pengecualian(blok,awal,akhir,kecuali);
   if (skip.galat) return skip;
   const mode=op[1].toLowerCase();
-  const tipe=mode.startsWith('checklist')?'todo':mode.startsWith('poin')?'bullet':'paragraph';
+  const tipe=/^(checklist|tugas)/.test(mode)?'todo':/^poin/.test(mode)?'bullet':'paragraph';
   const hapus=new Set(), terlihat=new Set(), rincian=[];
   for (let i=awal;i<akhir;i++) {
     const b=blok[i];
@@ -24,7 +24,10 @@ export function hapusBlok(blok,awal,akhir,perintah) {
     if (skip.has(i) || b.type!==tipe || !sederhana(b)) continue;
     const teks=plainText({blocks:[b]}).trim();
     if (!mode.endsWith('duplikat') && /(?:https?:\/\/|www\.)/i.test(teks)) continue;
-    if (tipe==='todo') {
+    if (op[3]) {
+      /* 22.4: hapus semua <tipe> polos — semua blok sederhana bertipe itu
+         dalam ruang lingkup; daftar persisnya tetap tampil di pratinjau. */
+    } else if (tipe==='todo') {
       if (b.meta?.checked!==true) continue;
     } else if (mode.endsWith('duplikat')) {
       if (!teks || !terlihat.has(b.content)) { terlihat.add(b.content); continue; }

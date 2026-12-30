@@ -68,11 +68,26 @@ function bahasaEdit(s) {
       .replace(/\b(?:tapi |namun )?jangan (?:ubah|sentuh|otak-atik) bagian /gi,'lindungi bagian ')
       +x.slice(akhir);
   }).join('');
-  if (bebas || /https?:\/\//i.test(normal)) return normal;
   const bersih=normal.replace(/(?:,? (?:ya|dong))?[.!]?$/i,'');
-  // Tujuan di belakang hanya untuk instruksi dengan kutipan lengkap.
-  const balik=bersih.match(/^((?:ubah|ganti|hapus|centang|buka centang|tebalkan|miringkan)\b(?:[^"\n]|"[^"\n]*")*)\s+(?:di|pada) catatan ("[^"\n]+"(?: bagian "[^"\n]+")?)$/i);
-  return balik ? `di catatan ${balik[2]}, ${balik[1]}` : bersih;
+  /* 22.4: frasa titik-dua bebas tetap boleh dibalik ke frame kanonis bila
+     berawal verba tambah/edit; sisanya persis seperti semula. */
+  if ((bebas || /https?:\/\//i.test(normal)) && !/^(?:tambahkan|sisipkan|catat|buat|edit)\b/i.test(bersih)) return bersih;
+  /* 22.4: normalisasi frasa alami ke "di catatan <judul> [bagian <bagian>],
+     <operasi>" — judul/bagian boleh berkutip atau polos; semua hasil flip
+     tetap melewati pemeriksaan susunEdit yang sama. */
+  const frasa=bersih
+    .replace(/^(tambahkan|sisipkan|catat) di (awal|akhir|paling atas|paling bawah|atas|bawah) catatan (?:"([^"\n]+)"|([^".,:\n]+?))(?:\s+bagian (?:"([^"\n]+)"|([^".,:\n]+?)))?\s*:\s*(.+)$/is,
+      (m,verb,pos,jq,jp,bq,bp,isi)=>`di catatan ${jq||jp.trim()}${(bq||bp)?.trim()?` bagian ${(bq||bp).trim()}`:''}, ${verb} di ${/atas|awal/i.test(pos)?'awal':'akhir'}: ${isi}`)
+    .replace(/^(tambahkan|sisipkan|catat) (.+?) di (awal|akhir|paling atas|paling bawah|atas|bawah) catatan (?:"([^"\n]+)"|([^".,:\n]+?))(?:\s+bagian (?:"([^"\n]+)"|([^".,:\n]+?)))?$/is,
+      (m,verb,isi,pos,jq,jp,bq,bp)=>`di catatan ${jq||jp.trim()}${(bq||bp)?.trim()?` bagian ${(bq||bp).trim()}`:''}, ${verb} di ${/atas|awal/i.test(pos)?'awal':'akhir'}: ${isi}`)
+    .replace(/^(catat|tambahkan|sisipkan|buat) (?:di|pada|ke) catatan (?:"([^"\n]+)"|([^".,:\n]+?))(?:\s+bagian (?:"([^"\n]+)"|([^".,:\n]+?)))?\s*:\s*(.+)$/is,
+      (m,verb,jq,jp,bq,bp,isi)=>`di catatan ${jq||jp.trim()}${(bq||bp)?.trim()?` bagian ${(bq||bp).trim()}`:''}, ${verb.toLowerCase()==='buat'?'tambahkan':verb}: ${isi}`)
+    .replace(/^edit catatan (?:"([^"\n]+)"|([^".,:\n]+?))(?:\s+bagian (?:"([^"\n]+)"|([^".,:\n]+?)))?\s*:\s*(.+)$/is,
+      (m,jq,jp,bq,bp,ops)=>`di catatan ${jq||jp.trim()}${(bq||bp)?.trim()?` bagian ${(bq||bp).trim()}`:''}, ${ops}`)
+    .replace(/^(?:di|pada|ke) "([^"\n]+)"\s+(tambahkan|catat|sisipkan)\s+(.+)$/is,
+      (m,judul,verb,isi)=>`di catatan "${judul}", ${verb} ${isi}`);
+  const balik=frasa.match(/^((?:ubah|ganti|hapus|centang|buka centang|tebalkan|miringkan|tambahkan|catat|sisipkan|pindahkan|salin|duplikatkan|duplikat)\b(?:[^"\n]|"[^"\n]*")*)\s+(?:di|pada|ke|dari) catatan ((?:"[^"\n]+")+|[^".,:\n]+?)(?:\s+bagian ((?:"[^"\n]+")+|[^".,:\n]+?))?$/i);
+  return balik ? `di catatan ${balik[2]}${balik[3] ? ` bagian ${balik[3]}` : ''}, ${balik[1]}` : frasa;
 }
 
 export function rencanaEdit(pesan,riwayat,konteks) {
@@ -94,7 +109,12 @@ export function rencanaEdit(pesan,riwayat,konteks) {
   const tambah=kategori || bacaTambahan(asli.replace(/[“”]/g,'"'),riwayat);
   if (tambah?.galat) return gagal('Aku belum memahami semua ketentuannya. Belum ada perubahan.');
   const perintah=bahasaEdit(asli);
-  const m = tambah ? [null,tambah.judul,tambah.bagian,tambah.aksi] : perintah.match(/^(?:maou[, ]+)?(?:tolong )?(?:di |pada )catatan "([^"]+)"(?:\s*,?\s*(?:di |pada )?bagian "([^"]+)")?\s*[:,]?\s*((?:ubah|ganti|hapus|catat|tambahkan|sisipkan|jika|kalau|lindungi|centang|buka centang|tebalkan|miringkan|garisbawahi|coret|sorot|warnai)\b.+)$/is);
+  /* 22.4: judul & bagian boleh tanpa kutip — hasil tangkap dinormalkan ke
+     bentuk kanonis [judul, bagian, operasi] yang sama seperti jalur kutip,
+     sehingga seluruh gerbang susunEdit/pratinjau/versi tidak berubah. */
+  const mMentah = tambah ? null : perintah.match(/^(?:maou[, ]+)?(?:tolong )?(?:di |pada )catatan (?:"([^"]+)"|([^".,:\n]+?))(?:\s*,?\s*(?:di |pada )?bagian (?:"([^"]+)"|([^".,:\n]+?)))?\s*[:,]?\s*((?:ubah|ganti|hapus|catat|tambahkan|sisipkan|pindahkan|salin|duplikatkan|duplikat|jika|kalau|lindungi|centang|buka centang|tebalkan|miringkan|garisbawahi|coret|sorot|warnai)\b.+)$/is);
+  const m = tambah ? [null,tambah.judul,tambah.bagian,tambah.aksi]
+    : mMentah ? [mMentah[0], mMentah[1] || mMentah[2].trim(), mMentah[3] || mMentah[4]?.trim() || null, mMentah[5]] : null;
   if (!m) return null;
   const daftar = state.notes.filter(n=>catatanTerlihat(n) && (tambah?.id ? n.id===tambah.id : tambah?.pixiv ? /\bpixiv\b/i.test(n.title) : n.title?.trim().toLowerCase()===m[1].trim().toLowerCase()));
   pilihan=null;
@@ -133,10 +153,10 @@ function susunEdit(n,m,tambah) {
   }
   pending=null;
   const daftarBlok=/^(?:tambahkan|sisipkan|catat)(?: di (?:awal|akhir))?\s*:/i.test(m[3]);
-  const teksPresisi=/^(?:ganti|ubah|hapus)\s+(?:(?:semua|pertama|terakhir)\s+)?(?:kata|frasa|kalimat|teks)\b/i;
+  const teksPresisi=/^(?:ganti|ubah|hapus)\s+(?:(?:semua|pertama|terakhir)\s+)?(?:kata|frasa|kalimat|teks|tulisan)\b/i;
   const bersyarat=/^(?:tambahkan|catat|sisipkan) (?:poin |checklist |isi )?"[^"]+" (?:kalau belum ada|jika belum ada|jangan dobel)$/i;
   // Pemisah di dalam kutipan adalah bagian dari isi, bukan perintah baru.
-  const rangkaian=m[3].split('"').map((x,i)=>i%2?x:x.replace(/,?\s+(?:lalu|kemudian|dan)\s+(?=(?:ubah|ganti|hapus|catat|tambahkan|sisipkan|jika|kalau|lindungi|centang|buka centang|tebalkan|miringkan|garisbawahi|coret|sorot|warnai)\b)/gi,'\n')).join('"');
+  const rangkaian=m[3].split('"').map((x,i)=>i%2?x:x.replace(/,?\s+(?:lalu|kemudian|dan)\s+(?=(?:ubah|ganti|hapus|catat|tambahkan|sisipkan|pindahkan|salin|duplikatkan|duplikat|jika|kalau|lindungi|centang|buka centang|tebalkan|miringkan|garisbawahi|coret|sorot|warnai)\b)/gi,'\n')).join('"');
   const baris=rangkaian.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   const struktur=/^(?:ubah (?:tautan|label tautan|(?:judul|isi|status) lipat|kolom)|tambahkan (?:baris|kolom)|centang|buka centang|(?:ubah|ganti) (?:judul bagian|heading|paragraf(?= "[^"]*" menjadi [a-z])|poin|nomor|callout))\b/i;
   const campur=baris.length>1 && (baris.some(x=>struktur.test(x)) || baris.some(x=>/^(?:tebalkan|miringkan|garisbawahi|coret|sorot|warnai)\b/i.test(x)) || /\n/.test(m[3]) || baris.some(x=>teksPresisi.test(x) || bersyarat.test(x) || /^hapus (?:semua )?(?:checklist|poin|paragraf (?!"))/i.test(x)));
@@ -156,7 +176,18 @@ function susunEdit(n,m,tambah) {
   const sisip=m[3].match(/^(?:tambahkan|sisipkan|catat)(?: di (awal|akhir))?\s*:\s*([\s\S]+)$/i);
   if (sisip) {
     const sama=sisip[2].match(/^ikuti format "([^"\n]+)"$/i);
-    const data=baru ? {ok:true,blocks:baru.map(x=>({type:'paragraph',content:esc(x)})),preview:baru,tags:[],props:[]} : uraiKonten(sama?`isi "${sama[1]}"`:sisip[2]);
+    /* 22.4: kata jenis eksplisit pada aksi ("poin …"/"checklist …") menang
+       atas pembuatan paragraf pintas maupun tiruan jenis lokasi. */
+    const jenisSisip=sisip[2].match(/^(poin|checklist|nomor|callout)\s+"/i)?.[1].toLowerCase();
+    const tipeSisip=({poin:'bullet',checklist:'todo',nomor:'ordered-list',callout:'callout'})[jenisSisip];
+    let data=baru ? {ok:true,blocks:baru.map(x=>({type:tipeSisip||'paragraph',content:esc(x)})),preview:tipeSisip?baru.map(x=>`${({todo:'☐',bullet:'•','ordered-list':'1.',callout:'💡'})[tipeSisip]} ${x}`):baru,tags:[],props:[]} : uraiKonten(sama?`isi "${sama[1]}"`:sisip[2]);
+    /* 22.4: satu baris teks polos tanpa kata struktur adalah isi paragraf —
+       bentuk terstruktur yang rusak tetap gagal apa adanya dari uraiKonten. */
+    if (!data.ok && !baru && !sama) {
+      const teks=sisip[2].trim().replace(/^["“]|["”]$/g,'');
+      if (teks && !/\n/.test(teks) && !/^(bagian|subbagian|checklist|poin|isi|nomor|callout|tabel|toggle|lipat|tag|properti|folder|ruang)\b/i.test(teks))
+        data={ok:true,blocks:[{type:'paragraph',content:esc(teks)}],preview:[teks],tags:[],props:[]};
+    }
     if (!data.ok) return data;
     if (!data.blocks.length || data.ruang || data.tags.length || data.props.length || data.blocks.some(tingkat)) {
       return gagal('Penyisipan hanya menerima blok isi tanpa judul bagian atau metadata.');
@@ -192,7 +223,7 @@ function susunEdit(n,m,tambah) {
         ()=>tujuanMasihValid(n,tambah) && posisiKategori(n.blocks,m[2],tambah.tempat)?.tabel!==undefined);
     }
     if (lokasi) indeks=lokasi.indeks;
-    if (sama || tambah?.format || (lokasi && ['bullet','ordered-list','paragraph','todo'].includes(lokasi.contoh?.type))) {
+    if (!tipeSisip && (sama || tambah?.format || (lokasi && ['bullet','ordered-list','paragraph','todo'].includes(lokasi.contoh?.type)))) {
       const contoh=lokasi?lokasi.contoh:n.blocks[sisip[1]?.toLowerCase()==='awal'?indeks:indeks-1];
       if (!['todo','bullet','ordered-list','paragraph','callout'].includes(contoh?.type)) {
         return gagal('Tidak ada blok teks yang bisa dijadikan contoh di posisi itu.');
@@ -220,18 +251,47 @@ function susunEdit(n,m,tambah) {
   const batal=()=>gagal('Aku belum bisa memastikan semua langkah. Gunakan teks paragraf lengkap dalam tanda kutip dan pastikan lokasinya unik. Belum ada perubahan.');
   if (langkah.length>10) return batal();
   for (const baris of langkah) {
-    const op=baris.match(/^(ubah|ganti|hapus|catat|tambahkan|sisipkan)\s+(?:paragraf )?"([^"\n]+)"(?:\s+(menjadi|dengan|setelah|sebelum)\s+"([^"\n]+)")?[.,]?$/i);
-    if (!op) return batal();
-    const [,aksi,isi,relasi,tujuan]=op;
+    /* 22.4: bentuk berkutip tetap pertama; bentuk tanpa kutip diterima
+       terbatas (ganti/hapus/pindahkan/salin/tambah polos) — gerbang
+       keunikan paragraf persis di bawah tetap menolak yang ambigu,
+       sama seperti bentuk berkutip. */
+    let aksi, isi, relasi, tujuan, pindahKe=null;
+    const opKuot=baris.match(/^(ubah|ganti|hapus|catat|tambahkan|sisipkan|pindahkan)\s+(?:paragraf )?"([^"\n]+)"(?:\s+(menjadi|dengan|setelah|sebelum)\s+"([^"\n]+)")?[.,]?$/i);
+    if (opKuot) {
+      [,aksi,isi,relasi,tujuan]=opKuot;
+    } else {
+      const bersihkanKutip=(x)=>String(x||'').trim().replace(/^"|"$/g,'');
+      const mGanti=baris.match(/^(ubah|ganti)\s+(?:(?:baris|paragraf)\s+)?(.+?)\s+(?:menjadi|jadi|dengan)\s+(.+?)\s*[.,]?$/i);
+      const mHapus=!mGanti && baris.match(/^hapus\s+(?:baris\s+|paragraf\s+)?(.+?)\s*[.,]?$/i);
+      const mPindah=!mGanti && !mHapus && baris.match(/^pindahkan\s+(.+?)\s+ke\s+(atas|bawah)\s*[.,]?$/i);
+      const mSalin=!mGanti && !mHapus && !mPindah && baris.match(/^(salin|duplikatkan|duplikat)\s+(?:baris\s+|paragraf\s+)?(.+?)\s*[.,]?$/i);
+      const mTambah=!mGanti && !mHapus && !mPindah && !mSalin && baris.match(/^(tambahkan|catat|sisipkan)\s+(.+?)\s*[.,]?$/i);
+      if (mGanti) { aksi=mGanti[1]; isi=bersihkanKutip(mGanti[2]); relasi='menjadi'; tujuan=bersihkanKutip(mGanti[3]); }
+      else if (mHapus) { aksi='hapus'; isi=bersihkanKutip(mHapus[1]); }
+      else if (mPindah) { aksi='pindahkan'; isi=bersihkanKutip(mPindah[1]); pindahKe=mPindah[2].toLowerCase(); }
+      else if (mSalin) { aksi='salin'; isi=bersihkanKutip(mSalin[2]); }
+      /* 22.4: tambah polos hanya teks polos — isi berkutip yang tak cocok
+         pola berkutip tetap ditolak; ekor posisi ("di awal") milik bentuk ":" */
+      else if (mTambah && !/"/.test(mTambah[2]) && !/\bdi\s+(?:awal|akhir)\s*[.,]?$/i.test(mTambah[2])) { aksi=mTambah[1]; isi=bersihkanKutip(mTambah[2]); }
+      else return batal();
+    }
     const tambah=/^(catat|tambahkan|sisipkan)$/i.test(aksi);
     const hapus=/^hapus$/i.test(aksi);
-    if (tambah ? relasi && !/^(setelah|sebelum)$/i.test(relasi) : hapus ? relasi : !/^(menjadi|dengan)$/i.test(relasi)) return batal();
+    const isPindah=/^pindahkan$/i.test(aksi);
+    const isSalin=/^salin$|^duplikat/i.test(aksi);
+    if (isPindah) {
+      if (!pindahKe || relasi) return batal();
+    } else if (isSalin) {
+      if (relasi) return batal();
+    } else if (tambah ? relasi && !/^(setelah|sebelum)$/i.test(relasi) : hapus ? relasi : !/^(menjadi|dengan)$/i.test(relasi)) return batal();
     const acuan=tambah?tujuan:isi;
     const cocok=blok.filter(b=>b.type==='paragraph' && b.content===esc(acuan||''));
     if (acuan && cocok.length!==1) return batal();
     const i=blok.indexOf(cocok[0]);
     if (tambah) blok.splice(acuan?i+Number(/^setelah$/i.test(relasi)):blok.length,0,makeBlock({type:'paragraph',content:esc(isi)}));
+    else if (isSalin) { const src=cocok[0]; blok.splice(i+1,0,makeBlock({type:src.type,content:src.content,meta:src.meta?JSON.parse(JSON.stringify(src.meta)):undefined})); }
     else if (hapus) blok.splice(i,1);
+    else if (isPindah) { const [dipindah]=blok.splice(i,1); if (pindahKe==='atas') blok.unshift(dipindah); else blok.push(dipindah); }
     else blok[i]={...blok[i],content:esc(tujuan)};
   }
   const semua=[...n.blocks.slice(0,awal),...blok,...n.blocks.slice(akhir)];
