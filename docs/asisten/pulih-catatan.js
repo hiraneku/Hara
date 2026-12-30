@@ -1,6 +1,6 @@
 import { state, simpanTahan } from '../core/store.js?v=20261216024527';
 import { catatanTerlihat } from './rag-lokal.js?v=20261216024527';
-import { catatRiwayatCatatan } from './riwayat-catatan.js?v=20261216024527';
+import { barisPerubahanJudul, catatRiwayatCatatan } from './riwayat-catatan.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 
 const klonBlok = (blok) => JSON.parse(JSON.stringify(blok || []));
@@ -26,12 +26,13 @@ export function pemulihCatatan(n, lama) {
     }
     const kini=Object.fromEntries(Object.keys(lama).map(k=>[k,n[k]]));
     const sebelumPulih=klonBlok(n.blocks);
+    const judulSebelum=n.title;
     Object.assign(n,lama);
     const pulih=JSON.stringify(n);
     const ok=await simpanTahan();
     if (!state.notes.includes(n) || JSON.stringify(n)!==pulih) return false;
     if (!ok) { Object.assign(n,kini); throw GAGAL_TULIS; }
-    if (ok) catatRiwayatCatatan({ noteId:n.id, judul:n.title, label:t('Urungkan perubahan') }, sebelumPulih, klonBlok(lama.blocks));
+    if (ok) catatRiwayatCatatan({ noteId:n.id, judul:n.title, label:t('Urungkan perubahan') }, sebelumPulih, klonBlok(lama.blocks), barisPerubahanJudul(judulSebelum, n.title));
     return ok && catatanTerlihat(n);
   };
 }

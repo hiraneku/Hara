@@ -6,7 +6,7 @@ import { bukti } from './bukti.js?v=20261216024527';
 import { bedaBlok } from './diff-catatan.js?v=20261216024527';
 import { hapusBlok } from './hapus-blok.js?v=20261216024527';
 import { gabungkan } from './rencana-gabungan.js?v=20261216024527';
-import { catatRiwayatCatatan } from './riwayat-catatan.js?v=20261216024527';
+import { barisPerubahanJudul, catatRiwayatCatatan } from './riwayat-catatan.js?v=20261216024527';
 import { t } from "../core/i18n.js?v=20261216024527";
 import { bacaTambahan, saringBaru } from './tambah-natural.js?v=20261216024527';
 import { uraiKonten } from './buat-terstruktur.js?v=20261216024527';
@@ -90,6 +90,25 @@ function bahasaEdit(s) {
   return balik ? `di catatan ${balik[2]}${balik[3] ? ` bagian ${balik[3]}` : ''}, ${balik[1]}` : frasa;
 }
 
+/* 22.5: ganti nama/judul catatan lewat pratinjau presisi yang sama.
+   Bentuk: (ubah|ganti) [nama|judul] catatan <lama> (menjadi|jadi|ke|dengan) <baru>.
+   Judul lama/baru boleh berkutip atau polos; resolusi hanya catatan terlihat
+   dengan judul unik — terkunci/ganda/tak dikenal dijawab tanpa tebakan. */
+function rencanaGantiNama(s) {
+  const m=s.match(/^(?:ubah|ganti)\s+(?:(?:nama|judul)\s+)?catatan\s+(?:"([^"\n]+)"|([^".,:\n]+?))\s+(?:menjadi|jadi|ke|dengan)\s+(?:"([^"\n]+)"|(.+?))[.!]?$/i);
+  if (!m) return null;
+  const judulLama=(m[1]||m[2]).trim();
+  const judulBaru=(m[3]||m[4]).trim().replace(/[.!]$/,'').trim();
+  if (!judulBaru || judulBaru.length>120) return gagal('Nama baru tidak valid. Belum ada perubahan.');
+  const daftar=state.notes.filter(n=>catatanTerlihat(n) && n.title?.trim().toLowerCase()===judulLama.toLowerCase());
+  if (daftar.length!==1) return gagal('Aku perlu satu catatan yang bisa dibaca dengan judul unik. Belum ada perubahan.');
+  const n=daftar[0];
+  if (judulBaru.toLowerCase()===n.title.trim().toLowerCase()) return gagal('Nama baru sama dengan nama sekarang. Belum ada perubahan.');
+  if (state.notes.some(x=>x!==n && catatanTerlihat(x) && x.title?.trim().toLowerCase()===judulBaru.toLowerCase())) return gagal('Judul itu sudah ada. Pilih judul lain atau edit catatan yang ada.');
+  pending=null; pilihan=null; naturalTerakhir=null;
+  return pratinjau(n,null,n.blocks,[`Ganti nama catatan "${n.title}" menjadi "${judulBaru}"`],1,null,null,null,judulBaru);
+}
+
 export function rencanaEdit(pesan,riwayat,konteks) {
   const asli=String(pesan).trim().replace(/^(?:maou[, ]+)?(?:tolong |bantu |coba )?(?:dong )?/i,'');
   // Koreksi posisi ketika pratinjau kategori masih menunggu konfirmasi.
@@ -104,6 +123,8 @@ export function rencanaEdit(pesan,riwayat,konteks) {
   }
   const lanjut=lanjutTautan(asli,riwayat);
   if (lanjut) return lanjut;
+  const gantiNama=rencanaGantiNama(asli);
+  if (gantiNama) return gantiNama;
   const kategori=kategoriNatural(asli,riwayat,konteks);
   if (kategori?.galat) return gagal(kategori.galat);
   const tambah=kategori || bacaTambahan(asli.replace(/[“”]/g,'"'),riwayat);
@@ -313,16 +334,20 @@ export function pratinjauRelasi(n,semua,ringkas,cekSumber=null) {
   return pratinjau(n,null,semua,[ringkas],1,null,cekSumber);
 }
 
-function pratinjau(n,bagian,semua,langkah,jumlah,pindah=null,cekSumber=null,hapus=null) {
+function pratinjau(n,bagian,semua,langkah,jumlah,pindah=null,cekSumber=null,hapus=null,judulBaru=null) {
   const awal=versi(n);
-  if (awal===versi({...n,blocks:semua})) return gagal('Langkah saling membatalkan. Tidak ada perubahan untuk disimpan.');
+  /* 22.5: kandidat versi menyertakan judul baru — ganti nama murni (blok
+     sama) bukan no-op, dan guard versi tetap mengunci JSON utuh. */
+  const kandidat=judulBaru?{...n,blocks:semua,title:judulBaru}:{...n,blocks:semua};
+  if (awal===versi(kandidat)) return gagal('Langkah saling membatalkan. Tidak ada perubahan untuk disimpan.');
   const token=crypto.randomUUID();
-  const judul=bagian?`${n.title} → ${bagian}`:n.title;
+  const judul=judulBaru?`${n.title} → ${judulBaru}`:(bagian?`${n.title} → ${bagian}`:n.title);
   const ringkas=t('Blok: {awal} → {akhir}',{awal:n.blocks.length,akhir:semua.length})+
-    (jumlah?t(' · Operasi: {n}',{n:jumlah}):'');
+    (jumlah?t(' · Operasi: {n}',{n:jumlah}):'')+
+    (judulBaru?t(' · Judul: {lama} → {baru}',{lama:n.title,baru:judulBaru}):'');
   const beda=bedaBlok(n.blocks,semua);
   const pilih=hapus ? hapus.size>1 : langkah.length===1 && beda.length>1 && beda.every(({i,a,b})=>a && b && a===n.blocks[i] && a.id && a.id===b.id);
-  pending={n,awal,pindah,cekSumber,hapus,blok:semua,token,akhir:Date.now()+300000,ringkas,beda,pilih,lewati:new Set()};
+  pending={n,awal,pindah,cekSumber,hapus,judulBaru,blok:semua,token,akhir:Date.now()+300000,ringkas,beda,pilih,lewati:new Set()};
   const teks=[t('Pratinjau “{judul}”',{judul}),ringkas,'',
     ...langkah.map((x,i)=>`${i+1}. ${x}`),'',t('Belum diterapkan.')].join('\n');
   return {ok:true,sumber:'aksi',teks,aksi:[],konfirmasi:{tool:'catatan_presisi',args:{token},
@@ -364,9 +389,10 @@ export async function terapkanEdit(token,undo) {
     else for (const i of p.lewati) blok[i]=n.blocks[i];
     p.ringkas=t('Blok diterapkan: {n}',{n:p.beda.length-p.lewati.size});
   }
-  const lama={blocks:n.blocks,updatedAt:n.updatedAt};
+  const lama={title:n.title,blocks:n.blocks,updatedAt:n.updatedAt};
   const snapshotLama=versi(n);
   n.blocks=blok;
+  if (p.judulBaru) n.title=p.judulBaru;
   n.updatedAt=Date.now();
   const target=versi(n);
   if (!await simpanTahan()) {
@@ -380,10 +406,12 @@ export async function terapkanEdit(token,undo) {
      pemulihCatatan (yang mengunci JSON utuh) tetap sah untuk undo berikutnya. */
   const blokHasil=blok;
   const waktuHasil=n.updatedAt;
+  const judulHasil=n.title;
   const fnTerapkan=async()=>{
     if (!valid() || versi(n)!==snapshotLama) return false;
-    const kini={blocks:n.blocks,updatedAt:n.updatedAt};
+    const kini={title:n.title,blocks:n.blocks,updatedAt:n.updatedAt};
     n.blocks=blokHasil;
+    n.title=judulHasil;
     n.updatedAt=waktuHasil;
     const targetUlang=versi(n);
     if (!await simpanTahan()) {
@@ -391,11 +419,11 @@ export async function terapkanEdit(token,undo) {
       throw GAGAL_TULIS;
     }
     const berhasil=valid() && versi(n)===targetUlang;
-    if (berhasil) catatRiwayatCatatan({ noteId:n.id, judul:n.title, label:t('Terapkan ulang perubahan') }, lama.blocks, blokHasil);
+    if (berhasil) catatRiwayatCatatan({ noteId:n.id, judul:n.title, label:t('Terapkan ulang perubahan') }, lama.blocks, blokHasil, barisPerubahanJudul(lama.title, judulHasil));
     return berhasil;
   };
   undo(t('Edit catatan "{judul}"',{judul:n.title}),pemulihCatatan(n,lama),{token},fnTerapkan);
-  catatRiwayatCatatan({ noteId: n.id, judul: n.title, label: t('Edit catatan "{judul}"',{judul:n.title}) }, lama.blocks, blokHasil);
+  catatRiwayatCatatan({ noteId: n.id, judul: n.title, label: t('Edit catatan "{judul}"',{judul:n.title}) }, lama.blocks, blokHasil, barisPerubahanJudul(lama.title, judulHasil));
   return {ok:true,bukti:bukti('simpan',{catatan:1,blok:n.blocks.length}),teks:t('Perubahan sudah tersimpan.')+'\n'+p.ringkas,aksi:[{jenis:'buka-catatan',target:n.id,label:t('Buka catatan')},{jenis:'undo-presisi',target:token,label:t('Urungkan perubahan ini')}]};
 }
 

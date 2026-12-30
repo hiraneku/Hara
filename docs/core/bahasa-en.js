@@ -471,6 +471,7 @@ export const EN = {
   "Pilih catatan tujuan untuk melihat pratinjau. Belum ada perubahan.": "Choose a note to preview. Nothing has changed.",
   "Langkah saling membatalkan. Tidak ada perubahan untuk disimpan.": "The steps cancel out. Nothing to save.",
   "Blok: {awal} → {akhir}": "Blocks: {awal} → {akhir}",
+  "Judul: {lama} → {baru}": "Title: {lama} → {baru}",
   " · Operasi: {n}": " · Operations: {n}",
   "Pratinjau “{judul}”": "Preview “{judul}”",
   "Belum diterapkan.": "Not applied yet.",

@@ -471,6 +471,7 @@ export const JA = {
   "Pilih catatan tujuan untuk melihat pratinjau. Belum ada perubahan.": "プレビューするノートを選んでください。まだ変更されていません。",
   "Langkah saling membatalkan. Tidak ada perubahan untuk disimpan.": "操作が相殺されたため、保存する変更はありません。",
   "Blok: {awal} → {akhir}": "ブロック：{awal} → {akhir}",
+  "Judul: {lama} → {baru}": "タイトル：{lama} → {baru}",
   " · Operasi: {n}": " · 操作：{n}",
   "Pratinjau “{judul}”": "「{judul}」のプレビュー",
   "Belum diterapkan.": "未適用です。",

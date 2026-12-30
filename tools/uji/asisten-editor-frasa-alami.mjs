@@ -6,7 +6,7 @@
    3. Kata jenis (poin/tugas/checklist) menentukan tipe blok baru;
       bentuk posisi titik-dua polos ("di akhir catatan X: isi") menjadi paragraf.
    4. Ambiguitas tetap ditolak; ekor tak dikenal tetap galat;
-      ganti nama catatan belum didukung jalur ini (NULL jujur, tanpa tebakan). */
+      ganti nama catatan dari 22.5 hanya dibuktikan membentuk pratinjau di sini. */
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -184,12 +184,13 @@ await uji('12. Ekor tak dikenal & judul tak ada tidak menghasilkan pratinjau', a
   const r2 = rencanaEdit('Tambahkan gula ke catatan TidakAdaZZ', [], null);
   assert.ok(!r2?.konfirmasi, JSON.stringify(r2)?.slice(0, 200));
 });
-await uji('13. Ganti nama catatan: NULL jujur (belum didukung jalur presisi)', async () => {
+await uji('13. Ganti nama catatan kini membentuk pratinjau (detail di 22.5)', async () => {
   await siapkan();
-  await tanam('Belanja', [para('Susu')]);
+  const n = await tanam('Belanja', [para('Susu')]);
   batalkanDrafAktif();
-  assert.equal(rencanaEdit('Ubah judul catatan "Belanja" menjadi "Belanjaan"', [], null), null);
-  assert.equal(rencanaEdit('Ganti nama catatan Belanja jadi Belanjaan', [], null), null);
+  const r = rencanaEdit('Ubah judul catatan "Belanja" menjadi "Belanjaan"', [], null);
+  assert.ok(r?.konfirmasi?.args?.token, JSON.stringify(r)?.slice(0, 200));
+  assert.equal(n.title, 'Belanja', 'pratinjau tidak mengubah judul sebelum diterapkan');
 });
 
 console.log(`\n=== SELESAI: ${lulus}/14 UJI 22.4 LULUS ===`);

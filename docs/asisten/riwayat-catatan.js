@@ -48,6 +48,14 @@ export function buatBarisBeda(sebelum = [], sesudah = []) {
   return baris;
 }
 
+/* 22.5: perubahan judul adalah perubahan nyata tanpa beda blok — satu baris
+   digest eksplisit agar riwayat tidak berdusta dengan diam. */
+export function barisPerubahanJudul(lama = '', baru = '') {
+  const a = String(lama || ''), b = String(baru || '');
+  if (!a || !b || a === b) return [];
+  return [`~ Judul: ${potongBaris(a)} → ${potongBaris(b)}`];
+}
+
 function totalEntri() {
   let total = 0;
   for (const arr of penyimpanan.values()) total += arr.length;
@@ -73,9 +81,9 @@ function pangkasGlobal() {
 }
 
 /* Catat satu perubahan. Mengembalikan entri, atau null bila tak ada beda. */
-export function catatRiwayatCatatan({ noteId = '', judul = '', label = '' } = {}, sebelum = [], sesudah = []) {
+export function catatRiwayatCatatan({ noteId = '', judul = '', label = '' } = {}, sebelum = [], sesudah = [], barisEkstra = []) {
   if (!noteId) return null;
-  const baris = buatBarisBeda(sebelum, sesudah);
+  const baris = [...barisEkstra, ...buatBarisBeda(sebelum, sesudah)];
   if (!baris.length) return null;
   const entri = {
     noteId: String(noteId),
