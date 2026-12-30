@@ -1,5 +1,5 @@
 import { kategoriNatural, posisiKategori } from './kategori-natural.js?v=20261216024527';
-import { pemulihCatatan } from './pulih-catatan.js?v=20261216024527';
+import { pemulihCatatan, GAGAL_TULIS } from './pulih-catatan.js?v=20261216024527';
 import { alamat, polaUrl } from './identitas-url.js?v=20261216024527';
 import { konteksCari } from './verifikasi-catatan.js?v=20261216024527';
 import { bukti } from './bukti.js?v=20261216024527';
@@ -304,6 +304,7 @@ export async function terapkanEdit(token,undo) {
     p.ringkas=t('Blok diterapkan: {n}',{n:p.beda.length-p.lewati.size});
   }
   const lama={blocks:n.blocks,updatedAt:n.updatedAt};
+  const snapshotLama=versi(n);
   n.blocks=blok;
   n.updatedAt=Date.now();
   const target=versi(n);
@@ -312,7 +313,25 @@ export async function terapkanEdit(token,undo) {
     return gagal('Penyimpanan gagal. Periksa kembali catatanmu.');
   }
   if (!valid() || versi(n)!==target) return gagal('Catatan berubah saat disimpan. Periksa hasilnya.');
-  undo(t('Edit catatan "{judul}"',{judul:n.title}),pemulihCatatan(n,lama),{token});
+  /* 22.2 — Penerap ulang (redo) edit ini: hanya sah bila keadaan kini
+     persis snapshot lama (hasil undo), lalu blok hasil dipasang lagi.
+     updatedAt dipasang persis seperti hasil pertama agar snapshot versi
+     pemulihCatatan (yang mengunci JSON utuh) tetap sah untuk undo berikutnya. */
+  const blokHasil=blok;
+  const waktuHasil=n.updatedAt;
+  const fnTerapkan=async()=>{
+    if (!valid() || versi(n)!==snapshotLama) return false;
+    const kini={blocks:n.blocks,updatedAt:n.updatedAt};
+    n.blocks=blokHasil;
+    n.updatedAt=waktuHasil;
+    const targetUlang=versi(n);
+    if (!await simpanTahan()) {
+      if (versi(n)===targetUlang) Object.assign(n,kini);
+      throw GAGAL_TULIS;
+    }
+    return valid() && versi(n)===targetUlang;
+  };
+  undo(t('Edit catatan "{judul}"',{judul:n.title}),pemulihCatatan(n,lama),{token},fnTerapkan);
   return {ok:true,bukti:bukti('simpan',{catatan:1,blok:n.blocks.length}),teks:t('Perubahan sudah tersimpan.')+'\n'+p.ringkas,aksi:[{jenis:'buka-catatan',target:n.id,label:t('Buka catatan')},{jenis:'undo-presisi',target:token,label:t('Urungkan perubahan ini')}]};
 }
 

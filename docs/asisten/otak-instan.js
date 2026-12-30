@@ -36,7 +36,7 @@ import {
 import { resetJiwaSesi, tentukanAuraMood } from './maou-jiwa.js?v=20261216024527';
 import { hitungMatematikaAman } from './kalkulator-lokal.js?v=20261216024527';
 import { cariVaultLokal, kumpulkanLivingContext, isoDariDate, skorCocokTeks } from './rag-lokal.js?v=20261216024527';
-import { jalankanTool, hitungEkspresiAman, daftarUndoAgen, batalkanAksiAgenTerakhir } from './tools.js?v=20261216024527';
+import { jalankanTool, hitungEkspresiAman, daftarUndoAgen, batalkanAksiAgenTerakhir, daftarRedoAgen, terapkanRedoAgen } from './tools.js?v=20261216024527';
 import { analisisKebutuhanPendampingan, responsKrisisLokal } from './pendamping-adaptif.js?v=20261216024527';
 
 const NAMA_HARI_MAP = Object.freeze({
@@ -511,6 +511,13 @@ export function analisisIntent(masukan, dasar = new Date()) {
   if (/^(?:riwayat|daftar)\s+(?:aksi|aksi\s+agen|undo|perubahan)(?:\s+agen)?\s*[.!?]*$/i.test(rendah)
     || /^(?:tampilkan|lihat)\s+(?:riwayat|daftar)\s+(?:aksi|undo)\b[^.!?]*$/i.test(rendah)) {
     return { jenis: 'riwayat_aksi' };
+  }
+
+  /* 22.2 — Redo dari chat: "redo" / "ulangi perubahan" — frasa utuh saja,
+     tidak menabrak anaphora "ulangi" polos milik rujukan 21.3. */
+  if (/^redo\s*[.!?]*$/i.test(rendah)
+    || /^(?:ulangi|terapkan\s+ulang)\s+(?:aksi|perubahan|langkah|tindakan)(?:\s+(?:terakhir|tadi))?\s*[.!?]*$/i.test(rendah)) {
+    return { jenis: 'ulangi_aksi' };
   }
 
   /* 21.3 — Rujukan percakapan: pesan elips/anaphora ("yang tadi itu apa?",
@@ -1102,8 +1109,12 @@ export async function prosesPesanInstan(masukan, {
   if (intent.jenis === 'riwayat_aksi') {
     const daftarUndo = daftarUndoAgen();
     if (!daftarUndo.length) {
+      const redoTersedia = daftarRedoAgen();
       return {
-        teks: tr('Riwayat aksi agen masih kosong. Belum ada perubahan agen untuk diurungkan.'),
+        teks: tr('Riwayat aksi agen masih kosong. Belum ada perubahan agen untuk diurungkan.')
+          + (redoTersedia.length
+            ? '\n' + tr('Perubahan yang bisa diterapkan ulang: {label}. Ketik "ulangi perubahan" untuk menerapkannya.', { label: redoTersedia[0].label })
+            : ''),
         sumber: 'aksi',
         aksi: [],
       };
@@ -1113,6 +1124,10 @@ export async function prosesPesanInstan(masukan, {
       ...daftarUndo.map((u, i) => `• #${i + 1} ${u.label}`),
       tr('Ketik "urungkan" untuk membatalkan nomor #1 di atas.'),
     ];
+    const daftarRedo = daftarRedoAgen();
+    if (daftarRedo.length) {
+      barisUndo.push(tr('Perubahan yang bisa diterapkan ulang: {label}. Ketik "ulangi perubahan" untuk menerapkannya.', { label: daftarRedo[0].label }));
+    }
     return { teks: barisUndo.join('\n'), sumber: 'aksi', aksi: [] };
   }
 
@@ -1150,6 +1165,20 @@ export async function prosesPesanInstan(masukan, {
       sumber: 'aksi',
       aksi: [],
     };
+  }
+
+  /* 22.2 — Redo dari chat: terapkan ulang entri teratas stack redo.
+     Kosong dijawab jujur; kegagalan guard versi diteruskan apa adanya. */
+  if (intent.jenis === 'ulangi_aksi') {
+    if (!daftarRedoAgen().length) {
+      return {
+        teks: tr('Tidak ada perubahan yang bisa diterapkan ulang. Urungkan dulu sebuah aksi agen untuk membuat titik ulang.'),
+        sumber: 'aksi',
+        aksi: [],
+      };
+    }
+    const resRedo = await terapkanRedoAgen();
+    return { teks: resRedo.teks, sumber: 'aksi', aksi: [] };
   }
 
   if (intent.jenis === 'nonaktifkan_memori' || intent.jenis === 'aktifkan_memori') {

@@ -8905,6 +8905,11 @@ export const JA = {
   "Nomor undo {n} di luar riwayat (hanya {m} aksi). Ketik \"riwayat aksi\" untuk daftarnya.": "取り消し番号 {n} は履歴の範囲外です（{m} 件のみ）。一覧は「操作履歴」と入力してください。",
   "Undo harus dari yang terbaru. Urungkan dulu **{label}** (nomor #1), baru nomor {n} bisa dicapai.": "取り消しは新しいものから行います。まず **{label}**（#1）を取り消してから #{n} に到達できます。",
   "Sudah kuurungkan: {label}. Isi catatan dikembalikan seperti sebelum aksi itu.": "取り消しました：{label}。ノートの内容はその操作前に戻りました。",
+  "Gagal menerapkan ulang perubahan.": "変更を再適用できませんでした。",
+  "Perubahan diterapkan ulang: {label}": "変更を再適用しました：{label}",
+  "Tidak ada perubahan yang bisa diterapkan ulang.": "再適用できる変更はありません。",
+  "Tidak ada perubahan yang bisa diterapkan ulang. Urungkan dulu sebuah aksi agen untuk membuat titik ulang.": "再適用できる変更はありません。まずエージェントの操作を取り消して、再適用点を作成してください。",
+  "Perubahan yang bisa diterapkan ulang: {label}. Ketik \"ulangi perubahan\" untuk menerapkannya.": "再適用できる変更：{label}。「変更を再適用」と入力して適用してください。",
   "Sudah kubersihkan {n} memori sesi ini. Fakta permanen tidak berubah.": "このセッションのメモリを{n}件消去しました。永続メモリは変更されていません。",
   "Tidak ada memori sesi sementara untuk dibersihkan.": "消去する一時セッションメモリはありません。",
 };

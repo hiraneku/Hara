@@ -8938,6 +8938,11 @@ export const EN = {
   "Nomor undo {n} di luar riwayat (hanya {m} aksi). Ketik \"riwayat aksi\" untuk daftarnya.": "Undo number {n} is outside the history (only {m} actions). Type \"action history\" for the list.",
   "Undo harus dari yang terbaru. Urungkan dulu **{label}** (nomor #1), baru nomor {n} bisa dicapai.": "Undo must go newest-first. Undo **{label}** (#1) first, only then can #{n} be reached.",
   "Sudah kuurungkan: {label}. Isi catatan dikembalikan seperti sebelum aksi itu.": "Undone: {label}. The note content is restored to before that action.",
+  "Gagal menerapkan ulang perubahan.": "Failed to re-apply the change.",
+  "Perubahan diterapkan ulang: {label}": "Change re-applied: {label}",
+  "Tidak ada perubahan yang bisa diterapkan ulang.": "Nothing to re-apply.",
+  "Tidak ada perubahan yang bisa diterapkan ulang. Urungkan dulu sebuah aksi agen untuk membuat titik ulang.": "Nothing to re-apply. Undo an agent action first to create a redo point.",
+  "Perubahan yang bisa diterapkan ulang: {label}. Ketik \"ulangi perubahan\" untuk menerapkannya.": "Re-appliable change: {label}. Type \"redo the change\" to re-apply it.",
   "Sudah kubersihkan {n} memori sesi ini. Fakta permanen tidak berubah.": "Cleared {n} session memories. Permanent facts are unchanged.",
   "Tidak ada memori sesi sementara untuk dibersihkan.": "There are no temporary session memories to clear.",
 };

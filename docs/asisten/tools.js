@@ -72,8 +72,11 @@ import {
   buatSlugPro, keAsciiBersih, formatAngkaPro, ekstrakTanggalDariNama, transliterasiRomaji,
 } from '../renamer/mesin-pro.js?v=20261216024527';
 
-/* Stack Undo 1-Ketuk untuk aksi mutasi Agen AI (maks 12 entri/batch terakhir). */
+/* Stack Undo 1-Ketuk untuk aksi mutasi Agen AI (maks 12 entri/batch terakhir).
+   22.2: entri yang punya fnTerapkan dapat diterapkan ulang (redo) setelah
+   diurungkan; aksi baru yang tercatat selalu mengosongkan stack redo. */
 const STACK_UNDO_AGEN = [];
+const STACK_REDO_AGEN = [];
 let batchUndoAktif = null;
 
 export function mulaiBatchUndoAgen() {
@@ -84,11 +87,13 @@ export function selesaiBatchUndoAgen(labelBatch = '') {
   const langkah = batchUndoAktif;
   batchUndoAktif = null;
   if (!Array.isArray(langkah) || !langkah.length) return;
+  STACK_REDO_AGEN.length = 0;
   if (langkah.length === 1) {
     STACK_UNDO_AGEN.push(langkah[0]);
   } else {
     const label = String(labelBatch || '').trim()
       || tr('{n} aksi agen ({daftar})', { n: langkah.length, daftar: langkah.map(x => x.label).join(' → ') });
+    const semuaBisaUlang = langkah.every(x => typeof x.fnTerapkan === 'function');
     STACK_UNDO_AGEN.push({
       id: `uab_${Date.now().toString(36)}`,
       label,
@@ -99,18 +104,28 @@ export function selesaiBatchUndoAgen(labelBatch = '') {
         }
         return true;
       },
+      fnTerapkan: semuaBisaUlang ? async () => {
+        for (let i = 0; i < langkah.length; i++) {
+          try { if (await langkah[i].fnTerapkan() === false) return false; } catch { return false; }
+        }
+        return true;
+      } : null,
     });
   }
   if (STACK_UNDO_AGEN.length > 12) STACK_UNDO_AGEN.shift();
 }
 
-export function catatUndoAgen(label, fnPulih, presisi=null) {
+export function catatUndoAgen(label, fnPulih, presisi=null, fnTerapkan=null) {
   if (typeof fnPulih !== 'function') return;
-  const entri = { id: `ua_${Date.now().toString(36)}`, label: String(label || ''), fnPulih, presisi };
+  const entri = {
+    id: `ua_${Date.now().toString(36)}`, label: String(label || ''), fnPulih, presisi,
+    fnTerapkan: typeof fnTerapkan === 'function' ? fnTerapkan : null,
+  };
   if (Array.isArray(batchUndoAktif)) {
     batchUndoAktif.push(entri);
     return;
   }
+  STACK_REDO_AGEN.length = 0;
   STACK_UNDO_AGEN.push(entri);
   if (STACK_UNDO_AGEN.length > 12) STACK_UNDO_AGEN.shift();
 }
@@ -137,6 +152,11 @@ export async function batalkanAksiAgenTerakhir() {
   sedangPulih=true;
   try {
     if (await entri.fnPulih() === false) return gagal;
+    /* 22.2: titik ulang hanya untuk entri yang bisa diterapkan ulang. */
+    if (typeof entri.fnTerapkan === 'function') {
+      STACK_REDO_AGEN.push(entri);
+      if (STACK_REDO_AGEN.length > 12) STACK_REDO_AGEN.shift();
+    }
     return {ok:true,label:entri.label,teks:tr('Aksi agen dibatalkan: {label}',{label:entri.label})};
   } catch (e) {
     // Hanya ulangi operasi tunggal yang sudah dikembalikan ke keadaan awal.
@@ -156,6 +176,48 @@ export function daftarUndoAgen() {
     label: entri.label,
     jumlahLangkah: entri.jumlahLangkah || 1,
   }));
+}
+
+/* 22.2 — Redo: terapkan ulang entri teratas stack redo (persis kebalikan
+   batalkanAksiAgenTerakhir; sukses mengembalikan entri ke stack undo). */
+export function daftarRedoAgen() {
+  return STACK_REDO_AGEN.slice().reverse().map(entri => ({
+    label: entri.label,
+    jumlahLangkah: entri.jumlahLangkah || 1,
+  }));
+}
+
+export function adaRedoAgen() {
+  return !sedangPulih && STACK_REDO_AGEN.length > 0;
+}
+
+export async function terapkanRedoAgen() {
+  const gagal={ok:false,teks:tr('Gagal menerapkan ulang perubahan.')};
+  if (sedangPulih) return gagal;
+  const entri=STACK_REDO_AGEN.pop();
+  if (!entri) return {ok:false,teks:tr('Tidak ada perubahan yang bisa diterapkan ulang.')};
+  const posisi=STACK_REDO_AGEN.length;
+  sedangPulih=true;
+  try {
+    if (await entri.fnTerapkan() === false) return gagal;
+    STACK_UNDO_AGEN.push(entri);
+    if (STACK_UNDO_AGEN.length > 12) STACK_UNDO_AGEN.shift();
+    return {ok:true,label:entri.label,teks:tr('Perubahan diterapkan ulang: {label}',{label:entri.label})};
+  } catch (e) {
+    if (e===GAGAL_TULIS && STACK_REDO_AGEN.length<12) {
+      STACK_REDO_AGEN.splice(posisi,0,entri);
+      return {ok:false,teks:tr('Penyimpanan gagal. Periksa kembali catatanmu.')};
+    }
+    return gagal;
+  }
+  finally { sedangPulih=false; }
+}
+
+/* Hanya untuk uji deterministik (preseden resetCacheMemoriDalamUntukUji). */
+export function resetStackUndoRedoUntukUji() {
+  STACK_UNDO_AGEN.length = 0;
+  STACK_REDO_AGEN.length = 0;
+  batchUndoAktif = null;
 }
 
 /* Evaluasi ekspresi aritmetika aman (recursive descent parser — 0% eval/Function). */
