@@ -180,7 +180,7 @@ function susunEdit(n,m,tambah) {
   const rangkaian=m[3].split('"').map((x,i)=>i%2?x:x.replace(/,?\s+(?:lalu|kemudian|dan)\s+(?=(?:ubah|ganti|hapus|catat|tambahkan|sisipkan|pindahkan|salin|duplikatkan|duplikat|jika|kalau|lindungi|centang|buka centang|tebalkan|miringkan|garisbawahi|coret|sorot|warnai)\b)/gi,'\n')).join('"');
   const baris=rangkaian.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   const struktur=/^(?:ubah (?:tautan|label tautan|(?:judul|isi|status) lipat|kolom)|tambahkan (?:baris|kolom)|centang|buka centang|(?:ubah|ganti) (?:judul bagian|heading|paragraf(?= (?![\"“])|\"[^\"]*\" menjadi [a-z])|poin|nomor|callout))\b/i;
-  const campur=baris.length>1 && (baris.some(x=>struktur.test(x)) || baris.some(x=>/^(?:tebalkan|miringkan|garisbawahi|coret|sorot|warnai)\b/i.test(x)) || /\n/.test(m[3]) || baris.some(x=>teksPresisi.test(x) || bersyarat.test(x) || /^hapus (?:semua )?(?:checklist|poin|paragraf (?!"))/i.test(x)));
+  const campur=baris.length>1 && (baris.some(x=>struktur.test(x)) || baris.some(x=>/^(?:tebalkan|miringkan|garisbawahi|coret|sorot|warnai)\b/i.test(x)) || /\n/.test(m[3]) || baris.some(x=>teksPresisi.test(x) || bersyarat.test(x) || /^hapus (?:semua )?(?:checklist|poin|paragraf (?!"))/i.test(x) || /^jika langkah tadi\b/i.test(x)));
   if (!daftarBlok && (struktur.test(m[3]) || /^(?:jika|kalau|lindungi|centang|buka centang|tebalkan|miringkan|garisbawahi|coret|sorot|warnai|tambahkan (?:link|tautan))\b/i.test(m[3]) || campur || teksPresisi.test(m[3]) || bersyarat.test(m[3]))) {
     const r=gabungkan(n,awal,akhir,m[2],baris);
     if (r.galat) return gagal(r.galat);

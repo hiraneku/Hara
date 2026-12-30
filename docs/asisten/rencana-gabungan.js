@@ -90,9 +90,14 @@ export function gabungkan(n,awal,akhir,bagian,baris) {
   for (let instruksi of langkah) {
     const sebelumnya=berubah;
     berubah=false;
+    akhir=hasil.length-ekor;
+    /* 22.9: langkah bersyarat menerima langkah yang dapat dieksekusi
+       parser mana pun (berkutip atau polos); semua parser murni terhadap
+       draf sehingga validasi ini tidak mengubah hasil apa pun. */
+    const bisaJalan=x=>polaTambah.test(x)||!!editStruktur(hasil,awal,akhir,x)||!!hapusBlok(hasil,awal,akhir,x)||!!gantiTeks(hasil,awal,akhir,x)||!!langkahPolos(hasil,awal,akhir,bagian,x);
     const lanjut=instruksi.match(/^jika langkah tadi (berhasil|dilewati),? (.+)$/i);
     if (lanjut) {
-      if (sebelumnya===undefined || !polaTambah.test(lanjut[2])) return salah;
+      if (sebelumnya===undefined || !bisaJalan(lanjut[2].trim())) return salah;
       if (sebelumnya!==(lanjut[1].toLowerCase()==='berhasil')) {
         rincian.push(t('Syarat tidak terpenuhi, dilewati.'));
         continue;
@@ -100,11 +105,19 @@ export function gabungkan(n,awal,akhir,bagian,baris) {
       instruksi=lanjut[2];
     }
     akhir=hasil.length-ekor;
-    const kondisi=instruksi.match(/^(?:jika|kalau) (ada|belum ada|tidak ada) "([^"\n]+)"(?:,| maka)?\s+(.+)$/i);
+    /* 22.9: target syarat boleh polos — dibatasi koma/maka + verba langkah
+       berikutnya agar target multi-kata tidak terpotong di kata pertama. */
+    const kondisiKuot=instruksi.match(/^(?:jika|kalau) (ada|belum ada|tidak ada) "([^"\n]+)"(?:,| maka)?\s+(.+)$/i);
+    const kondisiPolos=!kondisiKuot && instruksi.match(/^(?:jika|kalau) (ada|belum ada|tidak ada) ([^"\n]+?)(?:,\s*|\s+maka\s+|\s+)(?=(?:tambahkan|catat|sisipkan|hapus|ubah|ganti|centang|buka|tebalkan|miringkan|garisbawahi|coret|sorot|warnai|pindahkan|salin|duplikatkan|duplikat)\b)(.+)$/i);
+    const kondisi=kondisiKuot||kondisiPolos;
     if (kondisi) {
-      const opsi=kondisi[3].split(/,?\s+jika tidak,?\s+(?=(?:tambahkan|catat|sisipkan)\b)(?=(?:[^"]*"[^"]*")*[^"]*$)/i);
-      if (opsi.length>2 || !opsi.every(x=>polaTambah.test(x))) return salah;
-      const isi=kondisi[2], link=/^https?:\/\//i.test(isi);
+      /* 22.9: pemisah cabang pada frasa "jika tidak" tanpa syarat verba
+         sesudahnya — cabang tak dikenal harus gagal validasi, bukan tertelan
+         sebagai isi langkah pertama. Paritas kutip tetap melindungi teks
+         berkutip yang mengandung frasa itu. */
+      const opsi=kondisi[3].split(/,?\s+jika tidak,?\s+(?=(?:[^"]*"[^"]*")*[^"]*$)/i);
+      if (opsi.length>2 || !opsi.every(x=>bisaJalan(x.trim()))) return salah;
+      const isi=kondisi[2].trim(), link=/^https?:\/\//i.test(isi);
       if (!isi.trim() || (link && (!alamat(isi)||/\s/.test(isi)))) return salah;
       const ada=!saringBaru({blocks:hasil.slice(awal,akhir)},{daftar:[isi],link}).length;
       instruksi=opsi[ada===(kondisi[1].toLowerCase()==='ada')?0:1];
