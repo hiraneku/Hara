@@ -6,6 +6,7 @@ import { bukti } from './bukti.js?v=20261216024527';
 import { bedaBlok } from './diff-catatan.js?v=20261216024527';
 import { hapusBlok } from './hapus-blok.js?v=20261216024527';
 import { gabungkan } from './rencana-gabungan.js?v=20261216024527';
+import { catatRiwayatCatatan } from './riwayat-catatan.js?v=20261216024527';
 import { t } from "../core/i18n.js?v=20261216024527";
 import { bacaTambahan, saringBaru } from './tambah-natural.js?v=20261216024527';
 import { uraiKonten } from './buat-terstruktur.js?v=20261216024527';
@@ -329,9 +330,12 @@ export async function terapkanEdit(token,undo) {
       if (versi(n)===targetUlang) Object.assign(n,kini);
       throw GAGAL_TULIS;
     }
-    return valid() && versi(n)===targetUlang;
+    const berhasil=valid() && versi(n)===targetUlang;
+    if (berhasil) catatRiwayatCatatan({ noteId:n.id, judul:n.title, label:t('Terapkan ulang perubahan') }, lama.blocks, blokHasil);
+    return berhasil;
   };
   undo(t('Edit catatan "{judul}"',{judul:n.title}),pemulihCatatan(n,lama),{token},fnTerapkan);
+  catatRiwayatCatatan({ noteId: n.id, judul: n.title, label: t('Edit catatan "{judul}"',{judul:n.title}) }, lama.blocks, blokHasil);
   return {ok:true,bukti:bukti('simpan',{catatan:1,blok:n.blocks.length}),teks:t('Perubahan sudah tersimpan.')+'\n'+p.ringkas,aksi:[{jenis:'buka-catatan',target:n.id,label:t('Buka catatan')},{jenis:'undo-presisi',target:token,label:t('Urungkan perubahan ini')}]};
 }
 

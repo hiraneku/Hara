@@ -331,7 +331,7 @@ export function putuskanRuteOtak(masukan, { sekarang = new Date(), setelan = nul
   if (st.modeRouter === 'llm') {
     /* Bahkan di mode Utamakan LLM, perintah eksplisit ganti karakter & ingat fakta instan tetap diproses akurat */
     if (intent.jenis === 'ganti_karakter' || intent.jenis === 'ingat_fakta'
-      || ['lupakan_memori', 'ubah_memori', 'kunci_memori', 'aktifkan_memori', 'nonaktifkan_memori', 'bersihkan_memori_sesi', 'rujukan', 'rapikan_memori', 'tulis_diary', 'lihat_diary', 'urungkan_aksi', 'riwayat_aksi', 'ulangi_aksi'].includes(intent.jenis)) {
+      || ['lupakan_memori', 'ubah_memori', 'kunci_memori', 'aktifkan_memori', 'nonaktifkan_memori', 'bersihkan_memori_sesi', 'rujukan', 'rapikan_memori', 'tulis_diary', 'lihat_diary', 'urungkan_aksi', 'riwayat_aksi', 'ulangi_aksi', 'riwayat_catatan'].includes(intent.jenis)) {
       return { rute: 'instan', intent, alasan: 'perintah_sistem_langsung' };
     }
     return { rute: 'llm', intent, alasan: 'mode_utamakan_llm' };
@@ -343,7 +343,7 @@ export function putuskanRuteOtak(masukan, { sekarang = new Date(), setelan = nul
   const jenisInstanCepat = new Set([
     'tool', 'ganti_karakter', 'ingat_fakta', 'lihat_memori', 'info_musik', 'info_waktu',
     'lupakan_memori', 'ubah_memori', 'kunci_memori', 'aktifkan_memori', 'nonaktifkan_memori', 'bersihkan_memori_sesi',
-    'rujukan', 'rapikan_memori', 'tulis_diary', 'lihat_diary', 'urungkan_aksi', 'riwayat_aksi', 'ulangi_aksi',
+    'rujukan', 'rapikan_memori', 'tulis_diary', 'lihat_diary', 'urungkan_aksi', 'riwayat_aksi', 'ulangi_aksi', 'riwayat_catatan',
   ]);
   if (jenisInstanCepat.has(intent.jenis)) {
     return { rute: 'instan', intent, alasan: 'aksi_cepat_jelas' };

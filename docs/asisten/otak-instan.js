@@ -35,7 +35,9 @@ import {
 } from './bahasa-cermin.js?v=20261216024527';
 import { resetJiwaSesi, tentukanAuraMood } from './maou-jiwa.js?v=20261216024527';
 import { hitungMatematikaAman } from './kalkulator-lokal.js?v=20261216024527';
-import { cariVaultLokal, kumpulkanLivingContext, isoDariDate, skorCocokTeks } from './rag-lokal.js?v=20261216024527';
+import { cariVaultLokal, kumpulkanLivingContext, isoDariDate, skorCocokTeks, catatanTerlihat } from './rag-lokal.js?v=20261216024527';
+import { state } from '../core/store.js?v=20261216024527';
+import { riwayatCatatan } from './riwayat-catatan.js?v=20261216024527';
 import { jalankanTool, hitungEkspresiAman, daftarUndoAgen, batalkanAksiAgenTerakhir, daftarRedoAgen, terapkanRedoAgen } from './tools.js?v=20261216024527';
 import { analisisKebutuhanPendampingan, responsKrisisLokal } from './pendamping-adaptif.js?v=20261216024527';
 
@@ -518,6 +520,15 @@ export function analisisIntent(masukan, dasar = new Date()) {
   if (/^redo\s*[.!?]*$/i.test(rendah)
     || /^(?:ulangi|terapkan\s+ulang)\s+(?:aksi|perubahan|langkah|tindakan)(?:\s+(?:terakhir|tadi))?\s*[.!?]*$/i.test(rendah)) {
     return { jenis: 'ulangi_aksi' };
+  }
+
+  /* 22.3 — Riwayat perubahan catatan dari chat: judul eksplisit, atau
+     anaphora polos yang resolusinya memakai konteks kerja 21.3. */
+  const mRiwayatCatatan = asli.match(/^(?:riwayat|histori)\s+(?:catatan\s+)?["“]?([^"”.!?\n]{2,80})["”]?\s*[.!?]*$/i)
+    || asli.match(/^(?:apa\s+yang\s+berubah|apa\s+saja\s+yang\s+berubah|perubahan\s+terakhir|lihat\s+perubahan)(?:\s+(?:di|pada|dari))?\s+(?:catatan\s+)?["“]?([^"”.!?\n]{2,80})["”]?\s*[.!?]*$/i);
+  if (mRiwayatCatatan) return { jenis: 'riwayat_catatan', judul: mRiwayatCatatan[1].trim() };
+  if (/^(?:apa\s+yang\s+berubah|riwayat\s+catatan|perubahan\s+terakhir)\s*[.!?]*$/i.test(rendah)) {
+    return { jenis: 'riwayat_catatan', judul: null };
   }
 
   /* 21.3 — Rujukan percakapan: pesan elips/anaphora ("yang tadi itu apa?",
@@ -1179,6 +1190,59 @@ export async function prosesPesanInstan(masukan, {
     }
     const resRedo = await terapkanRedoAgen();
     return { teks: resRedo.teks, sumber: 'aksi', aksi: [] };
+  }
+
+  /* 22.3 — Riwayat perubahan catatan: hanya catatan terlihat; judul ganda
+     ditolak tanpa tebakan; tanpa judul memakai rujukan konteks kerja. */
+  if (intent.jenis === 'riwayat_catatan') {
+    let judulDicari = intent.judul || null;
+    const rujukanKerja = rujukanTerakhir({ kompartemen: pembicara });
+    if (!judulDicari && rujukanKerja?.jenis === 'catatan' && rujukanKerja.label) judulDicari = rujukanKerja.label;
+    let targetCatatan = null;
+    if (judulDicari) {
+      const cocokJudul = state.notes.filter(x => catatanTerlihat(x)
+        && String(x.title || '').trim().toLowerCase() === String(judulDicari).trim().toLowerCase());
+      if (cocokJudul.length > 1) {
+        return {
+          teks: tr('Judul "{judul}" dipakai {n} catatan, jadi aku tidak berani menebak. Buka catatan yang dimaksud lalu tanya lagi.', { judul: judulDicari, n: cocokJudul.length }),
+          sumber: 'aksi',
+          aksi: [],
+        };
+      }
+      if (cocokJudul.length === 1) targetCatatan = cocokJudul[0];
+    }
+    if (!targetCatatan && rujukanKerja?.jenis === 'catatan' && rujukanKerja.id) {
+      targetCatatan = state.notes.find(x => x.id === rujukanKerja.id && catatanTerlihat(x)) || null;
+    }
+    if (!targetCatatan) {
+      return {
+        teks: judulDicari
+          ? tr('Catatan "{judul}" tidak ditemukan di vault yang terlihat.', { judul: judulDicari })
+          : tr('Belum ada catatan terakhir di sesi ini untuk dirujuk. Sebutkan judulnya, misalnya **"riwayat catatan Belanja"**.'),
+        sumber: 'aksi',
+        aksi: [],
+      };
+    }
+    const judulTarget = targetCatatan.title || tr('Tanpa judul');
+    const daftarRiwayat = riwayatCatatan(targetCatatan.id, 5);
+    if (!daftarRiwayat.length) {
+      return {
+        teks: tr('Belum ada riwayat perubahan tercatat untuk "{judul}" di sesi ini.', { judul: judulTarget }),
+        sumber: 'aksi',
+        aksi: [],
+      };
+    }
+    const labelJamRiwayat = (w) => {
+      const d = new Date(w);
+      return `${String(d.getHours()).padStart(2, '0')}.${String(d.getMinutes()).padStart(2, '0')}`;
+    };
+    const barisRiwayat = [tr('Riwayat perubahan "{judul}" (sesi ini, terbaru dulu):', { judul: judulTarget })];
+    for (const e of daftarRiwayat) {
+      barisRiwayat.push(`• **${e.label}** · ${labelJamRiwayat(e.waktu)}`);
+      for (const baris of e.baris.slice(0, 12)) barisRiwayat.push(`  ${baris}`);
+      if (e.baris.length > 12) barisRiwayat.push(`  ${tr('…dan {n} baris lagi.', { n: e.baris.length - 12 })}`);
+    }
+    return { teks: barisRiwayat.join('\n'), sumber: 'aksi', aksi: [] };
   }
 
   if (intent.jenis === 'nonaktifkan_memori' || intent.jenis === 'aktifkan_memori') {

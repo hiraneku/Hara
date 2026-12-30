@@ -4,6 +4,7 @@ import { pemulihCatatan, GAGAL_TULIS } from './pulih-catatan.js?v=20261216024527
 import { bukti } from './bukti.js?v=20261216024527';
 import { buatTerstruktur } from './buat-terstruktur.js?v=20261216024527';
 import { terapkanEdit } from './edit-presisi.js?v=20261216024527';
+import { catatRiwayatCatatan } from './riwayat-catatan.js?v=20261216024527';
 /* Tool Registry Terpadu untuk Asisten Karakter Hara.
    - Satu pintu kontrol seluruh ekosistem Hara: Musik, Catatan, Kalender & Tugas,
      Studio Foto, Studio Piksel, Renamer, Sistem (Tema/Bahasa/Navigasi), Kalkulator, & Ringkasan.
@@ -1093,6 +1094,7 @@ daftar({
     }
     if (!utuh()) return { ok:false, teks:tr('Catatan berubah saat disimpan. Periksa hasilnya.') };
     catatUndoAgen(tr('Buat catatan "{judul}"', { judul: j }), pemulihCatatan(n));
+    catatRiwayatCatatan({ noteId: n.id, judul: n.title, label: tr('Buat catatan "{judul}"', { judul: j }) }, [], n.blocks);
     return {
       ok: true,
       noteId: n.id,
@@ -1129,6 +1131,7 @@ daftar({
     }
     if (!utuh()) return {ok:false,teks:tr('Catatan berubah saat disimpan. Periksa hasilnya.')};
     catatUndoAgen(tr('Edit catatan "{judul}"',{judul:n.title}), pemulihCatatan(n,lama));
+    catatRiwayatCatatan({ noteId: n.id, judul: n.title, label: tr('Edit catatan "{judul}"', { judul: n.title }) }, lama.blocks, n.blocks);
     return {
       ok: true,
       teks: tr('Berhasil menambahkan "{isi}" ke catatan "{judul}".', { isi: teksIsi, judul: n.title || tr('Tanpa judul') }),
@@ -1347,7 +1350,9 @@ daftar({
       return { ok: false, teks: tr('Catatan yang ingin dihapus tidak ditemukan.') };
     }
     const judul = target.title || tr('Tanpa judul');
+    const blokSebelumHapus = klonBlokCatatan(target.blocks);
     hapusNoteDariList(target.id);
+    catatRiwayatCatatan({ noteId: target.id, judul, label: tr('Hapus catatan "{judul}"', { judul }) }, blokSebelumHapus, []);
     return {
       ok: true,
       teks: tr('Catatan "{judul}" dipindahkan ke Sampah. Kamu masih bisa memulihkannya dari layar Sampah.', { judul }),
@@ -1791,6 +1796,7 @@ daftar({
     if (!sesuai() || !catatanTerlihat(target)) return {ok:false,teks:tr('Catatan berubah saat disimpan. Periksa hasilnya.')};
     const judul = target.title || tr('Tanpa judul');
     catatUndoAgen(tr('Edit catatan "{judul}"', { judul }), pemulihCatatan(target,lama));
+    catatRiwayatCatatan({ noteId: targetId, judul: target.title, label: tr('Edit catatan "{judul}"', { judul }) }, snapBlok, target.blocks);
     const infoGuard = jumlahMediaDijaga > 0
       ? ` ${tr('({n} blok media/kaya tetap dilindungi).', { n: jumlahMediaDijaga })}`
       : '';
