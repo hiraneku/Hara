@@ -8,6 +8,63 @@ import { makeBlock, plainText } from '../notes/note-model.js?v=20261216024527';
 import { esc } from '../core/dom.js?v=20261216024527';
 import { t } from '../core/i18n.js?v=20261216024527';
 
+/* 22.6: satu langkah polos (tambah/ganti/pindah/salin/hapus) di dalam
+   gabungan multi-langkah — gerbang yang sama dengan op-loop edit-presisi:
+   paragraf persis unik dalam ruang lingkup, posisi tambah meniru
+   polaTambah. Isi berkutip tetap milik polaTambah; sisa "kecuali bagian"
+   (lindungi) tidak pernah cocok di sini sehingga langkah polos di bawah
+   lindungi tetap ditolak jujur apa adanya. */
+const GALAT_POLOS='Aku belum bisa memastikan semua langkah. Gunakan teks paragraf lengkap dalam tanda kutip dan pastikan lokasinya unik. Belum ada perubahan.';
+function langkahPolos(blokAll,awal,akhir,bagian,perintah) {
+  const bersih=x=>String(x||'').trim().replace(/^["“]|["”]$/g,'');
+  const cari=teks=>{
+    const cocok=[];
+    for (let i=awal;i<akhir;i++) if (blokAll[i]?.type==='paragraph' && blokAll[i].content===esc(teks)) cocok.push(i);
+    return cocok.length===1?cocok[0]:-1;
+  };
+  let m;
+  if ((m=perintah.match(/^(tambahkan|catat|sisipkan)\s+(.+?)(?:\s+di\s+(awal|akhir))?\s*[.,]?$/i)) && !m[2].includes('"')) {
+    const teks=bersih(m[2]);
+    if (!teks) return null;
+    let i=akhir;
+    if (m[3]?.toLowerCase()==='awal') i=awal;
+    else if (bagian) { i=awal; while (i<akhir && !tingkat(blokAll[i])) i++; }
+    return {hasil:[...blokAll.slice(0,i),makeBlock({type:'paragraph',content:esc(teks)}),...blokAll.slice(i)],
+      rincian:[`+ #${i} · ${teks.slice(0,80)}`],jumlah:1};
+  }
+  if ((m=perintah.match(/^(ubah|ganti)\s+(?:(?:baris|paragraf)\s+)?(.+?)\s+(?:menjadi|jadi|dengan)\s+(.+?)\s*[.,]?$/i))) {
+    const dari=bersih(m[2]), ke=bersih(m[3]);
+    if (!dari || !ke) return null;
+    const i=cari(dari);
+    if (i<0) return {galat:GALAT_POLOS};
+    const hasil=blokAll.slice(); hasil[i]={...blokAll[i],content:esc(ke)};
+    return {hasil,rincian:[`#${i} × 1 · “${dari.slice(0,40)}” → “${ke.slice(0,40)}”`],jumlah:1};
+  }
+  if ((m=perintah.match(/^pindahkan\s+(.+?)\s+ke\s+(atas|bawah)\s*[.,]?$/i))) {
+    const teks=bersih(m[1]), i=cari(teks);
+    if (i<0) return {galat:GALAT_POLOS};
+    const hasil=blokAll.slice(), [dipindah]=hasil.splice(i,1);
+    const tujuan=m[2].toLowerCase()==='atas'?awal:akhir-1;
+    hasil.splice(tujuan,0,dipindah);
+    return {hasil,rincian:[`#${i} → ${tujuan} · ${teks.slice(0,80)}`],jumlah:1};
+  }
+  if ((m=perintah.match(/^(salin|duplikatkan|duplikat)\s+(?:baris\s+|paragraf\s+)?(.+?)\s*[.,]?$/i))) {
+    const teks=bersih(m[2]), i=cari(teks);
+    if (i<0) return {galat:GALAT_POLOS};
+    const src=blokAll[i];
+    return {hasil:[...blokAll.slice(0,i+1),makeBlock({type:src.type,content:src.content,meta:src.meta?JSON.parse(JSON.stringify(src.meta)):undefined}),...blokAll.slice(i+1)],
+      rincian:[`+ #${i+1} · ${teks.slice(0,80)}`],jumlah:1};
+  }
+  if ((m=perintah.match(/^hapus\s+(?:baris\s+|paragraf\s+)?(.+?)\s*[.,]?$/i))) {
+    const teks=bersih(m[1]), i=cari(teks);
+    if (i<0) return {galat:GALAT_POLOS};
+    const hasil=blokAll.filter((_,j)=>j!==i);
+    if (!hasil.length) return {galat:'Tidak bisa menghapus seluruh isi catatan sekaligus.'};
+    return {hasil,rincian:[`− #${i} · ${teks.slice(0,80)}`],jumlah:1};
+  }
+  return null;
+}
+
 // Indeks mengacu pada draf langkah ini. Ekor di luar bagian selalu tetap.
 export function gabungkan(n,awal,akhir,bagian,baris) {
   const ekor=n.blocks.length-akhir;
@@ -95,7 +152,7 @@ export function gabungkan(n,awal,akhir,bagian,baris) {
       if (lindungi.length) {
         instruksi=instruksi.replace(/[.!]$/,'')+lindungi.map(x=>` kecuali bagian "${x}"`).join('');
       }
-      const op=struktur || hapusBlok(hasil,awal,akhir,instruksi) || gantiTeks(hasil,awal,akhir,instruksi);
+      const op=struktur || hapusBlok(hasil,awal,akhir,instruksi) || gantiTeks(hasil,awal,akhir,instruksi) || langkahPolos(hasil,awal,akhir,bagian,instruksi);
       if (!op) return {galat:'Aku belum memahami semua ketentuannya. Belum ada perubahan.'};
       if (op.galat) return op;
       jumlah+=op.jumlah ?? op.rincian.length;
