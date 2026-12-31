@@ -46,7 +46,12 @@ export function pilihTujuanEdit(token) {
   if (!state.notes.includes(n) || !catatanTerlihat(n) || n.title!==sesi.judul.get(n)) {
     return gagal('Catatan atau aksesnya berubah saat diperiksa. Coba lagi, ya.');
   }
-  return susunEdit(n,sesi.m,{...sesi.tambah,dipilih:true});
+  if (sesi.judulBaru) {
+    const galatNama=galatJudulBaru(n,sesi.judulBaru);
+    if (galatNama) return gagal(galatNama);
+    if (!String(sesi.m?.[3]||'').trim()) return pratinjau(n,null,n.blocks,[`Ganti nama catatan "${n.title}" menjadi "${sesi.judulBaru}"`],1,null,null,null,sesi.judulBaru);
+  }
+  return susunEdit(n,sesi.m,{...sesi.tambah,dipilih:true},sesi.judulBaru||null);
 }
 
 // Normalisasi hanya tata bahasa perintah, bukan isi kutipan atau daftar bebas.
@@ -94,17 +99,56 @@ function bahasaEdit(s) {
    Bentuk: (ubah|ganti) [nama|judul] catatan <lama> (menjadi|jadi|ke|dengan) <baru>.
    Judul lama/baru boleh berkutip atau polos; resolusi hanya catatan terlihat
    dengan judul unik — terkunci/ganda/tak dikenal dijawab tanpa tebakan. */
+/* 22.10: validasi nama baru dipakai bentuk murni maupun gabungan. */
+function galatJudulBaru(n,judulBaru) {
+  if (!judulBaru || judulBaru.length>120) return 'Nama baru tidak valid. Belum ada perubahan.';
+  if (judulBaru.toLowerCase()===n.title.trim().toLowerCase()) return 'Nama baru sama dengan nama sekarang. Belum ada perubahan.';
+  if (state.notes.some(x=>x!==n && catatanTerlihat(x) && x.title?.trim().toLowerCase()===judulBaru.toLowerCase())) return 'Judul itu sudah ada. Pilih judul lain atau edit catatan yang ada.';
+  return null;
+}
+
+/* 22.10: angkat satu segmen ganti-nama dari daftar operasi frame menjadi
+   judulBaru; sisa segmen tetap operasi blok. Pemisahan meniru rangkaian
+   susunEdit (di luar kutipan, pada lalu/kemudian + verba langkah). */
+function pisahRenameSegmen(ops) {
+  const pola=/^(?:ganti nama|ubah nama|ganti judul|ubah judul)(?: catatan)?\s+(?:menjadi|jadi|ke)\s+(?:"([^"\n]+)"|(.+?))[.]?$/i;
+  const segmen=String(ops).split('"').map((x,i)=>i%2?x:x.replace(/,?\s+(?:lalu|kemudian|dan kemudian)\s+(?=(?:tambahkan|catat|sisipkan|hapus|ubah|ganti|centang|buka centang|tebalkan|miringkan|garisbawahi|coret|sorot|warnai|pindahkan|salin|duplikatkan|duplikat|jika|kalau)\b)/gi,'\n')).join('"').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  const idx=segmen.findIndex(x=>pola.test(x));
+  if (idx<0) return null;
+  const m=segmen[idx].match(pola);
+  const baruMentah=(m[1]??m[2]).trim();
+  const baru=m[1]?baruMentah:baruMentah.replace(/[.]$/,'');
+  return {baru,sisa:segmen.filter((_,j)=>j!==idx).join('\n')};
+}
+
 function rencanaGantiNama(s) {
+  /* 22.10: bentuk gabungan — ganti nama lalu langkah blok dalam satu
+     pratinjau. Dicoba sebelum bentuk murni agar ekor "lalu ..." tidak
+     tertelan sebagai judul baru polos. */
+  const gabung=s.match(/^(?:ubah|ganti)\s+(?:(?:nama|judul)\s+)?catatan\s+(?:"([^"\n]+)"|([^".,:\n]+?))\s+(?:menjadi|jadi|ke|dengan)\s+(?:"([^"\n]+)"|(.+?))\s+(?:lalu|kemudian|dan kemudian)\s+(?=(?:tambahkan|catat|sisipkan|hapus|ubah|ganti|centang|buka|tebalkan|miringkan|garisbawahi|coret|sorot|warnai|pindahkan|salin|duplikatkan|duplikat|jika|kalau)\b)(.+)$/is);
+  if (gabung) {
+    const judulLama=(gabung[1]||gabung[2]).trim();
+    const judulBaru=(gabung[3]||gabung[4]).trim().replace(/[.!]$/,'').trim();
+    const daftar=state.notes.filter(n=>catatanTerlihat(n) && n.title?.trim().toLowerCase()===judulLama.toLowerCase());
+    if (daftar.length!==1) return gagal('Aku perlu satu catatan yang bisa dibaca dengan judul unik. Belum ada perubahan.');
+    const galatNama=galatJudulBaru(daftar[0],judulBaru);
+    if (galatNama) return gagal(galatNama);
+    pending=null; pilihan=null; naturalTerakhir=null;
+    return susunEdit(daftar[0],[null,daftar[0].title,null,gabung[5].trim()],null,judulBaru);
+  }
   const m=s.match(/^(?:ubah|ganti)\s+(?:(?:nama|judul)\s+)?catatan\s+(?:"([^"\n]+)"|([^".,:\n]+?))\s+(?:menjadi|jadi|ke|dengan)\s+(?:"([^"\n]+)"|(.+?))[.!]?$/i);
   if (!m) return null;
   const judulLama=(m[1]||m[2]).trim();
   const judulBaru=(m[3]||m[4]).trim().replace(/[.!]$/,'').trim();
+  /* Ekor "lalu <langkah>" pada judul polos bukan judul — bila bentuk
+     gabungan di atas tidak cocok, pesan ini bukan perintah ganti nama. */
+  if (!m[3] && /\s+(?:lalu|kemudian)\s+(?:tambahkan|catat|sisipkan|hapus|ubah|ganti|centang|buka|tebalkan|miringkan|pindahkan|salin)\b/i.test(judulBaru)) return null;
   if (!judulBaru || judulBaru.length>120) return gagal('Nama baru tidak valid. Belum ada perubahan.');
   const daftar=state.notes.filter(n=>catatanTerlihat(n) && n.title?.trim().toLowerCase()===judulLama.toLowerCase());
   if (daftar.length!==1) return gagal('Aku perlu satu catatan yang bisa dibaca dengan judul unik. Belum ada perubahan.');
   const n=daftar[0];
-  if (judulBaru.toLowerCase()===n.title.trim().toLowerCase()) return gagal('Nama baru sama dengan nama sekarang. Belum ada perubahan.');
-  if (state.notes.some(x=>x!==n && catatanTerlihat(x) && x.title?.trim().toLowerCase()===judulBaru.toLowerCase())) return gagal('Judul itu sudah ada. Pilih judul lain atau edit catatan yang ada.');
+  const galatNama=galatJudulBaru(n,judulBaru);
+  if (galatNama) return gagal(galatNama);
   pending=null; pilihan=null; naturalTerakhir=null;
   return pratinjau(n,null,n.blocks,[`Ganti nama catatan "${n.title}" menjadi "${judulBaru}"`],1,null,null,null,judulBaru);
 }
@@ -136,6 +180,13 @@ export function rencanaEdit(pesan,riwayat,konteks) {
   const mMentah = tambah ? null : perintah.match(/^(?:maou[, ]+)?(?:tolong )?(?:di |pada )catatan (?:"([^"]+)"|([^".,:\n]+?))(?:\s*,?\s*(?:di |pada )?bagian (?:"([^"]+)"|([^".,:\n]+?)))?\s*[:,]?\s*((?:ubah|ganti|hapus|catat|tambahkan|sisipkan|pindahkan|salin|duplikatkan|duplikat|jika|kalau|lindungi|centang|buka centang|tebalkan|miringkan|garisbawahi|coret|sorot|warnai)\b.+)$/is);
   const m = tambah ? [null,tambah.judul,tambah.bagian,tambah.aksi]
     : mMentah ? [mMentah[0], mMentah[1] || mMentah[2].trim(), mMentah[3] || mMentah[4]?.trim() || null, mMentah[5]] : null;
+  /* 22.10: segmen ganti-nama dalam operasi frame diangkat ke judulBaru
+     pratinjau; sisa segmen adalah operasi bloknya. */
+  let judulBaruGabung=null;
+  if (m && !tambah) {
+    const pisah=pisahRenameSegmen(m[3]);
+    if (pisah) { judulBaruGabung=pisah.baru; m[3]=pisah.sisa; }
+  }
   if (!m) return null;
   const daftar = state.notes.filter(n=>catatanTerlihat(n) && (tambah?.id ? n.id===tambah.id : tambah?.pixiv ? /\bpixiv\b/i.test(n.title) : n.title?.trim().toLowerCase()===m[1].trim().toLowerCase()));
   pilihan=null;
@@ -143,12 +194,18 @@ export function rencanaEdit(pesan,riwayat,konteks) {
   // Hanya tawarkan tujuan bila semua label dapat dibedakan di kartu chat.
   if (daftar.length>1 && daftar.length<=7 && new Set(daftar.map(n=>n.title.slice(0,80).trim().toLowerCase())).size===daftar.length) {
     const opsi=new Map([...daftar,null].map(n=>[crypto.randomUUID(),n]));
-    pilihan={opsi,judul:new Map(daftar.map(n=>[n,n.title])),m,tambah,akhir:Date.now()+300000};
+    pilihan={opsi,judul:new Map(daftar.map(n=>[n,n.title])),m,tambah,judulBaru:judulBaruGabung,akhir:Date.now()+300000};
     return {ok:true,sumber:'aksi',teks:t('Pilih catatan tujuan untuk melihat pratinjau. Belum ada perubahan.'),
       aksi:[...opsi].map(([target,n])=>({jenis:'pilih-catatan-edit',target,label:n?.title||t('Batal')}))};
   }
   if (daftar.length!==1) return gagal('Aku perlu satu catatan yang bisa dibaca dengan judul unik. Belum ada perubahan.');
-  const hasil=susunEdit(daftar[0],m,tambah);
+  if (judulBaruGabung) {
+    const galatNama=galatJudulBaru(daftar[0],judulBaruGabung);
+    if (galatNama) return gagal(galatNama);
+    /* Frame hanya berisi segmen ganti-nama: pratinjau rename murni. */
+    if (!String(m[3]||'').trim()) return pratinjau(daftar[0],null,daftar[0].blocks,[`Ganti nama catatan "${daftar[0].title}" menjadi "${judulBaruGabung}"`],1,null,null,null,judulBaruGabung);
+  }
+  const hasil=susunEdit(daftar[0],m,tambah,judulBaruGabung);
   naturalTerakhir=tambah?.natural && hasil?.konfirmasi
     ? {tambah,m,n:daftar[0],token:hasil.konfirmasi.args.token,akhir:Date.now()+300000} : null;
   return hasil;
@@ -161,7 +218,7 @@ function tujuanMasihValid(n,tambah) {
   return state.notes.filter(x=>catatanTerlihat(x) && x.title?.trim().toLowerCase()===tambah.judul.trim().toLowerCase()).length===1;
 }
 
-function susunEdit(n,m,tambah) {
+function susunEdit(n,m,tambah,judulBaru=null) {
   let awal=0, akhir=n.blocks.length;
   const lokasi=tambah?.natural && posisiKategori(n.blocks,m[2],tambah.tempat);
   if (tambah?.natural && !lokasi) return gagal('Kategori tidak unik atau batas daftar tautannya belum jelas. Sebutkan nama kategori dan judul catatan yang tepat.');
@@ -185,11 +242,11 @@ function susunEdit(n,m,tambah) {
     const r=gabungkan(n,awal,akhir,m[2],baris);
     if (r.galat) return gagal(r.galat);
     if (!r.jumlah) return {ok:true,sumber:'rag',aksi:[],teks:r.rincian.join('\n')};
-    return pratinjau(n,m[2],r.hasil,r.rincian,r.jumlah);
+    return pratinjau(n,m[2],r.hasil,r.rincian,r.jumlah,null,null,null,judulBaru);
   }
   const bersih=hapusBlok(n.blocks,awal,akhir,m[3]);
   if (bersih?.galat) return gagal(bersih.galat);
-  if (bersih) return pratinjau(n,m[2],bersih.hasil,bersih.rincian);
+  if (bersih) return pratinjau(n,m[2],bersih.hasil,bersih.rincian,null,null,null,null,judulBaru);
   const baru=tambah?.unik?saringBaru(n,tambah):tambah?.daftar;
   if (baru && !baru.length) {
     return {ok:true,sumber:'rag',teks:t('Sudah ada di “{judul}”. Aku tidak menambahkannya lagi.',{judul:n.title}),aksi:[{jenis:'buka-catatan',target:n.id,label:n.title}]};
@@ -225,7 +282,7 @@ function susunEdit(n,m,tambah) {
       const semua=n.blocks.slice();
       semua[i]={...semua[i],content:lokasi.sisip(esc(baru[0]))};
       const posisi=t('Blok #{i} · Baris {n}',{i,n:lokasi.urut+1});
-      return pratinjau(n,m[2],semua,[`${posisi}\n${baru[0]}`],1,null,()=>tujuanMasihValid(n,tambah));
+      return pratinjau(n,m[2],semua,[`${posisi}\n${baru[0]}`],1,null,()=>tujuanMasihValid(n,tambah),null,judulBaru);
     }
     // Kategori berupa tabel: tambahkan sebagai baris, jangan ubah sel lain.
     if (lokasi?.tabel) {
@@ -241,7 +298,7 @@ function susunEdit(n,m,tambah) {
       semua[i]={...sumber,meta:{...sumber.meta,rows}};
       const posisi=t('Blok #{i} · Baris {n}',{i,n:Math.min(lokasi.tabel.baris,rows.length-baris.length)+1});
       return pratinjau(n,m[2],semua,[`${posisi}\n${baru.join('\n')}`],baris.length,null,
-        ()=>tujuanMasihValid(n,tambah) && posisiKategori(n.blocks,m[2],tambah.tempat)?.tabel!==undefined);
+        ()=>tujuanMasihValid(n,tambah) && posisiKategori(n.blocks,m[2],tambah.tempat)?.tabel!==undefined,null,judulBaru);
     }
     if (lokasi) indeks=lokasi.indeks;
     if (!tipeSisip && (sama || tambah?.format || (lokasi && ['bullet','ordered-list','paragraph','todo'].includes(lokasi.contoh?.type)))) {
@@ -263,9 +320,9 @@ function susunEdit(n,m,tambah) {
     if (lokasi) {
       const cek=()=>tujuanMasihValid(n,tambah) && posisiKategori(n.blocks,m[2],tambah.tempat)?.indeks===indeks;
       const tempat=lokasi.acuan!==undefined?t(tambah.tempat.sebelum?'Sebelum blok #{n}':'Setelah blok #{n}',{n:lokasi.acuan}):t(tambah.tempat==='awal'?'Awal daftar':'Akhir daftar');
-      return pratinjau(n,m[2],semua,[`${tempat} · #${indeks}\n${data.preview.join('\n')}`],1,null,cek);
+      return pratinjau(n,m[2],semua,[`${tempat} · #${indeks}\n${data.preview.join('\n')}`],1,null,cek,null,judulBaru);
     }
-    return pratinjau(n,m[2],semua,[`Sisipkan pada #${indeks}:\n${data.preview.join('\n')}`]);
+    return pratinjau(n,m[2],semua,[`Sisipkan pada #${indeks}:\n${data.preview.join('\n')}`],null,null,null,null,judulBaru);
   }
   const blok=n.blocks.slice(awal,akhir);
   const langkah=rangkaian.split(/\n/);
@@ -317,7 +374,7 @@ function susunEdit(n,m,tambah) {
   }
   const semua=[...n.blocks.slice(0,awal),...blok,...n.blocks.slice(akhir)];
   if (!semua.length) return batal();
-  return pratinjau(n,m[2],semua,langkah);
+  return pratinjau(n,m[2],semua,langkah,null,null,null,null,judulBaru);
 }
 
 export function pratinjauGabungan(n,tambahan,ringkas,cekSumber) {
