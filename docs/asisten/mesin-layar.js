@@ -388,7 +388,7 @@ function htmlTabKoneksi() {
 
     <section class="as-st-kartu">
       <div class="as-st-label">${esc(tr('API Key Universal (OpenAI-Compatible)'))}</div>
-      <p class="as-st-bantuan">${esc(tr('Mendukung xAI Grok, Cerebras, NaraRouter, OpenRouter, Groq, OpenAI, Gemini, DeepSeek, Ollama, atau router API kustom apa pun.'))}</p>
+      <p class="as-st-bantuan">${esc(tr('Mendukung xAI Grok, Cerebras, NaraRouter, OpenRouter, xKiro, Groq, OpenAI, Gemini, DeepSeek, Ollama, atau router API kustom apa pun.'))}</p>
 
       <div class="as-api-presets" role="group" aria-label="${esc(tr('Pilih preset provider API'))}">
         ${PRESET_PROVIDER_API.map(p => `

@@ -4,7 +4,7 @@ import { pantauProses } from '../core/proses.js?v=20261216024527';
    - Deteksi RAM perangkat & rekomendasi aman otomatis.
    - Jembatan Capacitor ke LocalLlmPlugin (Android llama.cpp ARM64 NEON) + unduh/resume/impor .gguf.
    - Kontrol parameter inferensi (Thinking Mode, Temperature, Top-P, Repetition Penalty, Max Tokens, Context Window 2K/4K/8K).
-   - Klien Universal OpenAI-Compatible API (xAI Grok, Cerebras, NaraRouter, OpenRouter, Groq, OpenAI,
+   - Klien Universal OpenAI-Compatible API (xAI Grok, Cerebras, NaraRouter, OpenRouter, xKiro, Groq, OpenAI,
      Google Gemini, DeepSeek, Ollama, LM Studio, & endpoint OpenAI-compatible kustom apa pun). */
 
 import { t as tr } from '../core/i18n.js?v=20261216024527';
@@ -49,6 +49,20 @@ export const PRESET_PROVIDER_API = Object.freeze([
     model: 'openai/gpt-4o-mini',
     contohModel: ['openai/gpt-4o-mini', 'x-ai/grok-3-mini', 'anthropic/claude-3.5-sonnet'],
     placeholderKey: 'sk-or-...',
+    lokal: false,
+  },
+  {
+    /* 23.1: xKiro — gateway OpenAI-compatible (docs.xkiro.com). Base resmi
+       https://api.xkiro.com/v1 + /chat/completions (tepat satu /v1;
+       dobel/hilang → 404). Model SELALU berprefix vendor/ — nama polos
+       ditolak 404. ID contoh terverifikasi dari katalog publik
+       GET /v1/models (gratis=tanpa kartu; gpt-6-luna murah berbayar). */
+    id: 'xkiro',
+    nama: 'xKiro',
+    url: 'https://api.xkiro.com/v1/chat/completions',
+    model: 'qwen/qwen3.8-max:free',
+    contohModel: ['qwen/qwen3.8-max:free', 'qwen/qwen3.8-omni-flash:free', 'qwen/qwen3.7-max:free', 'openai/gpt-6-luna'],
+    placeholderKey: 'sk-xt-...',
     lokal: false,
   },
   {
@@ -372,6 +386,7 @@ export function deteksiLabelProvider(url = '', providerId = '') {
   if (u.includes('cerebras.ai')) return 'Cerebras';
   if (u.includes('router.bynara.') || u.includes('nararouter')) return 'NaraRouter';
   if (u.includes('openrouter.ai')) return 'OpenRouter';
+  if (u.includes('api.xkiro.com')) return 'xKiro';
   if (u.includes('api.groq.com')) return 'Groq';
   if (u.includes('api.openai.com')) return 'OpenAI';
   if (u.includes('generativelanguage.googleapis.com')) return 'Gemini';

@@ -6403,7 +6403,7 @@ export const EN = {
   "Pilih langsung apakah percakapan memakai Model Offline GGUF atau API Key (Grok, Cerebras, NaraRouter, dll.).": "Choose directly whether chats use Offline GGUF or an API Key (Grok, Cerebras, NaraRouter, etc.).",
   "Saat memilih API Key, seluruh persona karakter, memori, lorebook, & Author's Note otomatis dikirim penuh ke provider pilihanmu.": "When using an API Key, your full character persona, memory, lorebook, & Author's Note are automatically sent to your chosen provider.",
   "API Key Universal (OpenAI-Compatible)": "Universal API Key (OpenAI-Compatible)",
-  "Mendukung xAI Grok, Cerebras, NaraRouter, OpenRouter, Groq, OpenAI, Gemini, DeepSeek, Ollama, atau router API kustom apa pun.": "Supports xAI Grok, Cerebras, NaraRouter, OpenRouter, Groq, OpenAI, Gemini, DeepSeek, Ollama, or any custom API router.",
+  "Mendukung xAI Grok, Cerebras, NaraRouter, OpenRouter, xKiro, Groq, OpenAI, Gemini, DeepSeek, Ollama, atau router API kustom apa pun.": "Supports xAI Grok, Cerebras, NaraRouter, OpenRouter, xKiro, Groq, OpenAI, Gemini, DeepSeek, Ollama, or any custom API router.",
   "Pilih preset provider API": "Choose API provider preset",
   "Aktifkan API Key / Endpoint": "Enable API Key / Endpoint",
   "URL Endpoint (Base URL /v1 atau full /chat/completions)": "Endpoint URL (Base URL /v1 or full /chat/completions)",

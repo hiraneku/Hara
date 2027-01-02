@@ -6370,7 +6370,7 @@ export const JA = {
   "Pilih langsung apakah percakapan memakai Model Offline GGUF atau API Key (Grok, Cerebras, NaraRouter, dll.).": "オフライン GGUF モデルか APIキー（Grok・Cerebras・NaraRouter 等）かを直接選択します。",
   "Saat memilih API Key, seluruh persona karakter, memori, lorebook, & Author's Note otomatis dikirim penuh ke provider pilihanmu.": "APIキー選択時は、キャラクター設定・メモリ・ロアブック・Author's Note をフルで送信します。",
   "API Key Universal (OpenAI-Compatible)": "ユニバーサル APIキー（OpenAI互換）",
-  "Mendukung xAI Grok, Cerebras, NaraRouter, OpenRouter, Groq, OpenAI, Gemini, DeepSeek, Ollama, atau router API kustom apa pun.": "xAI Grok・Cerebras・NaraRouter・OpenRouter・Groq・OpenAI・Gemini・DeepSeek・Ollama ほか任意のOpenAI互換APIに対応。",
+  "Mendukung xAI Grok, Cerebras, NaraRouter, OpenRouter, xKiro, Groq, OpenAI, Gemini, DeepSeek, Ollama, atau router API kustom apa pun.": "xAI Grok・Cerebras・NaraRouter・OpenRouter・xKiro・Groq・OpenAI・Gemini・DeepSeek・Ollama ほか任意のOpenAI互換APIに対応。",
   "Pilih preset provider API": "APIプロバイダーのプリセットを選択",
   "Aktifkan API Key / Endpoint": "APIキー / エンドポイントを有効化",
   "URL Endpoint (Base URL /v1 atau full /chat/completions)": "エンドポイントURL（/v1 または /chat/completions）",

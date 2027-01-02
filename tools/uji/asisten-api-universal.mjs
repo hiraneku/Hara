@@ -38,7 +38,7 @@ await import(`../../docs/app.js?v=${V}`);
 
 const {
   PRESET_PROVIDER_API, simpanSetelanLlm, resetCacheLlm, statusMesinLlm,
-  normalisasiUrlEndpoint, urlModelsDariEndpoint, adalahEndpointLokal,
+  normalisasiUrlEndpoint, urlModelsDariEndpoint, adalahEndpointLokal, deteksiLabelProvider,
   modelDukungTagQwenThink, siapkanPesanKompatibelApi, uraiHeadersKustom,
   ambilDaftarModelEndpoint, ujiKoneksiEndpoint,
 } = await import(`../../docs/asisten/mesin-llm.js?v=${V}`);
@@ -59,7 +59,7 @@ console.log('=== UJI AI UNIVERSAL (0 MB · Offline GGUF · Grok / Cerebras / Nar
 
 await uji('1. Preset Provider Universal lengkap & normalisasi Base URL (/v1 -> /v1/chat/completions & /models)', () => {
   const ids = PRESET_PROVIDER_API.map(p => p.id);
-  for (const wajib of ['grok', 'cerebras', 'nararouter', 'openrouter', 'groq', 'openai', 'gemini', 'deepseek', 'ollama', 'kustom']) {
+  for (const wajib of ['grok', 'cerebras', 'nararouter', 'openrouter', 'xkiro', 'groq', 'openai', 'gemini', 'deepseek', 'ollama', 'kustom']) {
     assert.ok(ids.includes(wajib), `Preset provider kurang: ${wajib}`);
   }
 
@@ -69,6 +69,19 @@ await uji('1. Preset Provider Universal lengkap & normalisasi Base URL (/v1 -> /
   assert.equal(normalisasiUrlEndpoint('https://my-proxy.example.com'), 'https://my-proxy.example.com/v1/chat/completions');
   const presetNara = PRESET_PROVIDER_API.find(p => p.id === 'nararouter');
   assert.equal(presetNara?.url, 'https://router.bynara.id/v1/chat/completions');
+  /* 23.1 xKiro (docs.xkiro.com): base resmi https://api.xkiro.com/v1 —
+     tepat satu /v1; model selalu vendor/model (polos → 404). */
+  const presetXk = PRESET_PROVIDER_API.find(p => p.id === 'xkiro');
+  assert.equal(presetXk?.url, 'https://api.xkiro.com/v1/chat/completions');
+  assert.equal(presetXk?.nama, 'xKiro');
+  assert.ok(presetXk.model.includes('/'), `model preset xKiro wajib berprefix vendor/: ${presetXk.model}`);
+  assert.ok(presetXk.contohModel.every(m => m.includes('/')), 'semua contohModel xKiro wajib berprefix vendor/');
+  assert.ok(presetXk.placeholderKey.startsWith('sk-xt'), `placeholderKey xKiro harus sk-xt-...: ${presetXk.placeholderKey}`);
+  assert.equal(normalisasiUrlEndpoint('https://api.xkiro.com/v1'), 'https://api.xkiro.com/v1/chat/completions');
+  assert.equal(normalisasiUrlEndpoint(presetXk.url), presetXk.url, 'URL preset xKiro tidak boleh dobel /v1');
+  assert.equal(urlModelsDariEndpoint(presetXk.url), 'https://api.xkiro.com/v1/models');
+  assert.equal(urlModelsDariEndpoint('https://api.xkiro.com/v1'), 'https://api.xkiro.com/v1/models');
+  assert.equal(deteksiLabelProvider(presetXk.url, 'xkiro'), 'xKiro');
   assert.equal(urlModelsDariEndpoint('https://api.x.ai/v1'), 'https://api.x.ai/v1/models');
   assert.equal(urlModelsDariEndpoint('https://api.cerebras.ai/v1/chat/completions'), 'https://api.cerebras.ai/v1/models');
 
@@ -471,6 +484,54 @@ await uji('9. Tahap 0 — CRUD Profil Koneksi Cloud Tersimpan (Save / Load / Del
   assert.equal(bg.presetId, 'aurora');
   assert.equal(ambilSetelanBgChat().blur, 8);
   assert.equal(ambilSetelanBgChat().gelap, 40);
+});
+
+await uji('10. Tahap 23.1 — Provider xKiro terpasang benar: setelan, label & katalog /v1/models', async () => {
+  localStorage.clear();
+  resetCacheLlm();
+  const presetXk = PRESET_PROVIDER_API.find(p => p.id === 'xkiro');
+  assert.ok(presetXk, 'preset xkiro harus terdaftar');
+
+  /* Tiru persis jalur klik preset di UI (patch endpointProvider+Url+Model). */
+  simpanSetelanLlm({
+    modeRouter: 'otomatis', sumberLlm: 'endpoint', endpointAktif: true,
+    endpointProvider: presetXk.id, endpointUrl: presetXk.url, endpointModel: presetXk.model,
+    endpointApiKey: 'sk-xt-demo',
+  });
+  const st = statusMesinLlm();
+  assert.equal(st.jenis, 'endpoint');
+  assert.equal(st.provider, 'xKiro');
+  assert.ok(st.label.includes(presetXk.model), `label harus memuat model preset: ${st.label}`);
+
+  /* Katalog model: URL persis https://api.xkiro.com/v1/models dari dua
+     bentuk endpoint (penuh & base /v1), header Bearer, id vendor/model utuh. */
+  const origFetch = globalThis.fetch;
+  const diminta = [];
+  globalThis.fetch = async (url, init) => {
+    diminta.push({ url: String(url), auth: init?.headers?.Authorization || init?.headers?.authorization || '' });
+    return {
+      ok: true,
+      status: 200,
+      async json() {
+        return { object: 'list', data: [
+          { id: 'qwen/qwen3.8-max:free', owned_by: 'qwen' },
+          { id: 'openai/gpt-6-luna', owned_by: 'openai' },
+        ] };
+      },
+    };
+  };
+  try {
+    const dariPenuh = await ambilDaftarModelEndpoint({ endpointUrl: presetXk.url, endpointApiKey: 'sk-xt-demo' });
+    assert.equal(dariPenuh.ok, true);
+    assert.deepEqual(dariPenuh.models, ['qwen/qwen3.8-max:free', 'openai/gpt-6-luna']);
+    const dariBase = await ambilDaftarModelEndpoint({ endpointUrl: 'https://api.xkiro.com/v1', endpointApiKey: 'sk-xt-demo' });
+    assert.equal(dariBase.ok, true);
+    assert.equal(diminta.length, 2);
+    assert.ok(diminta.every(d => d.url === 'https://api.xkiro.com/v1/models'), JSON.stringify(diminta));
+    assert.ok(diminta.every(d => d.auth === 'Bearer sk-xt-demo'), JSON.stringify(diminta));
+  } finally {
+    globalThis.fetch = origFetch;
+  }
 });
 
 console.log(`\nSemua ${lulus} uji AI Universal LULUS 100%.`);
