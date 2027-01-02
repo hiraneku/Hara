@@ -38,7 +38,9 @@ const M = await import(`../../docs/asisten/arena-main.js${q}`);
 
 console.log('=== UJI PERSONA ARENA (FASE A) ===');
 let lulus = 0;
+let totalUji = 0;
 async function uji(nama, fn) {
+  totalUji += 1;
   await fn();
   lulus += 1;
   console.log(`  OK  ${nama}`);
@@ -251,24 +253,49 @@ await uji('susunKursi: roster sendiri jadi lawan, penjaga hanya bila kurang', as
   assert.equal(tim[1].tim, 1); assert.equal(tim[3].tim, 1);
 });
 
-await uji('layar arena: overlay ter-render, mode & tangan & chat ada', async () => {
+await uji('layar arena bertahap: menu → pemilihan → pembagian → main', async () => {
   const L = await import(`../../docs/asisten/arena-layar.js${q}`);
   L.bukaArena();
   const ov = document.querySelector('#arena-overlay');
   assert.ok(ov, 'overlay arena tidak ada');
-  assert.ok(ov.querySelector('[data-arena-mode="duel"]'));
-  assert.ok(ov.querySelector('[data-arena-mode="tim"]'));
-  assert.ok(ov.querySelector('[data-arena-mode="ffa4"]'));
-  assert.ok(ov.querySelector('.arena-tangan'), 'tangan pemain tidak ter-render');
+  // Tahap 1 — menu game: kartu mode ada, belum ada meja/tangan.
+  assert.equal(L._faseArenaUntukUji(), 'menu');
+  assert.equal(ov.querySelectorAll('[data-arena-mode-pilih]').length, 4);
+  assert.ok(!ov.querySelector('.arena-tangan'), 'menu tidak boleh langsung menampilkan tangan');
+  // Tahap 2 — pemilihan karakter: daftar roster + tombol mulai.
+  ov.querySelector('[data-arena-mode-pilih="duel"]').click();
+  assert.equal(L._faseArenaUntukUji(), 'pilih');
+  assert.ok(ov.querySelectorAll('[data-arena-toggle-lawan]').length >= 1, 'daftar pilihan lawan kosong');
+  assert.ok(ov.querySelector('[data-arena="mulai-dari-pilihan"]'), 'tombol Mulai Bermain tidak ada');
+  assert.ok(!ov.querySelector('.arena-tangan'), 'pemilihan tidak boleh menampilkan tangan');
+  // Tahap 3 — pembagian kartu.
+  ov.querySelector('[data-arena="mulai-dari-pilihan"]').click();
+  assert.equal(L._faseArenaUntukUji(), 'bagi');
+  assert.ok(ov.querySelector('.arena-bagi'), 'tahap pembagian tidak ter-render');
+  // Lewati animasi → tahap main: tangan & chat muncul.
+  ov.querySelector('[data-arena="lewati-bagi"]').click();
+  assert.equal(L._faseArenaUntukUji(), 'main');
+  assert.ok(ov.querySelector('.arena-tangan'), 'tangan pemain tidak ter-render di tahap main');
   assert.ok(ov.querySelectorAll('[data-arena-kartu]').length >= 1, 'kartu pemain tidak ada');
   assert.ok(ov.querySelector('#arena-chat-form'), 'form chat arena tidak ada');
-  // Kirim pesan lewat form: muncul di daftar chat.
   const inp = ov.querySelector('#arena-chat-input');
   inp.value = 'halo semuanya!';
   ov.querySelector('#arena-chat-form').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
   assert.ok(ov.textContent.includes('halo semuanya!'), 'pesan pemain tidak muncul');
   L.tutupArena();
   assert.equal(L.arenaTerbuka(), false);
+});
+
+await uji('susunKursi menghormati pilihan eksplisit layar pemilihan', async () => {
+  const roster = (await import(`../../docs/asisten/karakter.js${q}`)).daftarKarakter().filter(k => k?.id);
+  assert.ok(roster.length >= 2, 'roster uji terlalu kecil');
+  const pilihan = M.susunKursi('ffa3', { karakterPemainId: null, lawanIds: [roster[1].id, roster[0].id] });
+  assert.equal(pilihan[1].karakterId, roster[1].id);
+  assert.equal(pilihan[2].karakterId, roster[0].id);
+  // Karakter yang dimainkan pemain tidak boleh muncul sebagai lawan.
+  const sebagai = M.susunKursi('duel', { karakterPemainId: roster[0].id, lawanIds: [roster[0].id] });
+  assert.notEqual(sebagai[1].karakterId, roster[0].id);
+  assert.equal(sebagai[0].karakterId, roster[0].id);
 });
 
 await uji('wiring layar asisten + aset emoji + bebas jaringan', async () => {
@@ -286,4 +313,4 @@ await uji('wiring layar asisten + aset emoji + bebas jaringan', async () => {
   }
 });
 
-console.log(`\n=== PERSONA ARENA: ${lulus}/12 lulus ===`);
+console.log(`\n=== PERSONA ARENA: ${lulus}/${totalUji} lulus ===`);

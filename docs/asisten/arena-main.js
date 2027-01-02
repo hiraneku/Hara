@@ -52,22 +52,39 @@ function suasanaPembuka(karakterId) {
   return 'seimbang';
 }
 
-/* Bangun kursi pemain dari daftar karakter pengguna. Setiap karakter unik
-   boleh jadi lawan; kartu pemain selalu karakter aktif saat ini bila ada,
-   sisanya Penjaga bila roster kurang. */
-export function susunKursi(mode, { targetSkor = 300, namaPemain = 'Kamu' } = {}) {
+/* Bangun kursi pemain dari pilihan layar pemilihan karakter. Pemain boleh
+   bermain sebagai karakter tertentu (atau "Kamu" polos); lawan dipilih
+   eksplisit dari roster mengikuti urutan pilihan, lalu otomatis dari roster
+   yang tersisa, dan terakhir Penjaga Meja bila roster benar-benar kurang.
+   Tanpa pilihan eksplisit, perilaku lama dipertahankan (karakter aktif
+   tidak jadi lawan pertama). */
+export function susunKursi(mode, { targetSkor = 300, namaPemain = 'Kamu', karakterPemainId = null, lawanIds = null } = {}) {
   const roster = daftarKarakter().filter(k => k?.id);
   const jumlah = mode === 'duel' ? 2 : mode === 'tim' ? 4 : mode === 'ffa3' ? 3 : 4;
-  const kursi = [{ id: 'kamu', nama: namaPemain, isBot: false, tim: mode === 'tim' ? 0 : null, gaya: null, karakterId: null, penjaga: false }];
-  const dipakai = new Set();
   let aktif = null;
   try { aktif = karakterAktif(); } catch { aktif = null; }
-  // Lawan satu per satu; mode duel: satu lawan saja.
+  const charPemain = karakterPemainId ? (roster.find(k => k.id === karakterPemainId) || null) : null;
+  const kursi = [{
+    id: 'kamu', nama: namaPemain, isBot: false,
+    tim: mode === 'tim' ? 0 : null, gaya: null,
+    karakterId: charPemain?.id || null, penjaga: false,
+    avatar: charPemain?.avatar || null, aksen: charPemain?.aksen || null,
+  }];
+  const dipakai = new Set(charPemain ? [charPemain.id] : []);
+  // Antrian lawan: pilihan eksplisit (urutan layar), valid & belum dipakai.
+  const antrianEksplisit = Array.isArray(lawanIds)
+    ? lawanIds.map(id => roster.find(k => k.id === id)).filter(Boolean)
+    : null;
   let penjagaIdx = 0;
   for (let i = 1; i < jumlah; i++) {
     const tim = mode === 'tim' ? (i % 2 === 1 ? 1 : 0) : null;
-    let pilihan = roster.find(k => !dipakai.has(k.id) && (!aktif || k.id !== aktif.id))
-      || roster.find(k => !dipakai.has(k.id));
+    let pilihan = null;
+    if (antrianEksplisit?.length) {
+      const berikut = antrianEksplisit.find(k => !dipakai.has(k.id));
+      if (berikut) pilihan = berikut;
+    }
+    if (!pilihan) pilihan = roster.find(k => !dipakai.has(k.id) && (!aktif || k.id !== aktif.id) && k.id !== charPemain?.id)
+      || roster.find(k => !dipakai.has(k.id) && k.id !== charPemain?.id);
     if (pilihan) {
       dipakai.add(pilihan.id);
       kursi.push({

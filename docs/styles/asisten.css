@@ -4980,3 +4980,39 @@ body.dark .as-bubble{
   .arena-kartu-legal:hover,.arena-kartu-legal:focus-visible{transform:none}
   .arena-deck:not(:disabled):hover{transform:none}
 }
+
+/* Arena tahap: menu → pemilihan karakter → pembagian kartu */
+.arena-fase-lab{font-size:12px;font-weight:600;opacity:.7;letter-spacing:.02em}
+.arena-btn-menu{min-height:38px;padding:6px 14px;border-radius:99px;border:1px solid color-mix(in srgb,currentColor 24%,transparent);background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.arena-scroll-satu{display:block}
+.arena-menu{display:flex;flex-direction:column;gap:14px;max-width:560px;margin:6px auto 0}
+.arena-menu-atas{margin:0;font-size:15px;line-height:1.55;text-align:center}
+.arena-mode-grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:640px){.arena-mode-grid{grid-template-columns:1fr 1fr}}
+.arena-mode-card{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:start;min-height:76px;padding:16px 18px;border-radius:18px;border:1.5px solid color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 7%,transparent);color:inherit;font:inherit;cursor:pointer}
+.arena-mode-card strong{font-size:17px}
+.arena-mode-card small{opacity:.75;font-size:13px;line-height:1.45}
+.arena-mode-card:hover,.arena-mode-card:focus-visible{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,transparent)}
+.arena-menu-cat{margin:0;text-align:center;font-size:12.5px;opacity:.65;line-height:1.5}
+.arena-pilih{display:flex;flex-direction:column;gap:10px;max-width:560px;margin:0 auto}
+.arena-pilih h4{margin:2px 0 0;font-size:15px}
+.arena-pilih-lab{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;opacity:.75;display:flex;flex-direction:column;gap:1px}
+.arena-pilih-lab small{font-weight:400;text-transform:none;letter-spacing:0}
+.arena-chip-row{display:flex;gap:7px;flex-wrap:wrap}
+.arena-chip-pilih{min-height:40px;padding:7px 15px;border-radius:99px;border:1.5px solid color-mix(in srgb,currentColor 25%,transparent);background:transparent;color:inherit;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.arena-chip-pilih.on{background:var(--accent);border-color:transparent;color:#fff}
+.arena-pilih-list{display:flex;flex-direction:column;gap:8px;max-height:46dvh;overflow-y:auto}
+.arena-pilih-row{display:flex;align-items:center;gap:11px;min-height:60px;padding:9px 13px;border-radius:16px;border:1.5px solid color-mix(in srgb,currentColor 18%,transparent);background:transparent;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.arena-pilih-row.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.arena-pilih-row-mati{opacity:.45;cursor:default}
+.arena-pilih-info{display:flex;flex-direction:column;min-width:0;flex:1}
+.arena-pilih-info strong{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arena-pilih-info small{opacity:.7;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arena-pilih-cek{font-weight:800;color:var(--accent);font-size:13px;white-space:nowrap}
+.arena-pilih-acts{display:flex;gap:10px;justify-content:flex-end;margin-top:4px}
+.arena-bagi{display:flex;flex-direction:column;gap:6px}
+.arena-bagi-pemain{display:flex;gap:6px;justify-content:center;min-height:104px;margin-top:10px}
+.arena-backbesar{width:62px;height:88px;border-radius:10px;background:repeating-linear-gradient(45deg,#7b2d8b 0 7px,#5d2169 7px 14px);border:2px solid rgba(255,255,255,.7);box-shadow:0 8px 16px rgba(0,0,0,.35)}
+.arena-kamu{flex-direction:row;align-items:center;gap:9px}
+.arena-kamu-txt{display:flex;flex-direction:column}
+.arena-kamu small{font-size:11.5px}
