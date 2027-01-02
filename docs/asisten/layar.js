@@ -814,6 +814,7 @@ function htmlSetelan(pref, karakter) {
         <button type="button" class="as-ico-btn" data-as="tutup-overlay" aria-label="${esc(tr('Tutup'))}">${ICO.tutup}</button>
       </header>
       <div class="as-sheet-scroll">
+      ${kartuArcHubungan(ambilFamiliarity(karakter.id))}
       <div class="as-opt-group">
         <div class="as-opt-label">${esc(tr('Kustomisasi Opsional'))}</div>
         <button type="button" class="as-opt-card" data-as="buka-studio">
@@ -1429,7 +1430,6 @@ export function renderAsisten() {
     </header>
 
     ${stMulti.aktif ? htmlPanggungGrup(stMulti, semuaKar) : ''}
-    ${kartuArcHubungan(ambilFamiliarity(karakter.id))}
     <main class="as-feed" id="as-feed" aria-live="polite">
       ${(() => {
         if (!sesi.pesan.length) return stMulti.aktif ? htmlKosongGrup(stMulti, semuaKar) : htmlKosong(lc, pref, karakter, ekspresi);

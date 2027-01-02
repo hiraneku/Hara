@@ -4887,3 +4887,5 @@ body.dark .as-bubble{
 .as-buku-btn.utama{background:var(--accent);border-color:transparent;color:#fff;font-weight:600}
 .as-buku-btn.bahaya{color:var(--danger)}
 .as-buku-kosong{text-align:center;opacity:.65;padding:22px 0;font-size:14px}
+/* Kartu arc kini tinggal di lembar Karakter & Privasi (bukan lagi menutupi feed chat). */
+.as-sheet .as-arc-card{margin:0 0 14px}

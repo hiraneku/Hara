@@ -7,6 +7,7 @@
       maks 2, terfilter rahasia) di semua jalur tulis pesan.
    4. Kartu arc S6 hanya tampil saat progresi opt-in aktif, dengan
       simpul tahap + bar kemajuan + petunjuk menuju tahap berikutnya.
+   6. Kartu arc (S6) tinggal di lembar Karakter & Privasi, bukan menutupi feed chat.
    5. Panel Buku Catatan Maou (S11) me-list kompartemen aktif saja,
       sunting/hapus jalan lewat store yang sama dengan jalur chat,
       penolakan rahasia berlaku, dan keadaan kosong jujur. */
@@ -153,4 +154,18 @@ await uji('4. Panel Buku Catatan: isolasi kompartemen, edit/hapus, kosong jujur'
   assert.equal(daftarBukuCatatanMaou({ kompartemen: 'owner' }).length, 1, 'entri owner tidak ikut terhapus');
 });
 
-console.log(`\n=== SELESAI: ${lulus}/5 UJI 23.2 LULUS ===`);
+/* U5 — Penempatan (umpan balik perangkat nyata): kartu arc TIDAK lagi
+   dipasang di atas feed chat; ia tinggal di lembar Karakter & Privasi. */
+await uji('5. Kartu arc tinggal di lembar setelan, bukan menutupi feed chat', async () => {
+  const src = fs.readFileSync('docs/asisten/layar.js', 'utf8');
+  const panggilan = 'kartuArcHubungan(ambilFamiliarity(karakter.id))';
+  assert.equal(src.split(panggilan).length - 1, 1, 'pemasangan kartu arc tepat satu tempat');
+  const idxArc = src.indexOf(panggilan);
+  const idxSetelan = src.indexOf('function htmlSetelan');
+  const idxFeed = src.indexOf('<main class="as-feed"');
+  assert.ok(idxSetelan > 0 && idxArc > idxSetelan, 'arc dipasang sesudah awal htmlSetelan');
+  assert.ok(!src.slice(Math.max(0, idxFeed - 400), idxFeed).includes('kartuArcHubungan'), 'tepat di atas feed tidak ada lagi kartu arc');
+  assert.ok(src.includes('function htmlSetelan'), 'lembar setelan ada');
+});
+
+console.log(`\n=== SELESAI: ${lulus}/6 UJI 23.2 LULUS ===`);
