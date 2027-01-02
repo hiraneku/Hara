@@ -12,7 +12,7 @@ import { barisPerubahanJudul, catatRiwayatCatatan } from './riwayat-catatan.js?v
    - Aksi destruktif (`destruktif: true`) WAJIB melewati konfirmasi 1-ketuk sebelum dijalankan. */
 
 import { state, save, simpanTahan } from '../core/store.js?v=20261216024527';
-import { go } from '../core/router.js?v=20261216024527';
+import { go, cur as layarAktifSekarang } from '../core/router.js?v=20261216024527';
 import { t as tr, setBahasa, bahasaSekarang, terjemahStatis } from '../core/i18n.js?v=20261216024527';
 import { modeSekarang, toggle as toggleTema, terapkan as terapkanTema } from '../core/theme.js?v=20261216024527';
 import { esc } from '../core/dom.js?v=20261216024527';
@@ -1587,7 +1587,10 @@ daftar({
     if (!info) {
       return { ok: false, teks: tr('Layar "{layar}" tidak dikenal.', { layar }) };
     }
-    try { go(layar); } catch { /* aman bila router belum siap di tes unit */ }
+    try { go(layar); } catch { /* kegagalan diverifikasi lewat layar aktif di bawah */ }
+    if (layarAktifSekarang !== layar) {
+      return { ok: false, teks: tr('Layar "{nama}" tidak dapat dibuka saat ini.', { nama: tr(info.nama) }) };
+    }
     return {
       ok: true,
       layar,
@@ -1605,6 +1608,11 @@ daftar({
   destruktif: false,
   params: { mode: 'dark | light | toggle' },
   async jalankan({ mode = 'toggle' }) {
+    const modeNorm = String(mode || 'toggle').toLowerCase();
+    if (!['dark', 'light', 'toggle'].includes(modeNorm)) {
+      return { ok: false, teks: tr('Mode tema tidak dikenal. Pilihan: dark, light, toggle.') };
+    }
+    mode = modeNorm;
     let akhir = modeSekarang();
     if (mode === 'toggle') {
       akhir = toggleTema();
@@ -1628,8 +1636,14 @@ daftar({
   destruktif: false,
   params: { bahasa: 'id | en | ja' },
   async jalankan({ bahasa = 'id' }) {
-    const kode = ['id', 'en', 'ja'].includes(bahasa) ? bahasa : 'id';
-    await setBahasa(kode);
+    if (!['id', 'en', 'ja'].includes(bahasa)) {
+      return { ok: false, teks: tr('Bahasa tidak dikenal. Pilihan: id, en, ja.') };
+    }
+    const kode = bahasa;
+    const berhasil = await setBahasa(kode);
+    if (!berhasil) {
+      return { ok: false, teks: tr('Bahasa gagal diubah. Coba lagi dari Pengaturan.') };
+    }
     try { terjemahStatis(document); } catch { /* lingkungan non-DOM */ }
     const label = kode === 'id' ? 'Bahasa Indonesia' : (kode === 'en' ? 'English' : '日本語');
     return {
@@ -4014,6 +4028,9 @@ daftar({
   async jalankan(args = {}) {
     const K = await import('./kalkulator-lokal.js?v=20261216024527');
     const mode = String(args.mode || 'matematika').toLowerCase();
+    if (!['matematika', 'bunga', 'statistik', 'json', 'regex'].includes(mode)) {
+      return { ok: false, teks: tr('Mode hitung tidak dikenal. Pilihan: matematika, bunga, statistik, json, regex.') };
+    }
     if (mode === 'json' || mode === 'regex') {
       const r = K.validasiJsonAtauRegex({ mode, teks: args.teks || args.ekspresi || '', pola: args.pola || '' });
       return { ok: true, teks: r.valid ? (mode === 'regex' ? `Regex valid · cocok=${r.cocok}` : `JSON valid (${r.tipe}${r.kunci?.length ? `: ${r.kunci.join(', ')}` : ''})`) : `Tidak valid: ${r.galat}`, data: r };
@@ -4055,9 +4072,13 @@ daftar({
     ]);
     const qr = buatQrKustom(teks, { ecc: 'M' });
     let infoKartu = '';
-    if (args.simpanKartu && !qrTerkunci()) {
-      simpanKartuQr({ judul: String(args.judul || teks.slice(0, 28)), raw: teks, jenis: 'qr' });
-      infoKartu = ' & disimpan ke Kartu QR Cepat';
+    if (args.simpanKartu) {
+      if (qrTerkunci()) {
+        infoKartu = tr(' (kartu tidak disimpan: QR Toolkit terkunci)');
+      } else {
+        const kartu = simpanKartuQr({ judul: String(args.judul || teks.slice(0, 28)), raw: teks, jenis: 'qr' });
+        infoKartu = kartu ? ' & disimpan ke Kartu QR Cepat' : tr(' (kartu tidak disimpan)');
+      }
     }
     return {
       ok: true,
