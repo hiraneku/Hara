@@ -237,7 +237,7 @@ function susunEdit(n,m,tambah,judulBaru=null) {
   const rangkaian=m[3].split('"').map((x,i)=>i%2?x:x.replace(/,?\s+(?:lalu|kemudian|dan)\s+(?=(?:ubah|ganti|hapus|catat|tambahkan|sisipkan|pindahkan|salin|duplikatkan|duplikat|jika|kalau|lindungi|centang|buka centang|tebalkan|miringkan|garisbawahi|coret|sorot|warnai)\b)/gi,'\n')).join('"');
   const baris=rangkaian.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   const struktur=/^(?:ubah (?:tautan|label tautan|(?:judul|isi|status) lipat|kolom)|tambahkan (?:baris|kolom)|centang|buka centang|(?:ubah|ganti) (?:judul bagian|heading|paragraf(?= (?![\"“])|\"[^\"]*\" menjadi [a-z])|poin|nomor|callout))\b/i;
-  const campur=baris.length>1 && (baris.some(x=>struktur.test(x)) || baris.some(x=>/^(?:tebalkan|miringkan|garisbawahi|coret|sorot|warnai)\b/i.test(x)) || /\n/.test(m[3]) || baris.some(x=>teksPresisi.test(x) || bersyarat.test(x) || /^hapus (?:semua )?(?:checklist|poin|paragraf (?!"))/i.test(x) || /^jika langkah tadi\b/i.test(x)));
+  const campur=baris.length>1 && (baris.some(x=>struktur.test(x)) || baris.some(x=>/^(?:tebalkan|miringkan|garisbawahi|coret|sorot|warnai)\b/i.test(x)) || /\n/.test(m[3]) || baris.some(x=>teksPresisi.test(x) || bersyarat.test(x) || /^hapus (?:semua )?(?:checklist|poin|paragraf (?!"))/i.test(x) || /^jika langkah tadi\b/i.test(x) || /^lindungi bagian\b/i.test(x)));
   if (!daftarBlok && (struktur.test(m[3]) || /^(?:jika|kalau|lindungi|centang|buka centang|tebalkan|miringkan|garisbawahi|coret|sorot|warnai|tambahkan (?:link|tautan))\b/i.test(m[3]) || campur || teksPresisi.test(m[3]) || bersyarat.test(m[3]))) {
     const r=gabungkan(n,awal,akhir,m[2],baris);
     if (r.galat) return gagal(r.galat);
@@ -263,7 +263,15 @@ function susunEdit(n,m,tambah,judulBaru=null) {
        bentuk terstruktur yang rusak tetap gagal apa adanya dari uraiKonten. */
     if (!data.ok && !baru && !sama) {
       const teks=sisip[2].trim().replace(/^["“]|["”]$/g,'');
-      if (teks && !/\n/.test(teks) && !/^(bagian|subbagian|checklist|poin|isi|nomor|callout|tabel|toggle|lipat|tag|properti|folder|ruang)\b/i.test(teks))
+      const barisPolos=teks.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+      const kataStruktur=x=>/^(bagian|subbagian|checklist|poin|isi|nomor|callout|tabel|toggle|lipat|tag|properti|folder|ruang)\b/i.test(x);
+      const mulaiMarkup=x=>/^([-*+>]|#{1,6}\s|\d+[.)]\s|\[|\||`)/.test(x);
+      /* 22.12: banyak baris polos — tiap baris menjadi satu paragraf.
+         Satu saja baris berkunci struktur atau bermarkup membatalkan
+         jalur ini; penolakan terstruktur uraiKonten yang berlaku. */
+      if (teks && barisPolos.length>1 && barisPolos.length<=20 && barisPolos.every(x=>!kataStruktur(x)&&!mulaiMarkup(x)))
+        data={ok:true,blocks:barisPolos.map(x=>({type:'paragraph',content:esc(x)})),preview:barisPolos,tags:[],props:[]};
+      else if (teks && barisPolos.length===1 && !kataStruktur(barisPolos[0]))
         data={ok:true,blocks:[{type:'paragraph',content:esc(teks)}],preview:[teks],tags:[],props:[]};
     }
     if (!data.ok) return data;
@@ -311,7 +319,7 @@ function susunEdit(n,m,tambah,judulBaru=null) {
         b.type=contoh.type;
         b.content=salinGaya(contoh.content,b.content);
         if (b.type==='todo') b.meta={checked:false};
-        return `${({todo:'☐',bullet:'•','ordered-list':'1.',callout:'💡',paragraph:''})[b.type]} ${baru?.[i]??sama[1]}`;
+        return `${({todo:'☐',bullet:'•','ordered-list':'1.',callout:'💡',paragraph:''})[b.type]} ${baru?.[i]??sama?.[1]??data.preview[i]??''}`;
       });
     }
     if (tambah?.daftar.length>1) data.preview.unshift(t('Baru: {n} · Dilewati: {d}',{n:baru.length,d:tambah.daftar.length-baru.length}));

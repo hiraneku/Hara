@@ -12,6 +12,18 @@ globalThis.localStorage = dom.window.localStorage;
 globalThis.HTMLElement = dom.window.HTMLElement;
 globalThis.HTMLCanvasElement = dom.window.HTMLCanvasElement;
 
+/* 22.12: fixture berkunci Desember 2026 di seluruh berkas — pin jam ke
+   16 Des 2026 agar asersi relatif-hari-ini (ringkasan bulan berjalan,
+   banner mendesak, tanggal tool) deterministik kapan pun suite jalan.
+   Konstruktor berargumen & Date.parse tetap diteruskan apa adanya. */
+const RealDate = Date;
+const WAKTU_PIN = new RealDate('2026-12-16T10:00:00').getTime();
+class DateTetap extends RealDate {
+  constructor(...args) { super(...(args.length ? args : [WAKTU_PIN])); }
+  static now() { return WAKTU_PIN; }
+}
+globalThis.Date = DateTetap;
+
 const {
   uraiInputCepat, formatNominal, totalLanggananBulanan, daftarLanggananMendatang,
   hitungRingkasanBulan, seriArusKasHarian, ekstrakStrukDariTeks, jawabTanyaDompet,
@@ -179,8 +191,20 @@ await uji('8. Enkripsi nyata PBKDF2 + AES-GCM 256-bit (kunci, wipe plaintext, sa
   await assert.rejects(() => bukaKunciDompet('SandiSalah123!'));
   const terbuka = await bukaKunciDompet('RahasiaHara#2026');
   assert.equal(terbuka.transaksi.length, 2);
+  /* 22.12: nama langganan di tab Ringkasan hanya muncul lewat banner
+     "mendesak" (jatuh tempo ≤3 hari dari hari ini) — jebakan tanggal.
+     Tab Langganan me-list semua nama; pintasan resmi men-set tab aktif. */
+  const dataTab = muatDompet();
+  dataTab.pintasan = { ...(dataTab.pintasan || {}), tab: 'langganan' };
+  await simpanDompet(dataTab);
+  bukaPintasanDompet();
   const html = renderDompet();
   assert.ok(html.includes('dp-hero') && html.includes('dp-tabs') && html.includes('iCloud'));
+  /* Kembalikan tab aktif ke Ringkasan — state tab modul persisten antar-kasus. */
+  dataTab.pintasan = { ...(dataTab.pintasan || {}), tab: 'ringkasan' };
+  await simpanDompet(dataTab);
+  bukaPintasanDompet();
+  renderDompet();
   await nonaktifkanKunciDompet('RahasiaHara#2026');
   assert.equal(apakahDompetTerenkripsi(), false);
   await simpanDompet(dataDompetAwal());

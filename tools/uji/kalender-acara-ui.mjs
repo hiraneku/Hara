@@ -47,7 +47,15 @@ check('tampilan Tahun menampilkan 12 bulan', d.querySelectorAll('.kal-mini-bulan
 klik(d.querySelector('[data-kal-bulan="10"]')); await sleep();
 check('pilih bulan dari tampilan Tahun kembali ke Bulan', !!d.querySelector('.kal-grid') && d.querySelector('[data-kal-mode="bulan"]')?.getAttribute('aria-pressed') === 'true');
 const awalMinggu=d.querySelector('[data-kal-pref="awalMinggu"]');awalMinggu.value='0';awalMinggu.dispatchEvent(new w.Event('change',{bubbles:true}));await sleep();
-check('preferensi mengubah awal minggu ke Minggu', d.querySelector('.kal-grid')?.children[7]?.matches('[data-kal-hari]'));
+{ /* 22.12: sel hari pertama harus sejajar kolom getDay()-nya — tahan
+     tanggal berapa pun (cek lama mengasumsikan tgl 1 bulan terpilih
+     jatuh tepat di hari pertama minggu). */
+  const gridMinggu=d.querySelector('.kal-grid');
+  const idxPertama=gridMinggu?[...gridMinggu.children].findIndex(el=>el.matches('[data-kal-hari]')):-1;
+  const kolomPertama=idxPertama-7;
+  const msPertama=idxPertama>=0?Number(gridMinggu.children[idxPertama].dataset.kalHari):NaN;
+  check('preferensi mengubah awal minggu ke Minggu', kolomPertama===((new Date(msPertama).getDay()-0+7)%7) && gridMinggu.children[idxPertama].querySelector('span')?.textContent.trim()==='1');
+}
 const nomor=d.querySelector('[data-kal-pref="nomorMinggu"]');nomor.checked=true;nomor.dispatchEvent(new w.Event('change',{bubbles:true}));await sleep();
 check('nomor minggu opsional tampil di kalender', d.querySelector('.kal-grid-nomor') && d.querySelector('.kal-minggu-no'));
 d.querySelector('[data-kal-pref="kepadatan"]').value='nyaman';d.querySelector('[data-kal-pref="kepadatan"]').dispatchEvent(new w.Event('change',{bubbles:true}));await sleep();
@@ -131,12 +139,16 @@ d.querySelector('[data-kal-lapisan="acara"]').checked = true;
 d.querySelector('[data-kal-lapisan="acara"]').dispatchEvent(new w.Event('change', { bubbles: true })); await sleep();
 const id = state.acaraKalender[0]?.id;
 const modelAcara = await import(`${root}/docs/notes/kalender-acara-murni.js?v=20261105210001`);
-const hariTarget = [...d.querySelectorAll('[data-kal-drop]')].map(x=>Number(x.dataset.kalDrop)).find(ms=>ms>Number(d.querySelector('.kal-pilih')?.dataset.kalHari));
+const daftarDrop=[...d.querySelectorAll('[data-kal-drop]')].map(x=>Number(x.dataset.kalDrop)).filter(Number.isFinite);
+const msPilih=Number(d.querySelector('.kal-pilih')?.dataset.kalHari);
+/* 22.12: target sesudah hari terpilih dikehendaki, sebelumnya diterima —
+     hari terpilih di akhir bulan tetap punya target. */
+const hariTarget=daftarDrop.find(ms=>ms>msPilih) ?? daftarDrop.find(ms=>ms<msPilih);
 const isoTarget = `${new Date(hariTarget).getFullYear()}-${String(new Date(hariTarget).getMonth()+1).padStart(2,'0')}-${String(new Date(hariTarget).getDate()).padStart(2,'0')}`;
 const isoSebelum = `${new Date(Date.now()).getFullYear()}-${String(new Date(Date.now()).getMonth()+1).padStart(2,'0')}-${String(new Date(Date.now()).getDate()).padStart(2,'0')}`;
 const transfer={value:'',effectAllowed:'',dropEffect:'',setData(_k,v){this.value=v;},getData(){return this.value;}};
 const drag=(type,target)=>{const ev=new w.Event(type,{bubbles:true,cancelable:true});Object.defineProperty(ev,'dataTransfer',{value:transfer});target.dispatchEvent(ev);};
-drag('dragstart',d.querySelector(`[data-kal-seret="${id}"]`));drag('dragover',d.querySelector(`[data-kal-drop="${hariTarget}"]`));drag('drop',d.querySelector(`[data-kal-drop="${hariTarget}"]`));await sleep(20);
+drag('dragstart',d.querySelector(`[data-kal-seret="${id}"]`));drag('dragover',d.querySelector(`[data-kal-drop="${hariTarget}"]`));drag('drop',d.querySelector(`[data-kal-drop="${hariTarget}"]`));await sleep(80);
 klik(d.querySelector('.sh-dlg-wrap [data-dlg-ok]'));await sleep(20);
 check('seret-lepas acara meminta konfirmasi lalu memindahkan tanggal', modelAcara.acaraPadaTanggal(state.acaraKalender[0],isoTarget));
 klik(d.querySelector('#toast .toast-a'));await sleep();

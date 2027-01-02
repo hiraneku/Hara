@@ -12,8 +12,8 @@ import { t } from '../core/i18n.js?v=20261216024527';
    gabungan multi-langkah — gerbang yang sama dengan op-loop edit-presisi:
    paragraf persis unik dalam ruang lingkup, posisi tambah meniru
    polaTambah. Isi berkutip tetap milik polaTambah; sisa "kecuali bagian"
-   (lindungi) tidak pernah cocok di sini sehingga langkah polos di bawah
-   lindungi tetap ditolak jujur apa adanya. */
+   (lindungi) ditolak bersih oleh pasca-cek 22.12 — langkah polos di
+   bawah lindungi dicoba gabungkan tanpa suffix dengan penjaga potongan. */
 const GALAT_POLOS='Aku belum bisa memastikan semua langkah. Gunakan teks paragraf lengkap dalam tanda kutip dan pastikan lokasinya unik. Belum ada perubahan.';
 function langkahPolos(blokAll,awal,akhir,bagian,perintah) {
   const bersih=x=>String(x||'').trim().replace(/^["“]|["”]$/g,'');
@@ -35,13 +35,20 @@ function langkahPolos(blokAll,awal,akhir,bagian,perintah) {
   if ((m=perintah.match(/^(ubah|ganti)\s+(?:(?:baris|paragraf)\s+)?(.+?)\s+(?:menjadi|jadi|dengan)\s+(.+?)\s*[.,]?$/i))) {
     const dari=bersih(m[2]), ke=bersih(m[3]);
     if (!dari || !ke) return null;
+    /* 22.12: suffix lindungi yang disematkan gabungkan ("… kecuali
+       bagian \"X\"") tidak pernah boleh tertelan sebagai isi langkah —
+       anggap tak cocok; jalur polos tanpa suffix (dengan penjaga
+       bagian) menanganinya. */
+    if (/kecuali bagian\s+"/i.test(ke) || /kecuali bagian\s+"/i.test(dari)) return null;
     const i=cari(dari);
     if (i<0) return {galat:GALAT_POLOS};
     const hasil=blokAll.slice(); hasil[i]={...blokAll[i],content:esc(ke)};
     return {hasil,rincian:[`#${i} × 1 · “${dari.slice(0,40)}” → “${ke.slice(0,40)}”`],jumlah:1};
   }
   if ((m=perintah.match(/^pindahkan\s+(.+?)\s+ke\s+(atas|bawah)\s*[.,]?$/i))) {
-    const teks=bersih(m[1]), i=cari(teks);
+    const teks=bersih(m[1]);
+    if (/kecuali bagian\s+"/i.test(teks)) return null;
+    const i=cari(teks);
     if (i<0) return {galat:GALAT_POLOS};
     const hasil=blokAll.slice(), [dipindah]=hasil.splice(i,1);
     const tujuan=m[2].toLowerCase()==='atas'?awal:akhir-1;
@@ -49,14 +56,18 @@ function langkahPolos(blokAll,awal,akhir,bagian,perintah) {
     return {hasil,rincian:[`#${i} → ${tujuan} · ${teks.slice(0,80)}`],jumlah:1};
   }
   if ((m=perintah.match(/^(salin|duplikatkan|duplikat)\s+(?:baris\s+|paragraf\s+)?(.+?)\s*[.,]?$/i))) {
-    const teks=bersih(m[2]), i=cari(teks);
+    const teks=bersih(m[2]);
+    if (/kecuali bagian\s+"/i.test(teks)) return null;
+    const i=cari(teks);
     if (i<0) return {galat:GALAT_POLOS};
     const src=blokAll[i];
     return {hasil:[...blokAll.slice(0,i+1),makeBlock({type:src.type,content:src.content,meta:src.meta?JSON.parse(JSON.stringify(src.meta)):undefined}),...blokAll.slice(i+1)],
       rincian:[`+ #${i+1} · ${teks.slice(0,80)}`],jumlah:1};
   }
   if ((m=perintah.match(/^hapus\s+(?:baris\s+|paragraf\s+)?(.+?)\s*[.,]?$/i))) {
-    const teks=bersih(m[1]), i=cari(teks);
+    const teks=bersih(m[1]);
+    if (/kecuali bagian\s+"/i.test(teks)) return null;
+    const i=cari(teks);
     if (i<0) return {galat:GALAT_POLOS};
     const hasil=blokAll.filter((_,j)=>j!==i);
     if (!hasil.length) return {galat:'Tidak bisa menghapus seluruh isi catatan sekaligus.'};
@@ -78,14 +89,32 @@ export function gabungkan(n,awal,akhir,bagian,baris) {
   const langkah=[];
   // Kumpulkan larangan lebih dahulu, sekalipun ditulis di akhir.
   for (const x of baris) {
-    const m=x.match(/^lindungi bagian "([^"\n]+)"[.!]?$/i);
+    /* 22.12: nama bagian boleh berkutip atau polos — nama polos adalah
+       sisa segmen langkah yang sudah terpisah per langkah, tak ambigu. */
+    const m=x.match(/^lindungi bagian "([^"\n]+)"[.!]?$/i) || x.match(/^lindungi bagian ([^"\n]+?)[.!]?$/i);
     if (!m) { langkah.push(x); continue; }
-    const nama=m[1];
+    const nama=m[1].trim();
     const cocok=n.blocks.slice(awal,akhir).filter(b=>tingkat(b) && plainText({blocks:[b]}).trim()===nama);
     if (cocok.length!==1) return {galat:'Bagian pengecualian tidak ditemukan atau tidak unik.'};
     lindungi.push(nama);
   }
   if (!langkah.length) return salah;
+  /* 22.12: potongan persis tiap bagian yang dilindungi pada sebuah draf.
+     Penjaga langkah polos membandingkan potongan sebelum/sesudah operasi:
+     berubah sedikit pun (termasuk sisipan di dalamnya) menolak seluruh
+     rencana — atomik sama seperti jalur berkutip. */
+  const potonganLindungi=bAll=>{
+    const pot=[];
+    for (const nama of lindungi) {
+      const idx=bAll.findIndex(b=>tingkat(b) && plainText({blocks:[b]}).trim()===nama);
+      if (idx<0) { pot.push('∅'); continue; }
+      const lvl=tingkat(bAll[idx]);
+      let akhirS=idx+1;
+      while (akhirS<bAll.length) { const lv=tingkat(bAll[akhirS]); if (lv && lv<=lvl) break; akhirS++; }
+      pot.push(JSON.stringify(bAll.slice(idx,akhirS)));
+    }
+    return pot.join('\n');
+  };
   let berubah;
   for (let instruksi of langkah) {
     const sebelumnya=berubah;
@@ -162,10 +191,25 @@ export function gabungkan(n,awal,akhir,bagian,baris) {
       const struktur=editStruktur(hasil,awal,akhir,instruksi);
       // Jangan abaikan proteksi global pada operasi struktur.
       if (struktur && lindungi.length) return salah;
+      const instruksiDasar=instruksi;
       if (lindungi.length) {
         instruksi=instruksi.replace(/[.!]$/,'')+lindungi.map(x=>` kecuali bagian "${x}"`).join('');
       }
-      const op=struktur || hapusBlok(hasil,awal,akhir,instruksi) || gantiTeks(hasil,awal,akhir,instruksi) || langkahPolos(hasil,awal,akhir,bagian,instruksi);
+      let op=struktur || hapusBlok(hasil,awal,akhir,instruksi) || gantiTeks(hasil,awal,akhir,instruksi) || langkahPolos(hasil,awal,akhir,bagian,instruksi);
+      /* 22.12: langkah POLOS di bawah lindungi — parser polos tidak
+         memahami suffix kecuali (langkahPolos kini menolak bentuk
+         bersuffix secara bersih), jadi coba bentuk tanpa suffix dan
+         jaga potongan bagian yang dilindungi tetap utuh. Langkah
+         berkutip tidak pernah masuk sini: semantik kecuali-nya milik
+         parsernya sendiri (hapusBlok/gantiTeks memisahkan suffix). */
+      if (lindungi.length && (!op || op.galat) && !instruksiDasar.includes('"')) {
+        if (editStruktur(hasil,awal,akhir,instruksiDasar)) return salah;
+        const opPolos=hapusBlok(hasil,awal,akhir,instruksiDasar) || gantiTeks(hasil,awal,akhir,instruksiDasar) || langkahPolos(hasil,awal,akhir,bagian,instruksiDasar);
+        if (opPolos && !opPolos.galat) {
+          if (potonganLindungi(opPolos.hasil)!==potonganLindungi(hasil)) return {galat:'Perubahan menyentuh bagian yang dilindungi.'};
+          op=opPolos;
+        } else if (opPolos?.galat) op=opPolos;
+      }
       if (!op) return {galat:'Aku belum memahami semua ketentuannya. Belum ada perubahan.'};
       if (op.galat) return op;
       jumlah+=op.jumlah ?? op.rincian.length;

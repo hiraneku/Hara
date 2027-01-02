@@ -5,8 +5,11 @@
       semua gagal, catatan tidak tersentuh sebagian.
    2. Urutan langkah bebas; posisi tambah polos ("di awal") berlaku;
       ruang lingkup bagian menghormati ekor di luar bagian seperti semula.
-   3. Kejujuran tetap: target polos ambigu menolak seluruh rencana;
-      langkah polos bersama lindungi tetap tidak dieksekusi. */
+   3. Kejujuran tetap: target polos ambigu menolak seluruh rencana.
+      Catatan 22.12: langkah polos di bawah lindungi kini DIJAGA penjaga
+      potongan bagian (jalur sukses diuji asisten-editor-lindungi-polos);
+      kasus 10 di bawah menolak karena sisipan jatuh di dalam bagian
+      yang dilindungi. */
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -175,13 +178,16 @@ await uji('9. Target ambigu di langkah kedua → seluruh rencana ditolak utuh', 
   assert.equal(isi(n).filter(x => x === 'Susu').length, 2, isi(n).join('|'));
 });
 
-/* L8 — Lindungi + langkah polos tetap tidak dieksekusi. */
-await uji('10. Lindungi bagian bersama langkah polos tetap ditolak jujur', async () => {
+/* L8 — Lindungi + langkah polos: sisipan di ujung akan jatuh DI DALAM
+   bagian yang dilindungi (bagian terakhir) → penjaga 22.12 menolak
+   seluruh rencana dengan pesan perlindungan yang eksplisit. */
+await uji('10. Lindungi bagian: sisip polos ke dalam bagian dilindungi ditolak penjaga', async () => {
   await siapkan();
   const n = await tanam('Belanja', [bag('Dapur'), para('Susu')]);
   batalkanDrafAktif();
   const r = rencanaEdit('Di catatan Belanja, tambahkan gula lalu lindungi bagian "Dapur"', [], null);
   assert.ok(!r?.konfirmasi, JSON.stringify(r)?.slice(0, 200));
+  assert.ok(String(r?.galat || r?.teks || '').includes('bagian yang dilindungi'), JSON.stringify(r)?.slice(0, 200));
   assert.ok(!isi(n).includes('gula'), isi(n).join('|'));
 });
 
