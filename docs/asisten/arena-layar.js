@@ -1,0 +1,391 @@
+/* Persona Arena — layar meja kartu. Kartu digambar vektor (CSS) dengan
+   bentuk warna ●▲■◆ agar terbaca tanpa warna pun; reaksi memakai emoji
+   animasi WebP lokal (asisten/aset/emoji-anim/). Logika permainan seluruhnya
+   milik arena-kartu.js + arena-main.js; modul ini hanya merender & mengirim
+   aksi. Semua gerak dimatikan pada prefers-reduced-motion. */
+import { WARNA_ARENA, kartuTeratas, bolehMainkan } from './arena-kartu.js?v=20261216024527';
+import {
+  buatPertandinganArena, langkahBot, aksiPemain, chatPemain, finalkanCatatan, PENJAGA,
+} from './arena-main.js?v=20261216024527';
+import { daftarKarakter } from './karakter.js?v=20261216024527';
+import { htmlAvatarKarakter } from './karakter-layar.js?v=20261216024527';
+import { t as tr } from '../core/i18n.js?v=20261216024527';
+import { esc } from '../core/dom.js?v=20261216024527';
+
+const V = '20261216024527';
+const RUTE_EMOJI = k => `asisten/aset/emoji-anim/${k}.webp?v=${V}`;
+const MODES = [
+  { id: 'duel', label: 'Duel 1v1' },
+  { id: 'tim', label: 'Tim 2v2' },
+  { id: 'ffa3', label: 'Meja 3' },
+  { id: 'ffa4', label: 'Meja 4' },
+];
+const CHIP = [
+  'Halo!', 'Kamu payah!', 'Hebat mainnya!', 'Ampun, jangan aku…', 'Biru dong!', 'Kamu bluff ya?',
+];
+
+let el = null;
+let state = null;
+let modeDipilih = 'duel';
+let tokenLoop = 0;
+let reaksiSeat = {}; // seatIdx -> { emoji, sampai }
+let pesanChat = []; // { dari, teks, emoji? }
+let kartuDitunda = null; // kartu wild milik pemain menunggu pilih warna
+let logTerakhir = '';
+
+function gerakKurang() {
+  try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  catch { return false; }
+}
+const jedaBot = () => (gerakKurang() ? 60 : 680);
+const tunda = ms => new Promise(r => setTimeout(r, ms));
+
+function simbolWarna(warna) {
+  return WARNA_ARENA.find(w => w.id === warna)?.simbol || '●';
+}
+function labelKartu(c) {
+  if (!c) return '';
+  if (c.jenis === 'angka') return `${c.nilai}`;
+  if (c.jenis === 'skip') return '⊘';
+  if (c.jenis === 'reverse') return '⇄';
+  if (c.jenis === 'draw2') return '+2';
+  if (c.jenis === 'wild') return 'WILD';
+  if (c.jenis === 'wild4') return '+4';
+  return '?';
+}
+function kelasKartu(c) {
+  if (!c) return 'arena-card arena-card-empty';
+  if (c.jenis === 'wild' || c.jenis === 'wild4') return 'arena-card arena-card-wild';
+  return `arena-card arena-card-${c.warna}`;
+}
+function htmlKartu(c, { kecil = false, mati = false } = {}) {
+  const cls = kelasKartu(c) + (kecil ? ' arena-card-kecil' : '') + (mati ? ' arena-card-mati' : '');
+  const sim = c?.warna ? simbolWarna(c.warna) : '✦';
+  return `<div class="${cls}" aria-hidden="true"><span class="arena-card-sim">${sim}</span><span class="arena-card-nilai">${esc(labelKartu(c))}</span></div>`;
+}
+function htmlKartuBelakang() {
+  return `<div class="arena-card arena-card-belakang" aria-hidden="true"><span class="arena-card-sim">✦</span></div>`;
+}
+
+function emojiSeatAktif(seatIdx) {
+  const r = reaksiSeat[seatIdx];
+  if (r && Date.now() < r.sampai) return r.emoji;
+  const kursi = state?.kursi[seatIdx];
+  if (kursi?.isBot && kursi.tangan.length === 1 && state.status !== 'selesai') return 'gugup';
+  return null;
+}
+function nyalakanReaksi(seatIdx, emoji) {
+  if (seatIdx == null || !emoji) return;
+  reaksiSeat[seatIdx] = { emoji, sampai: Date.now() + 2600 };
+}
+
+function namaKursi(i) { return state?.kursi[i]?.nama || `Pemain ${i + 1}`; }
+
+function teksPeristiwa(evts) {
+  const baris = [];
+  for (const e of evts || []) {
+    if (e.jenis === 'main') baris.push(`${namaKursi(e.seatIdx)} memainkan kartu.`);
+    else if (e.jenis === 'ambil-paksa') baris.push(`${namaKursi(e.seatIdx)} mengambil ${e.jumlah} kartu (${e.karena === 'wild4' ? '+4' : e.karena === 'draw2' ? '+2' : 'penalti'}).`);
+    else if (e.jenis === 'reverse') baris.push(`Arah berbalik!`);
+    else if (e.jenis === 'skip') baris.push(`${namaKursi(e.seatIdx)} dilewati.`);
+    else if (e.jenis === 'deklarasi-uno') baris.push(`${namaKursi(e.seatIdx)}: UNO!`);
+    else if (e.jenis === 'penalti-uno') baris.push(`${namaKursi(e.seatIdx)} lupa UNO — ambil 2.`);
+    else if (e.jenis === 'kesempatan-tantang') baris.push(`+4 dari ${namaKursi(e.olehSeatIdx)} — bisa ditantang!`);
+    else if (e.jenis === 'tantangan-berhasil') baris.push(`Bluff ketahuan! ${namaKursi(e.olehSeatIdx)} ambil 4.`);
+    else if (e.jenis === 'tantangan-gagal') baris.push(`Tantangan meleset — ${namaKursi(e.seatIdx)} ambil 6.`);
+    else if (e.jenis === 'ambil') baris.push(`${namaKursi(e.seatIdx)} mengambil kartu.`);
+    else if (e.jenis === 'ronde-selesai') baris.push(`${namaKursi(e.seatIdx)} memenangkan ronde (+${e.poin}).`);
+    else if (e.jenis === 'batas-daur') baris.push(`Dek sudah berputar jauh — ronde ditutup.`);
+  }
+  return baris.filter(Boolean);
+}
+
+function dorongChat(dariSeatIdx, teks, emoji) {
+  if (!teks) return;
+  pesanChat.push({ dari: namaKursi(dariSeatIdx), teks, emoji });
+  if (pesanChat.length > 40) pesanChat.splice(0, pesanChat.length - 40);
+}
+
+function prosesHasil(hasil) {
+  if (!hasil) return;
+  for (const e of hasil.events || []) {
+    if (e.jenis === 'reverse') nyalakanReaksi(e.seatIdx, 'kaget');
+    else if (e.jenis === 'deklarasi-uno') nyalakanReaksi(e.seatIdx, 'gembira');
+    else if (e.jenis === 'penalti-uno') nyalakanReaksi(e.seatIdx, 'gugup');
+    else if (e.jenis === 'ambil-paksa') nyalakanReaksi(e.seatIdx, e.karena === 'wild4' ? 'marah' : 'kaget');
+    else if (e.jenis === 'tantangan-berhasil') { nyalakanReaksi(e.seatIdx, 'licik'); nyalakanReaksi(e.olehSeatIdx, 'marah'); }
+    else if (e.jenis === 'tantangan-gagal') { nyalakanReaksi(e.seatIdx, 'marah'); nyalakanReaksi(e.olehSeatIdx, 'licik'); }
+    else if (e.jenis === 'ronde-selesai') {
+      nyalakanReaksi(e.seatIdx, 'gembira');
+      state?.kursi.forEach((k, i) => { if (i !== e.seatIdx) nyalakanReaksi(i, 'sedih'); });
+    }
+  }
+  const baris = teksPeristiwa(hasil.events);
+  if (baris.length) logTerakhir = baris[baris.length - 1];
+  for (const c of hasil.chat || []) {
+    dorongChat(c.seatIdx, c.respon, c.emoji);
+    if (c.emoji) nyalakanReaksi(c.seatIdx, c.emoji);
+  }
+}
+
+function htmlLawan(i) {
+  const k = state.kursi[i];
+  const meta = state.kursiMeta?.[i] || {};
+  const aktif = (state.status === 'main' && state.giliran === i) || (state.status === 'tantangan' && state.menunggu?.seatIdxKorban === i);
+  const emoji = emojiSeatAktif(i);
+  const backs = Math.min(8, k.tangan.length);
+  const lencana = meta.penjaga ? `<span class="arena-lencana">${esc(tr('Penjaga Meja'))}</span>` : '';
+  const skuad = state.mode === 'tim' ? `<span class="arena-tim arena-tim-${k.tim}">${k.tim === 0 ? 'A' : 'B'}</span>` : '';
+  return `<div class="arena-lawan ${aktif ? 'arena-lawan-aktif' : ''}" data-seat="${i}">
+    <div class="arena-lawan-atas">
+      ${htmlAvatarKarakter({ nama: k.nama, avatar: meta.avatar || null, aksen: meta.aksen || '#888' }, 'as-av arena-av')}
+      <div class="arena-lawan-info"><strong>${esc(k.nama)}</strong>${lencana}${skuad}
+        <small>${esc(tr('{n} kartu', { n: k.tangan.length }))} · ${esc(tr('Skor {s}', { s: state.skorKursi?.[i] ?? 0 }))}</small></div>
+      ${emoji ? `<img class="arena-emoji" src="${RUTE_EMOJI(emoji)}" alt="" width="44" height="44" loading="lazy">` : ''}
+    </div>
+    <div class="arena-backs" aria-hidden="true">${'<span class="arena-backmini"></span>'.repeat(backs)}</div>
+    ${k.tangan.length === 1 && !k.deklarasiUNO && state.status !== 'selesai' ? `<span class="arena-uno-mini">UNO!</span>` : ''}
+  </div>`;
+}
+
+function htmlMeja() {
+  const atas = kartuTeratas(state);
+  const pemainIdx = state.kursi.findIndex(k => !k.isBot);
+  const giliranPemain = state.status === 'main' && state.giliran === pemainIdx;
+  const menungguPemain = state.status === 'tantangan' && state.menunggu?.seatIdxKorban === pemainIdx;
+  const tanganPemain = state.kursi[pemainIdx]?.tangan || [];
+  const baruUid = state.baruDiambil && state.baruDiambil.seatIdx === pemainIdx ? state.baruDiambil.uid : null;
+  const arahCls = state.arah === 1 ? 'arena-arah-kanan' : 'arena-arah-kiri';
+
+  const kartuPemainHtml = tanganPemain.map(c => {
+    const legal = giliranPemain && bolehMainkan(state, c) && (!baruUid || c.uid === baruUid);
+    return `<button type="button" class="arena-kartu-btn ${legal ? 'arena-kartu-legal' : ''}" data-arena-kartu="${esc(c.uid)}" ${legal ? '' : 'disabled'} aria-label="${esc(labelKartu(c))} ${esc(c.warna || 'wild')}">
+      ${htmlKartu(c, { mati: !legal })}
+    </button>`;
+  }).join('');
+
+  const unanim = state.mode === 'tim'
+    ? `<div class="arena-skor-besar">${esc(tr('Tim A {a} · Tim B {b}', { a: state.skorTim?.[0] ?? 0, b: state.skorTim?.[1] ?? 0 }))}</div>`
+    : '';
+
+  const tawarTantang = menungguPemain ? `<div class="arena-banner arena-banner-tantang" role="alert">
+      <span>${esc(tr('{nama} baru saja memainkan +4. Tantang bluff-nya? (ketahuan: dia ambil 4 · meleset: kamu ambil 6)', { nama: namaKursi(state.menunggu.seatIdxPelaku) }))}</span>
+      <button type="button" class="as-btn arena-btn-tantang" data-arena="tantang">${esc(tr('Tantang!'))}</button>
+      <button type="button" class="as-btn-sek" data-arena="terima">${esc(tr('Terima +4'))}</button>
+    </div>` : '';
+
+  const pemilihWarna = kartuDitunda ? `<div class="arena-pilih-warna" role="group" aria-label="${esc(tr('Pilih warna'))}">
+      <span>${esc(tr('Pilih warna:'))}</span>
+      ${WARNA_ARENA.map(w => `<button type="button" class="arena-warna arena-warna-${w.id}" data-arena-warna="${w.id}" aria-label="${esc(w.label)}">${w.simbol}</button>`).join('')}
+    </div>` : '';
+
+  const perluUno = giliranPemain && tanganPemain.length === 1 && !state.kursi[pemainIdx].deklarasiUNO;
+  const selesai = state.status === 'selesai';
+  const pemenangIdx = state.pemenang;
+  let bannerAkhir = '';
+  if (selesai) {
+    let teksAkhir;
+    if (state.mode === 'tim') {
+      const timMenang = state.juaraSeri?.tim ?? state.kursi[pemenangIdx]?.tim;
+      const timPemain = state.kursi[pemainIdx].tim;
+      teksAkhir = timMenang === timPemain ? tr('Tim kamu menang ronde ini! (+{poin})', { poin: state.poinRondeTerakhir }) : tr('Tim lawan memenangkan ronde ini. (+{poin})', { poin: state.poinRondeTerakhir });
+    } else {
+      teksAkhir = pemenangIdx === pemainIdx ? tr('Kamu memenangkan ronde ini! (+{poin})', { poin: state.poinRondeTerakhir }) : tr('{nama} memenangkan ronde ini. (+{poin})', { nama: namaKursi(pemenangIdx), poin: state.poinRondeTerakhir });
+    }
+    bannerAkhir = `<div class="arena-banner arena-banner-akhir" role="alert"><strong>${esc(teksAkhir)}</strong>
+      <button type="button" class="as-btn" data-arena="main-lagi">${esc(tr('Main Lagi'))}</button></div>`;
+  }
+
+  return `<div class="arena-atas">
+      <div class="arena-lawans">${state.kursi.map((k, i) => (k.isBot ? htmlLawan(i) : '')).join('')}</div>
+    </div>
+    ${unanim}
+    <div class="arena-tengah">
+      <button type="button" class="arena-deck" data-arena="ambil" ${giliranPemain && !baruUid ? '' : 'disabled'} aria-label="${esc(tr('Ambil kartu dari dek'))}">
+        ${htmlKartuBelakang()}<span class="arena-deck-jml">${state.deck.length}</span>
+      </button>
+      <div class="arena-arah ${arahCls}" aria-hidden="true">➜</div>
+      <div class="arena-buang">${htmlKartu(atas)}<span class="arena-warna-aktif">${esc(tr('Warna aktif:'))} ${simbolWarna(state.warnaAktif)} ${esc(state.warnaAktif)}</span></div>
+    </div>
+    ${tawarTantang}${pemilihWarna}${bannerAkhir}
+    <div class="arena-log" role="status">${esc(logTerakhir || tr('Permainan dimulai. Semoga beruntung!'))}</div>
+    <div class="arena-pemain-baris">
+      <div class="arena-kamu">
+        <strong>${esc(namaKursi(pemainIdx))}</strong>
+        <small>${esc(tr('{n} kartu', { n: tanganPemain.length }))} · ${esc(tr('Skor {s}', { s: state.skorKursi?.[pemainIdx] ?? 0 }))}</small>
+        ${state.mode === 'tim' ? `<span class="arena-tim arena-tim-${state.kursi[pemainIdx].tim}">Tim ${state.kursi[pemainIdx].tim === 0 ? 'A' : 'B'}</span>` : ''}
+      </div>
+      <button type="button" class="arena-btn-uno ${perluUno ? 'arena-btn-uno-menyala' : ''}" data-arena="uno" ${perluUno ? '' : 'disabled'}>UNO!</button>
+      ${baruUid ? `<button type="button" class="as-btn-sek" data-arena="lewat">${esc(tr('Lewati giliran'))}</button>` : ''}
+    </div>
+    <div class="arena-tangan" role="group" aria-label="${esc(tr('Kartumu'))}">${kartuPemainHtml}</div>`;
+}
+
+function htmlChat() {
+  const balon = pesanChat.map(p => `<div class="arena-balon ${p.dari === namaKursi(state.kursi.findIndex(k => !k.isBot)) ? 'arena-balon-kamu' : ''}">
+      ${p.emoji ? `<img class="arena-emoji-kecil" src="${RUTE_EMOJI(p.emoji)}" alt="" width="26" height="26" loading="lazy">` : ''}
+      <div><strong>${esc(p.dari)}</strong><p>${esc(p.teks)}</p></div>
+    </div>`).join('');
+  return `<div class="arena-chat">
+    <div class="arena-chat-list" id="arena-chat-list">${balon || `<p class="arena-chat-kosong">${esc(tr('Ucapkan sesuatu — lawanmu bisa mendengar… dan mengingatnya.'))}</p>`}</div>
+    <div class="arena-chips">${CHIP.map(c => `<button type="button" class="arena-chip" data-arena-chip="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <form class="arena-chat-form" id="arena-chat-form">
+      <input id="arena-chat-input" type="text" autocomplete="off" maxlength="140" placeholder="${esc(tr('Kirim pesan ke meja…'))}" aria-label="${esc(tr('Kirim pesan ke meja'))}">
+      <button type="submit" class="as-btn">${esc(tr('Kirim'))}</button>
+    </form>
+  </div>`;
+}
+
+function render() {
+  if (!el || !state) return;
+  const modeBtns = MODES.map(m => `<button type="button" class="arena-mode ${modeDipilih === m.id ? 'on' : ''}" data-arena-mode="${m.id}" aria-pressed="${modeDipilih === m.id}">${esc(m.label)}</button>`).join('');
+  el.innerHTML = `<section class="as-sheet arena-sheet" role="dialog" aria-label="${esc(tr('Persona Arena'))}">
+    <header class="as-drawer-hd arena-hd">
+      <h3>${esc(tr('Persona Arena'))}</h3>
+      <div class="arena-modes" role="group" aria-label="${esc(tr('Mode permainan'))}">${modeBtns}</div>
+      <button type="button" class="as-ico-btn" data-arena="tutup" aria-label="${esc(tr('Tutup'))}">✕</button>
+    </header>
+    <div class="arena-scroll">
+      <div class="arena-main">${htmlMeja()}</div>
+      ${htmlChat()}
+    </div>
+  </section>`;
+  const list = el.querySelector('#arena-chat-list');
+  if (list) list.scrollTop = list.scrollHeight;
+  ikatAcara();
+}
+
+function ikatAcara() {
+  el.querySelectorAll('[data-arena-mode]').forEach(b => b.addEventListener('click', () => {
+    const m = b.dataset.arenaMode;
+    if (m === modeDipilih) return;
+    modeDipilih = m;
+    mulaiPertandingan();
+  }));
+  el.querySelectorAll('[data-arena-kartu]').forEach(b => b.addEventListener('click', () => mainkanKartuPemain(b.dataset.arenaKartu)));
+  el.querySelectorAll('[data-arena-warna]').forEach(b => b.addEventListener('click', () => pilihWarna(b.dataset.arenaWarna)));
+  el.querySelectorAll('[data-arena-chip]').forEach(b => b.addEventListener('click', () => kirimChat(b.dataset.arenaChip)));
+  el.querySelectorAll('[data-arena]').forEach(b => b.addEventListener('click', () => aksiTombol(b.dataset.arena)));
+  const form = el.querySelector('#arena-chat-form');
+  if (form) form.addEventListener('submit', ev => {
+    ev.preventDefault();
+    const inp = el.querySelector('#arena-chat-input');
+    const teks = inp?.value || '';
+    if (!teks.trim()) return;
+    kirimChat(teks);
+  });
+}
+
+async function aksiTombol(aksi) {
+  if (aksi === 'tutup') { tutupArena(); return; }
+  if (aksi === 'main-lagi') { mulaiPertandingan(); return; }
+  if (!state) return;
+  let hasil = null;
+  if (aksi === 'uno') hasil = aksiPemain(state, { jenis: 'deklarasi' });
+  else if (aksi === 'ambil') hasil = aksiPemain(state, { jenis: 'ambil' });
+  else if (aksi === 'lewat') hasil = aksiPemain(state, { jenis: 'lewat' });
+  else if (aksi === 'tantang') hasil = aksiPemain(state, { jenis: 'tantang' });
+  else if (aksi === 'terima') hasil = aksiPemain(state, { jenis: 'terima' });
+  if (hasil?.alasan) { logTerakhir = tr('Tidak bisa: {a}', { a: hasil.alasan }); }
+  prosesHasil(hasil);
+  render();
+  await jalankanBot();
+}
+
+function mainkanKartuPemain(uid) {
+  if (!state) return;
+  const pemainIdx = state.kursi.findIndex(k => !k.isBot);
+  const c = state.kursi[pemainIdx].tangan.find(x => x.uid === uid);
+  if (!c) return;
+  kartuTerpilihTerakhir = uid;
+  if (c.jenis === 'wild' || c.jenis === 'wild4') { kartuDitunda = c; render(); return; }
+  selesaiKartuPemain();
+}
+
+function pilihWarna(warna) {
+  if (!kartuDitunda) return;
+  selesaiKartuPemain(warna);
+}
+
+async function selesaiKartuPemain(warnaDipilih = null) {
+  const uid = kartuDitunda?.uid || kartuTerpilihTerakhir;
+  kartuDitunda = null;
+  const hasil = aksiPemain(state, { jenis: 'main', uid, warnaDipilih });
+  if (hasil?.alasan) logTerakhir = tr('Kartu itu tidak cocok. Pilih yang cocok warna/angka/simbol.');
+  prosesHasil(hasil);
+  render();
+  await jalankanBot();
+}
+
+let kartuTerpilihTerakhir = null;
+
+async function jalankanBot() {
+  if (!state || state.status === 'selesai') { if (state?.status === 'selesai') finalkanCatatan(state); return; }
+  const token = ++tokenLoop;
+  // Beri jeda agar pemain melihat kartu sendiri dulu.
+  await tunda(jedaBot());
+  let guard = 0;
+  while (state && token === tokenLoop && guard < 60) {
+    guard += 1;
+    const langkah = langkahBot(state);
+    if (!langkah) break;
+    prosesHasil(langkah);
+    if (state.status === 'selesai') finalkanCatatan(state);
+    render();
+    if (state.status === 'selesai') break;
+    await tunda(jedaBot());
+  }
+}
+
+function kirimChat(teks) {
+  if (!state || !String(teks || '').trim()) return;
+  const pemainIdx = state.kursi.findIndex(k => !k.isBot);
+  dorongChat(pemainIdx, String(teks).trim().slice(0, 140), null);
+  const { balasan } = chatPemain(state, String(teks), state.rng);
+  for (const b of balasan || []) {
+    dorongChat(b.seatIdx, b.respon, b.emoji);
+    if (b.emoji) nyalakanReaksi(b.seatIdx, b.emoji);
+  }
+  render();
+}
+
+function mulaiPertandingan() {
+  tokenLoop += 1;
+  kartuDitunda = null;
+  kartuTerpilihTerakhir = null;
+  reaksiSeat = {};
+  pesanChat = [];
+  logTerakhir = '';
+  state = buatPertandinganArena(modeDipilih, { targetSkor: 300 });
+  const lawanPertama = state.kursi.find(k => k.isBot);
+  if (lawanPertama) {
+    const idx = state.kursi.indexOf(lawanPertama);
+    const kata = state.kursi[idx].tangan.length >= 0
+      ? tr('Selamat datang di mejaku. Kartu sudah kubagikan — giliranmu mulai.')
+      : '';
+    dorongChat(idx, kata, 'senang');
+    nyalakanReaksi(idx, 'senang');
+  }
+  render();
+  jalankanBot();
+}
+
+export function bukaArena() {
+  if (el) { el.hidden = false; return; }
+  el = document.createElement('div');
+  el.className = 'as-overlay arena-overlay';
+  el.id = 'arena-overlay';
+  el.setAttribute('role', 'presentation');
+  document.body.appendChild(el);
+  el.addEventListener('click', ev => { if (ev.target === el) tutupArena(); });
+  mulaiPertandingan();
+}
+
+export function tutupArena() {
+  tokenLoop += 1;
+  if (el) { el.hidden = true; el.innerHTML = ''; }
+  state = null;
+}
+
+export function arenaTerbuka() { return !!el && !el.hidden; }
+export function _stateArenaUntukUji() { return state; }

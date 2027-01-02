@@ -33,6 +33,7 @@ import {
   pembicaraAktifSekarang, catatInteraksiFamiliarity, saringPanggilanUser, ambilFamiliarity,
 } from './owner-bond.js?v=20261216024527';
 import { chipRecall, kartuArcHubungan } from './soul-ui.js?v=20261216024527';
+import { bukaArena } from './arena-layar.js?v=20261216024527';
 import { htmlAvatarKarakter, hidrasiAvatarMediaDom } from './karakter-layar.js?v=20261216024527';
 import {
   PRESET_BG_CHAT, ambilSetelanBgChat, simpanSetelanBgChat,
@@ -107,6 +108,7 @@ const ICO = Object.freeze({
   slash:   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20L17 4"/></svg>',
   musik:   '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
   rutin:   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+  arena:   '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="10" height="14" rx="2" transform="rotate(-8 8 13)"/><rect x="11" y="4" width="10" height="14" rx="2" transform="rotate(8 16 11)"/></svg>',
   fokus:   '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/></svg>',
   desain:  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c3.31 0 6-2.69 6-6 0-4.96-4.49-9-10-9z"/></svg>',
   undo:    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>',
@@ -745,6 +747,7 @@ function htmlPemilihKarakter(aktif) {
         <button type="button" class="as-btn-sek-pill" data-as="buka-studio">${ICO.studio}<span>${esc(tr('Studio Pro'))}</span></button>
         <button type="button" class="as-btn-sek-pill" data-as="buka-lab">${ICO.lab}<span>${esc(tr('Lab Latihan'))}</span></button>
         <button type="button" class="as-btn-sek-pill" data-as="buka-buku">${ICO.catatan}<span>${esc(tr('Buku Catatan'))}</span></button>
+        <button type="button" class="as-btn-sek-pill" data-as="buka-arena">${ICO.arena}<span>${esc(tr('Arena'))}</span></button>
       </div>
     </section>
   </div>`;
@@ -846,6 +849,14 @@ function htmlSetelan(pref, karakter) {
           <span class="as-opt-txt">
             <strong>${esc(tr('Buku Catatan Maou'))}</strong>
             <small>${esc(tr('Catatan harian Maou — hanya tersimpan di perangkat ini'))}</small>
+          </span>
+          <span class="as-opt-arrow">${ICO.panah}</span>
+        </button>
+        <button type="button" class="as-opt-card" data-as="buka-arena">
+          <span class="as-opt-ico">${ICO.arena}</span>
+          <span class="as-opt-txt">
+            <strong>${esc(tr('Persona Arena'))}</strong>
+            <small>${esc(tr('Main kartu melawan karaktermu sendiri — duel, tim 2v2, meja 3–4'))}</small>
           </span>
           <span class="as-opt-arrow">${ICO.panah}</span>
         </button>
@@ -3147,6 +3158,14 @@ export function tanganiKlikAsisten(e) {
     drawerTerbuka = false;
     ajariMsgId = '';
     go('asisten-buku');
+    return true;
+  }
+  if (aksi === 'buka-arena') {
+    pemilihKarTerbuka = false;
+    setelanTerbuka = false;
+    drawerTerbuka = false;
+    ajariMsgId = '';
+    bukaArena();
     return true;
   }
   if (aksi === 'stop-generasi') {
