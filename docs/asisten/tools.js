@@ -58,6 +58,7 @@ import {
   bersihkanCacheAman, bukaModalVaultTerpadu, formatUkuranByte,
 } from '../core/vault-terpadu.js?v=20261216024527';
 import { tambahFaktaUser, daftarProfilUser, memoriJangkaPanjangAktif } from './memori.js?v=20261216024527';
+import { susunRencanaKurikulum } from './kurikulum.js?v=20261216024527';
 import { cariPetaFiturHara } from './peta-hara.js?v=20261216024527';
 import {
   daftarRutinitas, cariRutinitas, simpanRutinitasKustom, hapusRutinitasKustom,
@@ -2479,6 +2480,185 @@ daftar({
   },
 });
 
+
+/* ── Tahap 24.1: Kurikulum lintas-fitur (referensi → jadwal + checklist + widget) ── */
+
+function sumberKurikulumTerlihat(sumberJudul) {
+  const nama = String(sumberJudul || '').trim().toLowerCase();
+  if (!nama) return { galatTeks: tr('Sebutkan judul catatan sumber kurikulum.') };
+  const cocok = (state.notes || []).filter(n => catatanTerlihat(n) && !n.archived && (n.title || '').trim().toLowerCase() === nama);
+  if (!cocok.length) {
+    return { galatTeks: tr('Catatan sumber "{judul}" tidak ditemukan di vault yang terlihat.', { judul: String(sumberJudul).trim() }) };
+  }
+  if (cocok.length > 1) {
+    return { galatTeks: tr('Judul sumber ambigu: {n} catatan terlihat bernama sama. Bedakan judulnya dulu.', { n: cocok.length }) };
+  }
+  return { note: cocok[0] };
+}
+
+function rencanaKurikulumDariArgs(args = {}) {
+  const sumber = sumberKurikulumTerlihat(args.sumberJudul);
+  if (sumber.galatTeks) return { ok: false, teks: sumber.galatTeks };
+  const rencana = susunRencanaKurikulum({
+    note: sumber.note,
+    mulaiIso: args.mulaiIso || isoDariDate(new Date()),
+    sesiPerHari: args.sesiPerHari,
+    menitPerSesi: args.menitPerSesi,
+    jadwalPadaTanggal: iso => agendaPadaTanggal(iso),
+  });
+  if (!rencana.ok) {
+    const peta = {
+      'sumber-kosong': tr('Catatan sumber tidak punya heading atau isi yang bisa dijadikan topik sesi.'),
+      'tanggal-tidak-valid': tr('Tanggal mulai tidak valid. Gunakan format YYYY-MM-DD.'),
+      'parameter-tidak-valid': tr('Parameter kurikulum tidak valid.'),
+      'sumber-tidak-ada': tr('Catatan sumber tidak ditemukan di vault yang terlihat.'),
+    };
+    return { ok: false, teks: peta[rencana.galat] || tr('Rencana kurikulum tidak dapat disusun.') };
+  }
+  return { ok: true, rencana };
+}
+
+function formatRencanaKurikulum(rencana) {
+  const baris = [tr('Kurikulum dari "{sumber}" ({n} sesi):', { sumber: rencana.sumber.judul, n: rencana.sesi.length })];
+  for (const sesi of rencana.sesi) {
+    baris.push(`- ${sesi.tanggalIso}: ${sesi.topik}${sesi.bentrok.length ? ` (${tr('bentrok dengan {judul}', { judul: sesi.bentrok.join(', ') })})` : ''}`);
+  }
+  return baris.join('\n');
+}
+
+daftar({
+  id: 'kurikulum_rencana',
+  nama: 'Susun Rencana Kurikulum dari Referensi',
+  kategori: 'kalender',
+  deskripsi: 'Menyusun rencana kurikulum dari heading catatan referensi yang terlihat: sesi per topik dengan tanggal, bentrok jadwal yang dinyatakan, tanpa menulis apa pun (pratinjau).',
+  destruktif: false,
+  params: { sumberJudul: 'string', mulaiIso: 'YYYY-MM-DD?', sesiPerHari: 'number?', menitPerSesi: 'number?' },
+  async jalankan(args = {}) {
+    const hasil = rencanaKurikulumDariArgs(args);
+    if (!hasil.ok) return { ok: false, teks: hasil.teks };
+    return {
+      ok: true,
+      teks: formatRencanaKurikulum(hasil.rencana),
+      data: { sidik: hasil.rencana.sidik, sesi: hasil.rencana.sesi, sumber: hasil.rencana.sumber },
+      aksi: [{ jenis: 'buka-catatan', target: hasil.rencana.sumber.noteId, label: hasil.rencana.sumber.judul }],
+    };
+  },
+});
+
+daftar({
+  id: 'kurikulum_terapkan',
+  nama: 'Terapkan Kurikulum ke Kalender, Checklist & Top 3',
+  kategori: 'kalender',
+  deskripsi: 'Menulis rencana kurikulum (sidik harus cocok dengan pratinjau terakhir) menjadi agenda kalender per sesi, catatan checklist Kurikulum, dan fokus sesi pertama di Top 3 Beranda bila ada slot kosong. Wajib konfirmasi & mendukung Undo.',
+  destruktif: true,
+  params: { sumberJudul: 'string', mulaiIso: 'YYYY-MM-DD?', sesiPerHari: 'number?', menitPerSesi: 'number?', jam: 'HH:MM?', sidik: 'string' },
+  ringkasKonfirmasi(args = {}) {
+    const hasil = rencanaKurikulumDariArgs(args);
+    if (!hasil.ok) return hasil.teks;
+    const r = hasil.rencana;
+    return tr('Terapkan kurikulum "{judul}" ({n} sesi mulai {tanggal}) ke Kalender, Checklist & Top 3?', { judul: r.sumber.judul, n: r.sesi.length, tanggal: r.sesi[0]?.tanggalIso || '' });
+  },
+  async jalankan(args = {}) {
+    const hasil = rencanaKurikulumDariArgs(args);
+    if (!hasil.ok) return { ok: false, teks: hasil.teks };
+    const rencana = hasil.rencana;
+    if (!args.sidik || args.sidik !== rencana.sidik) {
+      return { ok: false, teks: tr('Rencana kurikulum sudah berubah sejak ditinjau (sumber atau jadwal berubah). Tinjau ulang dulu dengan kurikulum_rencana.') };
+    }
+
+    /* 1) Checklist dulu — bila gagal, belum ada tulisan lain. */
+    const judulChecklist = tr('Kurikulum: {judul}', { judul: rencana.sumber.judul });
+    const noteBaru = makeNote({
+      title: judulChecklist,
+      blocks: rencana.sesi.map(sesi => makeBlock({
+        type: 'todo',
+        content: esc(`[${sesi.tanggalIso}] Belajar: ${sesi.topik} — sumber: ${rencana.sumber.judul}`),
+      })),
+    });
+    state.notes.unshift(noteBaru);
+    save();
+    if (!state.notes.includes(noteBaru)) {
+      return { ok: false, teks: tr('Catatan checklist kurikulum gagal dibuat.') };
+    }
+
+    /* 2) Agenda per sesi lewat alat kalender yang sama. */
+    const idAgenda = [];
+    let gagalAgenda = 0;
+    for (const sesi of rencana.sesi) {
+      const r = await jalankanTool('kalender_tambah_agenda', {
+        judul: `Belajar: ${sesi.topik}`,
+        tanggalIso: sesi.tanggalIso,
+        jam: args.jam || '',
+        durasiMenit: rencana.menitPerSesi,
+      });
+      if (r.ok && r.acaraId) idAgenda.push(r.acaraId);
+      else gagalAgenda += 1;
+    }
+
+    /* 3) Widget: fokus sesi pertama hanya bila ada slot Top 3 kosong. */
+    let widgetOk = false;
+    let widgetDilewati = false;
+    try {
+      const kunciTop3 = 'hara.beranda.top3.v1';
+      const isoHariIni = isoDariDate(new Date());
+      let dataTop3 = { hari: {} };
+      try { dataTop3 = JSON.parse(localStorage.getItem(kunciTop3) || '{"hari":{}}') || { hari: {} }; } catch { dataTop3 = { hari: {} }; }
+      const itemHari = dataTop3.hari?.[isoHariIni]?.item || [];
+      const adaKosong = itemHari.length < 3 || itemHari.some(x => !String(x.teks || '').trim());
+      if (adaKosong && rencana.sesi[0]) {
+        const rw = await jalankanTool('beranda_top3_atur', { aksi: 'tambah', teks: `Belajar: ${rencana.sesi[0].topik}`.slice(0, 96) });
+        widgetOk = rw.ok === true;
+        widgetDilewati = !widgetOk;
+      } else {
+        widgetDilewati = true;
+      }
+    } catch { widgetDilewati = true; }
+
+    const teksWidgetSesi = rencana.sesi[0] ? `Belajar: ${rencana.sesi[0].topik}`.slice(0, 96) : '';
+    catatUndoAgen(tr('Terapkan kurikulum "{judul}"', { judul: rencana.sumber.judul }), async () => {
+      if (Array.isArray(state.acaraKalender)) {
+        state.acaraKalender = state.acaraKalender.filter(a => !idAgenda.includes(a.id));
+      }
+      hapusNoteDariList(noteBaru.id);
+      try {
+        const kunciTop3 = 'hara.beranda.top3.v1';
+        const isoHariIni = isoDariDate(new Date());
+        const dataTop3 = JSON.parse(localStorage.getItem(kunciTop3) || '{"hari":{}}');
+        const items = dataTop3?.hari?.[isoHariIni]?.item;
+        if (Array.isArray(items)) {
+          for (const item of items) {
+            if (item.teks === teksWidgetSesi) item.teks = '';
+          }
+          localStorage.setItem(kunciTop3, JSON.stringify(dataTop3));
+        }
+      } catch { /* widget opsional */ }
+      save();
+      return true;
+    });
+
+    const bentrokTotal = rencana.sesi.filter(sesi => sesi.bentrok.length).length;
+    const bagian = [
+      tr('Kurikulum "{judul}" diterapkan: {n} sesi ke Kalender, checklist "{catatan}".', { judul: rencana.sumber.judul, n: idAgenda.length, catatan: judulChecklist }),
+    ];
+    if (gagalAgenda) bagian.push(tr('Sebagian gagal: {n} sesi tidak terjadwal.', { n: gagalAgenda }));
+    if (widgetOk) bagian.push(tr('Fokus sesi pertama ditambahkan ke Top 3 Beranda.'));
+    else if (widgetDilewati) bagian.push(tr('Top 3 dilewati karena semua slot terisi.'));
+    if (bentrokTotal) bagian.push(tr('{n} sesi bentrok dengan agenda yang sudah ada.', { n: bentrokTotal }));
+    return {
+      ok: true,
+      teks: bagian.join(' '),
+      data: {
+        sidik: rencana.sidik, idAgenda, gagalAgenda, checklistId: noteBaru.id,
+        widgetOk, widgetDilewati, parsial: gagalAgenda > 0 || widgetDilewati,
+      },
+      aksi: [
+        { jenis: 'buka-layar', target: 'calendar', label: tr('Buka Kalender') },
+        { jenis: 'buka-catatan', target: noteBaru.id, label: judulChecklist },
+      ],
+    };
+  },
+});
+
 daftar({
   id: 'beranda_top3_atur',
   nama: 'Atur Top 3 Fokus Hari Ini',
@@ -3777,6 +3957,7 @@ const TOOL_OBSERVASI = new Set([
   'renamer_pratinjau',
   'renamer_pipeline_pro',
   'hara_bantuan_fitur',
+  'kurikulum_rencana',
 ]);
 
 /* Dynamic Tool Router (AI Hara v2 — Fase C):
@@ -3785,7 +3966,7 @@ const TOOL_OBSERVASI = new Set([
 const POLA_DOMAIN_TOOL = [
   { kat: 'musik', re: /\b(musik|music|lagu|song|track|putar|play|pause|jeda|skip|next|prev|tempo|pitch|semitone|slowed|reverb|nightcore|8d|lofi|lo-?fi|echo|delay|spasial|spatial|dsp|konvolusi|eq|equalizer|ekualiser|bass|treble|antrean|queue|shuffle|repeat|playlist|lirik|lyrics|loop|seek|sleep\s*timer|wrapped|dj|momen|audio|suara)\b/i },
   { kat: 'catatan', re: /\b(catatan|note|notes|vault|blok|block|tabel|table|callout|toggle|math|chart|diagram|mermaid|gambar|image|wikilink|graf|graph|relasi|hubungan|konflik|inbox|triage|tag|pin|arsip|archive|jurnal|journal|rapikan|rangkum|ringkas|todo|to-?do|tulis|edit|sisip|hapus)\b/i },
-  { kat: 'kalender', re: /\b(kalender|calendar|jadwal|schedule|agenda|event|acara|rapat|meeting|slot|kosong|time.?block|tugas|task|deadline|besok|lusa|minggu|hari\s+ini|pomodoro|fokus|focus|ambience|hujan|deep\s*work)\b/i },
+  { kat: 'kalender', re: /\b(kalender|calendar|jadwal|schedule|agenda|event|acara|rapat|meeting|slot|kosong|time.?block|tugas|task|deadline|besok|lusa|minggu|hari\s+ini|pomodoro|fokus|focus|ambience|hujan|deep\s*work|kurikulum|belajar)\b/i },
   { kat: 'fokus', re: /\b(pomodoro|fokus|focus|deep\s*work|ritual|ambience|hujan|kafe|ombak|standby|konsentrasi)\b/i },
   { kat: 'beranda', re: /\b(beranda|home|tema|theme|jam|clock|font|partikel|glass|widget|cuaca|weather|standby|mood|habit|kebiasaan|countdown|hitung\s*mundur|coretan|prioritas|top\s*3|briefing|rekap|dompet|saldo|uang|pengeluaran|pemasukan|anggaran|langganan|cicilan|utang|piutang|safe.?to.?spend|ritme|energi|syukur|napas)\b/i },
   { kat: 'kreatif', re: /\b(foto|photo|darkroom|lut|film|filter|preset|kolase|collage|piksel|pixel|sprite|palet|palette|kanvas|canvas|layer|animasi|renamer|rename|ganti\s*nama|berkas|file|exif|id3|regex|pola|zine|komik|comic|panel|balon|dialog|storyboard|cbz|mini-?zine|qr|qrcode|barcode|qris|vcard|ean|isbn|scan\s+qr|dokumen|document\s*scanner|scan\s+dokumen|pindai\s+dokumen|ocr|ktp|searchable\s+pdf|tanda\s+tangan|redaksi|watermark)\b/i },
