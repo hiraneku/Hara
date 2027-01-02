@@ -8988,7 +8988,6 @@ export const JA = {
   "Main kartu melawan karaktermu sendiri — duel, tim 2v2, meja 3–4": "自分のキャラクターとカード対戦 — デュエル、2v2チーム、3〜4人テーブル",
   "Penjaga Meja": "テーブルの番人",
   "Mode permainan": "ゲームモード",
-  "Kirim": "送信",
   "Kirim pesan ke meja": "テーブルへメッセージ",
   "Kirim pesan ke meja…": "テーブルへメッセージ…",
   "Ambil kartu dari dek": "デッキからカードを引く",
@@ -9035,6 +9034,15 @@ export const JA = {
   "Belum ada karakter di Studio. Penjaga Meja akan menemanimu.": "スタジオにキャラがまだいません。番人が相手をします。",
   "Membagikan kartu… {x}/7": "カード配布中… {x}/7",
   "Lewati animasi": "アニメーションをスキップ",
+  "Ambil kursimu, duduklah.": "席についてください。",
+  "Main kartu melawan karakter yang mengingatmu — cara bermain mereka lahir dari kepribadian yang kamu berikan, bukan tingkat kesulitan.": "あなたを覚えているキャラクターとカード対戦 — 彼らのプレイスタイルは難易度ではなく、あなたが与えた性格から生まれます。",
+  "Pilih permainanmu": "ゲームを選ぶ",
+  "Karaktermu siap duduk": "着席できるあなたのキャラ",
+  "{n} main bersamamu": "あなたと{n}回対戦",
+  "Belum pernah duduk semeja": "まだ同席したことがありません",
+  "Obrolan": "チャット",
+  "Partner": "パートナー",
+  "Lawan": "相手",
 };
 
 /* Papan Klip: tambahkan hanya kunci yang belum punya terjemahan. */

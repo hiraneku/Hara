@@ -4890,46 +4890,106 @@ body.dark .as-bubble{
 /* Kartu arc kini tinggal di lembar Karakter & Privasi (bukan lagi menutupi feed chat). */
 .as-sheet .as-arc-card{margin:0 0 14px}
 
-/* ===== Persona Arena (meja kartu vs karakter sendiri) ===== */
-.arena-overlay{align-items:stretch}
-.arena-sheet{display:flex;flex-direction:column;width:min(1060px,100%);max-height:100dvh;border-radius:0}
-@media(min-width:760px){.arena-sheet{border-radius:22px;max-height:94dvh}}
-.arena-hd{gap:10px;flex-wrap:wrap}
-.arena-modes{display:flex;gap:6px;flex-wrap:wrap;margin-inline-start:auto}
-.arena-mode{min-height:38px;padding:6px 13px;border-radius:99px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
-.arena-mode.on{background:var(--accent);border-color:transparent;color:#fff}
-.arena-scroll{overflow-y:auto;padding:12px 14px 20px;display:flex;flex-direction:column;gap:14px}
-@media(min-width:900px){.arena-scroll{display:grid;grid-template-columns:1.5fr 1fr;align-items:start}}
-.arena-main{border-radius:24px;padding:16px 14px 18px;color:#f4f1e8;background:#0c2a20}
-.arena-main{background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--accent) 50%,#14382b),#0c2a20 65%,#081f17);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 18px 44px rgba(0,0,0,.28)}
-.arena-lawans{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.arena-lawan{position:relative;min-width:128px;max-width:210px;flex:1 1 128px;border-radius:16px;padding:8px 10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09)}
+
+/* ===== Persona Arena (layar penuh ala PersonaChat: lobby, kartu karakter, meja) =====
+   Akar perbaikan layout: arena adalah layar PENUH fixed — padding warisan
+   .as-overlay (64px atas + pola drawer) dan batas tinggi .as-sheet
+   dinetralkan agar konten tidak terdorong/tertutup navigasi bawah. */
+.arena-overlay{padding:0;align-items:stretch;justify-content:stretch;background:var(--bg)}
+.arena-sheet{margin:0;width:100%;max-width:none;height:100vh;height:100dvh;max-height:none;border:0;border-radius:0}
+.arena-hd{gap:10px;flex-wrap:nowrap;padding-top:calc(env(safe-area-inset-top,0px) + 10px);padding-bottom:10px;border-bottom:1px solid color-mix(in srgb,currentColor 12%,transparent)}
+.arena-hd h3{white-space:nowrap}
+.arena-fase-lab{flex:1;min-width:0;font-size:12px;font-weight:600;opacity:.7;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arena-btn-menu{margin-inline-start:auto;min-height:38px;padding:6px 14px;border-radius:99px;border:1px solid color-mix(in srgb,currentColor 24%,transparent);background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.arena-av-besar{width:66px;height:66px;font-size:25px;flex:0 0 auto}
+.arena-av-kecil{width:30px;height:30px;font-size:12px;flex:0 0 auto}
+.arena-tag{display:inline-flex;align-items:center;font-size:10.5px;font-weight:700;letter-spacing:.03em;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);color:var(--accent);border-radius:99px;padding:1px 8px;white-space:nowrap}
+.arena-tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+
+/* — Lobby (menu ala PersonaChat Games) — */
+.arena-lobby-gulir{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.arena-lobby{max-width:680px;margin:0 auto;padding:20px 16px calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
+.arena-hero{text-align:center;padding:8px 6px 2px}
+.arena-hero h4{margin:0 0 6px;font-size:24px;letter-spacing:-.01em}
+.arena-hero p{margin:0;font-size:14px;line-height:1.55;opacity:.78}
+.arena-lobby-lab{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.7;margin-top:8px}
+.arena-mode-list{display:flex;flex-direction:column;gap:10px}
+.arena-mode-kartu{display:flex;align-items:center;gap:14px;width:100%;text-align:start;padding:16px;border-radius:20px;border:1.5px solid color-mix(in srgb,currentColor 16%,transparent);background:color-mix(in srgb,var(--accent) 6%,transparent);color:inherit;font:inherit;cursor:pointer;min-height:84px}
+.arena-mode-kartu:hover,.arena-mode-kartu:focus-visible{border-color:var(--accent)}
+.arena-mode-ikon{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:0 0 auto}
+.arena-dot{width:17px;height:17px;border-radius:5px;display:block}
+.arena-dot-merah{background:#d92d20}.arena-dot-biru{background:#2f7fe0}.arena-dot-hijau{background:#2da44e}.arena-dot-kuning{background:#e6a817}
+.arena-mode-txt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.arena-mode-txt strong{font-size:17px}
+.arena-mode-txt small{opacity:.75;font-size:13px;line-height:1.45}
+.arena-mode-tumpuk{display:flex;flex:0 0 auto}
+.arena-mode-tumpuk .as-av{margin-left:-9px;border:2px solid var(--surface)}
+.arena-mode-tumpuk .as-av:first-child{margin-left:0}
+.arena-karakter-strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.arena-karakter-strip::-webkit-scrollbar{display:none}
+.arena-karakter-kartu{flex:0 0 132px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:14px 10px;border-radius:18px;border:1px solid color-mix(in srgb,currentColor 14%,transparent);background:color-mix(in srgb,var(--accent) 5%,transparent)}
+.arena-karakter-kartu strong{font-size:13.5px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arena-karakter-kartu small{opacity:.65;font-size:11px}
+.arena-menu-cat{margin:4px 0 0;text-align:center;font-size:12.5px;opacity:.65;line-height:1.5}
+
+/* — Pemilihan karakter (grid kartu + bilah bawah selalu terlihat) — */
+.arena-pilih{display:flex;flex-direction:column;flex:1;min-height:0}
+.arena-pilih-atas{padding:12px 16px 4px;display:flex;flex-direction:column;gap:8px}
+.arena-pilih-lab{font-size:13px;font-weight:600;opacity:.85}
+.arena-chip-row{display:flex;gap:7px}
+.arena-chip-row-geser{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.arena-chip-row-geser::-webkit-scrollbar{display:none}
+.arena-chip-pilih{flex:0 0 auto;min-height:40px;padding:7px 15px;border-radius:99px;border:1.5px solid color-mix(in srgb,currentColor 25%,transparent);background:transparent;color:inherit;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.arena-chip-pilih.on{background:var(--accent);border-color:transparent;color:#fff}
+.arena-pilih-gulir{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.arena-pilih-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;padding:12px 16px 18px;max-width:680px;margin:0 auto}
+@media(min-width:640px){.arena-pilih-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.arena-kartu-karakter{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:18px 10px 14px;border-radius:20px;border:2px solid color-mix(in srgb,currentColor 15%,transparent);background:color-mix(in srgb,var(--accent) 4%,transparent);color:inherit;font:inherit;cursor:pointer;min-height:168px}
+.arena-kartu-karakter.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.arena-kartu-karakter-mati{opacity:.45;cursor:default}
+.arena-kartu-karakter strong{font-size:14.5px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arena-kartu-karakter-tagline{opacity:.7;font-size:11.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.arena-lencana-kursi{position:absolute;top:8px;inset-inline-start:8px;background:var(--accent);color:#fff;font-size:10.5px;font-weight:800;border-radius:99px;padding:2px 9px}
+.arena-kartu-karakter-mati .arena-lencana-kursi{background:color-mix(in srgb,currentColor 30%,transparent)}
+.arena-pilih-bawah{display:flex;align-items:center;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);background:var(--surface)}
+.arena-pilih-count{display:flex;flex-direction:column;min-width:0;flex:1}
+.arena-pilih-count strong{font-size:13.5px}
+.arena-pilih-count small{font-size:11px;opacity:.65;line-height:1.4}
+.arena-btn-mulai{min-height:48px;padding:10px 20px;font-size:15px;font-weight:700;white-space:nowrap}
+.arena-pilih-acts{display:flex;gap:10px;justify-content:flex-end;margin-top:4px}
+
+/* — Meja permainan (flex kolom penuh, tanpa scroll halaman) — */
+.arena-play{display:flex;flex-direction:column;flex:1;min-height:0}
+.arena-main{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:12px 12px 4px;color:#f4f1e8;background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--accent) 50%,#14382b),#0c2a20 65%,#081f17)}
+.arena-main-penuh{flex:1}
+.arena-lawans{display:flex;gap:9px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}
+.arena-lawans::-webkit-scrollbar{display:none}
+.arena-lawan{position:relative;flex:0 0 auto;width:158px;border-radius:16px;padding:8px 10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09)}
 .arena-lawan-aktif{border-color:#ffd75e;box-shadow:0 0 0 2px rgba(255,215,94,.55),0 0 22px rgba(255,215,94,.25)}
 .arena-lawan-atas{display:flex;gap:8px;align-items:center}
-.arena-av{flex:0 0 auto}
 .arena-lawan-info{display:flex;flex-direction:column;min-width:0}
-.arena-lawan-info strong{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.arena-lawan-info small{opacity:.75;font-size:11.5px}
-.arena-lencana{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:rgba(0,0,0,.35);border-radius:99px;padding:1px 7px;width:fit-content}
+.arena-lawan-info strong{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arena-lawan-info small{opacity:.75;font-size:11px}
+.arena-lencana{font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:rgba(0,0,0,.35);border-radius:99px;padding:1px 7px;width:fit-content}
 .arena-tim{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:6px;font-size:10.5px;font-weight:800;margin-inline-start:5px;vertical-align:2px}
 .arena-tim-0{background:#3d7ea6;color:#fff}.arena-tim-1{background:#c2543a;color:#fff}
-.arena-emoji{margin-inline-start:auto;border-radius:12px;background:rgba(255,255,255,.92);padding:2px}
+.arena-emoji{position:absolute;top:-12px;inset-inline-end:4px;width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.95);padding:2px;box-shadow:0 4px 10px rgba(0,0,0,.35);z-index:2}
 .arena-backs{display:flex;gap:2px;margin-top:7px;min-height:22px}
 .arena-backmini{width:15px;height:21px;border-radius:3.5px;background:repeating-linear-gradient(45deg,#7b2d8b 0 4px,#5d2169 4px 8px);border:1px solid rgba(255,255,255,.5)}
-.arena-uno-mini{position:absolute;top:-9px;inset-inline-end:8px;background:#e23b3b;color:#fff;font-weight:800;font-size:11px;border-radius:99px;padding:2px 9px;transform:rotate(4deg)}
-.arena-skor-besar{text-align:center;font-weight:700;margin-top:10px;letter-spacing:.03em}
-.arena-tengah{display:flex;align-items:center;justify-content:center;gap:18px;margin:18px 0 6px}
+.arena-uno-mini{position:absolute;top:-9px;inset-inline-start:8px;background:#e23b3b;color:#fff;font-weight:800;font-size:11px;border-radius:99px;padding:2px 9px;transform:rotate(-4deg);z-index:3}
+.arena-skor-besar{text-align:center;font-weight:700;margin-top:2px;letter-spacing:.03em;font-size:13.5px}
+.arena-tengah{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:16px;padding:6px 0}
 .arena-deck{position:relative;background:transparent;border:0;padding:0;cursor:pointer;border-radius:12px}
 .arena-deck:disabled{cursor:default;opacity:.85}
 .arena-deck:not(:disabled):hover{transform:translateY(-3px)}
-.arena-deck-jml{position:absolute;inset-inline-end:-8px;top:-8px;background:#fff;color:#14261f;font-size:11px;font-weight:800;border-radius:99px;padding:1px 7px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
-.arena-arah{font-size:34px;color:#ffd75e;transition:transform .45s ease;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+.arena-deck-jml{position:absolute;inset-inline-end:-8px;top:-8px;background:#fff;color:#14261f;font-size:11px;font-weight:800;border-radius:99px;padding:1px 7px;box-shadow:0 2px 6px rgba(0,0,0,.35);z-index:2}
+.arena-arah{font-size:32px;color:#ffd75e;transition:transform .45s ease;text-shadow:0 2px 8px rgba(0,0,0,.4)}
 .arena-arah-kiri{transform:scaleX(-1)}
-.arena-buang{display:flex;flex-direction:column;align-items:center;gap:6px}
-.arena-warna-aktif{font-size:12px;opacity:.85}
-.arena-card{position:relative;width:74px;height:104px;border-radius:11px;border:2px solid rgba(255,255,255,.85);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(0,0,0,.4);overflow:hidden}
-.arena-card-sim{position:absolute;top:5px;inset-inline-start:8px;font-size:15px;opacity:.92}
-.arena-card-nilai{font-size:31px;font-weight:900;letter-spacing:.01em;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.arena-buang{display:flex;flex-direction:column;align-items:center;gap:5px}
+.arena-warna-aktif{font-size:11.5px;opacity:.85}
+.arena-card{position:relative;width:clamp(56px,16vw,72px);aspect-ratio:63/88;border-radius:11px;border:2px solid rgba(255,255,255,.85);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(0,0,0,.4);overflow:hidden}
+.arena-card-sim{position:absolute;top:5px;inset-inline-start:8px;font-size:14px;opacity:.92}
+.arena-card-nilai{font-size:clamp(22px,6vw,30px);font-weight:900;text-shadow:0 2px 0 rgba(0,0,0,.18)}
 .arena-card-merah{background:linear-gradient(150deg,#e2473d,#b91f16)}
 .arena-card-biru{background:linear-gradient(150deg,#2f7fe0,#1756ad)}
 .arena-card-hijau{background:linear-gradient(150deg,#35b558,#177a33)}
@@ -4937,30 +4997,35 @@ body.dark .as-bubble{
 .arena-card-wild{background:conic-gradient(from 45deg,#e2473d,#f2b705,#35b558,#2f7fe0,#e2473d)}
 .arena-card-belakang{background:repeating-linear-gradient(45deg,#7b2d8b 0 7px,#5d2169 7px 14px)}
 .arena-card-belakang .arena-card-sim{position:static;font-size:22px}
-.arena-card-kecil{width:54px;height:76px}
-.arena-card-kecil .arena-card-nilai{font-size:22px}
 .arena-card-mati{filter:saturate(.35) brightness(.72)}
 .arena-card-empty{background:rgba(255,255,255,.08)}
-.arena-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-radius:14px;padding:10px 12px;margin-top:12px;font-size:13.5px;background:rgba(255,215,94,.16);border:1px solid rgba(255,215,94,.5)}
+.arena-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-radius:14px;padding:10px 12px;font-size:13.5px;background:rgba(255,215,94,.16);border:1px solid rgba(255,215,94,.5)}
 .arena-banner-akhir{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4)}
-.arena-pilih-warna{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap;font-size:13px}
+.arena-pilih-warna{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;padding:10px 2px 2px}
 .arena-warna{width:46px;height:46px;border-radius:12px;border:2px solid rgba(255,255,255,.8);color:#fff;font-size:19px;cursor:pointer}
 .arena-warna-merah{background:#d92d20}.arena-warna-biru{background:#2f7fe0}.arena-warna-hijau{background:#2da44e}.arena-warna-kuning{background:#e6a817}
-.arena-log{min-height:22px;text-align:center;font-size:13.5px;opacity:.92;margin-top:12px}
-.arena-pemain-baris{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
-.arena-kamu{display:flex;flex-direction:column}
+.arena-log{min-height:20px;text-align:center;font-size:13px;opacity:.92;padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arena-pemain-baris{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:2px}
+.arena-kamu{display:flex;flex-direction:row;align-items:center;gap:9px;min-width:0}
+.arena-kamu-txt{display:flex;flex-direction:column}
 .arena-kamu small{opacity:.75;font-size:11.5px}
 .arena-btn-uno{margin-inline-start:auto;min-width:104px;min-height:52px;border-radius:99px;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.1);color:#fff;font-size:17px;font-weight:900;letter-spacing:.06em;cursor:pointer}
 .arena-btn-uno-menyala{background:#e23b3b;border-color:#fff;animation:arena-uno-pulse 1s ease-in-out infinite}
 .arena-btn-uno:disabled{opacity:.45;cursor:default}
 @keyframes arena-uno-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
-.arena-tangan{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin-top:14px;min-height:104px}
-.arena-kartu-btn{background:transparent;border:0;padding:0;cursor:pointer;border-radius:11px;transition:transform .18s ease}
+.arena-tangan{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:0;padding:12px 12px 12px;scrollbar-width:none;min-height:calc(clamp(56px,16vw,72px) * 1.4 + 24px)}
+.arena-tangan::-webkit-scrollbar{display:none}
+.arena-kartu-btn{background:transparent;border:0;padding:0;cursor:pointer;border-radius:11px;transition:transform .18s ease;flex:0 0 auto;margin-left:-18px}
+.arena-kartu-btn:first-child{margin-left:0}
 .arena-kartu-btn:disabled{cursor:default}
-.arena-kartu-legal:hover,.arena-kartu-legal:focus-visible{transform:translateY(-8px)}
+.arena-kartu-legal:hover,.arena-kartu-legal:focus-visible{transform:translateY(-7px)}
 .arena-kartu-legal{box-shadow:0 0 0 2px #ffd75e;border-radius:11px}
-.arena-chat{display:flex;flex-direction:column;gap:9px;min-height:280px;border-radius:20px;padding:12px;background:color-mix(in srgb,var(--accent) 5%,transparent);border:1px solid color-mix(in srgb,currentColor 14%,transparent)}
-.arena-chat-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;max-height:340px;padding-inline-end:2px}
+
+/* — Chat dock ala ruang obrolan PersonaChat (terliteral di bawah, selalu terjangkau) — */
+.arena-chat-dock{display:flex;flex-direction:column;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);background:var(--surface)}
+.arena-chat-pratinjau{display:flex;align-items:center;gap:8px;width:100%;text-align:start;padding:8px 11px;border-radius:14px;border:1px solid color-mix(in srgb,currentColor 14%,transparent);background:color-mix(in srgb,var(--accent) 6%,transparent);color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.arena-chat-pratinjau span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arena-chat-list{max-height:30dvh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-inline-end:2px}
 .arena-balon{display:flex;gap:8px;align-items:flex-start;max-width:92%}
 .arena-balon>div{background:color-mix(in srgb,currentColor 7%,transparent);border-radius:15px;padding:7px 11px}
 .arena-balon strong{font-size:12px}
@@ -4969,50 +5034,22 @@ body.dark .as-bubble{
 .arena-balon-kamu>div{background:var(--accent);color:#fff}
 .arena-emoji-kecil{border-radius:9px;background:#fff;padding:1px;flex:0 0 auto}
 .arena-chat-kosong{opacity:.65;font-size:13px;text-align:center;padding:14px 6px}
-.arena-chips{display:flex;gap:6px;flex-wrap:wrap}
-.arena-chip{min-height:36px;padding:5px 12px;border-radius:99px;border:1px solid color-mix(in srgb,currentColor 24%,transparent);background:transparent;color:inherit;font:inherit;font-size:12.5px;cursor:pointer}
+.arena-chips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.arena-chips::-webkit-scrollbar{display:none}
+.arena-chip{flex:0 0 auto;min-height:36px;padding:5px 12px;border-radius:99px;border:1px solid color-mix(in srgb,currentColor 24%,transparent);background:transparent;color:inherit;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
 .arena-chip:hover{border-color:var(--accent)}
-.arena-chat-form{display:flex;gap:8px}
+.arena-chat-form{display:flex;gap:8px;align-items:center}
+.arena-chat-toggle{flex:0 0 auto;width:44px;height:44px;border-radius:13px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);background:transparent;font-size:18px;cursor:pointer}
 .arena-chat-form input{flex:1;min-height:44px;border-radius:13px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);background:transparent;color:inherit;font:inherit;font-size:14px;padding:0 12px;min-width:0}
+.arena-chat-form .as-btn{min-height:44px;white-space:nowrap}
+
+/* — Pembagian kartu — */
+.arena-bagi{display:flex;flex-direction:column;flex:1;min-height:0}
+.arena-bagi-pemain{display:flex;gap:6px;justify-content:center;align-items:center;flex:1;min-height:88px;padding:8px 0}
+.arena-backbesar{width:58px;height:82px;border-radius:10px;background:repeating-linear-gradient(45deg,#7b2d8b 0 7px,#5d2169 7px 14px);border:2px solid rgba(255,255,255,.7);box-shadow:0 8px 16px rgba(0,0,0,.35)}
 @media(prefers-reduced-motion:reduce){
   .arena-btn-uno-menyala{animation:none}
   .arena-arah,.arena-kartu-btn,.arena-deck{transition:none}
   .arena-kartu-legal:hover,.arena-kartu-legal:focus-visible{transform:none}
   .arena-deck:not(:disabled):hover{transform:none}
 }
-
-/* Arena tahap: menu → pemilihan karakter → pembagian kartu */
-.arena-fase-lab{font-size:12px;font-weight:600;opacity:.7;letter-spacing:.02em}
-.arena-btn-menu{min-height:38px;padding:6px 14px;border-radius:99px;border:1px solid color-mix(in srgb,currentColor 24%,transparent);background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
-.arena-scroll-satu{display:block}
-.arena-menu{display:flex;flex-direction:column;gap:14px;max-width:560px;margin:6px auto 0}
-.arena-menu-atas{margin:0;font-size:15px;line-height:1.55;text-align:center}
-.arena-mode-grid{display:grid;grid-template-columns:1fr;gap:10px}
-@media(min-width:640px){.arena-mode-grid{grid-template-columns:1fr 1fr}}
-.arena-mode-card{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:start;min-height:76px;padding:16px 18px;border-radius:18px;border:1.5px solid color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 7%,transparent);color:inherit;font:inherit;cursor:pointer}
-.arena-mode-card strong{font-size:17px}
-.arena-mode-card small{opacity:.75;font-size:13px;line-height:1.45}
-.arena-mode-card:hover,.arena-mode-card:focus-visible{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,transparent)}
-.arena-menu-cat{margin:0;text-align:center;font-size:12.5px;opacity:.65;line-height:1.5}
-.arena-pilih{display:flex;flex-direction:column;gap:10px;max-width:560px;margin:0 auto}
-.arena-pilih h4{margin:2px 0 0;font-size:15px}
-.arena-pilih-lab{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;opacity:.75;display:flex;flex-direction:column;gap:1px}
-.arena-pilih-lab small{font-weight:400;text-transform:none;letter-spacing:0}
-.arena-chip-row{display:flex;gap:7px;flex-wrap:wrap}
-.arena-chip-pilih{min-height:40px;padding:7px 15px;border-radius:99px;border:1.5px solid color-mix(in srgb,currentColor 25%,transparent);background:transparent;color:inherit;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
-.arena-chip-pilih.on{background:var(--accent);border-color:transparent;color:#fff}
-.arena-pilih-list{display:flex;flex-direction:column;gap:8px;max-height:46dvh;overflow-y:auto}
-.arena-pilih-row{display:flex;align-items:center;gap:11px;min-height:60px;padding:9px 13px;border-radius:16px;border:1.5px solid color-mix(in srgb,currentColor 18%,transparent);background:transparent;color:inherit;font:inherit;text-align:start;cursor:pointer}
-.arena-pilih-row.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
-.arena-pilih-row-mati{opacity:.45;cursor:default}
-.arena-pilih-info{display:flex;flex-direction:column;min-width:0;flex:1}
-.arena-pilih-info strong{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.arena-pilih-info small{opacity:.7;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.arena-pilih-cek{font-weight:800;color:var(--accent);font-size:13px;white-space:nowrap}
-.arena-pilih-acts{display:flex;gap:10px;justify-content:flex-end;margin-top:4px}
-.arena-bagi{display:flex;flex-direction:column;gap:6px}
-.arena-bagi-pemain{display:flex;gap:6px;justify-content:center;min-height:104px;margin-top:10px}
-.arena-backbesar{width:62px;height:88px;border-radius:10px;background:repeating-linear-gradient(45deg,#7b2d8b 0 7px,#5d2169 7px 14px);border:2px solid rgba(255,255,255,.7);box-shadow:0 8px 16px rgba(0,0,0,.35)}
-.arena-kamu{flex-direction:row;align-items:center;gap:9px}
-.arena-kamu-txt{display:flex;flex-direction:column}
-.arena-kamu small{font-size:11.5px}

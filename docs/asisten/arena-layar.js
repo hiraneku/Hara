@@ -5,7 +5,7 @@
    aksi. Semua gerak dimatikan pada prefers-reduced-motion. */
 import { WARNA_ARENA, kartuTeratas, bolehMainkan } from './arena-kartu.js?v=20261216024527';
 import {
-  buatPertandinganArena, langkahBot, aksiPemain, chatPemain, finalkanCatatan, PENJAGA,
+  buatPertandinganArena, langkahBot, aksiPemain, chatPemain, finalkanCatatan, PENJAGA, statistikLawan,
 } from './arena-main.js?v=20261216024527';
 import { daftarKarakter, karakterAktif } from './karakter.js?v=20261216024527';
 import { htmlAvatarKarakter } from './karakter-layar.js?v=20261216024527';
@@ -39,6 +39,7 @@ let karakterPemainId = null;
 let pemainCharDiatur = false;
 let lawanTerpilih = new Set();
 let bagiLangkah = 0; // 0..7 putaran pembagian
+let chatTerbuka = false; // panel obrolan melebar di atas dock
 
 function gerakKurang() {
   try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
@@ -231,14 +232,22 @@ function htmlMeja() {
 }
 
 function htmlChat() {
-  const balon = pesanChat.map(p => `<div class="arena-balon ${p.dari === namaKursi(state.kursi.findIndex(k => !k.isBot)) ? 'arena-balon-kamu' : ''}">
+  const pemainIdx = state.kursi.findIndex(k => !k.isBot);
+  const balon = pesanChat.map(p => `<div class="arena-balon ${p.dari === namaKursi(pemainIdx) ? 'arena-balon-kamu' : ''}">
       ${p.emoji ? `<img class="arena-emoji-kecil" src="${RUTE_EMOJI(p.emoji)}" alt="" width="26" height="26" loading="lazy">` : ''}
       <div><strong>${esc(p.dari)}</strong><p>${esc(p.teks)}</p></div>
     </div>`).join('');
-  return `<div class="arena-chat">
-    <div class="arena-chat-list" id="arena-chat-list">${balon || `<p class="arena-chat-kosong">${esc(tr('Ucapkan sesuatu — lawanmu bisa mendengar… dan mengingatnya.'))}</p>`}</div>
+  const terakhir = pesanChat[pesanChat.length - 1];
+  const pratinjau = !chatTerbuka && terakhir ? `<button type="button" class="arena-chat-pratinjau" data-arena="toggle-chat">
+      ${terakhir.emoji ? `<img class="arena-emoji-kecil" src="${RUTE_EMOJI(terakhir.emoji)}" alt="" width="24" height="24" loading="lazy">` : ''}
+      <span><strong>${esc(terakhir.dari)}:</strong> ${esc(terakhir.teks)}</span>
+    </button>` : '';
+  const panel = chatTerbuka ? `<div class="arena-chat-list" id="arena-chat-list">${balon || `<p class="arena-chat-kosong">${esc(tr('Ucapkan sesuatu — lawanmu bisa mendengar… dan mengingatnya.'))}</p>`}</div>` : '';
+  return `<div class="arena-chat-dock">
+    ${pratinjau}${panel}
     <div class="arena-chips">${CHIP.map(c => `<button type="button" class="arena-chip" data-arena-chip="${esc(c)}">${esc(c)}</button>`).join('')}</div>
     <form class="arena-chat-form" id="arena-chat-form">
+      <button type="button" class="arena-chat-toggle" data-arena="toggle-chat" aria-expanded="${chatTerbuka}" aria-label="${esc(tr('Obrolan'))}">💬</button>
       <input id="arena-chat-input" type="text" autocomplete="off" maxlength="140" placeholder="${esc(tr('Kirim pesan ke meja…'))}" aria-label="${esc(tr('Kirim pesan ke meja'))}">
       <button type="submit" class="as-btn">${esc(tr('Kirim'))}</button>
     </form>
@@ -246,13 +255,44 @@ function htmlChat() {
 }
 
 
+const LABEL_DIMENSI = { hangat: 'Hangat', santai: 'Santai', humoris: 'Humoris', mendalam: 'Mendalam', empatik: 'Empatik', proaktif: 'Proaktif' };
+function tagKepribadian(k) {
+  const entri = Object.entries(k?.dimensi || {})
+    .filter(([, v]) => Number(v) >= 58)
+    .sort((a, b) => Number(b[1]) - Number(a[1]))
+    .slice(0, 3)
+    .map(([key]) => LABEL_DIMENSI[key] || key);
+  if (entri.length) return entri;
+  return k?.peran ? [String(k.peran).slice(0, 24)] : [];
+}
+
 function htmlMenu() {
-  const modeCards = MODES.map(m => `<button type="button" class="arena-mode-card" data-arena-mode-pilih="${m.id}">
-      <strong>${esc(m.label)}</strong><small>${esc(m.ket())}</small>
+  const roster = rosterBersih();
+  const tumpuk = roster.slice(0, 4).map(k => htmlAvatarKarakter(k, 'as-av arena-av-kecil')).join('');
+  const modeCards = MODES.map(m => `<button type="button" class="arena-mode-kartu" data-arena-mode-pilih="${m.id}">
+      <span class="arena-mode-ikon" aria-hidden="true"><i class="arena-dot arena-dot-merah"></i><i class="arena-dot arena-dot-biru"></i><i class="arena-dot arena-dot-hijau"></i><i class="arena-dot arena-dot-kuning"></i></span>
+      <span class="arena-mode-txt"><strong>${esc(m.label)}</strong><small>${esc(m.ket())}</small></span>
+      <span class="arena-mode-tumpuk">${tumpuk}</span>
     </button>`).join('');
-  return `<div class="arena-menu">
-    <p class="arena-menu-atas">${esc(tr('Main kartu melawan karakter-karaktermu sendiri. Pilih mode untuk mulai.'))}</p>
-    <div class="arena-mode-grid">${modeCards}</div>
+  const kartuKarakter = roster.map(k => {
+    const st = statistikLawan(k.id);
+    const tags = tagKepribadian(k).map(tg => `<span class="arena-tag">${esc(tg)}</span>`).join('');
+    return `<div class="arena-karakter-kartu">
+      ${htmlAvatarKarakter(k, 'as-av arena-av-besar')}
+      <strong>${esc(k.nama || k.id)}</strong>
+      ${tags ? `<span class="arena-tags">${tags}</span>` : ''}
+      ${st.main > 0 ? `<small>${esc(tr('{n} main bersamamu', { n: st.main }))}</small>` : `<small>${esc(tr('Belum pernah duduk semeja'))}</small>`}
+    </div>`;
+  }).join('');
+  return `<div class="arena-lobby">
+    <div class="arena-hero">
+      <h4>${esc(tr('Ambil kursimu, duduklah.'))}</h4>
+      <p>${esc(tr('Main kartu melawan karakter yang mengingatmu — cara bermain mereka lahir dari kepribadian yang kamu berikan, bukan tingkat kesulitan.'))}</p>
+    </div>
+    <div class="arena-lobby-lab">${esc(tr('Pilih permainanmu'))}</div>
+    <div class="arena-mode-list">${modeCards}</div>
+    ${roster.length ? `<div class="arena-lobby-lab">${esc(tr('Karaktermu siap duduk'))}</div>
+    <div class="arena-karakter-strip">${kartuKarakter}</div>` : ''}
     <p class="arena-menu-cat">${esc(tr('Lawan selalu karakter Studio-mu sendiri — bila roster kurang, Penjaga Meja menemani dengan label jelas.'))}</p>
   </div>`;
 }
@@ -281,26 +321,38 @@ function htmlPilih() {
   const modeLabel = MODES.find(m => m.id === modeDipilih)?.label || modeDipilih;
   const chipsPemain = [`<button type="button" class="arena-chip-pilih ${!karakterPemainId ? 'on' : ''}" data-arena-sebagai="" aria-pressed="${!karakterPemainId}">${esc(tr('Kamu (polos)'))}</button>`,
     ...roster.map(k => `<button type="button" class="arena-chip-pilih ${karakterPemainId === k.id ? 'on' : ''}" data-arena-sebagai="${esc(k.id)}" aria-pressed="${karakterPemainId === k.id}">${esc(k.nama || k.id)}</button>`)].join('');
-  const daftarLawan = roster.map(k => {
-    const on = lawanTerpilih.has(k.id);
+  const urutanPilih = [...lawanTerpilih];
+  const labelKursi = idx => {
+    if (modeDipilih !== 'tim') return tr('Lawan');
+    return idx === 1 ? tr('Partner') : tr('Lawan');
+  };
+  const kartuGrid = roster.map(k => {
+    const idxPilih = urutanPilih.indexOf(k.id);
+    const on = idxPilih >= 0;
     const sebagaiPemain = karakterPemainId === k.id;
-    return `<button type="button" class="arena-pilih-row ${on ? 'on' : ''} ${sebagaiPemain ? 'arena-pilih-row-mati' : ''}" data-arena-toggle-lawan="${esc(k.id)}" ${sebagaiPemain ? 'disabled' : ''} aria-pressed="${on}">
-      ${htmlAvatarKarakter(k, 'as-av arena-av')}
-      <span class="arena-pilih-info"><strong>${esc(k.nama || k.id)}</strong><small>${esc(k.tagline || k.peran || '')}</small></span>
-      <span class="arena-pilih-cek">${sebagaiPemain ? esc(tr('dimainkan kamu')) : on ? '✓' : ''}</span>
+    const tags = tagKepribadian(k).map(tg => `<span class="arena-tag">${esc(tg)}</span>`).join('');
+    return `<button type="button" class="arena-kartu-karakter ${on ? 'on' : ''} ${sebagaiPemain ? 'arena-kartu-karakter-mati' : ''}" data-arena-toggle-lawan="${esc(k.id)}" ${sebagaiPemain ? 'disabled' : ''} aria-pressed="${on}">
+      ${htmlAvatarKarakter(k, 'as-av arena-av-besar')}
+      <strong>${esc(k.nama || k.id)}</strong>
+      <small class="arena-kartu-karakter-tagline">${esc(k.tagline || k.peran || '')}</small>
+      ${tags ? `<span class="arena-tags">${tags}</span>` : ''}
+      ${sebagaiPemain ? `<span class="arena-lencana-kursi">${esc(tr('dimainkan kamu'))}</span>` : on ? `<span class="arena-lencana-kursi">${esc(labelKursi(idxPilih))} ✓</span>` : ''}
     </button>`;
   }).join('');
   const kurang = Math.max(0, perlu - roster.filter(k => k.id !== karakterPemainId).length);
   return `<div class="arena-pilih">
-    <h4>${esc(tr('Mode: {m}', { m: modeLabel }))}</h4>
-    <div class="arena-pilih-lab">${esc(tr('Kamu bermain sebagai'))}</div>
-    <div class="arena-chip-row">${chipsPemain}</div>
-    <div class="arena-pilih-lab">${esc(tr('Pilih lawanmu ({x}/{n})', { x: lawanTerpilih.size, n: perlu }))}
+    <div class="arena-pilih-atas">
+      <div class="arena-pilih-lab">${esc(tr('Mode: {m}', { m: modeLabel }))} · ${esc(tr('Kamu bermain sebagai'))}</div>
+      <div class="arena-chip-row arena-chip-row-geser">${chipsPemain}</div>
+    </div>
+    <div class="arena-pilih-gulir">
+      <div class="arena-pilih-grid">${kartuGrid || `<p class="arena-chat-kosong">${esc(tr('Belum ada karakter di Studio. Penjaga Meja akan menemanimu.'))}</p>`}</div>
+    </div>
+    <div class="arena-pilih-bawah">
+      <div class="arena-pilih-count"><strong>${esc(tr('Pilih lawanmu ({x}/{n})', { x: lawanTerpilih.size, n: perlu }))}</strong>
       <small>${esc(tr('dari karaktermu sendiri; sisanya diisi otomatis lalu Penjaga Meja bila kurang'))}${kurang ? ` · ${esc(tr('{n} Penjaga Meja akan duduk', { n: kurang }))}` : ''}</small></div>
-    <div class="arena-pilih-list">${daftarLawan || `<p class="arena-chat-kosong">${esc(tr('Belum ada karakter di Studio. Penjaga Meja akan menemanimu.'))}</p>`}</div>
-    <div class="arena-pilih-acts">
       <button type="button" class="as-btn-sek" data-arena="ke-menu">${esc(tr('Kembali'))}</button>
-      <button type="button" class="as-btn" data-arena="mulai-dari-pilihan">${esc(tr('Mulai Bermain'))}</button>
+      <button type="button" class="as-btn arena-btn-mulai" data-arena="mulai-dari-pilihan">${esc(tr('Mulai Bermain'))}</button>
     </div>
   </div>`;
 }
@@ -340,13 +392,10 @@ function render() {
   if (!el) return;
   if ((fase === 'main' || fase === 'bagi') && !state) return;
   let isi;
-  if (fase === 'menu') isi = `<div class="arena-scroll arena-scroll-satu">${htmlMenu()}</div>`;
-  else if (fase === 'pilih') isi = `<div class="arena-scroll arena-scroll-satu">${htmlPilih()}</div>`;
-  else if (fase === 'bagi') isi = `<div class="arena-scroll arena-scroll-satu"><div class="arena-main">${htmlBagi()}</div></div>`;
-  else isi = `<div class="arena-scroll">
-      <div class="arena-main">${htmlMeja()}</div>
-      ${htmlChat()}
-    </div>`;
+  if (fase === 'menu') isi = `<div class="arena-lobby-gulir">${htmlMenu()}</div>`;
+  else if (fase === 'pilih') isi = htmlPilih();
+  else if (fase === 'bagi') isi = `<div class="arena-main arena-main-penuh">${htmlBagi()}</div>`;
+  else isi = `<div class="arena-play"><div class="arena-main">${htmlMeja()}</div>${htmlChat()}</div>`;
   const tombolMenu = (fase === 'main' || fase === 'pilih')
     ? `<button type="button" class="arena-btn-menu" data-arena="ke-menu">${esc(tr('Menu'))}</button>` : '';
   el.innerHTML = `<section class="as-sheet arena-sheet" role="dialog" aria-label="${esc(tr('Persona Arena'))}">
@@ -399,6 +448,7 @@ async function aksiTombol(aksi) {
   if (aksi === 'ke-menu') { keMenu(); return; }
   if (aksi === 'mulai-dari-pilihan') { mulaiDariPilihan(); return; }
   if (aksi === 'lewati-bagi') { tokenLoop += 1; selesaiBagi(tokenLoop); return; }
+  if (aksi === 'toggle-chat') { chatTerbuka = !chatTerbuka; render(); return; }
   if (aksi === 'main-lagi') { mulaiDariPilihan(); return; }
   if (!state || fase !== 'main') return;
   let hasil = null;

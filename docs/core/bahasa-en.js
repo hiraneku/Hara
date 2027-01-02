@@ -9021,7 +9021,6 @@ export const EN = {
   "Main kartu melawan karaktermu sendiri — duel, tim 2v2, meja 3–4": "Play cards against your own characters — duel, 2v2 team, table of 3–4",
   "Penjaga Meja": "Table Keeper",
   "Mode permainan": "Game mode",
-  "Kirim": "Send",
   "Kirim pesan ke meja": "Message the table",
   "Kirim pesan ke meja…": "Message the table…",
   "Ambil kartu dari dek": "Draw a card from the deck",
@@ -9068,6 +9067,15 @@ export const EN = {
   "Belum ada karakter di Studio. Penjaga Meja akan menemanimu.": "No characters in Studio yet. Table Keepers will join you.",
   "Membagikan kartu… {x}/7": "Dealing cards… {x}/7",
   "Lewati animasi": "Skip animation",
+  "Ambil kursimu, duduklah.": "Pull up a chair.",
+  "Main kartu melawan karakter yang mengingatmu — cara bermain mereka lahir dari kepribadian yang kamu berikan, bukan tingkat kesulitan.": "Play cards against characters who remember you — how they play comes from the personality you gave them, not a difficulty setting.",
+  "Pilih permainanmu": "Pick your game",
+  "Karaktermu siap duduk": "Your characters are ready to sit",
+  "{n} main bersamamu": "{n} games with you",
+  "Belum pernah duduk semeja": "Never sat at your table yet",
+  "Obrolan": "Chat",
+  "Partner": "Partner",
+  "Lawan": "Opponent",
 };
 
 /* Papan Klip: tambahkan hanya kunci yang belum punya terjemahan. */

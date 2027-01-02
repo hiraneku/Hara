@@ -261,11 +261,13 @@ await uji('layar arena bertahap: menu → pemilihan → pembagian → main', asy
   // Tahap 1 — menu game: kartu mode ada, belum ada meja/tangan.
   assert.equal(L._faseArenaUntukUji(), 'menu');
   assert.equal(ov.querySelectorAll('[data-arena-mode-pilih]').length, 4);
+  assert.ok(ov.querySelectorAll('.arena-karakter-kartu').length >= 1, 'strip karakter lobby kosong');
   assert.ok(!ov.querySelector('.arena-tangan'), 'menu tidak boleh langsung menampilkan tangan');
   // Tahap 2 — pemilihan karakter: daftar roster + tombol mulai.
   ov.querySelector('[data-arena-mode-pilih="duel"]').click();
   assert.equal(L._faseArenaUntukUji(), 'pilih');
   assert.ok(ov.querySelectorAll('[data-arena-toggle-lawan]').length >= 1, 'daftar pilihan lawan kosong');
+  assert.ok(ov.querySelector('.arena-pilih-bawah'), 'bilah aksi bawah pemilihan tidak ada');
   assert.ok(ov.querySelector('[data-arena="mulai-dari-pilihan"]'), 'tombol Mulai Bermain tidak ada');
   assert.ok(!ov.querySelector('.arena-tangan'), 'pemilihan tidak boleh menampilkan tangan');
   // Tahap 3 — pembagian kartu.
@@ -281,7 +283,8 @@ await uji('layar arena bertahap: menu → pemilihan → pembagian → main', asy
   const inp = ov.querySelector('#arena-chat-input');
   inp.value = 'halo semuanya!';
   ov.querySelector('#arena-chat-form').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
-  assert.ok(ov.textContent.includes('halo semuanya!'), 'pesan pemain tidak muncul');
+  ov.querySelector('[data-arena="toggle-chat"]').click();
+  assert.ok(ov.textContent.includes('halo semuanya!'), 'pesan pemain tidak muncul di panel obrolan');
   L.tutupArena();
   assert.equal(L.arenaTerbuka(), false);
 });
@@ -307,6 +310,12 @@ await uji('wiring layar asisten + aset emoji + bebas jaringan', async () => {
     assert.ok(fs.existsSync(`docs/asisten/aset/emoji-anim/${k}.webp`), `emoji ${k} hilang`);
   }
   assert.ok(fs.existsSync('docs/asisten/aset/emoji-anim/NOTICE.md'), 'NOTICE lisensi emoji hilang');
+  const css = fs.readFileSync('docs/styles/asisten.css', 'utf8');
+  assert.ok(css.includes('.arena-overlay{padding:0'), 'arena overlay masih mewarisi padding drawer aplikasi');
+  assert.ok(css.includes('.arena-sheet{margin:0;width:100%'), 'arena sheet belum layar penuh');
+  assert.ok(css.includes('height:100dvh'), 'arena sheet belum memakai tinggi viewport dinamis');
+  assert.ok(css.includes('.arena-pilih-bawah'), 'bilah bawah arena hilang dari CSS');
+  assert.ok(css.includes('.arena-chat-dock'), 'chat dock arena hilang dari CSS');
   for (const f of ['arena-kartu.js', 'arena-chat.js', 'arena-main.js', 'arena-layar.js']) {
     const isi = fs.readFileSync(`docs/asisten/${f}`, 'utf8');
     assert.ok(!/\bfetch\s*\(/.test(isi), `${f} memakai fetch (harus offline)`);
