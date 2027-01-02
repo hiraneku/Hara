@@ -3090,7 +3090,15 @@ daftar({
   destruktif: false,
   params: {},
   async jalankan() {
-    try { bukaModalVaultTerpadu(); } catch { /* abaikan di non-DOM */ }
+    try {
+      bukaModalVaultTerpadu();
+      const terpasang = typeof document !== 'undefined' && !!document.getElementById('hv-vault-modal');
+      if (!terpasang) {
+        return { ok: false, teks: tr('Hara Vault tidak dapat dibuka di layar ini.'), aksi: [] };
+      }
+    } catch {
+      return { ok: false, teks: tr('Hara Vault tidak dapat dibuka di layar ini.'), aksi: [] };
+    }
     return {
       ok: true,
       teks: tr('Hara Vault Terpadu dibuka. Kamu bisa mencadangkan atau memulihkan seluruh datamu dari sana.'),
@@ -3723,7 +3731,11 @@ daftar({
     if (apakahDompetTerkunci()) {
       return { ok: false, teks: tr('Dompet sedang terkunci dengan enkripsi AES-GCM. Buka kunci di layar Dompet dulu.') };
     }
-    const teks = jawabTanyaDompet(args.pertanyaan || '', muatDompet());
+    const dataDompet = muatDompet();
+    if (!dataDompet) {
+      return { ok: false, teks: tr('Data Dompet tidak dapat dibaca saat ini. Coba buka layar Dompet dulu.') };
+    }
+    const teks = jawabTanyaDompet(args.pertanyaan || '', dataDompet);
     return { ok: true, teks };
   },
 });
@@ -3751,6 +3763,9 @@ daftar({
       return { ok: false, teks: tr('Masukkan judul dan nominal, mis. "kopi 25rb".') };
     }
     const d = muatDompet();
+    if (!d) {
+      return { ok: false, teks: tr('Data Dompet tidak dapat dibaca saat ini. Coba buka layar Dompet dulu.') };
+    }
     if (parsed.langganan) {
       await tambahLangganan({ nama: parsed.judul, nominal: parsed.nominal, siklus: parsed.siklus, kategori: parsed.kategori, jatuhTempo: parsed.tanggal });
     } else {

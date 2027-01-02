@@ -6468,6 +6468,8 @@ export const JA = {
   "- Catatan aktif: {aktif} · Sampah: {sampah} · Agenda: {agenda} · Lagu: {lagu}": "- 有効ノート: {aktif} · ゴミ箱: {sampah} · 予定: {agenda} · 曲: {lagu}",
   "Cache aman dibersihkan ({n} entri sementara dilepas, seluruh data pribadimu utuh).": "安全なキャッシュを削除しました（一時データ{n}件解放、個人データはすべて保持）。",
   "Hara Vault Terpadu dibuka. Kamu bisa mencadangkan atau memulihkan seluruh datamu dari sana.": "統合 Hara Vault を開きました。全データのバックアップと復元が可能です。",
+  "Data Dompet tidak dapat dibaca saat ini. Coba buka layar Dompet dulu.": "ウォレットのデータを現在読み取れません。先にウォレット画面を開いてください。",
+  "Hara Vault tidak dapat dibuka di layar ini.": "この画面では Hara Vault を開けませんでした。",
   "Mesin AI LLM belum aktif. Aktifkan Cloud API atau GGUF di Mesin AI & API.": "LLM AIエンジンが無効です。「AI エンジン & API」でクラウドAPIまたはGGUFを有効にしてください。",
   "Catatan masih kosong untuk diolah AI.": "AI処理するためのノート本文が空です。",
   "Gagal memproses catatan dengan AI.": "AIによるノート処理に失敗しました。",

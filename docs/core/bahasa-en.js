@@ -6501,6 +6501,8 @@ export const EN = {
   "- Catatan aktif: {aktif} · Sampah: {sampah} · Agenda: {agenda} · Lagu: {lagu}": "- Active notes: {aktif} · Trash: {sampah} · Events: {agenda} · Tracks: {lagu}",
   "Cache aman dibersihkan ({n} entri sementara dilepas, seluruh data pribadimu utuh).": "Safe cache cleared ({n} temporary entries freed; all personal data intact).",
   "Hara Vault Terpadu dibuka. Kamu bisa mencadangkan atau memulihkan seluruh datamu dari sana.": "Unified Hara Vault opened. You can back up or restore all your data there.",
+  "Data Dompet tidak dapat dibaca saat ini. Coba buka layar Dompet dulu.": "Wallet data cannot be read right now. Try opening the Wallet screen first.",
+  "Hara Vault tidak dapat dibuka di layar ini.": "Hara Vault could not be opened on this screen.",
   "Mesin AI LLM belum aktif. Aktifkan Cloud API atau GGUF di Mesin AI & API.": "LLM AI engine is not active yet. Enable a Cloud API or GGUF model in AI Engine & API.",
   "Catatan masih kosong untuk diolah AI.": "Note is still empty for AI processing.",
   "Gagal memproses catatan dengan AI.": "Failed to process note with AI.",
