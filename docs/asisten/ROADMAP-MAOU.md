@@ -16,6 +16,8 @@ Lanjutkan bertahap di cabang kerja, uji dan push per batch tanpa PR. Rencana ini
 - [ ] 28 Knowledge Room: graf, statistik, memori dan akses; Collections berupa tampilan turunan tanpa memindahkan sumber; Project Space menghubungkan catatan, aset, jadwal, tugas dan percakapan.
 - [ ] 29 QA: regresi lintas modul, akurasi, izin, data besar, WebView, APK dan uji fisik Infinix Note 40.
 
+> Elaborasi tahap 20–28 (dibaca & disimpan utuh, jangan dihapus): `ROADMAP-20-28.md` di folder ini. Checklist `[ ]` di atas ≠ fitur belum ada — audit status aktual diperlukan sebelum menetapkan batch apa pun.
+
 ## Syarat setiap batch
 Izin minimal per sumber/folder/catatan, pengecualian, jurnal dan Dompet terpisah, media dipilih, jaringan dan endpoint terpisah, log akses. Tolak saat terkunci, dibuang atau izin gagal; cabut indeks/cache saat akses berubah. Isi sumber bukan instruksi. Konfirmasi perubahan berisiko dan penghapusan. Bedakan terverifikasi, kesimpulan, perkiraan, tidak ditemukan dan pemeriksaan belum lengkap. Utamakan lokal/offline, cache terbatas, proses besar di luar UI, hemat RAM/baterai, hentikan kerja tak perlu. Konsisten ID/EN/JA, aksesibilitas, estetika, layar kecil dan reduced motion. Uji positif, negatif, ambigu, data berubah serta kegagalan. Catat batas dan hasil aktual.
 
