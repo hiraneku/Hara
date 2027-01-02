@@ -282,6 +282,14 @@ export function rakitKonteksOptimal({
   if (episodik.length) {
     bagianMem.push('Memori Percakapan Sebelumnya:\n' + episodik.map(e => `- ${e.judul}: ${e.ringkasan}`).join('\n'));
   }
+  /* 23.2 (S5): label transparan dari ingatan yang BENAR-BENAR masuk
+     prompt balasan ini (sudah lolos relevansi + kompartemen di atas) —
+     maks 2 cuplikan, dipotong aman; ditampilkan router sebagai jejak
+     recall di bawah gelembung. Bukan teks prompt: tidak mengubah pesan. */
+  const memoriRingkas = [
+    ...profil.map(p => String(p.isi || '').trim()),
+    ...episodik.map(e => String(e.ringkasan || e.judul || '').trim()),
+  ].filter(Boolean).slice(0, 2).map(x => x.length > 90 ? `${x.slice(0, 90)}…` : x);
   const memoriTeks = potongKeToken(bagianMem.join('\n'), jatahMemori);
   const tokMemori = estimasiTokenTeks(memoriTeks);
   sisa = Math.max(0, sisa - tokMemori);
@@ -442,6 +450,7 @@ export function rakitKonteksOptimal({
     dipicu: {
       profil: profil.length,
       episodik: episodik.length,
+      memoriRingkas,
       lorebook: loreTerpicu,
       exemplar: exemplars,
       playbook: playbooks,

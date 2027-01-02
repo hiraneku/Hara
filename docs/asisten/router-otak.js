@@ -1122,6 +1122,8 @@ export async function prosesPesanHybrid(masukan, {
     toolDipakai: toolTerakhir,
     jejakLangkah,
     jejakRencana,
+    /* 23.2 (S5): jejak transparan ingatan yang dipakai balasan ini. */
+    recall: konteks.dipicu.memoriRingkas || [],
     /* 20.1: alasan loop agen berhenti + tanda hasil parsial (untuk jejak UI/log) */
     alasanBerhenti: alasanBerhenti || '',
     hasilParsial: alasanBerhenti === 'loop' || alasanBerhenti === 'langkah-habis',

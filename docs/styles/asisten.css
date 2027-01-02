@@ -4850,3 +4850,40 @@ body.dark .as-bubble{
 .ma-beda [data-ma-jumlah] { padding:8px 10px; margin-bottom:8px; font-weight:600; border-radius:10px; background:color-mix(in srgb,var(--danger) 10%,transparent); }
 .ma-beda section small { display:block; font-size:12px; line-height:1.6; font-variant-numeric:tabular-nums; }
 .ac-actions .ac-act-btn:disabled { opacity:.55; cursor:not-allowed; }
+
+/* 23.2 — S5 chip recall, S6 kartu arc kedekatan, S11 panel Buku Catatan */
+.as-recall-list{display:flex;flex-wrap:wrap;gap:6px;margin-block:8px 2px}
+.as-recall-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;box-sizing:border-box;padding:5px 11px;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);background:color-mix(in srgb,var(--accent) 10%,transparent);font-size:12px;line-height:1.45;font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.as-recall-ico{color:var(--accent);font-style:normal;flex:none}
+.as-arc-card{margin:10px 14px 0;padding:12px 14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.as-arc-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.as-arc-judul{font-weight:600;font-size:13px}
+.as-arc-jml{font-size:12px;opacity:.75;white-space:nowrap}
+.as-arc-track{display:flex;gap:8px;margin-top:10px}
+.as-arc-node{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;text-align:center;opacity:.55}
+.as-arc-node i{width:11px;height:11px;border-radius:50%;border:2px solid color-mix(in srgb,var(--accent) 55%,transparent)}
+.as-arc-node.selesai{opacity:.85}
+.as-arc-node.selesai i{background:color-mix(in srgb,var(--accent) 65%,transparent)}
+.as-arc-node.aktif{opacity:1;font-weight:600}
+.as-arc-node.aktif i{background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
+.as-arc-bar{height:6px;border-radius:99px;background:color-mix(in srgb,currentColor 12%,transparent);margin-top:10px;overflow:hidden}
+.as-arc-bar span{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .4s ease}
+.as-arc-hint{margin:8px 0 0;font-size:12px;opacity:.8}
+.as-buku-form{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}
+.as-buku-ta{width:100%;box-sizing:border-box;border-radius:14px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);background:color-mix(in srgb,var(--accent) 5%,transparent);padding:10px 12px;font:inherit;font-size:14px;line-height:1.55;resize:vertical;color:inherit}
+.as-buku-form-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.as-buku-mood-lab{font-size:13px;display:flex;align-items:center;gap:8px}
+.as-buku-mood-sel{border-radius:10px;padding:7px 9px;font:inherit;font-size:13px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);background:transparent;color:inherit;min-height:40px}
+.as-buku-simpan{margin-inline-start:auto;min-height:40px;padding:8px 16px;border-radius:12px;border:0;background:var(--accent);color:#fff;font-weight:600;cursor:pointer;font:inherit;font-size:14px}
+.as-buku-list{display:flex;flex-direction:column;gap:12px}
+.as-buku-item{border:1px solid color-mix(in srgb,currentColor 16%,transparent);border-radius:16px;padding:12px 14px;background:color-mix(in srgb,var(--accent) 4%,transparent)}
+.as-buku-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.as-buku-head time{font-size:13px;font-weight:600}
+.as-buku-mood{font-size:11px;font-style:italic;padding:3px 10px;border-radius:99px;border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);color:var(--accent);white-space:nowrap}
+.as-buku-isi{margin:0;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.as-buku-edit{display:flex;flex-direction:column;gap:2px}
+.as-buku-acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.as-buku-btn{min-height:38px;padding:6px 14px;border-radius:10px;border:1px solid color-mix(in srgb,currentColor 20%,transparent);background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.as-buku-btn.utama{background:var(--accent);border-color:transparent;color:#fff;font-weight:600}
+.as-buku-btn.bahaya{color:var(--danger)}
+.as-buku-kosong{text-align:center;opacity:.65;padding:22px 0;font-size:14px}

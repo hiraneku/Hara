@@ -1,5 +1,5 @@
 /* Modul Asisten Karakter Hara (Fase 1–5: Chat Instan, Studio Pro, Lab Latihan, Mesin Offline LLM, Mode Online Opsional, Ekspresi & Suara Lokal).
-   Mendaftarkan layar 'asisten', 'asisten-studio', 'asisten-lab', dan 'asisten-mesin', menangani klik global &
+   Mendaftarkan layar 'asisten', 'asisten-studio', 'asisten-lab', 'asisten-mesin', dan 'asisten-buku', menangani klik global &
    tombol kembali perangkat, serta mengekspor API lintas modul. */
 
 import { registerViews, onAfterRender, onBeforeLeave, daftarkanPenanganKembali, cur } from '../core/router.js?v=20261216024527';
@@ -17,6 +17,9 @@ import {
 import {
   renderMesinLlm, pasangEventMesinLlm,
 } from './mesin-layar.js?v=20261216024527';
+import {
+  renderBukuCatatanMaou, pasangEventBukuCatatanMaou,
+} from './buku-layar.js?v=20261216024527';
 
 let terpasang = false;
 
@@ -37,17 +40,20 @@ export const asistenModule = {
         'asisten-studio': renderCharacterStudio,
         'asisten-lab': renderLatihanLab,
         'asisten-mesin': renderMesinLlm,
+        'asisten-buku': renderBukuCatatanMaou,
       },
       {
         asisten: 'Asisten Hara',
         'asisten-studio': 'Character Studio Pro',
         'asisten-lab': 'Lab Latihan & Memori',
         'asisten-mesin': 'Mesin AI Offline',
+        'asisten-buku': 'Buku Catatan Maou',
       },
       {
         'asisten-studio': 'asisten',
         'asisten-lab': 'asisten',
         'asisten-mesin': 'asisten',
+        'asisten-buku': 'asisten',
       },
     );
     onAfterRender(v => {
@@ -55,6 +61,7 @@ export const asistenModule = {
       if (v === 'asisten-studio') pasangEventStudio();
       if (v === 'asisten-lab') pasangEventLab();
       if (v === 'asisten-mesin') pasangEventMesinLlm();
+      if (v === 'asisten-buku') pasangEventBukuCatatanMaou();
     });
     onBeforeLeave(dari => {
       if (dari === 'asisten') {

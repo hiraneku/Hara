@@ -1,4 +1,5 @@
 import { normalisasiBukti } from './bukti.js?v=20261216024527';
+import { mengandungRahasiaMemori } from './memori-idb.js?v=20261216024527';
 import { normalisasiJejakSumber } from './konteks-pencarian.js?v=20261216024527';
 /* Penyimpanan lokal modul Asisten Karakter Hara:
    - Multi-sesi riwayat percakapan (maks 40 sesi, 120 pesan/sesi) di localStorage.
@@ -231,6 +232,15 @@ function normalisasiPesan(m) {
   if (sw.length) out.sumberWeb = sw;
   const jejakPesan = normalisasiJejakLangkah(m.jejakLangkah);
   if (jejakPesan) out.jejakLangkah = jejakPesan;
+  /* 23.2 (S5): cuplikan ingatan transparan — maks 2, terpotong, dan
+     cuplikan berper pola rahasia dibuang di gerbang persistensi ini. */
+  if (peran === 'assistant' && Array.isArray(m.recall)) {
+    const rec = m.recall
+      .map(x => String(x || '').trim().slice(0, 90))
+      .filter(x => x && !mengandungRahasiaMemori(x))
+      .slice(0, 2);
+    if (rec.length) out.recall = rec;
+  }
   terapkanMedanKejujuranAgen(out, m);
   if (Array.isArray(m.varians) && m.varians.length) {
     const vars = m.varians.map(normalisasiVarian).filter(Boolean).slice(0, 10);

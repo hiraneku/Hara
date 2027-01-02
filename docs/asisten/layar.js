@@ -30,8 +30,9 @@ import {
   adalahKarakterKhusus,
 } from './karakter.js?v=20261216024527';
 import {
-  pembicaraAktifSekarang, catatInteraksiFamiliarity, saringPanggilanUser,
+  pembicaraAktifSekarang, catatInteraksiFamiliarity, saringPanggilanUser, ambilFamiliarity,
 } from './owner-bond.js?v=20261216024527';
+import { chipRecall, kartuArcHubungan } from './soul-ui.js?v=20261216024527';
 import { htmlAvatarKarakter, hidrasiAvatarMediaDom } from './karakter-layar.js?v=20261216024527';
 import {
   PRESET_BG_CHAT, ambilSetelanBgChat, simpanSetelanBgChat,
@@ -488,6 +489,7 @@ function htmlPesan(msg, karakter, { isTerakhirAi = false, ekspresi = null } = {}
       <div class="as-bubble-body"${isRevealMsg ? ` id="as-reveal-body-${esc(msg.id)}"` : ''}>${isRevealMsg ? '' : renderTeksAman(msg.teks)}</div>
       ${!isUser ? htmlSumberWeb(msg.sumberWeb) : ''}
       ${!isUser ? kartuBukti(msg) : ''}
+      ${!isUser ? chipRecall(msg) : ''}
       ${!isUser ? htmlKonfirmasi(msg) : ''}
       ${!isUser ? htmlAksi(msg.aksi) : ''}
       ${blokTrace}
@@ -742,6 +744,7 @@ function htmlPemilihKarakter(aktif) {
       <div class="as-kar-foot as-kar-foot-grid">
         <button type="button" class="as-btn-sek-pill" data-as="buka-studio">${ICO.studio}<span>${esc(tr('Studio Pro'))}</span></button>
         <button type="button" class="as-btn-sek-pill" data-as="buka-lab">${ICO.lab}<span>${esc(tr('Lab Latihan'))}</span></button>
+        <button type="button" class="as-btn-sek-pill" data-as="buka-buku">${ICO.catatan}<span>${esc(tr('Buku Catatan'))}</span></button>
       </div>
     </section>
   </div>`;
@@ -834,6 +837,14 @@ function htmlSetelan(pref, karakter) {
           <span class="as-opt-txt">
             <strong>${esc(tr('Mesin AI & API'))}</strong>
             <small>${esc(statusMesinLlm().label)}</small>
+          </span>
+          <span class="as-opt-arrow">${ICO.panah}</span>
+        </button>
+        <button type="button" class="as-opt-card" data-as="buka-buku">
+          <span class="as-opt-ico">${ICO.catatan}</span>
+          <span class="as-opt-txt">
+            <strong>${esc(tr('Buku Catatan Maou'))}</strong>
+            <small>${esc(tr('Catatan harian Maou — hanya tersimpan di perangkat ini'))}</small>
           </span>
           <span class="as-opt-arrow">${ICO.panah}</span>
         </button>
@@ -1418,6 +1429,7 @@ export function renderAsisten() {
     </header>
 
     ${stMulti.aktif ? htmlPanggungGrup(stMulti, semuaKar) : ''}
+    ${kartuArcHubungan(ambilFamiliarity(karakter.id))}
     <main class="as-feed" id="as-feed" aria-live="polite">
       ${(() => {
         if (!sesi.pesan.length) return stMulti.aktif ? htmlKosongGrup(stMulti, semuaKar) : htmlKosong(lc, pref, karakter, ekspresi);
@@ -1786,7 +1798,7 @@ function buatPenjawabGrup({
       hasilParsial: !!h.hasilParsial,
       klaimTanpaBukti: h.klaimTanpaBukti || '',
       aura: h.aura || '',
-      bukti: h.bukti, aksi: h.aksi || [],
+      bukti: h.bukti, recall: h.recall, aksi: h.aksi || [],
       sumberWeb: h.sumberWeb || [],
       konfirmasi: h.konfirmasi || null,
       ok: h.ok,
@@ -1938,7 +1950,7 @@ export async function kirimPesanPengguna(teksMasuk, { paksaWeb = false, gambarUr
         hasilParsial: !!hasil.hasilParsial,
         klaimTanpaBukti: hasil.klaimTanpaBukti || '',
         aura: hasil.aura || '',
-        bukti: hasil.bukti, aksi: hasil.aksi || [],
+        bukti: hasil.bukti, recall: hasil.recall, aksi: hasil.aksi || [],
         sumberWeb: hasil.sumberWeb || [],
         konfirmasi: hasil.konfirmasi || null,
         ok: hasil.ok,
@@ -2139,7 +2151,7 @@ export async function regenerasiPesanAi(msgId) {
         hasilParsial: !!hasil.hasilParsial,
         klaimTanpaBukti: hasil.klaimTanpaBukti || '',
         aura: hasil.aura || '',
-        bukti: hasil.bukti, aksi: hasil.aksi || [],
+        bukti: hasil.bukti, recall: hasil.recall, aksi: hasil.aksi || [],
         sumberWeb: hasil.sumberWeb || [],
         konfirmasi: hasil.konfirmasi || null,
         ok: hasil.ok,
@@ -2271,7 +2283,7 @@ export async function simpanEditPesanUser(msgId, teksBaru) {
         pemikiran: hasil.pemikiran || '',
         sumber: hasil.sumber || 'instan',
         toolDipakai: hasil.toolDipakai || '',
-        bukti: hasil.bukti, aksi: hasil.aksi || [],
+        bukti: hasil.bukti, recall: hasil.recall, aksi: hasil.aksi || [],
         sumberWeb: hasil.sumberWeb || [],
         konfirmasi: hasil.konfirmasi || null,
         ok: hasil.ok,
@@ -2335,7 +2347,7 @@ async function prosesKonfirmasi(msgId, setuju) {
     teks: res.teks,
     sumber: 'aksi',
     toolDipakai: msg.konfirmasi.tool,
-    bukti: res.bukti, aksi: res.aksi || [],
+    bukti: res.bukti, recall: res.recall, aksi: res.aksi || [],
   });
   if (msgAiKonf && msgAiKonf.teks && apakahSilkAktif(ambilPrefAsisten())) {
     pendingRevealMsg = { id: msgAiKonf.id, teks: msgAiKonf.teks, sudahTampil: 0 };
@@ -3127,6 +3139,14 @@ export function tanganiKlikAsisten(e) {
     drawerTerbuka = false;
     ajariMsgId = '';
     go('asisten-mesin');
+    return true;
+  }
+  if (aksi === 'buka-buku') {
+    pemilihKarTerbuka = false;
+    setelanTerbuka = false;
+    drawerTerbuka = false;
+    ajariMsgId = '';
+    go('asisten-buku');
     return true;
   }
   if (aksi === 'stop-generasi') {
