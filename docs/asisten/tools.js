@@ -4,7 +4,7 @@ import { pemulihCatatan, GAGAL_TULIS } from './pulih-catatan.js?v=20261216024527
 import { bukti } from './bukti.js?v=20261216024527';
 import { buatTerstruktur } from './buat-terstruktur.js?v=20261216024527';
 import { terapkanEdit } from './edit-presisi.js?v=20261216024527';
-import { catatRiwayatCatatan } from './riwayat-catatan.js?v=20261216024527';
+import { barisPerubahanJudul, catatRiwayatCatatan } from './riwayat-catatan.js?v=20261216024527';
 /* Tool Registry Terpadu untuk Asisten Karakter Hara.
    - Satu pintu kontrol seluruh ekosistem Hara: Musik, Catatan, Kalender & Tugas,
      Studio Foto, Studio Piksel, Renamer, Sistem (Tema/Bahasa/Navigasi), Kalkulator, & Ringkasan.
@@ -1796,7 +1796,9 @@ daftar({
     if (!sesuai() || !catatanTerlihat(target)) return {ok:false,teks:tr('Catatan berubah saat disimpan. Periksa hasilnya.')};
     const judul = target.title || tr('Tanpa judul');
     catatUndoAgen(tr('Edit catatan "{judul}"', { judul }), pemulihCatatan(target,lama));
-    catatRiwayatCatatan({ noteId: targetId, judul: target.title, label: tr('Edit catatan "{judul}"', { judul }) }, snapBlok, target.blocks);
+    /* 22.11: perubahan judul lewat tool ikut tercatat sebagai baris digest
+       (snapJudul sudah diambil sebelum mutasi) — sama seperti jalur presisi. */
+    catatRiwayatCatatan({ noteId: targetId, judul: target.title, label: tr('Edit catatan "{judul}"', { judul }) }, snapBlok, target.blocks, barisPerubahanJudul(snapJudul, target.title));
     const infoGuard = jumlahMediaDijaga > 0
       ? ` ${tr('({n} blok media/kaya tetap dilindungi).', { n: jumlahMediaDijaga })}`
       : '';
