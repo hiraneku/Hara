@@ -377,42 +377,82 @@ daftar({
       else await A.lanjutkanAtauMulai();
       const kini = M.keadaan();
       const lagu = kini.id ? S.laguById(kini.id) : null;
+      if (!lagu) {
+        return {
+          ok: false,
+          teks: tr('Belum ada lagu untuk diputar. Impor atau pindai lagu dulu di layar Musik.'),
+          aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
+        };
+      }
+      if (!kini.bermain) {
+        return {
+          ok: false,
+          teks: tr('Lagu "{judul}" sudah dimuat, tetapi belum berbunyi. Sentuh putar di layar Musik untuk menjalankannya.', { judul: lagu.nama }),
+          aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
+        };
+      }
       return {
         ok: true,
-        teks: lagu
-          ? tr('Memutar "{judul}".', { judul: lagu.nama })
-          : tr('Pemutar musik diaktifkan.'),
+        teks: tr('Memutar "{judul}".', { judul: lagu.nama }),
         aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
       };
     }
     if (aksi === 'berikutnya') {
       await A.gantiLagu(1);
       const lagu = M.keadaan().id ? S.laguById(M.keadaan().id) : null;
+      if (!lagu) {
+        return {
+          ok: false,
+          teks: tr('Belum ada lagu untuk diputar. Impor atau pindai lagu dulu di layar Musik.'),
+          aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
+        };
+      }
       return {
         ok: true,
-        teks: lagu ? tr('Lanjut ke lagu "{judul}".', { judul: lagu.nama }) : tr('Pindah ke lagu berikutnya.'),
+        teks: tr('Lanjut ke lagu "{judul}".', { judul: lagu.nama }),
         aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
       };
     }
     if (aksi === 'sebelumnya') {
       await A.gantiLagu(-1);
       const lagu = M.keadaan().id ? S.laguById(M.keadaan().id) : null;
+      if (!lagu) {
+        return {
+          ok: false,
+          teks: tr('Belum ada lagu untuk diputar. Impor atau pindai lagu dulu di layar Musik.'),
+          aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
+        };
+      }
       return {
         ok: true,
-        teks: lagu ? tr('Kembali ke lagu "{judul}".', { judul: lagu.nama }) : tr('Pindah ke lagu sebelumnya.'),
+        teks: tr('Kembali ke lagu "{judul}".', { judul: lagu.nama }),
         aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
       };
     }
     if (aksi === 'ulang') {
+      if (!k.id) {
+        return {
+          ok: false,
+          teks: tr('Belum ada lagu untuk diputar. Impor atau pindai lagu dulu di layar Musik.'),
+          aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
+        };
+      }
       M.seek(0);
       if (!k.bermain && k.id) await M.putar();
       return { ok: true, teks: tr('Lagu diulang dari awal.'), aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }] };
     }
     await A.togglePutarUtama();
-    const bermain = M.keadaan().bermain;
+    const kiniToggle = M.keadaan();
+    if (!kiniToggle.id) {
+      return {
+        ok: false,
+        teks: tr('Belum ada lagu untuk diputar. Impor atau pindai lagu dulu di layar Musik.'),
+        aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
+      };
+    }
     return {
       ok: true,
-      teks: bermain ? tr('Musik diputar kembali.') : tr('Musik dijeda.'),
+      teks: kiniToggle.bermain ? tr('Musik diputar kembali.') : tr('Musik dijeda.'),
       aksi: [{ jenis: 'buka-layar', target: 'musik', label: tr('Buka Musik') }],
     };
   },
@@ -1056,6 +1096,7 @@ daftar({
       `${tr('Efek DSP aktif')}: ${EFEK_MOD.ambilBypassEfek() ? tr('Bypass') : (efekAktif.length ? efekAktif.join(', ') : tr('Tidak ada'))}`,
       `${tr('EQ 10-band')}: [${(eq.gain || []).join(', ')}] dB`,
       `${tr('Antrean')}: ${antrean.length} ${tr('lagu')} · ${tr('Pustaka')}: ${S.daftarLagu().length} ${tr('lagu')}`,
+      `${tr('Mesin audio')}: ${typeof M.didukung === 'function' && M.didukung() ? tr('Tersedia') : tr('Tidak tersedia di perangkat ini')}`,
     ];
     return {
       ok: true,

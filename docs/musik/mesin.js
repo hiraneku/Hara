@@ -63,7 +63,7 @@ let tokenPudar = 0;              /* membatalkan pemudaran sleep timer */
 let tidurPudar = null;           /* { g, selesaiMs } pengawal wall-clock sleep fade */
 const cacheGelombang = new Map(); /* id → puncak, hanya di memori */
 
-export const didukung = () => !!(self.AudioContext || self.webkitAudioContext);
+export const didukung = () => !!(globalThis.AudioContext || globalThis.webkitAudioContext);
 
 export function keadaan() {
   const posisi = modePutar === 'stream'
@@ -71,6 +71,7 @@ export function keadaan() {
     : (shifter ? klampPosisi(shifter.timePlayed, durasi) : 0);
   return {
     status,
+    bermain: status === 'putar',
     id: idAktif,
     judul: judulAktif,
     durasi,
@@ -293,7 +294,7 @@ function hentikanElemenSistem() {
 }
 
 function buatKonteksBaru() {
-  const AC = self.AudioContext || self.webkitAudioContext;
+  const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
   if (!AC) return null;
   if (efekRantai) { try { efekRantai.lepas(); } catch {} efekRantai = null; }
   analyser = null;
