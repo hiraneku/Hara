@@ -3298,15 +3298,17 @@ daftar({
   params: { tema: 'retro|cyberpunk|pastel|hutan|senja|gameboy|monokrom', warnaTambahan: 'string?' },
   async jalankan({ tema = 'retro', warnaTambahan = '' } = {}) {
     const k = String(tema || 'retro').toLowerCase();
-    const dasar = (PALET_PIKSEL_PRESET[k] || PALET_PIKSEL_PRESET.retro).slice();
+    const temaDikenal = Object.prototype.hasOwnProperty.call(PALET_PIKSEL_PRESET, k);
+    const temaAktif = temaDikenal ? k : 'retro';
+    const dasar = PALET_PIKSEL_PRESET[temaAktif].slice();
     const ekstra = String(warnaTambahan || '').match(/#[0-9a-f]{6}/gi) || [];
     const palet = [...new Set([...dasar, ...ekstra])].slice(0, 8);
     try {
-      localStorage.setItem('hara.pixel.paletAi.v1', JSON.stringify({ tema: k, warna: palet, diubah: Date.now() }));
+      localStorage.setItem('hara.pixel.paletAi.v1', JSON.stringify({ tema: temaAktif, warna: palet, diubah: Date.now() }));
     } catch { /* abaikan */ }
     return {
       ok: true,
-      teks: `${tr('Palet warna "{tema}" disiapkan untuk Studio Piksel', { tema: k })}:\n${palet.join(' · ')}`,
+      teks: `${tr('Palet warna "{tema}" disiapkan untuk Studio Piksel', { tema: temaAktif })}${temaDikenal ? '' : ` — ${tr('Tema asal tidak dikenal, memakai retro.')}`}:\n${palet.join(' · ')}`,
       aksi: [{ jenis: 'buka-layar', target: 'pixel', label: tr('Buka Studio Piksel') }],
     };
   },
@@ -3321,7 +3323,10 @@ daftar({
   params: { bentuk: 'hati|bintang|kopi|pohon', nama: 'string?', warnaUtama: 'string?' },
   async jalankan({ bentuk = 'hati', nama = '', warnaUtama = '' } = {}) {
     const b = String(bentuk || 'hati').toLowerCase();
-    const pola = SPRITE_POLA_16[b] || SPRITE_POLA_16.hati;
+    if (!Object.prototype.hasOwnProperty.call(SPRITE_POLA_16, b)) {
+      return { ok: false, teks: tr('Bentuk sprite tidak dikenal. Pilihan: hati, bintang, kopi, pohon.') };
+    }
+    const pola = SPRITE_POLA_16[b];
     const warnaDef = { hati: '#E54B64', bintang: '#F6C945', kopi: '#8C583A', pohon: '#3E8E5A' };
     const hex = /^#[0-9a-f]{6}$/i.test(warnaUtama) ? warnaUtama : (warnaDef[b] || '#3F6F5B');
     const judul = String(nama || '').trim() || `Sprite ${b.charAt(0).toUpperCase() + b.slice(1)}`;
@@ -3342,7 +3347,15 @@ daftar({
         }
       }
     }
-    try { await simpanProyekPiksel(proyek); } catch { /* tetap sukses di lingkungan tanpa IndexedDB */ }
+    let tersimpanSprite = false;
+    try {
+      await simpanProyekPiksel(proyek);
+      const daftarSetelah = await daftarProyekPiksel();
+      tersimpanSprite = Array.isArray(daftarSetelah) && daftarSetelah.some(x => x.id === proyek.id);
+    } catch { tersimpanSprite = false; }
+    if (!tersimpanSprite) {
+      return { ok: false, teks: tr('Sprite "{nama}" gagal disimpan ke Studio Piksel (penyimpanan tidak tersedia).', { nama: judul }) };
+    }
     return {
       ok: true,
       teks: tr('Sprite 16×16 "{nama}" (bentuk {bentuk}, warna {hex}) dibuat di Studio Piksel.', {
@@ -3373,14 +3386,17 @@ daftar({
   params: { gaya: 'sinematik|kodak|fuji|hitam_putih|hangat|dingin|pastel|dramatis' },
   async jalankan({ gaya = 'sinematik' } = {}) {
     const k = String(gaya || 'sinematik').toLowerCase();
-    const r = RESEP_FOTO_PRESET[k] || RESEP_FOTO_PRESET.sinematik;
+    const gayaDikenal = Object.prototype.hasOwnProperty.call(RESEP_FOTO_PRESET, k);
+    const gayaAktif = gayaDikenal ? k : 'sinematik';
+    const r = RESEP_FOTO_PRESET[gayaAktif];
     try {
-      localStorage.setItem('hara.foto.resepAi.v1', JSON.stringify({ gaya: k, ...r, diubah: Date.now() }));
+      localStorage.setItem('hara.foto.resepAi.v1', JSON.stringify({ gaya: gayaAktif, ...r, diubah: Date.now() }));
     } catch { /* abaikan */ }
     return {
       ok: true,
       teks: [
-        tr('Resep Studio Foto **{gaya}** disiapkan:', { gaya: k }),
+        tr('Resep Studio Foto **{gaya}** disiapkan:', { gaya: gayaAktif }),
+        ...(gayaDikenal ? [] : [tr('Gaya asal tidak dikenal, memakai sinematik.')]),
         `- ${r.ket}`,
         `- Eksposur ${r.eksposur}, Kontras ${r.kontras}, Saturasi ${r.saturasi}, Suhu ${r.suhu}, Vignette ${r.vignette}`,
       ].join('\n'),
@@ -3472,7 +3488,15 @@ daftar({
       for (let i = 1; i < namaLayers.length; i++) {
         tambahLayerPiksel(proyek, namaLayers[i]);
       }
-      try { await simpanProyekPiksel(proyek); } catch { /* abaikan di headless tanpa IndexedDB */ }
+      let tersimpanProyek = false;
+      try {
+        await simpanProyekPiksel(proyek);
+        const daftarSetelah = await daftarProyekPiksel();
+        tersimpanProyek = Array.isArray(daftarSetelah) && daftarSetelah.some(x => x.id === proyek.id);
+      } catch { tersimpanProyek = false; }
+      if (!tersimpanProyek) {
+        return { ok: false, teks: tr('Proyek Studio Piksel "{nama}" gagal disimpan (penyimpanan tidak tersedia).', { nama: judul }) };
+      }
       return {
         ok: true,
         teks: tr('Proyek Studio Piksel "{nama}" ({uk}×{uk}, {n} layer: {daftar}) dibuat.', {
@@ -3491,8 +3515,12 @@ daftar({
       }
       let target = null;
       try {
-        if (proyekId) target = await muatProyekPiksel(proyekId);
-        if (!target) {
+        if (proyekId) {
+          target = await muatProyekPiksel(proyekId);
+          if (!target) {
+            return { ok: false, teks: tr('Proyek Studio Piksel tidak ditemukan.') };
+          }
+        } else {
           const semua = await daftarProyekPiksel();
           if (semua?.[0]?.id) target = await muatProyekPiksel(semua[0].id);
         }
@@ -3518,7 +3546,15 @@ daftar({
           }
         }
       }
-      try { await simpanProyekPiksel(target); } catch { /* abaikan */ }
+      let tersimpanRemap = false;
+      try {
+        await simpanProyekPiksel(target);
+        const cekUlang = await muatProyekPiksel(target.id);
+        tersimpanRemap = !!cekUlang;
+      } catch { tersimpanRemap = false; }
+      if (!tersimpanRemap) {
+        return { ok: false, teks: tr('Palet proyek "{nama}" gagal disimpan ke Studio Piksel (penyimpanan tidak tersedia).', { nama: target.nama }) };
+      }
       return {
         ok: true,
         teks: tr('Palet proyek "{nama}" di-remap dari {dari} ke {ke} ({n} piksel diperbarui).', {
@@ -3894,10 +3930,13 @@ daftar({
   deskripsi: 'Meringkas proyek zine/komik aktif (judul, halaman, panel terisi gambar, balon/SFX, arah baca). 100% offline.',
   parameter: { type: 'object', properties: {} },
   async jalankan() {
-    const [{ muatProyekZineAktif }, { jawabTanyaZine }] = await Promise.all([
+    const [{ muatProyekZineAktif, daftarProyekZine }, { jawabTanyaZine }] = await Promise.all([
       import('../zine/simpan.js?v=20261216024527'),
       import('../zine/logika.js?v=20261216024527'),
     ]);
+    if (!daftarProyekZine().length) {
+      return { ok: true, teks: tr('Belum ada proyek Studio Zine & Komik aktif.') };
+    }
     return { ok: true, teks: jawabTanyaZine(muatProyekZineAktif()) };
   },
 });
@@ -3913,13 +3952,17 @@ daftar({
     return tr('Buat draf zine "{judul}"?', { judul: String(args.judul || 'Zine Baru').trim() });
   },
   async jalankan(args = {}) {
-    const [{ simpanProyekZine }, { proyekZineBaru, buatHalamanZine, buatBalon, bangunStoryboardDariTeks }] = await Promise.all([
+    const [{ simpanProyekZine, daftarProyekZine }, { proyekZineBaru, buatHalamanZine, buatBalon, bangunStoryboardDariTeks }] = await Promise.all([
       import('../zine/simpan.js?v=20261216024527'),
       import('../zine/logika.js?v=20261216024527'),
     ]);
     const p = proyekZineBaru(args.judul || 'Storyboard Hara');
     p.halaman = bangunStoryboardDariTeks(p.judul, args.naskah || '', buatHalamanZine, buatBalon);
-    simpanProyekZine(p);
+    const hasilSimpan = simpanProyekZine(p);
+    const terdaftar = daftarProyekZine().some(x => x.id === hasilSimpan?.proyek?.id);
+    if (!terdaftar) {
+      return { ok: false, teks: tr('Draf zine "{judul}" gagal disimpan (penyimpanan tidak tersedia).', { judul: p.judul }) };
+    }
     return {
       ok: true,
       teks: tr('Draf zine "{judul}" dibuat ({n} halaman).', { judul: p.judul, n: p.halaman.length }),
