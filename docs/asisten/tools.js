@@ -1393,15 +1393,23 @@ daftar({
     }
     if (!acara) return { ok: false, teks: tr('Gagal menyusun data agenda.') };
     if (!Array.isArray(state.acaraKalender)) state.acaraKalender = [];
+    let bentrok = null;
+    if (!acara.sepanjangHari && Number.isFinite(acara.mulai) && Number.isFinite(acara.selesai)) {
+      bentrok = state.acaraKalender.find(a => !a.sepanjangHari && Number.isFinite(a.mulai) && Number.isFinite(a.selesai)
+        && a.mulai < acara.selesai && acara.mulai < a.selesai) || null;
+    }
     state.acaraKalender.push(acara);
     save();
     try { jadwalkanPengingatKalender(); } catch { /* aman di lingkungan test */ }
+    const teksDasar = jam
+      ? tr('Agenda "{judul}" dijadwalkan pada {tanggal} pukul {jam}.', { judul: j, tanggal: iso, jam })
+      : tr('Agenda "{judul}" dijadwalkan pada {tanggal} (sepanjang hari).', { judul: j, tanggal: iso });
     return {
       ok: true,
       acaraId: acara.id,
-      teks: jam
-        ? tr('Agenda "{judul}" dijadwalkan pada {tanggal} pukul {jam}.', { judul: j, tanggal: iso, jam })
-        : tr('Agenda "{judul}" dijadwalkan pada {tanggal} (sepanjang hari).', { judul: j, tanggal: iso }),
+      teks: bentrok
+        ? `${teksDasar} ${tr('Peringatan: agenda ini bentrok dengan "{judul}".', { judul: bentrok.judul || '' })}`
+        : teksDasar,
       aksi: [{ jenis: 'buka-layar', target: 'task', label: tr('Buka Kalender & Tugas') }],
     };
   },
@@ -2355,6 +2363,7 @@ daftar({
   params: { kueri: 'string', judulBaru: 'string?', tanggalIso: 'YYYY-MM-DD?', jam: 'HH:MM?', durasiMenit: 'number?' },
   async jalankan({ kueri = '', judulBaru = '', tanggalIso = '', jam = '', durasiMenit = 60 }) {
     const q = String(kueri || '').trim().toLowerCase();
+    if (!q) return { ok: false, teks: tr('Sebutkan nama agenda yang ingin diubah.') };
     const list = state.acaraKalender || [];
     const target = list.find(a => (a.judul || '').toLowerCase().includes(q));
     if (!target) return { ok: false, teks: tr('Agenda yang cocok dengan "{kueri}" tidak ditemukan.', { kueri }) };
@@ -2393,6 +2402,7 @@ daftar({
   params: { kueri: 'string' },
   ringkasKonfirmasi({ kueri = '' }) {
     const q = String(kueri || '').trim().toLowerCase();
+    if (!q) return tr('Sebutkan nama agenda yang ingin dihapus.');
     const target = (state.acaraKalender || []).find(a => (a.judul || '').toLowerCase().includes(q));
     return target
       ? tr('Hapus agenda "{judul}" dari Kalender?', { judul: target.judul })
@@ -2400,6 +2410,7 @@ daftar({
   },
   async jalankan({ kueri = '' }) {
     const q = String(kueri || '').trim().toLowerCase();
+    if (!q) return { ok: false, teks: tr('Sebutkan nama agenda yang ingin dihapus.') };
     const list = state.acaraKalender || [];
     const idx = list.findIndex(a => (a.judul || '').toLowerCase().includes(q));
     if (idx < 0) return { ok: false, teks: tr('Agenda yang ingin dihapus tidak ditemukan.') };
@@ -3710,7 +3721,7 @@ export function pilihKategoriToolRelevan(pesan = '', layarAktif = '') {
   const layar = String(layarAktif || '').toLowerCase();
   if (layar.includes('musik')) dipilih.add('musik');
   else if (layar.includes('note') || layar.includes('catatan') || layar === 'editor') dipilih.add('catatan');
-  else if (layar.includes('kalender') || layar === 'task') dipilih.add('kalender');
+  else if (layar.includes('kalender') || layar.includes('calendar') || layar === 'task') dipilih.add('kalender');
   else if (layar.includes('foto') || layar.includes('pixel') || layar.includes('renamer') || layar.includes('zine') || layar === 'qr' || layar === 'dokumen') dipilih.add('kreatif');
   else if (layar === 'home' || layar === 'beranda' || layar.includes('dompet') || layar.includes('ritme')) dipilih.add('beranda');
   else if (layar === 'kalkulator' || layar === 'rekaman' || layar === 'audio-editor' || layar === 'klip') dipilih.add('sistem');
@@ -3794,7 +3805,11 @@ daftar({
     if (apakahRitmeTerkunci()) {
       return { ok: false, teks: tr('Ritme Harian sedang terkunci dengan enkripsi AES-GCM. Buka kunci di layar Ritme dulu.') };
     }
-    return { ok: true, teks: jawabTanyaRitme(muatRitme()) };
+    const dataRitme = muatRitme();
+    if (!dataRitme) {
+      return { ok: false, teks: tr('Data Ritme Harian tidak dapat dibaca saat ini. Coba buka layar Ritme dulu.') };
+    }
+    return { ok: true, teks: jawabTanyaRitme(dataRitme) };
   },
 });
 
@@ -3809,7 +3824,7 @@ daftar({
     return tr('Catat check-in Ritme: "{teks}"?', { teks: String(args.teks || '').trim() });
   },
   async jalankan(args = {}) {
-    const [{ apakahRitmeTerkunci, simpanCheckInMood, urungkanAksiRitme }, { uraiCheckInCepat, infoMood }] = await Promise.all([
+    const [{ apakahRitmeTerkunci, muatRitme, simpanCheckInMood, urungkanAksiRitme }, { uraiCheckInCepat, infoMood }] = await Promise.all([
       import('../ritme/simpan.js?v=20261216024527'),
       import('../ritme/logika.js?v=20261216024527'),
     ]);
@@ -3818,6 +3833,9 @@ daftar({
     }
     const parsed = uraiCheckInCepat(args.teks || '');
     if (!parsed) return { ok: false, teks: tr('Sebutkan mood atau catatan singkat, mis. "cerah 5 habis olahraga".') };
+    if (!muatRitme()) {
+      return { ok: false, teks: tr('Data Ritme Harian tidak dapat dibaca saat ini. Coba buka layar Ritme dulu.') };
+    }
     simpanCheckInMood(parsed);
     catatUndoAgen(tr('Check-in Ritme: {mood}', { mood: infoMood(parsed.mood).nama }), () => { urungkanAksiRitme(); return true; });
     return {
